@@ -28,4 +28,5 @@ func _load_native_engine() -> void:
 
 	status_label.text = str(runtime.call("integration_status"))
 	info_label.text = "Godot 내부에서 Rust 확장을 직접 불러오는 구조입니다.\\n\\n현재는 GDExtension 로드 확인 단계입니다. 다음 단계에서 Open Football의 월드 생성, 데이터 로딩, 경기 진행 API를 네이티브 메서드로 연결합니다."
-	runtime.free()
+	# OpenFootballRuntime inherits RefCounted. Do not call free(); Godot
+	# releases it automatically when this local reference leaves scope.
