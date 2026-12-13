@@ -29,12 +29,19 @@ func _draw() -> void:
 	var bounds := Rect2(Vector2.ZERO, size)
 	draw_rect(bounds, Color(0.055, 0.30, 0.16), true)
 
-	var margin := Vector2(FIELD_MARGIN, FIELD_MARGIN)
-	var field_size := size - margin * 2.0
-	if field_size.x <= 0.0 or field_size.y <= 0.0:
+	var available_size := size - Vector2(FIELD_MARGIN, FIELD_MARGIN) * 2.0
+	if available_size.x <= 0.0 or available_size.y <= 0.0:
 		return
 
-	var field := Rect2(margin, field_size)
+	# Keep the source pitch aspect ratio so player coordinates are not visually distorted.
+	var pitch_ratio := FIELD_WIDTH / FIELD_HEIGHT
+	var field_size := available_size
+	if field_size.x / field_size.y > pitch_ratio:
+		field_size.x = field_size.y * pitch_ratio
+	else:
+		field_size.y = field_size.x / pitch_ratio
+	var field_origin := (size - field_size) * 0.5
+	var field := Rect2(field_origin, field_size)
 	draw_rect(field, Color(0.08, 0.42, 0.22), true)
 	draw_rect(field, Color.WHITE, false, 2.0)
 	draw_line(field.position + Vector2(field.size.x * 0.5, 0), field.position + Vector2(field.size.x * 0.5, field.size.y), Color.WHITE, 2.0)
@@ -72,7 +79,7 @@ func _draw() -> void:
 		draw_circle(marker_pos, 13.0, marker_color)
 		draw_arc(marker_pos, 13.0, 0.0, TAU, 24, Color.WHITE, 1.5)
 		var shirt_number := player_id - 99 if team_id == 1 else player_id - 199
-		draw_string(ThemeDB.fallback_font, marker_pos + Vector2(-6.0, 5.0), str(shirt_number), HORIZONTAL_ALIGNMENT_CENTER, 12.0, 11, Color.WHITE)
+		draw_string(ThemeDB.fallback_font, marker_pos + Vector2(-4.0, 5.0), str(shirt_number), HORIZONTAL_ALIGNMENT_CENTER, -1.0, 11, Color.WHITE)
 
 	var ball_a: Variant = frame_a.get("ball")
 	var ball_b: Variant = frame_b.get("ball")
