@@ -78,6 +78,7 @@ func _load_match_data() -> void:
 	pitch_view.set_frames(_frames, float(parsed.get("field_width", 840.0)), float(parsed.get("field_height", 545.0)))
 	_update_playback_view()
 	_log_position_diagnostics(parsed)
+	_log_match_event_diagnostics(parsed)
 	print("[FC_Sim][Playback] MATCH_DATA_LOADED schema=", parsed.get("schema_version", 1),
 		" frames=", _frames.size(),
 		" duration_ms=", _duration_ms,
@@ -277,6 +278,46 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 		" expected_interval_ms=", _sample_interval_ms,
 		" expected_duration_ms=", _duration_ms,
 		" final_frame_ms=", previous_timestamp)
+
+func _log_match_event_diagnostics(parsed: Dictionary) -> void:
+	var events_variant: Variant = parsed.get("events", [])
+	if not events_variant is Array:
+		print("[FC_Sim][MatchEventDiag] events_field_invalid=true")
+		return
+
+	var category_counts: Dictionary = {}
+	var restart_events: Array[String] = []
+	var boundary_events: Array[String] = []
+	for event_variant in events_variant:
+		if not event_variant is Dictionary:
+			continue
+		var event: Dictionary = event_variant
+		var category := str(event.get("category", ""))
+		var description := str(event.get("description", ""))
+		var searchable := (category + " " + description).to_lower()
+		category_counts[category] = int(category_counts.get(category, 0)) + 1
+		var line := "t=%dms category=%s description=%s" % [
+			int(event.get("timestamp", -1)), category, description
+		]
+		if restart_events.size() < 30 and (
+			"restart" in searchable or "throw" in searchable or "corner" in searchable
+			or "goal kick" in searchable or "goal_kick" in searchable
+			or "kickoff" in searchable or "kick-off" in searchable
+		):
+			restart_events.append(line)
+		if boundary_events.size() < 30 and (
+			"out" in searchable or "touchline" in searchable or "sideline" in searchable
+			or "corner" in searchable or "throw" in searchable
+			or "goal kick" in searchable or "goal_kick" in searchable
+		):
+			boundary_events.append(line)
+
+	print("[FC_Sim][MatchEventDiag] event_count=", events_variant.size(),
+		" category_counts=", category_counts)
+	print("[FC_Sim][MatchEventDiag] restart_event_examples=", restart_events)
+	print("[FC_Sim][MatchEventDiag] boundary_event_examples=", boundary_events)
+
+
 
 
 func _update_playback_view() -> void:
