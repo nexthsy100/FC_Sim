@@ -1,0 +1,3 @@
+[submodule "vendor/open-football"]
+	path = vendor/open-football
+	url = https://github.com/ZOXEXIVO/open-football.git
