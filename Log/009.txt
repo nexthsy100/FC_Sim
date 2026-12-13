@@ -64,13 +64,16 @@ Completed load for: 'res://scenes/main.tscn' remapped 'res://scenes/main.tscn' a
 [FC_Sim][Native] integration_status method exists: true
 [FC_Sim][Native] integration_status: GDExtension loaded; Open Football core linked
 [FC_Sim][Native] Diagnostic completed successfully
+[FC_Sim][MatchData] MATCH_DATA_OK
+[FC_Sim][MatchData] frames=2401.0 player_samples=52822.0 ball_samples=2401.0
+[FC_Sim][MatchData] saved=C:/Users/nexthsyHOME/AppData/Roaming/Godot/app_userdata/FC_Sim/match_data_latest.json
 Loading resource: res://scenes/match_view.tscn remapped: res://scenes/match_view.tscn
 Loading resource: res://scripts/match_view.gd remapped: res://scripts/match_view.gd
 Completed load for: 'res://scripts/match_view.gd' remapped 'res://scripts/match_view.gd' at thread -1
 Loading resource: res://scripts/pitch_view.gd remapped: res://scripts/pitch_view.gd
 Completed load for: 'res://scripts/pitch_view.gd' remapped 'res://scripts/pitch_view.gd' at thread -1
 Completed load for: 'res://scenes/match_view.tscn' remapped 'res://scenes/match_view.tscn' at thread -1
-[FC_Sim][Playback] MATCH_DATA_LOADED frames=124 duration_ms=618210 sample_interval_ms=5000.0
+[FC_Sim][Playback] MATCH_DATA_LOADED schema=2.0 frames=2401 duration_ms=600000 sample_interval_ms=250.0 field=840.0x545.0
 Loading resource: res://scenes/main.tscn remapped: res://scenes/main.tscn
 Completed load for: 'res://scenes/main.tscn' remapped 'res://scenes/main.tscn' at thread -1
 [FC_Sim][Native] Diagnostic start
@@ -85,6 +88,21 @@ Completed load for: 'res://scenes/main.tscn' remapped 'res://scenes/main.tscn' a
 [FC_Sim][Native] integration_status method exists: true
 [FC_Sim][Native] integration_status: GDExtension loaded; Open Football core linked
 [FC_Sim][Native] Diagnostic completed successfully
+[FC_Sim][Match] MATCH_SIMULATION_OK
+Home 0 - 0 Away
+Simulated time: 600000 ms
+Goal events: 0
+Player stat records: 22
+[FC_Sim][Match] MATCH_SIMULATION_OK
+Home 0 - 0 Away
+Simulated time: 600000 ms
+Goal events: 0
+Player stat records: 22
+[FC_Sim][Match] MATCH_SIMULATION_OK
+Home 0 - 0 Away
+Simulated time: 600000 ms
+Goal events: 0
+Player stat records: 22
 XR: Clearing primary interface
 XR: Removed interface "Native mobile"
 XR: Removed interface "OpenXR"
