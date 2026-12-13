@@ -1,8 +1,9 @@
 extends Control
 
-const FIELD_WIDTH := 840.0
-const FIELD_HEIGHT := 545.0
 const FIELD_MARGIN := 28.0
+
+var _field_width := 840.0
+var _field_height := 545.0
 
 var _frames: Array = []
 var _frame_a := 0
@@ -10,8 +11,10 @@ var _frame_b := 0
 var _alpha := 0.0
 
 
-func set_frames(frames: Array) -> void:
+func set_frames(frames: Array, field_width: float, field_height: float) -> void:
 	_frames = frames
+	_field_width = maxf(field_width, 1.0)
+	_field_height = maxf(field_height, 1.0)
 	_frame_a = 0
 	_frame_b = 0
 	_alpha = 0.0
@@ -34,7 +37,7 @@ func _draw() -> void:
 		return
 
 	# Keep the source pitch aspect ratio so player coordinates are not visually distorted.
-	var pitch_ratio := FIELD_WIDTH / FIELD_HEIGHT
+	var pitch_ratio := _field_width / _field_height
 	var field_size := available_size
 	if field_size.x / field_size.y > pitch_ratio:
 		field_size.x = field_size.y * pitch_ratio
@@ -99,7 +102,7 @@ func _draw() -> void:
 
 func _world_to_screen(world_pos: Vector2, field: Rect2) -> Vector2:
 	var normalized := Vector2(
-		clampf(world_pos.x / FIELD_WIDTH, 0.0, 1.0),
-		clampf(world_pos.y / FIELD_HEIGHT, 0.0, 1.0)
+		clampf(world_pos.x / _field_width, 0.0, 1.0),
+		clampf(world_pos.y / _field_height, 0.0, 1.0)
 	)
 	return field.position + normalized * field.size
