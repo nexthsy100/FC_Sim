@@ -1,0 +1,94 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/match_view.gd" id="1_view"]
+[ext_resource type="Script" path="res://scripts/pitch_view.gd" id="2_pitch"]
+
+[node name="MatchView" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_view")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 20
+
+[node name="Content" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+alignment = 1
+
+[node name="Back" type="Button" parent="Margin/Content/Header"]
+custom_minimum_size = Vector2(120, 42)
+layout_mode = 2
+text = "메인으로"
+
+[node name="Score" type="Label" parent="Margin/Content/Header"]
+size_flags_horizontal = 3
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "FC_Sim Demo"
+horizontal_alignment = 1
+
+[node name="PitchPanel" type="PanelContainer" parent="Margin/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="PitchView" type="Control" parent="Margin/Content/PitchPanel"]
+custom_minimum_size = Vector2(0, 460)
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("2_pitch")
+
+[node name="Controls" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Play" type="Button" parent="Margin/Content/Controls"]
+custom_minimum_size = Vector2(120, 44)
+layout_mode = 2
+text = "재생"
+
+[node name="Time" type="Label" parent="Margin/Content/Controls"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+text = "00:00 / 00:00"
+vertical_alignment = 1
+
+[node name="SpeedLabel" type="Label" parent="Margin/Content/Controls"]
+layout_mode = 2
+text = "속도"
+vertical_alignment = 1
+
+[node name="Speed" type="OptionButton" parent="Margin/Content/Controls"]
+custom_minimum_size = Vector2(100, 40)
+layout_mode = 2
+
+[node name="Timeline" type="HSlider" parent="Margin/Content"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.0
+max_value = 123.0
+step = 0.01
+
+[node name="Footer" type="Label" parent="Margin/Content"]
+layout_mode = 2
+text = "실제 Open Football 경기 좌표 재생 · 빨강: 홈팀 / 파랑: 원정팀 / 흰색: 공"
+horizontal_alignment = 1
+
+[connection signal="pressed" from="Margin/Content/Header/Back" to="." method="_on_back_pressed"]
