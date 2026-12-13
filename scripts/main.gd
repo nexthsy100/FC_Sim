@@ -6,9 +6,14 @@ const RELEASE_DLL_PATH := "res://bin/windows/release/fc_sim_native.dll"
 
 @onready var status_label: Label = $Margin/Content/StatusPanel/Status
 @onready var info_label: RichTextLabel = $Margin/Content/Info
+@onready var simulate_button: Button = $Margin/Content/SimulateButton
+
+var _runtime: Object
 
 
 func _ready() -> void:
+	simulate_button.disabled = true
+	simulate_button.pressed.connect(_on_simulate_button_pressed)
 	print("[FC_Sim][Native] Diagnostic start")
 	print("[FC_Sim][Native] Godot version: ", Engine.get_version_info())
 	print("[FC_Sim][Native] Extension descriptor exists: ", FileAccess.file_exists(EXTENSION_PATH))
@@ -33,31 +38,50 @@ func _load_native_engine() -> void:
 
 		if not class_registered:
 			status_label.text = "네이티브 엔진 준비 필요"
-			info_label.text = "GDExtension에서 OpenFootballRuntime 클래스를 등록하지 못했습니다.\n로드 결과: %d (%s)\n\nLog/005.txt의 [FC_Sim][Native] 항목을 확인하세요." % [result, error_string(result)]
+			info_label.text = "GDExtension에서 OpenFootballRuntime 클래스를 등록하지 못했습니다.\n로드 결과: %d (%s)\n\nLog/006.txt의 [FC_Sim][Native] 항목을 확인하세요." % [result, error_string(result)]
 			push_error("[FC_Sim][Native] OpenFootballRuntime registration failed: %d (%s)" % [result, error_string(result)])
 			return
 	else:
 		print("[FC_Sim][Native] Extension was already initialized before the main scene")
 
 	print("[FC_Sim][Native] Creating OpenFootballRuntime instance")
-	var runtime: Object = ClassDB.instantiate("OpenFootballRuntime")
-	if runtime == null:
+	_runtime = ClassDB.instantiate("OpenFootballRuntime")
+	if _runtime == null:
 		status_label.text = "네이티브 런타임 생성 실패"
-		info_label.text = "OpenFootballRuntime 객체 생성에 실패했습니다.\nLog/005.txt의 [FC_Sim][Native] 항목을 확인하세요."
+		info_label.text = "OpenFootballRuntime 객체 생성에 실패했습니다.\nLog/006.txt의 [FC_Sim][Native] 항목을 확인하세요."
 		push_error("[FC_Sim][Native] Failed to instantiate OpenFootballRuntime")
 		return
 
-	print("[FC_Sim][Native] Runtime instance created: ", runtime.get_class())
-	var has_status_method := runtime.has_method("integration_status")
+	print("[FC_Sim][Native] Runtime instance created: ", _runtime.get_class())
+	var has_status_method := _runtime.has_method("integration_status")
 	print("[FC_Sim][Native] integration_status method exists: ", has_status_method)
 	if not has_status_method:
 		status_label.text = "네이티브 상태 함수 없음"
 		push_error("[FC_Sim][Native] integration_status method is missing")
 		return
 
-	var integration_status := str(runtime.call("integration_status"))
+	var integration_status := str(_runtime.call("integration_status"))
 	print("[FC_Sim][Native] integration_status: ", integration_status)
 	status_label.text = integration_status
-	info_label.text = "Godot 내부에서 Rust GDExtension과 Open Football 코어 연결을 확인했습니다.\n\n실제 경기 월드 생성 및 시뮬레이션 API 연결은 다음 단계에서 진행합니다."
+	info_label.text = "실제 Open Football 경기 엔진 연결이 준비됐습니다. 아래 버튼을 눌러 샘플 경기를 실행하세요.\n\n테스트 경기는 엔진 API 검증용 가상 선수 22명으로 진행됩니다."
+	simulate_button.disabled = false
 	print("[FC_Sim][Native] Diagnostic completed successfully")
-	# OpenFootballRuntime inherits RefCounted. Godot releases it automatically.
+
+
+func _on_simulate_button_pressed() -> void:
+	if _runtime == null:
+		return
+
+	simulate_button.disabled = true
+	status_label.text = "실제 경기 시뮬레이션 실행 중..."
+	info_label.text = "Open Football 코어가 22명의 선수를 구성하고 실제 경기를 진행하고 있습니다."
+	await get_tree().process_frame
+
+	var report := str(_runtime.call("simulate_demo_match"))
+	print("[FC_Sim][Match] ", report)
+	info_label.text = report
+	if report.begins_with("MATCH_SIMULATION_OK"):
+		status_label.text = "실제 경기 시뮬레이션 완료"
+	else:
+		status_label.text = "경기 시뮬레이션 실패 - 로그 확인"
+	simulate_button.disabled = false
