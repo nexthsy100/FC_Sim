@@ -152,6 +152,7 @@ func _on_data_button_pressed() -> void:
 	print("[FC_Sim][MatchData] saved=", absolute_path)
 	simulate_button.disabled = false
 	data_button.disabled = false
+	playback_button.disabled = false
 
 
 func _on_playback_button_pressed() -> void:
