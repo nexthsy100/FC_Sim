@@ -37,8 +37,11 @@ impl OpenFootballRuntime {
     #[func]
     fn simulate_demo_match(&self) -> GString {
         match run_demo_match() {
-            Ok(report) => GString::from(report),
-            Err(error) => GString::from(format!("MATCH_SIMULATION_FAILED\n{error}")),
+            Ok(report) => GString::from(report.as_str()),
+            Err(error) => {
+                let message = format!("MATCH_SIMULATION_FAILED\n{error}");
+                GString::from(message.as_str())
+            }
         }
     }
 }
