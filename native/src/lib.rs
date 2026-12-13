@@ -149,6 +149,8 @@ fn build_demo_squad(team_id: u32, first_player_id: u32, date: NaiveDate) -> Resu
             }
         }
 
+        let current_ability = skills.calculate_ability_for_position(position);
+
         let player = PlayerBuilder::new()
             .id(player_id)
             .full_name(FullName::new(
@@ -167,7 +169,7 @@ fn build_demo_squad(team_id: u32, first_player_id: u32, date: NaiveDate) -> Resu
             })
             .player_attributes(PlayerAttributes {
                 condition: 9000,
-                current_ability: 120,
+                current_ability,
                 ..Default::default()
             })
             .build()
