@@ -169,7 +169,7 @@ fn run_demo_match() -> Result<String, String> {
 
 
 /// Runs the same native match with Open Football's built-in position recorder enabled.
-/// Samples the recorded player and ball coordinates every five in-match seconds.
+/// Samples the recorded player and ball coordinates every 250 in-match milliseconds.
 fn run_demo_match_data() -> Result<String, String> {
     let date = NaiveDate::from_ymd_opt(2026, 12, 13)
         .ok_or_else(|| String::from("Invalid demo fixture date"))?;
