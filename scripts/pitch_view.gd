@@ -1,6 +1,8 @@
 extends Control
 
-const FIELD_MARGIN := 28.0
+# Reserve enough visible grass outside the touchlines so recorded out-of-play
+# positions remain visible instead of being pinned to the nearest field edge.
+const FIELD_MARGIN := 44.0
 
 var _field_width := 840.0
 var _field_height := 545.0
@@ -30,6 +32,7 @@ func set_playback_frame(index_a: int, index_b: int, alpha: float) -> void:
 
 func _draw() -> void:
 	var bounds := Rect2(Vector2.ZERO, size)
+	# Darker grass is the run-off area; the lighter rectangle is the playable pitch.
 	draw_rect(bounds, Color(0.055, 0.30, 0.16), true)
 
 	var available_size := size - Vector2(FIELD_MARGIN, FIELD_MARGIN) * 2.0
@@ -101,8 +104,11 @@ func _draw() -> void:
 
 
 func _world_to_screen(world_pos: Vector2, field: Rect2) -> Vector2:
+	# Do not clamp to 0..1: the engine records legitimate positions beyond
+	# the touchlines during throw-ins, goal kicks, and other out-of-play phases.
+	# Map them linearly so the run-off grass can display those positions.
 	var normalized := Vector2(
-		clampf(world_pos.x / _field_width, 0.0, 1.0),
-		clampf(world_pos.y / _field_height, 0.0, 1.0)
+		world_pos.x / _field_width,
+		world_pos.y / _field_height
 	)
 	return field.position + normalized * field.size
