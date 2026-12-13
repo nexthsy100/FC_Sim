@@ -79,6 +79,7 @@ func _load_match_data() -> void:
 	_update_playback_view()
 	_log_position_diagnostics(parsed)
 	_log_match_event_diagnostics(parsed)
+	_log_scoring_diagnostics(parsed)
 	_log_player_contact_diagnostics(parsed)
 	print("[FC_Sim][Playback] MATCH_DATA_LOADED schema=", parsed.get("schema_version", 1),
 		" frames=", _frames.size(),
@@ -355,6 +356,36 @@ func _log_match_event_diagnostics(parsed: Dictionary) -> void:
 			])
 	print("[FC_Sim][BoundaryEventCorrelation] out_of_bounds_samples=", boundary_times.size(),
 		" nearest_events=", correlations)
+
+
+func _log_scoring_diagnostics(parsed: Dictionary) -> void:
+	var home_score := int(parsed.get("home_score", 0))
+	var away_score := int(parsed.get("away_score", 0))
+	var goal_count := int(parsed.get("goal_count", -1))
+	var goal_timeline := str(parsed.get("goal_timeline_debug", "not_exported"))
+	var shots_variant: Variant = parsed.get("shot_events", [])
+	var shot_count := int(parsed.get("shot_event_count", -1))
+	var shot_examples: Array[String] = []
+
+	if shots_variant is Array:
+		for shot_variant in shots_variant:
+			if not shot_variant is Dictionary:
+				continue
+			var shot: Dictionary = shot_variant
+			if shot_examples.size() >= 30:
+				break
+			shot_examples.append("t=%dms category=%s description=%s" % [
+				int(shot.get("timestamp", -1)),
+				str(shot.get("category", "")),
+				str(shot.get("description", ""))
+			])
+
+	print("[FC_Sim][ScoringDiag] score=", home_score, "-", away_score,
+		" goal_count=", goal_count,
+		" exported_shot_event_count=", shot_count,
+		" observed_shot_events=", shots_variant.size() if shots_variant is Array else -1)
+	print("[FC_Sim][ScoringDiag] goal_timeline=", goal_timeline)
+	print("[FC_Sim][ScoringDiag] shot_event_examples=", shot_examples)
 
 
 func _log_player_contact_diagnostics(parsed: Dictionary) -> void:
