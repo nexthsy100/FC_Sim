@@ -89,3 +89,7 @@ Completed load for: 'res://scenes/main.tscn' remapped 'res://scenes/main.tscn' a
 [FC_Sim][Native] integration_status method exists: true
 [FC_Sim][Native] integration_status: GDExtension loaded; Open Football core linked
 [FC_Sim][Native] Diagnostic completed successfully
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"
+Accessibility: window 0 adapter destroyed.
