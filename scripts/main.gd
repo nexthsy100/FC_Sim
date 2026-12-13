@@ -1,102 +1,31 @@
 extends Control
 
-const SERVER_URL := "http://127.0.0.1:18000"
-const DATE_API_URL := SERVER_URL + "/api/date"
-const SERVER_MANIFEST := "vendor/open-football/Cargo.toml"
+const EXTENSION_PATH := "res://fc_sim_native.gdextension"
 
 @onready var status_label: Label = $Margin/Content/StatusPanel/Status
-@onready var start_button: Button = $Margin/Content/Actions/StartServer
-@onready var open_button: Button = $Margin/Content/Actions/OpenWeb
-@onready var stop_button: Button = $Margin/Content/Actions/StopServer
-@onready var http_request: HTTPRequest = $HttpRequest
-
-var server_pid: int = -1
-var server_check_pending := false
+@onready var info_label: RichTextLabel = $Margin/Content/Info
 
 
 func _ready() -> void:
-	start_button.pressed.connect(_on_start_server_pressed)
-	open_button.pressed.connect(_on_open_web_pressed)
-	stop_button.pressed.connect(_on_stop_server_pressed)
-	http_request.request_completed.connect(_on_server_check_completed)
-	stop_button.disabled = true
-	_set_status("상태: 서버 실행 전")
+	_load_native_engine()
 
 
-func _on_start_server_pressed() -> void:
-	if server_pid > 0:
-		_set_status("상태: 서버 프로세스가 이미 실행 중입니다.")
+func _load_native_engine() -> void:
+	var result := GDExtensionManager.load_extension(EXTENSION_PATH)
+	if result != OK:
+		status_label.text = "네이티브 엔진 준비 필요"
+		info_label.text = "별도 서버는 사용하지 않습니다.\\n\\n먼저 Git submodule을 초기화한 뒤 native\\\\build_windows.bat을 실행해 Rust GDExtension을 빌드하세요.\\n\\n빌드가 완료되면 Godot을 다시 실행해 연결 상태를 확인합니다."
 		return
 
-	var project_root := ProjectSettings.globalize_path("res://").trim_suffix("/")
-	var manifest_path := project_root.path_join(SERVER_MANIFEST)
-	if not FileAccess.file_exists(manifest_path):
-		_set_status("엔진 파일을 찾을 수 없습니다. 먼저 setup_submodule.bat을 실행하세요.")
+	if not ClassDB.class_exists("OpenFootballRuntime"):
+		status_label.text = "확장 로드 후 클래스 등록 실패"
 		return
 
-	var command := "cd /d \"%s\" && cargo run --release --manifest-path \"%s\"" % [
-		project_root,
-		manifest_path
-	]
-	server_pid = OS.create_process("cmd.exe", ["/c", command], false)
-	if server_pid <= 0:
-		_set_status("오류: Rust 서버 프로세스를 시작하지 못했습니다.")
+	var runtime: Object = ClassDB.instantiate("OpenFootballRuntime")
+	if runtime == null:
+		status_label.text = "네이티브 런타임 생성 실패"
 		return
 
-	start_button.disabled = true
-	stop_button.disabled = false
-	_set_status("상태: Rust 서버 시작 중... 최초 실행은 데이터 로딩에 시간이 걸릴 수 있습니다.")
-	await get_tree().create_timer(5.0).timeout
-	_check_server()
-
-
-func _on_open_web_pressed() -> void:
-	OS.shell_open(SERVER_URL)
-
-
-func _on_stop_server_pressed() -> void:
-	if server_pid > 0:
-		OS.kill(server_pid)
-		server_pid = -1
-	start_button.disabled = false
-	stop_button.disabled = true
-	_set_status("상태: 서버 종료 요청을 보냈습니다.")
-
-
-func _check_server() -> void:
-	if server_check_pending:
-		return
-	server_check_pending = true
-	var error := http_request.request(DATE_API_URL)
-	if error != OK:
-		server_check_pending = false
-		_set_status("상태: API 연결 확인 요청 실패 (오류 %s)" % error)
-
-
-func _on_server_check_completed(
-	result: int,
-	response_code: int,
-	_headers: PackedStringArray,
-	body: PackedByteArray
-) -> void:
-	server_check_pending = false
-	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
-		_set_status("상태: API 응답을 받지 못했습니다. Cargo 서버 출력과 포트 18000을 확인하세요.")
-		return
-
-	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
-	if not parsed is Dictionary:
-		_set_status("상태: 서버는 응답했지만 /api/date JSON 형식이 예상과 다릅니다.")
-		return
-
-	var payload: Dictionary = parsed
-	var iso_date := str(payload.get("iso", ""))
-	if iso_date.is_empty():
-		_set_status("상태: API 응답에 시뮬레이션 날짜가 없습니다.")
-		return
-
-	_set_status("연결 성공 • 시뮬레이션 날짜: %s" % iso_date)
-
-
-func _set_status(message: String) -> void:
-	status_label.text = message
+	status_label.text = str(runtime.call("integration_status"))
+	info_label.text = "Godot 내부에서 Rust 확장을 직접 불러오는 구조입니다.\\n\\n현재는 GDExtension 로드 확인 단계입니다. 다음 단계에서 Open Football의 월드 생성, 데이터 로딩, 경기 진행 API를 네이티브 메서드로 연결합니다."
+	runtime.free()
