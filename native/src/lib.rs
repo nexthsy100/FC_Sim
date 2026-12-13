@@ -44,6 +44,17 @@ impl OpenFootballRuntime {
             }
         }
     }
+
+    #[func]
+    fn simulate_demo_match_data(&self) -> GString {
+        match run_demo_match_data() {
+            Ok(data) => GString::from(data.as_str()),
+            Err(error) => {
+                let message = format!("{{\"status\":\"MATCH_DATA_FAILED\",\"error\":\"{}\"}}", error.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', " "));
+                GString::from(message.as_str())
+            }
+        }
+    }
 }
 
 fn build_demo_squad(team_id: u32, first_player_id: u32, date: NaiveDate) -> Result<MatchSquad, String> {
@@ -153,5 +164,93 @@ fn run_demo_match() -> Result<String, String> {
         result.match_time_ms,
         result.goal_timeline().len(),
         result.player_stats.len(),
+    ))
+}
+
+
+/// Runs the same native match with Open Football's built-in position recorder enabled.
+/// Samples the recorded player and ball coordinates every five in-match seconds.
+fn run_demo_match_data() -> Result<String, String> {
+    let date = NaiveDate::from_ymd_opt(2026, 12, 13)
+        .ok_or_else(|| String::from("Invalid demo fixture date"))?;
+    let fixture = FixtureContext::new(
+        "fc-sim-native-data-demo-001",
+        date,
+        CompetitionKind::Friendly,
+        false,
+    );
+
+    let home = build_demo_squad(1, 100, date)?;
+    let away = build_demo_squad(2, 200, date)?;
+    let mut config = MatchEngineConfig::for_fixture(&fixture, true);
+    config.match_recordings = true;
+    let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
+    let score = result
+        .score
+        .as_ref()
+        .ok_or_else(|| String::from("Open Football returned no match score"))?;
+
+    let player_ids: Vec<u32> = (100..111).chain(200..211).collect();
+    let sample_interval_ms = 5_000_u64;
+    let mut player_samples = 0_usize;
+    let mut ball_samples = 0_usize;
+    let mut frame_count = 0_usize;
+    let mut frames = String::new();
+    let mut timestamp = 0_u64;
+
+    while timestamp <= result.match_time_ms {
+        if frame_count > 0 {
+            frames.push(',');
+        }
+
+        frames.push_str(&format!("{{\"time_ms\":{timestamp},\"ball\":"));
+        if let Some(ball) = result.position_data.get_ball_position_at(timestamp) {
+            ball_samples += 1;
+            frames.push_str(&format!(
+                "{{\"x\":{:.3},\"y\":{:.3},\"z\":{:.3}}}",
+                ball.x, ball.y, ball.z
+            ));
+        } else {
+            frames.push_str("null");
+        }
+
+        frames.push_str(",\"players\":[");
+        let mut first_player = true;
+        for player_id in player_ids.iter().copied() {
+            if let Some(position) = result
+                .position_data
+                .get_player_position_at(player_id, timestamp)
+            {
+                if !first_player {
+                    frames.push(',');
+                }
+                first_player = false;
+                player_samples += 1;
+                let team_id = if player_id < 200 { 1 } else { 2 };
+                frames.push_str(&format!(
+                    "{{\"player_id\":{player_id},\"team_id\":{team_id},\"x\":{:.3},\"y\":{:.3},\"z\":{:.3}}}",
+                    position.x, position.y, position.z
+                ));
+            }
+        }
+        frames.push_str("]}");
+        frame_count += 1;
+
+        if timestamp.saturating_add(sample_interval_ms) > result.match_time_ms {
+            break;
+        }
+        timestamp += sample_interval_ms;
+    }
+
+    Ok(format!(
+        "{{\"status\":\"MATCH_DATA_OK\",\"home_score\":{},\"away_score\":{},\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"frames\":[{}]}}",
+        score.home_team.get(),
+        score.away_team.get(),
+        result.match_time_ms,
+        sample_interval_ms,
+        frame_count,
+        player_samples,
+        ball_samples,
+        frames
     ))
 }
