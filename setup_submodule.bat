@@ -17,8 +17,8 @@ if errorlevel 1 (
     exit /b 1
 )
 
-if not exist "vendor\open-football\Cargo.toml" (
-    echo [ERROR] Cargo.toml was not found in vendor\open-football.
+if not exist "vendor\open-football\src\core\Cargo.toml" (
+    echo [ERROR] Open Football core crate was not found.
     pause
     exit /b 1
 )
@@ -31,13 +31,13 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo [FC_Sim] Building upstream Rust workspace...
-cargo check --manifest-path "vendor\open-football\Cargo.toml"
+echo [FC_Sim] Building the in-process GDExtension...
+call native\build_windows.bat
 if errorlevel 1 (
-    echo [ERROR] Cargo check failed. Review the compiler output above.
+    echo [ERROR] Native extension build failed. Review the compiler output above.
     pause
     exit /b 1
 )
 
-echo [FC_Sim] Setup and compile check completed.
+echo [FC_Sim] Setup and native extension build completed.
 pause
