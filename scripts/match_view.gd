@@ -365,6 +365,10 @@ func _log_scoring_diagnostics(parsed: Dictionary) -> void:
 	var goal_timeline := str(parsed.get("goal_timeline_debug", "not_exported"))
 	var shots_variant: Variant = parsed.get("shot_events", [])
 	var shot_count := int(parsed.get("shot_event_count", -1))
+	var home_shots := int(parsed.get("home_shots_total", -1))
+	var home_on_target := int(parsed.get("home_shots_on_target", -1))
+	var away_shots := int(parsed.get("away_shots_total", -1))
+	var away_on_target := int(parsed.get("away_shots_on_target", -1))
 	var shot_examples: Array[String] = []
 
 	if shots_variant is Array:
@@ -382,6 +386,8 @@ func _log_scoring_diagnostics(parsed: Dictionary) -> void:
 
 	print("[FC_Sim][ScoringDiag] score=", home_score, "-", away_score,
 		" goal_count=", goal_count,
+		" shots=", home_shots, "-", away_shots,
+		" shots_on_target=", home_on_target, "-", away_on_target,
 		" exported_shot_event_count=", shot_count,
 		" observed_shot_events=", shots_variant.size() if shots_variant is Array else -1)
 	print("[FC_Sim][ScoringDiag] goal_timeline=", goal_timeline)
