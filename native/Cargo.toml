@@ -1,0 +1,13 @@
+[package]
+name = "fc_sim_native"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[workspace]
+
+[dependencies]
+godot = "0.5.6"
+open_football_core = { package = "core", path = "../vendor/open-football/src/core" }
