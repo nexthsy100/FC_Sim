@@ -35,7 +35,7 @@ horizontal_alignment = 1
 
 [node name="Subtitle" type="Label" parent="Margin/Content"]
 layout_mode = 2
-text = "Godot Client • Open Football Simulation Bridge"
+text = "Godot Native • Open Football Rust Engine"
 horizontal_alignment = 1
 
 [node name="StatusPanel" type="PanelContainer" parent="Margin/Content"]
@@ -43,34 +43,12 @@ layout_mode = 2
 
 [node name="Status" type="Label" parent="Margin/Content/StatusPanel"]
 layout_mode = 2
-text = "상태: 서버 실행 전"
+text = "네이티브 엔진 확인 중..."
 horizontal_alignment = 1
 
-[node name="Actions" type="HBoxContainer" parent="Margin/Content"]
-layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 12
-
-[node name="StartServer" type="Button" parent="Margin/Content/Actions"]
-custom_minimum_size = Vector2(190, 48)
-layout_mode = 2
-text = "시뮬레이션 서버 실행"
-
-[node name="OpenWeb" type="Button" parent="Margin/Content/Actions"]
-custom_minimum_size = Vector2(170, 48)
-layout_mode = 2
-text = "웹 관리 화면 열기"
-
-[node name="StopServer" type="Button" parent="Margin/Content/Actions"]
-custom_minimum_size = Vector2(130, 48)
-layout_mode = 2
-text = "서버 종료"
-
 [node name="Info" type="RichTextLabel" parent="Margin/Content"]
-custom_minimum_size = Vector2(0, 180)
+custom_minimum_size = Vector2(0, 220)
 layout_mode = 2
 size_flags_vertical = 3
-text = "FC_Sim 초기 실행 화면입니다.\n\n1. vendor/open-football 하위에 Rust 엔진을 준비합니다.\n2. Rust stable toolchain과 Cargo를 설치합니다.\n3. 시뮬레이션 서버 실행 버튼으로 API 서버를 시작합니다.\n\n현재 단계는 Godot 클라이언트 기반 구성입니다. 경기장 렌더러와 실시간 경기 데이터 연결은 다음 통합 단계에서 구현합니다."
+text = "FC_Sim 서버리스 통합 준비 화면입니다."
 fit_content = true
-
-[node name="HttpRequest" type="HTTPRequest" parent="."]
