@@ -65,7 +65,7 @@ func _load_match_data() -> void:
 		_show_error("재생할 위치 프레임이 부족합니다.")
 		return
 
-	_sample_interval_ms = float(parsed.get("sample_interval_ms", 5000))
+	_sample_interval_ms = maxf(float(parsed.get("sample_interval_ms", 5000)), 1.0)
 	_duration_ms = int(parsed.get("duration_ms", 0))
 	score_label.text = "FC_Sim Demo    %d - %d" % [
 		int(parsed.get("home_score", 0)),
@@ -77,11 +77,122 @@ func _load_match_data() -> void:
 	timeline.value = 0
 	pitch_view.set_frames(_frames, float(parsed.get("field_width", 840.0)), float(parsed.get("field_height", 545.0)))
 	_update_playback_view()
+	_log_position_diagnostics(parsed)
 	print("[FC_Sim][Playback] MATCH_DATA_LOADED schema=", parsed.get("schema_version", 1),
 		" frames=", _frames.size(),
 		" duration_ms=", _duration_ms,
 		" sample_interval_ms=", _sample_interval_ms,
 		" field=", parsed.get("field_width", 840), "x", parsed.get("field_height", 545))
+
+
+func _log_position_diagnostics(parsed: Dictionary) -> void:
+	var field_width := float(parsed.get("field_width", 840.0))
+	var field_height := float(parsed.get("field_height", 545.0))
+	var player_stats: Dictionary = {}
+	var ball_samples := 0
+	var ball_min := Vector2(INF, INF)
+	var ball_max := Vector2(-INF, -INF)
+	var ball_path := 0.0
+	var previous_ball := Vector2.ZERO
+	var has_previous_ball := false
+	var min_frame_players := 2147483647
+	var max_frame_players := 0
+	var out_of_bounds_player_samples := 0
+	var out_of_bounds_ball_samples := 0
+	var timestamp_errors := 0
+	var previous_timestamp := -1
+
+	for frame_variant in _frames:
+		if not frame_variant is Dictionary:
+			timestamp_errors += 1
+			continue
+		var frame: Dictionary = frame_variant
+		var timestamp := int(frame.get("time_ms", -1))
+		if timestamp < 0 or (previous_timestamp >= 0 and timestamp <= previous_timestamp):
+			timestamp_errors += 1
+		previous_timestamp = timestamp
+
+		var players_variant: Variant = frame.get("players", [])
+		var frame_players := 0
+		if players_variant is Array:
+			frame_players = players_variant.size()
+			for player_variant in players_variant:
+				if not player_variant is Dictionary:
+					continue
+				var player: Dictionary = player_variant
+				var player_id := int(player.get("player_id", -1))
+				var position := Vector2(float(player.get("x", 0.0)), float(player.get("y", 0.0)))
+				if position.x < 0.0 or position.x > field_width or position.y < 0.0 or position.y > field_height:
+					out_of_bounds_player_samples += 1
+				if not player_stats.has(player_id):
+					player_stats[player_id] = {
+						"first": position,
+						"last": position,
+						"path": 0.0,
+						"samples": 0
+					}
+				var stats: Dictionary = player_stats[player_id]
+				if int(stats["samples"]) > 0:
+					stats["path"] = float(stats["path"]) + (position - stats["last"]).length()
+				stats["last"] = position
+				stats["samples"] = int(stats["samples"]) + 1
+				player_stats[player_id] = stats
+		min_frame_players = mini(min_frame_players, frame_players)
+		max_frame_players = maxi(max_frame_players, frame_players)
+
+		var ball_variant: Variant = frame.get("ball")
+		if ball_variant is Dictionary:
+			var ball: Dictionary = ball_variant
+			var ball_position := Vector2(float(ball.get("x", 0.0)), float(ball.get("y", 0.0)))
+			ball_samples += 1
+			ball_min.x = minf(ball_min.x, ball_position.x)
+			ball_min.y = minf(ball_min.y, ball_position.y)
+			ball_max.x = maxf(ball_max.x, ball_position.x)
+			ball_max.y = maxf(ball_max.y, ball_position.y)
+			if ball_position.x < 0.0 or ball_position.x > field_width or ball_position.y < 0.0 or ball_position.y > field_height:
+				out_of_bounds_ball_samples += 1
+			if has_previous_ball:
+				ball_path += (ball_position - previous_ball).length()
+			previous_ball = ball_position
+			has_previous_ball = true
+
+	var moving_players := 0
+	var total_player_path := 0.0
+	var min_player_samples := 2147483647
+	var max_player_samples := 0
+	for stats_variant in player_stats.values():
+		var stats: Dictionary = stats_variant
+		var path_length := float(stats["path"])
+		if path_length > 1.0:
+			moving_players += 1
+		total_player_path += path_length
+		min_player_samples = mini(min_player_samples, int(stats["samples"]))
+		max_player_samples = maxi(max_player_samples, int(stats["samples"]))
+
+	if min_frame_players == 2147483647:
+		min_frame_players = 0
+	if min_player_samples == 2147483647:
+		min_player_samples = 0
+
+	print("[FC_Sim][PositionDiag] unique_players=", player_stats.size(),
+		" frame_player_range=", min_frame_players, "-", max_frame_players,
+		" per_player_samples=", min_player_samples, "-", max_player_samples,
+		" moving_players=", moving_players,
+		" total_player_path=", snappedf(total_player_path, 0.1))
+	print("[FC_Sim][PositionDiag] player_bounds=(0..", field_width, ",0..", field_height, ")",
+		" out_of_bounds_samples=", out_of_bounds_player_samples)
+	if ball_samples > 0:
+		print("[FC_Sim][PositionDiag] ball_samples=", ball_samples,
+			" bounds=(", snappedf(ball_min.x, 0.1), "..", snappedf(ball_max.x, 0.1),
+			",", snappedf(ball_min.y, 0.1), "..", snappedf(ball_max.y, 0.1), ")",
+			" path=", snappedf(ball_path, 0.1),
+			" out_of_bounds_samples=", out_of_bounds_ball_samples)
+	else:
+		print("[FC_Sim][PositionDiag] no_ball_samples=true")
+	print("[FC_Sim][PositionDiag] timestamp_errors=", timestamp_errors,
+		" expected_interval_ms=", _sample_interval_ms,
+		" expected_duration_ms=", _duration_ms,
+		" final_frame_ms=", previous_timestamp)
 
 
 func _update_playback_view() -> void:
