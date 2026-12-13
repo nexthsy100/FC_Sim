@@ -10,4 +10,5 @@ crate-type = ["cdylib"]
 
 [dependencies]
 godot = "0.5.6"
+chrono = "0.4.45"
 open_football_core = { package = "core", path = "../vendor/open-football/src/core" }
