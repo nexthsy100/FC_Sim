@@ -1,6 +1,7 @@
 extends Control
 
-const SERVER_URL := "http://127.0.0.1:18000/"
+const SERVER_URL := "http://127.0.0.1:18000"
+const DATE_API_URL := SERVER_URL + "/api/date"
 const SERVER_MANIFEST := "vendor/open-football/Cargo.toml"
 
 @onready var status_label: Label = $Margin/Content/StatusPanel/Status
@@ -44,8 +45,8 @@ func _on_start_server_pressed() -> void:
 
 	start_button.disabled = true
 	stop_button.disabled = false
-	_set_status("상태: Rust 서버 시작 중... 잠시 후 연결을 확인합니다.")
-	await get_tree().create_timer(3.0).timeout
+	_set_status("상태: Rust 서버 시작 중... 최초 실행은 데이터 로딩에 시간이 걸릴 수 있습니다.")
+	await get_tree().create_timer(5.0).timeout
 	_check_server()
 
 
@@ -66,23 +67,35 @@ func _check_server() -> void:
 	if server_check_pending:
 		return
 	server_check_pending = true
-	var error := http_request.request(SERVER_URL)
+	var error := http_request.request(DATE_API_URL)
 	if error != OK:
 		server_check_pending = false
-		_set_status("상태: 서버 응답 확인 실패 (요청 오류 %s)" % error)
+		_set_status("상태: API 연결 확인 요청 실패 (오류 %s)" % error)
 
 
 func _on_server_check_completed(
 	result: int,
 	response_code: int,
 	_headers: PackedStringArray,
-	_body: PackedByteArray
+	body: PackedByteArray
 ) -> void:
 	server_check_pending = false
-	if result == HTTPRequest.RESULT_SUCCESS and response_code >= 200 and response_code < 500:
-		_set_status("상태: 서버 연결 확인됨 (HTTP %s)" % response_code)
-	else:
-		_set_status("상태: 서버 실행 중이나 아직 API 응답이 없습니다. Cargo 출력 창을 확인하세요.")
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		_set_status("상태: API 응답을 받지 못했습니다. Cargo 서버 출력과 포트 18000을 확인하세요.")
+		return
+
+	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
+	if not parsed is Dictionary:
+		_set_status("상태: 서버는 응답했지만 /api/date JSON 형식이 예상과 다릅니다.")
+		return
+
+	var payload: Dictionary = parsed
+	var iso_date := str(payload.get("iso", ""))
+	if iso_date.is_empty():
+		_set_status("상태: API 응답에 시뮬레이션 날짜가 없습니다.")
+		return
+
+	_set_status("연결 성공 • 시뮬레이션 날짜: %s" % iso_date)
 
 
 func _set_status(message: String) -> void:
