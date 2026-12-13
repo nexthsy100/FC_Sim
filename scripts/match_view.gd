@@ -75,7 +75,7 @@ func _load_match_data() -> void:
 	timeline.max_value = _frames.size() - 1
 	timeline.step = 0.01
 	timeline.value = 0
-	pitch_view.set_frames(\_frames, float(parsed.get("field_width", 840.0)), float(parsed.get("field_height", 545.0)))
+	pitch_view.set_frames(_frames, float(parsed.get("field_width", 840.0)), float(parsed.get("field_height", 545.0)))
 	_update_playback_view()
 	print("[FC_Sim][Playback] MATCH_DATA_LOADED schema=", parsed.get("schema_version", 1),
 		" frames=", _frames.size(),
