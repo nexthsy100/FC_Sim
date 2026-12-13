@@ -265,13 +265,25 @@ fn run_demo_match_data() -> Result<String, String> {
     let mut home_shots_on_target = 0_u32;
     let mut away_shots_total = 0_u32;
     let mut away_shots_on_target = 0_u32;
+    let mut home_goals_from_stats = 0_u32;
+    let mut away_goals_from_stats = 0_u32;
+    let mut home_xg = 0.0_f32;
+    let mut away_xg = 0.0_f32;
+    let mut home_passes_into_box = 0_u32;
+    let mut away_passes_into_box = 0_u32;
     for (player_id, stats) in result.player_stats.iter() {
         if (100..200).contains(player_id) {
             home_shots_total += u32::from(stats.shots_total);
             home_shots_on_target += u32::from(stats.shots_on_target);
+            home_goals_from_stats += u32::from(stats.goals);
+            home_xg += stats.xg;
+            home_passes_into_box += u32::from(stats.passes_into_box);
         } else if (200..300).contains(player_id) {
             away_shots_total += u32::from(stats.shots_total);
             away_shots_on_target += u32::from(stats.shots_on_target);
+            away_goals_from_stats += u32::from(stats.goals);
+            away_xg += stats.xg;
+            away_passes_into_box += u32::from(stats.passes_into_box);
         }
     }
     let mut shot_events_json = String::new();
@@ -294,7 +306,7 @@ fn run_demo_match_data() -> Result<String, String> {
     }
 
     Ok(format!(
-        "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":4,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"goal_count\":{},\"goal_timeline_debug\":\"{}\",\"home_shots_total\":{},\"home_shots_on_target\":{},\"away_shots_total\":{},\"away_shots_on_target\":{},\"shot_event_count\":{},\"shot_events\":[{}],\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"event_count\":{},\"events\":[{}],\"frames\":[{}]}}",
+        "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":4,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"goal_count\":{},\"goal_timeline_debug\":\"{}\",\"home_shots_total\":{},\"home_shots_on_target\":{},\"away_shots_total\":{},\"away_shots_on_target\":{},\"home_goals_from_stats\":{},\"away_goals_from_stats\":{},\"home_xg\":{:.3},\"away_xg\":{:.3},\"home_passes_into_box\":{},\"away_passes_into_box\":{},\"shot_event_count\":{},\"shot_events\":[{}],\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"event_count\":{},\"events\":[{}],\"frames\":[{}]}}",
         score.home_team.get(),
         score.away_team.get(),
         result.goal_timeline().len(),
@@ -303,6 +315,12 @@ fn run_demo_match_data() -> Result<String, String> {
         home_shots_on_target,
         away_shots_total,
         away_shots_on_target,
+        home_goals_from_stats,
+        away_goals_from_stats,
+        home_xg,
+        away_xg,
+        home_passes_into_box,
+        away_passes_into_box,
         shot_event_count,
         shot_events_json,
         result.match_time_ms,
