@@ -1,15 +1,16 @@
 # FC_Sim
 
-FC_Sim is a Godot 4.7.1 client project being built around the Open Football simulation engine.
+FC_Sim is a Godot 4.7.1 game client integrating the Open Football Rust simulation core in-process through GDExtension. The target runtime does not require a separately launched HTTP server.
 
 ## Project structure
 
 - `project.godot` — Godot project configuration.
-- `scenes/main.tscn` — editable launcher scene.
-- `scripts/main.gd` — launcher and local server process controls.
-- `scripts/open_football_bridge.gd` — initial HTTP bridge scaffold.
-- `vendor/open-football` — pinned Open Football Rust submodule.
-- `docs/INTEGRATION_PLAN.md` — architecture, setup, and staged integration plan.
+- `scenes/main.tscn` — editable native-engine status screen.
+- `scripts/main.gd` — loads the native GDExtension.
+- `native/` — Rust GDExtension adapter crate and Windows build helper.
+- `fc_sim_native.gdextension` — native library manifest.
+- `vendor/open-football` — pinned upstream Open Football source.
+- `docs/NATIVE_INTEGRATION.md` — serverless architecture and next integration steps.
 
 ## Requirements
 
@@ -20,31 +21,30 @@ FC_Sim is a Godot 4.7.1 client project being built around the Open Football simu
 
 ## First setup
 
-Clone the repository including its pinned engine source:
+Clone with submodules:
 
 ```bat
 git clone --recurse-submodules https://github.com/nexthsy100/FC_Sim.git
 cd FC_Sim
 ```
 
-If the repository was already cloned without submodules:
+For an existing clone:
 
 ```bat
 git submodule update --init --recursive
+native\build_windows.bat
 ```
 
-You can also run `setup_submodule.bat` from the repository root.
-
-Open the folder in Godot 4.7.1 and run the project. Use **시뮬레이션 서버 실행** to start the upstream Rust server, then **웹 관리 화면 열기** to open its local interface.
+Then open the project in Godot 4.7.1. The native extension is loaded by the Godot client; no server process is started.
 
 ## Upstream source and license
 
-Open Football is included as a Git submodule, pinned to commit
-`3e0766d26cab3bf959e1e5d5b5c2307ba545ed14` from
-https://github.com/ZOXEXIVO/open-football.
-
-The upstream project is licensed under Apache-2.0. Its license and copyright notices must be preserved when distributing or modifying the upstream source. FC_Sim-specific code is maintained separately.
+Open Football is pinned as a Git submodule at
+`3e0766d26cab3bf959e1e5d5b5c2307ba545ed14`.
+Its Apache-2.0 license and copyright notices must be preserved.
 
 ## Current status
 
-The repository now contains the Godot client foundation and a pinned upstream engine reference. This is not yet a finished football game: native match rendering, typed API integration, tactics UI, and career screens remain to be implemented against verified upstream API contracts. See [the integration plan](docs/INTEGRATION_PLAN.md).
+The GDExtension scaffold links the upstream `core` crate and exposes a native
+load probe. The world/session adapter, match stepping, data bridge, and match
+renderer are not complete yet. See [native integration](docs/NATIVE_INTEGRATION.md).
