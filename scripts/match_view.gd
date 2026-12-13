@@ -369,6 +369,12 @@ func _log_scoring_diagnostics(parsed: Dictionary) -> void:
 	var home_on_target := int(parsed.get("home_shots_on_target", -1))
 	var away_shots := int(parsed.get("away_shots_total", -1))
 	var away_on_target := int(parsed.get("away_shots_on_target", -1))
+	var home_stat_goals := int(parsed.get("home_goals_from_stats", -1))
+	var away_stat_goals := int(parsed.get("away_goals_from_stats", -1))
+	var home_xg := float(parsed.get("home_xg", -1.0))
+	var away_xg := float(parsed.get("away_xg", -1.0))
+	var home_box_passes := int(parsed.get("home_passes_into_box", -1))
+	var away_box_passes := int(parsed.get("away_passes_into_box", -1))
 	var shot_examples: Array[String] = []
 
 	if shots_variant is Array:
@@ -391,6 +397,9 @@ func _log_scoring_diagnostics(parsed: Dictionary) -> void:
 		" exported_shot_event_count=", shot_count,
 		" observed_shot_events=", shots_variant.size() if shots_variant is Array else -1)
 	print("[FC_Sim][ScoringDiag] goal_timeline=", goal_timeline)
+	print("[FC_Sim][ScoringDiag] player_stat_goals=", home_stat_goals, "-", away_stat_goals,
+		" xG=", snappedf(home_xg, 0.001), "-", snappedf(away_xg, 0.001),
+		" passes_into_box=", home_box_passes, "-", away_box_passes)
 	print("[FC_Sim][ScoringDiag] shot_event_examples=", shot_examples)
 
 
