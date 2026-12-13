@@ -102,6 +102,22 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 	var timestamp_errors := 0
 	var previous_timestamp := -1
 
+	# Pair distances are measured from the original engine coordinates. This
+	# diagnostic deliberately does not alter player or ball positions.
+	var min_player_separation := INF
+	var closest_player_pair := ""
+	var pairs_under_3 := 0
+	var pairs_under_8 := 0
+	var pairs_under_15 := 0
+	var near_pair_examples: Array[String] = []
+	var min_ball_player_distance := INF
+	var closest_ball_player := ""
+	var ball_player_under_5 := 0
+	var ball_player_under_10 := 0
+	var ball_player_under_20 := 0
+	var ball_near_examples: Array[String] = []
+	var out_of_bounds_examples: Array[String] = []
+
 	for frame_variant in _frames:
 		if not frame_variant is Dictionary:
 			timestamp_errors += 1
@@ -112,6 +128,7 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 			timestamp_errors += 1
 		previous_timestamp = timestamp
 
+		var frame_player_records: Array[Dictionary] = []
 		var players_variant: Variant = frame.get("players", [])
 		var frame_players := 0
 		if players_variant is Array:
@@ -122,8 +139,11 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 				var player: Dictionary = player_variant
 				var player_id := int(player.get("player_id", -1))
 				var position := Vector2(float(player.get("x", 0.0)), float(player.get("y", 0.0)))
+				frame_player_records.append({"id": player_id, "position": position})
 				if position.x < 0.0 or position.x > field_width or position.y < 0.0 or position.y > field_height:
 					out_of_bounds_player_samples += 1
+					if out_of_bounds_examples.size() < 8:
+						out_of_bounds_examples.append("t=%dms player=%d pos=(%.2f,%.2f)" % [timestamp, player_id, position.x, position.y])
 				if not player_stats.has(player_id):
 					player_stats[player_id] = {
 						"first": position,
@@ -137,8 +157,28 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 				stats["last"] = position
 				stats["samples"] = int(stats["samples"]) + 1
 				player_stats[player_id] = stats
+
 		min_frame_players = mini(min_frame_players, frame_players)
 		max_frame_players = maxi(max_frame_players, frame_players)
+
+		# Detect player pairs that occupy the same or nearly the same location.
+		for i in range(frame_player_records.size()):
+			var record_a: Dictionary = frame_player_records[i]
+			for j in range(i + 1, frame_player_records.size()):
+				var record_b: Dictionary = frame_player_records[j]
+				var distance := (record_a["position"] as Vector2).distance_to(record_b["position"] as Vector2)
+				var pair_name := "%d-%d" % [int(record_a["id"]), int(record_b["id"])]
+				if distance < min_player_separation:
+					min_player_separation = distance
+					closest_player_pair = pair_name + " at " + str(timestamp) + "ms"
+				if distance < 3.0:
+					pairs_under_3 += 1
+				if distance < 8.0:
+					pairs_under_8 += 1
+					if near_pair_examples.size() < 8:
+						near_pair_examples.append("t=%dms pair=%s distance=%.2f" % [timestamp, pair_name, distance])
+				if distance < 15.0:
+					pairs_under_15 += 1
 
 		var ball_variant: Variant = frame.get("ball")
 		if ball_variant is Dictionary:
@@ -151,10 +191,32 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 			ball_max.y = maxf(ball_max.y, ball_position.y)
 			if ball_position.x < 0.0 or ball_position.x > field_width or ball_position.y < 0.0 or ball_position.y > field_height:
 				out_of_bounds_ball_samples += 1
+				if out_of_bounds_examples.size() < 8:
+					out_of_bounds_examples.append("t=%dms ball pos=(%.2f,%.2f)" % [timestamp, ball_position.x, ball_position.y])
 			if has_previous_ball:
 				ball_path += (ball_position - previous_ball).length()
 			previous_ball = ball_position
 			has_previous_ball = true
+
+			# Find the nearest player to the ball in each recorded frame.
+			var frame_nearest_distance := INF
+			var frame_nearest_player := -1
+			for player_record in frame_player_records:
+				var distance := ball_position.distance_to(player_record["position"])
+				if distance < frame_nearest_distance:
+					frame_nearest_distance = distance
+					frame_nearest_player = int(player_record["id"])
+			if frame_nearest_distance < min_ball_player_distance:
+				min_ball_player_distance = frame_nearest_distance
+				closest_ball_player = "player=%d at %dms" % [frame_nearest_player, timestamp]
+			if frame_nearest_distance < 5.0:
+				ball_player_under_5 += 1
+			if frame_nearest_distance < 10.0:
+				ball_player_under_10 += 1
+				if ball_near_examples.size() < 8:
+					ball_near_examples.append("t=%dms nearest_player=%d distance=%.2f" % [timestamp, frame_nearest_player, frame_nearest_distance])
+			if frame_nearest_distance < 20.0:
+				ball_player_under_20 += 1
 
 	var moving_players := 0
 	var total_player_path := 0.0
@@ -181,12 +243,31 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 		" total_player_path=", snappedf(total_player_path, 0.1))
 	print("[FC_Sim][PositionDiag] player_bounds=(0..", field_width, ",0..", field_height, ")",
 		" out_of_bounds_samples=", out_of_bounds_player_samples)
+	if out_of_bounds_examples.size() > 0:
+		print("[FC_Sim][PositionDiag] out_of_bounds_examples=", out_of_bounds_examples)
+	if is_finite(min_player_separation):
+		print("[FC_Sim][PlayerSpacingDiag] min_separation=", snappedf(min_player_separation, 0.01),
+			" pair=", closest_player_pair,
+			" pair_samples_under_3=", pairs_under_3,
+			" under_8=", pairs_under_8,
+			" under_15=", pairs_under_15)
+		if near_pair_examples.size() > 0:
+			print("[FC_Sim][PlayerSpacingDiag] near_pair_examples=", near_pair_examples)
+	else:
+		print("[FC_Sim][PlayerSpacingDiag] no_player_pairs=true")
 	if ball_samples > 0:
 		print("[FC_Sim][PositionDiag] ball_samples=", ball_samples,
 			" bounds=(", snappedf(ball_min.x, 0.1), "..", snappedf(ball_max.x, 0.1),
 			",", snappedf(ball_min.y, 0.1), "..", snappedf(ball_max.y, 0.1), ")",
 			" path=", snappedf(ball_path, 0.1),
 			" out_of_bounds_samples=", out_of_bounds_ball_samples)
+		print("[FC_Sim][BallPlayerDiag] min_distance=", snappedf(min_ball_player_distance, 0.01),
+			" closest=", closest_ball_player,
+			" frames_under_5=", ball_player_under_5,
+			" under_10=", ball_player_under_10,
+			" under_20=", ball_player_under_20)
+		if ball_near_examples.size() > 0:
+			print("[FC_Sim][BallPlayerDiag] near_examples=", ball_near_examples)
 	else:
 		print("[FC_Sim][PositionDiag] no_ball_samples=true")
 	print("[FC_Sim][PositionDiag] timestamp_errors=", timestamp_errors,
