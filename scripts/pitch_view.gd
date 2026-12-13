@@ -1,0 +1,98 @@
+extends Control
+
+const FIELD_WIDTH := 840.0
+const FIELD_HEIGHT := 545.0
+const FIELD_MARGIN := 28.0
+
+var _frames: Array = []
+var _frame_a := 0
+var _frame_b := 0
+var _alpha := 0.0
+
+
+func set_frames(frames: Array) -> void:
+	_frames = frames
+	_frame_a = 0
+	_frame_b = 0
+	_alpha = 0.0
+	queue_redraw()
+
+
+func set_playback_frame(index_a: int, index_b: int, alpha: float) -> void:
+	_frame_a = clampi(index_a, 0, maxi(_frames.size() - 1, 0))
+	_frame_b = clampi(index_b, 0, maxi(_frames.size() - 1, 0))
+	_alpha = clampf(alpha, 0.0, 1.0)
+	queue_redraw()
+
+
+func _draw() -> void:
+	var bounds := Rect2(Vector2.ZERO, size)
+	draw_rect(bounds, Color(0.055, 0.30, 0.16), true)
+
+	var margin := Vector2(FIELD_MARGIN, FIELD_MARGIN)
+	var field_size := size - margin * 2.0
+	if field_size.x <= 0.0 or field_size.y <= 0.0:
+		return
+
+	var field := Rect2(margin, field_size)
+	draw_rect(field, Color(0.08, 0.42, 0.22), true)
+	draw_rect(field, Color.WHITE, false, 2.0)
+	draw_line(field.position + Vector2(field.size.x * 0.5, 0), field.position + Vector2(field.size.x * 0.5, field.size.y), Color.WHITE, 2.0)
+	draw_arc(field.get_center(), minf(field.size.x, field.size.y) * 0.14, 0.0, TAU, 64, Color.WHITE, 2.0)
+	draw_circle(field.get_center(), 3.0, Color.WHITE)
+
+	var box_width := field.size.x * 0.16
+	var box_height := field.size.y * 0.58
+	var box_y := field.position.y + (field.size.y - box_height) * 0.5
+	draw_rect(Rect2(field.position.x, box_y, box_width, box_height), Color.WHITE, false, 2.0)
+	draw_rect(Rect2(field.end.x - box_width, box_y, box_width, box_height), Color.WHITE, false, 2.0)
+	draw_rect(Rect2(field.position.x, field.position.y + field.size.y * 0.34, field.size.x * 0.055, field.size.y * 0.32), Color.WHITE, false, 2.0)
+	draw_rect(Rect2(field.end.x - field.size.x * 0.055, field.position.y + field.size.y * 0.34, field.size.x * 0.055, field.size.y * 0.32), Color.WHITE, false, 2.0)
+
+	if _frames.is_empty():
+		return
+	var frame_a: Dictionary = _frames[_frame_a]
+	var frame_b: Dictionary = _frames[_frame_b]
+	var players_a: Array = frame_a.get("players", [])
+	var players_b: Array = frame_b.get("players", [])
+	var players_b_by_id: Dictionary = {}
+	for player in players_b:
+		players_b_by_id[int(player.get("player_id", -1))] = player
+
+	for player_a in players_a:
+		var player_id := int(player_a.get("player_id", -1))
+		var player_b: Dictionary = players_b_by_id.get(player_id, player_a)
+		var world_pos := Vector2(
+			lerpf(float(player_a.get("x", 0.0)), float(player_b.get("x", 0.0)), _alpha),
+			lerpf(float(player_a.get("y", 0.0)), float(player_b.get("y", 0.0)), _alpha)
+		)
+		var marker_pos := _world_to_screen(world_pos, field)
+		var team_id := int(player_a.get("team_id", 1))
+		var marker_color := Color(0.90, 0.20, 0.16) if team_id == 1 else Color(0.16, 0.43, 0.95)
+		draw_circle(marker_pos, 13.0, marker_color)
+		draw_arc(marker_pos, 13.0, 0.0, TAU, 24, Color.WHITE, 1.5)
+		var shirt_number := player_id - 99 if team_id == 1 else player_id - 199
+		draw_string(ThemeDB.fallback_font, marker_pos + Vector2(-6.0, 5.0), str(shirt_number), HORIZONTAL_ALIGNMENT_CENTER, 12.0, 11, Color.WHITE)
+
+	var ball_a: Variant = frame_a.get("ball")
+	var ball_b: Variant = frame_b.get("ball")
+	if ball_a is Dictionary and ball_b is Dictionary:
+		var ball_world := Vector2(
+			lerpf(float(ball_a.get("x", 0.0)), float(ball_b.get("x", 0.0)), _alpha),
+			lerpf(float(ball_a.get("y", 0.0)), float(ball_b.get("y", 0.0)), _alpha)
+		)
+		var ball_pos := _world_to_screen(ball_world, field)
+		var height := lerpf(float(ball_a.get("z", 0.0)), float(ball_b.get("z", 0.0)), _alpha)
+		var radius := 5.0 + clampf(height * 0.35, 0.0, 7.0)
+		if height > 0.5:
+			draw_line(ball_pos + Vector2(-5, radius + 5), ball_pos + Vector2(5, radius + 5), Color(0, 0, 0, 0.35), 3.0)
+		draw_circle(ball_pos, radius, Color(0.98, 0.96, 0.82))
+		draw_arc(ball_pos, radius, 0.0, TAU, 20, Color(0.08, 0.08, 0.08), 1.2)
+
+
+func _world_to_screen(world_pos: Vector2, field: Rect2) -> Vector2:
+	var normalized := Vector2(
+		clampf(world_pos.x / FIELD_WIDTH, 0.0, 1.0),
+		clampf(world_pos.y / FIELD_HEIGHT, 0.0, 1.0)
+	)
+	return field.position + normalized * field.size
