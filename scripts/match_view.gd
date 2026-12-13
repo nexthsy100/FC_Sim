@@ -79,6 +79,7 @@ func _load_match_data() -> void:
 	_update_playback_view()
 	_log_position_diagnostics(parsed)
 	_log_match_event_diagnostics(parsed)
+	_log_player_contact_diagnostics(parsed)
 	print("[FC_Sim][Playback] MATCH_DATA_LOADED schema=", parsed.get("schema_version", 1),
 		" frames=", _frames.size(),
 		" duration_ms=", _duration_ms,
