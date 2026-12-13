@@ -75,3 +75,7 @@ Completed load for: 'res://scenes/match_view.tscn' remapped 'res://scenes/match_
 [FC_Sim][PositionDiag] ball_samples=2401 bounds=(2.4..839.4,37.8..572.0) path=42744.6 out_of_bounds_samples=7
 [FC_Sim][PositionDiag] timestamp_errors=0 expected_interval_ms=250.0 expected_duration_ms=600000 final_frame_ms=600000
 [FC_Sim][Playback] MATCH_DATA_LOADED schema=2.0 frames=2401 duration_ms=600000 sample_interval_ms=250.0 field=840.0x545.0
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"
+Accessibility: window 0 adapter destroyed.
