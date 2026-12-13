@@ -10,6 +10,7 @@ use open_football_core::shared::fullname::FullName;
 use open_football_core::{
     MatchRuntime, PersonAttributes, PlayerAttributes, PlayerPositionType, PlayerSkills, Tactics,
 };
+use open_football_core::{forward_census::ForwardCensus, midfielder_census::MidfielderCensus};
 
 struct FcSimExtension;
 
@@ -245,6 +246,8 @@ fn run_demo_match_data() -> Result<String, String> {
         false,
     );
 
+    ForwardCensus::reset();
+    MidfielderCensus::reset();
     let home = build_demo_squad(1, 100, date)?;
     let away = build_demo_squad(2, 200, date)?;
     let mut config = MatchEngineConfig::for_fixture(&fixture, true);
@@ -253,6 +256,11 @@ fn run_demo_match_data() -> Result<String, String> {
     MatchRuntime::set_events_mode(true);
     let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
     MatchRuntime::set_events_mode(previous_events_mode);
+    let forward_census = ForwardCensus::snapshot();
+    let midfielder_census = MidfielderCensus::snapshot();
+    godot_print!("[FC_Sim][AttackCensus] forward_jobs={:?} runs={:?} run_doors={:?} run_ends={:?}", forward_census.job_ticks, forward_census.runs, forward_census.run_doors, forward_census.run_ends);
+    godot_print!("[FC_Sim][AttackCensus] forward_requests={:?} approved={:?} taken={:?} refused={:?}", forward_census.requests, forward_census.approved, forward_census.taken, forward_census.refused);
+    godot_print!("[FC_Sim][AttackCensus] midfielder_attack_jobs={:?} ahead={:?} strikes={} strike_ahead={} strike_in_area={}", midfielder_census.attack_job, midfielder_census.attack_job_ahead, midfielder_census.strikes, midfielder_census.strike_ahead, midfielder_census.strike_in_area);
     let score = result
         .score
         .as_ref()
