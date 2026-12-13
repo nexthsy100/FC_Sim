@@ -356,6 +356,92 @@ func _log_match_event_diagnostics(parsed: Dictionary) -> void:
 		" nearest_events=", correlations)
 
 
+func _log_player_contact_diagnostics(parsed: Dictionary) -> void:
+	var events_variant: Variant = parsed.get("events", [])
+	if not events_variant is Array:
+		return
+
+	var closest_distance := INF
+	var closest_detail := ""
+	var contact_examples: Array[String] = []
+	var close_pair_frames := 0
+	var same_team_close_frames := 0
+	var opponent_close_frames := 0
+
+	for frame_variant in _frames:
+		if not frame_variant is Dictionary:
+			continue
+		var frame: Dictionary = frame_variant
+		var timestamp := int(frame.get("time_ms", -1))
+		var players_variant: Variant = frame.get("players", [])
+		if not players_variant is Array:
+			continue
+		var ball_position := Vector2(INF, INF)
+		var ball_variant: Variant = frame.get("ball")
+		if ball_variant is Dictionary:
+			var ball: Dictionary = ball_variant
+			ball_position = Vector2(float(ball.get("x", 0.0)), float(ball.get("y", 0.0)))
+
+		for i in range(players_variant.size()):
+			if not players_variant[i] is Dictionary:
+				continue
+			var player_a: Dictionary = players_variant[i]
+			var id_a := int(player_a.get("player_id", -1))
+			var pos_a := Vector2(float(player_a.get("x", 0.0)), float(player_a.get("y", 0.0)))
+			for j in range(i + 1, players_variant.size()):
+				if not players_variant[j] is Dictionary:
+					continue
+				var player_b: Dictionary = players_variant[j]
+				var id_b := int(player_b.get("player_id", -1))
+				var pos_b := Vector2(float(player_b.get("x", 0.0)), float(player_b.get("y", 0.0)))
+				var distance := pos_a.distance_to(pos_b)
+				if distance < closest_distance:
+					closest_distance = distance
+					var ball_gap := -1.0
+					if ball_position.is_finite():
+						ball_gap = minf(ball_position.distance_to(pos_a), ball_position.distance_to(pos_b))
+					closest_detail = "t=%dms pair=%d-%d distance=%.2f nearest_ball_gap=%.2f" % [
+						timestamp, id_a, id_b, distance, ball_gap
+					]
+				if distance >= 1.0:
+					continue
+
+				close_pair_frames += 1
+				var same_team := (id_a < 200) == (id_b < 200)
+				if same_team:
+					same_team_close_frames += 1
+				else:
+					opponent_close_frames += 1
+
+				if contact_examples.size() >= 12:
+					continue
+				var ball_gap := -1.0
+				if ball_position.is_finite():
+					ball_gap = minf(ball_position.distance_to(pos_a), ball_position.distance_to(pos_b))
+				var nearby_events: Array[String] = []
+				for event_variant in events_variant:
+					if not event_variant is Dictionary:
+						continue
+					var event: Dictionary = event_variant
+					var event_time := int(event.get("timestamp", -1))
+					if absi(event_time - timestamp) > 1500:
+						continue
+					var description := str(event.get("description", ""))
+					if description.contains(str(id_a)) or description.contains(str(id_b)):
+						nearby_events.append("t=%d %s" % [event_time, description])
+						if nearby_events.size() >= 3:
+							break
+				contact_examples.append("t=%dms pair=%d-%d team=%s distance=%.2f nearest_ball_gap=%.2f nearby_events=%s" % [
+					timestamp, id_a, id_b, "same" if same_team else "opponents", distance, ball_gap, nearby_events
+				])
+
+	print("[FC_Sim][PlayerContactDiag] closest_pair=", closest_detail,
+		" pairs_under_1_frames=", close_pair_frames,
+		" same_team_under_1_frames=", same_team_close_frames,
+		" opponent_under_1_frames=", opponent_close_frames)
+	print("[FC_Sim][PlayerContactDiag] close_contact_examples=", contact_examples)
+
+
 
 
 func _update_playback_view() -> void:
