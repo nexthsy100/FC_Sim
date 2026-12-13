@@ -8,6 +8,7 @@ const RELEASE_DLL_PATH := "res://bin/windows/release/fc_sim_native.dll"
 @onready var info_label: RichTextLabel = $Margin/Content/Info
 @onready var simulate_button: Button = $Margin/Content/SimulateButton
 @onready var data_button: Button = $Margin/Content/DataButton
+@onready var playback_button: Button = $Margin/Content/PlaybackButton
 
 var _runtime: Object
 
@@ -15,8 +16,10 @@ var _runtime: Object
 func _ready() -> void:
 	simulate_button.disabled = true
 	data_button.disabled = true
+	playback_button.disabled = true
 	simulate_button.pressed.connect(_on_simulate_button_pressed)
 	data_button.pressed.connect(_on_data_button_pressed)
+	playback_button.pressed.connect(_on_playback_button_pressed)
 	print("[FC_Sim][Native] Diagnostic start")
 	print("[FC_Sim][Native] Godot version: ", Engine.get_version_info())
 	print("[FC_Sim][Native] Extension descriptor exists: ", FileAccess.file_exists(EXTENSION_PATH))
@@ -69,6 +72,7 @@ func _load_native_engine() -> void:
 	info_label.text = "실제 Open Football 경기 엔진 연결이 준비됐습니다. 아래 버튼을 눌러 샘플 경기를 실행하세요.\n\n테스트 경기는 엔진 API 검증용 가상 선수 22명으로 진행됩니다."
 	simulate_button.disabled = false
 	data_button.disabled = false
+	playback_button.disabled = not FileAccess.file_exists("user://match_data_latest.json")
 	print("[FC_Sim][Native] Diagnostic completed successfully")
 
 
@@ -148,3 +152,11 @@ func _on_data_button_pressed() -> void:
 	print("[FC_Sim][MatchData] saved=", absolute_path)
 	simulate_button.disabled = false
 	data_button.disabled = false
+
+
+func _on_playback_button_pressed() -> void:
+	if not FileAccess.file_exists("user://match_data_latest.json"):
+		status_label.text = "재생할 경기 데이터가 없습니다."
+		info_label.text = "먼저 선수·공 위치 데이터 추출을 실행하세요."
+		return
+	get_tree().change_scene_to_file("res://scenes/match_view.tscn")
