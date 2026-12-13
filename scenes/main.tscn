@@ -46,6 +46,11 @@ layout_mode = 2
 text = "네이티브 엔진 확인 중..."
 horizontal_alignment = 1
 
+[node name="SimulateButton" type="Button" parent="Margin/Content"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+text = "샘플 경기 실행"
+
 [node name="Info" type="RichTextLabel" parent="Margin/Content"]
 custom_minimum_size = Vector2(0, 220)
 layout_mode = 2
