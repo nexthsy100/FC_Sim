@@ -191,7 +191,9 @@ fn run_demo_match_data() -> Result<String, String> {
         .ok_or_else(|| String::from("Open Football returned no match score"))?;
 
     let player_ids: Vec<u32> = (100..111).chain(200..211).collect();
-    let sample_interval_ms = 5_000_u64;
+    // The engine's position lookup returns the nearest recorded sample. A 250 ms
+    // export interval gives the Godot viewer enough points for smooth interpolation.
+    let sample_interval_ms = 250_u64;
     let mut player_samples = 0_usize;
     let mut ball_samples = 0_usize;
     let mut frame_count = 0_usize;
@@ -243,7 +245,7 @@ fn run_demo_match_data() -> Result<String, String> {
     }
 
     Ok(format!(
-        "{{\"status\":\"MATCH_DATA_OK\",\"home_score\":{},\"away_score\":{},\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"frames\":[{}]}}",
+        "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":2,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"frames\":[{}]}}",
         score.home_team.get(),
         score.away_team.get(),
         result.match_time_ms,
