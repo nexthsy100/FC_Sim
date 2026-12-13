@@ -8,7 +8,7 @@ use open_football_core::r#match::{
 };
 use open_football_core::shared::fullname::FullName;
 use open_football_core::{
-    PersonAttributes, PlayerAttributes, PlayerPositionType, PlayerSkills, Tactics,
+    MatchRuntime, PersonAttributes, PlayerAttributes, PlayerPositionType, PlayerSkills, Tactics,
 };
 
 struct FcSimExtension;
@@ -184,7 +184,10 @@ fn run_demo_match_data() -> Result<String, String> {
     let away = build_demo_squad(2, 200, date)?;
     let mut config = MatchEngineConfig::for_fixture(&fixture, true);
     config.match_recordings = true;
+    let previous_events_mode = MatchRuntime::events_mode();
+    MatchRuntime::set_events_mode(true);
     let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
+    MatchRuntime::set_events_mode(previous_events_mode);
     let score = result
         .score
         .as_ref()
@@ -244,8 +247,22 @@ fn run_demo_match_data() -> Result<String, String> {
         timestamp += sample_interval_ms;
     }
 
+    let mut events_json = String::new();
+    for (index, event) in result.position_data.match_events().iter().enumerate() {
+        if index > 0 {
+            events_json.push(',');
+        }
+        events_json.push_str(&format!(
+            "{{\"timestamp\":{},\"category\":\"{}\",\"description\":\"{}\"}}",
+            event.timestamp,
+            escape_json_string(&event.category),
+            escape_json_string(&event.description),
+        ));
+    }
+    let event_count = result.position_data.match_events().len();
+
     Ok(format!(
-        "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":2,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"frames\":[{}]}}",
+        "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":3,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"event_count\":{},\"events\":[{}],\"frames\":[{}]}}",
         score.home_team.get(),
         score.away_team.get(),
         result.match_time_ms,
@@ -253,6 +270,24 @@ fn run_demo_match_data() -> Result<String, String> {
         frame_count,
         player_samples,
         ball_samples,
+        event_count,
+        events_json,
         frames
     ))
+}
+
+fn escape_json_string(value: &str) -> String {
+    let mut escaped = String::with_capacity(value.len());
+    for character in value.chars() {
+        match character {
+            '\\' => escaped.push_str("\\\\"),
+            '"' => escaped.push_str("\\\""),
+            '\n' => escaped.push_str("\\n"),
+            '\r' => escaped.push_str("\\r"),
+            '\t' => escaped.push_str("\\t"),
+            character if character.is_control() => escaped.push(' '),
+            character => escaped.push(character),
+        }
+    }
+    escaped
 }
