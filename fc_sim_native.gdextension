@@ -1,0 +1,12 @@
+[configuration]
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = "4.1"
+reloadable = true
+
+[libraries]
+windows.debug.x86_64 = "res://bin/windows/debug/fc_sim_native.dll"
+windows.release.x86_64 = "res://bin/windows/release/fc_sim_native.dll"
+linux.debug.x86_64 = "res://bin/linux/debug/libfc_sim_native.so"
+linux.release.x86_64 = "res://bin/linux/release/libfc_sim_native.so"
+macos.debug = "res://bin/macos/debug/libfc_sim_native.dylib"
+macos.release = "res://bin/macos/release/libfc_sim_native.dylib"
