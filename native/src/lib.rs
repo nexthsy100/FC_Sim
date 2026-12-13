@@ -261,6 +261,19 @@ fn run_demo_match_data() -> Result<String, String> {
     }
     let event_count = result.position_data.match_events().len();
     let goal_timeline = format!("{:?}", result.goal_timeline());
+    let mut home_shots_total = 0_u32;
+    let mut home_shots_on_target = 0_u32;
+    let mut away_shots_total = 0_u32;
+    let mut away_shots_on_target = 0_u32;
+    for (player_id, stats) in result.player_stats.iter() {
+        if (100..200).contains(player_id) {
+            home_shots_total += u32::from(stats.shots_total);
+            home_shots_on_target += u32::from(stats.shots_on_target);
+        } else if (200..300).contains(player_id) {
+            away_shots_total += u32::from(stats.shots_total);
+            away_shots_on_target += u32::from(stats.shots_on_target);
+        }
+    }
     let mut shot_events_json = String::new();
     let mut shot_event_count = 0_usize;
     for event in result.position_data.match_events().iter() {
@@ -281,11 +294,15 @@ fn run_demo_match_data() -> Result<String, String> {
     }
 
     Ok(format!(
-        "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":4,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"goal_count\":{},\"goal_timeline_debug\":\"{}\",\"shot_event_count\":{},\"shot_events\":[{}],\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"event_count\":{},\"events\":[{}],\"frames\":[{}]}}",
+        "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":4,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"goal_count\":{},\"goal_timeline_debug\":\"{}\",\"home_shots_total\":{},\"home_shots_on_target\":{},\"away_shots_total\":{},\"away_shots_on_target\":{},\"shot_event_count\":{},\"shot_events\":[{}],\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"event_count\":{},\"events\":[{}],\"frames\":[{}]}}",
         score.home_team.get(),
         score.away_team.get(),
         result.goal_timeline().len(),
         escape_json_string(&goal_timeline),
+        home_shots_total,
+        home_shots_on_target,
+        away_shots_total,
+        away_shots_on_target,
         shot_event_count,
         shot_events_json,
         result.match_time_ms,
