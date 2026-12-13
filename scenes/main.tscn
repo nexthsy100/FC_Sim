@@ -56,6 +56,12 @@ custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "선수·공 위치 데이터 추출"
 
+[node name="PlaybackButton" type="Button" parent="Margin/Content"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+text = "추출한 경기 데이터 재생"
+disabled = true
+
 [node name="Info" type="RichTextLabel" parent="Margin/Content"]
 custom_minimum_size = Vector2(0, 220)
 layout_mode = 2
