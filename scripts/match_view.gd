@@ -166,7 +166,9 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 			var record_a: Dictionary = frame_player_records[i]
 			for j in range(i + 1, frame_player_records.size()):
 				var record_b: Dictionary = frame_player_records[j]
-				var distance := (record_a["position"] as Vector2).distance_to(record_b["position"] as Vector2)
+				var position_a: Vector2 = record_a["position"]
+				var position_b: Vector2 = record_b["position"]
+				var distance := position_a.distance_to(position_b)
 				var pair_name := "%d-%d" % [int(record_a["id"]), int(record_b["id"])]
 				if distance < min_player_separation:
 					min_player_separation = distance
@@ -202,7 +204,8 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 			var frame_nearest_distance := INF
 			var frame_nearest_player := -1
 			for player_record in frame_player_records:
-				var distance := ball_position.distance_to(player_record["position"])
+				var player_position: Vector2 = player_record["position"]
+				var distance := ball_position.distance_to(player_position)
 				if distance < frame_nearest_distance:
 					frame_nearest_distance = distance
 					frame_nearest_player = int(player_record["id"])
