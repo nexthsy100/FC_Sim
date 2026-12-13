@@ -75,21 +75,3 @@ Completed load for: 'res://scenes/match_view.tscn' remapped 'res://scenes/match_
 [FC_Sim][PositionDiag] ball_samples=2401 bounds=(2.4..839.4,37.8..572.0) path=42744.6 out_of_bounds_samples=7
 [FC_Sim][PositionDiag] timestamp_errors=0 expected_interval_ms=250.0 expected_duration_ms=600000 final_frame_ms=600000
 [FC_Sim][Playback] MATCH_DATA_LOADED schema=2.0 frames=2401 duration_ms=600000 sample_interval_ms=250.0 field=840.0x545.0
-Loading resource: res://scenes/main.tscn remapped: res://scenes/main.tscn
-Completed load for: 'res://scenes/main.tscn' remapped 'res://scenes/main.tscn' at thread -1
-[FC_Sim][Native] Diagnostic start
-[FC_Sim][Native] Godot version: { "major": 4, "minor": 7, "patch": 1, "hex": 263937, "status": "stable", "build": "official", "hash": "a13da4feb8d8aefc283c3763d33a2f170a18d541", "timestamp": 0, "string": "4.7.1-stable (official)" }
-[FC_Sim][Native] Extension descriptor exists: true
-[FC_Sim][Native] Debug DLL exists: true
-[FC_Sim][Native] Release DLL exists: false
-[FC_Sim][Native] OpenFootballRuntime registered before manual load: true
-[FC_Sim][Native] Extension was already initialized before the main scene
-[FC_Sim][Native] Creating OpenFootballRuntime instance
-[FC_Sim][Native] Runtime instance created: OpenFootballRuntime
-[FC_Sim][Native] integration_status method exists: true
-[FC_Sim][Native] integration_status: GDExtension loaded; Open Football core linked
-[FC_Sim][Native] Diagnostic completed successfully
-XR: Clearing primary interface
-XR: Removed interface "Native mobile"
-XR: Removed interface "OpenXR"
-Accessibility: window 0 adapter destroyed.
