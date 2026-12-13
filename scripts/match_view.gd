@@ -300,15 +300,15 @@ func _log_match_event_diagnostics(parsed: Dictionary) -> void:
 			int(event.get("timestamp", -1)), category, description
 		]
 		if restart_events.size() < 30 and (
-			"restart" in searchable or "throw" in searchable or "corner" in searchable
-			or "goal kick" in searchable or "goal_kick" in searchable
-			or "kickoff" in searchable or "kick-off" in searchable
+			searchable.contains("restart") or searchable.contains("throw") or searchable.contains("corner")
+			or searchable.contains("goal kick") or searchable.contains("goal_kick")
+			or searchable.contains("kickoff") or searchable.contains("kick-off")
 		):
 			restart_events.append(line)
 		if boundary_events.size() < 30 and (
-			"out" in searchable or "touchline" in searchable or "sideline" in searchable
-			or "corner" in searchable or "throw" in searchable
-			or "goal kick" in searchable or "goal_kick" in searchable
+			searchable.contains("out") or searchable.contains("touchline") or searchable.contains("sideline")
+			or searchable.contains("corner") or searchable.contains("throw")
+			or searchable.contains("goal kick") or searchable.contains("goal_kick")
 		):
 			boundary_events.append(line)
 
@@ -316,6 +316,44 @@ func _log_match_event_diagnostics(parsed: Dictionary) -> void:
 		" category_counts=", category_counts)
 	print("[FC_Sim][MatchEventDiag] restart_event_examples=", restart_events)
 	print("[FC_Sim][MatchEventDiag] boundary_event_examples=", boundary_events)
+
+	# Correlate every sampled ball position outside the field with the closest
+	# recorded match event. This is observational only; it never changes data.
+	var boundary_times: Array[int] = []
+	for frame_variant in _frames:
+		if not frame_variant is Dictionary:
+			continue
+		var frame: Dictionary = frame_variant
+		var ball_variant: Variant = frame.get("ball")
+		if not ball_variant is Dictionary:
+			continue
+		var ball: Dictionary = ball_variant
+		var x := float(ball.get("x", 0.0))
+		var y := float(ball.get("y", 0.0))
+		if x < 0.0 or x > 840.0 or y < 0.0 or y > 545.0:
+			boundary_times.append(int(frame.get("time_ms", -1)))
+
+	var correlations: Array[String] = []
+	for boundary_time in boundary_times:
+		var nearest_event := ""
+		var nearest_delta := 2147483647
+		for event_variant in events_variant:
+			if not event_variant is Dictionary:
+				continue
+			var event: Dictionary = event_variant
+			var event_time := int(event.get("timestamp", -1))
+			var delta := absi(event_time - boundary_time)
+			if delta < nearest_delta:
+				nearest_delta = delta
+				nearest_event = "t=%dms category=%s description=%s" % [
+					event_time, str(event.get("category", "")), str(event.get("description", ""))
+				]
+		if correlations.size() < 20:
+			correlations.append("ball_oob_t=%dms nearest_event_delta=%dms event={%s}" % [
+				boundary_time, nearest_delta, nearest_event
+			])
+	print("[FC_Sim][BoundaryEventCorrelation] out_of_bounds_samples=", boundary_times.size(),
+		" nearest_events=", correlations)
 
 
 
