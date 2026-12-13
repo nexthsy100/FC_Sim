@@ -260,11 +260,34 @@ fn run_demo_match_data() -> Result<String, String> {
         ));
     }
     let event_count = result.position_data.match_events().len();
+    let goal_timeline = format!("{:?}", result.goal_timeline());
+    let mut shot_events_json = String::new();
+    let mut shot_event_count = 0_usize;
+    for event in result.position_data.match_events().iter() {
+        let searchable = format!("{} {}", event.category, event.description).to_lowercase();
+        if !searchable.contains("shoot") && !searchable.contains("shot") {
+            continue;
+        }
+        if shot_event_count > 0 {
+            shot_events_json.push(',');
+        }
+        shot_events_json.push_str(&format!(
+            "{{\"timestamp\":{},\"category\":\"{}\",\"description\":\"{}\"}}",
+            event.timestamp,
+            escape_json_string(&event.category),
+            escape_json_string(&event.description),
+        ));
+        shot_event_count += 1;
+    }
 
     Ok(format!(
-        "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":3,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"event_count\":{},\"events\":[{}],\"frames\":[{}]}}",
+        "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":4,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"goal_count\":{},\"goal_timeline_debug\":\"{}\",\"shot_event_count\":{},\"shot_events\":[{}],\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"event_count\":{},\"events\":[{}],\"frames\":[{}]}}",
         score.home_team.get(),
         score.away_team.get(),
+        result.goal_timeline().len(),
+        escape_json_string(&goal_timeline),
+        shot_event_count,
+        shot_events_json,
         result.match_time_ms,
         sample_interval_ms,
         frame_count,
