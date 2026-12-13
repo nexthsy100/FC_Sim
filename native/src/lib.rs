@@ -78,13 +78,76 @@ fn build_demo_squad(team_id: u32, first_player_id: u32, date: NaiveDate) -> Resu
 
     for (index, position) in POSITIONS.iter().copied().enumerate() {
         let player_id = first_player_id + index as u32;
-        let mut skills = PlayerSkills::default();
+        // Open Football's PlayerSkills::default() is deliberately all-zero.
+        // A demo squad built from that default has no usable technical or
+        // mental attributes, so the engine's real ShotDecision gates reject
+        // virtually every attempt. Start with a coherent level-120 player,
+        // then shape the profile by the player's actual position.
+        let mut skills = PlayerSkills::flat_for_ability(120);
+
         skills.physical.pace = 14.0;
         skills.physical.acceleration = 14.0;
         skills.physical.agility = 14.0;
         skills.physical.stamina = 14.0;
         skills.physical.natural_fitness = 14.0;
         skills.physical.jumping = 14.0;
+        skills.physical.balance = 13.0;
+        skills.physical.strength = 13.0;
+
+        match position {
+            PlayerPositionType::Goalkeeper => {
+                skills.goalkeeping.reflexes = 14.0;
+                skills.goalkeeping.handling = 14.0;
+                skills.goalkeeping.one_on_ones = 13.0;
+                skills.goalkeeping.aerial_reach = 13.0;
+                skills.goalkeeping.command_of_area = 13.0;
+                skills.goalkeeping.communication = 12.0;
+                skills.goalkeeping.kicking = 12.0;
+                skills.goalkeeping.passing = 11.0;
+                skills.goalkeeping.throwing = 12.0;
+                skills.goalkeeping.punching = 12.0;
+                skills.goalkeeping.rushing_out = 12.0;
+            }
+            PlayerPositionType::ForwardLeft | PlayerPositionType::ForwardRight => {
+                skills.technical.finishing = 15.0;
+                skills.technical.dribbling = 14.0;
+                skills.technical.first_touch = 14.0;
+                skills.technical.technique = 14.0;
+                skills.technical.heading = 13.0;
+                skills.technical.long_shots = 12.0;
+                skills.technical.passing = 12.0;
+                skills.mental.off_the_ball = 15.0;
+                skills.mental.anticipation = 14.0;
+                skills.mental.composure = 14.0;
+                skills.mental.decisions = 13.0;
+                skills.mental.flair = 13.0;
+            }
+            PlayerPositionType::MidfielderLeft
+            | PlayerPositionType::MidfielderCenterLeft
+            | PlayerPositionType::MidfielderCenterRight
+            | PlayerPositionType::MidfielderRight => {
+                skills.technical.passing = 14.0;
+                skills.technical.first_touch = 14.0;
+                skills.technical.dribbling = 13.0;
+                skills.technical.technique = 13.0;
+                skills.technical.long_shots = 12.0;
+                skills.technical.finishing = 12.0;
+                skills.mental.vision = 14.0;
+                skills.mental.decisions = 14.0;
+                skills.mental.teamwork = 14.0;
+                skills.mental.off_the_ball = 13.0;
+                skills.mental.anticipation = 13.0;
+            }
+            _ => {
+                skills.technical.tackling = 14.0;
+                skills.technical.marking = 14.0;
+                skills.technical.heading = 13.0;
+                skills.technical.passing = 12.0;
+                skills.mental.positioning = 14.0;
+                skills.mental.concentration = 13.0;
+                skills.mental.anticipation = 13.0;
+            }
+        }
 
         let player = PlayerBuilder::new()
             .id(player_id)
@@ -104,7 +167,7 @@ fn build_demo_squad(team_id: u32, first_player_id: u32, date: NaiveDate) -> Resu
             })
             .player_attributes(PlayerAttributes {
                 condition: 9000,
-                current_ability: 150,
+                current_ability: 120,
                 ..Default::default()
             })
             .build()
