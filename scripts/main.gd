@@ -7,13 +7,16 @@ const RELEASE_DLL_PATH := "res://bin/windows/release/fc_sim_native.dll"
 @onready var status_label: Label = $Margin/Content/StatusPanel/Status
 @onready var info_label: RichTextLabel = $Margin/Content/Info
 @onready var simulate_button: Button = $Margin/Content/SimulateButton
+@onready var data_button: Button = $Margin/Content/DataButton
 
 var _runtime: Object
 
 
 func _ready() -> void:
 	simulate_button.disabled = true
+	data_button.disabled = true
 	simulate_button.pressed.connect(_on_simulate_button_pressed)
+	data_button.pressed.connect(_on_data_button_pressed)
 	print("[FC_Sim][Native] Diagnostic start")
 	print("[FC_Sim][Native] Godot version: ", Engine.get_version_info())
 	print("[FC_Sim][Native] Extension descriptor exists: ", FileAccess.file_exists(EXTENSION_PATH))
@@ -65,6 +68,7 @@ func _load_native_engine() -> void:
 	status_label.text = integration_status
 	info_label.text = "실제 Open Football 경기 엔진 연결이 준비됐습니다. 아래 버튼을 눌러 샘플 경기를 실행하세요.\n\n테스트 경기는 엔진 API 검증용 가상 선수 22명으로 진행됩니다."
 	simulate_button.disabled = false
+	data_button.disabled = false
 	print("[FC_Sim][Native] Diagnostic completed successfully")
 
 
@@ -85,3 +89,62 @@ func _on_simulate_button_pressed() -> void:
 	else:
 		status_label.text = "경기 시뮬레이션 실패 - 로그 확인"
 	simulate_button.disabled = false
+
+
+func _on_data_button_pressed() -> void:
+	if _runtime == null:
+		return
+
+	simulate_button.disabled = true
+	data_button.disabled = true
+	status_label.text = "선수·공 위치 데이터 추출 중..."
+	info_label.text = "Open Football 내장 위치 기록 기능으로 22명 선수와 공의 이동 데이터를 수집하고 있습니다."
+	await get_tree().process_frame
+
+	if not _runtime.has_method("simulate_demo_match_data"):
+		status_label.text = "위치 데이터 함수 없음 - DLL 재빌드 필요"
+		info_label.text = "새 Rust 네이티브 DLL이 반영되지 않았습니다."
+		push_error("[FC_Sim][MatchData] simulate_demo_match_data method is missing")
+		simulate_button.disabled = false
+		data_button.disabled = false
+		return
+
+	var payload := str(_runtime.call("simulate_demo_match_data"))
+	var parsed: Variant = JSON.parse_string(payload)
+	if not parsed is Dictionary or str(parsed.get("status", "")) != "MATCH_DATA_OK":
+		status_label.text = "위치 데이터 추출 실패"
+		info_label.text = payload.left(1200)
+		print("[FC_Sim][MatchData][ERROR] ", payload)
+		simulate_button.disabled = false
+		data_button.disabled = false
+		return
+
+	var output_path := "user://match_data_latest.json"
+	var file := FileAccess.open(output_path, FileAccess.WRITE)
+	if file == null:
+		status_label.text = "위치 데이터 파일 저장 실패"
+		info_label.text = "파일 저장 오류: %s" % error_string(FileAccess.get_open_error())
+		simulate_button.disabled = false
+		data_button.disabled = false
+		return
+
+	file.store_string(payload)
+	file.close()
+	var absolute_path := ProjectSettings.globalize_path(output_path)
+	status_label.text = "선수·공 위치 데이터 추출 완료"
+	info_label.text = "경기 결과: %d - %d\n경기 시간: %d ms\n프레임: %d\n선수 위치 샘플: %d\n공 위치 샘플: %d\n\nJSON 저장 위치:\n%s" % [
+		int(parsed.get("home_score", 0)),
+		int(parsed.get("away_score", 0)),
+		int(parsed.get("duration_ms", 0)),
+		int(parsed.get("frame_count", 0)),
+		int(parsed.get("player_sample_count", 0)),
+		int(parsed.get("ball_sample_count", 0)),
+		absolute_path
+	]
+	print("[FC_Sim][MatchData] MATCH_DATA_OK")
+	print("[FC_Sim][MatchData] frames=", parsed.get("frame_count", 0),
+		" player_samples=", parsed.get("player_sample_count", 0),
+		" ball_samples=", parsed.get("ball_sample_count", 0))
+	print("[FC_Sim][MatchData] saved=", absolute_path)
+	simulate_button.disabled = false
+	data_button.disabled = false
