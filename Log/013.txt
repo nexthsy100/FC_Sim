@@ -64,26 +64,34 @@ Completed load for: 'res://scenes/main.tscn' remapped 'res://scenes/main.tscn' a
 [FC_Sim][Native] integration_status method exists: true
 [FC_Sim][Native] integration_status: GDExtension loaded; Open Football core linked
 [FC_Sim][Native] Diagnostic completed successfully
+[FC_Sim][Match] MATCH_SIMULATION_OK
+Home 0 - 0 Away
+Simulated time: 600000 ms
+Goal events: 0
+Player stat records: 22
+[FC_Sim][MatchData] MATCH_DATA_OK
+[FC_Sim][MatchData] frames=2401.0 player_samples=52822.0 ball_samples=2401.0
+[FC_Sim][MatchData] saved=C:/Users/nexthsyHOME/AppData/Roaming/Godot/app_userdata/FC_Sim/match_data_latest.json
 Loading resource: res://scenes/match_view.tscn remapped: res://scenes/match_view.tscn
 Loading resource: res://scripts/match_view.gd remapped: res://scripts/match_view.gd
 Completed load for: 'res://scripts/match_view.gd' remapped 'res://scripts/match_view.gd' at thread -1
 Loading resource: res://scripts/pitch_view.gd remapped: res://scripts/pitch_view.gd
 Completed load for: 'res://scripts/pitch_view.gd' remapped 'res://scripts/pitch_view.gd' at thread -1
 Completed load for: 'res://scenes/match_view.tscn' remapped 'res://scenes/match_view.tscn' at thread -1
-[FC_Sim][PositionDiag] unique_players=22 frame_player_range=22-22 per_player_samples=2401-2401 moving_players=22 total_player_path=446457.5
-[FC_Sim][PositionDiag] player_bounds=(0..840.0,0..545.0) out_of_bounds_samples=19
-[FC_Sim][PositionDiag] out_of_bounds_examples=["t=152250ms player=204 pos=(840.10,124.90)", "t=152500ms player=204 pos=(840.10,127.00)", "t=152750ms player=204 pos=(840.30,129.90)", "t=153000ms player=204 pos=(840.20,132.90)", "t=153250ms player=204 pos=(840.10,136.10)", "t=597500ms player=204 pos=(328.80,546.00)", "t=597750ms player=204 pos=(340.30,546.00)", "t=598000ms player=204 pos=(348.80,548.20)"]
-[FC_Sim][PlayerSpacingDiag] min_separation=0.14 pair=102-210 at 463000ms pair_samples_under_3=199 under_8=1871 under_15=5740
-[FC_Sim][PlayerSpacingDiag] near_pair_examples=["t=1750ms pair=106-210 distance=6.60", "t=1750ms pair=206-207 distance=6.61", "t=2750ms pair=110-207 distance=7.40", "t=7250ms pair=110-206 distance=6.00", "t=7500ms pair=110-206 distance=1.66", "t=7750ms pair=110-206 distance=4.07", "t=7750ms pair=110-207 distance=1.24", "t=7750ms pair=206-207 distance=4.94"]
-[FC_Sim][PositionDiag] ball_samples=2401 bounds=(2.4..839.4,37.8..572.0) path=42744.6 out_of_bounds_samples=7
-[FC_Sim][BallPlayerDiag] min_distance=0.0 closest=player=110 at 0ms frames_under_5=934 under_10=1192 under_20=1603
-[FC_Sim][BallPlayerDiag] near_examples=["t=0ms nearest_player=110 distance=0.00", "t=250ms nearest_player=110 distance=0.61", "t=500ms nearest_player=110 distance=6.32", "t=750ms nearest_player=109 distance=7.83", "t=1000ms nearest_player=109 distance=2.91", "t=1250ms nearest_player=109 distance=0.30", "t=1500ms nearest_player=109 distance=0.10", "t=2000ms nearest_player=209 distance=7.26"]
+[FC_Sim][PositionDiag] unique_players=22 frame_player_range=22-22 per_player_samples=2401-2401 moving_players=22 total_player_path=444838.8
+[FC_Sim][PositionDiag] player_bounds=(0..840.0,0..545.0) out_of_bounds_samples=1
+[FC_Sim][PositionDiag] out_of_bounds_examples=["t=594000ms player=105 pos=(499.80,545.50)"]
+[FC_Sim][PlayerSpacingDiag] min_separation=0.1 pair=110-206 at 25000ms pair_samples_under_3=249 under_8=2034 under_15=6174
+[FC_Sim][PlayerSpacingDiag] near_pair_examples=["t=1750ms pair=206-207 distance=6.15", "t=2250ms pair=109-206 distance=6.16", "t=6250ms pair=110-202 distance=7.92", "t=6500ms pair=110-202 distance=6.55", "t=6750ms pair=107-206 distance=3.18", "t=7000ms pair=107-206 distance=2.86", "t=7000ms pair=108-205 distance=7.79", "t=7500ms pair=110-202 distance=2.66"]
+[FC_Sim][PositionDiag] ball_samples=2401 bounds=(55.4..788.5,44.7..540.9) path=43579.6 out_of_bounds_samples=0
+[FC_Sim][BallPlayerDiag] min_distance=0.0 closest=player=110 at 0ms frames_under_5=927 under_10=1207 under_20=1650
+[FC_Sim][BallPlayerDiag] near_examples=["t=0ms nearest_player=110 distance=0.00", "t=250ms nearest_player=110 distance=0.51", "t=500ms nearest_player=110 distance=4.85", "t=750ms nearest_player=109 distance=7.40", "t=1000ms nearest_player=109 distance=3.01", "t=1250ms nearest_player=109 distance=0.30", "t=1500ms nearest_player=109 distance=0.14", "t=3000ms nearest_player=107 distance=7.56"]
 [FC_Sim][PositionDiag] timestamp_errors=0 expected_interval_ms=250.0 expected_duration_ms=600000 final_frame_ms=600000
-[FC_Sim][MatchEventDiag] event_count=0 category_counts={  }
+[FC_Sim][MatchEventDiag] event_count=1609 category_counts={ "player": 798, "ball": 811 }
 [FC_Sim][MatchEventDiag] restart_event_examples=[]
-[FC_Sim][MatchEventDiag] boundary_event_examples=[]
-[FC_Sim][BoundaryEventCorrelation] out_of_bounds_samples=7 nearest_events=["ball_oob_t=598000ms nearest_event_delta=2147483647ms event={}", "ball_oob_t=598250ms nearest_event_delta=2147483647ms event={}", "ball_oob_t=598500ms nearest_event_delta=2147483647ms event={}", "ball_oob_t=598750ms nearest_event_delta=2147483647ms event={}", "ball_oob_t=599000ms nearest_event_delta=2147483647ms event={}", "ball_oob_t=599250ms nearest_event_delta=2147483647ms event={}", "ball_oob_t=599500ms nearest_event_delta=2147483647ms event={}"]
-[FC_Sim][Playback] MATCH_DATA_LOADED schema=2.0 frames=2401 duration_ms=600000 sample_interval_ms=250.0 field=840.0x545.0
+[FC_Sim][MatchEventDiag] boundary_event_examples=["t=129310ms category=player description=PassTo(PassingEventContext { from_player_id: 204, to_player_id: 203, pass_target: [[353.9844, 137.39926, 0.0]], pass_force: 0.66604906, reason: \"DEF_PASSING_TIMEOUT\", cross_type: None, target_is_space: false })", "t=150390ms category=player description=PassTo(PassingEventContext { from_player_id: 101, to_player_id: 102, pass_target: [[73.359116, 173.38664, 0.0]], pass_force: 0.66333044, reason: \"DEF_CLEARANCE_OUTLET\", cross_type: None, target_is_space: false })", "t=151370ms category=player description=PassTo(PassingEventContext { from_player_id: 102, to_player_id: 103, pass_target: [[46.681778, 259.49686, 0.0]], pass_force: 0.6632716, reason: \"DEF_CLEARANCE_OUTLET\", cross_type: None, target_is_space: false })", "t=187090ms category=player description=PassTo(PassingEventContext { from_player_id: 203, to_player_id: 201, pass_target: [[703.3258, 473.2149, 0.0]], pass_force: 0.67911804, reason: \"DEF_CLEARANCE_OUTLET\", cross_type: None, target_is_space: false })", "t=461090ms category=player description=PassTo(PassingEventContext { from_player_id: 101, to_player_id: 102, pass_target: [[741.2294, 329.28394, 0.0]], pass_force: 0.6684343, reason: \"DEF_CLEARANCE_OUTLET\", cross_type: None, target_is_space: false })", "t=462150ms category=player description=PassTo(PassingEventContext { from_player_id: 102, to_player_id: 107, pass_target: [[621.277, 239.6419, 0.0]], pass_force: 0.6683701, reason: \"DEF_CLEARANCE_OUTLET\", cross_type: None, target_is_space: false })"]
+[FC_Sim][BoundaryEventCorrelation] out_of_bounds_samples=0 nearest_events=[]
+[FC_Sim][Playback] MATCH_DATA_LOADED schema=3.0 frames=2401 duration_ms=600000 sample_interval_ms=250.0 field=840.0x545.0
 XR: Clearing primary interface
 XR: Removed interface "Native mobile"
 XR: Removed interface "OpenXR"
