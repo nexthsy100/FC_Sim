@@ -1,0 +1,233 @@
+$ErrorActionPreference = "Stop"
+
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$corePath = Join-Path $repoRoot "vendor/open-football/src/core/src/match/engine/player/strategies/shared/players/ops/attacking/forward_shot_decision.rs"
+$standalonePath = Join-Path $PSScriptRoot "src/bin/open_football_standalone.rs"
+
+if (-not (Test-Path $corePath)) { throw "Open Football source not found: $corePath. Run git submodule update --init --recursive." }
+if (-not (Test-Path $standalonePath)) { throw "Standalone runner source not found: $standalonePath." }
+
+function Replace-Once([string]$Text, [string]$Old, [string]$New, [string]$Marker, [string]$Label) {
+    $Text = $Text.Replace("\`r\`n", "\`n")
+    $Old = $Old.Replace("\`r\`n", "\`n")
+    $New = $New.Replace("\`r\`n", "\`n")
+    if ($Text.Contains($Marker)) { return $Text }
+    $count = [regex]::Matches($Text, [regex]::Escape($Old)).Count
+    if ($count -ne 1) { throw "$Label patch anchor count was $count; expected exactly 1. Check the pinned Open Football source." }
+    return $Text.Replace($Old, $New)
+}
+
+$core = [System.IO.File]::ReadAllText($corePath).Replace("\`r\`n", "\`n")
+
+$core = Replace-Once $core @'
+    pub static SUM_WILLINGNESS_X1000: AtomicU64 = AtomicU64::new(0);
+    impl HelperDiag {
+'@ @'
+    pub static SUM_WILLINGNESS_X1000: AtomicU64 = AtomicU64::new(0);
+    pub static FINAL_HOLD: AtomicU64 = AtomicU64::new(0);
+    pub static HOLD_TEAM_GATE: AtomicU64 = AtomicU64::new(0);
+    pub static HOLD_PLAYER_GATE: AtomicU64 = AtomicU64::new(0);
+    pub static HOLD_NO_LANE: AtomicU64 = AtomicU64::new(0);
+    pub static HOLD_NO_ANGLE: AtomicU64 = AtomicU64::new(0);
+    static HOLD_TRACE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+    static HOLD_TRACE: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+    pub fn note_hold_trace(line: String) {
+        let sequence = HOLD_TRACE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+        if sequence % 16 != 0 { return; }
+        if let Ok(mut rows) = HOLD_TRACE.lock() {
+            if rows.len() < 512 { rows.push(line); }
+        }
+    }
+
+    pub fn hold_trace_snapshot() -> Vec<String> {
+        HOLD_TRACE.lock().map(|rows| rows.clone()).unwrap_or_default()
+    }
+
+    impl HelperDiag {
+'@ 'pub static HOLD_TRACE_SEQUENCE' "Add bounded, sampled Hold trace"
+
+$core = Replace-Once $core @'
+                &SUM_WILLINGNESS_X1000,
+            ] {
+'@ @'
+                &SUM_WILLINGNESS_X1000,
+                &FINAL_HOLD,
+                &HOLD_TEAM_GATE,
+                &HOLD_PLAYER_GATE,
+                &HOLD_NO_LANE,
+                &HOLD_NO_ANGLE,
+            ] {
+'@ '&HOLD_NO_ANGLE,' "Reset Hold diagnostic counters"
+
+$core = Replace-Once $core @'
+        if !can_team || !can_player {
+            #[cfg(feature = "match-logs")]
+            helper_diag::HOLD_HARDGATE.fetch_add(1, Ordering::Relaxed);
+            return None;
+        }
+'@ @'
+        if !can_team || !can_player {
+            #[cfg(feature = "match-logs")]
+            {
+                helper_diag::HOLD_HARDGATE.fetch_add(1, Ordering::Relaxed);
+                if !can_team {
+                    helper_diag::HOLD_TEAM_GATE.fetch_add(1, Ordering::Relaxed);
+                }
+                if !can_player {
+                    helper_diag::HOLD_PLAYER_GATE.fetch_add(1, Ordering::Relaxed);
+                }
+                helper_diag::note_hold_trace(format!(
+                    "t_ms={} player_id={} reason=shoot_permission team_can_shoot={} player_can_shoot={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                    ctx.context.total_match_time, ctx.player.id, can_team, can_player,
+                    ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
+                    ctx.tick_context.positions.ball.position.x,
+                    ctx.tick_context.positions.ball.position.y,
+                    ctx.tick_context.positions.ball.position.z
+                ));
+            }
+            return None;
+        }
+'@ 'reason=shoot_permission' "Trace team/player shooting permission gates"
+
+$core = Replace-Once $core @'
+        if distance > 320.0 {
+            #[cfg(feature = "match-logs")]
+            helper_diag::HOLD_FAR.fetch_add(1, Ordering::Relaxed);
+            #[cfg(feature = "match-logs")]
+            TimeBandDiag::record_reject(0, distance);
+            return None;
+        }
+'@ @'
+        if distance > 320.0 {
+            #[cfg(feature = "match-logs")]
+            {
+                helper_diag::HOLD_FAR.fetch_add(1, Ordering::Relaxed);
+                TimeBandDiag::record_reject(0, distance);
+                helper_diag::note_hold_trace(format!(
+                    "t_ms={} player_id={} reason=beyond_range distance={:.1} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                    ctx.context.total_match_time, ctx.player.id, distance,
+                    ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
+                    ctx.tick_context.positions.ball.position.x,
+                    ctx.tick_context.positions.ball.position.y,
+                    ctx.tick_context.positions.ball.position.z
+                ));
+            }
+            return None;
+        }
+'@ 'reason=beyond_range' "Trace absolute shot-range gate"
+
+$core = Replace-Once $core @'
+        if sight.lane <= 0.0 || sight.angle_quality <= 0.0 {
+            // Blind angle, or a defender physically in front of the ball.
+            #[cfg(feature = "match-logs")]
+            helper_diag::HOLD_NO_CLEAR.fetch_add(1, Ordering::Relaxed);
+            #[cfg(feature = "match-logs")]
+            TimeBandDiag::record_reject(3, distance);
+            return None;
+        }
+'@ @'
+        if sight.lane <= 0.0 || sight.angle_quality <= 0.0 {
+            // Blind angle, or a defender physically in front of the ball.
+            #[cfg(feature = "match-logs")]
+            {
+                helper_diag::HOLD_NO_CLEAR.fetch_add(1, Ordering::Relaxed);
+                TimeBandDiag::record_reject(3, distance);
+                if sight.lane <= 0.0 {
+                    helper_diag::HOLD_NO_LANE.fetch_add(1, Ordering::Relaxed);
+                }
+                if sight.angle_quality <= 0.0 {
+                    helper_diag::HOLD_NO_ANGLE.fetch_add(1, Ordering::Relaxed);
+                }
+                helper_diag::note_hold_trace(format!(
+                    "t_ms={} player_id={} reason=no_clear_sight distance={:.1} lane={:.3} angle_quality={:.3} angle_clarity={:.3} cover={:.3} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                    ctx.context.total_match_time, ctx.player.id, distance,
+                    sight.lane, sight.angle_quality, sight.angle_clarity, sight.cover,
+                    ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
+                    ctx.tick_context.positions.ball.position.x,
+                    ctx.tick_context.positions.ball.position.y,
+                    ctx.tick_context.positions.ball.position.z
+                ));
+            }
+            return None;
+        }
+'@ 'reason=no_clear_sight' "Trace blocked lane and blind angle gates"
+
+$core = Replace-Once $core @'
+        if self.distance > NEVER_RELEASE_INSIDE
+            && self.distance <= self.comfortable
+            && releasable
+            && self.ctx.player().pressure().is_under_immediate_pressure()
+        {
+'@ @'
+        let immediate_pressure = self.ctx.player().pressure().is_under_immediate_pressure();
+        if self.distance > NEVER_RELEASE_INSIDE
+            && self.distance <= self.comfortable
+            && releasable
+            && immediate_pressure
+        {
+'@ 'let immediate_pressure = self.ctx.player().pressure().is_under_immediate_pressure();' "Expose the existing pressure-release decision without changing its conditions"
+
+$core = Replace-Once $core @'
+        ShotDecision::Hold
+    }
+}
+
+impl ShotDecision {
+'@ @'
+        #[cfg(feature = "match-logs")]
+        {
+            helper_diag::FINAL_HOLD.fetch_add(1, Ordering::Relaxed);
+            let outlet_id = bar.outlet.as_ref().map(|target| target.id).unwrap_or(0);
+            let outlet_goal_distance = bar.outlet.as_ref()
+                .map(|target| (self.ctx.player().opponent_goal_position() - target.position).magnitude())
+                .unwrap_or(-1.0);
+            helper_diag::note_hold_trace(format!(
+                "t_ms={} player_id={} reason=appetite_below_threshold_no_pass tag={} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} better_placed={} outlet_id={} outlet_goal_distance={:.1} releasable={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                self.ctx.context.total_match_time, self.ctx.player.id, self.tag,
+                self.distance, self.comfortable, self.reach, appetite.value,
+                bar.threshold, appetite.value - bar.threshold,
+                self.profile.expected_xg(self.distance, self.ctx.player().has_clear_shot()),
+                self.pressure, immediate_pressure, self.sight_angle_quality,
+                self.sight_angle_clarity, self.sight_lane, self.sight_corridor_clarity,
+                self.sight_pressure_clarity, self.sight_cover, self.poise,
+                bar.better_placed, outlet_id, outlet_goal_distance, releasable,
+                self.ctx.player.position.x, self.ctx.player.position.y, self.ctx.player.position.z,
+                self.ctx.tick_context.positions.ball.position.x,
+                self.ctx.tick_context.positions.ball.position.y,
+                self.ctx.tick_context.positions.ball.position.z
+            ));
+        }
+        ShotDecision::Hold
+    }
+}
+
+impl ShotDecision {
+'@ 'reason=appetite_below_threshold_no_pass' "Trace final Hold decisions with the exact failed comparison and match state"
+
+[System.IO.File]::WriteAllText($corePath, $core, [System.Text.UTF8Encoding]::new($false))
+
+$standalone = [System.IO.File]::ReadAllText($standalonePath).Replace("\`r\`n", "\`n")
+$standalone = Replace-Once $standalone @'
+    for trace in helper_diag::HelperDiag::opportunity_trace() {
+        println!("[FC_Sim][ForwardShotBetterPlacedTrace] {}", trace);
+    }
+'@ @'
+    for trace in helper_diag::HelperDiag::opportunity_trace() {
+        println!("[FC_Sim][ForwardShotBetterPlacedTrace] {}", trace);
+    }
+    println!("[FC_Sim][ForwardShotHoldSummary] final_hold={} team_gate={} player_gate={} beyond_range={} no_lane={} no_angle={} sampled_trace={}",
+        helper_diag::FINAL_HOLD.load(Relaxed),
+        helper_diag::HOLD_TEAM_GATE.load(Relaxed),
+        helper_diag::HOLD_PLAYER_GATE.load(Relaxed),
+        helper_diag::HOLD_FAR.load(Relaxed),
+        helper_diag::HOLD_NO_LANE.load(Relaxed),
+        helper_diag::HOLD_NO_ANGLE.load(Relaxed),
+        helper_diag::hold_trace_snapshot().len());
+    for trace in helper_diag::hold_trace_snapshot() {
+        println!("[FC_Sim][ForwardShotHoldTrace] {}", trace);
+    }
+'@ '[FC_Sim][ForwardShotHoldTrace]' "Export Hold summary and sampled player/time traces"
+[System.IO.File]::WriteAllText($standalonePath, $standalone, [System.Text.UTF8Encoding]::new($false))
+
+Write-Host "[ShotHoldDiagnostics] Open Football Hold traces applied."
