@@ -33,12 +33,13 @@ try {
     while (-not $process.HasExited) {
         Start-Sleep -Seconds 10
         $process.Refresh()
-        $elapsed = [int]$watch.Elapsed.TotalSeconds
+        $elapsedTime = [TimeSpan]::FromSeconds($watch.Elapsed.TotalSeconds)
         $latest = ""
         if (Test-Path $stdoutPath) { $latest = Get-Content $stdoutPath -Tail 1 -ErrorAction SilentlyContinue }
         if (-not $latest -and (Test-Path $stderrPath)) { $latest = Get-Content $stderrPath -Tail 1 -ErrorAction SilentlyContinue }
         if ($latest -and $latest -ne $lastShown) { Write-Host "[최근 출력] $latest"; $lastShown = $latest }
-        Write-Host ("[{0}] 실행 중... 경과 시간 {1:00}:{2:00}:{3:00}" -f $Label, [int]($elapsed/3600), [int](($elapsed%3600)/60), $elapsed%60)
+        $elapsedText = $elapsedTime.ToString("hh\:mm\:ss")
+        Write-Host ("[{0}] 실행 중... 경과 시간 {1}" -f $Label, $elapsedText)
     }
     $process.WaitForExit()
     $exitCode = $process.ExitCode
@@ -49,7 +50,8 @@ try {
     $watch.Stop()
     $finished = Get-Date
     Write-Host "[ShotCalibration] $Label finished: $($finished.ToString('yyyy-MM-dd HH:mm:ss'))"
-    Write-Host ("[ShotCalibration] Elapsed: {0:00}:{1:00}:{2:00}" -f [int]($watch.Elapsed.TotalHours), $watch.Elapsed.Minutes, $watch.Elapsed.Seconds)
+    $totalElapsed = [TimeSpan]::FromSeconds($watch.Elapsed.TotalSeconds)
+    Write-Host ("[ShotCalibration] Elapsed: {0}" -f $totalElapsed.ToString("hh\:mm\:ss"))
     Write-Host "[ShotCalibration] Exit code: $exitCode"
     if ($exitCode -ne 0) { Write-Host "[ShotCalibration] FAILED. Log: $logFull"; exit $exitCode }
     Write-Host "[ShotCalibration] Log saved: $logFull"
