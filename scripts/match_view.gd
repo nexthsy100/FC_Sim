@@ -70,13 +70,13 @@ func _load_match_data() -> void:
 	var metadata_variant: Variant = parsed.get("players", [])
 	var player_metadata: Array = metadata_variant if metadata_variant is Array else []
 	for metadata_variant_row in player_metadata:
-			if not metadata_variant_row is Dictionary:
-				continue
-			var metadata_row: Dictionary = metadata_variant_row
-			var metadata_id := int(metadata_row.get("native_id", -1))
-			var metadata_name := str(metadata_row.get("display_name_ko", metadata_row.get("name", "")))
-			if metadata_id >= 0 and not metadata_name.is_empty():
-				_player_names[metadata_id] = metadata_name
+		if not metadata_variant_row is Dictionary:
+			continue
+		var metadata_row: Dictionary = metadata_variant_row
+		var metadata_id := int(metadata_row.get("native_id", -1))
+		var metadata_name := str(metadata_row.get("display_name_ko", metadata_row.get("name", "")))
+		if metadata_id >= 0 and not metadata_name.is_empty():
+			_player_names[metadata_id] = metadata_name
 	if _frames.size() < 2:
 		_show_error("재생할 위치 프레임이 부족합니다.")
 		return
@@ -98,6 +98,7 @@ func _load_match_data() -> void:
 	_log_scoring_diagnostics(parsed)
 	_log_attack_census_diagnostics(parsed)
 	_log_player_contact_diagnostics(parsed)
+	_log_open_football_state_diagnostics(parsed)
 	print("[FC_Sim][Playback] MATCH_DATA_LOADED schema=", parsed.get("schema_version", 1),
 		" frames=", _frames.size(),
 		" duration_ms=", _duration_ms,
@@ -481,6 +482,51 @@ func _log_attack_census_diagnostics(parsed: Dictionary) -> void:
 		" strikes=", census.get("midfielder_strikes", "missing"),
 		" strike_ahead=", census.get("midfielder_strikes_ahead", "missing"),
 		" strike_in_area=", census.get("midfielder_strikes_in_area", "missing"))
+
+
+
+func _log_open_football_state_diagnostics(parsed: Dictionary) -> void:
+	var states_variant: Variant = parsed.get("player_states", {})
+	if not states_variant is Dictionary:
+		print("[FC_Sim][OpenFootballStateDiag] state_timeline_missing=true")
+		return
+
+	var states_by_player: Dictionary = states_variant
+	var state_counts: Dictionary = {}
+	var transition_examples: Array[String] = []
+	var players_with_states := 0
+	var total_transitions := 0
+	var first_timestamp := 9223372036854775807
+	var last_timestamp := 0
+	for player_id_variant in states_by_player.keys():
+		var player_id := int(str(player_id_variant))
+		var timeline_variant: Variant = states_by_player[player_id_variant]
+		if not timeline_variant is Array:
+			continue
+		var timeline: Array = timeline_variant
+		if timeline.is_empty():
+			continue
+		players_with_states += 1
+		var previous_state := ""
+		for entry_variant in timeline:
+			if not entry_variant is Array or entry_variant.size() < 2:
+				continue
+			var entry: Array = entry_variant
+			var timestamp := int(entry[0])
+			var state_name := str(entry[1])
+			first_timestamp = mini(first_timestamp, timestamp)
+			last_timestamp = maxi(last_timestamp, timestamp)
+			total_transitions += 1
+			state_counts[state_name] = int(state_counts.get(state_name, 0)) + 1
+			if transition_examples.size() < 36:
+				transition_examples.append("t=%dms player=%s state=%s" % [timestamp, _player_label(player_id), state_name])
+			previous_state = state_name
+
+	print("[FC_Sim][OpenFootballStateDiag] players_with_states=", players_with_states,
+		" total_state_entries=", total_transitions,
+		" timestamp_range=", first_timestamp, "..", last_timestamp,
+		" state_counts=", state_counts)
+	print("[FC_Sim][OpenFootballStateDiag] transition_examples=", transition_examples)
 
 
 func _log_player_contact_diagnostics(parsed: Dictionary) -> void:
