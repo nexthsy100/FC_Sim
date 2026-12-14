@@ -49,6 +49,17 @@ $core = Replace-Once $core @'
         pub fn hold_trace_snapshot() -> Vec<String> {
             HOLD_TRACE.lock().map(|rows| rows.clone()).unwrap_or_default()
         }
+
+        /// Appetite and shot-bar factor sums, plus the exact per-band
+        /// roll counts used as their denominator.
+        pub fn factor_snapshot() -> (Vec<Vec<u64>>, Vec<u64>) {
+            let sums = super::time_band_diag::TimeBandDiag::will_factor_snapshot();
+            let distances = super::time_band_diag::TimeBandDiag::distance_snapshot();
+            (
+                sums.iter().map(|row| row.to_vec()).collect(),
+                distances[2].to_vec(),
+            )
+        }
 '@ 'static HOLD_TRACE_SEQUENCE' "Add bounded, sampled Hold trace"
 
 # Migrate a source file left patched by the earlier diagnostic-script revision.
@@ -327,6 +338,71 @@ $core = $core.Replace("helper_diag::hold_trace_snapshot()", "helper_diag::Helper
 
 $standalone = [System.IO.File]::ReadAllText($standalonePath).Replace("`r`n", "`n")
 $standalone = $standalone.Replace("helper_diag::hold_trace_snapshot()", "helper_diag::HelperDiag::hold_trace_snapshot()")
+
+# Export the 31 factor sums already collected by Open Football. The previous
+# run accumulated these values but never printed them, so the analysis could
+# not identify which multiplier suppresses appetite or raises the bar.
+$standalone = Replace-Once $standalone @'
+    println!("[FC_Sim][ForwardShotHoldSummary] final_hold={} team_gate={} player_gate={} beyond_range={} no_lane={} no_angle={} sampled_trace={}",
+'@ @'
+    const SHOT_FACTOR_NAMES: [&str; 31] = [
+        "urge", "reach", "angle_quality", "lane", "poise", "boldness",
+        "situational", "psychology", "final_appetite", "pressure_clarity",
+        "corridor_clarity", "threshold", "population_quality", "match_standard",
+        "keeper_standard", "defensive_quality", "target_size", "angle_term",
+        "corridor", "clear_run", "pressure_lift", "discernment", "desire",
+        "shot_history", "spread", "range_ease", "bar_shape", "bar_level",
+        "bar_population", "bar_unfloored", "threshold_floor",
+    ];
+    const SHOT_DISTANCE_BANDS: [&str; 6] = [
+        "under_48", "48_88", "88_132", "132_176", "176_240", "240_plus",
+    ];
+    let (factor_sums, factor_samples) = helper_diag::HelperDiag::factor_snapshot();
+    for (factor_index, factor_name) in SHOT_FACTOR_NAMES.iter().enumerate() {
+        for band in 0..SHOT_DISTANCE_BANDS.len() {
+            let samples = factor_samples[band];
+            let mean = if samples > 0 {
+                factor_sums[factor_index][band] as f64 / 1_000_000.0 / samples as f64
+            } else {
+                0.0
+            };
+            println!("[FC_Sim][ForwardShotFactor] factor={} band={} samples={} mean={:.6}",
+                factor_name, SHOT_DISTANCE_BANDS[band], samples, mean);
+        }
+    }
+    println!("[FC_Sim][ForwardShotHoldSummary] final_hold={} team_gate={} player_gate={} beyond_range={} no_lane={} no_angle={} sampled_trace={}",
+'@ 'factor={} band={} samples={}' "Export per-distance Appetite and Threshold factors"
+
+$standalone = Replace-Once $standalone @'
+    println!("[FC_Sim][ForwardShotHoldSummary] final_hold={} team_gate={} player_gate={} beyond_range={} no_lane={} no_angle={} sampled_trace={}",
+'@ @'
+    const SHOT_FACTOR_NAMES: [&str; 31] = [
+        "urge", "reach", "angle_quality", "lane", "poise", "boldness",
+        "situational", "psychology", "final_appetite", "pressure_clarity",
+        "corridor_clarity", "threshold", "population_quality", "match_standard",
+        "keeper_standard", "defensive_quality", "target_size", "angle_term",
+        "corridor", "clear_run", "pressure_lift", "discernment", "desire",
+        "shot_history", "spread", "range_ease", "bar_shape", "bar_level",
+        "bar_population", "bar_unfloored", "threshold_floor",
+    ];
+    const SHOT_DISTANCE_BANDS: [&str; 6] = [
+        "under_48", "48_88", "88_132", "132_176", "176_240", "240_plus",
+    ];
+    let (factor_sums, factor_samples) = helper_diag::HelperDiag::factor_snapshot();
+    for (factor_index, factor_name) in SHOT_FACTOR_NAMES.iter().enumerate() {
+        for band in 0..SHOT_DISTANCE_BANDS.len() {
+            let samples = factor_samples[band];
+            let mean = if samples > 0 {
+                factor_sums[factor_index][band] as f64 / 1_000_000.0 / samples as f64
+            } else {
+                0.0
+            };
+            println!("[FC_Sim][ForwardShotFactor] factor={} band={} samples={} mean={:.6}",
+                factor_name, SHOT_DISTANCE_BANDS[band], samples, mean);
+        }
+    }
+    println!("[FC_Sim][ForwardShotHoldSummary] final_hold={} team_gate={} player_gate={} beyond_range={} no_lane={} no_angle={} sampled_trace={}",
+'@ 'ForwardShotFactor]' "Migrate existing standalone runner to print collected factors"
 $standalone = Replace-Once $standalone @'
     for trace in helper_diag::HelperDiag::opportunity_trace() {
         println!("[FC_Sim][ForwardShotBetterPlacedTrace] {}", trace);
