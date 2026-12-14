@@ -1,0 +1,169 @@
+extends Node
+## 2027 K리그 마스터 런타임 데이터 로더.
+## 경기 엔진과 독립적으로 커리어/구단/선수 시스템이 동일한 원본 DB를 사용한다.
+
+const TEAMS_PATH := "res://data/k_league_2027/runtime_teams.json"
+const PLAYERS_PATH := "res://data/k_league_2027/runtime_players.json"
+const EXPECTED_TEAM_COUNT := 29
+const EXPECTED_PLAYER_COUNT := 698
+
+var teams: Array[Dictionary] = []
+var players: Array[Dictionary] = []
+var teams_by_id: Dictionary = {}
+var players_by_id: Dictionary = {}
+var loaded := false
+var load_error := ""
+
+
+func _ready() -> void:
+	if not load_database():
+		push_error("[TestDatabase] " + load_error)
+
+
+func _validate_runtime_document(document: Dictionary, expected_type: String, collection_key: String, expected_count: int) -> bool:
+	if str(document.get("schema_version", "")) != "1.0":
+		return false
+	if str(document.get("data_type", "")) != expected_type:
+		return false
+	if int(document.get("season", 0)) != 2027:
+		return false
+	var rows: Variant = document.get(collection_key, null)
+	return rows is Array and rows.size() == expected_count
+
+
+func _read_json(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		load_error = "데이터 파일을 찾을 수 없습니다: " + path
+		return {}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		load_error = "데이터 파일을 열 수 없습니다: " + path
+		return {}
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not parsed is Dictionary:
+		load_error = "JSON 최상위 구조가 Dictionary가 아닙니다: " + path
+		return {}
+	return parsed
+
+
+func load_database() -> bool:
+	loaded = false
+	load_error = ""
+	teams.clear()
+	players.clear()
+	teams_by_id.clear()
+	players_by_id.clear()
+
+	var team_doc := _read_json(TEAMS_PATH)
+	if team_doc.is_empty():
+		return false
+	var player_doc := _read_json(PLAYERS_PATH)
+	if player_doc.is_empty():
+		return false
+	if not _validate_runtime_document(team_doc, "WORLD_STRIKER_FM27_RUNTIME_TEAMS", "teams", EXPECTED_TEAM_COUNT):
+		load_error = "2027 구단 DB 스키마/시즌/구단 수 검증 실패"
+		return false
+	if not _validate_runtime_document(player_doc, "WORLD_STRIKER_FM27_RUNTIME_PLAYERS", "players", EXPECTED_PLAYER_COUNT):
+		load_error = "2027 선수 DB 스키마/시즌/선수 수 검증 실패"
+		return false
+
+	var league_counts := {"K1": 0, "K2": 0}
+	for value in team_doc["teams"]:
+		if not value is Dictionary:
+			load_error = "구단 레코드 형식이 잘못되었습니다."
+			return false
+		var team: Dictionary = value.duplicate(true)
+		var club_id := str(team.get("club_id", "")).strip_edges()
+		var league := str(team.get("league", "")).to_upper()
+		if club_id.is_empty() or teams_by_id.has(club_id):
+			load_error = "구단 ID가 비어 있거나 중복되었습니다: " + club_id
+			return false
+		if league not in ["K1", "K2"] or bool(team.get("is_test_data", false)):
+			load_error = "리그 또는 테스트 구단 값이 잘못되었습니다: " + club_id
+			return false
+		team["club_id"] = club_id
+		teams_by_id[club_id] = team
+		teams.append(team)
+		league_counts[league] += 1
+
+	if int(league_counts["K1"]) != 14 or int(league_counts["K2"]) != 15:
+		load_error = "K1 14개 / K2 15개 구단 편성이 아닙니다."
+		return false
+
+	for value in player_doc["players"]:
+		if not value is Dictionary:
+			load_error = "선수 레코드 형식이 잘못되었습니다."
+			return false
+		var player: Dictionary = value.duplicate(true)
+		var player_id := str(player.get("player_id", "")).strip_edges()
+		var club_id := str(player.get("club_id", "")).strip_edges()
+		if player_id.is_empty() or players_by_id.has(player_id):
+			load_error = "선수 ID가 비어 있거나 중복되었습니다: " + player_id
+			return false
+		if not teams_by_id.has(club_id):
+			load_error = "등록되지 않은 구단 소속 선수입니다: %s / %s" % [player_id, club_id]
+			return false
+		var korean_name := str(player.get("display_name_ko", player.get("name", ""))).strip_edges()
+		if korean_name.is_empty():
+			load_error = "선수 한글 표시명이 비어 있습니다: " + player_id
+			return false
+		player["display_name_ko"] = korean_name
+		players_by_id[player_id] = player
+		players.append(player)
+
+	if players.size() != EXPECTED_PLAYER_COUNT:
+		load_error = "선수 DB 최종 적재 수가 일치하지 않습니다."
+		return false
+
+	loaded = true
+	print("[TestDatabase] 2027 K리그 DB loaded: teams=%d (K1=%d, K2=%d), players=%d" % [
+		teams.size(), league_counts["K1"], league_counts["K2"], players.size()
+	])
+	return true
+
+
+func get_teams(league: String = "") -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for team in teams:
+		if league.is_empty() or str(team.get("league", "")) == league:
+			result.append(team.duplicate(true))
+	return result
+
+
+func get_team(club_id: String) -> Dictionary:
+	return teams_by_id.get(club_id, {}).duplicate(true)
+
+
+func get_player(player_id: String) -> Dictionary:
+	return players_by_id.get(player_id, {}).duplicate(true)
+
+
+func get_players_for_team(club_id: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for player in players:
+		if str(player.get("club_id", "")) == club_id:
+			result.append(player.duplicate(true))
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_number: Variant = a.get("shirt_number", 99)
+		var b_number: Variant = b.get("shirt_number", 99)
+		if a_number == null:
+			a_number = 99
+		if b_number == null:
+			b_number = 99
+		return float(a_number) < float(b_number)
+	)
+	return result
+
+
+func get_player_display_name(player: Dictionary) -> String:
+	return str(player.get("display_name_ko", player.get("official_name_ko", player.get("name", "이름 미확인"))))
+
+
+func get_team_ids(league: String = "") -> Array[String]:
+	var result: Array[String] = []
+	for team in teams:
+		if league.is_empty() or str(team.get("league", "")) == league:
+			result.append(str(team.get("club_id", "")))
+	result.sort()
+	return result
