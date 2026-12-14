@@ -15,6 +15,11 @@ var _playing := false
 var _speed := 1.0
 var _sample_interval_ms := 5000.0
 var _duration_ms := 0
+var _player_names: Dictionary = {}
+
+
+func _player_label(player_id: int) -> String:
+	return str(_player_names.get(player_id, "ID:%d" % player_id))
 
 
 func _ready() -> void:
@@ -61,6 +66,17 @@ func _load_match_data() -> void:
 		return
 
 	_frames = parsed.get("frames", [])
+	_player_names.clear()
+	var metadata_variant: Variant = parsed.get("players", [])
+	if metadata_variant is Array:
+		for metadata_variant_row in metadata_variant:
+			if not metadata_variant_row is Dictionary:
+				continue
+			var metadata_row: Dictionary = metadata_variant_row
+			var metadata_id := int(metadata_row.get("native_id", -1))
+			var metadata_name := str(metadata_row.get("display_name_ko", metadata_row.get("name", "")))
+			if metadata_id >= 0 and not metadata_name.is_empty():
+				_player_names[metadata_id] = metadata_name
 	if _frames.size() < 2:
 		_show_error("재생할 위치 프레임이 부족합니다.")
 		return
@@ -75,7 +91,7 @@ func _load_match_data() -> void:
 	timeline.max_value = _frames.size() - 1
 	timeline.step = 0.01
 	timeline.value = 0
-	pitch_view.set_frames(_frames, float(parsed.get("field_width", 840.0)), float(parsed.get("field_height", 545.0)))
+	pitch_view.set_frames(_frames, float(parsed.get("field_width", 840.0)), float(parsed.get("field_height", 545.0)), metadata_variant)
 	_update_playback_view()
 	_log_position_diagnostics(parsed)
 	_log_match_event_diagnostics(parsed)
@@ -160,13 +176,13 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 				var player: Dictionary = player_variant
 				var player_id := int(player.get("player_id", -1))
 				var position := Vector2(float(player.get("x", 0.0)), float(player.get("y", 0.0)))
-				frame_player_records.append({"id": player_id, "position": position})
+				frame_player_records.append({"id": player_id, "team_id": int(player.get("team_id", 0)), "position": position})
 				var outside_pitch := position.x < 0.0 or position.x > field_width or position.y < 0.0 or position.y > field_height
 				if outside_pitch:
 					player_pitch_oob_samples += 1
 					player_pitch_oob_by_id[player_id] = int(player_pitch_oob_by_id.get(player_id, 0)) + 1
 					if out_of_bounds_examples.size() < 8:
-						out_of_bounds_examples.append("t=%dms player=%d pos=(%.2f,%.2f)" % [timestamp, player_id, position.x, position.y])
+						out_of_bounds_examples.append("t=%dms player=%s pos=(%.2f,%.2f)" % [timestamp, _player_label(player_id), position.x, position.y])
 					var inside_taker_runoff := (
 						position.x >= taker_min_x and position.x <= taker_max_x
 						and position.y >= taker_min_y and position.y <= taker_max_y
@@ -197,7 +213,7 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 				var position_a: Vector2 = record_a["position"]
 				var position_b: Vector2 = record_b["position"]
 				var distance := position_a.distance_to(position_b)
-				var pair_name := "%d-%d" % [int(record_a["id"]), int(record_b["id"])]
+				var pair_name := "%s-%s" % [_player_label(int(record_a["id"])), _player_label(int(record_b["id"]))]
 				if distance < min_player_separation:
 					min_player_separation = distance
 					closest_player_pair = pair_name + " at " + str(timestamp) + "ms"
@@ -245,13 +261,13 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 					frame_nearest_player = int(player_record["id"])
 			if frame_nearest_distance < min_ball_player_distance:
 				min_ball_player_distance = frame_nearest_distance
-				closest_ball_player = "player=%d at %dms" % [frame_nearest_player, timestamp]
+				closest_ball_player = "player=%s at %dms" % [_player_label(frame_nearest_player), timestamp]
 			if frame_nearest_distance < 5.0:
 				ball_player_under_5 += 1
 			if frame_nearest_distance < 10.0:
 				ball_player_under_10 += 1
 				if ball_near_examples.size() < 8:
-					ball_near_examples.append("t=%dms nearest_player=%d distance=%.2f" % [timestamp, frame_nearest_player, frame_nearest_distance])
+					ball_near_examples.append("t=%dms nearest_player=%s distance=%.2f" % [timestamp, _player_label(frame_nearest_player), frame_nearest_distance])
 			if frame_nearest_distance < 20.0:
 				ball_player_under_20 += 1
 
@@ -519,14 +535,14 @@ func _log_player_contact_diagnostics(parsed: Dictionary) -> void:
 					var ball_gap := -1.0
 					if ball_position.is_finite():
 						ball_gap = minf(ball_position.distance_to(pos_a), ball_position.distance_to(pos_b))
-					closest_detail = "t=%dms pair=%d-%d distance=%.2f nearest_ball_gap=%.2f" % [
-						timestamp, id_a, id_b, distance, ball_gap
+					closest_detail = "t=%dms pair=%s-%s distance=%.2f nearest_ball_gap=%.2f" % [
+						timestamp, _player_label(id_a), _player_label(id_b), distance, ball_gap
 					]
 				if distance >= 1.0:
 					continue
 
 				close_pair_frames += 1
-				var same_team := (id_a < 200) == (id_b < 200)
+				var same_team := int(player_a.get("team_id", 0)) == int(player_b.get("team_id", 0))
 				if same_team:
 					same_team_close_frames += 1
 				else:
@@ -564,8 +580,8 @@ func _log_player_contact_diagnostics(parsed: Dictionary) -> void:
 						nearby_events.append("t=%d %s" % [event_time, description])
 						if nearby_events.size() >= 3:
 							break
-				contact_examples.append("t=%dms pair=%d-%d team=%s distance=%.2f nearest_ball_gap=%.2f nearby_events=%s" % [
-					timestamp, id_a, id_b, "same" if same_team else "opponents", distance, ball_gap, nearby_events
+				contact_examples.append("t=%dms pair=%s-%s team=%s distance=%.2f nearest_ball_gap=%.2f nearby_events=%s" % [
+					timestamp, _player_label(id_a), _player_label(id_b), "same" if same_team else "opponents", distance, ball_gap, nearby_events
 				])
 
 	print("[FC_Sim][PlayerContactDiag] closest_pair=", closest_detail,
