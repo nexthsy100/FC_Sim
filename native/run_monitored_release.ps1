@@ -30,8 +30,13 @@ if (-not $cargoCommand) { $cargoCommand = Get-Command "cargo" -ErrorAction Silen
 $cargoPath = $null
 if ($cargoCommand) { $cargoPath = $cargoCommand.Source }
 if (-not $cargoPath) {
-    $fallbackCargo = Join-Path $env:USERPROFILE ".cargo\\bin\\cargo.exe"
-    if (Test-Path $fallbackCargo) { $cargoPath = $fallbackCargo }
+    $fallbackCandidates = @(
+        (Join-Path $env:USERPROFILE ".cargo\\bin\\cargo.exe"),
+        "C:\\Users\\nexthsyHOME\\.cargo\\bin\\cargo.exe"
+    )
+    foreach ($candidate in $fallbackCandidates) {
+        if (Test-Path $candidate) { $cargoPath = $candidate; break }
+    }
 }
 if (-not $cargoPath -or -not (Test-Path $cargoPath)) {
     throw "cargo.exe를 찾을 수 없습니다. Rust 설치 및 PATH를 확인하세요. 현재 USERPROFILE=$env:USERPROFILE"
