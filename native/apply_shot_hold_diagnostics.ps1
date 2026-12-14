@@ -46,7 +46,7 @@ $core = Replace-Once $core @'
     }
 
     impl HelperDiag {
-'@ 'pub static HOLD_TRACE_SEQUENCE' "Add bounded, sampled Hold trace"
+'@ 'static HOLD_TRACE_SEQUENCE' "Add bounded, sampled Hold trace"
 
 $core = Replace-Once $core @'
                 &SUM_WILLINGNESS_X1000,
