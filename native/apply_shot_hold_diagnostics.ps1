@@ -21,6 +21,7 @@ $core = [System.IO.File]::ReadAllText($corePath).Replace("`r`n", "`n")
 
 $core = Replace-Once $core @'
     pub static SUM_WILLINGNESS_X1000: AtomicU64 = AtomicU64::new(0);
+
     impl HelperDiag {
 '@ @'
     pub static SUM_WILLINGNESS_X1000: AtomicU64 = AtomicU64::new(0);
