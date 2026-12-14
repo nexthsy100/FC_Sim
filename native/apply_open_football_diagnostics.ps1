@@ -324,7 +324,7 @@ $newTarget = @'
         #[cfg(feature = "match-logs")]
         if ctx.in_state_time == 0 || ctx.in_state_time % 20 == 0 {
             KeeperChaseDiag::note_target_trace(format!(
-                "t={}ms player={} age_ticks={} restart_taker={} restart_set={} restart_mark={:?} raw_target=({:.2},{:.2},{:.2}) contained_target=({:.2},{:.2},{:.2}) keeper=({:.2},{:.2},{:.2}) ball=({:.2},{:.2},{:.2}) ball_velocity=({:.2},{:.2},{:.2}) ball_distance={:.2} pass_target={:?}",
+                "t={}ms player={} age_ticks={} mode=loose_ball restart_taker={} restart_set={} restart_mark={:?} raw_target=({:.2},{:.2},{:.2}) contained_target=({:.2},{:.2},{:.2}) keeper=({:.2},{:.2},{:.2}) ball=({:.2},{:.2},{:.2}) ball_velocity=({:.2},{:.2},{:.2}) ball_distance={:.2} pass_target={:?}",
                 ctx.context.total_match_time,
                 ctx.player.id,
                 ctx.in_state_time,
