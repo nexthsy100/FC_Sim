@@ -533,6 +533,7 @@ func _log_open_football_state_diagnostics(parsed: Dictionary) -> void:
 	var previous_positions: Dictionary = {}
 	var previous_times: Dictionary = {}
 	var movement_by_state: Dictionary = {}
+	var movement_by_player: Dictionary = {}
 	var frames_variant: Variant = parsed.get("frames", [])
 	if frames_variant is Array:
 		for frame_variant in frames_variant:
@@ -572,9 +573,20 @@ func _log_open_football_state_diagnostics(parsed: Dictionary) -> void:
 					bucket["segments"] = int(bucket["segments"]) + 1
 					bucket["max_speed"] = maxf(float(bucket["max_speed"]), speed)
 					movement_by_state[state_name] = bucket
+					var player_bucket: Dictionary = movement_by_player.get(key, {"distance": 0.0, "duration_ms": 0.0, "segments": 0, "max_speed": 0.0, "states": {}})
+					player_bucket["distance"] = float(player_bucket["distance"]) + distance
+					player_bucket["duration_ms"] = float(player_bucket["duration_ms"]) + elapsed_ms
+					player_bucket["segments"] = int(player_bucket["segments"]) + 1
+					player_bucket["max_speed"] = maxf(float(player_bucket["max_speed"]), speed)
+					var player_state_counts: Dictionary = player_bucket["states"]
+					player_state_counts[state_name] = int(player_state_counts.get(state_name, 0)) + 1
+					player_bucket["states"] = player_state_counts
+					movement_by_player[key] = player_bucket
 				previous_positions[key] = position
 				previous_times[key] = timestamp
 	print("[FC_Sim][OpenFootballMovementByState] ", movement_by_state)
+	for player_key in movement_by_player.keys():
+		print("[FC_Sim][OpenFootballPlayerMovement] player=", _player_label(int(player_key)), " metrics=", movement_by_player[player_key])
 
 
 func _log_player_contact_diagnostics(parsed: Dictionary) -> void:
