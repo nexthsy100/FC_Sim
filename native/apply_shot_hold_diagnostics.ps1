@@ -33,23 +33,22 @@ $core = Replace-Once $core @'
     static HOLD_TRACE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
     static HOLD_TRACE: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-    pub fn note_hold_trace<F>(build: F)
-    where
-        F: FnOnce() -> String,
-    {
-        let sequence = HOLD_TRACE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-        if sequence % 16 != 0 { return; }
-        let line = build();
-        if let Ok(mut rows) = HOLD_TRACE.lock() {
-            if rows.len() < 512 { rows.push(line); }
-        }
-    }
-
-    pub fn hold_trace_snapshot() -> Vec<String> {
-        HOLD_TRACE.lock().map(|rows| rows.clone()).unwrap_or_default()
-    }
-
     impl HelperDiag {
+        pub fn note_hold_trace<F>(build: F)
+        where
+            F: FnOnce() -> String,
+        {
+            let sequence = HOLD_TRACE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+            if sequence % 16 != 0 { return; }
+            let line = build();
+            if let Ok(mut rows) = HOLD_TRACE.lock() {
+                if rows.len() < 512 { rows.push(line); }
+            }
+        }
+
+        pub fn hold_trace_snapshot() -> Vec<String> {
+            HOLD_TRACE.lock().map(|rows| rows.clone()).unwrap_or_default()
+        }
 '@ 'static HOLD_TRACE_SEQUENCE' "Add bounded, sampled Hold trace"
 
 $core = Replace-Once $core @'
@@ -98,7 +97,7 @@ $core = Replace-Once $core @'
                 if !can_player {
                     helper_diag::HOLD_PLAYER_GATE.fetch_add(1, Ordering::Relaxed);
                 }
-                helper_diag::note_hold_trace(|| format!(
+                helper_diag::HelperDiag::note_hold_trace(|| format!(
                     "t_ms={} player_id={} reason=shoot_permission team_can_shoot={} player_can_shoot={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
                     ctx.context.total_match_time, ctx.player.id, can_team, can_player,
                     ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
@@ -254,7 +253,7 @@ $standalone = Replace-Once $standalone @'
         helper_diag::HOLD_FAR.load(Relaxed),
         helper_diag::HOLD_NO_LANE.load(Relaxed),
         helper_diag::HOLD_NO_ANGLE.load(Relaxed),
-        helper_diag::hold_trace_snapshot().len());
+        helper_diag::HelperDiag::hold_trace_snapshot().len());
     for trace in helper_diag::hold_trace_snapshot() {
         println!("[FC_Sim][ForwardShotHoldTrace] {}", trace);
     }
