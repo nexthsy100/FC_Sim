@@ -111,6 +111,22 @@ if (-not $core.Contains("pub static GK_CHASE_TARGET_TRACE")) {
 
 $core = Replace-Once $core '    pub const WFACTORS: usize = 16;' '    pub const WFACTORS: usize = 31;' 'pub const WFACTORS: usize = 31' "Expand shot factor diagnostics"
 
+$core = Replace-Once $core `
+'        let settle_window: u64 = 900_000;
+        if self.ctx.context.total_match_time < settle_window {
+            let progress = self.ctx.context.total_match_time as f32 / settle_window as f32;
+            situational *= 0.55 + 0.45 * progress;
+        }' `
+'        let settle_window: u64 = var("OF_SHOT_SETTLE_MS")
+            .ok()
+            .and_then(|value| value.parse::<u64>().ok())
+            .unwrap_or(900_000);
+        if self.ctx.context.total_match_time < settle_window {
+            let progress = self.ctx.context.total_match_time as f32 / settle_window.max(1) as f32;
+            situational *= 0.55 + 0.45 * progress;
+        }' `
+'var("OF_SHOT_SETTLE_MS")' "Allow controlled shot-settle timing for short match tests"
+
 $oldFactorComment = @'
     /// Per-distance-band sums (x1000) of each multiplicative factor in
     /// the willingness product, so the distance-correlated suppressor
