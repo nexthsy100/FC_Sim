@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.0",
+  "season_scope": {
+    "official_roster": 2026,
+    "target_game_season": 2027
+  },
+  "club_id": "SEOUL_E",
+  "club_name": "서울 이랜드",
+  "checked_at": "2026-12-10",
+  "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=1&seq=94286&viewOption=album",
+  "summary": {
+    "fm27_players_matched": 10,
+    "name_number_pairs_confirmed": 10
+  },
+  "matched_players": [
+    {
+      "player_id": "SEOUL_ELAND_JUN_MIN_SEONG",
+      "english_name": "Min Seong-Jun",
+      "official_name_ko": "민성준",
+      "shirt_number_2026_official": 1,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=1&seq=94286&viewOption=album"
+    },
+    {
+      "player_id": "SEOUL_ELAND_OSMAR",
+      "english_name": "Osmar",
+      "official_name_ko": "오스마르",
+      "shirt_number_2026_official": 5,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=1&seq=94286&viewOption=album"
+    },
+    {
+      "player_id": "SEOUL_ELAND_KIM_KYU_OH",
+      "english_name": "Kim Oh-Kyu",
+      "official_name_ko": "김오규",
+      "shirt_number_2026_official": 20,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=1&seq=94286&viewOption=album"
+    },
+    {
+      "player_id": "SEOUL_ELAND_BAEK_JI_UNG",
+      "english_name": "Baek Ji-Ung",
+      "official_name_ko": "백지웅",
+      "shirt_number_2026_official": 6,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=1&seq=94286&viewOption=album"
+    },
+    {
+      "player_id": "SEOUL_ELAND_CHANG_HWAN_PARK",
+      "english_name": "Park Chang-Hwan",
+      "official_name_ko": "박창환",
+      "shirt_number_2026_official": 30,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=1&seq=94286&viewOption=album"
+    },
+    {
+      "player_id": "SEOUL_ELAND_ALAN_CARIUS",
+      "english_name": "Alan Carius",
+      "official_name_ko": "까리우스",
+      "shirt_number_2026_official": 10,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=1&seq=94286&viewOption=album"
+    },
+    {
+      "player_id": "SEOUL_ELAND_EULLER",
+      "english_name": "Euller",
+      "official_name_ko": "에울레르",
+      "shirt_number_2026_official": 7,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=1&seq=94286&viewOption=album"
+    },
+    {
+      "player_id": "SEOUL_ELAND_JAE_PARK_YONG",
+      "english_name": "Park Jae-Yong",
+      "official_name_ko": "박재용",
+      "shirt_number_2026_official": 16,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=1&seq=94286&viewOption=album"
+    },
+    {
+      "player_id": "SEOUL_ELAND_GABRIEL_SANTOS",
+      "english_name": "Gabriel Santos",
+      "official_name_ko": "가브리엘",
+      "shirt_number_2026_official": 90,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=1&seq=94286&viewOption=album"
+    },
+    {
+      "player_id": "SEOUL_ELAND_HYUN_KIM",
+      "english_name": "Kim Hyun",
+      "official_name_ko": "김현",
+      "shirt_number_2026_official": 8,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=1&seq=94286&viewOption=album"
+    }
+  ]
+}
