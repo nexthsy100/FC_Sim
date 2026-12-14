@@ -439,6 +439,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     time_band_diag::TimeBandDiag::reset();
     let fixture = FixtureContext::new(fixture_id, date, CompetitionKind::Friendly, false);
     let mut config = MatchEngineConfig::for_fixture(&fixture, true);
+    config.seed = Some(fixture.seed);
     config.match_recordings = true;
     godot_print!("[FC_Sim][MatchSetup] fixture_id={} seed={:?} date={} competition=Friendly recording=true field=840x545",
         fixture_id, config.seed, date);

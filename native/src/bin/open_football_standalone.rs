@@ -20,6 +20,7 @@ fn main() -> Result<(), String> {
 
     let fixture = FixtureContext::new(fixture_id, date, CompetitionKind::Friendly, false);
     let mut config = MatchEngineConfig::for_fixture(&fixture, true);
+    config.seed = Some(fixture.seed);
     config.match_recordings = true;
 
     ForwardCensus::reset();
