@@ -225,6 +225,77 @@ $newFactors = @'
 $core = Replace-Once $core $oldFactors $newFactors 'target_size,' "Record decomposed shot appetite and bar factors"
 
 $takeBall = [System.IO.File]::ReadAllText($takeBallPath).Replace("`r`n", "`n")
+$oldRestartBranch = @'
+        if ctx.tick_context.ball.restart_taker == Some(ctx.player.id)
+            && let Some(mark) = ctx.tick_context.ball.restart_mark
+        {
+            if ctx.tick_context.ball.restart_set
+                || (ctx.player.position - mark).magnitude() < KeeperGoalKick::MARK_REACH * 0.5
+            {
+                return Some(Vector3::zeros());
+            }
+            return Some(
+                SteeringBehavior::Arrive {
+                    target: mark,
+                    slowing_distance: 6.0,
+                }
+                .calculate(ctx.player)
+                .velocity
+                    * KeeperGoalKick::BACKING_PACE,
+            );
+        }
+'@
+$newRestartBranch = @'
+        if ctx.tick_context.ball.restart_taker == Some(ctx.player.id)
+            && let Some(mark) = ctx.tick_context.ball.restart_mark
+        {
+            let mark_distance = (ctx.player.position - mark).magnitude();
+            let waiting_for_restart = ctx.tick_context.ball.restart_set;
+            let arrived_at_mark = mark_distance < KeeperGoalKick::MARK_REACH * 0.5;
+            #[cfg(feature = "match-logs")]
+            if ctx.in_state_time == 0 || ctx.in_state_time % 20 == 0 {
+                let action = if waiting_for_restart {
+                    "restart_set_wait"
+                } else if arrived_at_mark {
+                    "at_mark_wait"
+                } else {
+                    "arrive_mark"
+                };
+                KeeperChaseDiag::note_target_trace(format!(
+                    "t={}ms player={} age_ticks={} mode=restart_mark restart_taker=true restart_set={} mark=({:.2},{:.2},{:.2}) keeper=({:.2},{:.2},{:.2}) ball=({:.2},{:.2},{:.2}) ball_velocity=({:.2},{:.2},{:.2}) mark_distance={:.2} ball_distance={:.2} action={}",
+                    ctx.context.total_match_time,
+                    ctx.player.id,
+                    ctx.in_state_time,
+                    waiting_for_restart,
+                    mark.x, mark.y, mark.z,
+                    ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
+                    ctx.tick_context.positions.ball.position.x,
+                    ctx.tick_context.positions.ball.position.y,
+                    ctx.tick_context.positions.ball.position.z,
+                    ctx.tick_context.positions.ball.velocity.x,
+                    ctx.tick_context.positions.ball.velocity.y,
+                    ctx.tick_context.positions.ball.velocity.z,
+                    mark_distance,
+                    ctx.ball().distance(),
+                    action
+                ));
+            }
+            if waiting_for_restart || arrived_at_mark {
+                return Some(Vector3::zeros());
+            }
+            return Some(
+                SteeringBehavior::Arrive {
+                    target: mark,
+                    slowing_distance: 6.0,
+                }
+                .calculate(ctx.player)
+                .velocity
+                    * KeeperGoalKick::BACKING_PACE,
+            );
+        }
+'@
+$takeBall = Replace-Once $takeBall $oldRestartBranch $newRestartBranch "mode=restart_mark" "Trace goalkeeper restart-mark waits"
+
 $oldTarget = @'
         let target = LooseBallChase::meeting_point(
             ctx,
