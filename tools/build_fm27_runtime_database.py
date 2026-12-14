@@ -54,6 +54,25 @@ def stable_player_id(club_id: str, fm_player_id: str | None, name: str) -> str:
     return f"{club_id}_{slug or 'UNKNOWN_PLAYER'}"
 
 
+def assign_stable_native_ids(players: list[dict]) -> None:
+    """Assign collision-free u32 IDs for Open Football without changing public string IDs."""
+    used: set[int] = set()
+    for player in sorted(players, key=lambda row: str(row.get("player_id", ""))):
+        raw_id = str(player.get("player_id", ""))
+        value = 2166136261
+        for byte in raw_id.encode("utf-8"):
+            value ^= byte
+            value = (value * 16777619) & 0xFFFFFFFF
+        if value == 0:
+            value = 1
+        while value in used:
+            value = (value + 1) & 0xFFFFFFFF
+            if value == 0:
+                value = 1
+        used.add(value)
+        player["native_id"] = value
+
+
 def runtime_position(positions: list[str]) -> str:
     values = {str(value).upper() for value in positions}
     if "GK" in values:
@@ -264,6 +283,10 @@ def build() -> tuple[dict, dict]:
         raise ValueError("런타임 선수 수가 FM27 staging summary와 일치하지 않습니다.")
     if len({player["player_id"] for player in players}) != len(players):
         raise ValueError("FM27 player_id 중복")
+
+    assign_stable_native_ids(players)
+    if len({player["native_id"] for player in players}) != len(players):
+        raise ValueError("Open Football native_id 중복")
 
     team_doc = {
         "schema_version": "1.0",
