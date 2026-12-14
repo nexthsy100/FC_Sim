@@ -26,6 +26,209 @@ $core = Replace-Once $core `
     use std::sync::Mutex;' `
 'use std::sync::Mutex;' "Add mutex import"
 
+
+$oldHelperDiag = @'
+pub mod helper_diag {
+    pub struct HelperDiag;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    pub static CALLS: AtomicU64 = AtomicU64::new(0);
+    pub static HOLD_HARDGATE: AtomicU64 = AtomicU64::new(0);
+    pub static HOLD_FAR: AtomicU64 = AtomicU64::new(0);
+    pub static HOLD_XG: AtomicU64 = AtomicU64::new(0);
+    pub static HOLD_INSIDE_SIX_XG: AtomicU64 = AtomicU64::new(0);
+    pub static HOLD_NO_CLEAR: AtomicU64 = AtomicU64::new(0);
+    pub static PASS_DEFERRAL: AtomicU64 = AtomicU64::new(0);
+    pub static REACHED_ROLL: AtomicU64 = AtomicU64::new(0);
+    pub static ROLL_PASSED: AtomicU64 = AtomicU64::new(0);
+    pub static SUM_XG_X1000: AtomicU64 = AtomicU64::new(0);
+    pub static SUM_WILLINGNESS_X1000: AtomicU64 = AtomicU64::new(0);
+    impl HelperDiag {
+        pub fn reset() {
+            for c in [
+                &CALLS, &HOLD_HARDGATE, &HOLD_FAR, &HOLD_XG,
+                &HOLD_INSIDE_SIX_XG, &HOLD_NO_CLEAR, &PASS_DEFERRAL,
+                &REACHED_ROLL, &ROLL_PASSED, &SUM_XG_X1000,
+                &SUM_WILLINGNESS_X1000,
+            ] {
+                c.store(0, Ordering::Relaxed);
+            }
+        }
+    }
+}
+'@
+$newHelperDiag = @'
+pub mod helper_diag {
+    pub struct HelperDiag;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::Mutex;
+
+    #[derive(Clone)]
+    struct OpportunityRecord {
+        key: u64,
+        first_ms: u64,
+        last_ms: u64,
+        samples: u64,
+        better_placed_samples: u64,
+        better_placed: bool,
+        max_appetite: f32,
+        min_threshold: f32,
+        max_margin: f32,
+        outlet_id: u32,
+        outcome: u8,
+    }
+
+    static OPPORTUNITIES: Mutex<Vec<OpportunityRecord>> = Mutex::new(Vec::new());
+
+    pub static CALLS: AtomicU64 = AtomicU64::new(0);
+    pub static HOLD_HARDGATE: AtomicU64 = AtomicU64::new(0);
+    pub static HOLD_FAR: AtomicU64 = AtomicU64::new(0);
+    pub static HOLD_XG: AtomicU64 = AtomicU64::new(0);
+    pub static HOLD_INSIDE_SIX_XG: AtomicU64 = AtomicU64::new(0);
+    pub static HOLD_NO_CLEAR: AtomicU64 = AtomicU64::new(0);
+    pub static PASS_DEFERRAL: AtomicU64 = AtomicU64::new(0);
+    pub static REACHED_ROLL: AtomicU64 = AtomicU64::new(0);
+    pub static ROLL_PASSED: AtomicU64 = AtomicU64::new(0);
+    pub static SUM_XG_X1000: AtomicU64 = AtomicU64::new(0);
+    pub static SUM_WILLINGNESS_X1000: AtomicU64 = AtomicU64::new(0);
+
+    impl HelperDiag {
+        pub fn reset() {
+            for c in [
+                &CALLS, &HOLD_HARDGATE, &HOLD_FAR, &HOLD_XG,
+                &HOLD_INSIDE_SIX_XG, &HOLD_NO_CLEAR, &PASS_DEFERRAL,
+                &REACHED_ROLL, &ROLL_PASSED, &SUM_XG_X1000,
+                &SUM_WILLINGNESS_X1000,
+            ] {
+                c.store(0, Ordering::Relaxed);
+            }
+            if let Ok(mut records) = OPPORTUNITIES.lock() {
+                records.clear();
+            }
+        }
+
+        pub fn note_opportunity(
+            key: u64, time_ms: u64, appetite: f32, threshold: f32,
+            better_placed: bool, outlet_id: u32, margin: f32, outcome: u8,
+        ) {
+            let Ok(mut records) = OPPORTUNITIES.lock() else { return; };
+            if let Some(record) = records.iter_mut().find(|record| record.key == key) {
+                record.last_ms = time_ms;
+                record.samples += 1;
+                record.max_appetite = record.max_appetite.max(appetite);
+                record.min_threshold = record.min_threshold.min(threshold);
+                if better_placed {
+                    record.better_placed_samples += 1;
+                    record.better_placed = true;
+                    if margin >= record.max_margin {
+                        record.max_margin = margin;
+                        record.outlet_id = outlet_id;
+                    }
+                }
+                if outcome > 0 { record.outcome = outcome; }
+            } else {
+                records.push(OpportunityRecord {
+                    key, first_ms: time_ms, last_ms: time_ms, samples: 1,
+                    better_placed_samples: u64::from(better_placed),
+                    better_placed, max_appetite: appetite,
+                    min_threshold: threshold,
+                    max_margin: if better_placed { margin } else { 0.0 },
+                    outlet_id: if better_placed { outlet_id } else { 0 },
+                    outcome,
+                });
+            }
+        }
+
+        pub fn opportunity_summary() -> [u64; 5] {
+            let Ok(records) = OPPORTUNITIES.lock() else { return [0; 5]; };
+            [
+                records.len() as u64,
+                records.iter().filter(|r| r.better_placed).count() as u64,
+                records.iter().filter(|r| r.outcome == 1).count() as u64,
+                records.iter().filter(|r| r.outcome == 2).count() as u64,
+                records.iter().map(|r| r.samples).sum(),
+            ]
+        }
+
+        pub fn opportunity_trace() -> Vec<String> {
+            let Ok(records) = OPPORTUNITIES.lock() else { return Vec::new(); };
+            records.iter().filter(|r| r.better_placed).take(64)
+                .map(|r| format!(
+                    "key={} first_ms={} last_ms={} samples={} better_samples={} outlet_id={} margin={:.1} max_appetite={:.3} min_threshold={:.3} outcome={}",
+                    r.key, r.first_ms, r.last_ms, r.samples, r.better_placed_samples,
+                    r.outlet_id, r.max_margin, r.max_appetite, r.min_threshold, r.outcome
+                )).collect()
+        }
+    }
+}
+'@
+$core = Replace-Once $core $oldHelperDiag $newHelperDiag 'note_opportunity(' "Add possession-level shot opportunity diagnostics"
+
+$oldDecisionStart = @'
+        let appetite = self.appetite();
+        let bar = self.bar();
+'@
+$newDecisionStart = @'
+        let appetite = self.appetite();
+        let bar = self.bar();
+
+        #[cfg(feature = "match-logs")]
+        {
+            let possession_start = self.ctx.current_tick()
+                .saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64);
+            let opportunity_key = possession_start.wrapping_mul(0x9E37_79B9_7F4A_7C15)
+                ^ (self.ctx.player.id as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            let outlet_id = bar.outlet.as_ref().map(|target| target.id).unwrap_or(0);
+            let margin = bar.outlet.as_ref().map(|target| {
+                self.distance - (self.ctx.player().opponent_goal_position() - target.position).magnitude()
+            }).unwrap_or(0.0);
+            helper_diag::HelperDiag::note_opportunity(
+                opportunity_key, self.ctx.context.total_match_time, appetite.value,
+                bar.threshold, bar.better_placed, outlet_id, margin, 0,
+            );
+        }
+'@
+$core = Replace-Once $core $oldDecisionStart $newDecisionStart 'helper_diag::HelperDiag::note_opportunity(' "Record unique shot opportunities"
+
+$oldShoot = @'
+            return ShotDecision::Shoot { reason: self.tag };
+'@
+$newShoot = @'
+            #[cfg(feature = "match-logs")]
+            {
+                let possession_start = self.ctx.current_tick()
+                    .saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64);
+                let opportunity_key = possession_start.wrapping_mul(0x9E37_79B9_7F4A_7C15)
+                    ^ (self.ctx.player.id as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+                helper_diag::HelperDiag::note_opportunity(
+                    opportunity_key, self.ctx.context.total_match_time, appetite.value,
+                    bar.threshold, bar.better_placed,
+                    bar.outlet.as_ref().map(|target| target.id).unwrap_or(0), 0.0, 1,
+                );
+            }
+            return ShotDecision::Shoot { reason: self.tag };
+'@
+$core = Replace-Once $core $oldShoot $newShoot 'outcome=1' "Count unique shot outcomes"
+
+$oldPass = @'
+            return ShotDecision::Pass;
+'@
+$newPass = @'
+            #[cfg(feature = "match-logs")]
+            {
+                let possession_start = self.ctx.current_tick()
+                    .saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64);
+                let opportunity_key = possession_start.wrapping_mul(0x9E37_79B9_7F4A_7C15)
+                    ^ (self.ctx.player.id as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+                helper_diag::HelperDiag::note_opportunity(
+                    opportunity_key, self.ctx.context.total_match_time, appetite.value,
+                    bar.threshold, true,
+                    bar.outlet.as_ref().map(|target| target.id).unwrap_or(0), 0.0, 2,
+                );
+            }
+            return ShotDecision::Pass;
+'@
+$core = Replace-Once $core $oldPass $newPass 'outcome=2' "Count unique pass deferrals"
+
 $oldChase = @'
     pub struct KeeperChaseDiag;
 
