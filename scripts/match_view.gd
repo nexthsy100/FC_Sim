@@ -1220,8 +1220,34 @@ func _log_goalkeeper_take_ball_diagnostics(parsed: Dictionary) -> void:
 				var next_entry: Array = timeline[index + 1]
 				end_ms = int(next_entry[0])
 			print("[FC_Sim][GoalkeeperTakeBallTrace] player=", _player_label(player_id),
+				" id=", player_id,
 				" start_ms=", start_ms, " end_ms=", end_ms,
 				" duration_ms=", maxi(0, end_ms - start_ms))
+			var transition_examples: Array[String] = []
+			for transition_variant in timeline:
+				if not transition_variant is Array or transition_variant.size() < 2:
+					continue
+				var transition: Array = transition_variant
+				var transition_time := int(transition[0])
+				if transition_time >= start_ms - 1000 and transition_time <= end_ms + 1000:
+					transition_examples.append("t=%dms state=%s" % [transition_time, str(transition[1])])
+			print("[FC_Sim][GoalkeeperTakeBallTrace] state_transitions=", transition_examples)
+			var related_events: Array[String] = []
+			var events_variant: Variant = parsed.get("events", [])
+			if events_variant is Array:
+				for event_variant in events_variant:
+					if not event_variant is Dictionary:
+						continue
+					var event: Dictionary = event_variant
+					var event_time := int(event.get("timestamp", -1))
+					if event_time < start_ms - 1000 or event_time > end_ms + 1000:
+						continue
+					var description := str(event.get("description", ""))
+					if description.contains(str(player_id)) or description.contains("Restart") or description.contains("restart"):
+						related_events.append("t=%dms category=%s %s" % [
+							event_time, str(event.get("category", "")), description
+						])
+			print("[FC_Sim][GoalkeeperTakeBallTrace] nearby_events=", related_events)
 			var last_printed_ms := -10000
 			for frame_variant in _frames:
 				if not frame_variant is Dictionary:
@@ -1236,6 +1262,7 @@ func _log_goalkeeper_take_ball_diagnostics(parsed: Dictionary) -> void:
 				if not players_variant is Array:
 					continue
 				var keeper_position := Vector2.ZERO
+				var keeper_team_id := 0
 				var found_keeper := false
 				for player_variant in players_variant:
 					if not player_variant is Dictionary:
@@ -1243,6 +1270,7 @@ func _log_goalkeeper_take_ball_diagnostics(parsed: Dictionary) -> void:
 					var player: Dictionary = player_variant
 					if int(player.get("player_id", -1)) == player_id:
 						keeper_position = Vector2(float(player.get("x", 0.0)), float(player.get("y", 0.0)))
+						keeper_team_id = int(player.get("team_id", 0))
 						found_keeper = true
 						break
 				var ball_variant: Variant = frame.get("ball")
@@ -1251,6 +1279,7 @@ func _log_goalkeeper_take_ball_diagnostics(parsed: Dictionary) -> void:
 					var ball_position := Vector2(float(ball.get("x", 0.0)), float(ball.get("y", 0.0)))
 					print("[FC_Sim][GoalkeeperTakeBallTrace] t=", timestamp,
 						" state_age_ms=", timestamp - start_ms,
+						" team_id=", keeper_team_id,
 						" keeper_pos=", keeper_position,
 						" ball_pos=", ball_position,
 						" distance=", snappedf(keeper_position.distance_to(ball_position), 0.01))
