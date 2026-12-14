@@ -475,7 +475,7 @@ fn run_demo_match() -> Result<String, String> {
         .ok_or_else(|| String::from("Open Football returned no match score"))?;
 
     Ok(format!(
-        "MATCH_SIMULATION_OK\\n2027 K League: Suwon Bluewings {} - {} FC Seoul\\nSquad players: {} - {}\\nSimulated time: {} ms\\nGoal events: {}\\nPlayer stat records: {}",
+        "MATCH_SIMULATION_OK\n2027 K League: Suwon Bluewings {} - {} FC Seoul\nSquad players: {} - {}\nSimulated time: {} ms\nGoal events: {}\nPlayer stat records: {}",
         score.home_team.get(), score.away_team.get(), home_players, away_players,
         result.match_time_ms, result.goal_timeline().len(), result.player_stats.len(),
     ))
