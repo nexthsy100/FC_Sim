@@ -412,6 +412,10 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     godot_print!("[FC_Sim][KLeagueRoster] home_team={} home_players={} away_team={} away_players={} mapped_ids={:?}",
         home.team_name, home_player_ids.len(), away.team_name, away_player_ids.len(), player_ids);
     let player_metadata_json = build_player_metadata_json(&player_ids)?;
+    let shot_bar_env = std::env::var("OF_SHOT_BAR").unwrap_or_else(|_| String::from("unset"));
+    let shot_settle_env = std::env::var("OF_SHOT_SETTLE_MS").unwrap_or_else(|_| String::from("unset"));
+    godot_print!("[FC_Sim][ShotDecisionConfig] shot_bar_env={} shot_bar_default=0.820 settle_ms_env={} settle_ms_default=900000",
+        shot_bar_env, shot_settle_env);
     ForwardCensus::reset();
     MidfielderCensus::reset();
     helper_diag::HelperDiag::reset();
