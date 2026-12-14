@@ -1,0 +1,293 @@
+{
+  "schema_version": "1.0",
+  "season": 2026,
+  "data_type": "KLEAGUE_OFFICIAL_CLUB_ROSTER_SNAPSHOT",
+  "club_id": "DAEJEON_HANA_CITIZEN",
+  "club_name": "대전하나시티즌",
+  "source_url": "https://www.dhcfc.kr/te/pl_l.php",
+  "cross_reference_url": "https://www.kleague.com/club/club.do?teamId=K10",
+  "checked_at": "2026-12-10",
+  "note": "공식 구단 선수단 페이지의 1군 선수 구역만 전사. 코치진·지원스태프 제외. 등번호는 2026-12-09 기준 K리그 공식 구단 페이지 및 공식 현역 선수 페이지에서 선수명과 번호가 함께 표시된 경우만 기록했다. 공식 페이지에서 선수명과 번호의 연결이 명시되지 않은 경우 null 유지. 2026 자료는 2027 등록/배번 확정 근거가 아니다.",
+  "players": [
+    {
+      "name": "이창근",
+      "position": "GK",
+      "shirt_number": 1,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "이준서",
+      "position": "GK",
+      "shirt_number": 25,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "김민수",
+      "position": "GK",
+      "shirt_number": 31,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "이경태",
+      "position": "GK",
+      "shirt_number": 40,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "마사",
+      "position": "FW",
+      "shirt_number": 7,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "디오고",
+      "position": "FW",
+      "shirt_number": 9,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "주민규",
+      "position": "FW",
+      "shirt_number": 10,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "서진수",
+      "position": "FW",
+      "shirt_number": 19,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "정재희",
+      "position": "FW",
+      "shirt_number": 27,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "김지호",
+      "position": "FW",
+      "shirt_number": 28,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "문건호",
+      "position": "FW",
+      "shirt_number": 29,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "구훈민",
+      "position": "FW",
+      "shirt_number": 37,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "김인균",
+      "position": "FW",
+      "shirt_number": 47,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "주앙 빅토르",
+      "position": "FW",
+      "shirt_number": 77,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "유강현",
+      "position": "FW",
+      "shirt_number": 99,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "밥신",
+      "position": "MF",
+      "shirt_number": 8,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "엄원상",
+      "position": "MF",
+      "shirt_number": 11,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_CLUB_PAGE_2026",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "김준범",
+      "position": "MF",
+      "shirt_number": 14,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "임덕근",
+      "position": "MF",
+      "shirt_number": 15,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "루빅손",
+      "position": "MF",
+      "shirt_number": 17,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "이현식",
+      "position": "MF",
+      "shirt_number": 20,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "김봉수",
+      "position": "MF",
+      "shirt_number": 30,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "박병찬",
+      "position": "MF",
+      "shirt_number": 41,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_CLUB_PAGE_2026",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "이순민",
+      "position": "MF",
+      "shirt_number": 44,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "김현욱",
+      "position": "MF",
+      "shirt_number": 70,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "박규현",
+      "position": "DF",
+      "shirt_number": 2,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "김민덕",
+      "position": "DF",
+      "shirt_number": 3,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "조성권",
+      "position": "DF",
+      "shirt_number": 4,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "임종은",
+      "position": "DF",
+      "shirt_number": 5,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "강윤성",
+      "position": "DF",
+      "shirt_number": 6,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "김진야",
+      "position": "DF",
+      "shirt_number": 13,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "이명재",
+      "position": "DF",
+      "shirt_number": 16,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "오재석",
+      "position": "DF",
+      "shirt_number": 22,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "서영재",
+      "position": "DF",
+      "shirt_number": 23,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "박진성",
+      "position": "DF",
+      "shirt_number": 24,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "이정택",
+      "position": "DF",
+      "shirt_number": 26,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "김문환",
+      "position": "DF",
+      "shirt_number": 33,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "임유석",
+      "position": "DF",
+      "shirt_number": 42,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "하창래",
+      "position": "DF",
+      "shirt_number": 45,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    },
+    {
+      "name": "안톤",
+      "position": "DF",
+      "shirt_number": 98,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "shirt_number_source": "https://www.kleague.com/club/club.do?teamId=K10"
+    }
+  ]
+}
