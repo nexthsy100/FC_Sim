@@ -1149,7 +1149,7 @@ func _log_halftime_movement_diagnostics(parsed: Dictionary) -> void:
 						bucket["duration_ms"] = float(bucket["duration_ms"]) + elapsed_ms
 						bucket["segments"] = int(bucket["segments"]) + 1
 						bucket["max_speed"] = maxf(float(bucket["max_speed"]), distance * 1000.0 / elapsed_ms)
-							movement_by_state[state_name] = bucket
+						movement_by_state[state_name] = bucket
 						var player_bucket: Dictionary = movement_by_player.get(key, {
 							"distance": 0.0, "duration_ms": 0.0, "segments": 0,
 							"max_speed": 0.0, "states": {}
@@ -1168,7 +1168,7 @@ func _log_halftime_movement_diagnostics(parsed: Dictionary) -> void:
 						player_state_bucket["segments"] = int(player_state_bucket["segments"]) + 1
 						player_states[state_name] = player_state_bucket
 						player_bucket["states"] = player_states
-					movement_by_player[key] = player_bucket
+						movement_by_player[key] = player_bucket
 			previous_positions[key] = position
 			previous_times[key] = timestamp
 	var reposition_summary: Array[String] = []
