@@ -80,7 +80,7 @@ fn main() -> Result<(), String> {
         home_id, score.home_team.get(), score.away_team.get(), away_id, result.match_time_ms,
         result.goal_timeline().len(), home_shots, home_on_target, home_goals, home_xg,
         away_shots, away_on_target, away_goals, away_xg);
-    println!("[FC_Sim][StandaloneShotOpportunityDiag] unique_possessions={} better_placed_possessions={} shot_outcomes={} better_placed_pass_outcomes={} tick_samples={}",
+    println!("[FC_Sim][StandaloneShotOpportunityDiag] unique_possessions={} better_placed_possessions={} helper_approved_possessions={} better_placed_pass_possessions={} tick_samples={}",
         opportunity[0], opportunity[1], opportunity[2], opportunity[3], opportunity[4]);
     for trace in helper_diag::HelperDiag::opportunity_trace() {
         println!("[FC_Sim][ForwardShotBetterPlacedTrace] {}", trace);
