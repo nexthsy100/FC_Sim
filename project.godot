@@ -14,6 +14,10 @@ config/name="FC_Sim"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7")
 
+[autoload]
+
+TestDatabase="*res://scripts/systems/test_database.gd"
+
 [display]
 
 window/size/viewport_width=1280
