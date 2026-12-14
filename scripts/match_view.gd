@@ -533,7 +533,7 @@ func _log_open_football_state_diagnostics(parsed: Dictionary) -> void:
 	var state_cursors: Dictionary = {}
 	var active_states: Dictionary = {}
 	var previous_positions: Dictionary = {}
-	var previous_time := -1
+	var previous_times: Dictionary = {}
 	var movement_by_state: Dictionary = {}
 	var frames_variant: Variant = parsed.get("frames", [])
 	if frames_variant is Array:
@@ -563,9 +563,9 @@ func _log_open_football_state_diagnostics(parsed: Dictionary) -> void:
 					cursor += 1
 				state_cursors[key] = cursor
 				var position := Vector2(float(player.get("x", 0.0)), float(player.get("y", 0.0)))
-				if previous_positions.has(key) and previous_time >= 0 and timestamp > previous_time:
+				if previous_positions.has(key) and previous_times.has(key) and timestamp > int(previous_times[key]):
 					var distance: float = position.distance_to(previous_positions[key])
-					var elapsed_ms := float(timestamp - previous_time)
+					var elapsed_ms := float(timestamp - int(previous_times[key]))
 					var speed := distance * 1000.0 / elapsed_ms
 					var state_name := str(active_states.get(key, "UNKNOWN"))
 					var bucket: Dictionary = movement_by_state.get(state_name, {"distance": 0.0, "duration_ms": 0.0, "segments": 0, "max_speed": 0.0})
