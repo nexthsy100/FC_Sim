@@ -1,0 +1,422 @@
+{
+  "schema_version": "1.0",
+  "season_scope": {
+    "official_roster": 2026,
+    "fm_source": "FM Blog FM27",
+    "target_game_season": 2027
+  },
+  "club_id": "DAEJEON_HANA_CITIZEN",
+  "club_name": "대전하나시티즌",
+  "checked_at": "2026-12-10",
+  "sources": {
+    "official_club_roster": "https://www.dhcfc.kr/te/pl_l.php",
+    "kleague_official_team": "https://www.kleague.com/club/club.do?teamId=K10",
+    "fm27_csv": "data/k_league_2027/fm27_korea_league_players.csv"
+  },
+  "summary": {
+    "official_roster_players": 40,
+    "fm27_csv_rows": 25,
+    "matched_by_korean_display_name": 25,
+    "official_2026_roster_only": 15,
+    "fm27_rows_not_found_in_2026_official_roster": 0,
+    "shirt_numbers_confirmed_on_kleague_page": 40,
+    "position_group_compatible": 25,
+    "position_group_review_required": 0
+  },
+  "interpretation": "The official 2026 roster is a historical comparison snapshot, not a 2027 registration list. All 40 roster snapshot players now have a name-number pairing confirmed on the K League official club page checked 2026-12-09. Do not append official-only players to the 2027 FM27 master dataset without a matching FM27 player profile or an explicit user-approved data rule. Do not treat 2026 shirt numbers as 2027 confirmed numbers.",
+  "matched_players": [
+    {
+      "official_name_ko": "이창근",
+      "position_2026": "GK",
+      "fm_player_id": "66014317",
+      "fm_name_en": "Lee Chang-Geun",
+      "fm_display_name_ko": "이창근",
+      "fm_positions": "GK",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/66014317-lee-chang-geun",
+      "shirt_number_2026_official": 1,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "마사",
+      "position_2026": "FW",
+      "fm_player_id": "45087257",
+      "fm_name_en": "Masatoshi Ishida",
+      "fm_display_name_ko": "마사",
+      "fm_positions": "ST|AMR",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/45087257-masatoshi-ishida",
+      "shirt_number_2026_official": 7,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "디오고",
+      "position_2026": "FW",
+      "fm_player_id": "78106096",
+      "fm_name_en": "Diogo Oliveira",
+      "fm_display_name_ko": "디오고",
+      "fm_positions": "ST",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/78106096-diogo-oliveira",
+      "shirt_number_2026_official": 9,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "주민규",
+      "position_2026": "FW",
+      "fm_player_id": "66029696",
+      "fm_name_en": "Joo Min-Kyu",
+      "fm_display_name_ko": "주민규",
+      "fm_positions": "ST",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/66029696-joo-min-kyu",
+      "shirt_number_2026_official": 10,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "서진수",
+      "position_2026": "FW",
+      "fm_player_id": "66044558",
+      "fm_name_en": "Seo Jin-Su",
+      "fm_display_name_ko": "서진수",
+      "fm_positions": "ST",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/66044558-seo-jin-su",
+      "shirt_number_2026_official": 19,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "주앙 빅토르",
+      "position_2026": "FW",
+      "fm_player_id": "19270823",
+      "fm_name_en": "João Victor",
+      "fm_display_name_ko": "주앙 빅토르",
+      "fm_positions": "AML",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/19270823-joao-victor",
+      "shirt_number_2026_official": 77,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "밥신",
+      "position_2026": "MF",
+      "fm_player_id": "19302918",
+      "fm_name_en": "Victor Bobsin",
+      "fm_display_name_ko": "밥신",
+      "fm_positions": "MC|DM",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/19302918-victor-bobsin",
+      "shirt_number_2026_official": 8,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "엄원상",
+      "position_2026": "MF",
+      "fm_player_id": "66044551",
+      "fm_name_en": "Um Won-Sang",
+      "fm_display_name_ko": "엄원상",
+      "fm_positions": "AMR",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/66044551-um-won-sang",
+      "shirt_number_2026_official": 11,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_CLUB_PAGE_2026",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "김준범",
+      "position_2026": "MF",
+      "fm_player_id": "66040897",
+      "fm_name_en": "Kim Jun-Beom",
+      "fm_display_name_ko": "김준범",
+      "fm_positions": "MC",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/66040897-kim-jun-beom",
+      "shirt_number_2026_official": 14,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "루빅손",
+      "position_2026": "MF",
+      "fm_player_id": "93067261",
+      "fm_name_en": "Gustav Ludwigson",
+      "fm_display_name_ko": "루빅손",
+      "fm_positions": "AMR|MR|AML|ST",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/93067261-gustav-ludwigson",
+      "shirt_number_2026_official": 17,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "이현식",
+      "position_2026": "MF",
+      "fm_player_id": "66040929",
+      "fm_name_en": "Lee Hyun-Sik",
+      "fm_display_name_ko": "이현식",
+      "fm_positions": "MC|AMC",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/66040929-lee-hyun-sik",
+      "shirt_number_2026_official": 20,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "김봉수",
+      "position_2026": "MF",
+      "fm_player_id": "2000083112",
+      "fm_name_en": "Kim Bong-Soo",
+      "fm_display_name_ko": "김봉수",
+      "fm_positions": "DM",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/2000083112-kim-bong-soo",
+      "shirt_number_2026_official": 30,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "이순민",
+      "position_2026": "MF",
+      "fm_player_id": "66040268",
+      "fm_name_en": "Lee Soon-Min",
+      "fm_display_name_ko": "이순민",
+      "fm_positions": "DM|MC",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/66040268-lee-soon-min",
+      "shirt_number_2026_official": 44,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "김현욱",
+      "position_2026": "MF",
+      "fm_player_id": "66039826",
+      "fm_name_en": "Kim Hyeon-Ug",
+      "fm_display_name_ko": "김현욱",
+      "fm_positions": "MC",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/66039826-kim-hyeon-ug",
+      "shirt_number_2026_official": 70,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "박규현",
+      "position_2026": "DF",
+      "fm_player_id": "66045517",
+      "fm_name_en": "Park Kyu-Hyun",
+      "fm_display_name_ko": "박규현",
+      "fm_positions": "DL|WBL",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/66045517-park-kyu-hyun",
+      "shirt_number_2026_official": 2,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "김민덕",
+      "position_2026": "DF",
+      "fm_player_id": "66044495",
+      "fm_name_en": "Kim Min-Duk",
+      "fm_display_name_ko": "김민덕",
+      "fm_positions": "DC",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/66044495-kim-min-duk",
+      "shirt_number_2026_official": 3,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "조성권",
+      "position_2026": "DF",
+      "fm_player_id": "2000240486",
+      "fm_name_en": "Cho Sung-Gwon",
+      "fm_display_name_ko": "조성권",
+      "fm_positions": "DC",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/2000240486-cho-sung-gwon",
+      "shirt_number_2026_official": 4,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "임종은",
+      "position_2026": "DF",
+      "fm_player_id": "66006740",
+      "fm_name_en": "Lim Jong-Eun",
+      "fm_display_name_ko": "임종은",
+      "fm_positions": "DC",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/66006740-lim-jong-eun",
+      "shirt_number_2026_official": 5,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "강윤성",
+      "position_2026": "DF",
+      "fm_player_id": "66037094",
+      "fm_name_en": "Kang Yun-Sung",
+      "fm_display_name_ko": "강윤성",
+      "fm_positions": "DL|DR|WBL",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/66037094-kang-yun-sung",
+      "shirt_number_2026_official": 6,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "이명재",
+      "position_2026": "DF",
+      "fm_player_id": "66032045",
+      "fm_name_en": "Lee Myung-Jae",
+      "fm_display_name_ko": "이명재",
+      "fm_positions": "DL|WBL",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/66032045-lee-myung-jae",
+      "shirt_number_2026_official": 16,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "오재석",
+      "position_2026": "DF",
+      "fm_player_id": "66010100",
+      "fm_name_en": "Oh Jae-Suk",
+      "fm_display_name_ko": "오재석",
+      "fm_positions": "DR|DL",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/66010100-oh-jae-suk",
+      "shirt_number_2026_official": 22,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "서영재",
+      "position_2026": "DF",
+      "fm_player_id": "91173317",
+      "fm_name_en": "Seo Young-Jae",
+      "fm_display_name_ko": "서영재",
+      "fm_positions": "DL|WBL",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/91173317-seo-young-jae",
+      "shirt_number_2026_official": 23,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "김문환",
+      "position_2026": "DF",
+      "fm_player_id": "66039778",
+      "fm_name_en": "Kim Moon-Hwan",
+      "fm_display_name_ko": "김문환",
+      "fm_positions": "DR",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/66039778-kim-moon-hwan",
+      "shirt_number_2026_official": 33,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "하창래",
+      "position_2026": "DF",
+      "fm_player_id": "66039844",
+      "fm_name_en": "Ha Changrae",
+      "fm_display_name_ko": "하창래",
+      "fm_positions": "DC",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/66039844-ha-changrae",
+      "shirt_number_2026_official": 45,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    },
+    {
+      "official_name_ko": "안톤",
+      "position_2026": "DF",
+      "fm_player_id": "71096232",
+      "fm_name_en": "Anton Krivotsyuk",
+      "fm_display_name_ko": "안톤",
+      "fm_positions": "DC",
+      "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/71096232-anton-krivotsyuk",
+      "shirt_number_2026_official": 98,
+      "shirt_number_status": "KLEAGUE_OFFICIAL_TEAM_OR_ACTIVE_PLAYER_PAGE_2026_12_09",
+      "position_group_compatibility": "COMPATIBLE"
+    }
+  ],
+  "official_only_players": [
+    {
+      "official_name_ko": "이준서",
+      "position_2026": "GK",
+      "status": "OFFICIAL_2026_ROSTER_ONLY_NO_MATCHING_FM27_CSV_ROW",
+      "shirt_number_2026_official": null
+    },
+    {
+      "official_name_ko": "김민수",
+      "position_2026": "GK",
+      "status": "OFFICIAL_2026_ROSTER_ONLY_NO_MATCHING_FM27_CSV_ROW",
+      "shirt_number_2026_official": null
+    },
+    {
+      "official_name_ko": "이경태",
+      "position_2026": "GK",
+      "status": "OFFICIAL_2026_ROSTER_ONLY_NO_MATCHING_FM27_CSV_ROW",
+      "shirt_number_2026_official": null
+    },
+    {
+      "official_name_ko": "정재희",
+      "position_2026": "FW",
+      "status": "OFFICIAL_2026_ROSTER_ONLY_NO_MATCHING_FM27_CSV_ROW",
+      "shirt_number_2026_official": null
+    },
+    {
+      "official_name_ko": "김지호",
+      "position_2026": "FW",
+      "status": "OFFICIAL_2026_ROSTER_ONLY_NO_MATCHING_FM27_CSV_ROW",
+      "shirt_number_2026_official": 28
+    },
+    {
+      "official_name_ko": "문건호",
+      "position_2026": "FW",
+      "status": "OFFICIAL_2026_ROSTER_ONLY_NO_MATCHING_FM27_CSV_ROW",
+      "shirt_number_2026_official": null
+    },
+    {
+      "official_name_ko": "구훈민",
+      "position_2026": "FW",
+      "status": "OFFICIAL_2026_ROSTER_ONLY_NO_MATCHING_FM27_CSV_ROW",
+      "shirt_number_2026_official": 37
+    },
+    {
+      "official_name_ko": "김인균",
+      "position_2026": "FW",
+      "status": "OFFICIAL_2026_ROSTER_ONLY_NO_MATCHING_FM27_CSV_ROW",
+      "shirt_number_2026_official": null
+    },
+    {
+      "official_name_ko": "유강현",
+      "position_2026": "FW",
+      "status": "OFFICIAL_2026_ROSTER_ONLY_NO_MATCHING_FM27_CSV_ROW",
+      "shirt_number_2026_official": 99
+    },
+    {
+      "official_name_ko": "임덕근",
+      "position_2026": "MF",
+      "status": "OFFICIAL_2026_ROSTER_ONLY_NO_MATCHING_FM27_CSV_ROW",
+      "shirt_number_2026_official": null
+    },
+    {
+      "official_name_ko": "박병찬",
+      "position_2026": "MF",
+      "status": "OFFICIAL_2026_ROSTER_ONLY_NO_MATCHING_FM27_CSV_ROW",
+      "shirt_number_2026_official": 41
+    },
+    {
+      "official_name_ko": "김진야",
+      "position_2026": "DF",
+      "status": "OFFICIAL_2026_ROSTER_ONLY_NO_MATCHING_FM27_CSV_ROW",
+      "shirt_number_2026_official": 13
+    },
+    {
+      "official_name_ko": "박진성",
+      "position_2026": "DF",
+      "status": "OFFICIAL_2026_ROSTER_ONLY_NO_MATCHING_FM27_CSV_ROW",
+      "shirt_number_2026_official": null
+    },
+    {
+      "official_name_ko": "이정택",
+      "position_2026": "DF",
+      "status": "OFFICIAL_2026_ROSTER_ONLY_NO_MATCHING_FM27_CSV_ROW",
+      "shirt_number_2026_official": null
+    },
+    {
+      "official_name_ko": "임유석",
+      "position_2026": "DF",
+      "status": "OFFICIAL_2026_ROSTER_ONLY_NO_MATCHING_FM27_CSV_ROW",
+      "shirt_number_2026_official": null
+    }
+  ],
+  "fm27_not_in_2026_roster": []
+}
