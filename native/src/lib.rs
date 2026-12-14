@@ -485,7 +485,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         shot_pass_deferral, shot_hold_after_roll, shot_pre_roll_unclassified, shot_mean_xg, shot_mean_willingness);
 
     let opportunity_summary = helper_diag::HelperDiag::opportunity_summary();
-    godot_print!("[FC_Sim][ForwardShotOpportunityDiag] unique_possessions={} better_placed_possessions={} shot_outcomes={} better_placed_pass_outcomes={} tick_samples={}",
+    godot_print!("[FC_Sim][ForwardShotOpportunityDiag] unique_possessions={} better_placed_possessions={} helper_approved_possessions={} better_placed_pass_possessions={} tick_samples={}",
         opportunity_summary[0], opportunity_summary[1], opportunity_summary[2],
         opportunity_summary[3], opportunity_summary[4]);
     for trace in helper_diag::HelperDiag::opportunity_trace() {
