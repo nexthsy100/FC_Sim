@@ -181,9 +181,12 @@ fn build_fm_match_player(
     match_date: NaiveDate,
 ) -> Result<MatchPlayer, String> {
     let raw_id = row.get("player_id").and_then(|v| v.as_str()).unwrap_or("0");
-    let player_id = raw_id.parse::<u32>()
-        .or_else(|_| row.get("fm_player_id").and_then(|v| v.as_str()).unwrap_or("0").parse::<u32>())
-        .map_err(|_| format!("Invalid FM player id: {raw_id}"))?;
+    let player_id = row.get("native_id").and_then(|v| v.as_u64())
+        .filter(|value| *value > 0 && *value <= u32::MAX as u64)
+        .map(|value| value as u32)
+        .or_else(|| raw_id.parse::<u32>().ok())
+        .or_else(|| row.get("fm_player_id").and_then(|v| v.as_str()).and_then(|value| value.parse::<u32>().ok()))
+        .ok_or_else(|| format!("Invalid native/FM player id for {raw_id}"))?;
     let name = row.get("name").and_then(|v| v.as_str()).unwrap_or("Unknown Player");
     let age = row.get("age").and_then(|v| v.as_u64()).unwrap_or(25).clamp(16, 45) as i32;
     let birth_date = NaiveDate::from_ymd_opt(2027 - age, 6, 1)
