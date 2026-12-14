@@ -355,7 +355,7 @@ $newTarget = @'
             ));
         }
 '@
-$takeBall = Replace-Once $takeBall $oldTarget $newTarget "raw_target=LooseBallChase" "Goalkeeper target trace"
+$takeBall = Replace-Once $takeBall $oldTarget $newTarget "let raw_target = LooseBallChase::meeting_point(" "Goalkeeper target trace"
 
 [System.IO.File]::WriteAllText($corePath, $core, [System.Text.UTF8Encoding]::new($false))
 [System.IO.File]::WriteAllText($takeBallPath, $takeBall, [System.Text.UTF8Encoding]::new($false))
