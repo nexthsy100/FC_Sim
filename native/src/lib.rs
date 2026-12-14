@@ -429,7 +429,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         .zip(keeper_chase_before.iter())
         .map(|(after, before)| after.saturating_sub(*before))
         .collect();
-    godot_print!("[FC_Sim][GoalkeeperTakeBallExitDiag] slots=[first_tick_total,read_above,ball_owned,delivery_his,left_keeper_area,gather,timeout,non_first_tick_exit] counts={:?}", keeper_chase_delta);
+    godot_print!("[FC_Sim][GoalkeeperTakeBallExitDiag] slots=[first_tick_total,ball_owned,delivery_his,left_keeper_area,read_above,gather,timeout,non_first_tick_exit] counts={:?}", keeper_chase_delta);
     let forward_census = ForwardCensus::snapshot();
     let midfielder_census = MidfielderCensus::snapshot();
     godot_print!("[FC_Sim][AttackCensus] forward_jobs={:?} runs={:?} run_doors={:?} run_ends={:?}", forward_census.job_ticks, forward_census.runs, forward_census.run_doors, forward_census.run_ends);
