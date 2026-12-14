@@ -29,7 +29,7 @@ GROUPS = {
     "physical": ["acceleration", "agility", "balance", "jumping_reach", "natural_fitness", "pace", "stamina", "strength"],
     "goalkeeping": ["aerial_reach", "command_of_area", "communication", "eccentricity", "handling", "kicking", "one_on_ones", "reflexes", "rushing_out", "punching", "throwing"],
 }
-META = ["club_id", "club_name", "league", "fm_player_id", "name", "shirt_number", "age", "nationality", "positions", "ca", "pa", "height_cm", "birth_date", "weight_kg", "official_player_id", "official_name_ko", "official_nationality_ko", "official_profile_url", "official_metadata_source", "official_metadata_checked_at", "official_roster_url", "player_id", "english_name", "display_name_ko", "name_status_ko", "profile_url", "source", "verification_status", "profile_notes"]
+META = ["club_id", "club_name", "league", "fm_player_id", "name", "shirt_number", "runtime_shirt_number", "runtime_shirt_number_status", "shirt_number_source_status", "age", "nationality", "positions", "ca", "pa", "height_cm", "birth_date", "weight_kg", "official_player_id", "official_name_ko", "official_nationality_ko", "official_profile_url", "official_metadata_source", "official_metadata_checked_at", "official_roster_url", "player_id", "english_name", "display_name_ko", "name_status_ko", "profile_url", "source", "verification_status", "profile_notes"]
 ALL_ATTRS = [(group, key) for group, keys in GROUPS.items() for key in keys]
 
 CLUB_ID_ALIASES = {
@@ -177,11 +177,12 @@ def main() -> None:
         player["club_name"] = club_leagues[club_id]["club_name"]
         player["league"] = club_leagues[club_id]["league"]
         player["positions"] = [value.strip() for value in (row.get("positions") or "").split("|") if value.strip()]
-        for key in ("shirt_number", "age", "ca", "pa", "height_cm", "weight_kg"):
+        for key in ("shirt_number", "runtime_shirt_number", "age", "ca", "pa", "height_cm", "weight_kg"):
             value = player.get(key)
             player[key] = int(value) if value not in (None, "") else None
-        if player["shirt_number"] is not None and not 1 <= player["shirt_number"] <= 99:
-            raise SystemExit(f"CSV row {row_num}: shirt_number must be within 1..99")
+        for number_key in ("shirt_number", "runtime_shirt_number"):
+            if player[number_key] is not None and not 1 <= player[number_key] <= 99:
+                raise SystemExit(f"CSV row {row_num}: {number_key} must be within 1..99")
         player["attribute_scale"] = "FM Blog 1-99"
         if player.get("birth_date"):
             try:
