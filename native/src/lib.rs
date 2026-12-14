@@ -430,7 +430,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         .zip(keeper_chase_before.iter())
         .map(|(after, before)| after.saturating_sub(*before))
         .collect();
-    godot_print!("[FC_Sim][GoalkeeperTakeBallExitDiag] slots=[first_tick_total,ball_owned,delivery_his,left_keeper_area,read_above,gather,timeout,non_first_tick_exit] counts={:?}", keeper_chase_delta);
+    godot_print!("[FC_Sim][GoalkeeperTakeBallExitDiag] slots=[first_tick_total,ball_owned_all_exits,delivery_his_all_exits,left_keeper_area_all_exits,read_above_all_exits,gather_all_exits,timeout_all_exits,non_first_tick_exit_total] counts={:?}", keeper_chase_delta);
     for trace in KeeperChaseDiag::target_trace_snapshot() {
         godot_print!("[FC_Sim][GoalkeeperTakeBallTargetTrace] {}", trace);
     }
