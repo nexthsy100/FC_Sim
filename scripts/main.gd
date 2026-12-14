@@ -69,7 +69,7 @@ func _load_native_engine() -> void:
 	var integration_status := str(_runtime.call("integration_status"))
 	print("[FC_Sim][Native] integration_status: ", integration_status)
 	status_label.text = integration_status
-	info_label.text = "실제 Open Football 경기 엔진 연결이 준비됐습니다. 아래 버튼을 눌러 샘플 경기를 실행하세요.\n\n테스트 경기는 엔진 API 검증용 가상 선수 22명으로 진행됩니다."
+	info_label.text = "Open Football 경기 엔진과 2027 K리그 FM27 선수 DB 연결이 준비됐습니다.\n\n기본 테스트 대진: 수원삼성블루윙즈 vs FC서울\n선수 698명 / K리그 29개 구단 / 선수 능력치·나이·신장·포지션 적용"
 	simulate_button.disabled = false
 	data_button.disabled = false
 	playback_button.disabled = not FileAccess.file_exists("user://match_data_latest.json")
@@ -82,7 +82,7 @@ func _on_simulate_button_pressed() -> void:
 
 	simulate_button.disabled = true
 	status_label.text = "실제 경기 시뮬레이션 실행 중..."
-	info_label.text = "Open Football 코어가 22명의 선수를 구성하고 실제 경기를 진행하고 있습니다."
+	info_label.text = "2027 K리그 선수 DB에서 양 팀 선수단을 구성하고 Open Football 엔진으로 경기를 진행하고 있습니다."
 	await get_tree().process_frame
 
 	var report := str(_runtime.call("simulate_demo_match"))
@@ -102,7 +102,7 @@ func _on_data_button_pressed() -> void:
 	simulate_button.disabled = true
 	data_button.disabled = true
 	status_label.text = "선수·공 위치 데이터 추출 중..."
-	info_label.text = "Open Football 내장 위치 기록 기능으로 22명 선수와 공의 이동 데이터를 수집하고 있습니다."
+	info_label.text = "FM27 실제 선수 능력치가 적용된 수원삼성블루윙즈와 FC서울의 선수·공 이동 데이터를 수집하고 있습니다."
 	await get_tree().process_frame
 
 	if not _runtime.has_method("simulate_demo_match_data"):
