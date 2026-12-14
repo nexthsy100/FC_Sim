@@ -1,6 +1,6 @@
 use chrono::NaiveDate;
 use fc_sim_native::build_kleague_squad;
-use open_football_core::r#match::{CompetitionKind, FixtureContext, FootballEngine, MatchEngineConfig, MATCH_HALF_TIME_MS};
+use open_football_core::r#match::{CompetitionKind, FixtureContext, FootballEngine, MatchEngineConfig};
 use open_football_core::{forward_census::ForwardCensus, helper_diag, MatchRuntime};
 
 fn main() -> Result<(), String> {
@@ -75,7 +75,7 @@ fn main() -> Result<(), String> {
     println!("[FC_Sim][StandaloneMatchSetup] fixture_id={} seed={:?} date={} competition=Friendly recording=true field=840x545 build_profile={} half_duration_ms={}",
         fixture_id, config.seed, date,
         if cfg!(debug_assertions) { "debug" } else { "release" },
-        MATCH_HALF_TIME_MS);
+        if cfg!(debug_assertions) { 300_000_u64 } else { 2_700_000_u64 });
     println!("[FC_Sim][StandaloneMatchSummary] home={} score={}-{} away={} duration_ms={} goals={} home_shots={} home_on_target={} home_goals={} home_xg={:.3} away_shots={} away_on_target={} away_goals={} away_xg={:.3}",
         home_id, score.home_team.get(), score.away_team.get(), away_id, result.match_time_ms,
         result.goal_timeline().len(), home_shots, home_on_target, home_goals, home_xg,
