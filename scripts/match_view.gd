@@ -507,7 +507,6 @@ func _log_open_football_state_diagnostics(parsed: Dictionary) -> void:
 		if timeline.is_empty():
 			continue
 		players_with_states += 1
-		var previous_state := ""
 		for entry_variant in timeline:
 			if not entry_variant is Array or entry_variant.size() < 2:
 				continue
@@ -520,7 +519,6 @@ func _log_open_football_state_diagnostics(parsed: Dictionary) -> void:
 			state_counts[state_name] = int(state_counts.get(state_name, 0)) + 1
 			if transition_examples.size() < 36:
 				transition_examples.append("t=%dms player=%s state=%s" % [timestamp, _player_label(player_id), state_name])
-			previous_state = state_name
 
 	print("[FC_Sim][OpenFootballStateDiag] players_with_states=", players_with_states,
 		" total_state_entries=", total_transitions,
@@ -575,7 +573,7 @@ func _log_open_football_state_diagnostics(parsed: Dictionary) -> void:
 					bucket["max_speed"] = maxf(float(bucket["max_speed"]), speed)
 					movement_by_state[state_name] = bucket
 				previous_positions[key] = position
-			previous_time = timestamp
+				previous_times[key] = timestamp
 	print("[FC_Sim][OpenFootballMovementByState] ", movement_by_state)
 
 
