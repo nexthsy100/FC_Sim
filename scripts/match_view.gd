@@ -100,6 +100,7 @@ func _load_match_data() -> void:
 	_log_player_contact_diagnostics(parsed)
 	_log_open_football_state_diagnostics(parsed)
 	_log_targeted_motion_diagnostics(parsed)
+	_log_goalkeeper_boundary_diagnostics(parsed)
 	print("[FC_Sim][Playback] MATCH_DATA_LOADED schema=", parsed.get("schema_version", 1),
 		" frames=", _frames.size(),
 		" duration_ms=", _duration_ms,
@@ -655,6 +656,83 @@ func _diagnostic_state_at(states_by_player: Dictionary, player_id: int, timestam
 	return active_state
 
 
+func _log_goalkeeper_boundary_diagnostics(parsed: Dictionary) -> void:
+	var states_variant: Variant = parsed.get("player_states", {})
+	var states_by_player: Dictionary = states_variant if states_variant is Dictionary else {}
+	var field_width := float(parsed.get("field_width", 840.0))
+	var field_height := float(parsed.get("field_height", 545.0))
+	var previous_positions: Dictionary = {}
+	var previous_times: Dictionary = {}
+	var counts_by_player: Dictionary = {}
+	var samples: Array[String] = []
+	var total_keeper_oob := 0
+	var total_player_oob := 0
+
+	for frame_variant in _frames:
+		if not frame_variant is Dictionary:
+			continue
+		var frame: Dictionary = frame_variant
+		var timestamp := int(frame.get("time_ms", -1))
+		var ball_variant: Variant = frame.get("ball")
+		var ball_position := Vector2.ZERO
+		var has_ball := ball_variant is Dictionary
+		if has_ball:
+			var ball: Dictionary = ball_variant
+			ball_position = Vector2(float(ball.get("x", 0.0)), float(ball.get("y", 0.0)))
+		var players_variant: Variant = frame.get("players", [])
+		if not players_variant is Array:
+			continue
+		for player_variant in players_variant:
+			if not player_variant is Dictionary:
+				continue
+			var player: Dictionary = player_variant
+			var player_id := int(player.get("player_id", -1))
+			var key := str(player_id)
+			var position := Vector2(float(player.get("x", 0.0)), float(player.get("y", 0.0)))
+			var outside := position.x < 0.0 or position.x > field_width or position.y < 0.0 or position.y > field_height
+			var state_name := _diagnostic_state_at(states_by_player, player_id, timestamp)
+			var player_name := _player_label(player_id)
+			var is_keeper := state_name.contains("Goalkeeper") or player_name == "구성윤" or player_name == "김준홍"
+			var speed := 0.0
+			var delta_position := Vector2.ZERO
+			if previous_positions.has(key) and previous_times.has(key):
+				var elapsed_ms := float(timestamp - int(previous_times[key]))
+				if elapsed_ms > 0.0:
+					delta_position = position - (previous_positions[key] as Vector2)
+					speed = delta_position.length() * 1000.0 / elapsed_ms
+			if outside:
+				total_player_oob += 1
+				counts_by_player[player_name] = int(counts_by_player.get(player_name, 0)) + 1
+				if is_keeper:
+					total_keeper_oob += 1
+					if samples.size() < 80:
+						var ball_distance := position.distance_to(ball_position) if has_ball else -1.0
+					var same_boundary := has_ball and (
+						(position.x < 0.0 and ball_position.x < 0.0)
+						or (position.x > field_width and ball_position.x > field_width)
+						or (position.y < 0.0 and ball_position.y < 0.0)
+						or (position.y > field_height and ball_position.y > field_height)
+					)
+					var runoff_bounds := position.x >= -28.8 and position.x <= field_width + 28.8 and position.y >= -19.2 and position.y <= field_height + 19.2
+					samples.append(
+						"t=%dms keeper=%s state=%s pos=(%.2f,%.2f) delta=(%.2f,%.2f) speed=%.2f ball=(%.2f,%.2f) ball_distance=%.2f same_boundary=%s within_taker_runoff=%s" % [
+							timestamp, player_name, state_name, position.x, position.y,
+							delta_position.x, delta_position.y, speed,
+							ball_position.x, ball_position.y, ball_distance,
+							str(same_boundary), str(runoff_bounds)
+						]
+					)
+			previous_positions[key] = position
+			previous_times[key] = timestamp
+
+	print("[FC_Sim][GoalkeeperBoundaryTrace] total_player_oob=", total_player_oob,
+		" goalkeeper_oob=", total_keeper_oob, " per_player=", counts_by_player)
+	if samples.size() > 0:
+		print("[FC_Sim][GoalkeeperBoundaryTrace] samples=", samples)
+	else:
+		print("[FC_Sim][GoalkeeperBoundaryTrace] no_goalkeeper_oob_samples=true")
+
+
 func _log_targeted_motion_diagnostics(parsed: Dictionary) -> void:
 	var states_variant: Variant = parsed.get("player_states", {})
 	var states_by_player: Dictionary = states_variant if states_variant is Dictionary else {}
@@ -666,9 +744,13 @@ func _log_targeted_motion_diagnostics(parsed: Dictionary) -> void:
 
 	var previous_positions: Dictionary = {}
 	var previous_times: Dictionary = {}
+	var previous_states: Dictionary = {}
 	var speed_examples: Array[String] = []
 	var target_trace_count := 0
 	var ball_outside_runoff_count := 0
+	var ball_runoff_inside_count := 0
+	var ball_runoff_x_excess_samples := 0
+	var ball_runoff_y_excess_samples := 0
 	var ball_runoff_examples: Array[String] = []
 	var runoff_end_margin := 36.8
 	var runoff_side_margin := 27.2
@@ -697,6 +779,12 @@ func _log_targeted_motion_diagnostics(parsed: Dictionary) -> void:
 			)
 			if runoff_excess > 0.001:
 				ball_outside_runoff_count += 1
+				if ball_position.x < ball_min_x or ball_position.x > ball_max_x:
+					ball_runoff_x_excess_samples += 1
+				if ball_position.y < ball_min_y or ball_position.y > ball_max_y:
+					ball_runoff_y_excess_samples += 1
+			else:
+				ball_runoff_inside_count += 1
 				if ball_runoff_examples.size() < 24:
 					ball_runoff_examples.append(
 						"t=%dms ball=(%.2f,%.2f,%.2f) excess=%.2f" % [
@@ -724,8 +812,8 @@ func _log_targeted_motion_diagnostics(parsed: Dictionary) -> void:
 				var state_name := _diagnostic_state_at(states_by_player, player_id, timestamp)
 				if speed > 150.0 and speed_examples.size() < 40:
 					speed_examples.append(
-						"t=%dms player=%s state=%s from=(%.2f,%.2f) to=(%.2f,%.2f) delta=(%.2f,%.2f) speed=%.2f ball=(%.2f,%.2f)" % [
-							timestamp, _player_label(player_id), state_name,
+						"t=%dms player=%s from_state=%s to_state=%s from=(%.2f,%.2f) to=(%.2f,%.2f) delta=(%.2f,%.2f) speed=%.2f ball=(%.2f,%.2f)" % [
+							timestamp, _player_label(player_id), str(previous_states.get(key, "UNKNOWN")), state_name,
 							position.x - delta_position.x, position.y - delta_position.y,
 							position.x, position.y, delta_position.x, delta_position.y,
 							speed, ball_position.x, ball_position.y
@@ -747,6 +835,7 @@ func _log_targeted_motion_diagnostics(parsed: Dictionary) -> void:
 
 				previous_positions[key] = position
 				previous_times[key] = timestamp
+				previous_states[key] = state_name
 
 	print("[FC_Sim][TargetMotionTrace] target_player_id=", target_player_id,
 		" samples_in_window=", target_trace_count,
@@ -779,6 +868,9 @@ func _log_targeted_motion_diagnostics(parsed: Dictionary) -> void:
 		print("[FC_Sim][TargetMotionTrace] nearby_events=", nearby_events)
 
 	print("[FC_Sim][BallRunoffTrace] samples_beyond_runoff=", ball_outside_runoff_count,
+		" inside_runoff=", ball_runoff_inside_count,
+		" x_excess_samples=", ball_runoff_x_excess_samples,
+		" y_excess_samples=", ball_runoff_y_excess_samples,
 		" bounds=(", ball_min_x, "..", ball_max_x, ",", ball_min_y, "..", ball_max_y, ")")
 	if ball_runoff_examples.size() > 0:
 		print("[FC_Sim][BallRunoffTrace] examples=", ball_runoff_examples)
