@@ -358,6 +358,10 @@ func _log_match_event_diagnostics(parsed: Dictionary) -> void:
 
 	# Correlate only balls that escape Open Football's run-off. Crossing the
 	# painted pitch line is normal while a restart is pending.
+	const RUNOFF_END_MARGIN := 36.8
+	const RUNOFF_SIDE_MARGIN := 27.2
+	var field_width := float(parsed.get("field_width", 840.0))
+	var field_height := float(parsed.get("field_height", 545.0))
 	var boundary_times: Array[int] = []
 	for frame_variant in _frames:
 		if not frame_variant is Dictionary:
@@ -369,10 +373,6 @@ func _log_match_event_diagnostics(parsed: Dictionary) -> void:
 		var ball: Dictionary = ball_variant
 		var x := float(ball.get("x", 0.0))
 		var y := float(ball.get("y", 0.0))
-		const RUNOFF_END_MARGIN := 36.8
-		const RUNOFF_SIDE_MARGIN := 27.2
-		var field_width := 840.0
-		var field_height := 545.0
 		if x < -RUNOFF_END_MARGIN or x > field_width + RUNOFF_END_MARGIN or y < -RUNOFF_SIDE_MARGIN or y > field_height + RUNOFF_SIDE_MARGIN:
 			boundary_times.append(int(frame.get("time_ms", -1)))
 
