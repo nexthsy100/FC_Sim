@@ -378,8 +378,24 @@ fn run_demo_match_data() -> Result<String, String> {
         shot_event_count += 1;
     }
 
+    let attack_census = [
+        format!("{:?}", forward_census.job_ticks),
+        format!("{:?}", forward_census.runs),
+        format!("{:?}", forward_census.run_doors),
+        format!("{:?}", forward_census.run_ends),
+        format!("{:?}", forward_census.requests),
+        format!("{:?}", forward_census.approved),
+        format!("{:?}", forward_census.taken),
+        format!("{:?}", forward_census.refused),
+        format!("{:?}", midfielder_census.attack_job),
+        format!("{:?}", midfielder_census.attack_job_ahead),
+        midfielder_census.strikes.to_string(),
+        midfielder_census.strike_ahead.to_string(),
+        midfielder_census.strike_in_area.to_string(),
+    ];
+
     Ok(format!(
-        "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":4,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"goal_count\":{},\"goal_timeline_debug\":\"{}\",\"home_shots_total\":{},\"home_shots_on_target\":{},\"away_shots_total\":{},\"away_shots_on_target\":{},\"home_goals_from_stats\":{},\"away_goals_from_stats\":{},\"home_xg\":{:.3},\"away_xg\":{:.3},\"home_passes_into_box\":{},\"away_passes_into_box\":{},\"shot_event_count\":{},\"shot_events\":[{}],\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"event_count\":{},\"events\":[{}],\"frames\":[{}]}}",
+        "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":5,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"goal_count\":{},\"goal_timeline_debug\":\"{}\",\"home_shots_total\":{},\"home_shots_on_target\":{},\"away_shots_total\":{},\"away_shots_on_target\":{},\"home_goals_from_stats\":{},\"away_goals_from_stats\":{},\"home_xg\":{:.3},\"away_xg\":{:.3},\"home_passes_into_box\":{},\"away_passes_into_box\":{},\"shot_event_count\":{},\"shot_events\":[{}],\"attack_census\":{{\"forward_job_ticks\":\"{}\",\"forward_runs\":\"{}\",\"forward_run_doors\":\"{}\",\"forward_run_ends\":\"{}\",\"forward_requests\":\"{}\",\"forward_approved\":\"{}\",\"forward_taken\":\"{}\",\"forward_refused\":\"{}\",\"midfielder_attack_jobs\":\"{}\",\"midfielder_attack_ahead\":\"{}\",\"midfielder_strikes\":\"{}\",\"midfielder_strikes_ahead\":\"{}\",\"midfielder_strikes_in_area\":\"{}\"}},\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"event_count\":{},\"events\":[{}],\"frames\":[{}]}}",
         score.home_team.get(),
         score.away_team.get(),
         result.goal_timeline().len(),
@@ -396,6 +412,19 @@ fn run_demo_match_data() -> Result<String, String> {
         away_passes_into_box,
         shot_event_count,
         shot_events_json,
+        escape_json_string(&attack_census[0]),
+        escape_json_string(&attack_census[1]),
+        escape_json_string(&attack_census[2]),
+        escape_json_string(&attack_census[3]),
+        escape_json_string(&attack_census[4]),
+        escape_json_string(&attack_census[5]),
+        escape_json_string(&attack_census[6]),
+        escape_json_string(&attack_census[7]),
+        escape_json_string(&attack_census[8]),
+        escape_json_string(&attack_census[9]),
+        escape_json_string(&attack_census[10]),
+        escape_json_string(&attack_census[11]),
+        escape_json_string(&attack_census[12]),
         result.match_time_ms,
         sample_interval_ms,
         frame_count,
