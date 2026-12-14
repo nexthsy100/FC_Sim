@@ -108,6 +108,27 @@ $core = Replace-Once $core @'
         }
 '@ '        pub fn note_hold_trace' "Migrate Hold trace helpers into HelperDiag impl"
 
+# Add the factor snapshot accessor even when the local submodule already had
+# the HelperDiag trace helpers from an earlier diagnostic-script run.
+$core = Replace-Once $core @'
+        pub fn hold_trace_snapshot() -> Vec<String> {
+            HOLD_TRACE.lock().map(|rows| rows.clone()).unwrap_or_default()
+        }
+'@ @'
+        pub fn hold_trace_snapshot() -> Vec<String> {
+            HOLD_TRACE.lock().map(|rows| rows.clone()).unwrap_or_default()
+        }
+
+        pub fn factor_snapshot() -> (Vec<Vec<u64>>, Vec<u64>) {
+            let sums = super::time_band_diag::TimeBandDiag::will_factor_snapshot();
+            let distances = super::time_band_diag::TimeBandDiag::distance_snapshot();
+            (
+                sums.iter().map(|row| row.to_vec()).collect(),
+                distances[2].to_vec(),
+            )
+        }
+'@ 'pub fn factor_snapshot()' "Expose collected shot factor sums to the standalone runner"
+
 $core = Replace-Once $core @'
                 &SUM_WILLINGNESS_X1000,
             ] {
