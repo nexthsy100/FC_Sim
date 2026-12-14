@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0",
+  "season_scope": {
+    "official_roster": 2026,
+    "target_game_season": 2027
+  },
+  "club_id": "BUCHEON_FC",
+  "club_name": "부천FC1995",
+  "checked_at": "2026-12-10",
+  "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94292&viewOption=album",
+  "summary": {
+    "fm27_players_matched": 10,
+    "name_number_pairs_confirmed": 10
+  },
+  "matched_players": [
+    {
+      "fm_player_id": "19261528",
+      "official_name_ko": "패트릭",
+      "shirt_number_2026_official": 3,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94292&viewOption=album"
+    },
+    {
+      "fm_player_id": "66032262",
+      "official_name_ko": "백동규",
+      "shirt_number_2026_official": 29,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94292&viewOption=album"
+    },
+    {
+      "fm_player_id": "2000271870",
+      "official_name_ko": "이재원",
+      "shirt_number_2026_official": 93,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94292&viewOption=album"
+    },
+    {
+      "fm_player_id": "66044542",
+      "official_name_ko": "신재원",
+      "shirt_number_2026_official": 77,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94292&viewOption=album"
+    },
+    {
+      "fm_player_id": "66001252",
+      "official_name_ko": "윤빛가람",
+      "shirt_number_2026_official": 8,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94292&viewOption=album"
+    },
+    {
+      "fm_player_id": "66034875",
+      "official_name_ko": "김종우",
+      "shirt_number_2026_official": 14,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94292&viewOption=album"
+    },
+    {
+      "fm_player_id": "19249346",
+      "official_name_ko": "바사니",
+      "shirt_number_2026_official": 10,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94292&viewOption=album"
+    },
+    {
+      "fm_player_id": "2000054111",
+      "official_name_ko": "김승빈",
+      "shirt_number_2026_official": 71,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94292&viewOption=album"
+    },
+    {
+      "fm_player_id": "19364092",
+      "official_name_ko": "갈레고",
+      "shirt_number_2026_official": 11,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94292&viewOption=album"
+    },
+    {
+      "fm_player_id": "66010143",
+      "official_name_ko": "한지호",
+      "shirt_number_2026_official": 22,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94292&viewOption=album"
+    }
+  ]
+}
