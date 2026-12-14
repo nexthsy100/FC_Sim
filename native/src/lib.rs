@@ -420,6 +420,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let mut config = MatchEngineConfig::for_fixture(&fixture, true);
     config.match_recordings = true;
     let previous_events_mode = MatchRuntime::events_mode();
+    KeeperChaseDiag::clear_target_trace();
     let keeper_chase_before = KeeperChaseDiag::snapshot();
     MatchRuntime::set_events_mode(true);
     let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
@@ -430,6 +431,9 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         .map(|(after, before)| after.saturating_sub(*before))
         .collect();
     godot_print!("[FC_Sim][GoalkeeperTakeBallExitDiag] slots=[first_tick_total,ball_owned,delivery_his,left_keeper_area,read_above,gather,timeout,non_first_tick_exit] counts={:?}", keeper_chase_delta);
+    for trace in KeeperChaseDiag::target_trace_snapshot() {
+        godot_print!("[FC_Sim][GoalkeeperTakeBallTargetTrace] {}", trace);
+    }
     let forward_census = ForwardCensus::snapshot();
     let midfielder_census = MidfielderCensus::snapshot();
     godot_print!("[FC_Sim][AttackCensus] forward_jobs={:?} runs={:?} run_doors={:?} run_ends={:?}", forward_census.job_ticks, forward_census.runs, forward_census.run_doors, forward_census.run_ends);
