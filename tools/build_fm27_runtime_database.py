@@ -84,7 +84,15 @@ def runtime_position(positions: list[str]) -> str:
     return "MF"
 
 
+def effective_shirt_number(source_player: dict) -> object:
+    runtime_number = source_player.get("runtime_shirt_number")
+    return runtime_number if runtime_number not in (None, "") else source_player.get("shirt_number")
+
+
 def shirt_number_status(source_player: dict, explicit_number: object) -> str:
+    runtime_status = str(source_player.get("runtime_shirt_number_status") or "").strip()
+    if runtime_status:
+        return runtime_status
     if explicit_number in (None, ""):
         return "TEMPORARY_AUTO_ASSIGNED"
     if source_player.get("official_roster_url"):
@@ -210,9 +218,9 @@ def build() -> tuple[dict, dict]:
         club_id = team_id_map[source_id]
         source_players = source_team.get("players", [])
         reserved_numbers = [
-            int(player["shirt_number"])
+            int(effective_shirt_number(player))
             for player in source_players
-            if player.get("shirt_number") not in (None, "")
+            if effective_shirt_number(player) not in (None, "")
         ]
         if len(reserved_numbers) != len(set(reserved_numbers)):
             raise ValueError(f"공식/명시 등번호 중복: {club_id}")
@@ -220,7 +228,7 @@ def build() -> tuple[dict, dict]:
         for source_player in source_players:
             positions = [str(value) for value in source_player.get("positions", [])]
             position = runtime_position(positions)
-            explicit_number = source_player.get("shirt_number")
+            explicit_number = effective_shirt_number(source_player)
             if explicit_number not in (None, ""):
                 shirt_number = int(explicit_number)
                 shirt_status = shirt_number_status(source_player, explicit_number)
@@ -252,6 +260,8 @@ def build() -> tuple[dict, dict]:
                 "name_status_ko": source_player.get("name_status_ko", "UNVERIFIED_KOREAN_DISPLAY_NAME"),
                 "shirt_number": shirt_number,
                 "shirt_number_status": shirt_status,
+                "source_shirt_number": source_player.get("shirt_number"),
+                "shirt_number_source_status": source_player.get("shirt_number_source_status"),
                 "position": position,
                 "fm_positions": positions,
                 "role": "",
