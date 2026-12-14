@@ -160,6 +160,7 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 	var ball_player_under_20 := 0
 	var ball_near_examples: Array[String] = []
 	var out_of_bounds_examples: Array[String] = []
+	var ball_runoff_violation_examples: Array[String] = []
 	var player_oob_ball_outside_samples := 0
 	var player_oob_ball_inside_samples := 0
 	var player_oob_same_boundary_samples := 0
@@ -251,12 +252,15 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 				ball_pitch_oob_samples += 1
 				if out_of_bounds_examples.size() < 8:
 					out_of_bounds_examples.append("t=%dms ball pos=(%.2f,%.2f)" % [timestamp, ball_position.x, ball_position.y])
-			var ball_outside_runoff := (
-				ball_position.x < ball_min_x or ball_position.x > ball_max_x
-				or ball_position.y < ball_min_y or ball_position.y > ball_max_y
-			)
-			if ball_outside_runoff:
+			var ball_runoff_excess := _ball_runoff_excess(ball_position, field_width, field_height)
+			if ball_runoff_excess > 0.001:
 				ball_beyond_runoff_samples += 1
+				if ball_runoff_violation_examples.size() < 24:
+					ball_runoff_violation_examples.append(
+						"t=%dms ball=(%.2f,%.2f) excess=%.3f" % [
+							timestamp, ball_position.x, ball_position.y, ball_runoff_excess
+						]
+					)
 			if has_previous_ball:
 				ball_path += (ball_position - previous_ball).length()
 			previous_ball = ball_position
@@ -359,6 +363,8 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 	print("[FC_Sim][BoundaryDiag] pitch_ball_oob_samples=", ball_pitch_oob_samples,
 		" ball_beyond_runoff_bounds=", ball_beyond_runoff_samples,
 		" ball_runoff_bounds=(", ball_min_x, "..", ball_max_x, ",", ball_min_y, "..", ball_max_y, ")")
+	if ball_runoff_violation_examples.size() > 0:
+		print("[FC_Sim][BoundaryDiag] ball_runoff_violation_examples=", ball_runoff_violation_examples)
 	if out_of_bounds_examples.size() > 0:
 		print("[FC_Sim][PositionDiag] outside_pitch_examples=", out_of_bounds_examples)
 	if is_finite(min_player_separation):
@@ -389,6 +395,15 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 		" expected_interval_ms=", _sample_interval_ms,
 		" expected_duration_ms=", _duration_ms,
 		" final_frame_ms=", previous_timestamp)
+
+func _ball_runoff_excess(position: Vector2, field_width: float, field_height: float) -> float:
+	const END_MARGIN := 36.8
+	const SIDE_MARGIN := 27.2
+	return maxf(
+		maxf(maxf(-END_MARGIN - position.x, position.x - (field_width + END_MARGIN)), 0.0),
+		maxf(maxf(-SIDE_MARGIN - position.y, position.y - (field_height + SIDE_MARGIN)), 0.0)
+	)
+
 
 func _log_match_event_diagnostics(parsed: Dictionary) -> void:
 	var events_variant: Variant = parsed.get("events", [])
@@ -778,10 +793,7 @@ func _log_targeted_motion_diagnostics(parsed: Dictionary) -> void:
 			var ball: Dictionary = ball_variant
 			ball_position = Vector2(float(ball.get("x", 0.0)), float(ball.get("y", 0.0)))
 			ball_z = float(ball.get("z", 0.0))
-			var runoff_excess := maxf(
-				maxf(maxf(ball_min_x - ball_position.x, ball_position.x - ball_max_x), 0.0),
-				maxf(maxf(ball_min_y - ball_position.y, ball_position.y - ball_max_y), 0.0)
-			)
+			var runoff_excess := _ball_runoff_excess(ball_position, field_width, field_height)
 			if runoff_excess > 0.001:
 				ball_outside_runoff_count += 1
 				if ball_position.x < ball_min_x or ball_position.x > ball_max_x:
@@ -1091,6 +1103,7 @@ func _log_halftime_movement_diagnostics(parsed: Dictionary) -> void:
 	var previous_positions: Dictionary = {}
 	var previous_times: Dictionary = {}
 	var movement_by_state: Dictionary = {}
+	var movement_by_player: Dictionary = {}
 	var reposition_distance := 0.0
 	var reposition_segments := 0
 	var reposition_players: Dictionary = {}
@@ -1137,6 +1150,25 @@ func _log_halftime_movement_diagnostics(parsed: Dictionary) -> void:
 						bucket["segments"] = int(bucket["segments"]) + 1
 						bucket["max_speed"] = maxf(float(bucket["max_speed"]), distance * 1000.0 / elapsed_ms)
 						movement_by_state[state_name] = bucket
+					var player_bucket: Dictionary = movement_by_player.get(key, {
+						"distance": 0.0, "duration_ms": 0.0, "segments": 0,
+						"max_speed": 0.0, "states": {}
+					})
+					player_bucket["distance"] = float(player_bucket["distance"]) + distance
+					player_bucket["duration_ms"] = float(player_bucket["duration_ms"]) + elapsed_ms
+					player_bucket["segments"] = int(player_bucket["segments"]) + 1
+					player_bucket["max_speed"] = maxf(
+						float(player_bucket["max_speed"]), distance * 1000.0 / elapsed_ms
+					)
+					var player_states: Dictionary = player_bucket["states"]
+					var player_state_bucket: Dictionary = player_states.get(state_name, {
+						"distance": 0.0, "segments": 0
+					})
+					player_state_bucket["distance"] = float(player_state_bucket["distance"]) + distance
+					player_state_bucket["segments"] = int(player_state_bucket["segments"]) + 1
+					player_states[state_name] = player_state_bucket
+					player_bucket["states"] = player_states
+					movement_by_player[key] = player_bucket
 			previous_positions[key] = position
 			previous_times[key] = timestamp
 	var reposition_summary: Array[String] = []
@@ -1147,6 +1179,18 @@ func _log_halftime_movement_diagnostics(parsed: Dictionary) -> void:
 		" excluded_players=", reposition_players.size(),
 		" excluded_path=%.2f" % reposition_distance)
 	print("[FC_Sim][OpenFootballMovementByStateExcludingReposition] ", movement_by_state)
+	var player_rows: Array[Dictionary] = []
+	for player_key in movement_by_player.keys():
+		var row: Dictionary = movement_by_player[player_key]
+		row["player_id"] = int(player_key)
+		row["player_name"] = _player_label(int(player_key))
+		player_rows.append(row)
+	player_rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a.get("distance", 0.0)) > float(b.get("distance", 0.0))
+	)
+	for row in player_rows:
+		print("[FC_Sim][OpenFootballPlayerMovementExcludingReposition] player=",
+			row["player_name"], " metrics=", row)
 
 
 func _log_goalkeeper_take_ball_diagnostics(parsed: Dictionary) -> void:
@@ -1216,6 +1260,16 @@ func _log_goalkeeper_take_ball_diagnostics(parsed: Dictionary) -> void:
 		print("[FC_Sim][GoalkeeperTakeBallTrace] no_take_ball_state=true")
 
 
+func _event_mentions_player(description: String, player_id: int) -> bool:
+	var id_text := str(player_id)
+	return (
+		description.contains("from_player_id: " + id_text + ",")
+		or description.contains("to_player_id: " + id_text + ",")
+		or description.begins_with("CarryEnded(" + id_text + ",")
+		or description.begins_with("Dribble(" + id_text + ",")
+	)
+
+
 func _log_forward_attack_chain_diagnostics(parsed: Dictionary) -> void:
 	var states_variant: Variant = parsed.get("player_states", {})
 	var events_variant: Variant = parsed.get("events", [])
@@ -1228,6 +1282,12 @@ func _log_forward_attack_chain_diagnostics(parsed: Dictionary) -> void:
 	var field_width := float(parsed.get("field_width", 840.0))
 	var field_height := float(parsed.get("field_height", 545.0))
 	var episodes := 0
+	var runs_with_pass_received := 0
+	var runs_with_pass_released := 0
+	var runs_with_box_entry := 0
+	var runs_with_shot := 0
+	var runs_with_goal := 0
+
 	for player_id_variant in states_by_player.keys():
 		var player_id := int(str(player_id_variant))
 		var timeline_variant: Variant = states_by_player[player_id_variant]
@@ -1243,24 +1303,81 @@ func _log_forward_attack_chain_diagnostics(parsed: Dictionary) -> void:
 				continue
 			if index > 0 and str(timeline[index - 1][1]) == "Forward: Running In Behind":
 				continue
+
 			episodes += 1
-			if episodes > 12:
-				break
 			var start_ms := int(entry[0])
 			var run_end_ms := duration_ms
 			if index + 1 < timeline.size():
 				run_end_ms = int(timeline[index + 1][0])
+			var event_window_end := mini(start_ms + 7000, duration_ms)
 			var related_events: Array[String] = []
+			var pass_received := false
+			var pass_released := false
+			var shot_after_run := false
+			var goal_after_run := false
 			for event_variant in events:
 				if not event_variant is Dictionary:
 					continue
 				var event: Dictionary = event_variant
 				var event_time := int(event.get("timestamp", -1))
-				if event_time < start_ms - 1000 or event_time > start_ms + 7000:
+				if event_time < start_ms - 1000 or event_time > event_window_end:
 					continue
 				var description := str(event.get("description", ""))
-				if description.contains("PassTo") or description.contains("Cross") or description.contains("Shoot") or description.contains("Shot") or description.contains("Dribble") or description.contains("Carry") or description.contains("Goal"):
+				if not _event_mentions_player(description, player_id):
+					continue
+				if description.contains("PassTo"):
+					if description.contains("to_player_id: " + str(player_id) + ","):
+						pass_received = true
+					if description.contains("from_player_id: " + str(player_id) + ","):
+						pass_released = true
+				if event_time >= start_ms and (description.contains("Shoot") or description.contains("Shot")):
+					shot_after_run = true
+				if event_time >= start_ms and description.contains("Goal"):
+					goal_after_run = true
+				if episodes <= 12 and related_events.size() < 16:
 					related_events.append("t=%dms %s" % [event_time, description])
+
+			if pass_received:
+				runs_with_pass_received += 1
+			if pass_released:
+				runs_with_pass_released += 1
+			if shot_after_run:
+				runs_with_shot += 1
+			if goal_after_run:
+				runs_with_goal += 1
+
+			var box_entry_ms := -1
+			for frame_variant in _frames:
+				if not frame_variant is Dictionary:
+					continue
+				var frame: Dictionary = frame_variant
+				var frame_time := int(frame.get("time_ms", -1))
+				if frame_time < start_ms or frame_time > event_window_end:
+					continue
+				var players_variant: Variant = frame.get("players", [])
+				if not players_variant is Array:
+					continue
+				for player_variant in players_variant:
+					if not player_variant is Dictionary:
+						continue
+					var player: Dictionary = player_variant
+					if int(player.get("player_id", -1)) != player_id:
+						continue
+					var player_position := Vector2(float(player.get("x", 0.0)), float(player.get("y", 0.0)))
+					var team_id := int(player.get("team_id", 0))
+					var second_half := frame_time >= int(float(duration_ms) * 0.5)
+					var attacks_right := (team_id == 1 and not second_half) or (team_id == 2 and second_half)
+					var goal_distance_x := field_width - player_position.x if attacks_right else player_position.x
+					if goal_distance_x <= 180.0 and player_position.y >= 105.0 and player_position.y <= field_height - 105.0:
+						box_entry_ms = frame_time
+						break
+				if box_entry_ms >= 0:
+					break
+			if box_entry_ms >= 0:
+				runs_with_box_entry += 1
+
+			if episodes > 12:
+				continue
 			var samples: Array[String] = []
 			for offset_ms in [0, 1000, 3000, 5000]:
 				var wanted_time := mini(start_ms + offset_ms, duration_ms)
@@ -1291,12 +1408,11 @@ func _log_forward_attack_chain_diagnostics(parsed: Dictionary) -> void:
 						team_id = int(player.get("team_id", 0))
 						found_player = true
 						break
-				var ball_position := Vector2.ZERO
 				var ball_variant: Variant = nearest_frame.get("ball")
 				if not found_player or not ball_variant is Dictionary:
 					continue
 				var ball: Dictionary = ball_variant
-				ball_position = Vector2(float(ball.get("x", 0.0)), float(ball.get("y", 0.0)))
+				var ball_position := Vector2(float(ball.get("x", 0.0)), float(ball.get("y", 0.0)))
 				var second_half := int(nearest_frame.get("time_ms", 0)) >= int(float(duration_ms) * 0.5)
 				var attacks_right := (team_id == 1 and not second_half) or (team_id == 2 and second_half)
 				var goal_distance_x := field_width - player_position.x if attacks_right else player_position.x
@@ -1305,11 +1421,22 @@ func _log_forward_attack_chain_diagnostics(parsed: Dictionary) -> void:
 					int(nearest_frame.get("time_ms", -1)), player_position.x, player_position.y,
 					ball_position.x, ball_position.y, goal_distance_x, str(box_candidate)])
 			print("[FC_Sim][ForwardAttackChain] player=", _player_label(player_id),
+				" id=", player_id,
 				" run_start_ms=", start_ms, " next_state_ms=", run_end_ms,
-				" run_state_duration_ms=", maxi(0, run_end_ms - start_ms))
+				" run_state_duration_ms=", maxi(0, run_end_ms - start_ms),
+				" pass_received=", pass_received,
+				" pass_released=", pass_released,
+				" box_entry_ms=", box_entry_ms,
+				" shot_after_run=", shot_after_run,
+				" goal_after_run=", goal_after_run)
 			print("[FC_Sim][ForwardAttackChain] position_samples=", samples)
-			print("[FC_Sim][ForwardAttackChain] nearby_pass_cross_shot_events=", related_events)
-		if episodes > 12:
-			break
+			print("[FC_Sim][ForwardAttackChain] player_linked_events=", related_events)
+
+	print("[FC_Sim][ForwardAttackChainSummary] runs=", episodes,
+		" runs_with_pass_received=", runs_with_pass_received,
+		" runs_with_pass_released=", runs_with_pass_released,
+		" runs_with_box_entry=", runs_with_box_entry,
+		" runs_with_shot=", runs_with_shot,
+		" runs_with_goal=", runs_with_goal)
 	if episodes == 0:
 		print("[FC_Sim][ForwardAttackChain] no_running_in_behind_entries=true")
