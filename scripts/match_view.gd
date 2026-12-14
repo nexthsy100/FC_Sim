@@ -528,6 +528,56 @@ func _log_open_football_state_diagnostics(parsed: Dictionary) -> void:
 		" state_counts=", state_counts)
 	print("[FC_Sim][OpenFootballStateDiag] transition_examples=", transition_examples)
 
+	# Attribute each recorded movement segment to the Open Football state active at that time.
+	# This does not invent movement orders; it correlates the engine's own state timeline with its position track.
+	var state_cursors: Dictionary = {}
+	var active_states: Dictionary = {}
+	var previous_positions: Dictionary = {}
+	var previous_time := -1
+	var movement_by_state: Dictionary = {}
+	var frames_variant: Variant = parsed.get("frames", [])
+	if frames_variant is Array:
+		for frame_variant in frames_variant:
+			if not frame_variant is Dictionary:
+				continue
+			var frame: Dictionary = frame_variant
+			var timestamp := int(frame.get("time_ms", -1))
+			if timestamp < 0:
+				continue
+			var players_variant: Variant = frame.get("players", [])
+			if not players_variant is Array:
+				continue
+			for player_variant in players_variant:
+				if not player_variant is Dictionary:
+					continue
+				var player: Dictionary = player_variant
+				var player_id := int(player.get("player_id", -1))
+				var key := str(player_id)
+				var timeline: Array = states_by_player.get(key, [])
+				var cursor := int(state_cursors.get(key, 0))
+				while cursor < timeline.size():
+					var state_entry: Array = timeline[cursor]
+					if int(state_entry[0]) > timestamp:
+						break
+					active_states[key] = str(state_entry[1])
+					cursor += 1
+				state_cursors[key] = cursor
+				var position := Vector2(float(player.get("x", 0.0)), float(player.get("y", 0.0)))
+				if previous_positions.has(key) and previous_time >= 0 and timestamp > previous_time:
+					var distance: float = position.distance_to(previous_positions[key])
+					var elapsed_ms := float(timestamp - previous_time)
+					var speed := distance * 1000.0 / elapsed_ms
+					var state_name := str(active_states.get(key, "UNKNOWN"))
+					var bucket: Dictionary = movement_by_state.get(state_name, {"distance": 0.0, "duration_ms": 0.0, "segments": 0, "max_speed": 0.0})
+					bucket["distance"] = float(bucket["distance"]) + distance
+					bucket["duration_ms"] = float(bucket["duration_ms"]) + elapsed_ms
+					bucket["segments"] = int(bucket["segments"]) + 1
+					bucket["max_speed"] = maxf(float(bucket["max_speed"]), speed)
+					movement_by_state[state_name] = bucket
+				previous_positions[key] = position
+			previous_time = timestamp
+	print("[FC_Sim][OpenFootballMovementByState] ", movement_by_state)
+
 
 func _log_player_contact_diagnostics(parsed: Dictionary) -> void:
 	var events_variant: Variant = parsed.get("events", [])
