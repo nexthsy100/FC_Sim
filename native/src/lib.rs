@@ -432,6 +432,8 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let fixture = FixtureContext::new(fixture_id, date, CompetitionKind::Friendly, false);
     let mut config = MatchEngineConfig::for_fixture(&fixture, true);
     config.match_recordings = true;
+    godot_print!("[FC_Sim][MatchSetup] fixture_id={} seed={:?} date={} competition=Friendly recording=true field=840x545",
+        fixture_id, config.seed, date);
     let previous_events_mode = MatchRuntime::events_mode();
     KeeperChaseDiag::clear_target_trace();
     let keeper_chase_before = KeeperChaseDiag::snapshot();
