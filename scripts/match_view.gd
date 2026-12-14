@@ -670,7 +670,7 @@ func _log_targeted_motion_diagnostics(parsed: Dictionary) -> void:
 	var target_trace_count := 0
 	var ball_outside_runoff_count := 0
 	var ball_runoff_examples: Array[String] = []
-		var runoff_end_margin := 36.8
+	var runoff_end_margin := 36.8
 	var runoff_side_margin := 27.2
 	var field_width := float(parsed.get("field_width", 840.0))
 	var field_height := float(parsed.get("field_height", 545.0))
@@ -747,8 +747,6 @@ func _log_targeted_motion_diagnostics(parsed: Dictionary) -> void:
 
 				previous_positions[key] = position
 				previous_times[key] = timestamp
-
-		if ball_variant is Dictionary:
 
 	print("[FC_Sim][TargetMotionTrace] target_player_id=", target_player_id,
 		" samples_in_window=", target_trace_count,
