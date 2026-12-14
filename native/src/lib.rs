@@ -5,6 +5,7 @@ use open_football_core::club::player::{PlayerPosition, PlayerPositions};
 use open_football_core::club::team::tactics::MatchTacticType;
 use open_football_core::r#match::{
     CompetitionKind, FixtureContext, FootballEngine, MatchEngineConfig, MatchPlayer, MatchSquad,
+    MATCH_HALF_TIME_MS,
 };
 use open_football_core::shared::fullname::FullName;
 use open_football_core::{
@@ -441,8 +442,10 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let mut config = MatchEngineConfig::for_fixture(&fixture, true);
     config.seed = Some(fixture.seed);
     config.match_recordings = true;
-    godot_print!("[FC_Sim][MatchSetup] fixture_id={} seed={:?} date={} competition=Friendly recording=true field=840x545",
-        fixture_id, config.seed, date);
+    godot_print!("[FC_Sim][MatchSetup] fixture_id={} seed={:?} date={} competition=Friendly recording=true field=840x545 build_profile={} half_duration_ms={}",
+        fixture_id, config.seed, date,
+        if cfg!(debug_assertions) { "debug" } else { "release" },
+        MATCH_HALF_TIME_MS);
     let previous_events_mode = MatchRuntime::events_mode();
     KeeperChaseDiag::clear_target_trace();
     let keeper_chase_before = KeeperChaseDiag::snapshot();
