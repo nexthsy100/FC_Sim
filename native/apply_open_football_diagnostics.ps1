@@ -240,7 +240,6 @@ $newPass = @'
         }
 '@
 $core = Replace-Once $core $oldPass $newPass 'bar.outlet.as_ref().map(|target| target.id).unwrap_or(0), 0.0, 2,' "Count unique better-placed pass deferrals"
-$core = Replace-Once $core $oldPass $newPass 'bar.outlet.as_ref().map(|target| target.id).unwrap_or(0), 0.0, 2,' "Count unique better-placed pass deferrals"
 
 $oldChase = @'
     pub struct KeeperChaseDiag;
