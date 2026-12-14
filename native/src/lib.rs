@@ -453,31 +453,22 @@ fn build_demo_squad(team_id: u32, first_player_id: u32, date: NaiveDate) -> Resu
 }
 
 fn run_demo_match() -> Result<String, String> {
-    let date = NaiveDate::from_ymd_opt(2026, 12, 13)
-        .ok_or_else(|| String::from("Invalid demo fixture date"))?;
-    let fixture = FixtureContext::new(
-        "fc-sim-native-demo-001",
-        date,
-        CompetitionKind::Friendly,
-        false,
-    );
-
-    let home = build_demo_squad(1, 100, date)?;
-    let away = build_demo_squad(2, 200, date)?;
+    let date = NaiveDate::from_ymd_opt(2027, 3, 1)
+        .ok_or_else(|| String::from("Invalid K League fixture date"))?;
+    let home = build_kleague_squad("SUWON_BLUEWINGS", 1, date)?;
+    let away = build_kleague_squad("FC_SEOUL", 2, date)?;
+    let home_players = home.main_squad.len() + home.substitutes.len();
+    let away_players = away.main_squad.len() + away.substitutes.len();
+    let fixture = FixtureContext::new("fc-sim-kleague-2027-summary", date, CompetitionKind::Friendly, false);
     let config = MatchEngineConfig::for_fixture(&fixture, false);
     let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
-    let score = result
-        .score
-        .as_ref()
+    let score = result.score.as_ref()
         .ok_or_else(|| String::from("Open Football returned no match score"))?;
 
     Ok(format!(
-        "MATCH_SIMULATION_OK\nHome {} - {} Away\nSimulated time: {} ms\nGoal events: {}\nPlayer stat records: {}",
-        score.home_team.get(),
-        score.away_team.get(),
-        result.match_time_ms,
-        result.goal_timeline().len(),
-        result.player_stats.len(),
+        "MATCH_SIMULATION_OK\\n2027 K League: Suwon Bluewings {} - {} FC Seoul\\nSquad players: {} - {}\\nSimulated time: {} ms\\nGoal events: {}\\nPlayer stat records: {}",
+        score.home_team.get(), score.away_team.get(), home_players, away_players,
+        result.match_time_ms, result.goal_timeline().len(), result.player_stats.len(),
     ))
 }
 
@@ -485,15 +476,20 @@ fn run_demo_match() -> Result<String, String> {
 /// Runs the same native match with Open Football's built-in position recorder enabled.
 /// Samples the recorded player and ball coordinates every 250 in-match milliseconds.
 fn run_demo_match_data() -> Result<String, String> {
-    let date = NaiveDate::from_ymd_opt(2026, 12, 13)
-        .ok_or_else(|| String::from("Invalid demo fixture date"))?;
-    let fixture = FixtureContext::new("fc-sim-native-data-demo-001", date, CompetitionKind::Friendly, false);
-    let home = build_demo_squad(1, 100, date)?;
-    let away = build_demo_squad(2, 200, date)?;
-    run_match_data(home, away, date, "fc-sim-native-data-demo-001")
+    let date = NaiveDate::from_ymd_opt(2027, 3, 1)
+        .ok_or_else(|| String::from("Invalid K League fixture date"))?;
+    let home = build_kleague_squad("SUWON_BLUEWINGS", 1, date)?;
+    let away = build_kleague_squad("FC_SEOUL", 2, date)?;
+    run_match_data(home, away, date, "fc-sim-kleague-2027-data")
 }
 
 fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_id: &str) -> Result<String, String> {
+    let home_player_ids: Vec<u32> = home.main_squad.iter().chain(home.substitutes.iter()).map(|player| player.id).collect();
+    let away_player_ids: Vec<u32> = away.main_squad.iter().chain(away.substitutes.iter()).map(|player| player.id).collect();
+    let home_player_set: std::collections::HashSet<u32> = home_player_ids.iter().copied().collect();
+    let player_ids: Vec<u32> = home_player_ids.iter().chain(away_player_ids.iter()).copied().collect();
+    godot_print!("[FC_Sim][KLeagueRoster] home_team={} home_players={} away_team={} away_players={} mapped_ids={:?}",
+        home.team_name, home_player_ids.len(), away.team_name, away_player_ids.len(), player_ids);
     ForwardCensus::reset();
     MidfielderCensus::reset();
     let fixture = FixtureContext::new(fixture_id, date, CompetitionKind::Friendly, false);
@@ -513,7 +509,6 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         .as_ref()
         .ok_or_else(|| String::from("Open Football returned no match score"))?;
 
-    let player_ids: Vec<u32> = (100..111).chain(200..211).collect();
     // The engine's position lookup returns the nearest recorded sample. A 250 ms
     // export interval gives the Godot viewer enough points for smooth interpolation.
     let sample_interval_ms = 250_u64;
@@ -551,7 +546,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
                 }
                 first_player = false;
                 player_samples += 1;
-                let team_id = if player_id < 200 { 1 } else { 2 };
+                let team_id = if home_player_set.contains(&player_id) { 1 } else { 2 };
                 frames.push_str(&format!(
                     "{{\"player_id\":{player_id},\"team_id\":{team_id},\"x\":{:.3},\"y\":{:.3},\"z\":{:.3}}}",
                     position.x, position.y, position.z
@@ -592,13 +587,13 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let mut home_passes_into_box = 0_u32;
     let mut away_passes_into_box = 0_u32;
     for (player_id, stats) in result.player_stats.iter() {
-        if (100..200).contains(player_id) {
+        if home_player_set.contains(player_id) {
             home_shots_total += u32::from(stats.shots_total);
             home_shots_on_target += u32::from(stats.shots_on_target);
             home_goals_from_stats += u32::from(stats.goals);
             home_xg += stats.xg;
             home_passes_into_box += u32::from(stats.passes_into_box);
-        } else if (200..300).contains(player_id) {
+        } else if away_player_ids.contains(player_id) {
             away_shots_total += u32::from(stats.shots_total);
             away_shots_on_target += u32::from(stats.shots_on_target);
             away_goals_from_stats += u32::from(stats.goals);
