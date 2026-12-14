@@ -257,9 +257,20 @@ impl ShotDecision {
                 let outlet_ratio_ok = outlet_goal_distance < self.distance * outlet_generosity;
                 let outlet_margin_ok = outlet_goal_distance < self.distance - 96.0;
                 format!(
-                    "t_ms={} player_id={} reason=appetite_below_threshold_no_pass tag={} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} releasable={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
-                    self.ctx.context.total_match_time, self.ctx.player.id, self.tag,
+                    "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} releasable={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                    self.ctx.context.total_match_time, self.ctx.player.id,
+                    self.ctx.current_tick().saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64),
+                    self.ctx.tick_context.ball.ownership_duration, self.tag,
                     self.distance, self.comfortable, self.reach, appetite.value,
+                    appetite.urge, self.selection,
+                    (1.0 + (self.selection - 0.5) * 0.9).clamp(0.55, 1.45),
+                    appetite.boldness, appetite.situational, self.desire(),
+                    self.ctx.memory().shots_taken,
+                    if self.ctx.memory().shots_taken > 14 {
+                        (1.0 - (self.ctx.memory().shots_taken - 14) as f32 * 0.04).clamp(0.35, 1.0)
+                    } else { 1.0 },
+                    self.spread(),
+                    if bar.better_placed { 0.0 } else { self.speculative_ease().max(self.close_ease()) },
                     bar.threshold, appetite.value - bar.threshold,
                     self.profile.expected_xg(self.distance, self.ctx.player().has_clear_shot()),
                     self.pressure, immediate_pressure, self.sight_angle_quality,
