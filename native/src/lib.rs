@@ -188,7 +188,8 @@ fn build_fm_match_player(
     let age = row.get("age").and_then(|v| v.as_u64()).unwrap_or(25).clamp(16, 45) as i32;
     let birth_date = NaiveDate::from_ymd_opt(2027 - age, 6, 1)
         .ok_or_else(|| format!("Invalid birth date for {name}"))?;
-    let stats = row.get("stats").unwrap_or(&serde_json::Value::Null);
+    let empty_stats = serde_json::Value::Null;
+    let stats = row.get("stats").unwrap_or(&empty_stats);
     let skills = build_fm_skills(stats);
     let current_ability = fm_ability(row, "fm_ca", 50);
     let potential_ability = fm_ability(row, "fm_pa", current_ability);
@@ -265,6 +266,14 @@ fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -> Re
                 }
             })
             .ok_or_else(|| format!("Could not fill {club_id} starting slot {index}"))?;
+        godot_print!("[FC_Sim][PlayerMap] club={} player={} id={} position={} fm_ca={} fm_pa={} verification={}",
+            team_name,
+            row.get("name").and_then(|v| v.as_str()).unwrap_or("Unknown"),
+            row.get("player_id").and_then(|v| v.as_str()).unwrap_or(""),
+            group,
+            row.get("fm_ca").and_then(|v| v.as_i64()).unwrap_or(0),
+            row.get("fm_pa").and_then(|v| v.as_i64()).unwrap_or(0),
+            row.get("fm_verification_status").and_then(|v| v.as_str()).unwrap_or("UNKNOWN"));
         main_squad.push(build_fm_match_player(&row, team_id, slot_positions[index], false, match_date)?);
     }
 
