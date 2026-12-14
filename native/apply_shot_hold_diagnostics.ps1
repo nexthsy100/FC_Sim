@@ -124,7 +124,7 @@ $core = Replace-Once $core @'
             {
                 helper_diag::HOLD_FAR.fetch_add(1, Ordering::Relaxed);
                 TimeBandDiag::record_reject(0, distance);
-                helper_diag::note_hold_trace(|| format!(
+                helper_diag::HelperDiag::note_hold_trace(|| format!(
                     "t_ms={} player_id={} reason=beyond_range distance={:.1} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
                     ctx.context.total_match_time, ctx.player.id, distance,
                     ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
@@ -159,7 +159,7 @@ $core = Replace-Once $core @'
                 if sight.angle_quality <= 0.0 {
                     helper_diag::HOLD_NO_ANGLE.fetch_add(1, Ordering::Relaxed);
                 }
-                helper_diag::note_hold_trace(|| format!(
+                helper_diag::HelperDiag::note_hold_trace(|| format!(
                     "t_ms={} player_id={} reason=no_clear_sight distance={:.1} lane={:.3} angle_quality={:.3} angle_clarity={:.3} cover={:.3} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
                     ctx.context.total_match_time, ctx.player.id, distance,
                     sight.lane, sight.angle_quality, sight.angle_clarity, sight.cover,
@@ -198,7 +198,7 @@ impl ShotDecision {
         #[cfg(feature = "match-logs")]
         {
             helper_diag::FINAL_HOLD.fetch_add(1, Ordering::Relaxed);
-            helper_diag::note_hold_trace(|| {
+            helper_diag::HelperDiag::note_hold_trace(|| {
                 let outlet_id = bar.outlet.as_ref().map(|target| target.id).unwrap_or(0);
                 let outlet_goal_distance = bar.outlet.as_ref()
                     .map(|target| (self.ctx.player().opponent_goal_position() - target.position).magnitude())
@@ -254,7 +254,7 @@ $standalone = Replace-Once $standalone @'
         helper_diag::HOLD_NO_LANE.load(Relaxed),
         helper_diag::HOLD_NO_ANGLE.load(Relaxed),
         helper_diag::HelperDiag::hold_trace_snapshot().len());
-    for trace in helper_diag::hold_trace_snapshot() {
+    for trace in helper_diag::HelperDiag::hold_trace_snapshot() {
         println!("[FC_Sim][ForwardShotHoldTrace] {}", trace);
     }
 '@ '[FC_Sim][ForwardShotHoldTrace]' "Export Hold summary and sampled player/time traces"
