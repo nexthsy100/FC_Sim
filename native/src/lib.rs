@@ -10,7 +10,7 @@ use open_football_core::shared::fullname::FullName;
 use open_football_core::{
     MatchRuntime, PersonAttributes, PlayerAttributes, PlayerPositionType, PlayerSkills, Tactics,
 };
-use open_football_core::{forward_census::ForwardCensus, helper_diag, midfielder_census::MidfielderCensus, time_band_diag};
+use open_football_core::{forward_census::ForwardCensus, helper_diag, midfielder_census::MidfielderCensus, mid_run_diag::KeeperChaseDiag, time_band_diag};
 
 struct FcSimExtension;
 
@@ -420,9 +420,16 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let mut config = MatchEngineConfig::for_fixture(&fixture, true);
     config.match_recordings = true;
     let previous_events_mode = MatchRuntime::events_mode();
+    let keeper_chase_before = KeeperChaseDiag::snapshot();
     MatchRuntime::set_events_mode(true);
     let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
     MatchRuntime::set_events_mode(previous_events_mode);
+    let keeper_chase_after = KeeperChaseDiag::snapshot();
+    let keeper_chase_delta: Vec<u64> = keeper_chase_after.iter()
+        .zip(keeper_chase_before.iter())
+        .map(|(after, before)| after.saturating_sub(*before))
+        .collect();
+    godot_print!("[FC_Sim][GoalkeeperTakeBallExitDiag] slots=[first_tick_total,read_above,ball_owned,delivery_his,left_keeper_area,gather,timeout,non_first_tick_exit] counts={:?}", keeper_chase_delta);
     let forward_census = ForwardCensus::snapshot();
     let midfielder_census = MidfielderCensus::snapshot();
     godot_print!("[FC_Sim][AttackCensus] forward_jobs={:?} runs={:?} run_doors={:?} run_ends={:?}", forward_census.job_ticks, forward_census.runs, forward_census.run_doors, forward_census.run_ends);
@@ -461,12 +468,13 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
             shot_rejects[0][band], shot_rejects[1][band], shot_rejects[2][band],
             shot_rejects[3][band], shot_rejects[4][band],
         ];
+        let appetite_threshold_gap = factor_means[8] - factor_means[11];
         godot_print!("[FC_Sim][ForwardShotDistanceBand] band={} calls={} rolls={} approvals={} shots={} queued_lost={} possession_ticks={} xg_x1000={} on_target={} goals={} rejects_far_minxg_sixxg_noclear_pass={:?}",
             band, shot_distance[3][band], rolls, shot_distance[5][band], shot_distance[0][band],
             shot_distance[6][band], shot_distance[4][band], shot_distance[1][band],
             shot_distance[7][band], shot_distance[8][band], rejects_by_reason);
-        godot_print!("[FC_Sim][ForwardShotFactorByDistance] band={} roll_samples={} factors_mean=[urge,reach,angle,lane,poise,boldness,situational,psychology,appetite,pressure_clarity,corridor_clarity,threshold,population_quality,match_standard,keeper_quality,defensive_quality]={:?}",
-            band, rolls, factor_means);
+        godot_print!("[FC_Sim][ForwardShotFactorByDistance] band={} roll_samples={} mean_appetite_minus_threshold={:.6} factors_mean=[urge,reach,angle,lane,poise,boldness,situational,psychology,appetite,pressure_clarity,corridor_clarity,threshold,population_quality,match_standard,keeper_quality,defensive_quality]={:?}",
+            band, rolls, appetite_threshold_gap, factor_means);
     }
     godot_print!("[FC_Sim][AttackCensus] midfielder_attack_jobs={:?} ahead={:?} strikes={} strike_ahead={} strike_in_area={}", midfielder_census.attack_job, midfielder_census.attack_job_ahead, midfielder_census.strikes, midfielder_census.strike_ahead, midfielder_census.strike_in_area);
     let score = result
