@@ -318,7 +318,7 @@ $core = Replace-Once $core @'
                     self.spread(),
                     if bar.better_placed { 0.0 } else { self.speculative_ease().max(self.close_ease()) },
                     bar.threshold, appetite.value - bar.threshold,
-'@ 'possession_start_tick' "Expand existing Hold trace arguments"
+'@ 'self.ctx.current_tick().saturating_sub' "Expand existing Hold trace arguments"
 
 # Keep reruns safe when the local Open Football submodule was patched by an earlier revision.
 $core = $core.Replace("helper_diag::note_hold_trace(", "helper_diag::HelperDiag::note_hold_trace(")
