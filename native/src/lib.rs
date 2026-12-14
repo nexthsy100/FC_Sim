@@ -11,8 +11,6 @@ use open_football_core::{
     MatchRuntime, PersonAttributes, PlayerAttributes, PlayerPositionType, PlayerSkills, Tactics,
 };
 use open_football_core::{forward_census::ForwardCensus, midfielder_census::MidfielderCensus};
-use open_football_core::r#match::player::strategies::shared::players::ops::forward_shot_decision::helper_diag::{HelperDiag, CALLS, HOLD_HARDGATE, HOLD_FAR, HOLD_XG, HOLD_INSIDE_SIX_XG, HOLD_NO_CLEAR, PASS_DEFERRAL, REACHED_ROLL, ROLL_PASSED, SUM_XG_X1000, SUM_WILLINGNESS_X1000};
-use std::sync::atomic::Ordering;
 
 struct FcSimExtension;
 
@@ -250,7 +248,6 @@ fn run_demo_match_data() -> Result<String, String> {
 
     ForwardCensus::reset();
     MidfielderCensus::reset();
-    HelperDiag::reset();
     let home = build_demo_squad(1, 100, date)?;
     let away = build_demo_squad(2, 200, date)?;
     let mut config = MatchEngineConfig::for_fixture(&fixture, true);
@@ -261,19 +258,6 @@ fn run_demo_match_data() -> Result<String, String> {
     MatchRuntime::set_events_mode(previous_events_mode);
     let forward_census = ForwardCensus::snapshot();
     let midfielder_census = MidfielderCensus::snapshot();
-    let helper_diag = [
-        CALLS.load(Ordering::Relaxed),
-        HOLD_HARDGATE.load(Ordering::Relaxed),
-        HOLD_FAR.load(Ordering::Relaxed),
-        HOLD_XG.load(Ordering::Relaxed),
-        HOLD_INSIDE_SIX_XG.load(Ordering::Relaxed),
-        HOLD_NO_CLEAR.load(Ordering::Relaxed),
-        PASS_DEFERRAL.load(Ordering::Relaxed),
-        REACHED_ROLL.load(Ordering::Relaxed),
-        ROLL_PASSED.load(Ordering::Relaxed),
-        SUM_XG_X1000.load(Ordering::Relaxed),
-        SUM_WILLINGNESS_X1000.load(Ordering::Relaxed),
-    ];
     godot_print!("[FC_Sim][AttackCensus] forward_jobs={:?} runs={:?} run_doors={:?} run_ends={:?}", forward_census.job_ticks, forward_census.runs, forward_census.run_doors, forward_census.run_ends);
     godot_print!("[FC_Sim][AttackCensus] forward_requests={:?} approved={:?} taken={:?} refused={:?}", forward_census.requests, forward_census.approved, forward_census.taken, forward_census.refused);
     godot_print!("[FC_Sim][AttackCensus] midfielder_attack_jobs={:?} ahead={:?} strikes={} strike_ahead={} strike_in_area={}", midfielder_census.attack_job, midfielder_census.attack_job_ahead, midfielder_census.strikes, midfielder_census.strike_ahead, midfielder_census.strike_in_area);
@@ -394,7 +378,6 @@ fn run_demo_match_data() -> Result<String, String> {
         shot_event_count += 1;
     }
 
-    let helper_diag_json = format!("{:?}", helper_diag);
     let attack_census = [
         format!("{:?}", forward_census.job_ticks),
         format!("{:?}", forward_census.runs),
@@ -412,7 +395,7 @@ fn run_demo_match_data() -> Result<String, String> {
     ];
 
     Ok(format!(
-        "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":6,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"goal_count\":{},\"goal_timeline_debug\":\"{}\",\"home_shots_total\":{},\"home_shots_on_target\":{},\"away_shots_total\":{},\"away_shots_on_target\":{},\"home_goals_from_stats\":{},\"away_goals_from_stats\":{},\"home_xg\":{:.3},\"away_xg\":{:.3},\"home_passes_into_box\":{},\"away_passes_into_box\":{},\"shot_event_count\":{},\"shot_events\":[{}],\"shot_helper_diag\":\"{}\",\"attack_census\":{{\"forward_job_ticks\":\"{}\",\"forward_runs\":\"{}\",\"forward_run_doors\":\"{}\",\"forward_run_ends\":\"{}\",\"forward_requests\":\"{}\",\"forward_approved\":\"{}\",\"forward_taken\":\"{}\",\"forward_refused\":\"{}\",\"midfielder_attack_jobs\":\"{}\",\"midfielder_attack_ahead\":\"{}\",\"midfielder_strikes\":\"{}\",\"midfielder_strikes_ahead\":\"{}\",\"midfielder_strikes_in_area\":\"{}\"}},\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"event_count\":{},\"events\":[{}],\"frames\":[{}]}}",
+        "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":6,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"goal_count\":{},\"goal_timeline_debug\":\"{}\",\"home_shots_total\":{},\"home_shots_on_target\":{},\"away_shots_total\":{},\"away_shots_on_target\":{},\"home_goals_from_stats\":{},\"away_goals_from_stats\":{},\"home_xg\":{:.3},\"away_xg\":{:.3},\"home_passes_into_box\":{},\"away_passes_into_box\":{},\"shot_event_count\":{},\"shot_events\":[{}],\"attack_census\":{{\"forward_job_ticks\":\"{}\",\"forward_runs\":\"{}\",\"forward_run_doors\":\"{}\",\"forward_run_ends\":\"{}\",\"forward_requests\":\"{}\",\"forward_approved\":\"{}\",\"forward_taken\":\"{}\",\"forward_refused\":\"{}\",\"midfielder_attack_jobs\":\"{}\",\"midfielder_attack_ahead\":\"{}\",\"midfielder_strikes\":\"{}\",\"midfielder_strikes_ahead\":\"{}\",\"midfielder_strikes_in_area\":\"{}\"}},\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"event_count\":{},\"events\":[{}],\"frames\":[{}]}}",
         score.home_team.get(),
         score.away_team.get(),
         result.goal_timeline().len(),
@@ -429,7 +412,6 @@ fn run_demo_match_data() -> Result<String, String> {
         away_passes_into_box,
         shot_event_count,
         shot_events_json,
-        escape_json_string(&helper_diag_json),
         escape_json_string(&attack_census[0]),
         escape_json_string(&attack_census[1]),
         escape_json_string(&attack_census[2]),
