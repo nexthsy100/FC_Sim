@@ -1,0 +1,383 @@
+{
+  "schema_version": "1.0",
+  "season": 2027,
+  "data_type": "FM27_KOREAN_LEAGUE_TEAM_REGISTRY",
+  "source": "FM Blog FM27 competition and team rankings",
+  "source_note": "FM Blog FM27 K1/K2 source registry. 2027 project divisions are overridden by the user's confirmed season setup: Daegu FC, Suwon FC and Suwon Bluewings are in K1; Gimcheon Sangmu is fixed in K2 and cannot be promoted.",
+  "project_scope": {
+    "included_league_levels": [
+      "K1",
+      "K2"
+    ],
+    "source_team_count": 29,
+    "project_team_count": 29,
+    "excluded_teams": [],
+    "included_team_count_by_league": {
+      "K1": 14,
+      "K2": 15
+    },
+    "promotion_rules": {
+      "fixed_k2_club_ids": [
+        "GIMCHEON_SANGMU"
+      ],
+      "promotion_eligible": false,
+      "if_fixed_club_finishes_first": "second_place_inherits_first_place_automatic_promotion_slot"
+    }
+  },
+  "leagues": [
+    {
+      "league": "K1",
+      "name": "K League 1",
+      "fm_uid": "136407",
+      "url": "https://www.footballmanagerblog.org/database/fm27/competitions/136407-hana-bank-k-league-1",
+      "team_count_source": 12,
+      "player_count_source": 301,
+      "teams": [
+        {
+          "club_id": "BUCHEON_FC",
+          "name": "Bucheon FC 1995",
+          "ca": 51,
+          "pa": 58,
+          "reputation": 55,
+          "indexed_squad": "22/23",
+          "project_status": "IN_SCOPE",
+          "source_league": "K1",
+          "project_league": "K1"
+        },
+        {
+          "club_id": "DAEGU_FC",
+          "name": "Daegu FC",
+          "ca": 53,
+          "pa": 60,
+          "reputation": 66,
+          "indexed_squad": "24/24",
+          "project_status": "IN_SCOPE",
+          "source_league": "K2",
+          "project_league": "K1"
+        },
+        {
+          "club_id": "DAEJEON_HANA",
+          "name": "Daejeon Hana Citizen",
+          "ca": 58,
+          "pa": 62,
+          "reputation": 61,
+          "indexed_squad": "25/25",
+          "project_status": "IN_SCOPE",
+          "source_league": "K1",
+          "project_league": "K1"
+        },
+        {
+          "club_id": "FC_ANYANG",
+          "name": "FC Anyang",
+          "ca": 49,
+          "pa": 58,
+          "reputation": 58,
+          "indexed_squad": "27/27",
+          "project_status": "IN_SCOPE",
+          "source_league": "K1",
+          "project_league": "K1"
+        },
+        {
+          "club_id": "FC_SEOUL",
+          "name": "FC Seoul",
+          "ca": 58,
+          "pa": 64,
+          "reputation": 65,
+          "indexed_squad": "22/22",
+          "project_status": "IN_SCOPE",
+          "source_league": "K1",
+          "project_league": "K1"
+        },
+        {
+          "club_id": "GANGWON_FC",
+          "name": "Gangwon FC",
+          "ca": 56,
+          "pa": 59,
+          "reputation": 64,
+          "indexed_squad": "26/26",
+          "project_status": "IN_SCOPE",
+          "source_league": "K1",
+          "project_league": "K1"
+        },
+        {
+          "club_id": "GWANGJU_FC",
+          "name": "Gwangju FC",
+          "ca": 51,
+          "pa": 58,
+          "reputation": 62,
+          "indexed_squad": "27/28",
+          "project_status": "IN_SCOPE",
+          "source_league": "K1",
+          "project_league": "K1"
+        },
+        {
+          "club_id": "INCHEON_UNITED",
+          "name": "Incheon United",
+          "ca": 53,
+          "pa": 60,
+          "reputation": 60,
+          "indexed_squad": "26/27",
+          "project_status": "IN_SCOPE",
+          "source_league": "K1",
+          "project_league": "K1"
+        },
+        {
+          "club_id": "JEJU_SK",
+          "name": "Jeju United",
+          "ca": 55,
+          "pa": 57,
+          "reputation": 59,
+          "indexed_squad": "24/24",
+          "project_status": "IN_SCOPE",
+          "source_league": "K1",
+          "project_league": "K1"
+        },
+        {
+          "club_id": "JEONBUK_MOTORS",
+          "name": "Jeonbuk Hyundai Motors",
+          "ca": 60,
+          "pa": 63,
+          "reputation": 71,
+          "indexed_squad": "25/26",
+          "project_status": "IN_SCOPE",
+          "source_league": "K1",
+          "project_league": "K1"
+        },
+        {
+          "club_id": "POHANG_STEELERS",
+          "name": "Pohang Steelers",
+          "ca": 54,
+          "pa": 59,
+          "reputation": 65,
+          "indexed_squad": "18/20",
+          "project_status": "IN_SCOPE",
+          "source_league": "K1",
+          "project_league": "K1"
+        },
+        {
+          "club_id": "SUWON_BLUEWINGS",
+          "name": "Suwon Bluewings",
+          "ca": 56,
+          "pa": 63,
+          "reputation": 62,
+          "indexed_squad": "26/27",
+          "project_status": "IN_SCOPE",
+          "source_league": "K2",
+          "project_league": "K1"
+        },
+        {
+          "club_id": "SUWON_FC",
+          "name": "Suwon FC",
+          "ca": 54,
+          "pa": 58,
+          "reputation": 59,
+          "indexed_squad": "22/22",
+          "project_status": "IN_SCOPE",
+          "source_league": "K2",
+          "project_league": "K1"
+        },
+        {
+          "club_id": "ULSAN_HD",
+          "name": "Ulsan Hyundai",
+          "ca": 56,
+          "pa": 61,
+          "reputation": 70,
+          "indexed_squad": "24/26",
+          "project_status": "IN_SCOPE",
+          "source_league": "K1",
+          "project_league": "K1"
+        }
+      ],
+      "project_team_count": 14
+    },
+    {
+      "league": "K2",
+      "name": "K League 2",
+      "fm_uid": "66029602",
+      "url": "https://www.footballmanagerblog.org/database/fm27/competitions/66029602-hana-bank-k-league-2",
+      "team_count_source": 17,
+      "player_count_source": 397,
+      "teams": [
+        {
+          "club_id": "ANSAN_GREENERS",
+          "name": "Ansan",
+          "ca": 46,
+          "pa": 56,
+          "reputation": 49,
+          "indexed_squad": "21/22",
+          "project_status": "IN_SCOPE",
+          "source_league": "K2",
+          "project_league": "K2"
+        },
+        {
+          "club_id": "BUSAN_IPARK",
+          "name": "Busan IPark",
+          "ca": 50,
+          "pa": 58,
+          "reputation": 57,
+          "indexed_squad": "23/24",
+          "project_status": "IN_SCOPE",
+          "source_league": "K2",
+          "project_league": "K2"
+        },
+        {
+          "club_id": "CHEONAN_CITY",
+          "name": "Cheonan",
+          "ca": 46,
+          "pa": 53,
+          "reputation": 47,
+          "indexed_squad": "25/25",
+          "project_status": "IN_SCOPE",
+          "source_league": "K2",
+          "project_league": "K2"
+        },
+        {
+          "club_id": "CHUNGBUK_CHEONGJU",
+          "name": "Cheongju",
+          "ca": 47,
+          "pa": 56,
+          "reputation": 47,
+          "indexed_squad": "20/21",
+          "project_status": "IN_SCOPE",
+          "source_league": "K2",
+          "project_league": "K2"
+        },
+        {
+          "club_id": "CHUNGNAM_ASAN",
+          "name": "Chungnam Asan",
+          "ca": 49,
+          "pa": 54,
+          "reputation": 52,
+          "indexed_squad": "25/26",
+          "project_status": "IN_SCOPE",
+          "source_league": "K2",
+          "project_league": "K2"
+        },
+        {
+          "club_id": "GIMCHEON_SANGMU",
+          "name": "Gimcheon Sangmu",
+          "ca": 55,
+          "pa": 59,
+          "reputation": 58,
+          "indexed_squad": "27/27",
+          "project_status": "IN_SCOPE",
+          "source_league": "K1",
+          "project_league": "K2",
+          "fm_club_uid": "106809"
+        },
+        {
+          "club_id": "GIMHAE_FC2008",
+          "name": "Gimhae",
+          "ca": 45,
+          "pa": 53,
+          "reputation": 40,
+          "indexed_squad": "22/25",
+          "project_status": "IN_SCOPE",
+          "source_league": "K2",
+          "project_league": "K2"
+        },
+        {
+          "club_id": "GIMPO_FC",
+          "name": "Gimpo",
+          "ca": 51,
+          "pa": 57,
+          "reputation": 50,
+          "indexed_squad": "24/25",
+          "project_status": "IN_SCOPE",
+          "source_league": "K2",
+          "project_league": "K2"
+        },
+        {
+          "club_id": "GYEONGNAM_FC",
+          "name": "Gyeongnam FC",
+          "ca": 49,
+          "pa": 56,
+          "reputation": 56,
+          "indexed_squad": "23/24",
+          "project_status": "IN_SCOPE",
+          "source_league": "K2",
+          "project_league": "K2"
+        },
+        {
+          "club_id": "HWASEONG_FC",
+          "name": "Hwaseong",
+          "ca": 49,
+          "pa": 56,
+          "reputation": 45,
+          "indexed_squad": "21/23",
+          "project_status": "IN_SCOPE",
+          "source_league": "K2",
+          "project_league": "K2"
+        },
+        {
+          "club_id": "JEONNAM_DRAGONS",
+          "name": "Jeonnam Dragons",
+          "ca": 48,
+          "pa": 54,
+          "reputation": 56,
+          "indexed_squad": "25/25",
+          "project_status": "IN_SCOPE",
+          "source_league": "K2",
+          "project_league": "K2"
+        },
+        {
+          "club_id": "PAJU_FRONTIER",
+          "name": "Paju",
+          "ca": 45,
+          "pa": 52,
+          "reputation": 39,
+          "indexed_squad": "16/18",
+          "project_status": "IN_SCOPE",
+          "source_league": "K2",
+          "project_league": "K2"
+        },
+        {
+          "club_id": "SEONGNAM_FC",
+          "name": "Seongnam FC",
+          "ca": 47,
+          "pa": 54,
+          "reputation": 58,
+          "indexed_squad": "21/21",
+          "project_status": "IN_SCOPE",
+          "source_league": "K2",
+          "project_league": "K2"
+        },
+        {
+          "club_id": "SEOUL_ELAND",
+          "name": "Seoul E",
+          "ca": 51,
+          "pa": 58,
+          "reputation": 54,
+          "indexed_squad": "23/24",
+          "project_status": "IN_SCOPE",
+          "source_league": "K2",
+          "project_league": "K2"
+        },
+        {
+          "club_id": "YONGIN_FC",
+          "name": "Yongin",
+          "ca": 51,
+          "pa": 57,
+          "reputation": 20,
+          "indexed_squad": "21/21",
+          "project_status": "IN_SCOPE",
+          "source_league": "K2",
+          "project_league": "K2"
+        }
+      ],
+      "project_team_count": 15
+    }
+  ],
+  "counts": {
+    "source_teams": 29,
+    "source_players": 698,
+    "project_teams": 29,
+    "excluded_teams": 0
+  },
+  "next_steps": [
+    "Fetch full FM27 squad/player lists for every club in K1-K4.",
+    "Match FM27 player IDs and profiles against official K League roster candidates where available.",
+    "Collect CA/PA and standard technical, mental, physical, and goalkeeper attributes from individual profiles.",
+    "Record source and verification state per player; keep FM Blog and FMInside datasets separate."
+  ]
+}
