@@ -277,8 +277,8 @@ fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -> Re
         main_squad.push(build_fm_match_player(&row, team_id, slot_positions[index], false, match_date)?);
     }
 
-    let mut substitutes = Vec::with_capacity(roster.len());
-    for row in roster.iter() {
+    let mut substitutes = Vec::with_capacity(roster.len().min(9));
+    for row in roster.iter().take(9) {
         let group = row.get("position").and_then(|v| v.as_str()).unwrap_or("MF");
         substitutes.push(build_fm_match_player(
             row, team_id, native_position_for_group(group), true, match_date
