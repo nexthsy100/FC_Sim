@@ -20,7 +20,8 @@ fn main() -> Result<(), String> {
 
     let fixture = FixtureContext::new(fixture_id, date, CompetitionKind::Friendly, false);
     let mut config = MatchEngineConfig::for_fixture(&fixture, true);
-    config.seed = Some(fixture.seed);
+    let seed_override = args.get(4).and_then(|value| value.parse::<u64>().ok());
+    config.seed = Some(seed_override.unwrap_or(fixture.seed));
     config.match_recordings = true;
 
     ForwardCensus::reset();
@@ -101,7 +102,7 @@ fn main() -> Result<(), String> {
         home_id, score.home_team.get(), score.away_team.get(), away_id, result.match_time_ms,
         result.goal_timeline().len(), home_shots, home_on_target, home_goals, home_xg,
         away_shots, away_on_target, away_goals, away_xg);
-    println!("[FC_Sim][StandalonePlayerShotStats] rows={} note=player_id_maps_to_PlayerMap_lines", player_shot_rows.len());
+    println!("[FC_Sim][StandalonePlayerShotStats] rows={} note=player_id_maps_to_PlayerSkillMap_lines", player_shot_rows.len());
     for (player_id, team, shots, on_target, goals, xg) in &player_shot_rows {
         println!("[FC_Sim][StandalonePlayerShot] team={} player_id={} shots={} on_target={} goals={} xg={:.3}",
             team, player_id, shots, on_target, goals, xg);
