@@ -7,16 +7,26 @@ rem Requires Rust, rustup, and Android NDK r25+ with the Windows host toolchain.
 set "PROJECT_ROOT=%~dp0.."
 set "NATIVE_DIR=%~dp0"
 
+rem Resolve the Android SDK location used by Android Studio.
 if not defined ANDROID_NDK_HOME if defined ANDROID_NDK_ROOT set "ANDROID_NDK_HOME=%ANDROID_NDK_ROOT%"
-if not defined ANDROID_NDK_HOME if defined ANDROID_HOME (
-    for /f "delims=" %%D in ('dir /b /ad "%ANDROID_HOME%\ndk" 2^>nul ^| sort /r') do (
-        if not defined ANDROID_NDK_HOME set "ANDROID_NDK_HOME=%ANDROID_HOME%\ndk\%%D"
+if not defined ANDROID_SDK_ROOT if defined ANDROID_HOME set "ANDROID_SDK_ROOT=%ANDROID_HOME%"
+if not defined ANDROID_SDK_ROOT if defined LOCALAPPDATA set "ANDROID_SDK_ROOT=%LOCALAPPDATA%\Android\Sdk"
+
+rem If a specific NDK was not supplied, select the newest installed side-by-side NDK.
+if not defined ANDROID_NDK_HOME if defined ANDROID_SDK_ROOT (
+    for /f "delims=" %%D in ('dir /b /ad "%ANDROID_SDK_ROOT%\ndk" 2^>nul ^| sort /r') do (
+        if not defined ANDROID_NDK_HOME set "ANDROID_NDK_HOME=%ANDROID_SDK_ROOT%\ndk\%%D"
     )
 )
 if not defined ANDROID_NDK_HOME (
-    echo ERROR: Set ANDROID_NDK_HOME or ANDROID_NDK_ROOT to your Android NDK directory.
+    echo ERROR: Android NDK was not found.
+    echo Checked: ANDROID_NDK_HOME, ANDROID_NDK_ROOT, ANDROID_SDK_ROOT\ndk,
+    echo          ANDROID_HOME\ndk, and %%LOCALAPPDATA%%\Android\Sdk\ndk.
+    echo Install "NDK (Side by side)" from Android Studio ^> SDK Manager ^> SDK Tools,
+    echo or set ANDROID_NDK_HOME to the installed NDK version directory.
     exit /b 1
 )
+echo Using Android NDK: %ANDROID_NDK_HOME%
 
 set "TOOLCHAIN=%ANDROID_NDK_HOME%\toolchains\llvm\prebuilt\windows-x86_64"
 set "LINKER=%TOOLCHAIN%\bin\aarch64-linux-android24-clang.cmd"
