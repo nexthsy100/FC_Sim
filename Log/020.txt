@@ -1,0 +1,158 @@
+WorkerThreadPool: 8 threads, 2 max low-priority.
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.1.stable.official, safeguards strict)
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+TextServer: Added interface "Dummy"
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
+Accessibility: AccessKit driver loaded.
+Native OpenGL API detected: 3.3: NVIDIA - NVIDIA GeForce GTX 1060
+NVAPI: Init OK!
+NVAPI: Profile not found, creating...
+NVAPI: Application not found in profile, creating...
+NVAPI: Error creating application: NVAPI_EXECUTABLE_ALREADY_IN_USE(code -167)
+Accessibility: window 0 adapter created.
+SDL: Init OK!
+Using "winink" pen tablet driver...
+Shader 'CanvasSdfShaderGLES3' SHA256: 4941ae62762c5a26e5f04eef52ba2c871f1dab706b658edc8647f2d7c422d7db
+Shader 'SkeletonShaderGLES3' SHA256: 287b2b3eb963399590b4fdc8e11ac363a4ce430f128e7236b8db94c670684dc3
+Shader 'ParticlesShaderGLES3' SHA256: 004d41da08c04787de3de4b891f6488dd70d16c2b54cf6638654108a57eaecab
+Shader 'ParticlesCopyShaderGLES3' SHA256: 53f93ea1419f3b96363cd095fb6891fe06f0494ae30c9c525f76f1a7a6abce94
+Shader 'CopyShaderGLES3' SHA256: 06fe6fa8d211cdfd79a7657a208ad99b6f556952472d17dc7b28378e06fe5657
+Shader 'CubemapFilterShaderGLES3' SHA256: c94af31844a6268c4071c48de987b312b6ecdda648b4b349ae91ccb275274676
+Shader 'GlowShaderGLES3' SHA256: ee0699fdbfab52c13c090dd0c3ecd12bde524e17341e70ec488770ccac29488d
+Shader 'PostShaderGLES3' SHA256: f27f11755f7a51e1b3e4348d856e054f67b519893d2346f0144a1235338c44fe
+Shader 'FeedShaderGLES3' SHA256: e62c79e58c6b9e225b592375d2fe85fdfa3ddf431d56124bac8cad1834479ced
+Shader 'CanvasShaderGLES3' SHA256: 6ba964d446dd8d7e0cfc593ab8fb42b62495394aa319045cad0058fe8379d09e
+Shader 'CanvasOcclusionShaderGLES3' SHA256: 706a73d2a080f139895333d350ceb90066b30dd8c9b208410dbf62e4b9de8b3b
+Shader 'SceneShaderGLES3' SHA256: 587770942822db2144cb1521d9c390268761d5bf7fbb1d6441c75f08772662f4
+Shader 'SkyShaderGLES3' SHA256: 4d0f3665919fbb98b158f935d7771a299a752df3e452dbb6db7deede976a8c7c
+Shader 'TexBlitShaderGLES3' SHA256: a63acb9a79fee5802b4e6f614a7ace2f9373bfdfb4904273c9755edd113a81f9
+OpenGL API 3.3.0 NVIDIA 582.28 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060
+WASAPI: Activated output_device using IAudioClient3 interface
+WASAPI: wFormatTag = 65534
+WASAPI: nChannels = 2
+WASAPI: nSamplesPerSec = 48000
+WASAPI: nAvgBytesPerSec = 384000
+WASAPI: nBlockAlign = 8
+WASAPI: wBitsPerSample = 32
+WASAPI: cbSize = 22
+WASAPI: mix_rate = 48000
+WASAPI: fundamental_period_frames = 480
+WASAPI: min_period_frames = 480
+WASAPI: max_period_frames = 480
+WASAPI: selected a period frame size of 480
+WASAPI: detected 2 channels
+WASAPI: audio buffer frames: 480 calculated latency: 10ms
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)".
+CORE API HASH: 3769296884
+EDITOR API HASH: 3146738256
+SceneTreeFTI: traversal method DEFAULT
+Loaded system CA certificates
+Loading resource: res://scenes/main.tscn remapped: res://scenes/main.tscn
+Loading resource: res://scripts/main.gd remapped: res://scripts/main.gd
+Completed load for: 'res://scripts/main.gd' remapped 'res://scripts/main.gd' at thread -1
+Completed load for: 'res://scenes/main.tscn' remapped 'res://scenes/main.tscn' at thread -1
+[FC_Sim][Native] Diagnostic start
+[FC_Sim][Native] Godot version: { "major": 4, "minor": 7, "patch": 1, "hex": 263937, "status": "stable", "build": "official", "hash": "a13da4feb8d8aefc283c3763d33a2f170a18d541", "timestamp": 0, "string": "4.7.1-stable (official)" }
+[FC_Sim][Native] Extension descriptor exists: true
+[FC_Sim][Native] Debug DLL exists: true
+[FC_Sim][Native] Release DLL exists: false
+[FC_Sim][Native] OpenFootballRuntime registered before manual load: true
+[FC_Sim][Native] Extension was already initialized before the main scene
+[FC_Sim][Native] Creating OpenFootballRuntime instance
+[FC_Sim][Native] Runtime instance created: OpenFootballRuntime
+[FC_Sim][Native] integration_status method exists: true
+[FC_Sim][Native] integration_status: GDExtension loaded; Open Football core linked
+[FC_Sim][Native] Diagnostic completed successfully
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=김준홍 id=2000105042 position=GK fm_ca=55 fm_pa=65 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=홍정호 id=66010145 position=DF fm_ca=62 fm_pa=68 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=한현서 id=2000545166 position=DF fm_ca=60 fm_pa=64 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=이건희 id=2000381238 position=DF fm_ca=57 fm_pa=66 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=박대원 id=66044473 position=DF fm_ca=56 fm_pa=62 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=정호연 id=2000161280 position=MF fm_ca=64 fm_pa=71 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=브루노 실바 id=19340030 position=MF fm_ca=61 fm_pa=66 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=르에이스 id=19183260 position=MF fm_ca=60 fm_pa=65 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=고승범 id=66037126 position=MF fm_ca=60 fm_pa=63 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=루이스 id=76050688 position=FW fm_ca=62 fm_pa=64 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=김지현 id=66040932 position=FW fm_ca=56 fm_pa=66 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=구성윤 id=45061593 position=GK fm_ca=62 fm_pa=62 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=야잔 id=23238345 position=DF fm_ca=64 fm_pa=65 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=김진수 id=45052601 position=DF fm_ca=63 fm_pa=67 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=로스 id=67200243 position=DF fm_ca=61 fm_pa=69 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=최준 id=66047065 position=DF fm_ca=59 fm_pa=65 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=안데르손 id=19319454 position=MF fm_ca=66 fm_pa=68 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=바베츠 id=48043956 position=MF fm_ca=63 fm_pa=69 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=정승원 id=66037084 position=MF fm_ca=62 fm_pa=65 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=문선민 id=93038577 position=MF fm_ca=59 fm_pa=67 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=클리말라 id=96079921 position=FW fm_ca=60 fm_pa=69 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=조영욱 id=66040958 position=FW fm_ca=58 fm_pa=66 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][Match] MATCH_SIMULATION_OK
+2027 K League: Suwon Bluewings 0 - 0 FC Seoul
+Squad players: 20 - 20
+Simulated time: 600000 ms
+Goal events: 0
+Player stat records: 22
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=김준홍 id=2000105042 position=GK fm_ca=55 fm_pa=65 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=홍정호 id=66010145 position=DF fm_ca=62 fm_pa=68 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=한현서 id=2000545166 position=DF fm_ca=60 fm_pa=64 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=이건희 id=2000381238 position=DF fm_ca=57 fm_pa=66 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=박대원 id=66044473 position=DF fm_ca=56 fm_pa=62 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=정호연 id=2000161280 position=MF fm_ca=64 fm_pa=71 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=브루노 실바 id=19340030 position=MF fm_ca=61 fm_pa=66 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=르에이스 id=19183260 position=MF fm_ca=60 fm_pa=65 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=고승범 id=66037126 position=MF fm_ca=60 fm_pa=63 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=루이스 id=76050688 position=FW fm_ca=62 fm_pa=64 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=수원삼성블루윙즈 player=김지현 id=66040932 position=FW fm_ca=56 fm_pa=66 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=구성윤 id=45061593 position=GK fm_ca=62 fm_pa=62 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=야잔 id=23238345 position=DF fm_ca=64 fm_pa=65 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=김진수 id=45052601 position=DF fm_ca=63 fm_pa=67 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=로스 id=67200243 position=DF fm_ca=61 fm_pa=69 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=최준 id=66047065 position=DF fm_ca=59 fm_pa=65 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=안데르손 id=19319454 position=MF fm_ca=66 fm_pa=68 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=바베츠 id=48043956 position=MF fm_ca=63 fm_pa=69 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=정승원 id=66037084 position=MF fm_ca=62 fm_pa=65 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=문선민 id=93038577 position=MF fm_ca=59 fm_pa=67 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=클리말라 id=96079921 position=FW fm_ca=60 fm_pa=69 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][PlayerMap] club=FC서울 player=조영욱 id=66040958 position=FW fm_ca=58 fm_pa=66 verification=PROFILE_OPENED_ATTRIBUTES_READ
+[FC_Sim][KLeagueRoster] home_team=수원삼성블루윙즈 home_players=20 away_team=FC서울 away_players=20 mapped_ids=[2000105042, 66010145, 2000545166, 2000381238, 66044473, 2000161280, 19340030, 19183260, 66037126, 76050688, 66040932, 66031974, 45085972, 2000276954, 66037325, 66047051, 2000381237, 2000229799, 2000205621, 66047055, 45061593, 23238345, 45052601, 67200243, 66047065, 19319454, 48043956, 66037084, 93038577, 96079921, 66040958, 66031997, 66037315, 66040807, 2000205545, 66042550, 2000240488, 66039786, 2000160982, 2000524084]
+[FC_Sim][AttackCensus] forward_jobs=[0, 28483, 11489, 13867, 71, 0, 5286] runs=[71, 0] run_doors=[0, 0, 0, 72] run_ends=[0, 0, 0, 0, 1, 23, 32, 15, 0]
+[FC_Sim][AttackCensus] forward_requests=[0, 4, 1186, 227, 133, 21, 5, 61, 329, 4, 0, 1, 0, 0] approved=[0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] taken=[0, 1, 2, 0, 58, 0, 2, 61, 0, 3, 0, 1, 0, 0] refused=[[0, 0, 0, 0, 0, 0], [0, 3, 0, 0, 0, 0], [0, 1184, 0, 0, 0, 0], [0, 0, 225, 0, 2, 0], [0, 0, 74, 0, 1, 0], [0, 0, 20, 0, 1, 0], [0, 0, 3, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 1, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+[FC_Sim][AttackCensus] midfielder_attack_jobs=[97447, 57422, 5783, 26951, 8356, 27566] ahead=[55599, 34144, 5549, 10239, 1211, 10955] strikes=3 strike_ahead=1 strike_in_area=6
+[FC_Sim][MatchData] MATCH_DATA_OK
+[FC_Sim][MatchData] frames=2574.0 player_samples=56628.0 ball_samples=2574.0
+[FC_Sim][MatchData] saved=C:/Users/nexthsyHOME/AppData/Roaming/Godot/app_userdata/FC_Sim/match_data_latest.json
+Loading resource: res://scenes/match_view.tscn remapped: res://scenes/match_view.tscn
+Loading resource: res://scripts/match_view.gd remapped: res://scripts/match_view.gd
+Completed load for: 'res://scripts/match_view.gd' remapped 'res://scripts/match_view.gd' at thread -1
+Loading resource: res://scripts/pitch_view.gd remapped: res://scripts/pitch_view.gd
+Completed load for: 'res://scripts/pitch_view.gd' remapped 'res://scripts/pitch_view.gd' at thread -1
+Completed load for: 'res://scenes/match_view.tscn' remapped 'res://scenes/match_view.tscn' at thread -1
+[FC_Sim][PositionDiag] unique_players=22 frame_player_range=22-22 per_player_samples=2574-2574 moving_players=22 total_player_path=430440.1
+[FC_Sim][BoundaryDiag] pitch_player_oob_samples=61 possible_restart_taker_runoff_samples=61 player_beyond_restart_taker_bounds=0 per_player_counts={ 66044473: 16, 96079921: 6, 45061593: 36, 66040958: 1, 45052601: 2 }
+[FC_Sim][BoundaryDiag] pitch_ball_oob_samples=37 ball_beyond_runoff_bounds=16 ball_runoff_bounds=(-36.8..876.8,-27.2..572.2)
+[FC_Sim][PositionDiag] outside_pitch_examples=["t=254000ms ball pos=(414.60,546.20)", "t=254250ms ball pos=(402.10,565.20)", "t=254500ms ball pos=(397.00,572.20)", "t=254750ms ball pos=(397.00,572.20)", "t=255000ms ball pos=(397.00,572.20)", "t=255250ms ball pos=(397.00,572.20)", "t=255500ms ball pos=(397.00,572.20)", "t=255750ms player=66044473 pos=(421.30,546.00)"]
+[FC_Sim][PlayerSpacingDiag] min_separation=0.22 pair=19340030-93038577 at 315500ms pair_samples_under_3=213 under_8=2004 under_15=6890
+[FC_Sim][PlayerSpacingDiag] near_pair_examples=["t=2000ms pair=19340030-66040958 distance=6.78", "t=2250ms pair=66040932-48043956 distance=6.58", "t=3750ms pair=66037126-19319454 distance=7.19", "t=4000ms pair=66037126-19319454 distance=7.20", "t=5750ms pair=2000381238-96079921 distance=4.49", "t=5750ms pair=19340030-66040958 distance=6.50", "t=6000ms pair=2000381238-96079921 distance=4.84", "t=6000ms pair=19340030-66040958 distance=5.52"]
+[FC_Sim][PositionDiag] ball_samples=2574 bounds=(-36.8..836.9,35.9..572.2) path=47007.9
+[FC_Sim][BallPlayerDiag] min_distance=0.0 closest=player=66040932 at 0ms frames_under_5=938 under_10=1146 under_20=1580
+[FC_Sim][BallPlayerDiag] near_examples=["t=0ms nearest_player=66040932 distance=0.00", "t=250ms nearest_player=66040932 distance=0.61", "t=500ms nearest_player=66040932 distance=6.50", "t=750ms nearest_player=76050688 distance=8.97", "t=1000ms nearest_player=76050688 distance=2.35", "t=2250ms nearest_player=19183260 distance=6.77", "t=2500ms nearest_player=19183260 distance=3.42", "t=5250ms nearest_player=19340030 distance=2.85"]
+[FC_Sim][PositionDiag] timestamp_errors=0 expected_interval_ms=250.0 expected_duration_ms=643270 final_frame_ms=643250
+[FC_Sim][MatchEventDiag] event_count=1167 category_counts={ "player": 586, "ball": 581 }
+[FC_Sim][MatchEventDiag] restart_event_examples=["t=264190ms category=player description=PassTo(PassingEventContext { from_player_id: 96079921, to_player_id: 23238345, pass_target: [[577.9807, 477.06445, 0.0]], pass_force: 0.7402192, reason: \"THROW_IN\", cross_type: None, target_is_space: false })"]
+[FC_Sim][MatchEventDiag] boundary_event_examples=["t=36510ms category=player description=PassTo(PassingEventContext { from_player_id: 2000381238, to_player_id: 66044473, pass_target: [[132.9418, 492.858, 0.0]], pass_force: 0.71483946, reason: \"DEF_CLEARANCE_OUTLET\", cross_type: None, target_is_space: false })", "t=206410ms category=player description=PassTo(PassingEventContext { from_player_id: 2000381238, to_player_id: 66040932, pass_target: [[294.6223, 401.61975, 0.0]], pass_force: 0.7775308, reason: \"DEF_CLEARANCE_OUTLET\", cross_type: None, target_is_space: false })", "t=227270ms category=player description=PassTo(PassingEventContext { from_player_id: 66047065, to_player_id: 66040958, pass_target: [[553.33966, 180.65508, 0.0]], pass_force: 0.7553764, reason: \"DEF_CLEARANCE_OUTLET\", cross_type: None, target_is_space: false })", "t=264190ms category=player description=PassTo(PassingEventContext { from_player_id: 96079921, to_player_id: 23238345, pass_target: [[577.9807, 477.06445, 0.0]], pass_force: 0.7402192, reason: \"THROW_IN\", cross_type: None, target_is_space: false })", "t=437970ms category=player description=PassTo(PassingEventContext { from_player_id: 67200243, to_player_id: 66047065, pass_target: [[147.41302, 449.05652, 0.0]], pass_force: 0.770072, reason: \"DEF_CLEARANCE_OUTLET\", cross_type: None, target_is_space: false })", "t=460030ms category=player description=PassTo(PassingEventContext { from_player_id: 2000381238, to_player_id: 66040932, pass_target: [[542.4095, 219.92934, 0.0]], pass_force: 0.7497691, reason: \"DEF_CLEARANCE_OUTLET\", cross_type: None, target_is_space: false })"]
+[FC_Sim][BoundaryEventCorrelation] out_of_bounds_samples=0 nearest_events=[]
+[FC_Sim][ScoringDiag] score=1-0 goal_count=1 shots=2-1 shots_on_target=1-0 exported_shot_event_count=3 observed_shot_events=3
+[FC_Sim][ScoringDiag] goal_timeline=[(546910, true)]
+[FC_Sim][ScoringDiag] player_stat_goals=1-0 xG=0.233-0.103 passes_into_box=3-6
+[FC_Sim][ScoringDiag] shot_event_examples=["t=334930ms category=player description=Shoot(ShootingEventContext { from_player_id: 66040932, target: [[0.0, 272.5, 0.0]], force: 1.6677535772323608, reason: \"FWD_RUN_PRIO05_CLEAR\", tick: 33493, shot_type: FootOpenPlay })", "t=459430ms category=player description=Shoot(ShootingEventContext { from_player_id: 66040958, target: [[840.0, 272.0, 0.0]], force: 1.6189050674438477, reason: \"FWD_RUN_PRIO05_CLEAR\", tick: 45943, shot_type: FootOpenPlay })", "t=546670ms category=player description=Shoot(ShootingEventContext { from_player_id: 76050688, target: [[0.0, 272.5, 0.0]], force: 1.815014123916626, reason: \"FWD_RUN_POINT_BLANK\", tick: 54667, shot_type: FootOpenPlay })"]
+[FC_Sim][AttackCensus] schema=6.0 forward_job_ticks=[0, 28483, 11489, 13867, 71, 0, 5286] runs=[71, 0] run_doors=[0, 0, 0, 72] run_ends=[0, 0, 0, 0, 1, 23, 32, 15, 0]
+[FC_Sim][AttackCensus] forward_requests=[0, 4, 1186, 227, 133, 21, 5, 61, 329, 4, 0, 1, 0, 0] approved=[0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] taken=[0, 1, 2, 0, 58, 0, 2, 61, 0, 3, 0, 1, 0, 0] refused=[[0, 0, 0, 0, 0, 0], [0, 3, 0, 0, 0, 0], [0, 1184, 0, 0, 0, 0], [0, 0, 225, 0, 2, 0], [0, 0, 74, 0, 1, 0], [0, 0, 20, 0, 1, 0], [0, 0, 3, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 1, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+[FC_Sim][AttackCensus] midfielder_attack_jobs=[97447, 57422, 5783, 26951, 8356, 27566] ahead=[55599, 34144, 5549, 10239, 1211, 10955] strikes=3 strike_ahead=1 strike_in_area=6
+[FC_Sim][PlayerContactDiag] closest_pair=t=315500ms pair=19340030-93038577 distance=0.22 nearest_ball_gap=0.14 pairs_under_1_frames=21 same_team_under_1_frames=21 opponent_under_1_frames=0
+[FC_Sim][PlayerContactDiag] under_1_near_ball_lt80=12 under_1_off_ball_gte80=9 under_1_unknown_ball=0 same_team_off_ball=9 opponent_off_ball=0 note=80_units_is_open_football_shape_engagement_exemption
+[FC_Sim][PlayerContactDiag] close_contact_examples=["t=94750ms pair=66040932-48043956 team=same distance=0.89 nearest_ball_gap=22.33 nearby_events=[\"t=93510 PassTo(PassingEventContext { from_player_id: 2000545166, to_player_id: 66040932, pass_target: [[524.1051, 354.30786, 0.0]], pass_force: 0.89133644, reason: \\\"DEF_COUNTER_ATTACK\\\", cross_type: None, target_is_space: false })\", \"t=94890 PassCompleted(66040932, 2000545166)\", \"t=94890 ClaimBall(66040932)\"]", "t=127250ms pair=76050688-66037084 team=same distance=0.22 nearest_ball_gap=284.33 nearby_events=[]", "t=169750ms pair=19183260-96079921 team=same distance=0.40 nearest_ball_gap=117.45 nearby_events=[]", "t=186000ms pair=66037126-19319454 team=same distance=0.71 nearest_ball_gap=0.20 nearby_events=[\"t=186070 PassTo(PassingEventContext { from_player_id: 19319454, to_player_id: 23238345, pass_target: [[544.557, 441.8042, 0.0]], pass_force: 0.8043259, reason: \\\"MID_PASSING_STATE\\\", cross_type: None, target_is_space: false })\", \"t=186080 CarryEnded(19319454, [[441.4858, 416.8699, 0.0]], [[354.20844, 393.07318, 0.0]])\"]", "t=255500ms pair=19183260-48043956 team=same distance=0.71 nearest_ball_gap=293.48 nearby_events=[]", "t=314750ms pair=19340030-93038577 team=same distance=0.85 nearest_ball_gap=0.22 nearby_events=[\"t=315710 Claimed(93038577)\", \"t=315710 ClaimBall(93038577)\", \"t=315870 PassTo(PassingEventContext { from_player_id: 93038577, to_player_id: 66040958, pass_target: [[666.7235, 349.75757, 0.0]], pass_force: 0.7471939, reason: \\\"MID_RUNNING_SHOULD_PASS\\\", cross_type: None, target_is_space: false })\"]", "t=315000ms pair=19340030-93038577 team=same distance=0.28 nearest_ball_gap=0.14 nearby_events=[\"t=315710 Claimed(93038577)\", \"t=315710 ClaimBall(93038577)\", \"t=315870 PassTo(PassingEventContext { from_player_id: 93038577, to_player_id: 66040958, pass_target: [[666.7235, 349.75757, 0.0]], pass_force: 0.7471939, reason: \\\"MID_RUNNING_SHOULD_PASS\\\", cross_type: None, target_is_space: false })\"]", "t=315250ms pair=19340030-93038577 team=same distance=0.36 nearest_ball_gap=0.20 nearby_events=[\"t=315710 Claimed(93038577)\", \"t=315710 ClaimBall(93038577)\", \"t=315870 PassTo(PassingEventContext { from_player_id: 93038577, to_player_id: 66040958, pass_target: [[666.7235, 349.75757, 0.0]], pass_force: 0.7471939, reason: \\\"MID_RUNNING_SHOULD_PASS\\\", cross_type: None, target_is_space: false })\"]", "t=315500ms pair=19340030-93038577 team=same distance=0.22 nearest_ball_gap=0.14 nearby_events=[\"t=315710 Claimed(93038577)\", \"t=315710 ClaimBall(93038577)\", \"t=315870 PassTo(PassingEventContext { from_player_id: 93038577, to_player_id: 66040958, pass_target: [[666.7235, 349.75757, 0.0]], pass_force: 0.7471939, reason: \\\"MID_RUNNING_SHOULD_PASS\\\", cross_type: None, target_is_space: false })\"]", "t=315750ms pair=19340030-93038577 team=same distance=0.58 nearest_ball_gap=0.14 nearby_events=[\"t=315710 Claimed(93038577)\", \"t=315710 ClaimBall(93038577)\", \"t=315870 PassTo(PassingEventContext { from_player_id: 93038577, to_player_id: 66040958, pass_target: [[666.7235, 349.75757, 0.0]], pass_force: 0.7471939, reason: \\\"MID_RUNNING_SHOULD_PASS\\\", cross_type: None, target_is_space: false })\"]", "t=420750ms pair=66010145-2000545166 team=same distance=0.91 nearest_ball_gap=5.66 nearby_events=[]", "t=420750ms pair=19340030-48043956 team=same distance=0.82 nearest_ball_gap=61.40 nearby_events=[]"]
+[FC_Sim][Playback] MATCH_DATA_LOADED schema=6.0 frames=2574 duration_ms=643270 sample_interval_ms=250.0 field=840.0x545.0
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"
+Accessibility: window 0 adapter destroyed.
