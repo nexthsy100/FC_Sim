@@ -698,7 +698,8 @@ func _log_goalkeeper_boundary_diagnostics(parsed: Dictionary) -> void:
 			if previous_positions.has(key) and previous_times.has(key):
 				var elapsed_ms := float(timestamp - int(previous_times[key]))
 				if elapsed_ms > 0.0:
-					delta_position = position - (previous_positions[key] as Vector2)
+					var previous_position: Vector2 = previous_positions[key]
+					delta_position = position - previous_position
 					speed = delta_position.length() * 1000.0 / elapsed_ms
 			if outside:
 				total_player_oob += 1
