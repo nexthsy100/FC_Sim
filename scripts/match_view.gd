@@ -68,8 +68,8 @@ func _load_match_data() -> void:
 	_frames = parsed.get("frames", [])
 	_player_names.clear()
 	var metadata_variant: Variant = parsed.get("players", [])
-	if metadata_variant is Array:
-		for metadata_variant_row in metadata_variant:
+	var player_metadata: Array = metadata_variant if metadata_variant is Array else []
+	for metadata_variant_row in player_metadata:
 			if not metadata_variant_row is Dictionary:
 				continue
 			var metadata_row: Dictionary = metadata_variant_row
@@ -91,7 +91,7 @@ func _load_match_data() -> void:
 	timeline.max_value = _frames.size() - 1
 	timeline.step = 0.01
 	timeline.value = 0
-	pitch_view.set_frames(_frames, float(parsed.get("field_width", 840.0)), float(parsed.get("field_height", 545.0)), metadata_variant)
+	pitch_view.set_frames(_frames, float(parsed.get("field_width", 840.0)), float(parsed.get("field_height", 545.0)), player_metadata)
 	_update_playback_view()
 	_log_position_diagnostics(parsed)
 	_log_match_event_diagnostics(parsed)
