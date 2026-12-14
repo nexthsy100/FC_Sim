@@ -102,9 +102,9 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 	var ball_min_y := -runoff_side_margin
 	var ball_max_y := field_height + runoff_side_margin
 	var taker_min_x := -(runoff_end_margin - player_inset)
-	var taker_max_x := field_width + RUNOFF_END_MARGIN - PLAYER_INSET
-	var taker_min_y := -(runoff_side_margin - PLAYER_INSET)
-	var taker_max_y := field_height + RUNOFF_SIDE_MARGIN - PLAYER_INSET
+	var taker_max_x := field_width + runoff_end_margin - player_inset
+	var taker_min_y := -(runoff_side_margin - player_inset)
+	var taker_max_y := field_height + runoff_side_margin - player_inset
 
 	var player_stats: Dictionary = {}
 	var player_pitch_oob_by_id: Dictionary = {}
@@ -358,8 +358,8 @@ func _log_match_event_diagnostics(parsed: Dictionary) -> void:
 
 	# Correlate only balls that escape Open Football's run-off. Crossing the
 	# painted pitch line is normal while a restart is pending.
-	const RUNOFF_END_MARGIN := 36.8
-	const RUNOFF_SIDE_MARGIN := 27.2
+	var runoff_end_margin := 36.8
+	var runoff_side_margin := 27.2
 	var field_width := float(parsed.get("field_width", 840.0))
 	var field_height := float(parsed.get("field_height", 545.0))
 	var boundary_times: Array[int] = []
@@ -373,7 +373,7 @@ func _log_match_event_diagnostics(parsed: Dictionary) -> void:
 		var ball: Dictionary = ball_variant
 		var x := float(ball.get("x", 0.0))
 		var y := float(ball.get("y", 0.0))
-		if x < -RUNOFF_END_MARGIN or x > field_width + RUNOFF_END_MARGIN or y < -RUNOFF_SIDE_MARGIN or y > field_height + RUNOFF_SIDE_MARGIN:
+		if x < -runoff_end_margin or x > field_width + runoff_end_margin or y < -runoff_side_margin or y > field_height + runoff_side_margin:
 			boundary_times.append(int(frame.get("time_ms", -1)))
 
 	var correlations: Array[String] = []
