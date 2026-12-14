@@ -155,6 +155,11 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 	var ball_player_under_20 := 0
 	var ball_near_examples: Array[String] = []
 	var out_of_bounds_examples: Array[String] = []
+	var player_oob_ball_outside_samples := 0
+	var player_oob_ball_inside_samples := 0
+	var player_oob_same_boundary_samples := 0
+	var player_oob_ball_near_samples := 0
+	var player_oob_ball_examples: Array[String] = []
 
 	for frame_variant in _frames:
 		if not frame_variant is Dictionary:
@@ -272,6 +277,45 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 			if frame_nearest_distance < 20.0:
 				ball_player_under_20 += 1
 
+			# Correlate every player outside the pitch with the ball position in the same frame.
+			# This distinguishes a restart taker retrieving an out-of-play ball from unrelated runoff.
+			for player_record in frame_player_records:
+				var oob_player_position: Vector2 = player_record["position"]
+				var player_outside := (
+					oob_player_position.x < 0.0 or oob_player_position.x > field_width
+					or oob_player_position.y < 0.0 or oob_player_position.y > field_height
+				)
+				if not player_outside:
+					continue
+				var same_boundary := (
+					(oob_player_position.x < 0.0 and ball_position.x < 0.0)
+					or (oob_player_position.x > field_width and ball_position.x > field_width)
+					or (oob_player_position.y < 0.0 and ball_position.y < 0.0)
+					or (oob_player_position.y > field_height and ball_position.y > field_height)
+				)
+				var ball_outside := (
+					ball_position.x < 0.0 or ball_position.x > field_width
+					or ball_position.y < 0.0 or ball_position.y > field_height
+				)
+				var ball_distance := oob_player_position.distance_to(ball_position)
+				if ball_outside:
+					player_oob_ball_outside_samples += 1
+				else:
+					player_oob_ball_inside_samples += 1
+				if same_boundary:
+					player_oob_same_boundary_samples += 1
+				if ball_distance <= 80.0:
+					player_oob_ball_near_samples += 1
+				if player_oob_ball_examples.size() < 24:
+					player_oob_ball_examples.append(
+						"t=%dms player=%s player_pos=(%.2f,%.2f) ball_pos=(%.2f,%.2f) ball_outside=%s same_boundary=%s distance=%.2f" % [
+							timestamp, _player_label(int(player_record["id"])),
+							oob_player_position.x, oob_player_position.y,
+							ball_position.x, ball_position.y,
+							str(ball_outside), str(same_boundary), ball_distance
+						]
+					)
+
 	var moving_players := 0
 	var total_player_path := 0.0
 	var min_player_samples := 2147483647
@@ -301,6 +345,12 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 		" per_player_counts=", player_pitch_oob_by_id)
 	if player_beyond_runoff_examples.size() > 0:
 		print("[FC_Sim][BoundaryDiag] player_beyond_runoff_examples=", player_beyond_runoff_examples)
+	print("[FC_Sim][PlayerBallBoundaryCorrelation] player_oob_ball_outside=", player_oob_ball_outside_samples,
+		" player_oob_ball_inside=", player_oob_ball_inside_samples,
+		" same_boundary=", player_oob_same_boundary_samples,
+		" ball_within_80_units=", player_oob_ball_near_samples)
+	if player_oob_ball_examples.size() > 0:
+		print("[FC_Sim][PlayerBallBoundaryCorrelation] examples=", player_oob_ball_examples)
 	print("[FC_Sim][BoundaryDiag] pitch_ball_oob_samples=", ball_pitch_oob_samples,
 		" ball_beyond_runoff_bounds=", ball_beyond_runoff_samples,
 		" ball_runoff_bounds=(", ball_min_x, "..", ball_max_x, ",", ball_min_y, "..", ball_max_y, ")")
