@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "season_scope": {
+    "official_roster": 2026,
+    "target_game_season": 2027
+  },
+  "club_id": "FC_SEOUL",
+  "club_name": "FC서울",
+  "checked_at": "2026-12-10",
+  "source_url": "https://www.mt.co.kr/sports/2026/01/30/2026013017123878711",
+  "official_announcement": "FC서울 2026시즌 선수단 등번호 발표",
+  "summary": {
+    "fm27_players_matched": 1,
+    "name_number_pairs_confirmed": 1
+  },
+  "matched_players": [
+    {
+      "fm_player_id": "76040641",
+      "official_name_ko": "후이즈",
+      "shirt_number_2026_official": 11,
+      "source_url": "https://www.mt.co.kr/sports/2026/01/30/2026013017123878711"
+    }
+  ]
+}
