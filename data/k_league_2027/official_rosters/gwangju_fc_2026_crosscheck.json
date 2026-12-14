@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0",
+  "season_scope": {
+    "official_roster": 2026,
+    "target_game_season": 2027
+  },
+  "club_id": "GWANGJU_FC",
+  "club_name": "광주FC",
+  "checked_at": "2026-12-10",
+  "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=3&seq=94294&viewOption=album",
+  "summary": {
+    "fm27_players_matched": 9,
+    "name_number_pairs_confirmed": 9
+  },
+  "matched_players": [
+    {
+      "fm_player_id": "66032251",
+      "official_name_ko": "김경민",
+      "shirt_number_2026_official": 1,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=3&seq=94294&viewOption=album"
+    },
+    {
+      "fm_player_id": "66014226",
+      "official_name_ko": "안영규",
+      "shirt_number_2026_official": 6,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=3&seq=94294&viewOption=album"
+    },
+    {
+      "fm_player_id": "66032074",
+      "official_name_ko": "신창무",
+      "shirt_number_2026_official": 40,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=3&seq=94294&viewOption=album"
+    },
+    {
+      "fm_player_id": "92065520",
+      "official_name_ko": "최경록",
+      "shirt_number_2026_official": 10,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=3&seq=94294&viewOption=album"
+    },
+    {
+      "fm_player_id": "66037324",
+      "official_name_ko": "이민기",
+      "shirt_number_2026_official": 3,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=3&seq=94294&viewOption=album"
+    },
+    {
+      "fm_player_id": "66014321",
+      "official_name_ko": "주세종",
+      "shirt_number_2026_official": 8,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=3&seq=94294&viewOption=album"
+    },
+    {
+      "fm_player_id": "66044406",
+      "official_name_ko": "하승운",
+      "shirt_number_2026_official": 9,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=3&seq=94294&viewOption=album"
+    },
+    {
+      "fm_player_id": "2000332576",
+      "official_name_ko": "안혁주",
+      "shirt_number_2026_official": 19,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=3&seq=94294&viewOption=album"
+    },
+    {
+      "fm_player_id": "66046986",
+      "official_name_ko": "권성윤",
+      "shirt_number_2026_official": 22,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=3&seq=94294&viewOption=album"
+    }
+  ]
+}
