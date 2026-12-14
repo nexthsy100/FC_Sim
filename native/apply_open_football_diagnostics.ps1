@@ -101,6 +101,23 @@ $core = Replace-Once $core $oldChase $newChase "pub static GK_CHASE_TARGET_TRACE
 
 $core = Replace-Once $core '    pub const WFACTORS: usize = 16;' '    pub const WFACTORS: usize = 31;' 'pub const WFACTORS: usize = 31' "Expand shot factor diagnostics"
 
+$oldFactorComment = @'
+    /// Per-distance-band sums (x1000) of each multiplicative factor in
+    /// the willingness product, so the distance-correlated suppressor
+    /// can be READ rather than guessed at. Order:
+    /// 0 urge, 1 reach, 2 angle_quality, 3 lane, 4 poise, 5 boldness,
+    /// 6 situational, 7 psychology, 8 final appetite,
+    /// 9 pressure_clarity, 10 corridor_clarity, 11 threshold.
+'@
+$newFactorComment = @'
+    /// Per-distance-band sums of the appetite and threshold components.
+    /// 0-15 retain the original factor order; 16 target_size, 17 angle_term,
+    /// 18 corridor, 19 clear_run, 20 pressure_lift, 21 discernment,
+    /// 22 desire, 23 shot_history, 24 spread, 25 range_ease, 26 bar_shape,
+    /// 27 bar_level, 28 bar_population, 29 bar_unfloored, 30 threshold_floor.
+'@
+$core = Replace-Once $core $oldFactorComment $newFactorComment '30 threshold_floor.' "Update shot factor documentation"
+
 $oldFactors = @'
             TimeBandDiag::record_will_factors(
                 dband,
