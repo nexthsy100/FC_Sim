@@ -1,0 +1,16 @@
+﻿   Compiling core v1.9.119 (D:\FC\FC_Sim\vendor\open-football\src\core)
+   Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
+error[E0603]: constant `MATCH_HALF_TIME_MS` is private
+  --> src\lib.rs:8:5
+   |
+ 8 |     MATCH_HALF_TIME_MS,
+   |     ^^^^^^^^^^^^^^^^^^ private constant
+   |
+note: the constant `MATCH_HALF_TIME_MS` is defined here
+  --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\mod.rs:71:5
+   |
+71 |     MATCH_HALF_TIME_MS,
+   |     ^^^^^^^^^^^^^^^^^^
+
+For more information about this error, try `rustc --explain E0603`.
+error: could not compile `fc_sim_native` (lib) due to 1 previous error
