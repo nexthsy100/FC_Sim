@@ -55,7 +55,7 @@ fn main() -> Result<(), String> {
         }
     }
 
-    let mut player_shot_rows: Vec<(u32, &'static str, u16, u16, u16, f32)> = result.player_stats.iter()
+    let mut player_shot_rows: Vec<(u32, &'static str, u32, u32, u32, f32)> = result.player_stats.iter()
         .filter_map(|(player_id, stats)| {
             let team = if home_ids.contains(player_id) {
                 "home"
@@ -67,7 +67,7 @@ fn main() -> Result<(), String> {
             if stats.shots_total == 0 && stats.goals == 0 {
                 return None;
             }
-            Some((*player_id, team, stats.shots_total, stats.shots_on_target, stats.goals, stats.xg))
+            Some((*player_id, team, u32::from(stats.shots_total), u32::from(stats.shots_on_target), u32::from(stats.goals), stats.xg))
         })
         .collect();
     player_shot_rows.sort_by(|a, b| {
