@@ -7,7 +7,7 @@
 - K1 14개 구단 + K2 15개 구단
 - 선수 698명
 - 구단별 리그 편성 CSV 29행
-- 선수별 영구 게임 ID, 한글 표시명, 영문 원본명, 포지션, FM27 능력치, CA/PA, 출처·검증 상태 보존
+- 선수별 영구 문자열 ID, Open Football용 고유 u32 `native_id`, 한글 표시명, 영문 원본명, 포지션, FM27 능력치, CA/PA, 출처·검증 상태 보존
 - 2026 공식 선수단 교차 확인 자료는 2027 선수 데이터의 참고 근거로 보존하며, 2027 공식 명단으로 간주하지 않습니다.
 
 ## 데이터 파일
@@ -37,7 +37,7 @@
 - `TestDatabase.get_player(player_id)`
 - `TestDatabase.get_players_for_team(club_id)`
 - `TestDatabase.get_team_ids(league)`
-- `TestDatabase.get_player_display_name(player)`
+- `TestDatabase.get_player_display_name(player)`\n\n공개 `player_id`는 원본 문자열을 그대로 보존합니다. 원본 ID 중 343개는 u32 범위를 벗어나 Open Football의 내부 선수 ID로 직접 사용할 수 없으므로, 빌더가 원본 ID의 UTF-8 FNV-1a 해시를 기반으로 충돌 없는 `native_id`를 별도 생성합니다. 엔진은 `native_id`를 사용하고 게임 데이터는 원본 `player_id`를 사용합니다. 경기 위치 JSON에도 선수 이름·등번호·포지션·원본 ID 메타데이터를 함께 내보냅니다.
 
 Native Rust는 동일한 `runtime_players.json`과 `runtime_teams.json`을 `include_str!`로 내장합니다. CSV 원본을 변경한 뒤에는 런타임 JSON을 다시 생성하고 Native DLL도 재빌드해야 합니다.
 
@@ -60,7 +60,7 @@ python tools/audit_fm27_runtime_database.py
 
 FC 원본과 FC_Sim의 런타임 JSON은 같은 Git blob을 사용하고 있습니다. FC_Sim 저장소에서 확인한 구조 검증 결과:
 
-- 선수 698명 / 구단 29개
+- 선수 698명 / 구단 29개\n- Open Football 내부 ID 698개 생성 및 중복 0건, u32 범위 초과 0건
 - K1 14개 / K2 15개
 - 선수 ID 중복 0건 / 구단 ID 중복 0건
 - 등록되지 않은 구단에 소속된 선수 0명
@@ -76,4 +76,4 @@ FC 원본과 FC_Sim의 런타임 JSON은 같은 Git blob을 사용하고 있습�
 
 ## 검증 한계
 
-GitHub 저장소 파일 및 JSON 구조·개수·ID·구단 연결 검사는 확인했습니다. 이 환경에서는 Godot 4.7.1 프로젝트 실행, GDScript 런타임 로딩, Python 감사 스크립트 실행, Rust 재빌드를 수행하지 않았습니다. 따라서 실제 로컬 실행 검증은 아직 남아 있습니다.
+GitHub 저장소 파일 및 JSON 구조·개수·공개 ID·내부 native_id 재현성·구단 연결 검사는 확인했습니다. 이 환경에서는 Godot 4.7.1 프로젝트 실행, GDScript 런타임 로딩, Python 감사 스크립트 실행, Rust 재빌드를 수행하지 않았습니다. 따라서 실제 로컬 실행 검증은 아직 남아 있습니다.
