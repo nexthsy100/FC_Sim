@@ -99,6 +99,114 @@ $newChase = @'
 '@
 $core = Replace-Once $core $oldChase $newChase "pub static GK_CHASE_TARGET_TRACE" "Keeper chase diagnostic"
 
+$core = Replace-Once $core '    pub const WFACTORS: usize = 16;' '    pub const WFACTORS: usize = 31;' 'pub const WFACTORS: usize = 31' "Expand shot factor diagnostics"
+
+$oldFactors = @'
+            TimeBandDiag::record_will_factors(
+                dband,
+                [
+                    appetite.urge,
+                    self.reach,
+                    self.sight_angle_quality,
+                    self.sight_lane,
+                    self.poise,
+                    appetite.boldness,
+                    appetite.situational,
+                    Psychology::initiative_for(&self.ctx.context.psychology, self.ctx.player.id),
+                    appetite.value,
+                    self.sight_pressure_clarity,
+                    self.sight_corridor_clarity,
+                    bar.threshold,
+                    ShotBarPopulation::quality(self.ctx),
+                    MatchStandard::of(
+                        &self.ctx.context.home_skill_aggregates,
+                        &self.ctx.context.away_skill_aggregates,
+                    ),
+                    MatchStandard::keeper_of(
+                        &self.ctx.context.home_skill_aggregates,
+                        &self.ctx.context.away_skill_aggregates,
+                    ),
+                    (self.ctx.context.home_skill_aggregates.defensive_quality
+                        + self.ctx.context.away_skill_aggregates.defensive_quality)
+                        * 0.5,
+                ],
+            );
+'@
+$newFactors = @'
+            let discernment = (1.0 + (self.selection - 0.5) * 0.9).clamp(0.55, 1.45);
+            let desire = self.desire();
+            let shots_so_far = self.ctx.memory().shots_taken;
+            let shot_history = if shots_so_far > 14 {
+                (1.0 - (shots_so_far - 14) as f32 * 0.04).clamp(0.35, 1.0)
+            } else {
+                1.0
+            };
+            let mut range_ease = self.speculative_ease().max(self.close_ease());
+            if bar.better_placed {
+                range_ease = 0.0;
+            }
+            let spread = self.spread();
+            let bar_shape = RELIEF_REFERENCE_BASE + spread * 0.24 - range_ease;
+            let bar_level = ShotBarPopulation::base() / RELIEF_REFERENCE_BASE;
+            let bar_population = ShotBarPopulation::scale(self.ctx);
+            let bar_unfloored = bar_shape * bar_level * bar_population;
+            let threshold_floor = LONG_RANGE_FLOOR * bar_level * bar_population;
+            let target_size = self.sight_angle_clarity.clamp(0.0, 1.0).powf(TARGET_SIZE_WEIGHT);
+            let angle_term = self.sight_angle_quality.powf(0.45);
+            let corridor_floor = {
+                let near = 1.0 - (self.distance / CORRIDOR_FLOOR_SPAN).clamp(0.0, 1.0);
+                CORRIDOR_FLOOR_FAR + (CORRIDOR_FLOOR_NEAR - CORRIDOR_FLOOR_FAR) * near
+            };
+            let corridor = corridor_floor + (1.0 - corridor_floor) * self.sight_corridor_clarity;
+            let clear_run = 1.0 + (1.0 - self.sight_cover).clamp(0.0, 1.0) * THROUGH_ON_GOAL_LIFT;
+            let pressure_lift = 1.0 + self.pressure * 0.30;
+            TimeBandDiag::record_will_factors(
+                dband,
+                [
+                    appetite.urge,
+                    self.reach,
+                    self.sight_angle_quality,
+                    self.sight_lane,
+                    self.poise,
+                    appetite.boldness,
+                    appetite.situational,
+                    Psychology::initiative_for(&self.ctx.context.psychology, self.ctx.player.id),
+                    appetite.value,
+                    self.sight_pressure_clarity,
+                    self.sight_corridor_clarity,
+                    bar.threshold,
+                    ShotBarPopulation::quality(self.ctx),
+                    MatchStandard::of(
+                        &self.ctx.context.home_skill_aggregates,
+                        &self.ctx.context.away_skill_aggregates,
+                    ),
+                    MatchStandard::keeper_of(
+                        &self.ctx.context.home_skill_aggregates,
+                        &self.ctx.context.away_skill_aggregates,
+                    ),
+                    (self.ctx.context.home_skill_aggregates.defensive_quality
+                        + self.ctx.context.away_skill_aggregates.defensive_quality)
+                        * 0.5,
+                    target_size,
+                    angle_term,
+                    corridor,
+                    clear_run,
+                    pressure_lift,
+                    discernment,
+                    desire,
+                    shot_history,
+                    spread,
+                    range_ease,
+                    bar_shape,
+                    bar_level,
+                    bar_population,
+                    bar_unfloored,
+                    threshold_floor,
+                ],
+            );
+'@
+$core = Replace-Once $core $oldFactors $newFactors 'target_size,' "Record decomposed shot appetite and bar factors"
+
 $takeBall = [System.IO.File]::ReadAllText($takeBallPath).Replace("`r`n", "`n")
 $oldTarget = @'
         let target = LooseBallChase::meeting_point(
