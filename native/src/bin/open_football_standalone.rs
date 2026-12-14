@@ -79,6 +79,9 @@ fn main() -> Result<(), String> {
         away_shots, away_on_target, away_goals, away_xg);
     println!("[FC_Sim][StandaloneShotOpportunityDiag] unique_possessions={} better_placed_possessions={} shot_outcomes={} better_placed_pass_outcomes={} tick_samples={}",
         opportunity[0], opportunity[1], opportunity[2], opportunity[3], opportunity[4]);
+    for trace in helper_diag::HelperDiag::opportunity_trace() {
+        println!("[FC_Sim][ForwardShotBetterPlacedTrace] {}", trace);
+    }
     println!("[FC_Sim][ForwardShotDecisionDiag] calls={} hardgate={} beyond_range={} no_clear_lane_or_angle={} reached_appetite_roll={} roll_approved={} pass_deferral={} hold_after_roll={} mean_xg={:.3} mean_willingness={:.3}",
         calls, hardgate, beyond_range, no_clear, reached_roll, approved, pass_deferral, holds,
         mean_xg, mean_willingness);
