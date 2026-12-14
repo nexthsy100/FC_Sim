@@ -92,7 +92,25 @@ func _load_match_data() -> void:
 func _log_position_diagnostics(parsed: Dictionary) -> void:
 	var field_width := float(parsed.get("field_width", 840.0))
 	var field_height := float(parsed.get("field_height", 545.0))
+	# Open Football allows the ball to run beyond the pitch and only the
+	# restart taker into the run-off to fetch it.
+	const RUNOFF_END_MARGIN := 36.8
+	const RUNOFF_SIDE_MARGIN := 27.2
+	const PLAYER_INSET := 8.0
+	var ball_min_x := -RUNOFF_END_MARGIN
+	var ball_max_x := field_width + RUNOFF_END_MARGIN
+	var ball_min_y := -RUNOFF_SIDE_MARGIN
+	var ball_max_y := field_height + RUNOFF_SIDE_MARGIN
+	var taker_min_x := -(RUNOFF_END_MARGIN - PLAYER_INSET)
+	var taker_max_x := field_width + RUNOFF_END_MARGIN - PLAYER_INSET
+	var taker_min_y := -(RUNOFF_SIDE_MARGIN - PLAYER_INSET)
+	var taker_max_y := field_height + RUNOFF_SIDE_MARGIN - PLAYER_INSET
+
 	var player_stats: Dictionary = {}
+	var player_pitch_oob_by_id: Dictionary = {}
+	var player_runoff_candidate_samples := 0
+	var player_beyond_runoff_samples := 0
+	var player_beyond_runoff_examples: Array[String] = []
 	var ball_samples := 0
 	var ball_min := Vector2(INF, INF)
 	var ball_max := Vector2(-INF, -INF)
@@ -101,13 +119,12 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 	var has_previous_ball := false
 	var min_frame_players := 2147483647
 	var max_frame_players := 0
-	var out_of_bounds_player_samples := 0
-	var out_of_bounds_ball_samples := 0
+	var player_pitch_oob_samples := 0
+	var ball_pitch_oob_samples := 0
+	var ball_beyond_runoff_samples := 0
 	var timestamp_errors := 0
 	var previous_timestamp := -1
 
-	# Pair distances are measured from the original engine coordinates. This
-	# diagnostic deliberately does not alter player or ball positions.
 	var min_player_separation := INF
 	var closest_player_pair := ""
 	var pairs_under_3 := 0
@@ -144,17 +161,25 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 				var player_id := int(player.get("player_id", -1))
 				var position := Vector2(float(player.get("x", 0.0)), float(player.get("y", 0.0)))
 				frame_player_records.append({"id": player_id, "position": position})
-				if position.x < 0.0 or position.x > field_width or position.y < 0.0 or position.y > field_height:
-					out_of_bounds_player_samples += 1
+				var outside_pitch := position.x < 0.0 or position.x > field_width or position.y < 0.0 or position.y > field_height
+				if outside_pitch:
+					player_pitch_oob_samples += 1
+					player_pitch_oob_by_id[player_id] = int(player_pitch_oob_by_id.get(player_id, 0)) + 1
 					if out_of_bounds_examples.size() < 8:
 						out_of_bounds_examples.append("t=%dms player=%d pos=(%.2f,%.2f)" % [timestamp, player_id, position.x, position.y])
+					var inside_taker_runoff := (
+						position.x >= taker_min_x and position.x <= taker_max_x
+						and position.y >= taker_min_y and position.y <= taker_max_y
+					)
+					if inside_taker_runoff:
+						# Candidate only: match-data does not export the current taker ID.
+						player_runoff_candidate_samples += 1
+					else:
+						player_beyond_runoff_samples += 1
+						if player_beyond_runoff_examples.size() < 8:
+							player_beyond_runoff_examples.append("t=%dms player=%d pos=(%.2f,%.2f)" % [timestamp, player_id, position.x, position.y])
 				if not player_stats.has(player_id):
-					player_stats[player_id] = {
-						"first": position,
-						"last": position,
-						"path": 0.0,
-						"samples": 0
-					}
+					player_stats[player_id] = {"first": position, "last": position, "path": 0.0, "samples": 0}
 				var stats: Dictionary = player_stats[player_id]
 				if int(stats["samples"]) > 0:
 					stats["path"] = float(stats["path"]) + (position - stats["last"]).length()
@@ -165,7 +190,6 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 		min_frame_players = mini(min_frame_players, frame_players)
 		max_frame_players = maxi(max_frame_players, frame_players)
 
-		# Detect player pairs that occupy the same or nearly the same location.
 		for i in range(frame_player_records.size()):
 			var record_a: Dictionary = frame_player_records[i]
 			for j in range(i + 1, frame_player_records.size()):
@@ -195,16 +219,22 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 			ball_min.y = minf(ball_min.y, ball_position.y)
 			ball_max.x = maxf(ball_max.x, ball_position.x)
 			ball_max.y = maxf(ball_max.y, ball_position.y)
-			if ball_position.x < 0.0 or ball_position.x > field_width or ball_position.y < 0.0 or ball_position.y > field_height:
-				out_of_bounds_ball_samples += 1
+			var ball_outside_pitch := ball_position.x < 0.0 or ball_position.x > field_width or ball_position.y < 0.0 or ball_position.y > field_height
+			if ball_outside_pitch:
+				ball_pitch_oob_samples += 1
 				if out_of_bounds_examples.size() < 8:
 					out_of_bounds_examples.append("t=%dms ball pos=(%.2f,%.2f)" % [timestamp, ball_position.x, ball_position.y])
+			var ball_outside_runoff := (
+				ball_position.x < ball_min_x or ball_position.x > ball_max_x
+				or ball_position.y < ball_min_y or ball_position.y > ball_max_y
+			)
+			if ball_outside_runoff:
+				ball_beyond_runoff_samples += 1
 			if has_previous_ball:
 				ball_path += (ball_position - previous_ball).length()
 			previous_ball = ball_position
 			has_previous_ball = true
 
-			# Find the nearest player to the ball in each recorded frame.
 			var frame_nearest_distance := INF
 			var frame_nearest_player := -1
 			for player_record in frame_player_records:
@@ -248,10 +278,17 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 		" per_player_samples=", min_player_samples, "-", max_player_samples,
 		" moving_players=", moving_players,
 		" total_player_path=", snappedf(total_player_path, 0.1))
-	print("[FC_Sim][PositionDiag] player_bounds=(0..", field_width, ",0..", field_height, ")",
-		" out_of_bounds_samples=", out_of_bounds_player_samples)
+	print("[FC_Sim][BoundaryDiag] pitch_player_oob_samples=", player_pitch_oob_samples,
+		" possible_restart_taker_runoff_samples=", player_runoff_candidate_samples,
+		" player_beyond_restart_taker_bounds=", player_beyond_runoff_samples,
+		" per_player_counts=", player_pitch_oob_by_id)
+	if player_beyond_runoff_examples.size() > 0:
+		print("[FC_Sim][BoundaryDiag] player_beyond_runoff_examples=", player_beyond_runoff_examples)
+	print("[FC_Sim][BoundaryDiag] pitch_ball_oob_samples=", ball_pitch_oob_samples,
+		" ball_beyond_runoff_bounds=", ball_beyond_runoff_samples,
+		" ball_runoff_bounds=(", ball_min_x, "..", ball_max_x, ",", ball_min_y, "..", ball_max_y, ")")
 	if out_of_bounds_examples.size() > 0:
-		print("[FC_Sim][PositionDiag] out_of_bounds_examples=", out_of_bounds_examples)
+		print("[FC_Sim][PositionDiag] outside_pitch_examples=", out_of_bounds_examples)
 	if is_finite(min_player_separation):
 		print("[FC_Sim][PlayerSpacingDiag] min_separation=", snappedf(min_player_separation, 0.01),
 			" pair=", closest_player_pair,
@@ -266,8 +303,7 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 		print("[FC_Sim][PositionDiag] ball_samples=", ball_samples,
 			" bounds=(", snappedf(ball_min.x, 0.1), "..", snappedf(ball_max.x, 0.1),
 			",", snappedf(ball_min.y, 0.1), "..", snappedf(ball_max.y, 0.1), ")",
-			" path=", snappedf(ball_path, 0.1),
-			" out_of_bounds_samples=", out_of_bounds_ball_samples)
+			" path=", snappedf(ball_path, 0.1))
 		print("[FC_Sim][BallPlayerDiag] min_distance=", snappedf(min_ball_player_distance, 0.01),
 			" closest=", closest_ball_player,
 			" frames_under_5=", ball_player_under_5,
@@ -320,8 +356,8 @@ func _log_match_event_diagnostics(parsed: Dictionary) -> void:
 	print("[FC_Sim][MatchEventDiag] restart_event_examples=", restart_events)
 	print("[FC_Sim][MatchEventDiag] boundary_event_examples=", boundary_events)
 
-	# Correlate every sampled ball position outside the field with the closest
-	# recorded match event. This is observational only; it never changes data.
+	# Correlate only balls that escape Open Football's run-off. Crossing the
+	# painted pitch line is normal while a restart is pending.
 	var boundary_times: Array[int] = []
 	for frame_variant in _frames:
 		if not frame_variant is Dictionary:
@@ -333,7 +369,11 @@ func _log_match_event_diagnostics(parsed: Dictionary) -> void:
 		var ball: Dictionary = ball_variant
 		var x := float(ball.get("x", 0.0))
 		var y := float(ball.get("y", 0.0))
-		if x < 0.0 or x > 840.0 or y < 0.0 or y > 545.0:
+		const RUNOFF_END_MARGIN := 36.8
+		const RUNOFF_SIDE_MARGIN := 27.2
+		var field_width := 840.0
+		var field_height := 545.0
+		if x < -RUNOFF_END_MARGIN or x > field_width + RUNOFF_END_MARGIN or y < -RUNOFF_SIDE_MARGIN or y > field_height + RUNOFF_SIDE_MARGIN:
 			boundary_times.append(int(frame.get("time_ms", -1)))
 
 	var correlations: Array[String] = []
