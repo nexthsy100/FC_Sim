@@ -79,6 +79,7 @@ pub mod helper_diag {
         better_placed: bool,
         max_appetite: f32,
         min_threshold: f32,
+        max_gap: f32,
         max_margin: f32,
         outlet_id: u32,
         outcome: u8,
@@ -123,6 +124,7 @@ pub mod helper_diag {
                 record.samples += 1;
                 record.max_appetite = record.max_appetite.max(appetite);
                 record.min_threshold = record.min_threshold.min(threshold);
+                record.max_gap = record.max_gap.max(appetite - threshold);
                 if better_placed {
                     record.better_placed_samples += 1;
                     record.better_placed = true;
@@ -138,6 +140,7 @@ pub mod helper_diag {
                     better_placed_samples: if better_placed { 1 } else { 0 },
                     better_placed, max_appetite: appetite,
                     min_threshold: threshold,
+                    max_gap: appetite - threshold,
                     max_margin: if better_placed { margin } else { 0.0 },
                     outlet_id: if better_placed { outlet_id } else { 0 },
                     outcome,
@@ -160,9 +163,9 @@ pub mod helper_diag {
             let Ok(records) = OPPORTUNITIES.lock() else { return Vec::new(); };
             records.iter().filter(|r| r.better_placed).take(64)
                 .map(|r| format!(
-                    "key={} first_ms={} last_ms={} samples={} better_samples={} outlet_id={} margin={:.1} max_appetite={:.3} min_threshold={:.3} outcome={}",
+                    "key={} first_ms={} last_ms={} samples={} better_samples={} outlet_id={} margin={:.1} max_appetite={:.3} min_threshold={:.3} max_gap={:.3} outcome={}",
                     r.key, r.first_ms, r.last_ms, r.samples, r.better_placed_samples,
-                    r.outlet_id, r.max_margin, r.max_appetite, r.min_threshold, r.outcome
+                    r.outlet_id, r.max_margin, r.max_appetite, r.min_threshold, r.max_gap, r.outcome
                 )).collect()
         }
     }
