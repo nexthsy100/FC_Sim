@@ -72,6 +72,9 @@ pub mod helper_diag {
     #[derive(Clone)]
     struct OpportunityRecord {
         key: u64,
+        player_id: u32,
+        tag: &'static str,
+        distance: f32,
         first_ms: u64,
         last_ms: u64,
         samples: u64,
@@ -115,12 +118,15 @@ pub mod helper_diag {
         }
 
         pub fn note_opportunity(
-            key: u64, time_ms: u64, appetite: f32, threshold: f32,
+            key: u64, time_ms: u64, player_id: u32, tag: &'static str,
+            distance: f32, appetite: f32, threshold: f32,
             better_placed: bool, outlet_id: u32, margin: f32, outcome: u8,
         ) {
             let Ok(mut records) = OPPORTUNITIES.lock() else { return; };
             if let Some(record) = records.iter_mut().find(|record| record.key == key) {
                 record.last_ms = time_ms;
+                record.tag = tag;
+                record.distance = distance;
                 record.samples += 1;
                 record.max_appetite = record.max_appetite.max(appetite);
                 record.min_threshold = record.min_threshold.min(threshold);
@@ -136,7 +142,8 @@ pub mod helper_diag {
                 if outcome > 0 { record.outcome = outcome; }
             } else {
                 records.push(OpportunityRecord {
-                    key, first_ms: time_ms, last_ms: time_ms, samples: 1,
+                    key, player_id, tag, distance,
+                    first_ms: time_ms, last_ms: time_ms, samples: 1,
                     better_placed_samples: if better_placed { 1 } else { 0 },
                     better_placed, max_appetite: appetite,
                     min_threshold: threshold,
@@ -161,11 +168,17 @@ pub mod helper_diag {
 
         pub fn opportunity_trace() -> Vec<String> {
             let Ok(records) = OPPORTUNITIES.lock() else { return Vec::new(); };
-            records.iter().filter(|r| r.better_placed).take(64)
+            let mut rows = records.clone();
+            rows.sort_by(|a, b| {
+                b.max_gap.partial_cmp(&a.max_gap)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+            rows.into_iter().take(64)
                 .map(|r| format!(
-                    "key={} first_ms={} last_ms={} samples={} better_samples={} outlet_id={} margin={:.1} max_appetite={:.3} min_threshold={:.3} max_gap={:.3} outcome={}",
-                    r.key, r.first_ms, r.last_ms, r.samples, r.better_placed_samples,
-                    r.outlet_id, r.max_margin, r.max_appetite, r.min_threshold, r.max_gap, r.outcome
+                    "player_id={} tag={} distance={:.1} first_ms={} last_ms={} samples={} better_samples={} outlet_id={} margin={:.1} max_appetite={:.3} min_threshold={:.3} max_gap={:.3} outcome={}",
+                    r.player_id, r.tag, r.distance, r.first_ms, r.last_ms, r.samples,
+                    r.better_placed_samples, r.outlet_id, r.max_margin,
+                    r.max_appetite, r.min_threshold, r.max_gap, r.outcome
                 )).collect()
         }
     }
@@ -192,7 +205,8 @@ $newDecisionStart = @'
                 self.distance - (self.ctx.player().opponent_goal_position() - target.position).magnitude()
             }).unwrap_or(0.0);
             helper_diag::HelperDiag::note_opportunity(
-                opportunity_key, self.ctx.context.total_match_time, appetite.value,
+                opportunity_key, self.ctx.context.total_match_time,
+                self.ctx.player.id, self.tag, self.distance, appetite.value,
                 bar.threshold, bar.better_placed, outlet_id, margin, 0,
             );
         }
@@ -210,7 +224,8 @@ $newShoot = @'
                 let opportunity_key = possession_start.wrapping_mul(0x9E37_79B9_7F4A_7C15)
                     ^ (self.ctx.player.id as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
                 helper_diag::HelperDiag::note_opportunity(
-                    opportunity_key, self.ctx.context.total_match_time, appetite.value,
+                    opportunity_key, self.ctx.context.total_match_time,
+                    self.ctx.player.id, self.tag, self.distance, appetite.value,
                     bar.threshold, bar.better_placed,
                     bar.outlet.as_ref().map(|target| target.id).unwrap_or(0), 0.0, 1,
                 );
@@ -241,7 +256,8 @@ $newPass = @'
                 let opportunity_key = possession_start.wrapping_mul(0x9E37_79B9_7F4A_7C15)
                     ^ (self.ctx.player.id as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
                 helper_diag::HelperDiag::note_opportunity(
-                    opportunity_key, self.ctx.context.total_match_time, appetite.value,
+                    opportunity_key, self.ctx.context.total_match_time,
+                    self.ctx.player.id, self.tag, self.distance, appetite.value,
                     bar.threshold, true,
                     bar.outlet.as_ref().map(|target| target.id).unwrap_or(0), 0.0, 2,
                 );
