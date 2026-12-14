@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0",
+  "season_scope": {
+    "official_roster": 2026,
+    "target_game_season": 2027
+  },
+  "club_id": "DAEGU_FC",
+  "club_name": "대구FC",
+  "checked_at": "2026-12-10",
+  "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=5&seq=94277&viewOption=album",
+  "summary": {
+    "fm27_players_matched": 12,
+    "name_number_pairs_confirmed": 12
+  },
+  "matched_players": [
+    {
+      "fm_player_id": "2000240482",
+      "official_name_ko": "한태희",
+      "shirt_number_2026_official": 31,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=5&seq=94277&viewOption=album"
+    },
+    {
+      "fm_player_id": "66045863",
+      "official_name_ko": "김강산",
+      "shirt_number_2026_official": 20,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=5&seq=94277&viewOption=album"
+    },
+    {
+      "fm_player_id": "2000161287",
+      "official_name_ko": "황재원",
+      "shirt_number_2026_official": 2,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=5&seq=94277&viewOption=album"
+    },
+    {
+      "fm_player_id": "2000161295",
+      "official_name_ko": "황인택",
+      "shirt_number_2026_official": 26,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=5&seq=94277&viewOption=album"
+    },
+    {
+      "fm_player_id": "66034926",
+      "official_name_ko": "류재문",
+      "shirt_number_2026_official": 29,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=5&seq=94277&viewOption=album"
+    },
+    {
+      "fm_player_id": "45030932",
+      "official_name_ko": "한국영",
+      "shirt_number_2026_official": 8,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=5&seq=94277&viewOption=album"
+    },
+    {
+      "fm_player_id": "2000083073",
+      "official_name_ko": "김대우",
+      "shirt_number_2026_official": 25,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=5&seq=94277&viewOption=album"
+    },
+    {
+      "fm_player_id": "19052304",
+      "official_name_ko": "세징야",
+      "shirt_number_2026_official": 11,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=5&seq=94277&viewOption=album"
+    },
+    {
+      "fm_player_id": "2114495",
+      "official_name_ko": "에드가",
+      "shirt_number_2026_official": 9,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=5&seq=94277&viewOption=album"
+    },
+    {
+      "fm_player_id": "29160392",
+      "official_name_ko": "박인혁",
+      "shirt_number_2026_official": 99,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=5&seq=94277&viewOption=album"
+    },
+    {
+      "fm_player_id": "2000161285",
+      "official_name_ko": "이원우",
+      "shirt_number_2026_official": 15,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=5&seq=94277&viewOption=album"
+    },
+    {
+      "fm_player_id": "2000240484",
+      "official_name_ko": "박세진",
+      "shirt_number_2026_official": 14,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=5&seq=94277&viewOption=album"
+    }
+  ]
+}
