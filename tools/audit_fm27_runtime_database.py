@@ -373,10 +373,13 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     # 3, 6, 7, 10) Runtime player identity, shirt-number integrity and game-facing fields.
     runtime_players = runtime_players_doc.get("players", [])
     runtime_player_ids = [str(player.get("player_id", "")) for player in runtime_players]
+    native_player_ids = [int(player.get("native_id", 0) or 0) for player in runtime_players]
     if len(runtime_players) != 698:
         errors.append(f"런타임 선수 수가 698명이 아님: {len(runtime_players)}")
     if not all(runtime_player_ids) or len(set(runtime_player_ids)) != len(runtime_player_ids):
         errors.append("런타임 player_id 누락 또는 중복")
+    if not all(0 < value <= 0xFFFFFFFF for value in native_player_ids) or len(set(native_player_ids)) != len(native_player_ids):
+        errors.append("런타임 native_id 누락/범위 초과/u32 중복")
     if set(runtime_player_ids) != set(master_player_ids):
         errors.append("마스터 CSV와 런타임 player_id 집합 불일치")
     runtime_counts: Counter[str] = Counter()
