@@ -460,6 +460,14 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     godot_print!("[FC_Sim][ForwardShotDecisionDiag] calls={} hardgate={} beyond_range={} no_clear_lane_or_angle={} reached_appetite_roll={} roll_approved={} pass_deferral={} hold_after_roll={} pre_roll_unclassified={} mean_xg={:.3} mean_willingness={:.3}",
         shot_calls, shot_hardgate, shot_far, shot_no_clear, shot_reached_roll, shot_roll_passed,
         shot_pass_deferral, shot_hold_after_roll, shot_pre_roll_unclassified, shot_mean_xg, shot_mean_willingness);
+
+    let opportunity_summary = helper_diag::HelperDiag::opportunity_summary();
+    godot_print!("[FC_Sim][ForwardShotOpportunityDiag] unique_possessions={} better_placed_possessions={} shot_outcomes={} pass_outcomes={} tick_samples={}",
+        opportunity_summary[0], opportunity_summary[1], opportunity_summary[2],
+        opportunity_summary[3], opportunity_summary[4]);
+    for trace in helper_diag::HelperDiag::opportunity_trace() {
+        godot_print!("[FC_Sim][ForwardShotBetterPlacedTrace] {}", trace);
+    }
     let shot_distance = time_band_diag::TimeBandDiag::distance_snapshot();
     let shot_rejects = time_band_diag::TimeBandDiag::reject_snapshot();
     let shot_factors = time_band_diag::TimeBandDiag::will_factor_snapshot();
