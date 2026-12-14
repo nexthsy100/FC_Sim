@@ -25674,7 +25674,7 @@
       "club_id": "GYEONGNAM_FC",
       "name": "박한빈",
       "english_name": "Park Han-Bin",
-      "shirt_number": 90,
+      "shirt_number": 98,
       "shirt_number_status": "TEMPORARY_AUTO_ASSIGNED",
       "position": "MF",
       "fm_positions": [
@@ -26768,7 +26768,7 @@
       "club_id": "JEONNAM_DRAGONS",
       "name": "즈르므이 크오르인우스",
       "english_name": "Jérémy Corinus",
-      "shirt_number": 97,
+      "shirt_number": 98,
       "shirt_number_status": "TEMPORARY_AUTO_ASSIGNED",
       "position": "DF",
       "fm_positions": [
@@ -40627,7 +40627,7 @@
       "club_id": "PAJU_FRONTIER",
       "name": "김호준",
       "english_name": "Kim Ho-Jun",
-      "shirt_number": 97,
+      "shirt_number": 95,
       "shirt_number_status": "TEMPORARY_AUTO_ASSIGNED",
       "position": "DF",
       "fm_positions": [
@@ -40950,7 +40950,7 @@
       "club_id": "PAJU_FRONTIER",
       "name": "이상혜오브",
       "english_name": "Lee Sang-Hyeob",
-      "shirt_number": 92,
+      "shirt_number": 98,
       "shirt_number_status": "TEMPORARY_AUTO_ASSIGNED",
       "position": "MF",
       "fm_positions": [
@@ -44621,7 +44621,7 @@
   ],
   "summary": {
     "player_rows": 698,
-    "shirt_number_temporary": 535,
+    "shirt_number_temporary": 42,
     "shirt_number_from_master_csv": 0,
     "official_profile_metadata_matches": 55,
     "players_with_birth_date": 50,
