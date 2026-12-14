@@ -10,7 +10,7 @@ use open_football_core::shared::fullname::FullName;
 use open_football_core::{
     MatchRuntime, PersonAttributes, PlayerAttributes, PlayerPositionType, PlayerSkills, Tactics,
 };
-use open_football_core::{forward_census::ForwardCensus, helper_diag, midfielder_census::MidfielderCensus};
+use open_football_core::{forward_census::ForwardCensus, helper_diag, midfielder_census::MidfielderCensus, time_band_diag};
 
 struct FcSimExtension;
 
@@ -561,6 +561,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     ForwardCensus::reset();
     MidfielderCensus::reset();
     helper_diag::HelperDiag::reset();
+    time_band_diag::TimeBandDiag::reset();
     let fixture = FixtureContext::new(fixture_id, date, CompetitionKind::Friendly, false);
     let mut config = MatchEngineConfig::for_fixture(&fixture, true);
     config.match_recordings = true;
@@ -590,6 +591,29 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     godot_print!("[FC_Sim][ForwardShotDecisionDiag] calls={} hardgate={} beyond_range={} no_clear_lane_or_angle={} reached_appetite_roll={} roll_approved={} pass_deferral={} hold_after_roll={} pre_roll_unclassified={} mean_xg={:.3} mean_willingness={:.3}",
         shot_calls, shot_hardgate, shot_far, shot_no_clear, shot_reached_roll, shot_roll_passed,
         shot_pass_deferral, shot_hold_after_roll, shot_pre_roll_unclassified, shot_mean_xg, shot_mean_willingness);
+    let shot_distance = time_band_diag::TimeBandDiag::distance_snapshot();
+    let shot_rejects = time_band_diag::TimeBandDiag::reject_snapshot();
+    let shot_factors = time_band_diag::TimeBandDiag::will_factor_snapshot();
+    for band in 0..time_band_diag::BANDS {
+        let rolls = shot_distance[2][band];
+        let factor_means: Vec<f64> = (0..time_band_diag::WFACTORS)
+            .map(|factor| {
+                if rolls > 0 {
+                    shot_factors[factor][band] as f64 / 1_000_000.0 / rolls as f64
+                } else { 0.0 }
+            })
+            .collect();
+        let rejects_by_reason = [
+            shot_rejects[0][band], shot_rejects[1][band], shot_rejects[2][band],
+            shot_rejects[3][band], shot_rejects[4][band],
+        ];
+        godot_print!("[FC_Sim][ForwardShotDistanceBand] band={} calls={} rolls={} approvals={} shots={} queued_lost={} possession_ticks={} xg_x1000={} on_target={} goals={} rejects_far_minxg_sixxg_noclear_pass={:?}",
+            band, shot_distance[3][band], rolls, shot_distance[5][band], shot_distance[0][band],
+            shot_distance[6][band], shot_distance[4][band], shot_distance[1][band],
+            shot_distance[7][band], shot_distance[8][band], rejects_by_reason);
+        godot_print!("[FC_Sim][ForwardShotFactorByDistance] band={} roll_samples={} factors_mean=[urge,reach,angle,lane,poise,boldness,situational,psychology,appetite,pressure_clarity,corridor_clarity,threshold,population_quality,match_standard,keeper_quality,defensive_quality]={:?}",
+            band, rolls, factor_means);
+    }
     godot_print!("[FC_Sim][AttackCensus] midfielder_attack_jobs={:?} ahead={:?} strikes={} strike_ahead={} strike_in_area={}", midfielder_census.attack_job, midfielder_census.attack_job_ahead, midfielder_census.strikes, midfielder_census.strike_ahead, midfielder_census.strike_in_area);
     let score = result
         .score
