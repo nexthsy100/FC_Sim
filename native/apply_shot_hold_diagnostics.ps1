@@ -281,9 +281,13 @@ impl ShotDecision {
 impl ShotDecision {
 '@ 'reason=appetite_below_threshold_no_pass' "Trace final Hold decisions with the exact failed comparison and match state"
 
+# Keep reruns safe when the local Open Football submodule was patched by an earlier revision.
+$core = $core.Replace("helper_diag::note_hold_trace(", "helper_diag::HelperDiag::note_hold_trace(")
+$core = $core.Replace("helper_diag::hold_trace_snapshot()", "helper_diag::HelperDiag::hold_trace_snapshot()")
 [System.IO.File]::WriteAllText($corePath, $core, [System.Text.UTF8Encoding]::new($false))
 
 $standalone = [System.IO.File]::ReadAllText($standalonePath).Replace("`r`n", "`n")
+$standalone = $standalone.Replace("helper_diag::hold_trace_snapshot()", "helper_diag::HelperDiag::hold_trace_snapshot()")
 $standalone = Replace-Once $standalone @'
     for trace in helper_diag::HelperDiag::opportunity_trace() {
         println!("[FC_Sim][ForwardShotBetterPlacedTrace] {}", trace);
