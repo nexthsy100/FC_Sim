@@ -1,0 +1,105 @@
+WorkerThreadPool: 8 threads, 2 max low-priority.
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.1.stable.official, safeguards strict)
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+TextServer: Added interface "Dummy"
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
+Accessibility: AccessKit driver loaded.
+Native OpenGL API detected: 3.3: NVIDIA - NVIDIA GeForce GTX 1060
+NVAPI: Init OK!
+NVAPI: Profile not found, creating...
+NVAPI: Application not found in profile, creating...
+NVAPI: Error creating application: NVAPI_EXECUTABLE_ALREADY_IN_USE(code -167)
+Accessibility: window 0 adapter created.
+SDL: Init OK!
+Using "winink" pen tablet driver...
+Shader 'CanvasSdfShaderGLES3' SHA256: 4941ae62762c5a26e5f04eef52ba2c871f1dab706b658edc8647f2d7c422d7db
+Shader 'SkeletonShaderGLES3' SHA256: 287b2b3eb963399590b4fdc8e11ac363a4ce430f128e7236b8db94c670684dc3
+Shader 'ParticlesShaderGLES3' SHA256: 004d41da08c04787de3de4b891f6488dd70d16c2b54cf6638654108a57eaecab
+Shader 'ParticlesCopyShaderGLES3' SHA256: 53f93ea1419f3b96363cd095fb6891fe06f0494ae30c9c525f76f1a7a6abce94
+Shader 'CopyShaderGLES3' SHA256: 06fe6fa8d211cdfd79a7657a208ad99b6f556952472d17dc7b28378e06fe5657
+Shader 'CubemapFilterShaderGLES3' SHA256: c94af31844a6268c4071c48de987b312b6ecdda648b4b349ae91ccb275274676
+Shader 'GlowShaderGLES3' SHA256: ee0699fdbfab52c13c090dd0c3ecd12bde524e17341e70ec488770ccac29488d
+Shader 'PostShaderGLES3' SHA256: f27f11755f7a51e1b3e4348d856e054f67b519893d2346f0144a1235338c44fe
+Shader 'FeedShaderGLES3' SHA256: e62c79e58c6b9e225b592375d2fe85fdfa3ddf431d56124bac8cad1834479ced
+Shader 'CanvasShaderGLES3' SHA256: 6ba964d446dd8d7e0cfc593ab8fb42b62495394aa319045cad0058fe8379d09e
+Shader 'CanvasOcclusionShaderGLES3' SHA256: 706a73d2a080f139895333d350ceb90066b30dd8c9b208410dbf62e4b9de8b3b
+Shader 'SceneShaderGLES3' SHA256: 587770942822db2144cb1521d9c390268761d5bf7fbb1d6441c75f08772662f4
+Shader 'SkyShaderGLES3' SHA256: 4d0f3665919fbb98b158f935d7771a299a752df3e452dbb6db7deede976a8c7c
+Shader 'TexBlitShaderGLES3' SHA256: a63acb9a79fee5802b4e6f614a7ace2f9373bfdfb4904273c9755edd113a81f9
+OpenGL API 3.3.0 NVIDIA 582.28 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060
+WASAPI: Activated output_device using IAudioClient3 interface
+WASAPI: wFormatTag = 65534
+WASAPI: nChannels = 2
+WASAPI: nSamplesPerSec = 48000
+WASAPI: nAvgBytesPerSec = 384000
+WASAPI: nBlockAlign = 8
+WASAPI: wBitsPerSample = 32
+WASAPI: cbSize = 22
+WASAPI: mix_rate = 48000
+WASAPI: fundamental_period_frames = 480
+WASAPI: min_period_frames = 480
+WASAPI: max_period_frames = 480
+WASAPI: selected a period frame size of 480
+WASAPI: detected 2 channels
+WASAPI: audio buffer frames: 480 calculated latency: 10ms
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)".
+CORE API HASH: 3769296884
+EDITOR API HASH: 3146738256
+SceneTreeFTI: traversal method DEFAULT
+Loaded system CA certificates
+Loading resource: res://scenes/main.tscn remapped: res://scenes/main.tscn
+Loading resource: res://scripts/main.gd remapped: res://scripts/main.gd
+Completed load for: 'res://scripts/main.gd' remapped 'res://scripts/main.gd' at thread -1
+Completed load for: 'res://scenes/main.tscn' remapped 'res://scenes/main.tscn' at thread -1
+[FC_Sim][Native] Diagnostic start
+[FC_Sim][Native] Godot version: { "major": 4, "minor": 7, "patch": 1, "hex": 263937, "status": "stable", "build": "official", "hash": "a13da4feb8d8aefc283c3763d33a2f170a18d541", "timestamp": 0, "string": "4.7.1-stable (official)" }
+[FC_Sim][Native] Extension descriptor exists: true
+[FC_Sim][Native] Debug DLL exists: true
+[FC_Sim][Native] Release DLL exists: false
+[FC_Sim][Native] OpenFootballRuntime registered before manual load: true
+[FC_Sim][Native] Extension was already initialized before the main scene
+[FC_Sim][Native] Creating OpenFootballRuntime instance
+[FC_Sim][Native] Runtime instance created: OpenFootballRuntime
+[FC_Sim][Native] integration_status method exists: true
+[FC_Sim][Native] integration_status: GDExtension loaded; Open Football core linked
+[FC_Sim][Native] Diagnostic completed successfully
+[FC_Sim][AttackCensus] forward_jobs=[0, 21791, 10834, 21959, 37, 0, 4733] runs=[98, 0] run_doors=[0, 0, 0, 98] run_ends=[0, 0, 0, 0, 2, 30, 45, 17, 4]
+[FC_Sim][AttackCensus] forward_requests=[0, 0, 204, 58, 92, 0, 6, 58, 103, 1, 0, 0, 0, 0] approved=[0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] taken=[0, 0, 1, 2, 50, 0, 6, 58, 0, 1, 0, 0, 0, 0] refused=[[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 203, 0, 0, 0, 0], [0, 0, 56, 0, 0, 0], [0, 0, 42, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+[FC_Sim][AttackCensus] midfielder_attack_jobs=[74693, 48735, 0, 22831, 27179, 24795] ahead=[39383, 30881, 0, 8756, 2920, 12710] strikes=2 strike_ahead=2 strike_in_area=5
+[FC_Sim][MatchData] MATCH_DATA_OK
+[FC_Sim][MatchData] frames=2630.0 player_samples=57860.0 ball_samples=2630.0
+[FC_Sim][MatchData] saved=C:/Users/nexthsyHOME/AppData/Roaming/Godot/app_userdata/FC_Sim/match_data_latest.json
+Loading resource: res://scenes/match_view.tscn remapped: res://scenes/match_view.tscn
+Loading resource: res://scripts/match_view.gd remapped: res://scripts/match_view.gd
+Completed load for: 'res://scripts/match_view.gd' remapped 'res://scripts/match_view.gd' at thread -1
+Loading resource: res://scripts/pitch_view.gd remapped: res://scripts/pitch_view.gd
+Completed load for: 'res://scripts/pitch_view.gd' remapped 'res://scripts/pitch_view.gd' at thread -1
+Completed load for: 'res://scenes/match_view.tscn' remapped 'res://scenes/match_view.tscn' at thread -1
+[FC_Sim][PositionDiag] unique_players=22 frame_player_range=22-22 per_player_samples=2630-2630 moving_players=22 total_player_path=402911.6
+[FC_Sim][PositionDiag] player_bounds=(0..840.0,0..545.0) out_of_bounds_samples=88
+[FC_Sim][PositionDiag] out_of_bounds_examples=["t=25500ms ball pos=(296.80,560.90)", "t=25750ms ball pos=(294.40,572.20)", "t=26000ms ball pos=(294.40,572.20)", "t=26250ms ball pos=(294.40,572.20)", "t=26500ms ball pos=(294.40,572.20)", "t=26750ms ball pos=(294.40,572.20)", "t=27000ms ball pos=(294.40,572.20)", "t=27250ms ball pos=(294.40,572.20)"]
+[FC_Sim][PlayerSpacingDiag] min_separation=0.0 pair=108-206 at 74750ms pair_samples_under_3=319 under_8=1885 under_15=6447
+[FC_Sim][PlayerSpacingDiag] near_pair_examples=["t=1750ms pair=106-210 distance=3.14", "t=2250ms pair=109-207 distance=2.80", "t=2500ms pair=109-207 distance=5.46", "t=4000ms pair=110-206 distance=7.61", "t=8000ms pair=205-208 distance=5.92", "t=8250ms pair=205-208 distance=5.69", "t=8500ms pair=105-204 distance=2.78", "t=9000ms pair=109-207 distance=7.14"]
+[FC_Sim][PositionDiag] ball_samples=2630 bounds=(-36.8..726.2,14.6..572.2) path=42802.1 out_of_bounds_samples=74
+[FC_Sim][BallPlayerDiag] min_distance=0.0 closest=player=110 at 0ms frames_under_5=1105 under_10=1304 under_20=1661
+[FC_Sim][BallPlayerDiag] near_examples=["t=0ms nearest_player=110 distance=0.00", "t=250ms nearest_player=110 distance=0.60", "t=500ms nearest_player=110 distance=5.81", "t=750ms nearest_player=109 distance=8.81", "t=1000ms nearest_player=109 distance=3.30", "t=2750ms nearest_player=108 distance=7.52", "t=3750ms nearest_player=209 distance=7.73", "t=4750ms nearest_player=106 distance=3.96"]
+[FC_Sim][PositionDiag] timestamp_errors=0 expected_interval_ms=250.0 expected_duration_ms=657360 final_frame_ms=657250
+[FC_Sim][MatchEventDiag] event_count=1031 category_counts={ "player": 514, "ball": 517 }
+[FC_Sim][MatchEventDiag] restart_event_examples=["t=33890ms category=player description=PassTo(PassingEventContext { from_player_id: 104, to_player_id: 103, pass_target: [[230.15378, 427.8003, 0.0]], pass_force: 0.74777615, reason: \"THROW_IN\", cross_type: None, target_is_space: false })", "t=75590ms category=player description=PassTo(PassingEventContext { from_player_id: 108, to_player_id: 103, pass_target: [[391.59415, 441.95755, 0.0]], pass_force: 0.76924884, reason: \"THROW_IN\", cross_type: None, target_is_space: false })", "t=470250ms category=player description=PassTo(PassingEventContext { from_player_id: 210, to_player_id: 204, pass_target: [[259.776, 523.5711, 0.0]], pass_force: 0.7645426, reason: \"THROW_IN\", cross_type: None, target_is_space: false })", "t=509990ms category=player description=PassTo(PassingEventContext { from_player_id: 200, to_player_id: 208, pass_target: [[193.55914, 469.02264, 0.0]], pass_force: 0.94416726, reason: \"GK_THROWING\", cross_type: None, target_is_space: false })"]
+[FC_Sim][MatchEventDiag] boundary_event_examples=["t=33890ms category=player description=PassTo(PassingEventContext { from_player_id: 104, to_player_id: 103, pass_target: [[230.15378, 427.8003, 0.0]], pass_force: 0.74777615, reason: \"THROW_IN\", cross_type: None, target_is_space: false })", "t=75590ms category=player description=PassTo(PassingEventContext { from_player_id: 108, to_player_id: 103, pass_target: [[391.59415, 441.95755, 0.0]], pass_force: 0.76924884, reason: \"THROW_IN\", cross_type: None, target_is_space: false })", "t=470250ms category=player description=PassTo(PassingEventContext { from_player_id: 210, to_player_id: 204, pass_target: [[259.776, 523.5711, 0.0]], pass_force: 0.7645426, reason: \"THROW_IN\", cross_type: None, target_is_space: false })", "t=509990ms category=player description=PassTo(PassingEventContext { from_player_id: 200, to_player_id: 208, pass_target: [[193.55914, 469.02264, 0.0]], pass_force: 0.94416726, reason: \"GK_THROWING\", cross_type: None, target_is_space: false })"]
+[FC_Sim][BoundaryEventCorrelation] out_of_bounds_samples=74 nearest_events=["ball_oob_t=25500ms nearest_event_delta=1870ms event={t=23630ms category=ball description=CarryEnded(205, [[334.56393, 372.44025, 0.0]], [[331.13327, 389.5492, 0.0]])}", "ball_oob_t=25750ms nearest_event_delta=2120ms event={t=23630ms category=ball description=CarryEnded(205, [[334.56393, 372.44025, 0.0]], [[331.13327, 389.5492, 0.0]])}", "ball_oob_t=26000ms nearest_event_delta=2370ms event={t=23630ms category=ball description=CarryEnded(205, [[334.56393, 372.44025, 0.0]], [[331.13327, 389.5492, 0.0]])}", "ball_oob_t=26250ms nearest_event_delta=2620ms event={t=23630ms category=ball description=CarryEnded(205, [[334.56393, 372.44025, 0.0]], [[331.13327, 389.5492, 0.0]])}", "ball_oob_t=26500ms nearest_event_delta=2870ms event={t=23630ms category=ball description=CarryEnded(205, [[334.56393, 372.44025, 0.0]], [[331.13327, 389.5492, 0.0]])}", "ball_oob_t=26750ms nearest_event_delta=3120ms event={t=23630ms category=ball description=CarryEnded(205, [[334.56393, 372.44025, 0.0]], [[331.13327, 389.5492, 0.0]])}", "ball_oob_t=27000ms nearest_event_delta=3370ms event={t=23630ms category=ball description=CarryEnded(205, [[334.56393, 372.44025, 0.0]], [[331.13327, 389.5492, 0.0]])}", "ball_oob_t=27250ms nearest_event_delta=3620ms event={t=23630ms category=ball description=CarryEnded(205, [[334.56393, 372.44025, 0.0]], [[331.13327, 389.5492, 0.0]])}", "ball_oob_t=27500ms nearest_event_delta=3870ms event={t=23630ms category=ball description=CarryEnded(205, [[334.56393, 372.44025, 0.0]], [[331.13327, 389.5492, 0.0]])}", "ball_oob_t=27750ms nearest_event_delta=4120ms event={t=23630ms category=ball description=CarryEnded(205, [[334.56393, 372.44025, 0.0]], [[331.13327, 389.5492, 0.0]])}", "ball_oob_t=28000ms nearest_event_delta=4370ms event={t=23630ms category=ball description=CarryEnded(205, [[334.56393, 372.44025, 0.0]], [[331.13327, 389.5492, 0.0]])}", "ball_oob_t=28250ms nearest_event_delta=4620ms event={t=23630ms category=ball description=CarryEnded(205, [[334.56393, 372.44025, 0.0]], [[331.13327, 389.5492, 0.0]])}", "ball_oob_t=28500ms nearest_event_delta=4800ms event={t=33300ms category=ball description=Claimed(104)}", "ball_oob_t=28750ms nearest_event_delta=4550ms event={t=33300ms category=ball description=Claimed(104)}", "ball_oob_t=29000ms nearest_event_delta=4300ms event={t=33300ms category=ball description=Claimed(104)}", "ball_oob_t=67250ms nearest_event_delta=1750ms event={t=65500ms category=ball description=Blocked(203, [[618.96423, 322.59537, 0.16471194]])}", "ball_oob_t=67500ms nearest_event_delta=2000ms event={t=65500ms category=ball description=Blocked(203, [[618.96423, 322.59537, 0.16471194]])}", "ball_oob_t=67750ms nearest_event_delta=2250ms event={t=65500ms category=ball description=Blocked(203, [[618.96423, 322.59537, 0.16471194]])}", "ball_oob_t=68000ms nearest_event_delta=2500ms event={t=65500ms category=ball description=Blocked(203, [[618.96423, 322.59537, 0.16471194]])}", "ball_oob_t=68250ms nearest_event_delta=2750ms event={t=65500ms category=ball description=Blocked(203, [[618.96423, 322.59537, 0.16471194]])}"]
+[FC_Sim][ScoringDiag] score=1-0 goal_count=1 shots=2-0 shots_on_target=1-0 exported_shot_event_count=2 observed_shot_events=2
+[FC_Sim][ScoringDiag] goal_timeline=[(583310, true)]
+[FC_Sim][ScoringDiag] player_stat_goals=1-0 xG=0.255-0.0 passes_into_box=2-0
+[FC_Sim][ScoringDiag] shot_event_examples=["t=387990ms category=player description=Shoot(ShootingEventContext { from_player_id: 107, target: [[0.0, 272.5, 0.0]], force: 1.732054352760315, reason: \"MID_SHOOT\", tick: 38799, shot_type: FootOpenPlay })", "t=583050ms category=player description=Shoot(ShootingEventContext { from_player_id: 110, target: [[0.0, 272.5, 0.0]], force: 1.8277782201766968, reason: \"FWD_RUN_PRIO05_CLEAR\", tick: 58305, shot_type: FootOpenPlay })"]
+[FC_Sim][AttackCensus] schema=5.0 forward_job_ticks=[0, 21791, 10834, 21959, 37, 0, 4733] runs=[98, 0] run_doors=[0, 0, 0, 98] run_ends=[0, 0, 0, 0, 2, 30, 45, 17, 4]
+[FC_Sim][AttackCensus] forward_requests=[0, 0, 204, 58, 92, 0, 6, 58, 103, 1, 0, 0, 0, 0] approved=[0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] taken=[0, 0, 1, 2, 50, 0, 6, 58, 0, 1, 0, 0, 0, 0] refused=[[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 203, 0, 0, 0, 0], [0, 0, 56, 0, 0, 0], [0, 0, 42, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+[FC_Sim][AttackCensus] midfielder_attack_jobs=[74693, 48735, 0, 22831, 27179, 24795] ahead=[39383, 30881, 0, 8756, 2920, 12710] strikes=2 strike_ahead=2 strike_in_area=5
+[FC_Sim][PlayerContactDiag] closest_pair=t=74750ms pair=108-206 distance=0.00 nearest_ball_gap=0.00 pairs_under_1_frames=76 same_team_under_1_frames=4 opponent_under_1_frames=72
+[FC_Sim][PlayerContactDiag] close_contact_examples=["t=29500ms pair=104-205 team=opponents distance=0.32 nearest_ball_gap=0.14 nearby_events=[]", "t=29750ms pair=104-205 team=opponents distance=0.32 nearest_ball_gap=0.14 nearby_events=[]", "t=30000ms pair=104-205 team=opponents distance=0.22 nearest_ball_gap=0.00 nearby_events=[]", "t=30250ms pair=104-205 team=opponents distance=0.22 nearest_ball_gap=0.00 nearby_events=[]", "t=30500ms pair=104-205 team=opponents distance=0.22 nearest_ball_gap=0.00 nearby_events=[]", "t=30750ms pair=104-205 team=opponents distance=0.22 nearest_ball_gap=0.00 nearby_events=[]", "t=31000ms pair=104-205 team=opponents distance=0.22 nearest_ball_gap=0.00 nearby_events=[]", "t=31250ms pair=104-205 team=opponents distance=0.22 nearest_ball_gap=0.00 nearby_events=[]", "t=31500ms pair=104-205 team=opponents distance=0.22 nearest_ball_gap=0.00 nearby_events=[]", "t=31750ms pair=104-205 team=opponents distance=0.22 nearest_ball_gap=0.00 nearby_events=[]", "t=32000ms pair=104-205 team=opponents distance=0.22 nearest_ball_gap=0.00 nearby_events=[\"t=33300 Claimed(104)\", \"t=33300 ClaimBall(104)\"]", "t=32250ms pair=104-205 team=opponents distance=0.22 nearest_ball_gap=0.00 nearby_events=[\"t=33300 Claimed(104)\", \"t=33300 ClaimBall(104)\"]"]
+[FC_Sim][Playback] MATCH_DATA_LOADED schema=5.0 frames=2630 duration_ms=657360 sample_interval_ms=250.0 field=840.0x545.0
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"
+Accessibility: window 0 adapter destroyed.
