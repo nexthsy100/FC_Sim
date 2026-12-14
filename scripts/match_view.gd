@@ -478,6 +478,14 @@ func _log_player_contact_diagnostics(parsed: Dictionary) -> void:
 	var close_pair_frames := 0
 	var same_team_close_frames := 0
 	var opponent_close_frames := 0
+	# Open Football's ShapeDiscipline exempts players within 80 units (10 m)
+	# of the ball. Close samples in that zone can be legitimate play/contact;
+	# off-ball crowding is the more useful signal for shape problems.
+	var close_pair_near_ball_frames := 0
+	var close_pair_off_ball_frames := 0
+	var close_pair_unknown_ball_frames := 0
+	var same_team_off_ball_frames := 0
+	var opponent_off_ball_frames := 0
 
 	for frame_variant in _frames:
 		if not frame_variant is Dictionary:
@@ -524,6 +532,20 @@ func _log_player_contact_diagnostics(parsed: Dictionary) -> void:
 				else:
 					opponent_close_frames += 1
 
+				var close_pair_ball_gap := -1.0
+				if ball_position.is_finite():
+					close_pair_ball_gap = minf(ball_position.distance_to(pos_a), ball_position.distance_to(pos_b))
+					if close_pair_ball_gap < 80.0:
+						close_pair_near_ball_frames += 1
+					else:
+						close_pair_off_ball_frames += 1
+						if same_team:
+							same_team_off_ball_frames += 1
+						else:
+							opponent_off_ball_frames += 1
+				else:
+					close_pair_unknown_ball_frames += 1
+
 				if contact_examples.size() >= 12:
 					continue
 				var ball_gap := -1.0
@@ -550,6 +572,12 @@ func _log_player_contact_diagnostics(parsed: Dictionary) -> void:
 		" pairs_under_1_frames=", close_pair_frames,
 		" same_team_under_1_frames=", same_team_close_frames,
 		" opponent_under_1_frames=", opponent_close_frames)
+	print("[FC_Sim][PlayerContactDiag] under_1_near_ball_lt80=", close_pair_near_ball_frames,
+		" under_1_off_ball_gte80=", close_pair_off_ball_frames,
+		" under_1_unknown_ball=", close_pair_unknown_ball_frames,
+		" same_team_off_ball=", same_team_off_ball_frames,
+		" opponent_off_ball=", opponent_off_ball_frames,
+		" note=80_units_is_open_football_shape_engagement_exemption")
 	print("[FC_Sim][PlayerContactDiag] close_contact_examples=", contact_examples)
 
 
