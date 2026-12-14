@@ -1,0 +1,59 @@
+param(
+    [Parameter(Mandatory=$true)][string]$LogPath,
+    [Parameter(Mandatory=$true)][string]$ShotBar,
+    [Parameter(Mandatory=$true)][string]$Label
+)
+
+$ErrorActionPreference = "Stop"
+$nativeDir = $PSScriptRoot
+$repoRoot = Split-Path -Parent $nativeDir
+$logFull = Join-Path $repoRoot $LogPath
+$stdoutPath = "$logFull.stdout.tmp"
+$stderrPath = "$logFull.stderr.tmp"
+$started = Get-Date
+$watch = [System.Diagnostics.Stopwatch]::StartNew()
+
+Write-Host ""
+Write-Host "============================================================"
+Write-Host "[ShotCalibration] $Label"
+Write-Host "[ShotCalibration] Start: $($started.ToString('yyyy-MM-dd HH:mm:ss'))"
+Write-Host "[ShotCalibration] OF_SHOT_BAR=$ShotBar"
+Write-Host "[ShotCalibration] Match: Release, 90 minutes, fixed fixture seed"
+Write-Host "[ShotCalibration] Status updates every 10 seconds; no percentage is available from the engine."
+Write-Host "============================================================"
+
+$env:OF_SHOT_SETTLE_MS = $null
+if ($ShotBar -eq "default") { $env:OF_SHOT_BAR = $null } else { $env:OF_SHOT_BAR = $ShotBar }
+
+$arguments = @("run", "--release", "--features", "standalone", "--bin", "open_football_standalone", "--", "SUWON_BLUEWINGS", "FC_SEOUL", "fc-sim-shot-paired-2027")
+
+try {
+    $process = Start-Process -FilePath "cargo" -ArgumentList $arguments -WorkingDirectory $nativeDir -PassThru -NoNewWindow -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+    $lastShown = ""
+    while (-not $process.HasExited) {
+        Start-Sleep -Seconds 10
+        $process.Refresh()
+        $elapsed = [int]$watch.Elapsed.TotalSeconds
+        $latest = ""
+        if (Test-Path $stdoutPath) { $latest = Get-Content $stdoutPath -Tail 1 -ErrorAction SilentlyContinue }
+        if (-not $latest -and (Test-Path $stderrPath)) { $latest = Get-Content $stderrPath -Tail 1 -ErrorAction SilentlyContinue }
+        if ($latest -and $latest -ne $lastShown) { Write-Host "[최근 출력] $latest"; $lastShown = $latest }
+        Write-Host ("[{0}] 실행 중... 경과 시간 {1:00}:{2:00}:{3:00}" -f $Label, [int]($elapsed/3600), [int](($elapsed%3600)/60), $elapsed%60)
+    }
+    $process.WaitForExit()
+    $exitCode = $process.ExitCode
+    $outLines = if (Test-Path $stdoutPath) { Get-Content $stdoutPath } else { @() }
+    $errLines = if (Test-Path $stderrPath) { Get-Content $stderrPath } else { @() }
+    @($outLines) + @($errLines) | Set-Content -Path $logFull -Encoding UTF8
+    Remove-Item $stdoutPath,$stderrPath -Force -ErrorAction SilentlyContinue
+    $watch.Stop()
+    $finished = Get-Date
+    Write-Host "[ShotCalibration] $Label finished: $($finished.ToString('yyyy-MM-dd HH:mm:ss'))"
+    Write-Host ("[ShotCalibration] Elapsed: {0:00}:{1:00}:{2:00}" -f [int]($watch.Elapsed.TotalHours), $watch.Elapsed.Minutes, $watch.Elapsed.Seconds)
+    Write-Host "[ShotCalibration] Exit code: $exitCode"
+    if ($exitCode -ne 0) { Write-Host "[ShotCalibration] FAILED. Log: $logFull"; exit $exitCode }
+    Write-Host "[ShotCalibration] Log saved: $logFull"
+} finally {
+    $env:OF_SHOT_BAR = $null
+    $env:OF_SHOT_SETTLE_MS = $null
+}
