@@ -477,7 +477,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
             band, shot_distance[3][band], rolls, shot_distance[5][band], shot_distance[0][band],
             shot_distance[6][band], shot_distance[4][band], shot_distance[1][band],
             shot_distance[7][band], shot_distance[8][band], rejects_by_reason);
-        godot_print!("[FC_Sim][ForwardShotFactorByDistance] band={} roll_samples={} mean_appetite_minus_threshold={:.6} factors_mean=[urge,reach,angle,lane,poise,boldness,situational,psychology,appetite,pressure_clarity,corridor_clarity,threshold,population_quality,match_standard,keeper_quality,defensive_quality]={:?}",
+        godot_print!("[FC_Sim][ForwardShotFactorByDistance] band={} roll_samples={} mean_appetite_minus_threshold={:.6} factors_mean=[urge,reach,angle,lane,poise,boldness,situational,psychology,appetite,pressure_clarity,corridor_clarity,threshold,population_quality,match_standard,keeper_quality,defensive_quality,target_size,angle_term,corridor,clear_run,pressure_lift,discernment,desire,shot_history,spread,range_ease,bar_shape,bar_level,bar_population,bar_unfloored,threshold_floor]={:?}",
             band, rolls, appetite_threshold_gap, factor_means);
     }
     godot_print!("[FC_Sim][AttackCensus] midfielder_attack_jobs={:?} ahead={:?} strikes={} strike_ahead={} strike_in_area={}", midfielder_census.attack_job, midfielder_census.attack_job_ahead, midfielder_census.strikes, midfielder_census.strike_ahead, midfielder_census.strike_in_area);
