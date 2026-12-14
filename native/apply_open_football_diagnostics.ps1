@@ -207,12 +207,16 @@ $newShoot = @'
             }
             return ShotDecision::Shoot { reason: self.tag };
 '@
-$core = Replace-Once $core $oldShoot $newShoot 'outcome=1' "Count unique shot outcomes"
+$core = Replace-Once $core $oldShoot $newShoot 'bar.outlet.as_ref().map(|target| target.id).unwrap_or(0), 0.0, 1,' "Count unique shot outcomes"
 
 $oldPass = @'
+            #[cfg(feature = "match-logs")]
+            TimeBandDiag::record_reject(4, self.distance);
             return ShotDecision::Pass;
 '@
 $newPass = @'
+            #[cfg(feature = "match-logs")]
+            TimeBandDiag::record_reject(4, self.distance);
             #[cfg(feature = "match-logs")]
             {
                 let possession_start = self.ctx.current_tick()
@@ -227,7 +231,7 @@ $newPass = @'
             }
             return ShotDecision::Pass;
 '@
-$core = Replace-Once $core $oldPass $newPass 'outcome=2' "Count unique pass deferrals"
+$core = Replace-Once $core $oldPass $newPass 'bar.outlet.as_ref().map(|target| target.id).unwrap_or(0), 0.0, 2,' "Count unique better-placed pass deferrals"
 
 $oldChase = @'
     pub struct KeeperChaseDiag;
