@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0",
+  "season_scope": {
+    "official_roster": 2026,
+    "target_game_season": 2027
+  },
+  "club_id": "GIMCHEON_SANGMU",
+  "club_name": "김천상무",
+  "checked_at": "2026-12-10",
+  "source_url": "https://www.kleague.com/club/club.do?teamId=K35",
+  "summary": {
+    "fm27_players_matched": 21,
+    "name_number_pairs_confirmed": 21
+  },
+  "matched_players": [
+    {
+      "fm_player_id": "2000010877",
+      "official_name_ko": "안찬기",
+      "shirt_number_2026_official": 61,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "45104329",
+      "official_name_ko": "안준수",
+      "shirt_number_2026_official": 51,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "2000026967",
+      "official_name_ko": "변준수",
+      "shirt_number_2026_official": 45,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "66042119",
+      "official_name_ko": "김현우",
+      "shirt_number_2026_official": 4,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "2000205008",
+      "official_name_ko": "김진호",
+      "shirt_number_2026_official": 62,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "2000091117",
+      "official_name_ko": "송준석",
+      "shirt_number_2026_official": 63,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "66044442",
+      "official_name_ko": "박민서",
+      "shirt_number_2026_official": 44,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "2000229796",
+      "official_name_ko": "민경현",
+      "shirt_number_2026_official": 2,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "2000528872",
+      "official_name_ko": "정마호",
+      "shirt_number_2026_official": 46,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "2000105038",
+      "official_name_ko": "이강현",
+      "shirt_number_2026_official": 56,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "2000079009",
+      "official_name_ko": "노경호",
+      "shirt_number_2026_official": 53,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "2000331503",
+      "official_name_ko": "윤재석",
+      "shirt_number_2026_official": 54,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "2000160988",
+      "official_name_ko": "박지원",
+      "shirt_number_2026_official": 70,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "66039855",
+      "official_name_ko": "이상헌",
+      "shirt_number_2026_official": 47,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "2000079007",
+      "official_name_ko": "홍윤상",
+      "shirt_number_2026_official": 48,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "2000381235",
+      "official_name_ko": "강주혁",
+      "shirt_number_2026_official": 50,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "66045856",
+      "official_name_ko": "허율",
+      "shirt_number_2026_official": 68,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "2000294838",
+      "official_name_ko": "정재민",
+      "shirt_number_2026_official": 57,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "66047049",
+      "official_name_ko": "홍시후",
+      "shirt_number_2026_official": 42,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "66047093",
+      "official_name_ko": "홍원진",
+      "shirt_number_2026_official": 77,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    },
+    {
+      "fm_player_id": "2000161705",
+      "official_name_ko": "강민규",
+      "shirt_number_2026_official": 49,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K35"
+    }
+  ]
+}
