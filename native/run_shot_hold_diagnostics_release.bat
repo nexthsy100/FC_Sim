@@ -13,18 +13,18 @@ if errorlevel 1 exit /b 1
 
 if not exist "..\Log" mkdir "..\Log"
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\shot_hold_diag_seed01.txt" -ShotBar "default" -Label "Shot Hold Diagnostic Seed 01" -Seed "7045471627906345729"
+powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\shot_corridor_diag_seed01.txt" -ShotBar "default" -Label "Shot Corridor Diagnostic Seed 01" -Seed "7045471627906345729"
 if errorlevel 1 exit /b 1
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\shot_hold_diag_seed02.txt" -ShotBar "default" -Label "Shot Hold Diagnostic Seed 02" -Seed "7045471627906345730"
+powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\shot_corridor_diag_seed02.txt" -ShotBar "default" -Label "Shot Corridor Diagnostic Seed 02" -Seed "7045471627906345730"
 if errorlevel 1 exit /b 1
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\shot_hold_diag_seed03.txt" -ShotBar "default" -Label "Shot Hold Diagnostic Seed 03" -Seed "7045471627906345731"
+powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\shot_corridor_diag_seed03.txt" -ShotBar "default" -Label "Shot Corridor Diagnostic Seed 03" -Seed "7045471627906345731"
 if errorlevel 1 exit /b 1
 
 echo.
 echo Hold diagnostic runs completed.
 echo Logs:
-echo   Log\shot_hold_diag_seed01.txt
-echo   Log\shot_hold_diag_seed02.txt
-echo   Log\shot_hold_diag_seed03.txt
+echo   Log\shot_corridor_diag_seed01.txt
+echo   Log\shot_corridor_diag_seed02.txt
+echo   Log\shot_corridor_diag_seed03.txt
