@@ -8,16 +8,16 @@ if (-not (Test-Path $corePath)) { throw "Open Football source not found: $corePa
 if (-not (Test-Path $standalonePath)) { throw "Standalone runner source not found: $standalonePath." }
 
 function Replace-Once([string]$Text, [string]$Old, [string]$New, [string]$Marker, [string]$Label) {
-    $Text = $Text.Replace("`r`n", "\`n")
-    $Old = $Old.Replace("`r`n", "\`n")
-    $New = $New.Replace("`r`n", "\`n")
+    $Text = $Text.Replace("`r`n", "`n")
+    $Old = $Old.Replace("`r`n", "`n")
+    $New = $New.Replace("`r`n", "`n")
     if ($Text.Contains($Marker)) { return $Text }
     $count = [regex]::Matches($Text, [regex]::Escape($Old)).Count
     if ($count -ne 1) { throw "$Label patch anchor count was $count; expected exactly 1. Check the pinned Open Football source." }
     return $Text.Replace($Old, $New)
 }
 
-$core = [System.IO.File]::ReadAllText($corePath).Replace("`r`n", "\`n")
+$core = [System.IO.File]::ReadAllText($corePath).Replace("`r`n", "`n")
 
 $core = Replace-Once $core @'
     pub static SUM_WILLINGNESS_X1000: AtomicU64 = AtomicU64::new(0);
@@ -59,6 +59,22 @@ $core = Replace-Once $core @'
                 &HOLD_NO_ANGLE,
             ] {
 '@ '&HOLD_NO_ANGLE,' "Reset Hold diagnostic counters"
+
+$core = Replace-Once $core @'
+                &HOLD_NO_ANGLE,
+            ] {
+                c.store(0, Ordering::Relaxed);
+            }
+'@ @'
+                &HOLD_NO_ANGLE,
+            ] {
+                c.store(0, Ordering::Relaxed);
+            }
+            HOLD_TRACE_SEQUENCE.store(0, Ordering::Relaxed);
+            if let Ok(mut rows) = HOLD_TRACE.lock() {
+                rows.clear();
+            }
+'@ 'HOLD_TRACE_SEQUENCE.store(0' "Reset sampled Hold trace"
 
 $core = Replace-Once $core @'
         if !can_team || !can_player {
@@ -207,7 +223,7 @@ impl ShotDecision {
 
 [System.IO.File]::WriteAllText($corePath, $core, [System.Text.UTF8Encoding]::new($false))
 
-$standalone = [System.IO.File]::ReadAllText($standalonePath).Replace("`r`n", "\`n")
+$standalone = [System.IO.File]::ReadAllText($standalonePath).Replace("`r`n", "`n")
 $standalone = Replace-Once $standalone @'
     for trace in helper_diag::HelperDiag::opportunity_trace() {
         println!("[FC_Sim][ForwardShotBetterPlacedTrace] {}", trace);
