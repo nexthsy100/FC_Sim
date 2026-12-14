@@ -22,7 +22,9 @@ function Replace-Once([string]$Text, [string]$Old, [string]$New, [string]$Marker
     return $Text.Replace($Old, $New)
 }
 
-$source = Replace-Once $source 'use std::sync::OnceLock;' 'use std::sync::OnceLock;
+$source = Replace-Once $source 'use std::env::var;
+use std::sync::OnceLock;' 'use std::env::var;
+use std::sync::OnceLock;
 #[cfg(feature = "match-logs")]
 use std::sync::atomic::{AtomicU64, Ordering};
 #[cfg(feature = "match-logs")]
