@@ -495,6 +495,61 @@ fn run_demo_match_data() -> Result<String, String> {
     run_match_data(home, away, date, "fc-sim-kleague-2027-data")
 }
 
+fn build_player_metadata_json(player_ids: &[u32]) -> Result<String, String> {
+    let player_doc: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON)
+        .map_err(|error| format!("Could not parse player metadata: {error}"))?;
+    let wanted: std::collections::HashSet<u32> = player_ids.iter().copied().collect();
+    let rows = player_doc.get("players").and_then(|value| value.as_array())
+        .ok_or_else(|| String::from("K League player metadata list is missing"))?;
+    let mut output = String::from("[");
+    let mut first = true;
+    let mut found = 0_usize;
+    for row in rows {
+        let native_id = row.get("native_id").and_then(|value| value.as_u64()).unwrap_or(0) as u32;
+        if !wanted.contains(&native_id) {
+            continue;
+        }
+        if !first {
+            output.push(',');
+        }
+        first = false;
+        found += 1;
+        let public_id = row.get("player_id").and_then(|value| value.as_str()).unwrap_or("");
+        let name = row.get("display_name_ko").and_then(|value| value.as_str())
+            .or_else(|| row.get("name").and_then(|value| value.as_str()))
+            .unwrap_or("이름 미확인");
+        let club_id = row.get("club_id").and_then(|value| value.as_str()).unwrap_or("");
+        let position = row.get("position").and_then(|value| value.as_str()).unwrap_or("");
+        let shirt_number = row.get("shirt_number").and_then(|value| value.as_i64())
+            .map(|value| value.to_string()).unwrap_or_else(|| String::from("null"));
+        let fm_ca = row.get("fm_ca").and_then(|value| value.as_i64())
+            .map(|value| value.to_string()).unwrap_or_else(|| String::from("null"));
+        let fm_pa = row.get("fm_pa").and_then(|value| value.as_i64())
+            .map(|value| value.to_string()).unwrap_or_else(|| String::from("null"));
+        let fm_positions = row.get("fm_positions").and_then(|value| serde_json::to_string(value).ok())
+            .unwrap_or_else(|| String::from("[]"));
+        output.push_str(&format!(
+            "{{\"native_id\":{},\"player_id\":\"{}\",\"name\":\"{}\",\"display_name_ko\":\"{}\",\"club_id\":\"{}\",\"position\":\"{}\",\"fm_positions\":{},\"shirt_number\":{},\"fm_ca\":{},\"fm_pa\":{}}}",
+            native_id,
+            escape_json_string(public_id),
+            escape_json_string(name),
+            escape_json_string(name),
+            escape_json_string(club_id),
+            escape_json_string(position),
+            fm_positions,
+            shirt_number,
+            fm_ca,
+            fm_pa,
+        ));
+    }
+    output.push(']');
+    if found != wanted.len() {
+        return Err(format!("Player metadata mismatch: expected {}, found {}", wanted.len(), found));
+    }
+    Ok(output)
+}
+
+
 fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_id: &str) -> Result<String, String> {
     let home_player_ids: Vec<u32> = home.main_squad.iter().chain(home.substitutes.iter()).map(|player| player.id).collect();
     let away_player_ids: Vec<u32> = away.main_squad.iter().chain(away.substitutes.iter()).map(|player| player.id).collect();
@@ -502,6 +557,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let player_ids: Vec<u32> = home_player_ids.iter().chain(away_player_ids.iter()).copied().collect();
     godot_print!("[FC_Sim][KLeagueRoster] home_team={} home_players={} away_team={} away_players={} mapped_ids={:?}",
         home.team_name, home_player_ids.len(), away.team_name, away_player_ids.len(), player_ids);
+    let player_metadata_json = build_player_metadata_json(&player_ids)?;
     ForwardCensus::reset();
     MidfielderCensus::reset();
     let fixture = FixtureContext::new(fixture_id, date, CompetitionKind::Friendly, false);
@@ -649,10 +705,11 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     ];
 
     Ok(format!(
-        "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":6,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"goal_count\":{},\"goal_timeline_debug\":\"{}\",\"home_shots_total\":{},\"home_shots_on_target\":{},\"away_shots_total\":{},\"away_shots_on_target\":{},\"home_goals_from_stats\":{},\"away_goals_from_stats\":{},\"home_xg\":{:.3},\"away_xg\":{:.3},\"home_passes_into_box\":{},\"away_passes_into_box\":{},\"shot_event_count\":{},\"shot_events\":[{}],\"attack_census\":{{\"forward_job_ticks\":\"{}\",\"forward_runs\":\"{}\",\"forward_run_doors\":\"{}\",\"forward_run_ends\":\"{}\",\"forward_requests\":\"{}\",\"forward_approved\":\"{}\",\"forward_taken\":\"{}\",\"forward_refused\":\"{}\",\"midfielder_attack_jobs\":\"{}\",\"midfielder_attack_ahead\":\"{}\",\"midfielder_strikes\":\"{}\",\"midfielder_strikes_ahead\":\"{}\",\"midfielder_strikes_in_area\":\"{}\"}},\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"event_count\":{},\"events\":[{}],\"frames\":[{}]}}",
+        "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":7,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"goal_count\":{},\"players\":{},\"goal_timeline_debug\":\"{}\",\"home_shots_total\":{},\"home_shots_on_target\":{},\"away_shots_total\":{},\"away_shots_on_target\":{},\"home_goals_from_stats\":{},\"away_goals_from_stats\":{},\"home_xg\":{:.3},\"away_xg\":{:.3},\"home_passes_into_box\":{},\"away_passes_into_box\":{},\"shot_event_count\":{},\"shot_events\":[{}],\"attack_census\":{{\"forward_job_ticks\":\"{}\",\"forward_runs\":\"{}\",\"forward_run_doors\":\"{}\",\"forward_run_ends\":\"{}\",\"forward_requests\":\"{}\",\"forward_approved\":\"{}\",\"forward_taken\":\"{}\",\"forward_refused\":\"{}\",\"midfielder_attack_jobs\":\"{}\",\"midfielder_attack_ahead\":\"{}\",\"midfielder_strikes\":\"{}\",\"midfielder_strikes_ahead\":\"{}\",\"midfielder_strikes_in_area\":\"{}\"}},\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"event_count\":{},\"events\":[{}],\"frames\":[{}]}}",
         score.home_team.get(),
         score.away_team.get(),
         result.goal_timeline().len(),
+        player_metadata_json,
         escape_json_string(&goal_timeline),
         home_shots_total,
         home_shots_on_target,
