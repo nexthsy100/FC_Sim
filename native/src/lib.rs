@@ -12,6 +12,15 @@ use open_football_core::{
 };
 use open_football_core::{forward_census::ForwardCensus, helper_diag, midfielder_census::MidfielderCensus, mid_run_diag::KeeperChaseDiag, time_band_diag};
 
+#[cfg(feature = "standalone")]
+macro_rules! fc_print {
+    ($($arg:tt)*) => { println!($($arg)*); };
+}
+#[cfg(not(feature = "standalone"))]
+macro_rules! fc_print {
+    ($($arg:tt)*) => { godot_print!($($arg)*); };
+}
+
 struct FcSimExtension;
 
 #[gdextension]
@@ -224,7 +233,7 @@ fn build_fm_match_player(
     Ok(MatchPlayer::from_player(team_id, &player, position, is_substitute, Some(match_date)))
 }
 
-fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -> Result<MatchSquad, String> {
+pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -> Result<MatchSquad, String> {
     let player_doc: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON)
         .map_err(|error| format!("Could not parse K League player database: {error}"))?;
     let team_doc: serde_json::Value = serde_json::from_str(KLEAGUE_TEAMS_JSON)
@@ -269,7 +278,7 @@ fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -> Re
                 }
             })
             .ok_or_else(|| format!("Could not fill {club_id} starting slot {index}"))?;
-        godot_print!("[FC_Sim][PlayerMap] club={} player={} id={} position={} fm_ca={} fm_pa={} verification={}",
+        fc_print!("[FC_Sim][PlayerMap] club={} player={} id={} position={} fm_ca={} fm_pa={} verification={}",
             team_name,
             row.get("name").and_then(|v| v.as_str()).unwrap_or("Unknown"),
             row.get("player_id").and_then(|v| v.as_str()).unwrap_or(""),
