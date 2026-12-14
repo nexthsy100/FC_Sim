@@ -94,13 +94,13 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 	var field_height := float(parsed.get("field_height", 545.0))
 	# Open Football allows the ball to run beyond the pitch and only the
 	# restart taker into the run-off to fetch it.
-	const RUNOFF_END_MARGIN := 36.8
-	const RUNOFF_SIDE_MARGIN := 27.2
+	var runoff_end_margin := 36.8
+	var runoff_side_margin := 27.2
 	const PLAYER_INSET := 8.0
-	var ball_min_x := -RUNOFF_END_MARGIN
-	var ball_max_x := field_width + RUNOFF_END_MARGIN
-	var ball_min_y := -RUNOFF_SIDE_MARGIN
-	var ball_max_y := field_height + RUNOFF_SIDE_MARGIN
+	var ball_min_x := -runoff_end_margin
+	var ball_max_x := field_width + runoff_end_margin
+	var ball_min_y := -runoff_side_margin
+	var ball_max_y := field_height + runoff_side_margin
 	var taker_min_x := -(RUNOFF_END_MARGIN - PLAYER_INSET)
 	var taker_max_x := field_width + RUNOFF_END_MARGIN - PLAYER_INSET
 	var taker_min_y := -(RUNOFF_SIDE_MARGIN - PLAYER_INSET)
