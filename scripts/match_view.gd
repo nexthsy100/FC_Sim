@@ -670,9 +670,7 @@ func _log_targeted_motion_diagnostics(parsed: Dictionary) -> void:
 	var target_trace_count := 0
 	var ball_outside_runoff_count := 0
 	var ball_runoff_examples: Array[String] = []
-	var previous_ball_position := Vector2.ZERO
-	var has_previous_ball := false
-	var runoff_end_margin := 36.8
+		var runoff_end_margin := 36.8
 	var runoff_side_margin := 27.2
 	var field_width := float(parsed.get("field_width", 840.0))
 	var field_height := float(parsed.get("field_height", 545.0))
@@ -720,7 +718,8 @@ func _log_targeted_motion_diagnostics(parsed: Dictionary) -> void:
 				if previous_positions.has(key) and previous_times.has(key):
 					var elapsed_ms := float(timestamp - int(previous_times[key]))
 					if elapsed_ms > 0.0:
-						delta_position = position - (previous_positions[key] as Vector2)
+						var previous_position: Vector2 = previous_positions[key]
+						delta_position = position - previous_position
 						speed = delta_position.length() * 1000.0 / elapsed_ms
 				var state_name := _diagnostic_state_at(states_by_player, player_id, timestamp)
 				if speed > 150.0 and speed_examples.size() < 40:
@@ -750,8 +749,6 @@ func _log_targeted_motion_diagnostics(parsed: Dictionary) -> void:
 				previous_times[key] = timestamp
 
 		if ball_variant is Dictionary:
-			previous_ball_position = ball_position
-			has_previous_ball = true
 
 	print("[FC_Sim][TargetMotionTrace] target_player_id=", target_player_id,
 		" samples_in_window=", target_trace_count,
