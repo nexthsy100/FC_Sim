@@ -8,6 +8,11 @@ if (-not (Test-Path $corePath)) { throw "Open Football source not found: $corePa
 if (-not (Test-Path $takeBallPath)) { throw "Open Football goalkeeper source not found: $takeBallPath." }
 
 function Replace-Once([string]$Text, [string]$Old, [string]$New, [string]$Marker, [string]$Label) {
+    # Here-strings inherit Windows CRLF while source text is normalized to LF.
+    # Normalize every anchor before exact matching so multiline patches work on Windows.
+    $Text = $Text.Replace("`r`n", "`n")
+    $Old = $Old.Replace("`r`n", "`n")
+    $New = $New.Replace("`r`n", "`n")
     if ($Text.Contains($Marker)) { return $Text }
     $count = [regex]::Matches($Text, [regex]::Escape($Old)).Count
     if ($count -ne 1) { throw "$Label patch anchor count was $count; expected exactly 1. Source revision may have changed." }
