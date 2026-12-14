@@ -1,0 +1,113 @@
+{
+  "schema_version": "1.0",
+  "season_scope": {
+    "official_roster": 2026,
+    "target_game_season": 2027
+  },
+  "club_id": "GANGWON_FC",
+  "club_name": "강원FC",
+  "checked_at": "2026-12-10",
+  "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94234&viewOption=album",
+  "summary": {
+    "fm27_players_matched": 16,
+    "name_number_pairs_confirmed": 16
+  },
+  "matched_players": [
+    {
+      "fm_player_id": "66027946",
+      "official_name_ko": "박청효",
+      "shirt_number_2026_official": 1,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94234&viewOption=album"
+    },
+    {
+      "fm_player_id": "2000083282",
+      "official_name_ko": "이기혁",
+      "shirt_number_2026_official": 13,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94234&viewOption=album"
+    },
+    {
+      "fm_player_id": "62181861",
+      "official_name_ko": "강투지",
+      "shirt_number_2026_official": 23,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94234&viewOption=album"
+    },
+    {
+      "fm_player_id": "2000333273",
+      "official_name_ko": "신민하",
+      "shirt_number_2026_official": 47,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94234&viewOption=album"
+    },
+    {
+      "fm_player_id": "66042583",
+      "official_name_ko": "이유현",
+      "shirt_number_2026_official": 97,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94234&viewOption=album"
+    },
+    {
+      "fm_player_id": "66010018",
+      "official_name_ko": "홍철",
+      "shirt_number_2026_official": 33,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94234&viewOption=album"
+    },
+    {
+      "fm_player_id": "66040885",
+      "official_name_ko": "김동현",
+      "shirt_number_2026_official": 6,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94234&viewOption=album"
+    },
+    {
+      "fm_player_id": "66047096",
+      "official_name_ko": "서민우",
+      "shirt_number_2026_official": 4,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94234&viewOption=album"
+    },
+    {
+      "fm_player_id": "2000240498",
+      "official_name_ko": "이승원",
+      "shirt_number_2026_official": 8,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94234&viewOption=album"
+    },
+    {
+      "fm_player_id": "66047103",
+      "official_name_ko": "고영준",
+      "shirt_number_2026_official": 11,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94234&viewOption=album"
+    },
+    {
+      "fm_player_id": "2000082767",
+      "official_name_ko": "강윤구",
+      "shirt_number_2026_official": 14,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94234&viewOption=album"
+    },
+    {
+      "fm_player_id": "66037076",
+      "official_name_ko": "김대원",
+      "shirt_number_2026_official": 7,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94234&viewOption=album"
+    },
+    {
+      "fm_player_id": "66039817",
+      "official_name_ko": "모재현",
+      "shirt_number_2026_official": 10,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94234&viewOption=album"
+    },
+    {
+      "fm_player_id": "66037380",
+      "official_name_ko": "김건희",
+      "shirt_number_2026_official": 9,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94234&viewOption=album"
+    },
+    {
+      "fm_player_id": "2000083075",
+      "official_name_ko": "박상혁",
+      "shirt_number_2026_official": 19,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94234&viewOption=album"
+    },
+    {
+      "fm_player_id": "42101854",
+      "official_name_ko": "아부달라",
+      "shirt_number_2026_official": 77,
+      "source_url": "https://www.kleague.com/news_view.do?orderBy=seq&page=6&seq=94234&viewOption=album"
+    }
+  ]
+}
