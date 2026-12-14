@@ -232,7 +232,7 @@ $newFactors = @'
                 ],
             );
 '@
-$core = Replace-Once $core $oldFactors $newFactors 'target_size,' "Record decomposed shot appetite and bar factors"
+$core = Replace-Once $core $oldFactors $newFactors 'let shot_history = if shots_so_far > 14' "Record decomposed shot appetite and bar factors"
 
 $takeBall = [System.IO.File]::ReadAllText($takeBallPath).Replace("`r`n", "`n")
 $oldRestartBranch = @'
