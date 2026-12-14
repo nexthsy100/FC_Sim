@@ -47,6 +47,17 @@ impl OpenFootballRuntime {
     }
 
     #[func]
+    fn simulate_kleague_match_data(&self, home_club_id: GString, away_club_id: GString) -> GString {
+        match run_kleague_match_data(home_club_id.to_string().as_str(), away_club_id.to_string().as_str()) {
+            Ok(data) => GString::from(data.as_str()),
+            Err(error) => {
+                let message = format!("{{\"status\":\"KLEAGUE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error));
+                GString::from(message.as_str())
+            }
+        }
+    }
+
+    #[func]
     fn simulate_demo_match_data(&self) -> GString {
         match run_demo_match_data() {
             Ok(data) => GString::from(data.as_str()),
@@ -56,6 +67,243 @@ impl OpenFootballRuntime {
             }
         }
     }
+}
+
+
+const KLEAGUE_PLAYERS_JSON: &str = include_str!("../../data/k_league_2027/runtime_players.json");
+const KLEAGUE_TEAMS_JSON: &str = include_str!("../../data/k_league_2027/runtime_teams.json");
+
+fn fm_value(stats: &serde_json::Value, key: &str, fallback: &str) -> f32 {
+    stats.get(key).and_then(|v| v.as_f64()).map(|v| v as f32)
+        .or_else(|| stats.get(fallback).and_then(|v| v.as_f64()).map(|v| v as f32))
+        .unwrap_or(50.0)
+}
+
+fn fm_skill(stats: &serde_json::Value, key: &str, fallback: &str) -> f32 {
+    let value = fm_value(stats, key, fallback).clamp(1.0, 99.0);
+    1.0 + (value - 1.0) * (19.0 / 98.0)
+}
+
+fn fm_ability(value: &serde_json::Value, key: &str, fallback: u8) -> u8 {
+    let raw = value.get(key).and_then(|v| v.as_f64()).unwrap_or(fallback as f64) as f32;
+    (1.0 + (raw.clamp(1.0, 99.0) - 1.0) * (199.0 / 98.0)).round() as u8
+}
+
+fn fm_group_matches(player: &serde_json::Value, group: &str) -> bool {
+    player.get("position").and_then(|v| v.as_str()).unwrap_or("") == group
+}
+
+fn take_best_for_group(roster: &mut Vec<serde_json::Value>, group: &str) -> Option<serde_json::Value> {
+    let index = roster.iter().enumerate()
+        .filter(|(_, player)| fm_group_matches(player, group))
+        .max_by_key(|(_, player)| {
+            player.get("fm_ca").and_then(|v| v.as_i64()).unwrap_or(0)
+        }).map(|(index, _)| index)?;
+    Some(roster.remove(index))
+}
+
+fn native_position_for_group(group: &str) -> PlayerPositionType {
+    match group {
+        "GK" => PlayerPositionType::Goalkeeper,
+        "DF" => PlayerPositionType::DefenderCenterLeft,
+        "MF" => PlayerPositionType::MidfielderCenterLeft,
+        "FW" => PlayerPositionType::ForwardLeft,
+        _ => PlayerPositionType::MidfielderCenterLeft,
+    }
+}
+
+fn build_fm_skills(stats: &serde_json::Value) -> PlayerSkills {
+    let mut skills = PlayerSkills::default();
+    let t = &mut skills.technical;
+    t.corners = fm_skill(stats, "crossing", "passing");
+    t.crossing = fm_skill(stats, "crossing", "passing");
+    t.dribbling = fm_skill(stats, "dribbling", "ball_control");
+    t.finishing = fm_skill(stats, "finishing", "shooting");
+    t.first_touch = fm_skill(stats, "ball_control", "dribbling");
+    t.free_kicks = fm_skill(stats, "shooting", "passing");
+    t.heading = fm_skill(stats, "physical", "strength");
+    t.long_shots = fm_skill(stats, "shooting", "finishing");
+    t.long_throws = fm_skill(stats, "passing", "ball_control");
+    t.marking = fm_skill(stats, "marking", "defending");
+    t.passing = fm_skill(stats, "passing", "vision");
+    t.penalty_taking = fm_skill(stats, "finishing", "shooting");
+    t.tackling = fm_skill(stats, "tackling", "defending");
+    t.technique = fm_skill(stats, "ball_control", "dribbling");
+
+    let m = &mut skills.mental;
+    m.aggression = fm_skill(stats, "work_rate", "physical");
+    m.anticipation = fm_skill(stats, "positioning", "vision");
+    m.bravery = fm_skill(stats, "physical", "strength");
+    m.composure = fm_skill(stats, "composure", "vision");
+    m.concentration = fm_skill(stats, "composure", "positioning");
+    m.decisions = fm_skill(stats, "vision", "passing");
+    m.determination = fm_skill(stats, "work_rate", "stamina");
+    m.flair = fm_skill(stats, "dribbling", "ball_control");
+    m.leadership = fm_skill(stats, "work_rate", "composure");
+    m.off_the_ball = fm_skill(stats, "positioning", "vision");
+    m.positioning = fm_skill(stats, "positioning", "defending");
+    m.teamwork = fm_skill(stats, "work_rate", "passing");
+    m.vision = fm_skill(stats, "vision", "passing");
+    m.work_rate = fm_skill(stats, "work_rate", "stamina");
+
+    let p = &mut skills.physical;
+    p.acceleration = fm_skill(stats, "acceleration", "pace");
+    p.agility = fm_skill(stats, "agility", "acceleration");
+    p.balance = fm_skill(stats, "agility", "physical");
+    p.jumping = fm_skill(stats, "physical", "strength");
+    p.natural_fitness = fm_skill(stats, "stamina", "physical");
+    p.pace = fm_skill(stats, "sprint_speed", "pace");
+    p.stamina = fm_skill(stats, "stamina", "physical");
+    p.strength = fm_skill(stats, "strength", "physical");
+
+    let g = &mut skills.goalkeeping;
+    g.aerial_reach = fm_skill(stats, "goalkeeping", "handling");
+    g.command_of_area = fm_skill(stats, "handling", "goalkeeping");
+    g.communication = fm_skill(stats, "handling", "goalkeeping");
+    g.eccentricity = fm_skill(stats, "goalkeeping", "handling");
+    g.first_touch = fm_skill(stats, "ball_control", "passing");
+    g.handling = fm_skill(stats, "handling", "goalkeeping");
+    g.kicking = fm_skill(stats, "passing", "goalkeeping");
+    g.one_on_ones = fm_skill(stats, "reflexes", "goalkeeping");
+    g.passing = fm_skill(stats, "passing", "ball_control");
+    g.punching = fm_skill(stats, "handling", "goalkeeping");
+    g.reflexes = fm_skill(stats, "reflexes", "goalkeeping");
+    g.rushing_out = fm_skill(stats, "positioning", "goalkeeping");
+    g.throwing = fm_skill(stats, "handling", "goalkeeping");
+    skills
+}
+
+fn build_fm_match_player(
+    row: &serde_json::Value,
+    team_id: u32,
+    position: PlayerPositionType,
+    is_substitute: bool,
+    match_date: NaiveDate,
+) -> Result<MatchPlayer, String> {
+    let raw_id = row.get("player_id").and_then(|v| v.as_str()).unwrap_or("0");
+    let player_id = raw_id.parse::<u32>()
+        .or_else(|_| row.get("fm_player_id").and_then(|v| v.as_str()).unwrap_or("0").parse::<u32>())
+        .map_err(|_| format!("Invalid FM player id: {raw_id}"))?;
+    let name = row.get("name").and_then(|v| v.as_str()).unwrap_or("Unknown Player");
+    let age = row.get("age").and_then(|v| v.as_u64()).unwrap_or(25).clamp(16, 45) as i32;
+    let birth_date = NaiveDate::from_ymd_opt(2027 - age, 6, 1)
+        .ok_or_else(|| format!("Invalid birth date for {name}"))?;
+    let stats = row.get("stats").unwrap_or(&serde_json::Value::Null);
+    let skills = build_fm_skills(stats);
+    let current_ability = fm_ability(row, "fm_ca", 50);
+    let potential_ability = fm_ability(row, "fm_pa", current_ability);
+    let height = row.get("height_cm").and_then(|v| v.as_u64()).unwrap_or(180).clamp(130, 220) as u8;
+    let weight = row.get("weight_kg").and_then(|v| v.as_u64()).unwrap_or(75).clamp(35, 150) as u8;
+
+    let player = PlayerBuilder::new()
+        .id(player_id)
+        .full_name(FullName::new(String::from("K-League"), name.to_string()))
+        .birth_date(birth_date)
+        .country_id(1)
+        .attributes(PersonAttributes::default())
+        .skills(skills)
+        .positions(PlayerPositions {
+            positions: vec![PlayerPosition { position, level: 20 }],
+        })
+        .player_attributes(PlayerAttributes {
+            condition: 9000,
+            fitness: 9000,
+            height,
+            weight,
+            current_ability,
+            potential_ability,
+            ..Default::default()
+        })
+        .build()
+        .map_err(|error| format!("Could not build FM player {name} ({player_id}): {error}"))?;
+
+    Ok(MatchPlayer::from_player(team_id, &player, position, is_substitute, Some(match_date)))
+}
+
+fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -> Result<MatchSquad, String> {
+    let player_doc: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON)
+        .map_err(|error| format!("Could not parse K League player database: {error}"))?;
+    let team_doc: serde_json::Value = serde_json::from_str(KLEAGUE_TEAMS_JSON)
+        .map_err(|error| format!("Could not parse K League team database: {error}"))?;
+    let team = team_doc.get("teams").and_then(|v| v.as_array())
+        .and_then(|teams| teams.iter().find(|team| team.get("club_id").and_then(|v| v.as_str()) == Some(club_id)))
+        .ok_or_else(|| format!("Unknown K League club id: {club_id}"))?;
+    let team_name = team.get("name").and_then(|v| v.as_str()).unwrap_or(club_id).to_string();
+    let mut roster: Vec<serde_json::Value> = player_doc.get("players").and_then(|v| v.as_array())
+        .ok_or_else(|| String::from("K League player list is missing"))?
+        .iter()
+        .filter(|player| player.get("club_id").and_then(|v| v.as_str()) == Some(club_id))
+        .cloned()
+        .collect();
+    if roster.len() < 11 {
+        return Err(format!("{club_id} has only {} registered players", roster.len()));
+    }
+
+    let slot_groups = ["GK", "DF", "DF", "DF", "DF", "MF", "MF", "MF", "MF", "FW", "FW"];
+    let slot_positions = [
+        PlayerPositionType::Goalkeeper,
+        PlayerPositionType::DefenderLeft,
+        PlayerPositionType::DefenderCenterLeft,
+        PlayerPositionType::DefenderCenterRight,
+        PlayerPositionType::DefenderRight,
+        PlayerPositionType::MidfielderLeft,
+        PlayerPositionType::MidfielderCenterLeft,
+        PlayerPositionType::MidfielderCenterRight,
+        PlayerPositionType::MidfielderRight,
+        PlayerPositionType::ForwardLeft,
+        PlayerPositionType::ForwardRight,
+    ];
+    let mut main_squad = Vec::with_capacity(11);
+    for (index, group) in slot_groups.iter().enumerate() {
+        let row = take_best_for_group(&mut roster, group)
+            .or_else(|| {
+                if roster.is_empty() { None } else {
+                    let best = roster.iter().enumerate()
+                        .max_by_key(|(_, player)| player.get("fm_ca").and_then(|v| v.as_i64()).unwrap_or(0))
+                        .map(|(index, _)| index)?;
+                    Some(roster.remove(best))
+                }
+            })
+            .ok_or_else(|| format!("Could not fill {club_id} starting slot {index}"))?;
+        main_squad.push(build_fm_match_player(&row, team_id, slot_positions[index], false, match_date)?);
+    }
+
+    let mut substitutes = Vec::with_capacity(roster.len());
+    for row in roster.iter() {
+        let group = row.get("position").and_then(|v| v.as_str()).unwrap_or("MF");
+        substitutes.push(build_fm_match_player(
+            row, team_id, native_position_for_group(group), true, match_date
+        )?);
+    }
+
+    Ok(MatchSquad {
+        team_id,
+        team_name,
+        tactics: Tactics::new(MatchTacticType::T442),
+        main_squad,
+        substitutes,
+        captain_id: None,
+        vice_captain_id: None,
+        penalty_taker_id: None,
+        free_kick_taker_id: None,
+        selection_omissions: Vec::new(),
+        overlooked: Vec::new(),
+        selection: Default::default(),
+        coach_snapshot: None,
+        coach_card: None,
+        familiarity: None,
+    })
+}
+
+fn run_kleague_match_data(home_club_id: &str, away_club_id: &str) -> Result<String, String> {
+    if home_club_id == away_club_id {
+        return Err(String::from("Home and away clubs must be different"));
+    }
+    let date = NaiveDate::from_ymd_opt(2027, 3, 1)
+        .ok_or_else(|| String::from("Invalid K League fixture date"))?;
+    let home = build_kleague_squad(home_club_id, 1, date)?;
+    let away = build_kleague_squad(away_club_id, 2, date)?;
+    run_match_data(home, away, date, "fc-sim-kleague-2027")
 }
 
 fn build_demo_squad(team_id: u32, first_player_id: u32, date: NaiveDate) -> Result<MatchSquad, String> {
@@ -239,17 +487,16 @@ fn run_demo_match() -> Result<String, String> {
 fn run_demo_match_data() -> Result<String, String> {
     let date = NaiveDate::from_ymd_opt(2026, 12, 13)
         .ok_or_else(|| String::from("Invalid demo fixture date"))?;
-    let fixture = FixtureContext::new(
-        "fc-sim-native-data-demo-001",
-        date,
-        CompetitionKind::Friendly,
-        false,
-    );
-
-    ForwardCensus::reset();
-    MidfielderCensus::reset();
+    let fixture = FixtureContext::new("fc-sim-native-data-demo-001", date, CompetitionKind::Friendly, false);
     let home = build_demo_squad(1, 100, date)?;
     let away = build_demo_squad(2, 200, date)?;
+    run_match_data(home, away, date, "fc-sim-native-data-demo-001")
+}
+
+fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_id: &str) -> Result<String, String> {
+    ForwardCensus::reset();
+    MidfielderCensus::reset();
+    let fixture = FixtureContext::new(fixture_id, date, CompetitionKind::Friendly, false);
     let mut config = MatchEngineConfig::for_fixture(&fixture, true);
     config.match_recordings = true;
     let previous_events_mode = MatchRuntime::events_mode();
