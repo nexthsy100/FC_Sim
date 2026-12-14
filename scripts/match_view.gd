@@ -411,6 +411,7 @@ func _log_attack_census_diagnostics(parsed: Dictionary) -> void:
 		return
 
 	var census: Dictionary = census_variant
+	print("[FC_Sim][ShotHelperDiag] counters=", parsed.get("shot_helper_diag", "missing"))
 	print("[FC_Sim][AttackCensus] schema=", parsed.get("schema_version", 1),
 		" forward_job_ticks=", census.get("forward_job_ticks", "missing"),
 		" runs=", census.get("forward_runs", "missing"),
