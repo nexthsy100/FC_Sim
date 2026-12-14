@@ -204,14 +204,14 @@ fn build_fm_match_player(
     let stats = row.get("stats").unwrap_or(&empty_stats);
     let skills = build_fm_skills(stats);
     let current_ability = fm_ability(row, "fm_ca", 50);
-    fc_print!("[FC_Sim][PlayerSkillMap] player={} id={} native_position={:?} fm_finishing={:.1} fm_shooting={:.1} fm_ball_control={:.1} fm_positioning={:.1} mapped_finishing={:.2} mapped_long_shots={:.2} mapped_technique={:.2} mapped_off_the_ball={:.2} mapped_decisions={:.2} mapped_composure={:.2} mapped_pace={:.2} ca={} pa={}",
-        name, player_id, position,
+    let potential_ability = fm_ability(row, "fm_pa", current_ability);
+    fc_print!("[FC_Sim][PlayerSkillMap] player={} id={} fm_position_group={} fm_finishing={:.1} fm_shooting={:.1} fm_ball_control={:.1} fm_positioning={:.1} mapped_finishing={:.2} mapped_long_shots={:.2} mapped_technique={:.2} mapped_off_the_ball={:.2} mapped_decisions={:.2} mapped_composure={:.2} mapped_pace={:.2} ca={} pa={}",
+        name, player_id, row.get("position").and_then(|v| v.as_str()).unwrap_or("UNKNOWN"),
         fm_value(stats, "finishing", "shooting"), fm_value(stats, "shooting", "finishing"),
         fm_value(stats, "ball_control", "dribbling"), fm_value(stats, "positioning", "vision"),
         skills.technical.finishing, skills.technical.long_shots, skills.technical.technique,
         skills.mental.off_the_ball, skills.mental.decisions, skills.mental.composure,
         skills.physical.pace, current_ability, potential_ability);
-    let potential_ability = fm_ability(row, "fm_pa", current_ability);
     let height = row.get("height_cm").and_then(|v| v.as_u64()).unwrap_or(180).clamp(130, 220) as u8;
     let weight = row.get("weight_kg").and_then(|v| v.as_u64()).unwrap_or(75).clamp(35, 150) as u8;
 
