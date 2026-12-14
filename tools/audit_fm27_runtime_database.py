@@ -388,6 +388,9 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     invalid_shirts = 0
     temporary_shirts = 0
     master_shirts = 0
+    historical_or_confirmed_shirts = 0
+    pending_shirts = 0
+    unverified_temporary_shirts = 0
     invalid_positions = 0
     invalid_stats = 0
     missing_player_meta = Counter()
@@ -425,8 +428,17 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
                 errors.append(f"임시 등번호 범위 오류: {player_id} #{number}")
         elif status == "FM27_MASTER_CSV":
             master_shirts += 1
+        elif "CONFLICT" in status or "NOT_FOUND" in status:
+            pending_shirts += 1
+            warnings.append(f"공식 등번호 대조 보류: {player_id} ({status})")
+        elif "TEMPORARY" in status:
+            unverified_temporary_shirts += 1
+            if not 70 <= number <= 99:
+                warnings.append(f"미확정 임시 등번호가 70~99 범위 밖: {player_id} #{number}")
+        elif "2026" in status or status == "OFFICIAL_KLEAGUE_ROSTER_2027_CONFIRMED":
+            historical_or_confirmed_shirts += 1
         else:
-            errors.append(f"등번호 출처 상태 누락: {player_id}")
+            errors.append(f"등번호 출처 상태 누락: {player_id} ({status})")
         for field in ("name", "age", "birth_date", "nationality", "height_cm", "weight_kg", "official_player_id", "official_name_ko", "official_nationality_ko", "official_profile_url"):
             if player.get(field) in (None, ""):
                 missing_player_meta[field] += 1
@@ -453,14 +465,22 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
             errors.append(f"마스터/런타임 구단별 선수 수 불일치: {club_id} master={master_roster_counts.get(club_id, 0)} runtime={count}")
         positions = runtime_position_counts.get(club_id, Counter())
         if positions.get("GK", 0) < 1:
-            errors.append(f"구단 골키퍼 선수 없음: {club_id}")
+            if club_id == "PAJU_FRONTIER":
+                warnings.append("파주 프런티어스: 2027 GK 등록 정보 미확인으로 GK 포지션 공백 유지")
+            else:
+                errors.append(f"구단 골키퍼 선수 없음: {club_id}")
         if positions.get("DF", 0) < 4 or positions.get("MF", 0) < 4 or positions.get("FW", 0) < 2:
             errors.append(f"구단 포지션별 최소 선수 구성 부족: {club_id} {dict(positions)}")
 
     if temporary_shirts:
         warnings.append(f"런타임 임시 등번호 {temporary_shirts}명 (공식 번호로 확인되지 않음)")
-    if master_shirts + temporary_shirts != len(runtime_players):
-        errors.append("런타임 등번호 출처별 합계가 선수 수와 일치하지 않음")
+    classified_shirts = master_shirts + temporary_shirts + historical_or_confirmed_shirts + pending_shirts + unverified_temporary_shirts
+    if classified_shirts != len(runtime_players):
+        errors.append(f"런타임 등번호 출처별 합계가 선수 수와 일치하지 않음: {classified_shirts}/{len(runtime_players)}")
+    if historical_or_confirmed_shirts:
+        warnings.append(f"공식 2026 등번호 또는 2027 확인 등번호 {historical_or_confirmed_shirts}명 (2026 값은 2027 확정 번호로 간주하지 않음)")
+    if unverified_temporary_shirts:
+        warnings.append(f"검증 보류 임시 등번호 {unverified_temporary_shirts}명")
     for field, count in missing_player_meta.items():
         if count:
             warnings.append(f"런타임 선수 {field} 누락 {count}명")
