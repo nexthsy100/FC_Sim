@@ -25,10 +25,23 @@ Write-Host "============================================================"
 $env:OF_SHOT_SETTLE_MS = $null
 if ($ShotBar -eq "default") { $env:OF_SHOT_BAR = $null } else { $env:OF_SHOT_BAR = $ShotBar }
 
+$cargoCommand = Get-Command "cargo.exe" -ErrorAction SilentlyContinue
+if (-not $cargoCommand) { $cargoCommand = Get-Command "cargo" -ErrorAction SilentlyContinue }
+$cargoPath = $null
+if ($cargoCommand) { $cargoPath = $cargoCommand.Source }
+if (-not $cargoPath) {
+    $fallbackCargo = Join-Path $env:USERPROFILE ".cargo\\bin\\cargo.exe"
+    if (Test-Path $fallbackCargo) { $cargoPath = $fallbackCargo }
+}
+if (-not $cargoPath -or -not (Test-Path $cargoPath)) {
+    throw "cargo.exe를 찾을 수 없습니다. Rust 설치 및 PATH를 확인하세요. 현재 USERPROFILE=$env:USERPROFILE"
+}
+Write-Host "[ShotCalibration] Cargo: $cargoPath"
+
 $arguments = @("run", "--release", "--features", "standalone", "--bin", "open_football_standalone", "--", "SUWON_BLUEWINGS", "FC_SEOUL", "fc-sim-shot-paired-2027")
 
 try {
-    $process = Start-Process -FilePath "cargo" -ArgumentList $arguments -WorkingDirectory $nativeDir -PassThru -NoNewWindow -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+    $process = Start-Process -FilePath $cargoPath -ArgumentList $arguments -WorkingDirectory $nativeDir -PassThru -NoNewWindow -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
     $lastShown = ""
     while (-not $process.HasExited) {
         Start-Sleep -Seconds 10
