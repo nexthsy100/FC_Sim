@@ -51,6 +51,52 @@ $core = Replace-Once $core @'
         }
 '@ 'static HOLD_TRACE_SEQUENCE' "Add bounded, sampled Hold trace"
 
+# Migrate a source file left patched by the earlier diagnostic-script revision.
+# The marker-based first patch is intentionally idempotent, so this explicit
+# migration also handles an already-patched local submodule after a failed build.
+$core = Replace-Once $core @'
+    static HOLD_TRACE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+    static HOLD_TRACE: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+    pub fn note_hold_trace<F>(build: F)
+    where
+        F: FnOnce() -> String,
+    {
+        let sequence = HOLD_TRACE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+        if sequence % 16 != 0 { return; }
+        let line = build();
+        if let Ok(mut rows) = HOLD_TRACE.lock() {
+            if rows.len() < 512 { rows.push(line); }
+        }
+    }
+
+    pub fn hold_trace_snapshot() -> Vec<String> {
+        HOLD_TRACE.lock().map(|rows| rows.clone()).unwrap_or_default()
+    }
+
+    impl HelperDiag {
+'@ @'
+    static HOLD_TRACE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+    static HOLD_TRACE: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+    impl HelperDiag {
+        pub fn note_hold_trace<F>(build: F)
+        where
+            F: FnOnce() -> String,
+        {
+            let sequence = HOLD_TRACE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+            if sequence % 16 != 0 { return; }
+            let line = build();
+            if let Ok(mut rows) = HOLD_TRACE.lock() {
+                if rows.len() < 512 { rows.push(line); }
+            }
+        }
+
+        pub fn hold_trace_snapshot() -> Vec<String> {
+            HOLD_TRACE.lock().map(|rows| rows.clone()).unwrap_or_default()
+        }
+'@ '        pub fn note_hold_trace' "Migrate Hold trace helpers into HelperDiag impl"
+
 $core = Replace-Once $core @'
                 &SUM_WILLINGNESS_X1000,
             ] {
