@@ -20,6 +20,15 @@ func _ready() -> void:
 	simulate_button.pressed.connect(_on_simulate_button_pressed)
 	data_button.pressed.connect(_on_data_button_pressed)
 	playback_button.pressed.connect(_on_playback_button_pressed)
+	if not TestDatabase.loaded:
+		status_label.text = "2027 K리그 DB 로드 실패"
+		info_label.text = TestDatabase.load_error
+		push_error("[FC_Sim][KLeagueDB] " + TestDatabase.load_error)
+		return
+	print("[FC_Sim][KLeagueDB] loaded teams=", TestDatabase.teams.size(),
+		" players=", TestDatabase.players.size(),
+		" K1=", TestDatabase.get_team_ids("K1").size(),
+		" K2=", TestDatabase.get_team_ids("K2").size())
 	print("[FC_Sim][Native] Diagnostic start")
 	print("[FC_Sim][Native] Godot version: ", Engine.get_version_info())
 	print("[FC_Sim][Native] Extension descriptor exists: ", FileAccess.file_exists(EXTENSION_PATH))
