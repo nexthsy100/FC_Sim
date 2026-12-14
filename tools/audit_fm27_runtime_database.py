@@ -374,6 +374,7 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     runtime_players = runtime_players_doc.get("players", [])
     runtime_player_ids = [str(player.get("player_id", "")) for player in runtime_players]
     native_player_ids = [int(player.get("native_id", 0) or 0) for player in runtime_players]
+    master_players_by_id = {str(row.get("player_id", "")): row for row in player_rows}
     if len(runtime_players) != 698:
         errors.append(f"런타임 선수 수가 698명이 아님: {len(runtime_players)}")
     if not all(runtime_player_ids) or len(set(runtime_player_ids)) != len(runtime_player_ids):
@@ -404,6 +405,21 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         player_id = str(player.get("player_id", ""))
         club_id = str(player.get("club_id", ""))
         display_name = str(player.get("name", ""))
+        master_row = master_players_by_id.get(player_id)
+        if master_row is None:
+            errors.append(f"마스터 CSV에 런타임 선수가 없음: {player_id}")
+        else:
+            csv_runtime_number = str(master_row.get("runtime_shirt_number", "")).strip()
+            csv_runtime_status = str(master_row.get("runtime_shirt_number_status", "")).strip()
+            csv_source_number = str(master_row.get("shirt_number", "")).strip()
+            if not csv_runtime_number or int(csv_runtime_number) != int(player.get("shirt_number") or 0):
+                errors.append(f"마스터/런타임 게임 등번호 불일치: {player_id}")
+            if csv_runtime_status != str(player.get("shirt_number_status", "")):
+                errors.append(f"마스터/런타임 게임 등번호 상태 불일치: {player_id}")
+            if (int(csv_source_number) if csv_source_number else None) != player.get("source_shirt_number"):
+                errors.append(f"마스터/런타임 원본 등번호 불일치: {player_id}")
+            if str(master_row.get("shirt_number_source_status", "")) != str(player.get("shirt_number_source_status", "")):
+                errors.append(f"마스터/런타임 원본 등번호 출처 불일치: {player_id}")
         if not re.search(r"[가-힣]", display_name) or re.search(r"[A-Za-z]", display_name):
             errors.append(f"런타임 선수 한글 표시명 누락/영문 혼입: {player_id}/{display_name}")
         if display_name != str(player.get("display_name_ko", "")):
@@ -422,6 +438,9 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
             invalid_shirts += 1
         shirt_numbers[club_id].add(number)
         status = str(player.get("shirt_number_status", ""))
+        source_status = str(player.get("shirt_number_source_status", ""))
+        if "CONFLICT" in source_status or "NOT_FOUND" in source_status:
+            warnings.append(f"원본 등번호 출처 대조 보류: {player_id} ({source_status})")
         if status == "TEMPORARY_AUTO_ASSIGNED":
             temporary_shirts += 1
             if not 70 <= number <= 99:
