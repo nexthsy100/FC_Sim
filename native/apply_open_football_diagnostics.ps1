@@ -210,11 +210,18 @@ $newShoot = @'
 $core = Replace-Once $core $oldShoot $newShoot 'bar.outlet.as_ref().map(|target| target.id).unwrap_or(0), 0.0, 1,' "Count unique shot outcomes"
 
 $oldPass = @'
+        if bar.better_placed {
+            #[cfg(feature = "match-logs")]
+            helper_diag::PASS_DEFERRAL.fetch_add(1, Ordering::Relaxed);
             #[cfg(feature = "match-logs")]
             TimeBandDiag::record_reject(4, self.distance);
             return ShotDecision::Pass;
+        }
 '@
 $newPass = @'
+        if bar.better_placed {
+            #[cfg(feature = "match-logs")]
+            helper_diag::PASS_DEFERRAL.fetch_add(1, Ordering::Relaxed);
             #[cfg(feature = "match-logs")]
             TimeBandDiag::record_reject(4, self.distance);
             #[cfg(feature = "match-logs")]
@@ -230,7 +237,9 @@ $newPass = @'
                 );
             }
             return ShotDecision::Pass;
+        }
 '@
+$core = Replace-Once $core $oldPass $newPass 'bar.outlet.as_ref().map(|target| target.id).unwrap_or(0), 0.0, 2,' "Count unique better-placed pass deferrals"
 $core = Replace-Once $core $oldPass $newPass 'bar.outlet.as_ref().map(|target| target.id).unwrap_or(0), 0.0, 2,' "Count unique better-placed pass deferrals"
 
 $oldChase = @'
