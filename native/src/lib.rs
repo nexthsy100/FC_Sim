@@ -204,6 +204,13 @@ fn build_fm_match_player(
     let stats = row.get("stats").unwrap_or(&empty_stats);
     let skills = build_fm_skills(stats);
     let current_ability = fm_ability(row, "fm_ca", 50);
+    fc_print!("[FC_Sim][PlayerSkillMap] player={} id={} native_position={:?} fm_finishing={:.1} fm_shooting={:.1} fm_ball_control={:.1} fm_positioning={:.1} mapped_finishing={:.2} mapped_long_shots={:.2} mapped_technique={:.2} mapped_off_the_ball={:.2} mapped_decisions={:.2} mapped_composure={:.2} mapped_pace={:.2} ca={} pa={}",
+        name, player_id, position,
+        fm_value(stats, "finishing", "shooting"), fm_value(stats, "shooting", "finishing"),
+        fm_value(stats, "ball_control", "dribbling"), fm_value(stats, "positioning", "vision"),
+        skills.technical.finishing, skills.technical.long_shots, skills.technical.technique,
+        skills.mental.off_the_ball, skills.mental.decisions, skills.mental.composure,
+        skills.physical.pace, current_ability, potential_ability);
     let potential_ability = fm_ability(row, "fm_pa", current_ability);
     let height = row.get("height_cm").and_then(|v| v.as_u64()).unwrap_or(180).clamp(130, 220) as u8;
     let weight = row.get("weight_kg").and_then(|v| v.as_u64()).unwrap_or(75).clamp(35, 150) as u8;
@@ -420,6 +427,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let player_ids: Vec<u32> = home_player_ids.iter().chain(away_player_ids.iter()).copied().collect();
     godot_print!("[FC_Sim][KLeagueRoster] home_team={} home_players={} away_team={} away_players={} mapped_ids={:?}",
         home.team_name, home_player_ids.len(), away.team_name, away_player_ids.len(), player_ids);
+    godot_print!("[FC_Sim][MatchTacticsMap] home_team={} home_tactic=442 away_team={} away_tactic=442 source=build_kleague_squad_fixed_default", home.team_name, away.team_name);
     let player_metadata_json = build_player_metadata_json(&player_ids)?;
     let shot_bar_env = std::env::var("OF_SHOT_BAR").unwrap_or_else(|_| String::from("unset"));
     let shot_settle_env = std::env::var("OF_SHOT_SETTLE_MS").unwrap_or_else(|_| String::from("unset"));
