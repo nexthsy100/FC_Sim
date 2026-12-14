@@ -45,9 +45,16 @@ pub mod helper_diag {
     impl HelperDiag {
         pub fn reset() {
             for c in [
-                &CALLS, &HOLD_HARDGATE, &HOLD_FAR, &HOLD_XG,
-                &HOLD_INSIDE_SIX_XG, &HOLD_NO_CLEAR, &PASS_DEFERRAL,
-                &REACHED_ROLL, &ROLL_PASSED, &SUM_XG_X1000,
+                &CALLS,
+                &HOLD_HARDGATE,
+                &HOLD_FAR,
+                &HOLD_XG,
+                &HOLD_INSIDE_SIX_XG,
+                &HOLD_NO_CLEAR,
+                &PASS_DEFERRAL,
+                &REACHED_ROLL,
+                &ROLL_PASSED,
+                &SUM_XG_X1000,
                 &SUM_WILLINGNESS_X1000,
             ] {
                 c.store(0, Ordering::Relaxed);
