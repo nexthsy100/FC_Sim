@@ -80,6 +80,7 @@ func _load_match_data() -> void:
 	_log_position_diagnostics(parsed)
 	_log_match_event_diagnostics(parsed)
 	_log_scoring_diagnostics(parsed)
+	_log_attack_census_diagnostics(parsed)
 	_log_player_contact_diagnostics(parsed)
 	print("[FC_Sim][Playback] MATCH_DATA_LOADED schema=", parsed.get("schema_version", 1),
 		" frames=", _frames.size(),
@@ -401,6 +402,29 @@ func _log_scoring_diagnostics(parsed: Dictionary) -> void:
 		" xG=", snappedf(home_xg, 0.001), "-", snappedf(away_xg, 0.001),
 		" passes_into_box=", home_box_passes, "-", away_box_passes)
 	print("[FC_Sim][ScoringDiag] shot_event_examples=", shot_examples)
+
+
+func _log_attack_census_diagnostics(parsed: Dictionary) -> void:
+	var census_variant: Variant = parsed.get("attack_census", {})
+	if not census_variant is Dictionary:
+		print("[FC_Sim][AttackCensus] missing_or_invalid=true schema=", parsed.get("schema_version", 1))
+		return
+
+	var census: Dictionary = census_variant
+	print("[FC_Sim][AttackCensus] schema=", parsed.get("schema_version", 1),
+		" forward_job_ticks=", census.get("forward_job_ticks", "missing"),
+		" runs=", census.get("forward_runs", "missing"),
+		" run_doors=", census.get("forward_run_doors", "missing"),
+		" run_ends=", census.get("forward_run_ends", "missing"))
+	print("[FC_Sim][AttackCensus] forward_requests=", census.get("forward_requests", "missing"),
+		" approved=", census.get("forward_approved", "missing"),
+		" taken=", census.get("forward_taken", "missing"),
+		" refused=", census.get("forward_refused", "missing"))
+	print("[FC_Sim][AttackCensus] midfielder_attack_jobs=", census.get("midfielder_attack_jobs", "missing"),
+		" ahead=", census.get("midfielder_attack_ahead", "missing"),
+		" strikes=", census.get("midfielder_strikes", "missing"),
+		" strike_ahead=", census.get("midfielder_strikes_ahead", "missing"),
+		" strike_in_area=", census.get("midfielder_strikes_in_area", "missing"))
 
 
 func _log_player_contact_diagnostics(parsed: Dictionary) -> void:
