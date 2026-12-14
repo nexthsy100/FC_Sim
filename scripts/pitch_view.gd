@@ -11,10 +11,19 @@ var _frames: Array = []
 var _frame_a := 0
 var _frame_b := 0
 var _alpha := 0.0
+var _player_metadata: Dictionary = {}
 
 
-func set_frames(frames: Array, field_width: float, field_height: float) -> void:
+func set_frames(frames: Array, field_width: float, field_height: float, players_metadata: Array = []) -> void:
 	_frames = frames
+	_player_metadata.clear()
+	for metadata_variant in players_metadata:
+		if not metadata_variant is Dictionary:
+			continue
+		var metadata: Dictionary = metadata_variant
+		var metadata_id := int(metadata.get("native_id", -1))
+		if metadata_id >= 0:
+			_player_metadata[metadata_id] = metadata
 	_field_width = maxf(field_width, 1.0)
 	_field_height = maxf(field_height, 1.0)
 	_frame_a = 0
@@ -84,8 +93,12 @@ func _draw() -> void:
 		var marker_color := Color(0.90, 0.20, 0.16) if team_id == 1 else Color(0.16, 0.43, 0.95)
 		draw_circle(marker_pos, 13.0, marker_color)
 		draw_arc(marker_pos, 13.0, 0.0, TAU, 24, Color.WHITE, 1.5)
-		var shirt_number := player_id - 99 if team_id == 1 else player_id - 199
-		draw_string(ThemeDB.fallback_font, marker_pos + Vector2(-4.0, 5.0), str(shirt_number), HORIZONTAL_ALIGNMENT_CENTER, -1.0, 11, Color.WHITE)
+		var metadata: Dictionary = _player_metadata.get(player_id, {})
+		var shirt_number := str(metadata.get("shirt_number", ""))
+		if not shirt_number.is_empty():
+			draw_string(ThemeDB.fallback_font, marker_pos + Vector2(-7.0, 4.0), shirt_number, HORIZONTAL_ALIGNMENT_CENTER, 14.0, 10, Color.WHITE)
+		var player_name := str(metadata.get("display_name_ko", metadata.get("name", "ID:%d" % player_id)))
+		draw_string(ThemeDB.fallback_font, marker_pos + Vector2(-42.0, -17.0), player_name, HORIZONTAL_ALIGNMENT_CENTER, 84.0, 11, Color.WHITE)
 
 	var ball_a: Variant = frame_a.get("ball")
 	var ball_b: Variant = frame_b.get("ball")
