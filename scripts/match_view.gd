@@ -1149,25 +1149,25 @@ func _log_halftime_movement_diagnostics(parsed: Dictionary) -> void:
 						bucket["duration_ms"] = float(bucket["duration_ms"]) + elapsed_ms
 						bucket["segments"] = int(bucket["segments"]) + 1
 						bucket["max_speed"] = maxf(float(bucket["max_speed"]), distance * 1000.0 / elapsed_ms)
-						movement_by_state[state_name] = bucket
-					var player_bucket: Dictionary = movement_by_player.get(key, {
-						"distance": 0.0, "duration_ms": 0.0, "segments": 0,
-						"max_speed": 0.0, "states": {}
-					})
-					player_bucket["distance"] = float(player_bucket["distance"]) + distance
-					player_bucket["duration_ms"] = float(player_bucket["duration_ms"]) + elapsed_ms
-					player_bucket["segments"] = int(player_bucket["segments"]) + 1
-					player_bucket["max_speed"] = maxf(
-						float(player_bucket["max_speed"]), distance * 1000.0 / elapsed_ms
-					)
-					var player_states: Dictionary = player_bucket["states"]
-					var player_state_bucket: Dictionary = player_states.get(state_name, {
-						"distance": 0.0, "segments": 0
-					})
-					player_state_bucket["distance"] = float(player_state_bucket["distance"]) + distance
-					player_state_bucket["segments"] = int(player_state_bucket["segments"]) + 1
-					player_states[state_name] = player_state_bucket
-					player_bucket["states"] = player_states
+							movement_by_state[state_name] = bucket
+						var player_bucket: Dictionary = movement_by_player.get(key, {
+							"distance": 0.0, "duration_ms": 0.0, "segments": 0,
+							"max_speed": 0.0, "states": {}
+						})
+						player_bucket["distance"] = float(player_bucket["distance"]) + distance
+						player_bucket["duration_ms"] = float(player_bucket["duration_ms"]) + elapsed_ms
+						player_bucket["segments"] = int(player_bucket["segments"]) + 1
+						player_bucket["max_speed"] = maxf(
+							float(player_bucket["max_speed"]), distance * 1000.0 / elapsed_ms
+						)
+						var player_states: Dictionary = player_bucket["states"]
+						var player_state_bucket: Dictionary = player_states.get(state_name, {
+							"distance": 0.0, "segments": 0
+						})
+						player_state_bucket["distance"] = float(player_state_bucket["distance"]) + distance
+						player_state_bucket["segments"] = int(player_state_bucket["segments"]) + 1
+						player_states[state_name] = player_state_bucket
+						player_bucket["states"] = player_states
 					movement_by_player[key] = player_bucket
 			previous_positions[key] = position
 			previous_times[key] = timestamp
@@ -1243,7 +1243,11 @@ func _log_goalkeeper_take_ball_diagnostics(parsed: Dictionary) -> void:
 					if event_time < start_ms - 1000 or event_time > end_ms + 1000:
 						continue
 					var description := str(event.get("description", ""))
-					if description.contains(str(player_id)) or description.contains("Restart") or description.contains("restart"):
+					if related_events.size() < 24 and (
+						description.contains(str(player_id))
+						or description.contains("Restart")
+						or description.contains("restart")
+					):
 						related_events.append("t=%dms category=%s %s" % [
 							event_time, str(event.get("category", "")), description
 						])
@@ -1338,7 +1342,7 @@ func _log_forward_attack_chain_diagnostics(parsed: Dictionary) -> void:
 			var run_end_ms := duration_ms
 			if index + 1 < timeline.size():
 				run_end_ms = int(timeline[index + 1][0])
-			var event_window_end := mini(start_ms + 7000, duration_ms)
+			var event_window_end := mini(maxi(start_ms + 7000, run_end_ms + 3000), duration_ms)
 			var related_events: Array[String] = []
 			var pass_received := false
 			var pass_released := false
