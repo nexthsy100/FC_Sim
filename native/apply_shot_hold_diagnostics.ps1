@@ -39,8 +39,9 @@ $core = Replace-Once $core @'
     {
         let sequence = HOLD_TRACE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
         if sequence % 16 != 0 { return; }
+        let line = build();
         if let Ok(mut rows) = HOLD_TRACE.lock() {
-            if rows.len() < 512 { rows.push(build()); }
+            if rows.len() < 512 { rows.push(line); }
         }
     }
 
