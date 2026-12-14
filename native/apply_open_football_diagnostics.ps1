@@ -98,7 +98,7 @@ $newChase = @'
     }
 '@
 if (-not $core.Contains("pub static GK_CHASE_TARGET_TRACE")) {
-    $chasePattern = '(?s)    pub struct KeeperChaseDiag;.*?(?=    /// **Why a goalkeeper''s one-on-one ends\.)'
+    $chasePattern = '(?s)    pub struct KeeperChaseDiag;.*?(?=    /// \*\*Why a goalkeeper''s one-on-one ends\.)'
     $chaseCount = [regex]::Matches($core, $chasePattern).Count
     if ($chaseCount -ne 1) { throw "Keeper chase diagnostic block count was $chaseCount; expected exactly 1. Check pinned Open Football source." }
     $core = [regex]::Replace($core, $chasePattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $newChase + "`n`n" }, 1)
