@@ -56,6 +56,21 @@ fn main() -> Result<(), String> {
 
     let opportunity = helper_diag::HelperDiag::opportunity_summary();
     let forward = ForwardCensus::snapshot();
+    use std::sync::atomic::Ordering::Relaxed;
+    let calls = helper_diag::CALLS.load(Relaxed);
+    let hardgate = helper_diag::HOLD_HARDGATE.load(Relaxed);
+    let beyond_range = helper_diag::HOLD_FAR.load(Relaxed);
+    let no_clear = helper_diag::HOLD_NO_CLEAR.load(Relaxed);
+    let reached_roll = helper_diag::REACHED_ROLL.load(Relaxed);
+    let approved = helper_diag::ROLL_PASSED.load(Relaxed);
+    let pass_deferral = helper_diag::PASS_DEFERRAL.load(Relaxed);
+    let holds = reached_roll.saturating_sub(approved + pass_deferral);
+    let mean_xg = if reached_roll > 0 {
+        helper_diag::SUM_XG_X1000.load(Relaxed) as f64 / 1000.0 / reached_roll as f64
+    } else { 0.0 };
+    let mean_willingness = if reached_roll > 0 {
+        helper_diag::SUM_WILLINGNESS_X1000.load(Relaxed) as f64 / 1000.0 / reached_roll as f64
+    } else { 0.0 };
     println!("[FC_Sim][StandaloneMatchSetup] fixture_id={} seed={:?} date={} competition=Friendly recording=true field=840x545",
         fixture_id, config.seed, date);
     println!("[FC_Sim][StandaloneMatchSummary] home={} score={}-{} away={} duration_ms={} goals={} home_shots={} home_on_target={} home_goals={} home_xg={:.3} away_shots={} away_on_target={} away_goals={} away_xg={:.3}",
@@ -64,6 +79,10 @@ fn main() -> Result<(), String> {
         away_shots, away_on_target, away_goals, away_xg);
     println!("[FC_Sim][StandaloneShotOpportunityDiag] unique_possessions={} better_placed_possessions={} shot_outcomes={} pass_outcomes={} tick_samples={}",
         opportunity[0], opportunity[1], opportunity[2], opportunity[3], opportunity[4]);
+    println!("[FC_Sim][ForwardShotDecisionDiag] calls={} hardgate={} beyond_range={} no_clear_lane_or_angle={} reached_appetite_roll={} roll_approved={} pass_deferral={} hold_after_roll={} mean_xg={:.3} mean_willingness={:.3}",
+        calls, hardgate, beyond_range, no_clear, reached_roll, approved, pass_deferral, holds,
+        mean_xg, mean_willingness);
+    println!("[FC_Sim][StandaloneMatchTactics] home=442 away=442 source=build_kleague_squad_fixed_default");
     println!("[FC_Sim][StandaloneForwardCensus] jobs={:?} runs={:?} requests={:?} approved={:?} taken={:?} refused={:?}",
         forward.job_ticks, forward.runs, forward.requests, forward.approved, forward.taken, forward.refused);
     Ok(())
