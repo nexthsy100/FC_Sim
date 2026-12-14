@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "season_scope": {
+    "official_roster": 2026,
+    "target_game_season": 2027
+  },
+  "club_id": "INCHEON_UNITED",
+  "club_name": "인천유나이티드",
+  "checked_at": "2026-12-10",
+  "source_url": "https://www.kleague.com/club/club.do?teamId=K18",
+  "summary": {
+    "fm27_players_matched": 5,
+    "name_number_pairs_confirmed": 5
+  },
+  "matched_players": [
+    {
+      "fm_player_id": "67216775",
+      "official_name_ko": "후안 이비자",
+      "shirt_number_2026_official": 2,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K18"
+    },
+    {
+      "fm_player_id": "2000110133",
+      "official_name_ko": "김명순",
+      "shirt_number_2026_official": 39,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K18"
+    },
+    {
+      "fm_player_id": "67142068",
+      "official_name_ko": "이케르",
+      "shirt_number_2026_official": 8,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K18"
+    },
+    {
+      "fm_player_id": "55024975",
+      "official_name_ko": "제르소",
+      "shirt_number_2026_official": 11,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K18"
+    },
+    {
+      "fm_player_id": "19241129",
+      "official_name_ko": "레안드로",
+      "shirt_number_2026_official": 70,
+      "source_url": "https://www.kleague.com/club/club.do?teamId=K18"
+    }
+  ]
+}
