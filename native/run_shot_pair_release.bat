@@ -8,21 +8,30 @@ if errorlevel 1 exit /b 1
 
 if not exist "..\Log" mkdir "..\Log"
 
-rem Paired full-length Release comparison. Each run is a separate process because
-rem OF_SHOT_BAR is read once per process by Open Football's OnceLock.
-rem Same fixture ID => same deterministic seed and match context.
-set "OF_SHOT_SETTLE_MS="
-set "OF_SHOT_BAR="
-echo [ShotCalibration] Baseline: Open Football default SHOT_BAR_BASE=0.820
-cargo run --release --features standalone --bin open_football_standalone -- SUWON_BLUEWINGS FC_SEOUL fc-sim-shot-paired-2027 > "..\Log\shot_release_default.txt" 2>&1
-if errorlevel 1 exit /b 1
+echo.
+echo [ShotCalibration] 1/2 기본 설정 실험을 시작합니다.
+powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\shot_release_default.txt" -ShotBar "default" -Label "기본 설정 0.820"
+if errorlevel 1 goto :failed
 
-set "OF_SHOT_BAR=0.52"
-echo [ShotCalibration] Experimental: OF_SHOT_BAR=0.52
-cargo run --release --features standalone --bin open_football_standalone -- SUWON_BLUEWINGS FC_SEOUL fc-sim-shot-paired-2027 > "..\Log\shot_release_052.txt" 2>&1
-if errorlevel 1 exit /b 1
+echo.
+echo [ShotCalibration] 2/2 실험 설정 0.52를 시작합니다.
+powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\shot_release_052.txt" -ShotBar "0.52" -Label "실험 설정 0.52"
+if errorlevel 1 goto :failed
 
-echo [ShotCalibration] Complete. Compare:
+echo.
+echo ============================================================
+echo [ShotCalibration] 전체 실험 완료!
+echo [ShotCalibration] 종료 시각: %date% %time%
+echo [ShotCalibration] 결과:
 echo   Log\shot_release_default.txt
 echo   Log\shot_release_052.txt
+echo ============================================================
+goto :end
+
+:failed
+echo.
+echo [ShotCalibration] 실험이 오류로 중단되었습니다. 위 메시지와 Log 파일을 확인하세요.
+exit /b 1
+
+:end
 endlocal
