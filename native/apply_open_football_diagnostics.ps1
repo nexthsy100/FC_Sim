@@ -128,7 +128,7 @@ pub mod helper_diag {
             } else {
                 records.push(OpportunityRecord {
                     key, first_ms: time_ms, last_ms: time_ms, samples: 1,
-                    better_placed_samples: u64::from(better_placed),
+                    better_placed_samples: if better_placed { 1 } else { 0 },
                     better_placed, max_appetite: appetite,
                     min_threshold: threshold,
                     max_margin: if better_placed { margin } else { 0.0 },
