@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory=$true)][string]$LogPath,
     [Parameter(Mandatory=$true)][string]$ShotBar,
-    [Parameter(Mandatory=$true)][string]$Label
+    [Parameter(Mandatory=$true)][string]$Label,
+    [string]$Seed = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -18,7 +19,7 @@ Write-Host "============================================================"
 Write-Host "[ShotCalibration] $Label"
 Write-Host "[ShotCalibration] Start: $($started.ToString('yyyy-MM-dd HH:mm:ss'))"
 Write-Host "[ShotCalibration] OF_SHOT_BAR=$ShotBar"
-Write-Host "[ShotCalibration] Match: Release, 90 minutes, fixed fixture seed"
+Write-Host "[ShotCalibration] Match: Release, 90 minutes, fixture seed override=$Seed"
 Write-Host "[ShotCalibration] Status updates every 10 seconds; no percentage is available from the engine."
 Write-Host "============================================================"
 
@@ -44,6 +45,7 @@ if (-not $cargoPath -or -not (Test-Path $cargoPath)) {
 Write-Host "[ShotCalibration] Cargo: $cargoPath"
 
 $arguments = @("run", "--release", "--features", "standalone", "--bin", "open_football_standalone", "--", "SUWON_BLUEWINGS", "FC_SEOUL", "fc-sim-shot-paired-2027")
+    if ($Seed -ne "") { $arguments += $Seed }
 
 try {
     $process = Start-Process -FilePath $cargoPath -ArgumentList $arguments -WorkingDirectory $nativeDir -PassThru -NoNewWindow -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
