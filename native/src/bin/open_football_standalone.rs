@@ -55,6 +55,27 @@ fn main() -> Result<(), String> {
         }
     }
 
+    let mut player_shot_rows: Vec<(u32, &'static str, u16, u16, u16, f32)> = result.player_stats.iter()
+        .filter_map(|(player_id, stats)| {
+            let team = if home_ids.contains(player_id) {
+                "home"
+            } else if away_ids.contains(player_id) {
+                "away"
+            } else {
+                return None;
+            };
+            if stats.shots_total == 0 && stats.goals == 0 {
+                return None;
+            }
+            Some((*player_id, team, stats.shots_total, stats.shots_on_target, stats.goals, stats.xg))
+        })
+        .collect();
+    player_shot_rows.sort_by(|a, b| {
+        b.2.cmp(&a.2)
+            .then_with(|| b.5.partial_cmp(&a.5).unwrap_or(std::cmp::Ordering::Equal))
+            .then_with(|| a.0.cmp(&b.0))
+    });
+
     let opportunity = helper_diag::HelperDiag::opportunity_summary();
     let forward = ForwardCensus::snapshot();
     use std::sync::atomic::Ordering::Relaxed;
@@ -80,6 +101,11 @@ fn main() -> Result<(), String> {
         home_id, score.home_team.get(), score.away_team.get(), away_id, result.match_time_ms,
         result.goal_timeline().len(), home_shots, home_on_target, home_goals, home_xg,
         away_shots, away_on_target, away_goals, away_xg);
+    println!("[FC_Sim][StandalonePlayerShotStats] rows={} note=player_id_maps_to_PlayerMap_lines", player_shot_rows.len());
+    for (player_id, team, shots, on_target, goals, xg) in &player_shot_rows {
+        println!("[FC_Sim][StandalonePlayerShot] team={} player_id={} shots={} on_target={} goals={} xg={:.3}",
+            team, player_id, shots, on_target, goals, xg);
+    }
     println!("[FC_Sim][StandaloneShotOpportunityDiag] unique_possessions={} better_placed_possessions={} helper_approved_possessions={} better_placed_pass_possessions={} tick_samples={}",
         opportunity[0], opportunity[1], opportunity[2], opportunity[3], opportunity[4]);
     for trace in helper_diag::HelperDiag::opportunity_trace() {
