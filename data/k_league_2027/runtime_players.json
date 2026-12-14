@@ -33375,8 +33375,8 @@
       "club_id": "GIMPO_FC",
       "name": "김준형",
       "english_name": "Kim Joon-Hyung",
-      "shirt_number": null,
-      "shirt_number_status": "OFFICIAL_CLUB_ROSTER_88_VS_PLAYER_PROFILE_8_CONFLICT_PENDING",
+      "shirt_number": 99,
+      "shirt_number_status": "TEMPORARY_AUTO_ASSIGNED",
       "position": "MF",
       "fm_positions": [
         "DM"
@@ -34546,7 +34546,8 @@
       "roster_status_2027": "2026_OFFICIAL_ROSTER_MATCH_NOT_FOUND_2027_STATUS_PENDING",
       "native_id": 3795853823,
       "source_shirt_number": null,
-      "shirt_number_source_status": "TEMPORARY_AUTO_ASSIGNED"
+      "shirt_number_source_status": "TEMPORARY_AUTO_ASSIGNED",
+      "shirt_number": 99
     },
     {
       "player_id": "ANSAN_GREENERS_HYUN_KIM_SEUNG",
@@ -46017,7 +46018,7 @@
   ],
   "summary": {
     "player_rows": 698,
-    "shirt_number_temporary": 61,
+    "shirt_number_temporary": 62,
     "shirt_number_from_master_csv": 0,
     "official_profile_metadata_matches": 55,
     "players_with_birth_date": 50,
