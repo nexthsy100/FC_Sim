@@ -10,7 +10,7 @@ use open_football_core::shared::fullname::FullName;
 use open_football_core::{
     MatchRuntime, PersonAttributes, PlayerAttributes, PlayerPositionType, PlayerSkills, Tactics,
 };
-use open_football_core::{forward_census::ForwardCensus, midfielder_census::MidfielderCensus};
+use open_football_core::{forward_census::ForwardCensus, helper_diag, midfielder_census::MidfielderCensus};
 
 struct FcSimExtension;
 
@@ -560,6 +560,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let player_metadata_json = build_player_metadata_json(&player_ids)?;
     ForwardCensus::reset();
     MidfielderCensus::reset();
+    helper_diag::HelperDiag::reset();
     let fixture = FixtureContext::new(fixture_id, date, CompetitionKind::Friendly, false);
     let mut config = MatchEngineConfig::for_fixture(&fixture, true);
     config.match_recordings = true;
@@ -571,6 +572,24 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let midfielder_census = MidfielderCensus::snapshot();
     godot_print!("[FC_Sim][AttackCensus] forward_jobs={:?} runs={:?} run_doors={:?} run_ends={:?}", forward_census.job_ticks, forward_census.runs, forward_census.run_doors, forward_census.run_ends);
     godot_print!("[FC_Sim][AttackCensus] forward_requests={:?} approved={:?} taken={:?} refused={:?}", forward_census.requests, forward_census.approved, forward_census.taken, forward_census.refused);
+    let shot_calls = helper_diag::CALLS.load(std::sync::atomic::Ordering::Relaxed);
+    let shot_hardgate = helper_diag::HOLD_HARDGATE.load(std::sync::atomic::Ordering::Relaxed);
+    let shot_far = helper_diag::HOLD_FAR.load(std::sync::atomic::Ordering::Relaxed);
+    let shot_no_clear = helper_diag::HOLD_NO_CLEAR.load(std::sync::atomic::Ordering::Relaxed);
+    let shot_reached_roll = helper_diag::REACHED_ROLL.load(std::sync::atomic::Ordering::Relaxed);
+    let shot_roll_passed = helper_diag::ROLL_PASSED.load(std::sync::atomic::Ordering::Relaxed);
+    let shot_pass_deferral = helper_diag::PASS_DEFERRAL.load(std::sync::atomic::Ordering::Relaxed);
+    let shot_hold_after_roll = shot_reached_roll.saturating_sub(shot_roll_passed + shot_pass_deferral);
+    let shot_pre_roll_unclassified = shot_calls.saturating_sub(shot_hardgate + shot_far + shot_no_clear + shot_reached_roll);
+    let shot_mean_xg = if shot_reached_roll > 0 {
+        helper_diag::SUM_XG_X1000.load(std::sync::atomic::Ordering::Relaxed) as f64 / 1000.0 / shot_reached_roll as f64
+    } else { 0.0 };
+    let shot_mean_willingness = if shot_reached_roll > 0 {
+        helper_diag::SUM_WILLINGNESS_X1000.load(std::sync::atomic::Ordering::Relaxed) as f64 / 1000.0 / shot_reached_roll as f64
+    } else { 0.0 };
+    godot_print!("[FC_Sim][ForwardShotDecisionDiag] calls={} hardgate={} beyond_range={} no_clear_lane_or_angle={} reached_appetite_roll={} roll_approved={} pass_deferral={} hold_after_roll={} pre_roll_unclassified={} mean_xg={:.3} mean_willingness={:.3}",
+        shot_calls, shot_hardgate, shot_far, shot_no_clear, shot_reached_roll, shot_roll_passed,
+        shot_pass_deferral, shot_hold_after_roll, shot_pre_roll_unclassified, shot_mean_xg, shot_mean_willingness);
     godot_print!("[FC_Sim][AttackCensus] midfielder_attack_jobs={:?} ahead={:?} strikes={} strike_ahead={} strike_in_area={}", midfielder_census.attack_job, midfielder_census.attack_job_ahead, midfielder_census.strikes, midfielder_census.strike_ahead, midfielder_census.strike_in_area);
     let score = result
         .score
