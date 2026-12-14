@@ -91,6 +91,7 @@ func load_database() -> bool:
 		load_error = "K1 14개 / K2 15개 구단 편성이 아닙니다."
 		return false
 
+	var native_ids: Dictionary = {}
 	for value in player_doc["players"]:
 		if not value is Dictionary:
 			load_error = "선수 레코드 형식이 잘못되었습니다."
@@ -104,6 +105,11 @@ func load_database() -> bool:
 		if not teams_by_id.has(club_id):
 			load_error = "등록되지 않은 구단 소속 선수입니다: %s / %s" % [player_id, club_id]
 			return false
+		var native_id := int(player.get("native_id", 0))
+		if native_id <= 0 or native_id > 4294967295 or native_ids.has(native_id):
+			load_error = "Open Football native_id가 유효하지 않거나 중복되었습니다: %s / %d" % [player_id, native_id]
+			return false
+		native_ids[native_id] = true
 		var korean_name := str(player.get("display_name_ko", player.get("name", ""))).strip_edges()
 		if korean_name.is_empty():
 			load_error = "선수 한글 표시명이 비어 있습니다: " + player_id
