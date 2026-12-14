@@ -96,14 +96,14 @@ func _log_position_diagnostics(parsed: Dictionary) -> void:
 	# restart taker into the run-off to fetch it.
 	var runoff_end_margin := 36.8
 	var runoff_side_margin := 27.2
-	const PLAYER_INSET := 8.0
+	var player_inset := 8.0
 	var ball_min_x := -runoff_end_margin
 	var ball_max_x := field_width + runoff_end_margin
 	var ball_min_y := -runoff_side_margin
 	var ball_max_y := field_height + runoff_side_margin
-	var taker_min_x := -(RUNOFF_END_MARGIN - PLAYER_INSET)
+	var taker_min_x := -(runoff_end_margin - player_inset)
 	var taker_max_x := field_width + RUNOFF_END_MARGIN - PLAYER_INSET
-	var taker_min_y := -(RUNOFF_SIDE_MARGIN - PLAYER_INSET)
+	var taker_min_y := -(runoff_side_margin - PLAYER_INSET)
 	var taker_max_y := field_height + RUNOFF_SIDE_MARGIN - PLAYER_INSET
 
 	var player_stats: Dictionary = {}
