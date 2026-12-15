@@ -29,48 +29,6 @@ use std::env::var;
 /// with it if the carrier goes past me", not "is he standing next to me".
 const COVER_SCAN: f32 = 240.0;
 
-/// Record the exact skill composites and crowd multipliers that enter a
-/// Block or Recovery resolver. This is observation only: it does not
-/// recalculate a score, alter a probability, or consume randomness.
-fn log_challenge_skill_inputs(
-    ctx: &StateProcessingContext,
-    kind: &'static str,
-    origin: &'static str,
-    carrier_id: u32,
-    carrier_team_id: u32,
-    defender_score: f32,
-    attacker_score: f32,
-    discipline: f32,
-) {
-    #[cfg(feature = "match-logs")]
-    {
-        use std::sync::atomic::{AtomicU64, Ordering};
-        // Independent budgets prevent the first team encountered from
-        // exhausting the diagnostic allowance before the opponent appears.
-        static HOME_INPUT_DIAG: AtomicU64 = AtomicU64::new(0);
-        static AWAY_INPUT_DIAG: AtomicU64 = AtomicU64::new(0);
-        static OTHER_INPUT_DIAG: AtomicU64 = AtomicU64::new(0);
-        let index = match ctx.player.team_id {
-            1 => HOME_INPUT_DIAG.fetch_add(1, Ordering::Relaxed),
-            2 => AWAY_INPUT_DIAG.fetch_add(1, Ordering::Relaxed),
-            _ => OTHER_INPUT_DIAG.fetch_add(1, Ordering::Relaxed),
-        };
-        if index < 1024 {
-            let carrier_crowd = ctx
-                .context
-                .players
-                .by_id(carrier_id)
-                .map(|player| player.crowd_arousal)
-                .unwrap_or(f32::NAN);
-            println!(
-                "[FC_Sim][DefenderChallengeSkillInputDiag] type={} origin={} defender_id={} defender_team_id={} defender_crowd={:.5} carrier_id={} carrier_team_id={} carrier_crowd={:.5} defender_score={:.5} attacker_score={:.5} discipline={:.5}",
-                kind, origin, ctx.player.id, ctx.player.team_id, ctx.player.crowd_arousal,
-                carrier_id, carrier_team_id, carrier_crowd, defender_score, attacker_score, discipline,
-            );
-        }
-    }
-}
-
 /// Would a foul by this player, right now, be a penalty?
 ///
 /// # Why this is one function
@@ -807,6 +765,41 @@ pub struct BlockChallenge {
 }
 
 impl BlockChallenge {
+    /// Record the exact skill composites and crowd multipliers that enter a
+    /// Block or Recovery resolver. Observation only; no odds or RNG changes.
+    fn log_challenge_skill_inputs(
+        ctx: &StateProcessingContext,
+        kind: &'static str,
+        origin: &'static str,
+        carrier_id: u32,
+        carrier_team_id: u32,
+        defender_score: f32,
+        attacker_score: f32,
+        discipline: f32,
+    ) {
+        #[cfg(feature = "match-logs")]
+        {
+            use std::sync::atomic::{AtomicU64, Ordering};
+            static HOME_INPUT_DIAG: AtomicU64 = AtomicU64::new(0);
+            static AWAY_INPUT_DIAG: AtomicU64 = AtomicU64::new(0);
+            static OTHER_INPUT_DIAG: AtomicU64 = AtomicU64::new(0);
+            let index = match ctx.player.team_id {
+                1 => HOME_INPUT_DIAG.fetch_add(1, Ordering::Relaxed),
+                2 => AWAY_INPUT_DIAG.fetch_add(1, Ordering::Relaxed),
+                _ => OTHER_INPUT_DIAG.fetch_add(1, Ordering::Relaxed),
+            };
+            if index < 1024 {
+                let carrier_crowd = ctx.context.players.by_id(carrier_id)
+                    .map(|player| player.crowd_arousal).unwrap_or(f32::NAN);
+                println!(
+                    "[FC_Sim][DefenderChallengeSkillInputDiag] type={} origin={} defender_id={} defender_team_id={} defender_crowd={:.5} carrier_id={} carrier_team_id={} carrier_crowd={:.5} defender_score={:.5} attacker_score={:.5} discipline={:.5}",
+                    kind, origin, ctx.player.id, ctx.player.team_id, ctx.player.crowd_arousal,
+                    carrier_id, carrier_team_id, carrier_crowd, defender_score, attacker_score, discipline,
+                );
+            }
+        }
+    }
+
     /// Emit resolver-boundary skill diagnostics for a block challenge.
     /// Kept public so the defender-specific path that builds the same
     /// resolver inputs locally can report the identical fields.
@@ -819,7 +812,7 @@ impl BlockChallenge {
         carry: f32,
         discipline: f32,
     ) {
-        log_challenge_skill_inputs(
+        Self::log_challenge_skill_inputs(
             ctx, "block", origin, carrier_id, carrier_team_id,
             tackle, carry, discipline,
         );
@@ -1336,7 +1329,7 @@ impl RecoveryChallenge {
         let beaten = Self::beaten(lead);
         let over = Self::over(ctx, distance);
         let success = Self::success_chance(ctx, defender_score, attacker_score, distance, lead);
-        log_challenge_skill_inputs(
+        BlockChallenge::log_challenge_skill_inputs(
             ctx, "recovery", origin, carrier_id, carrier_team_id,
             defender_score, attacker_score, discipline,
         );
