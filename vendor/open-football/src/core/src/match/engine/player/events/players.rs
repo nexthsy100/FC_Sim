@@ -5257,6 +5257,8 @@ impl PlayerEventDispatcher {
                 "player_event_tackle",
                 challenger.id,
                 owner.id,
+                challenger.team_id,
+                owner.team_id,
             );
         let missed = (outcome == TackleOutcome::Missed).then_some(ChallengeKind::Block);
         if let Some(player) = field.get_player_mut(claimer) {
