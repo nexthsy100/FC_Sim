@@ -35,7 +35,10 @@ pub struct DefenderTacklingState {}
 impl StateProcessingHandler for DefenderTacklingState {
     fn process(&self, ctx: &StateProcessingContext) -> Option<StateChangeResult> {
         #[cfg(feature = "match-logs")]
-        DEF_TICKS_IN_STATE.fetch_add(1, Ordering::Relaxed);
+        {
+            DEF_TICKS_IN_STATE.fetch_add(1, Ordering::Relaxed);
+            DefenderCensus::note_tackling_process_entry();
+        }
 
         let (Some(kind), Some(carrier)) = (
             ctx.player.staged_challenge,
