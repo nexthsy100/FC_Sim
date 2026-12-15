@@ -175,6 +175,7 @@ impl EffectiveSkill {
     #[inline]
     pub fn apply(player: &MatchPlayer, base: f32, ctx: ActionContext) -> f32 {
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
         static HOME_SKILL_APPLY_DIAG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let diag_index = HOME_SKILL_APPLY_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         if diag_index < 2048 {
@@ -197,6 +198,9 @@ impl EffectiveSkill {
                     player.crowd_arousal, bands.crowd,
                 );
             }
+=======
+        if let Some(bands) = player.current_skill_bands(ctx.minute) {
+>>>>>>> Stashed changes
 =======
         if let Some(bands) = player.current_skill_bands(ctx.minute) {
 >>>>>>> Stashed changes
