@@ -1301,12 +1301,25 @@ impl Ball {
         }
         let passer_id = self.previous_owner;
         let target_team = target_player.team_id;
+        static HOME_ADV_PASS_RESULT_DIAG: std::sync::atomic::AtomicU64 =
+            std::sync::atomic::AtomicU64::new(0);
         // First-touch resolution before control is granted.
         // Only a genuine teammate pass rolls — self-passes
         // and passer-less claims keep the legacy flow.
         if let Some(pid) = passer_id.filter(|&id| id != target_id) {
             let outcome = self.roll_first_touch(context, target_player, players);
             if outcome != FirstTouchOutcome::Clean {
+                let diag_index =
+                    HOME_ADV_PASS_RESULT_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if diag_index < 256 {
+                    let gap = ((target_player.position.x - self.position.x).powi(2)
+                        + (target_player.position.y - self.position.y).powi(2)).sqrt();
+                    println!(
+                        "[FC_Sim][HomeAdvantagePassResult] passer_id={} receiver_id={} passer_team={} receiver_team={} receiver_crowd={:.5} distance={:.3} result=first_touch_spill",
+                        pid, target_id, players.iter().find(|p| p.id == pid).map_or(0, |p| p.team_id),
+                        target_team, target_player.crowd_arousal, gap
+                    );
+                }
                 self.apply_failed_first_touch(
                     context,
                     target_id,
@@ -1317,6 +1330,18 @@ impl Ball {
                 );
                 return true;
             }
+        }
+        let diag_index =
+            HOME_ADV_PASS_RESULT_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if diag_index < 256 {
+            let gap = ((target_player.position.x - self.position.x).powi(2)
+                + (target_player.position.y - self.position.y).powi(2)).sqrt();
+            println!(
+                "[FC_Sim][HomeAdvantagePassResult] passer_id={} receiver_id={} passer_team={} receiver_team={} receiver_crowd={:.5} distance={:.3} result=completed",
+                passer_id.unwrap_or(0), target_id,
+                passer_id.and_then(|pid| players.iter().find(|p| p.id == pid).map(|p| p.team_id)).unwrap_or(0),
+                target_team, target_player.crowd_arousal, gap
+            );
         }
         self.current_owner = Some(target_id);
         #[cfg(feature = "match-logs")]
