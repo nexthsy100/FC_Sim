@@ -2215,11 +2215,18 @@ impl Ball {
         scan: &LooseBallScan,
         minute: u32,
     ) -> Result<Option<&'p MatchPlayer>, ()> {
-        static HOME_ADV_TACKLE_GATE_DIAG: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(0);
-        let gate_diag_index =
-            HOME_ADV_TACKLE_GATE_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let trace_gate = gate_diag_index < 256;
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static HOME_ADV_TACKLE_GATE_DIAG: AtomicU64 = AtomicU64::new(0);
+        static HOME_ADV_TACKLE_NO_OWNER: AtomicU64 = AtomicU64::new(0);
+        static HOME_ADV_TACKLE_NEARBY_RESOLVED: AtomicU64 = AtomicU64::new(0);
+        static HOME_ADV_TACKLE_OPPONENTS: AtomicU64 = AtomicU64::new(0);
+        static HOME_ADV_TACKLE_CAN_ATTEMPT: AtomicU64 = AtomicU64::new(0);
+        static HOME_ADV_TACKLE_IN_CONTACT: AtomicU64 = AtomicU64::new(0);
+        static HOME_ADV_TACKLE_NOT_CHALLENGING: AtomicU64 = AtomicU64::new(0);
+        let gate_diag_index = HOME_ADV_TACKLE_GATE_DIAG.fetch_add(1, Ordering::Relaxed);
+        // Keep a small startup sample, then emit periodic cumulative snapshots so
+        // the diagnostic covers the full match instead of only its opening ticks.
+        let trace_gate = gate_diag_index < 64 || gate_diag_index % 10_000 == 9_999;
 
         if MatchContext::takeover_duel_off() {
             if trace_gate {
@@ -2234,14 +2241,52 @@ impl Ball {
             .current_owner
             .and_then(|id| players.iter().find(|p| p.id == id))
         else {
+            let no_owner_total = HOME_ADV_TACKLE_NO_OWNER.fetch_add(1, Ordering::Relaxed) + 1;
             if trace_gate {
                 println!(
-                    "[FC_Sim][HomeAdvantageTackleGate] minute={} owner_id={} nearby={} reason=no_live_owner",
-                    minute, self.current_owner.unwrap_or(0), scan.count
+                    "[FC_Sim][HomeAdvantageTackleGate] minute={} owner_id={} nearby={} no_owner_total={} reason=no_live_owner",
+                    minute, self.current_owner.unwrap_or(0), scan.count, no_owner_total
                 );
             }
             return Ok(None);
         };
+
+        // Count each successive eligibility filter without changing the actual
+        // challenger selection below. These counters describe player candidates,
+        // not tackle outcomes.
+        let mut nearby_resolved = 0_u64;
+        let mut opponents = 0_u64;
+        let mut can_attempt = 0_u64;
+        let mut in_contact = 0_u64;
+        let mut not_challenging = 0_u64;
+        for id in &scan.ids[..scan.count] {
+            let Some(player) = players.iter().find(|p| p.id == *id) else {
+                continue;
+            };
+            nearby_resolved += 1;
+            if player.team_id == owner.team_id {
+                continue;
+            }
+            opponents += 1;
+            if !player.can_attempt_tackle() {
+                continue;
+            }
+            can_attempt += 1;
+            if player.contact_ticks <= 0 {
+                continue;
+            }
+            in_contact += 1;
+            if player.state.is_challenging() {
+                continue;
+            }
+            not_challenging += 1;
+        }
+        HOME_ADV_TACKLE_NEARBY_RESOLVED.fetch_add(nearby_resolved, Ordering::Relaxed);
+        HOME_ADV_TACKLE_OPPONENTS.fetch_add(opponents, Ordering::Relaxed);
+        HOME_ADV_TACKLE_CAN_ATTEMPT.fetch_add(can_attempt, Ordering::Relaxed);
+        HOME_ADV_TACKLE_IN_CONTACT.fetch_add(in_contact, Ordering::Relaxed);
+        HOME_ADV_TACKLE_NOT_CHALLENGING.fetch_add(not_challenging, Ordering::Relaxed);
+
         let candidate =
             Self::carried_ball_challenger(owner, &scan.ids[..scan.count], players, minute);
         let challenger = candidate.filter(|c| {
@@ -2259,7 +2304,7 @@ impl Ball {
                 "challenge_committed"
             };
             println!(
-                "[FC_Sim][HomeAdvantageTackleGate] minute={} owner_id={} owner_team={} nearby={} candidate_id={} candidate_team={} candidate_contact_ticks={} crowd={:.5} selected_id={} reason={}",
+                "[FC_Sim][HomeAdvantageTackleGate] minute={} owner_id={} owner_team={} nearby={} candidate_id={} candidate_team={} candidate_contact_ticks={} crowd={:.5} selected_id={} reason={} cumulative_nearby_resolved={} cumulative_opponents={} cumulative_can_attempt={} cumulative_in_contact={} cumulative_not_challenging={} cumulative_no_owner={}",
                 minute,
                 owner.id,
                 owner.team_id,
@@ -2269,7 +2314,13 @@ impl Ball {
                 candidate.map_or(0, |p| p.contact_ticks),
                 candidate.map_or(1.0, |p| p.crowd_arousal),
                 challenger.map_or(0, |p| p.id),
-                reason
+                reason,
+                HOME_ADV_TACKLE_NEARBY_RESOLVED.load(Ordering::Relaxed),
+                HOME_ADV_TACKLE_OPPONENTS.load(Ordering::Relaxed),
+                HOME_ADV_TACKLE_CAN_ATTEMPT.load(Ordering::Relaxed),
+                HOME_ADV_TACKLE_IN_CONTACT.load(Ordering::Relaxed),
+                HOME_ADV_TACKLE_NOT_CHALLENGING.load(Ordering::Relaxed),
+                HOME_ADV_TACKLE_NO_OWNER.load(Ordering::Relaxed)
             );
         }
         match challenger.filter(|c| Self::challenge_decides(c, owner, context, events, minute)) {
