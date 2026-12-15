@@ -69,7 +69,7 @@ impl StateProcessingHandler for DefenderTacklingState {
         #[cfg(feature = "match-logs")]
         DefenderCensus::note_challenge(
             ctx, carrier.id, carrier.position, kind, ChallengeOutcome::of(&outcome), diag,
-            ctx.player.position.distance(&ctx.tick_context.positions.ball.position),
+            (ctx.player.position - ctx.tick_context.positions.ball.position).xy().norm(),
             ctx.player.yellow_cards > 0,
         );
         let mut result = self.settle(ctx, outcome, kind, carrier.id);
