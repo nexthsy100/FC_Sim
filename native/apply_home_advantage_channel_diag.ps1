@@ -175,6 +175,25 @@ $newSkill = @'
 '@
 Replace-Once $skillPath $oldSkill $newSkill "HomeAdvantageSkillEffective"
 
+# Observe the actual player value at the entry to every effective-skill read.
+# This also captures the direct fallback when a pre-stamp memo is stale.
+$oldApplySkill = @'
+    pub fn apply(player: &MatchPlayer, base: f32, ctx: ActionContext) -> f32 {
+        if let Some(bands) = player.current_skill_bands(ctx.minute) {
+'@
+$newApplySkill = @'
+    pub fn apply(player: &MatchPlayer, base: f32, ctx: ActionContext) -> f32 {
+        static HOME_SKILL_APPLY_DIAG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let diag_index = HOME_SKILL_APPLY_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if diag_index < 2048 {
+            println!("[FC_Sim][HomeAdvantageSkillApply] player_id={} minute={} crowd={:.5} memo_current={}",
+                player.id, ctx.minute, player.crowd_arousal,
+                player.current_skill_bands(ctx.minute).is_some());
+        }
+        if let Some(bands) = player.current_skill_bands(ctx.minute) {
+'@
+Replace-Once $skillPath $oldApplySkill $newApplySkill "HomeAdvantageSkillApply"
+
 $oldProbability = @'
         if ctx.deliberate {
             return (raw + 0.35).clamp(0.88, 0.99);
