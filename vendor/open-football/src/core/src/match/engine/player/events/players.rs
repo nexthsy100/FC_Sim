@@ -5251,7 +5251,13 @@ impl PlayerEventDispatcher {
             return false;
         }
         let outcome = BlockChallenge::between(challenger, owner, context)
-            .resolve(&context.rng, context.psychology.get(claimer));
+            .resolve(
+                &context.rng,
+                context.psychology.get(claimer),
+                "player_event_tackle",
+                challenger.id,
+                owner.id,
+            );
         let missed = (outcome == TackleOutcome::Missed).then_some(ChallengeKind::Block);
         if let Some(player) = field.get_player_mut(claimer) {
             player.on_challenge_spent(missed);
