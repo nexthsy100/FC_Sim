@@ -181,7 +181,7 @@ impl EffectiveSkill {
                 player.id, ctx.minute, player.crowd_arousal,
                 player.current_skill_bands(ctx.minute).is_some());
         }
-        if let Some(bands) = player.current_skill_bands(ctx.minute) {
+        if let Some(bands) = player.current_skill_bands_ref(ctx.minute) {
             static HOME_SKILL_OBJECT_DIAG: std::sync::atomic::AtomicU64 =
                 std::sync::atomic::AtomicU64::new(0);
             let object_diag_index =
