@@ -69,23 +69,23 @@ fn main() -> Result<(), String> {
         .ok_or_else(|| String::from("Open Football returned no match score"))?;
     let mut home_shots = 0_u32;
     let mut home_on_target = 0_u32;
-    let mut home_goals = 0_u32;
+    let mut home_player_goals = 0_u32;
     let mut home_xg = 0.0_f32;
     let mut away_shots = 0_u32;
     let mut away_on_target = 0_u32;
-    let mut away_goals = 0_u32;
+    let mut away_player_goals = 0_u32;
     let mut away_xg = 0.0_f32;
 
     for (player_id, stats) in result.player_stats.iter() {
         if home_ids.contains(player_id) {
             home_shots += u32::from(stats.shots_total);
             home_on_target += u32::from(stats.shots_on_target);
-            home_goals += u32::from(stats.goals);
+            home_player_goals += u32::from(stats.goals);
             home_xg += stats.xg;
         } else if away_ids.contains(player_id) {
             away_shots += u32::from(stats.shots_total);
             away_on_target += u32::from(stats.shots_on_target);
-            away_goals += u32::from(stats.goals);
+            away_player_goals += u32::from(stats.goals);
             away_xg += stats.xg;
         }
     }
@@ -132,10 +132,10 @@ fn main() -> Result<(), String> {
         fixture_id, config.seed, date,
         if cfg!(debug_assertions) { "debug" } else { "release" },
         if cfg!(debug_assertions) { 300_000_u64 } else { 2_700_000_u64 });
-    println!("[FC_Sim][StandaloneMatchSummary] home={} score={}-{} away={} duration_ms={} goals={} home_shots={} home_on_target={} home_goals={} home_xg={:.3} away_shots={} away_on_target={} away_goals={} away_xg={:.3}",
+    println!("[FC_Sim][StandaloneMatchSummary] home={} score={}-{} away={} duration_ms={} goals={} home_shots={} home_on_target={} home_goals={} home_player_goals={} home_xg={:.3} away_shots={} away_on_target={} away_goals={} away_player_goals={} away_xg={:.3}",
         home_id, score.home_team.get(), score.away_team.get(), away_id, result.match_time_ms,
-        result.goal_timeline().len(), home_shots, home_on_target, home_goals, home_xg,
-        away_shots, away_on_target, away_goals, away_xg);
+        result.goal_timeline().len(), home_shots, home_on_target, score.home_team.get(), home_player_goals, home_xg,
+        away_shots, away_on_target, score.away_team.get(), away_player_goals, away_xg);
     println!("[FC_Sim][StandalonePlayerShotStats] rows={} note=player_id_maps_to_PlayerSkillMap_lines", player_shot_rows.len());
     for (player_id, team, shots, on_target, goals, xg) in &player_shot_rows {
         println!("[FC_Sim][StandalonePlayerShot] team={} player_id={} shots={} on_target={} goals={} xg={:.3}",
