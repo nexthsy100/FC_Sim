@@ -2,7 +2,10 @@ param(
     [Parameter(Mandatory=$true)][string]$LogPath,
     [Parameter(Mandatory=$true)][string]$ShotBar,
     [Parameter(Mandatory=$true)][string]$Label,
-    [string]$Seed = ""
+    [string]$Seed = "",
+    [string]$HomeTeamId = "SUWON_BLUEWINGS",
+    [string]$AwayTeamId = "FC_SEOUL",
+    [string]$FixtureId = "fc-sim-home-advantage-2027"
 )
 
 $ErrorActionPreference = "Stop"
@@ -19,7 +22,7 @@ Write-Host "============================================================"
 Write-Host "[ShotCalibration] $Label"
 Write-Host "[ShotCalibration] Start: $($started.ToString('yyyy-MM-dd HH:mm:ss'))"
 Write-Host "[ShotCalibration] OF_SHOT_BAR=$ShotBar"
-Write-Host "[ShotCalibration] Match: Release, 90 minutes, fixture seed override=$Seed"
+Write-Host "[ShotCalibration] Match: Release, 90 minutes, home=$HomeTeamId away=$AwayTeamId fixture=$FixtureId seed=$Seed"
 Write-Host "[ShotCalibration] Status updates every 10 seconds; no percentage is available from the engine."
 Write-Host "============================================================"
 
@@ -44,7 +47,7 @@ if (-not $cargoPath -or -not (Test-Path $cargoPath)) {
 }
 Write-Host "[ShotCalibration] Cargo: $cargoPath"
 
-$arguments = @("run", "--release", "--features", "standalone", "--bin", "open_football_standalone", "--", "SUWON_BLUEWINGS", "FC_SEOUL", "fc-sim-shot-paired-2027")
+$arguments = @("run", "--release", "--features", "standalone", "--bin", "open_football_standalone", "--", $HomeTeamId, $AwayTeamId, $FixtureId)
     if ($Seed -ne "") { $arguments += $Seed }
 
 try {
