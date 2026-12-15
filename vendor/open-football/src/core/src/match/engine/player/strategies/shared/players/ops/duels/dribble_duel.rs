@@ -278,6 +278,20 @@ impl DribbleDuelResolver {
             }
         };
 
+        // FC_Sim diagnostic: capture the effective-skill duel scores and
+        // the resolved outcome at the actual 1v1 decision boundary.
+        static HOME_ADV_DRIBBLE_DUEL_DIAG: std::sync::atomic::AtomicU64 =
+            std::sync::atomic::AtomicU64::new(0);
+        let duel_diag_index =
+            HOME_ADV_DRIBBLE_DUEL_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if duel_diag_index < 256 {
+            println!(
+                "[FC_Sim][HomeAdvantageDribbleDuel] attacker_id={} defender_id={} minute={} attacker_crowd={:.5} defender_crowd={:.5} attacker_score={:.5} defender_score={:.5} beat_probability={:.5} outcome={:?}",
+                attacker.id, defender.id, ctx.minute, attacker.crowd_arousal,
+                defender.crowd_arousal, a_score, d_score, beat_prob, outcome
+            );
+        }
+
         DuelResolution {
             outcome,
             beat_probability: beat_prob,
