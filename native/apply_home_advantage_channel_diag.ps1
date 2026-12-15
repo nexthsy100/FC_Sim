@@ -88,6 +88,13 @@ $newLifeAssignment = @'
             // before MatchField is built. Skill decisions price that copy,
             // so keep the two match snapshots in sync at kickoff.
             context.players.update_player(p.id, p.clone());
+'@
+Replace-Once $lifePath $oldLifeAssignment $newLifeAssignment "context.players.update_player(p.id, p.clone())"
+
+# Verify the write immediately, even when the update_player patch was already present.
+$oldSyncProbe = '            context.players.update_player(p.id, p.clone());'
+$newSyncProbe = @'
+            context.players.update_player(p.id, p.clone());
             let synced_crowd = context.players.by_id(p.id)
                 .map(|stored| stored.crowd_arousal)
                 .unwrap_or(f32::NAN);
@@ -95,7 +102,7 @@ $newLifeAssignment = @'
                 p.id, p.crowd_arousal, synced_crowd,
                 (p.crowd_arousal - synced_crowd).abs() < 0.000001);
 '@
-Replace-Once $lifePath $oldLifeAssignment $newLifeAssignment "context.players.update_player(p.id, p.clone())"
+Replace-Once $lifePath $oldSyncProbe $newSyncProbe "HomeAdvantageSkillSync"
 
 # The context-owned player collection must be mutable while the kickoff
 # arousal stamp is copied into it.
