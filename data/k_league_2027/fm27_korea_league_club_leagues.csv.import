@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bdm26jriprgxr"
+
+[deps]
+
+files=["res://data/k_league_2027/fm27_korea_league_club_leagues.club.translation", "res://data/k_league_2027/fm27_korea_league_club_leagues.league.translation", "res://data/k_league_2027/fm27_korea_league_club_leagues.season.translation"]
+
+source_file="res://data/k_league_2027/fm27_korea_league_club_leagues.csv"
+dest_files=["res://data/k_league_2027/fm27_korea_league_club_leagues.club.translation", "res://data/k_league_2027/fm27_korea_league_club_leagues.league.translation", "res://data/k_league_2027/fm27_korea_league_club_leagues.season.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
