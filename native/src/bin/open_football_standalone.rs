@@ -32,7 +32,9 @@ fn main() -> Result<(), String> {
         * (0.6 + (1.0 - 0.6) * fixture.importance);
     let home_advantage = 0.35 + 0.30 * fixture.gate;
     let home_edge = (crowd_intensity * home_advantage).clamp(0.0, 1.0);
-    let applied_home_edge = if home_flat { 0.0 } else { home_edge };
+    let applied_skill_edge = if home_flat { 0.0 } else { home_edge };
+    let applied_tactics_edge = if home_flat || std::env::var_os("OF_HOME_TACTICS_FLAT").is_some() { 0.0 } else { home_edge };
+    let applied_referee_edge = if home_flat || std::env::var_os("OF_HOME_REFEREE_FLAT").is_some() { 0.0 } else { home_edge };
     let (home_gain, away_gain) = std::env::var("OF_HOME_AROUSAL")
         .ok()
         .and_then(|raw| {
@@ -47,14 +49,14 @@ fn main() -> Result<(), String> {
         std::env::var_os("OF_HOME_TACTICS_FLAT").is_some(),
         std::env::var_os("OF_HOME_REFEREE_FLAT").is_some(),
         std::env::var("OF_HOME_AROUSAL").unwrap_or_else(|_| "default(0.050,0.029)".to_string()),
-        1.0 + home_gain * applied_home_edge,
-        1.0 - away_gain * applied_home_edge,
-        0.14 * applied_home_edge,
-        0.10 * applied_home_edge,
-        0.06 * applied_home_edge,
-        -0.05 * applied_home_edge,
-        -0.06 * applied_home_edge,
-        applied_home_edge);
+        1.0 + home_gain * applied_skill_edge,
+        1.0 - away_gain * applied_skill_edge,
+        0.14 * applied_tactics_edge,
+        0.10 * applied_tactics_edge,
+        0.06 * applied_tactics_edge,
+        -0.05 * applied_tactics_edge,
+        -0.06 * applied_tactics_edge,
+        applied_referee_edge);
 
     ForwardCensus::reset();
     helper_diag::HelperDiag::reset();
