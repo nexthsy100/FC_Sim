@@ -8,12 +8,12 @@ $playerPath = Join-Path $vendorRoot "src\core\src\match\engine\player\player.rs"
 $skillPath = Join-Path $vendorRoot "src\core\src\match\engine\player\strategies\shared\players\ops\skill\effective_skill.rs"
 function Read-Normalized([string]$Path) {
     if (-not (Test-Path $Path)) { throw "Source file not found: $Path" }
-    return [System.IO.File]::ReadAllText($Path).Replace([char]13+[char]10,[char]10)
+    return [System.IO.File]::ReadAllText($Path).Replace("`r`n","`n")
 }
 function Replace-Once([string]$Path,[string]$Old,[string]$New,[string]$Marker) {
     $s = Read-Normalized $Path
-    $Old = $Old.Replace([char]13+[char]10,[char]10)
-    $New = $New.Replace([char]13+[char]10,[char]10)
+    $Old = $Old.Replace("`r`n","`n")
+    $New = $New.Replace("`r`n","`n")
     if ($s.Contains($Marker)) { return }
     if (-not $s.Contains($Old)) { throw "Patch anchor not found in $Path : $Marker" }
     [System.IO.File]::WriteAllText($Path,$s.Replace($Old,$New),[System.Text.UTF8Encoding]::new($false))
