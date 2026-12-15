@@ -20,6 +20,40 @@ function Replace-Once([string]$Text, [string]$Old, [string]$New, [string]$Marker
 # Capture the exact factors used by the existing Appetite and Threshold formulas.
 # This block runs only while writing a match-log diagnostic; it does not feed
 # any value back into the decision or alter the original calculations.
+
+# The pinned source may already contain the original factor snapshot from an
+# earlier diagnostic pass. Remove a second contiguous copy of those factor
+# declarations before validating/inserting anything; preserve the Poise and
+# geometry declarations that follow the first copy.
+$duplicateFactorBlock = @'
+                let diag_spread = self.spread();
+                let diag_range_ease = if bar.better_placed {
+                    0.0
+                } else {
+                    self.speculative_ease().max(self.close_ease())
+                };
+                let diag_bar_shape = RELIEF_REFERENCE_BASE + diag_spread * 0.24 - diag_range_ease;
+                let diag_bar_level = ShotBarPopulation::base() / RELIEF_REFERENCE_BASE;
+                let diag_bar_population = ShotBarPopulation::scale(self.ctx);
+                let diag_target_size = self.sight_angle_clarity.clamp(0.0, 1.0).powf(TARGET_SIZE_WEIGHT);
+                let diag_angle_term = self.sight_angle_quality.powf(0.45);
+                let diag_corridor_floor = {
+                    let near = 1.0 - (self.distance / CORRIDOR_FLOOR_SPAN).clamp(0.0, 1.0);
+                    CORRIDOR_FLOOR_FAR + (CORRIDOR_FLOOR_NEAR - CORRIDOR_FLOOR_FAR) * near
+                };
+                let diag_corridor = diag_corridor_floor
+                    + (1.0 - diag_corridor_floor) * self.sight_corridor_clarity;
+'@
+$duplicateCount = [regex]::Matches($shot, [regex]::Escape($duplicateFactorBlock)).Count
+if ($duplicateCount -gt 1) {
+    # Keep the first occurrence; remove subsequent exact copies only.
+    $first = $shot.IndexOf($duplicateFactorBlock)
+    $prefix = $shot.Substring(0, $first + $duplicateFactorBlock.Length)
+    $suffix = $shot.Substring($first + $duplicateFactorBlock.Length).Replace($duplicateFactorBlock, '')
+    $shot = $prefix + $suffix
+}
+
+
 $shot = Replace-Once $shot @'
                 let outlet_ratio_ok = outlet_goal_distance < self.distance * outlet_generosity;
 '@ @'
@@ -79,7 +113,7 @@ $shot = Replace-Once $shot @'
                     (diag_goal_lateral_offset + 29.0).atan2(diag_goal_distance.max(1.0))
                     - (diag_goal_lateral_offset - 29.0).atan2(diag_goal_distance.max(1.0))
                 ).abs();
-'@ 'let diag_poise_reconstructed =' "Compute Poise and goal-geometry component snapshot"
+'@ 'let diag_target_size =' "Compute Appetite factors and Poise/goal-geometry component snapshot"
 
 function Ensure-HoldTraceFormatFragment([string]$Text, [string]$Old, [string]$New, [string]$Marker, [string]$Label) {
     $start = $Text.IndexOf('reason=appetite_below_threshold_no_pass')
