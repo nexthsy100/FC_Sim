@@ -63,6 +63,7 @@ impl StateProcessingHandler for MidfielderTacklingState {
                     RecoveryChallenge::lead(ctx, carrier.position),
                     "midfielder_tackling",
                     carrier.id,
+                    carrier.team_id,
                 )
             }
         };
