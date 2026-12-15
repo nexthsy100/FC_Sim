@@ -7,6 +7,7 @@ $stancePath = Join-Path $vendor "teamplay\coach\stance.rs"
 $refPath = Join-Path $vendor "officiating\referee.rs"
 $lifePath = Join-Path $vendor "engine\run\lifecycle.rs"
 $skillPath = Join-Path $repoRoot "vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\skill\effective_skill.rs"
+$foulPath = Join-Path $vendor "player\events\players.rs"
 
 function Read-Source([string]$Path) {
     if (-not (Test-Path $Path)) { throw "Open Football source file not found: $Path" }
@@ -198,3 +199,37 @@ $newProbability = @'
 Replace-Once $refPath $oldProbability $newProbability "HomeAdvantageRefereeCall"
 
 Write-Host "[HomeAdvantageDiag] Independent skill/tactics/referee controls and channel traces are patched."
+
+$oldFoulDecision = @'
+        if context.rng.unit_f32() >= call_prob {
+'@
+$newFoulDecision = @'
+        let call_roll = context.rng.unit_f32();
+        let called = call_roll < call_prob;
+        static HOME_FOUL_CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        static AWAY_FOUL_CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        static HOME_FOUL_WHISTLES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        static AWAY_FOUL_WHISTLES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let (attempts, whistles) = if call_ctx.fouled_team_is_home {
+            (&HOME_FOUL_CALLS, &HOME_FOUL_WHISTLES)
+        } else {
+            (&AWAY_FOUL_CALLS, &AWAY_FOUL_WHISTLES)
+        };
+        let event_index = attempts.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+        if called {
+            whistles.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+        if event_index <= 256 {
+            println!("[FC_Sim][HomeAdvantageRefereeOutcome] fouled_team_is_home={} event={} severity={:?} source={:?} location={:?} probability={:.5} roll={:.5} called={} home_calls={} home_whistles={} away_calls={} away_whistles={}",
+                call_ctx.fouled_team_is_home, event_index, severity, source, call_ctx.location,
+                call_prob, call_roll, called,
+                HOME_FOUL_CALLS.load(std::sync::atomic::Ordering::Relaxed),
+                HOME_FOUL_WHISTLES.load(std::sync::atomic::Ordering::Relaxed),
+                AWAY_FOUL_CALLS.load(std::sync::atomic::Ordering::Relaxed),
+                AWAY_FOUL_WHISTLES.load(std::sync::atomic::Ordering::Relaxed));
+        }
+        if !called {
+'@
+Replace-Once $foulPath $oldFoulDecision $newFoulDecision "HomeAdvantageRefereeOutcome"
+
+Write-Host "[HomeAdvantageDiag] Actual referee whistle outcomes are instrumented."
