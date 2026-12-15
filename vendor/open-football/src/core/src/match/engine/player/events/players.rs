@@ -1982,6 +1982,7 @@ impl PlayerEventDispatcher {
                 .map(|p| {
                     let lite = MatchPlayerLite {
                         id: p.id,
+                        team_id: p.team_id,
                         position: p.position,
                         tactical_positions: p.tactical_position.current_position,
                     };
