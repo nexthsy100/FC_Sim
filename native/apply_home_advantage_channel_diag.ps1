@@ -95,7 +95,7 @@ $newLife = @'
                 p.id, p.team_id, if p.team_id == home_team_id { "home" } else { "away" }, p.crowd_arousal);
         }
 '@
-Replace-Once $lifePath $oldLife $newLife "HomeAdvantageSkillStamp"
+Replace-Once $lifePath $oldLife $newLife "context.players.update_player(p.id, p.clone())"
 
 $oldTactical = @'
         TeamTacticalState::refresh(
