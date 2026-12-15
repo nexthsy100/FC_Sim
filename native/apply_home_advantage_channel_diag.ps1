@@ -101,7 +101,7 @@ Replace-Once $lifePath $oldLife $newLife "context.players.update_player(p.id, p.
 # arousal stamp is copied into it.
 $oldApplySignature = '    fn apply_home_advantage(field: &mut MatchField, context: &MatchContext) {'
 $newApplySignature = '    fn apply_home_advantage(field: &mut MatchField, context: &mut MatchContext) {'
-Replace-Once $lifePath $oldApplySignature $newApplySignature "context: &mut MatchContext)"
+Replace-Once $lifePath $oldApplySignature $newApplySignature "fn apply_home_advantage(field: &mut MatchField, context: &mut MatchContext)"
 
 $oldApplyCall = '        Self::apply_home_advantage(&mut field, &context);'
 $newApplyCall = '        Self::apply_home_advantage(&mut field, &mut context);'
