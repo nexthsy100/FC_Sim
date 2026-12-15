@@ -498,7 +498,7 @@ impl Ball {
         if interception_diag_index < 256 {
             println!(
                 "[FC_Sim][HomeAdvantageInterception] defender_id={} defender_team={} passer_id={} receiver_id={} minute={} crowd={:.5} skill={:.5} chance={:.5} miss_distance={:.3} height_factor={:.5} result={}",
-                player.id, player.team_id, window.passer.id, window.target.id,
+                player.id, player.team_id, window.passer.id, self.pass_target_player_id.unwrap_or(0),
                 window.minute, player.crowd_arousal, interception_skill, chance,
                 miss, height_factor, if fires { "won" } else { "missed" }
             );
