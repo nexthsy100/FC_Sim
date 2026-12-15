@@ -81,7 +81,7 @@ dependencies = [
 
 [[package]]
 name = "core"
-version = "1.9.119"
+version = "1.9.330"
 dependencies = [
  "chrono",
  "deunicode",
