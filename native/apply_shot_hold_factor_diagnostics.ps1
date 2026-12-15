@@ -21,38 +21,25 @@ function Replace-Once([string]$Text, [string]$Old, [string]$New, [string]$Marker
 # This block runs only while writing a match-log diagnostic; it does not feed
 # any value back into the decision or alter the original calculations.
 
-# The pinned source may already contain the original factor snapshot from an
-# earlier diagnostic pass. Remove a second contiguous copy of those factor
-# declarations before validating/inserting anything; preserve the Poise and
-# geometry declarations that follow the first copy.
-$duplicateFactorBlock = @'
-                let diag_spread = self.spread();
-                let diag_range_ease = if bar.better_placed {
-                    0.0
-                } else {
-                    self.speculative_ease().max(self.close_ease())
-                };
-                let diag_bar_shape = RELIEF_REFERENCE_BASE + diag_spread * 0.24 - diag_range_ease;
-                let diag_bar_level = ShotBarPopulation::base() / RELIEF_REFERENCE_BASE;
-                let diag_bar_population = ShotBarPopulation::scale(self.ctx);
-                let diag_target_size = self.sight_angle_clarity.clamp(0.0, 1.0).powf(TARGET_SIZE_WEIGHT);
-                let diag_angle_term = self.sight_angle_quality.powf(0.45);
-                let diag_corridor_floor = {
-                    let near = 1.0 - (self.distance / CORRIDOR_FLOOR_SPAN).clamp(0.0, 1.0);
-                    CORRIDOR_FLOOR_FAR + (CORRIDOR_FLOOR_NEAR - CORRIDOR_FLOOR_FAR) * near
-                };
-                let diag_corridor = diag_corridor_floor
-                    + (1.0 - diag_corridor_floor) * self.sight_corridor_clarity;
-'@
-$duplicateCount = [regex]::Matches($shot, [regex]::Escape($duplicateFactorBlock)).Count
-if ($duplicateCount -gt 1) {
-    # Keep the first occurrence; remove subsequent exact copies only.
-    $first = $shot.IndexOf($duplicateFactorBlock)
-    $prefix = $shot.Substring(0, $first + $duplicateFactorBlock.Length)
-    $suffix = $shot.Substring($first + $duplicateFactorBlock.Length).Replace($duplicateFactorBlock, '')
-    $shot = $prefix + $suffix
+# The source may already contain a complete factor snapshot from an earlier
+# diagnostic pass. If two snapshots exist in the final-Hold closure, remove
+# the second entire declaration run, including multi-line lets.
+$holdStart = $shot.IndexOf('FINAL_HOLD.fetch_add')
+$holdEnd = if ($holdStart -ge 0) { $shot.IndexOf('ShotDecision::Hold', $holdStart) } else { -1 }
+if ($holdStart -ge 0 -and $holdEnd -gt $holdStart) {
+    $holdBlock = $shot.Substring($holdStart, $holdEnd - $holdStart)
+    $factorStarts = [regex]::Matches($holdBlock, '(?m)^[ \t]*let diag_spread = self\.spread\(\);')
+    if ($factorStarts.Count -gt 1) {
+        $secondStart = $factorStarts[1].Index
+        $outletStart = [regex]::Match($holdBlock.Substring($secondStart), '(?m)^[ \t]*let outlet_margin_ok =')
+        if (-not $outletStart.Success) {
+            throw "Duplicate Hold factor block found but outlet boundary is missing. No source was written."
+        }
+        $removeEnd = $secondStart + $outletStart.Index
+        $holdBlock = $holdBlock.Substring(0, $secondStart) + $holdBlock.Substring($removeEnd)
+        $shot = $shot.Substring(0, $holdStart) + $holdBlock + $shot.Substring($holdEnd)
+    }
 }
-
 
 $shot = Replace-Once $shot @'
                 let outlet_ratio_ok = outlet_goal_distance < self.distance * outlet_generosity;
