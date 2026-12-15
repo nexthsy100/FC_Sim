@@ -11,7 +11,9 @@ if ($LASTEXITCODE -ne 0 -or $actual -ne $expected) {
 $skillPath = Join-Path $vendorRoot "src\core\src\match\engine\player\strategies\shared\players\ops\skill\effective_skill.rs"
 if (-not (Test-Path $skillPath)) { throw "Source file not found: $skillPath" }
 
-$source = [System.IO.File]::ReadAllText($skillPath).Replace("\`r\`n", "\`n")
+$lf = [string][char]10
+$crlf = ([string][char]13) + $lf
+$source = [System.IO.File]::ReadAllText($skillPath).Replace($crlf, $lf)
 
 $structStart = $source.IndexOf("pub struct SkillBands")
 if ($structStart -lt 0) { throw "SkillBands definition not found." }
@@ -48,13 +50,13 @@ elseif ($hasId -or $hasPtr) {
 }
 else {
     $insertAt = $pricedStart + $afterOpen
-    $insert = "\`n            player_id: player.id,\`n            player_object_ptr: player as *const MatchPlayer as usize,"
+    $insert = $lf + "            player_id: player.id," + $lf + "            player_object_ptr: player as *const MatchPlayer as usize,"
     $source = $source.Insert($insertAt, $insert)
     [System.IO.File]::WriteAllText($skillPath, $source, [System.Text.UTF8Encoding]::new($false))
     Write-Host "[HomeAdvantageSkillTraceRepair] Added player_id and player_object_ptr to SkillBands::priced()."
 }
 
-$verify = [System.IO.File]::ReadAllText($skillPath).Replace("\`r\`n", "\`n")
+$verify = [System.IO.File]::ReadAllText($skillPath).Replace($crlf, $lf)
 $pricedStart = $verify.IndexOf("pub fn priced(")
 $pricedEnd = $verify.IndexOf("/// Effective skill for", $pricedStart)
 $pricedText = $verify.Substring($pricedStart, $pricedEnd - $pricedStart)
