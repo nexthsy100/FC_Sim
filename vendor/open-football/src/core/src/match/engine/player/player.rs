@@ -2310,6 +2310,7 @@ impl MatchPlayer {
 #[derive(Copy, Clone)]
 pub struct MatchPlayerLite {
     pub id: u32,
+    pub team_id: u32,
     pub position: Vector3<f32>,
     pub tactical_positions: PlayerPositionType,
 }
@@ -2332,6 +2333,7 @@ impl From<&MatchPlayer> for MatchPlayerLite {
     fn from(player: &MatchPlayer) -> Self {
         MatchPlayerLite {
             id: player.id,
+            team_id: player.team_id,
             position: player.position,
             tactical_positions: player.tactical_position.current_position,
         }
