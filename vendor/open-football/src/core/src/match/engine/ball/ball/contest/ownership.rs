@@ -2223,10 +2223,14 @@ impl Ball {
         static HOME_ADV_TACKLE_CAN_ATTEMPT: AtomicU64 = AtomicU64::new(0);
         static HOME_ADV_TACKLE_IN_CONTACT: AtomicU64 = AtomicU64::new(0);
         static HOME_ADV_TACKLE_NOT_CHALLENGING: AtomicU64 = AtomicU64::new(0);
+        static HOME_ADV_TACKLE_STATE_PRESSING: AtomicU64 = AtomicU64::new(0);
+        static HOME_ADV_TACKLE_STATE_JOCKEYING: AtomicU64 = AtomicU64::new(0);
+        static HOME_ADV_TACKLE_STATE_TACKLING: AtomicU64 = AtomicU64::new(0);
+        static HOME_ADV_TACKLE_CHALLENGING_DWELL_TICKS: AtomicU64 = AtomicU64::new(0);
+        static HOME_ADV_TACKLE_CHALLENGING_MAX_DWELL: AtomicU64 = AtomicU64::new(0);
         let gate_diag_index = HOME_ADV_TACKLE_GATE_DIAG.fetch_add(1, Ordering::Relaxed);
-        // Keep a small startup sample, then emit periodic cumulative snapshots so
-        // the diagnostic covers the full match instead of only its opening ticks.
-        let trace_gate = gate_diag_index < 64 || gate_diag_index % 10_000 == 9_999;
+        // Keep a small startup sample, then emit periodic cumulative snapshots.
+        let trace_gate = gate_diag_index < 64 || gate_diag_index % 1_000 == 999;
 
         if MatchContext::takeover_duel_off() {
             if trace_gate {
@@ -2259,6 +2263,11 @@ impl Ball {
         let mut can_attempt = 0_u64;
         let mut in_contact = 0_u64;
         let mut not_challenging = 0_u64;
+        let mut state_pressing = 0_u64;
+        let mut state_jockeying = 0_u64;
+        let mut state_tackling = 0_u64;
+        let mut challenging_dwell_ticks = 0_u64;
+        let mut challenging_max_dwell = 0_u64;
         for id in &scan.ids[..scan.count] {
             let Some(player) = players.iter().find(|p| p.id == *id) else {
                 continue;
@@ -2277,6 +2286,16 @@ impl Ball {
             }
             in_contact += 1;
             if player.state.is_challenging() {
+                let state_name = format!("{:?}", player.state);
+                if state_name.contains("Pressing") {
+                    state_pressing += 1;
+                } else if state_name.contains("Jockeying") {
+                    state_jockeying += 1;
+                } else if state_name.contains("Tackling") {
+                    state_tackling += 1;
+                }
+                challenging_dwell_ticks += player.in_state_time;
+                challenging_max_dwell = challenging_max_dwell.max(player.in_state_time);
                 continue;
             }
             not_challenging += 1;
@@ -2286,6 +2305,17 @@ impl Ball {
         HOME_ADV_TACKLE_CAN_ATTEMPT.fetch_add(can_attempt, Ordering::Relaxed);
         HOME_ADV_TACKLE_IN_CONTACT.fetch_add(in_contact, Ordering::Relaxed);
         HOME_ADV_TACKLE_NOT_CHALLENGING.fetch_add(not_challenging, Ordering::Relaxed);
+        HOME_ADV_TACKLE_STATE_PRESSING.fetch_add(state_pressing, Ordering::Relaxed);
+        HOME_ADV_TACKLE_STATE_JOCKEYING.fetch_add(state_jockeying, Ordering::Relaxed);
+        HOME_ADV_TACKLE_STATE_TACKLING.fetch_add(state_tackling, Ordering::Relaxed);
+        HOME_ADV_TACKLE_CHALLENGING_DWELL_TICKS.fetch_add(
+            challenging_dwell_ticks,
+            Ordering::Relaxed,
+        );
+        HOME_ADV_TACKLE_CHALLENGING_MAX_DWELL.fetch_max(
+            challenging_max_dwell,
+            Ordering::Relaxed,
+        );
 
         let candidate =
             Self::carried_ball_challenger(owner, &scan.ids[..scan.count], players, minute);
@@ -2304,7 +2334,7 @@ impl Ball {
                 "challenge_committed"
             };
             println!(
-                "[FC_Sim][HomeAdvantageTackleGate] minute={} owner_id={} owner_team={} nearby={} candidate_id={} candidate_team={} candidate_contact_ticks={} crowd={:.5} selected_id={} reason={} cumulative_nearby_resolved={} cumulative_opponents={} cumulative_can_attempt={} cumulative_in_contact={} cumulative_not_challenging={} cumulative_no_owner={}",
+                "[FC_Sim][HomeAdvantageTackleGate] minute={} owner_id={} owner_team={} nearby={} candidate_id={} candidate_team={} candidate_contact_ticks={} crowd={:.5} selected_id={} reason={} cumulative_nearby_resolved={} cumulative_opponents={} cumulative_can_attempt={} cumulative_in_contact={} cumulative_not_challenging={} state_pressing={} state_jockeying={} state_tackling={} challenging_dwell_ticks={} challenging_max_dwell={} cumulative_no_owner={}",
                 minute,
                 owner.id,
                 owner.team_id,
@@ -2320,6 +2350,11 @@ impl Ball {
                 HOME_ADV_TACKLE_CAN_ATTEMPT.load(Ordering::Relaxed),
                 HOME_ADV_TACKLE_IN_CONTACT.load(Ordering::Relaxed),
                 HOME_ADV_TACKLE_NOT_CHALLENGING.load(Ordering::Relaxed),
+                HOME_ADV_TACKLE_STATE_PRESSING.load(Ordering::Relaxed),
+                HOME_ADV_TACKLE_STATE_JOCKEYING.load(Ordering::Relaxed),
+                HOME_ADV_TACKLE_STATE_TACKLING.load(Ordering::Relaxed),
+                HOME_ADV_TACKLE_CHALLENGING_DWELL_TICKS.load(Ordering::Relaxed),
+                HOME_ADV_TACKLE_CHALLENGING_MAX_DWELL.load(Ordering::Relaxed),
                 HOME_ADV_TACKLE_NO_OWNER.load(Ordering::Relaxed)
             );
         }
