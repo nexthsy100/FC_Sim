@@ -71,17 +71,14 @@ $oldRef = 'let crowd_pressure = if MatchContext::home_flat() {'
 $newRef = 'let crowd_pressure = if MatchContext::home_flat() || MatchContext::home_referee_flat() {'
 Replace-Once $refPath $oldRef $newRef "MatchContext::home_referee_flat()"
 
-$oldLife = @'
-        for p in field.players.iter_mut().chain(field.substitutes.iter_mut()) {
+$oldLifeAssignment = @'
             p.crowd_arousal = if p.team_id == home_team_id {
                 home_arousal
             } else {
                 away_arousal
             };
-        }
 '@
-$newLife = @'
-        for p in field.players.iter_mut().chain(field.substitutes.iter_mut()) {
+$newLifeAssignment = @'
             p.crowd_arousal = if p.team_id == home_team_id {
                 home_arousal
             } else {
@@ -91,11 +88,8 @@ $newLife = @'
             // before MatchField is built. Skill decisions price that copy,
             // so keep the two match snapshots in sync at kickoff.
             context.players.update_player(p.id, p.clone());
-            println!("[FC_Sim][HomeAdvantageSkillStamp] player_id={} team_id={} side={} crowd_arousal={:.5}",
-                p.id, p.team_id, if p.team_id == home_team_id { "home" } else { "away" }, p.crowd_arousal);
-        }
 '@
-Replace-Once $lifePath $oldLife $newLife "context.players.update_player(p.id, p.clone())"
+Replace-Once $lifePath $oldLifeAssignment $newLifeAssignment "context.players.update_player(p.id, p.clone())"
 
 # The context-owned player collection must be mutable while the kickoff
 # arousal stamp is copied into it.
