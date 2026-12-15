@@ -579,6 +579,13 @@ impl MatchPlayer {
     /// has moved. Called where those inputs move: at the top of every
     /// update (the minute) and on a condition change.
     pub fn refresh_skill_reads(&mut self, minute: u32) {
+        static HOME_SKILL_REFRESH_DIAG: AtomicU64 = AtomicU64::new(0);
+        let refresh_index = HOME_SKILL_REFRESH_DIAG.fetch_add(1, Ordering::Relaxed);
+        if refresh_index < 1024 {
+            println!("[FC_Sim][HomeAdvantageSkillRefresh] player_id={} team_id={} minute={} object_ptr={:#x} crowd={:.5} cache_current_before={}",
+                self.id, self.team_id, minute, self as *const MatchPlayer as usize,
+                self.crowd_arousal, self.skill_reads_at(minute).is_some());
+        }
         if self.skill_reads_at(minute).is_some() {
             return;
         }
@@ -588,17 +595,11 @@ impl MatchPlayer {
             bands,
             decision_quality: sc::decision_quality_with(self, &bands),
         });
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
         if refresh_index < 1024 {
             println!("[FC_Sim][HomeAdvantageSkillRefreshDone] player_id={} team_id={} minute={} object_ptr={:#x} current_crowd={:.5} cache_key_match_after={}",
                 self.id, self.team_id, minute, self as *const MatchPlayer as usize,
                 self.crowd_arousal, self.skill_reads_at(minute).is_some());
         }
-=======
->>>>>>> Stashed changes
-=======
->>>>>>> Stashed changes
     }
 
     /// His condition has just moved; keep the skill reads priced on it.
