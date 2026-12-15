@@ -92,7 +92,7 @@ $oldPriced = @'
         }
     }
 
-    /// Effective skill for the supplied base value in the given category.
+    /// Effective skill for `base` in the given category.
 '@
 $newPriced = @'
             injury: player.injury_handicap(),
@@ -108,7 +108,7 @@ $newPriced = @'
         bands
     }
 
-    /// Effective skill for the supplied base value in the given category.
+    /// Effective skill for `base` in the given category.
 '@
 Replace-Once $skillPath $oldPriced $newPriced "HomeAdvantageSkillPriced"
 
