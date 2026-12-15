@@ -317,45 +317,85 @@
 [FC_Sim][HomeAdvantageSkillPriced] player_id=2032409006 team_id=2 minute=0 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000
 [FC_Sim][HomeAdvantageSkillPriced] player_id=2032409006 team_id=2 minute=0 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000
 [FC_Sim][HomeAdvantageSkillPriced] player_id=2032409006 team_id=2 minute=0 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=42511869 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=42511869 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=1547934146 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=1547934146 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=2451467860 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=2451467860 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=3088037876 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=3088037876 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=2747041067 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=2747041067 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=80634751 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=80634751 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=1924474187 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=1924474187 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=3115263353 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=3115263353 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=3061981280 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=3061981280 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=2009310121 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=2009310121 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=3236978279 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=3236978279 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=979144726 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=979144726 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=4166986267 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=4166986267 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=841028986 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=841028986 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=2452714359 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=2452714359 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=4131587735 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=4131587735 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=384959411 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=384959411 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=2032409006 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=2032409006 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=589853887 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=589853887 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=2987239697 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=2987239697 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=708529864 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=708529864 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=2934686947 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=2934686947 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=1560588361 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=1560588361 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=167431033 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=167431033 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=1545941984 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=1545941984 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=535051339 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=535051339 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=1649044576 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=1649044576 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=2937039305 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=2937039305 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=1188980825 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=1188980825 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=3578016155 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=3578016155 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=1716155052 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=1716155052 team_id=1 side=home crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=3924555354 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=3924555354 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=2414585952 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=2414585952 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=2827659380 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=2827659380 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=3949621988 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=3949621988 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=1721488225 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=1721488225 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=2429558573 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=2429558573 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=1269342786 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=1269342786 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=2805610973 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=2805610973 team_id=2 side=away crowd_arousal=1.00000
+[FC_Sim][HomeAdvantageSkillSync] player_id=118785980 field_crowd=1.00000 context_crowd=1.00000 match=true
 [FC_Sim][HomeAdvantageSkillStamp] player_id=118785980 team_id=2 side=away crowd_arousal=1.00000
 [FC_Sim][HomeAdvantageTacticsApplied] home_edge=0.00000 home_press=0.56464 home_risk=0.56115 home_tempo=0.75739 away_press=0.54195 away_risk=0.57630 away_tempo=0.82424
 [FC_Sim][GoalSightCorridorDiag] t_ms=7370 sample=0 player_id=2934686947 distance=301.5 lateral=34.1 angle_clarity=0.145 angle_quality=0.988 pressure_clarity=1.000 corridor_clarity=0.857 lane=0.857 cover=0.918 candidates=4 inside=1 mean_perp=64.0 nearest_perp=14.0 nearest_projection=8.5 nearest_defender_id=1924474187 strongest_block=0.143 strongest_defender_id=1924474187
@@ -1474,6 +1514,6 @@
 [FC_Sim][StandaloneForwardCensus] jobs=[0, 275846, 82870, 93624, 1444, 4197, 78667] runs=[335, 0] requests=[0, 3, 5217, 1165, 712, 81, 284, 350, 1902, 26, 0, 1, 13, 0] approved=[0, 1, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] taken=[0, 1, 31, 20, 289, 7, 30, 349, 0, 26, 0, 1, 13, 0] refused=[[0, 0, 0, 0, 0, 0], [0, 2, 0, 0, 0, 0], [34, 5152, 0, 0, 0, 0], [0, 0, 1135, 1, 9, 0], [0, 0, 418, 0, 3, 2], [0, 0, 74, 0, 0, 0], [0, 0, 254, 0, 0, 0], [0, 0, 1, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
    Compiling core v1.9.119 (E:\01\FC_Sim\vendor\open-football\src\core)
    Compiling fc_sim_native v0.1.0 (E:\01\FC_Sim\native)
-    Finished `release` profile [optimized] target(s) in 1m 12s
+    Finished `release` profile [optimized] target(s) in 1m 11s
      Running `target\release\open_football_standalone.exe SUWON_BLUEWINGS FC_SEOUL fc-sim-home-skill-effective-2027 7045471627906345729`
 MARKCENSUS refreshes=20000 prev_pairs=70460 retained=87.1% steal_same_def=8.02% (reachable 7.34%) to_press_cover=2.18% man_left_threatset=1.32% out_of_reach=0.06% dropped_idle=1.30% man_to_other_def=7.32%
