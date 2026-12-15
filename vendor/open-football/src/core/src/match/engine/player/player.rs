@@ -591,7 +591,7 @@ impl MatchPlayer {
 <<<<<<< Updated upstream
 <<<<<<< Updated upstream
         if refresh_index < 1024 {
-            println!("[FC_Sim][HomeAdvantageSkillRefreshDone] player_id={} team_id={} minute={} object_ptr={:#x} cached_crowd={:.5} current_crowd={:.5} cache_key_match_after={}",
+            println!("[FC_Sim][HomeAdvantageSkillRefreshDone] player_id={} team_id={} minute={} object_ptr={:#x} current_crowd={:.5} cache_key_match_after={}",
                 self.id, self.team_id, minute, self as *const MatchPlayer as usize,
                 self.crowd_arousal, self.skill_reads_at(minute).is_some());
         }
