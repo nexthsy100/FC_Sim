@@ -1,50 +1,6 @@
-PS E:\01\FC_Sim> Get-Content 'vendor/open-football/src/core/src/match/engine/player/strategies/shared/players/ops/skill/effective_skill.rs' | Select-Object -Skip 390 -First 48
-            let band = EffectiveSkill::band_multipliers(cond_pct, category);
-            1.0 - (1.0 - band) * (1.0 - mitigation * cap)
-        };
-        static HOME_SKILL_READ_DIAG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let diag_index = HOME_SKILL_READ_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if diag_index < 32 {
-            println!("[FC_Sim][HomeAdvantageSkillRead] player_id={} team_id={} crowd_arousal={:.5} minute={}",
-                player.id, player.team_id, player.crowd_arousal, minute);
-        }
-        let bands = SkillBands {
-            recovered_technical: recover(SkillCategory::Technical),
-            recovered_mental: recover(SkillCategory::Mental),
-            recovered_explosive: recover(SkillCategory::Explosive),
-            extra_mental: EffectiveSkill::late_game_mental_extra(
-                player,
-                ActionContext {
-                    minute,
-                    category: SkillCategory::Mental,
-                },
-            ),
-            crowd: player.crowd_arousal,
-            settling: EntrySettling::factor(player, minute),
-            settledness: player.settledness,
-            matchday_form: player.matchday_form,
-            injury: player.injury_handicap(),
-        };
-        static HOME_SKILL_PRICED_DIAG: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(0);
-        let diag_index = HOME_SKILL_PRICED_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if diag_index < 128 {
-            println!("[FC_Sim][HomeAdvantageSkillPriced] player_id={} team_id={} minute={} crowd={:.5} recovered_technical={:.5} recovered_mental={:.5} recovered_explosive={:.5}",
-                player.id, player.team_id, minute, bands.crowd,
-                bands.recovered_technical, bands.recovered_mental, bands.recovered_explosive);
-        }
-        bands
-    }
-
-    /// Effective skill for `base` in the given category. Bit-identical to
-    /// `EffectiveSkill::apply(player, base, ActionContext { minute, category })`.
-    #[inline]
-    pub fn apply(&self, base: f32, category: SkillCategory) -> f32 {
-        let (recovered, extra) = match category {
-            // `late_game_mental_extra` returns exactly 1.0 for the
-            // non-mental categories, so multiplying by this literal is an
-            // IEEE-754 identity — the four-factor product matches.
-            SkillCategory::Technical => (self.recovered_technical, 1.0),
-            SkillCategory::Mental => (self.recovered_mental, self.extra_mental),
-            SkillCategory::Explosive => (self.recovered_explosive, 1.0),
-PS E:\01\FC_Sim>
+[FC_Sim] Home Skill Trace Start 
+[FC_Sim] Date: 2026-12-15 14:20:59.09 
+ 
+The system cannot find the path specified.
+ 
+[FC_Sim] Home Skill Trace End: 2026-12-15 14:20:59.09 
