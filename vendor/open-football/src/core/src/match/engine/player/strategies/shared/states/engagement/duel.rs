@@ -769,7 +769,7 @@ impl BlockChallenge {
     /// arrived. Both tackling roles call this: a forward has no skill
     /// profile of its own, and the midfielder's reads the same
     /// attributes for discipline and condition.
-    pub fn from_ctx(ctx: &StateProcessingContext, opponent: &MatchPlayerLite, origin: &'static str, defender_id: u32, carrier_id: u32) -> TackleOutcome {
+    pub fn from_ctx(ctx: &StateProcessingContext, opponent: &MatchPlayerLite, origin: &'static str) -> TackleOutcome {
         let minute = sc::minute_from_ms(ctx.context.total_match_time);
         let profile = MidfielderSkillProfile::from_ctx(ctx);
         Self {
