@@ -1,21 +1,14 @@
    Compiling core v1.9.119 (E:\01\FC_Sim\vendor\open-football\src\core)
-error[E0616]: field `crowd` of struct `SkillBands` is private
-   --> E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\player.rs:605:23
+error: 7 positional arguments in format string, but there are 6 arguments
+   --> E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\player.rs:603:73
     |
-605 |                 bands.crowd, self.crowd_arousal, self.skill_reads_at(minute).is_some());
-    |                       ^^^^^ private field
+603 | ...rintln!("[FC_Sim][HomeAdvantageSkillRefreshDone] player_id={} team_id={} minute={} object_ptr={:#x} cached_crowd={:.5} current_crowd={:.5} cache_key_match_after={}",
+    |                                                               ^^         ^^        ^^            ^^^^^              ^^^^^               ^^^^^                       ^^
+604 | ...   self.id, self.team_id, minute, self as *const MatchPlayer as usize,
+    |       -------  ------------  ------  -----------------------------------
+605 | ...   self.crowd_arousal, self.skill_reads_at(minute).is_some());
+    |       ------------------  -------------------------------------
+    |
+    = note: for information about formatting flags, visit https://doc.rust-lang.org/std/fmt/index.html
 
-error[E0605]: non-primitive cast: `SkillBands` as `*const SkillBands`
-   --> E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\skill\effective_skill.rs:194:21
-    |
-194 |                     bands as *const SkillBands as usize,
-    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^ invalid cast
-    |
-help: consider borrowing the value
-    |
-194 |                     &bands as *const SkillBands as usize,
-    |                     +
-
-Some errors have detailed explanations: E0605, E0616.
-For more information about an error, try `rustc --explain E0605`.
-error: could not compile `core` (lib) due to 2 previous errors
+error: could not compile `core` (lib) due to 1 previous error
