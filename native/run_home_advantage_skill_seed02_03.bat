@@ -14,6 +14,7 @@ set "FIXTURE=fc-sim-home-advantage-2027"
 set "HOME_TEAM=SUWON_BLUEWINGS"
 set "AWAY_TEAM=FC_SEOUL"
 set "LOG_DIR=Log"
+set "RUN_FAILED=0"
 
 if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
 
@@ -33,36 +34,53 @@ echo [2/5] Seed 2 - FLAT
 set "OF_HOME_FLAT=1"
 > "%LOG_DIR%\home_advantage_skill_flat_seed02.txt" echo [FC_Sim][ExperimentRun] mode=FLAT seed=2 fixture=%FIXTURE% home=%HOME_TEAM% away=%AWAY_TEAM%
 "%EXE%" "%HOME_TEAM%" "%AWAY_TEAM%" "%FIXTURE%" 2 >> "%LOG_DIR%\home_advantage_skill_flat_seed02.txt" 2>&1
-if errorlevel 1 echo [WARNING] Seed 2 FLAT process returned a non-zero exit code. Check its log.
+if errorlevel 1 (
+  echo [ERROR] Seed 2 FLAT process failed. Check its log.
+  set "RUN_FAILED=1"
+)
 
 echo.
 echo [3/5] Seed 2 - ON
 set "OF_HOME_FLAT="
 > "%LOG_DIR%\home_advantage_skill_on_seed02.txt" echo [FC_Sim][ExperimentRun] mode=ON seed=2 fixture=%FIXTURE% home=%HOME_TEAM% away=%AWAY_TEAM%
 "%EXE%" "%HOME_TEAM%" "%AWAY_TEAM%" "%FIXTURE%" 2 >> "%LOG_DIR%\home_advantage_skill_on_seed02.txt" 2>&1
-if errorlevel 1 echo [WARNING] Seed 2 ON process returned a non-zero exit code. Check its log.
+if errorlevel 1 (
+  echo [ERROR] Seed 2 ON process failed. Check its log.
+  set "RUN_FAILED=1"
+)
 
 echo.
 echo [4/5] Seed 3 - FLAT
 set "OF_HOME_FLAT=1"
 > "%LOG_DIR%\home_advantage_skill_flat_seed03.txt" echo [FC_Sim][ExperimentRun] mode=FLAT seed=3 fixture=%FIXTURE% home=%HOME_TEAM% away=%AWAY_TEAM%
 "%EXE%" "%HOME_TEAM%" "%AWAY_TEAM%" "%FIXTURE%" 3 >> "%LOG_DIR%\home_advantage_skill_flat_seed03.txt" 2>&1
-if errorlevel 1 echo [WARNING] Seed 3 FLAT process returned a non-zero exit code. Check its log.
+if errorlevel 1 (
+  echo [ERROR] Seed 3 FLAT process failed. Check its log.
+  set "RUN_FAILED=1"
+)
 
 echo.
 echo [5/5] Seed 3 - ON
 set "OF_HOME_FLAT="
 > "%LOG_DIR%\home_advantage_skill_on_seed03.txt" echo [FC_Sim][ExperimentRun] mode=ON seed=3 fixture=%FIXTURE% home=%HOME_TEAM% away=%AWAY_TEAM%
 "%EXE%" "%HOME_TEAM%" "%AWAY_TEAM%" "%FIXTURE%" 3 >> "%LOG_DIR%\home_advantage_skill_on_seed03.txt" 2>&1
-if errorlevel 1 echo [WARNING] Seed 3 ON process returned a non-zero exit code. Check its log.
+if errorlevel 1 (
+  echo [ERROR] Seed 3 ON process failed. Check its log.
+  set "RUN_FAILED=1"
+)
 
 set "OF_HOME_FLAT="
 echo.
-echo Completed. Upload these four files to GitHub:
+echo Results:
 echo   Log\home_advantage_skill_flat_seed02.txt
 echo   Log\home_advantage_skill_on_seed02.txt
 echo   Log\home_advantage_skill_flat_seed03.txt
 echo   Log\home_advantage_skill_on_seed03.txt
 echo.
+if "%RUN_FAILED%"=="1" (
+  echo [FAILED] One or more runs failed. Inspect the corresponding logs before uploading.
+  exit /b 1
+)
+echo All four runs completed. Upload the four logs to GitHub.
 echo Compare only matching seed pairs (FLAT vs ON). Different seeds are independent samples.
 exit /b 0
