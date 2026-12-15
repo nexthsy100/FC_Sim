@@ -818,6 +818,42 @@ impl BlockChallenge {
         );
     }
 
+    /// Record inputs for the ownership-scan path, which has players and
+    /// MatchContext rather than a StateProcessingContext.
+    fn log_between_skill_inputs(
+        challenger: &MatchPlayer,
+        carrier: &MatchPlayer,
+        context: &MatchContext,
+        tackle: f32,
+        carry: f32,
+        discipline: f32,
+    ) {
+        #[cfg(feature = "match-logs")]
+        {
+            use std::sync::atomic::{AtomicU64, Ordering};
+            static HOME_BETWEEN_INPUT_DIAG: AtomicU64 = AtomicU64::new(0);
+            static AWAY_BETWEEN_INPUT_DIAG: AtomicU64 = AtomicU64::new(0);
+            static OTHER_BETWEEN_INPUT_DIAG: AtomicU64 = AtomicU64::new(0);
+            let index = match challenger.team_id {
+                1 => HOME_BETWEEN_INPUT_DIAG.fetch_add(1, Ordering::Relaxed),
+                2 => AWAY_BETWEEN_INPUT_DIAG.fetch_add(1, Ordering::Relaxed),
+                _ => OTHER_BETWEEN_INPUT_DIAG.fetch_add(1, Ordering::Relaxed),
+            };
+            if index < 1024 {
+                println!(
+                    "[FC_Sim][DefenderChallengeSkillInputDiag] type=block origin=ownership_scan defender_id={} defender_team_id={} defender_crowd={:.5} carrier_id={} carrier_team_id={} carrier_crowd={:.5} defender_score={:.5} attacker_score={:.5} discipline={:.5}",
+                    challenger.id, challenger.team_id, challenger.crowd_arousal,
+                    carrier.id, carrier.team_id, carrier.crowd_arousal,
+                    tackle, carry, discipline,
+                );
+            }
+        }
+        #[cfg(not(feature = "match-logs"))]
+        let _ = (challenger, carrier, context, tackle, carry, discipline);
+        #[cfg(feature = "match-logs")]
+        let _ = context;
+    }
+
     /// The block tackle on the duel's one model, priced with how he
     /// arrived. Both tackling roles call this: a forward has no skill
     /// profile of its own, and the midfielder's reads the same
@@ -915,7 +951,7 @@ impl BlockChallenge {
                 recent_high_intensity: false,
             },
         );
-        BlockChallenge {
+        let challenge = BlockChallenge {
             tackle: sc::defensive_duel(challenger, minute),
             carry: sc::dribble_attack(carrier, minute),
             aggression: challenger.skills.mental.aggression,
@@ -924,7 +960,12 @@ impl BlockChallenge {
             in_own_box: context.penalty_area(left).contains(&carrier.position),
             booked: challenger.yellow_cards > 0,
             rush: Self::rush_of(challenger, carrier.position, carrier.velocity),
-        }
+        };
+        Self::log_between_skill_inputs(
+            challenger, carrier, context,
+            challenge.tackle, challenge.carry, challenge.discipline,
+        );
+        challenge
     }
 
     /// The block tackle's odds: the duel's two composites, and nothing of
