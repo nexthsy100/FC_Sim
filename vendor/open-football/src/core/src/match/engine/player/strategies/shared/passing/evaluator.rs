@@ -896,21 +896,6 @@ impl PassEvaluator {
             (raw_success_probability + env_delta + psych_delta + chemistry_delta).clamp(0.1, 0.99)
                 * (1.0 - interception_risk);
 
-        // FC_Sim diagnostic: record the effective-skill composites at the
-        // pass-evaluation boundary, alongside the probability they produce.
-        static HOME_ADV_PASS_EVAL_DIAG: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(0);
-        let pass_diag_index =
-            HOME_ADV_PASS_EVAL_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if pass_diag_index < 256 {
-            println!(
-                "[FC_Sim][HomeAdvantagePassEvaluation] passer_id={} receiver_id={} minute={} crowd={:.5} distance={:.3} passer_ability={:.5} receiver_ability={:.5} interception_risk={:.5} raw_success={:.5} success_probability={:.5} recommended={}",
-                passer.id, receiver.id, sc::minute_from_ms(ctx.context.total_match_time),
-                passer.crowd_arousal, pass_distance, passer_ability, receiver_ability,
-                interception_risk, raw_success_probability, success_probability, is_recommended
-            );
-        }
-
         // Calculate risk level (inverse of some success factors)
         let risk_level = Self::calculate_risk_level(&factors);
 
@@ -929,6 +914,21 @@ impl PassEvaluator {
             risk_level,
             risk_tolerant,
         );
+
+        // FC_Sim diagnostic: record the effective-skill composites at the
+        // pass-evaluation boundary, alongside the probability they produce.
+        static HOME_ADV_PASS_EVAL_DIAG: std::sync::atomic::AtomicU64 =
+            std::sync::atomic::AtomicU64::new(0);
+        let pass_diag_index =
+            HOME_ADV_PASS_EVAL_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if pass_diag_index < 256 {
+            println!(
+                "[FC_Sim][HomeAdvantagePassEvaluation] passer_id={} receiver_id={} minute={} crowd={:.5} distance={:.3} passer_ability={:.5} receiver_ability={:.5} interception_risk={:.5} raw_success={:.5} success_probability={:.5} recommended={}",
+                passer.id, receiver.id, sc::minute_from_ms(ctx.context.total_match_time),
+                passer.crowd_arousal, pass_distance, passer_ability, receiver_ability,
+                interception_risk, raw_success_probability, success_probability, is_recommended
+            );
+        }
 
         PassEvaluation {
             success_probability,
