@@ -11,6 +11,9 @@ if errorlevel 1 exit /b 1
 powershell -NoProfile -ExecutionPolicy Bypass -File "apply_goal_sight_diagnostics.ps1"
 if errorlevel 1 exit /b 1
 
+powershell -NoProfile -ExecutionPolicy Bypass -File "apply_shot_hold_linked_diagnostics.ps1"
+if errorlevel 1 exit /b 1
+
 if not exist "..\Log" mkdir "..\Log"
 
 powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\shot_corridor_diag_seed01.txt" -ShotBar "default" -Label "Shot Corridor Diagnostic Seed 01" -Seed "7045471627906345729"
