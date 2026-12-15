@@ -407,6 +407,23 @@ impl ShotSkillProfile {
         let miskick_probability =
             reads.miskick(inputs, poor_penalty, technique_curve, low_condition_penalty);
 
+        // FC_Sim diagnostic: expose the effective-skill profile at the
+        // point where shot selection and execution factors are assembled.
+        static HOME_ADV_SHOT_PROFILE_DIAG: std::sync::atomic::AtomicU64 =
+            std::sync::atomic::AtomicU64::new(0);
+        let shot_diag_index =
+            HOME_ADV_SHOT_PROFILE_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if shot_diag_index < 256 {
+            println!(
+                "[FC_Sim][HomeAdvantageShotProfile] player_id={} minute={} crowd={:.5} distance={:.3} condition={:.5} pressure5={:?} pressure10={:?} selection={:.5} execution={:.5} composure={:.5} placement={:.5} power={:.5} quality_mult={:.5} on_target_mult={:.5} error_scale={:.5}",
+                player.id, inputs.minute, player.crowd_arousal, inputs.distance,
+                inputs.condition_pct, inputs.pressure_count_5u, inputs.pressure_count_10u,
+                selection_skill, execution_skill, composure_skill, placement_skill,
+                power_skill, shot_quality_multiplier, on_target_skill_multiplier,
+                random_error_scale
+            );
+        }
+
         ShotSkillProfile {
             selection_skill,
             execution_skill,
