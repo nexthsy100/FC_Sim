@@ -67,7 +67,7 @@ $player = Replace-Once $player @'
             corridor_strongest_block: 0.0,
             #[cfg(feature = "match-logs")]
             corridor_strongest_id: 0,
-'@ 'corridor_candidates: 0,' "Initialize diagnostics for blind sight"
+'@ 'cover: 1.0,`n            #[cfg(feature = "match-logs")]`n            corridor_candidates: 0,' "Initialize diagnostics for blind sight"
 
 $player = Replace-Once $player @'
             corridor_clarity: 1.0,
@@ -91,7 +91,7 @@ $player = Replace-Once $player @'
             corridor_strongest_block: 0.0,
             #[cfg(feature = "match-logs")]
             corridor_strongest_id: 0,
-'@ 'corridor_candidates: 0,' "Initialize diagnostics for wide-open sight"
+'@ 'cover: 0.0,`n            #[cfg(feature = "match-logs")]`n            corridor_candidates: 0,' "Initialize diagnostics for wide-open sight"
 
 $player = Replace-Once $player @'
             corridor_clarity,
