@@ -84,9 +84,14 @@ $shot = Replace-Once $shot @'
 '@ 'let diag_poise_reconstructed =' "Compute Poise and goal-geometry component snapshot"
 
 $shot = Replace-Once $shot `
+    'angle_term={:.4} corridor_floor={:.4}' `
+    'angle_term={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} corridor_floor={:.4}' `
+    'angle_clarity_raw={:.4}' "Add goal-geometry values to the same Hold trace"
+
+$shot = Replace-Once $shot `
     'shot_history_factor_exact={:.4} bar_shape={:.4}' `
-    'shot_history_factor_exact={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} bar_shape={:.4}' `
-    'poise_sprinting={:.4}' "Add Poise and goal-geometry values to the same Hold trace"
+    'shot_history_factor_exact={:.4} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} bar_shape={:.4}' `
+    'poise_sprinting={:.4}' "Add Poise values to the same Hold trace"
 
 $shot = Replace-Once $shot @'
                     diag_target_size, diag_angle_term, diag_corridor_floor, diag_corridor,
