@@ -19,18 +19,18 @@ if errorlevel 1 exit /b 1
 
 if not exist "..\Log" mkdir "..\Log"
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\shot_hold_factor_seed01.txt" -ShotBar "default" -Label "Shot Hold Linked Diagnostic Seed 01" -Seed "7045471627906345729"
+powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\shot_hold_components_seed01.txt" -ShotBar "default" -Label "Shot Hold Poise/Geometry Component Diagnostic Seed 01" -Seed "7045471627906345729"
 if errorlevel 1 exit /b 1
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\shot_hold_factor_seed02.txt" -ShotBar "default" -Label "Shot Hold Linked Diagnostic Seed 02" -Seed "7045471627906345730"
+powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\shot_hold_components_seed02.txt" -ShotBar "default" -Label "Shot Hold Poise/Geometry Component Diagnostic Seed 02" -Seed "7045471627906345730"
 if errorlevel 1 exit /b 1
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\shot_hold_factor_seed03.txt" -ShotBar "default" -Label "Shot Hold Linked Diagnostic Seed 03" -Seed "7045471627906345731"
+powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\shot_hold_components_seed03.txt" -ShotBar "default" -Label "Shot Hold Poise/Geometry Component Diagnostic Seed 03" -Seed "7045471627906345731"
 if errorlevel 1 exit /b 1
 
 echo.
 echo Hold diagnostic runs completed.
 echo Logs:
-echo   Log\shot_hold_factor_seed01.txt
-echo   Log\shot_hold_factor_seed02.txt
-echo   Log\shot_hold_factor_seed03.txt
+echo   Log\shot_hold_components_seed01.txt
+echo   Log\shot_hold_components_seed02.txt
+echo   Log\shot_hold_components_seed03.txt
