@@ -40,9 +40,12 @@ fn main() -> Result<(), String> {
             Some((home.trim().parse::<f32>().ok()?, away.trim().parse::<f32>().ok()?))
         })
         .unwrap_or((0.050, 0.029));
-    println!("[FC_Sim][StandaloneHomeAdvantageDiag] fixture_competition={:?} importance={:.3} gate={:.3} crowd_intensity={:.3} home_advantage={:.3} home_edge={:.4} home_flat={} home_arousal_override={} home_skill_multiplier={:.5} away_skill_multiplier={:.5} home_press_delta={:.5} home_risk_delta={:.5} home_tempo_delta={:.5} away_press_delta={:.5} away_risk_delta={:.5} referee_crowd_pressure={:.4}",
-        fixture.competition, fixture.importance, fixture.gate, crowd_intensity,
+    println!("[FC_Sim][StandaloneHomeAdvantageDiag] home_team={} away_team={} fixture_id={} fixture_competition={:?} importance={:.3} gate={:.3} crowd_intensity={:.3} home_advantage={:.3} home_edge={:.4} global_flat={} skill_override={} tactics_flat={} referee_flat={} home_arousal_override={} home_skill_multiplier={:.5} away_skill_multiplier={:.5} home_press_delta={:.5} home_risk_delta={:.5} home_tempo_delta={:.5} away_press_delta={:.5} away_risk_delta={:.5} referee_crowd_pressure={:.4}",
+        home_id, away_id, fixture_id, fixture.competition, fixture.importance, fixture.gate, crowd_intensity,
         home_advantage, home_edge, home_flat,
+        std::env::var("OF_HOME_AROUSAL").is_ok(),
+        std::env::var_os("OF_HOME_TACTICS_FLAT").is_some(),
+        std::env::var_os("OF_HOME_REFEREE_FLAT").is_some(),
         std::env::var("OF_HOME_AROUSAL").unwrap_or_else(|_| "default(0.050,0.029)".to_string()),
         1.0 + home_gain * applied_home_edge,
         1.0 - away_gain * applied_home_edge,
