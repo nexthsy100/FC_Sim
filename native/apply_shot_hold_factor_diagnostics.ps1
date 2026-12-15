@@ -86,7 +86,7 @@ $shot = Replace-Once $shot @'
 function Ensure-HoldTraceFormatFragment([string]$Text, [string]$Old, [string]$New, [string]$Marker, [string]$Label) {
     $start = $Text.IndexOf('reason=appetite_below_threshold_no_pass')
     if ($start -lt 0) { throw "${Label}: Hold trace format string was not found." }
-    $end = $Text.IndexOf('"', $start)
+    $end = $Text.IndexOf([char]34, $start)
     if ($end -lt 0) { throw "${Label}: Hold trace format string terminator was not found." }
     $format = $Text.Substring($start, $end - $start)
     if ($format.Contains($Marker)) { return $Text }
@@ -107,7 +107,7 @@ $shot = Ensure-HoldTraceFormatFragment $shot `
     'poise_sprinting={:.4}' "Add Poise values to the same Hold trace"
 
 $traceStart = $shot.IndexOf('reason=appetite_below_threshold_no_pass')
-$traceEnd = if ($traceStart -ge 0) { $shot.IndexOf('"', $traceStart) } else { -1 }
+$traceEnd = if ($traceStart -ge 0) { $shot.IndexOf([char]34, $traceStart) } else { -1 }
 if ($traceStart -lt 0 -or $traceEnd -lt 0) { throw "Final Hold trace format validation failed; source was not written." }
 $traceFormat = $shot.Substring($traceStart, $traceEnd - $traceStart)
 foreach ($requiredField in @('angle_clarity_raw={:.4}', 'visible_opening_rad={:.4}', 'goal_distance={:.1}', 'goal_lateral_offset={:.1}', 'poise_sprinting={:.4}', 'poise_body_control={:.4}', 'poise_stretched={:.4}', 'poise_stretch_factor={:.4}', 'poise_reconstructed={:.4}', 'poise_delta={:.5}', 'strength_norm={:.4}', 'agility_norm={:.4}', 'first_touch_skill={:.4}', 'composure_skill={:.4}', 'physical_balance={:.4}', 'balance_factor={:.4}', 'first_time_cost_input={:.4}', 'first_time_factor={:.4}')) {
