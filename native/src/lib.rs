@@ -446,7 +446,6 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         if cfg!(debug_assertions) { "debug" } else { "release" },
         if cfg!(debug_assertions) { 300_000_u64 } else { 2_700_000_u64 });
     let previous_events_mode = MatchRuntime::events_mode();
-    KeeperChaseDiag::clear_target_trace();
     let keeper_chase_before = KeeperChaseDiag::snapshot();
     MatchRuntime::set_events_mode(true);
     let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
@@ -457,9 +456,6 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         .map(|(after, before)| after.saturating_sub(*before))
         .collect();
     godot_print!("[FC_Sim][GoalkeeperTakeBallExitDiag] slots=[first_tick_total,ball_owned_all_exits,delivery_his_all_exits,left_keeper_area_all_exits,read_above_all_exits,gather_all_exits,timeout_all_exits,non_first_tick_exit_total] counts={:?}", keeper_chase_delta);
-    for trace in KeeperChaseDiag::target_trace_snapshot() {
-        godot_print!("[FC_Sim][GoalkeeperTakeBallTargetTrace] {}", trace);
-    }
     let forward_census = ForwardCensus::snapshot();
     let midfielder_census = MidfielderCensus::snapshot();
     godot_print!("[FC_Sim][AttackCensus] forward_jobs={:?} runs={:?} run_doors={:?} run_ends={:?}", forward_census.job_ticks, forward_census.runs, forward_census.run_doors, forward_census.run_ends);
@@ -483,13 +479,6 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         shot_calls, shot_hardgate, shot_far, shot_no_clear, shot_reached_roll, shot_roll_passed,
         shot_pass_deferral, shot_hold_after_roll, shot_pre_roll_unclassified, shot_mean_xg, shot_mean_willingness);
 
-    let opportunity_summary = helper_diag::HelperDiag::opportunity_summary();
-    godot_print!("[FC_Sim][ForwardShotOpportunityDiag] unique_possessions={} better_placed_possessions={} helper_approved_possessions={} better_placed_pass_possessions={} tick_samples={}",
-        opportunity_summary[0], opportunity_summary[1], opportunity_summary[2],
-        opportunity_summary[3], opportunity_summary[4]);
-    for trace in helper_diag::HelperDiag::opportunity_trace() {
-        godot_print!("[FC_Sim][ForwardShotBetterPlacedTrace] {}", trace);
-    }
     let shot_distance = time_band_diag::TimeBandDiag::distance_snapshot();
     let shot_rejects = time_band_diag::TimeBandDiag::reject_snapshot();
     let shot_factors = time_band_diag::TimeBandDiag::will_factor_snapshot();
