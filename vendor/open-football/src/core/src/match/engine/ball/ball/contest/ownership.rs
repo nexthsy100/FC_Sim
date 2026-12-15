@@ -2208,7 +2208,7 @@ impl Ball {
                         .bernoulli(TackleDecision::commits_this_engine_tick(&moment))
                 },
             );
-        match challenger.filter(|c| Self::challenge_decides(c, owner, context, events)) {
+        match challenger.filter(|c| Self::challenge_decides(c, owner, context, events, minute)) {
             Some(winner) => Ok(Some(winner)),
             None => {
                 self.ownership_duration += 1;
@@ -2453,9 +2453,32 @@ impl Ball {
         owner: &MatchPlayer,
         context: &MatchContext,
         events: &mut EventCollection,
+        minute: u32,
     ) -> bool {
         let outcome = BlockChallenge::between(challenger, owner, context)
             .resolve(&context.rng, context.psychology.get(challenger.id));
+
+        // FC_Sim diagnostic: score components and the resolved live tackle.
+        let timing = sc::tackle_timing(challenger, minute);
+        let claim = sc::loose_ball_claim(challenger, minute);
+        let duel = sc::defensive_duel(challenger, minute);
+        let outcome_name = match &outcome {
+            TackleOutcome::Won => "won",
+            TackleOutcome::Foul(_) => "foul",
+            TackleOutcome::Missed => "missed",
+        };
+        static HOME_ADV_TACKLE_DIAG: std::sync::atomic::AtomicU64 =
+            std::sync::atomic::AtomicU64::new(0);
+        let tackle_diag_index =
+            HOME_ADV_TACKLE_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if tackle_diag_index < 256 {
+            println!(
+                "[FC_Sim][HomeAdvantageTackle] defender_id={} defender_team={} carrier_id={} minute={} crowd={:.5} timing={:.5} duel={:.5} loose_claim={:.5} result={}",
+                challenger.id, challenger.team_id, owner.id, minute,
+                challenger.crowd_arousal, timing, duel, claim, outcome_name
+            );
+        }
+
         match outcome {
             TackleOutcome::Won => true,
             TackleOutcome::Foul(severity) => {
