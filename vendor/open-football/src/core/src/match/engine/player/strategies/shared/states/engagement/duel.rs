@@ -890,8 +890,8 @@ impl BlockChallenge {
         // `dribble_attack`, so the difference is level at every level. The profile still drives the decision, the
         // movement and the discipline — it is a selection model, not a
         // contest one.
-        let set_odds =
-            Self::success_chance(self.tackle, self.carry) * (1.0 - Self::RUSH_ODDS * self.rush);
+        let success_base = Self::success_chance(self.tackle, self.carry);
+        let set_odds = success_base * (1.0 - Self::RUSH_ODDS * self.rush);
         let tackle_roll = rng.random::<f32>();
         let tackle_success = tackle_roll < set_odds;
 
@@ -1004,7 +1004,7 @@ impl BlockChallenge {
                 "[FC_Sim][DefenderChallengeResolveDiag] type=block tackle={:.4} carry={:.4} aggression01={:.4} discipline={:.4} condition={:.4} rush={:.4} in_own_box={} booked={} success_base={:.5} success_odds={:.5} success_roll={:.5} won={} foul_base={:.5} foul_scaled={:.5} foul_roll={:.5} fouled={}",
                 self.tackle, self.carry, aggression01, self.discipline, self.condition,
                 self.rush, self.in_own_box, self.booked,
-                Self::success_chance(self.tackle, self.carry), set_odds, tackle_roll,
+                success_base, set_odds, tackle_roll,
                 tackle_success, base_foul, foul_chance, foul_roll, committed_foul
             );
         }
