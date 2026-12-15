@@ -1,0 +1,21 @@
+   Compiling core v1.9.119 (E:\01\FC_Sim\vendor\open-football\src\core)
+error[E0616]: field `crowd` of struct `SkillBands` is private
+   --> E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\player.rs:605:23
+    |
+605 |                 bands.crowd, self.crowd_arousal, self.skill_reads_at(minute).is_some());
+    |                       ^^^^^ private field
+
+error[E0605]: non-primitive cast: `SkillBands` as `*const SkillBands`
+   --> E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\skill\effective_skill.rs:194:21
+    |
+194 |                     bands as *const SkillBands as usize,
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^ invalid cast
+    |
+help: consider borrowing the value
+    |
+194 |                     &bands as *const SkillBands as usize,
+    |                     +
+
+Some errors have detailed explanations: E0605, E0616.
+For more information about an error, try `rustc --explain E0605`.
+error: could not compile `core` (lib) due to 2 previous errors
