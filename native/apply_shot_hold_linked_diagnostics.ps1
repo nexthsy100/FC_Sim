@@ -123,6 +123,34 @@ $player = Replace-Once $player @'
             corridor_strongest_id,
 '@ 'corridor_mean_perp: if corridor_candidates > 0' "Return exact corridor census with GoalSight"
 
+# Repair duplicate initializer blocks left by earlier reruns of this diagnostic patch.
+# Only identical diagnostic-only fields are collapsed; gameplay fields are untouched.
+$diagInitBlock = @'
+            #[cfg(feature = "match-logs")]
+            corridor_candidates: 0,
+            #[cfg(feature = "match-logs")]
+            corridor_inside: 0,
+            #[cfg(feature = "match-logs")]
+            corridor_mean_perp: 0.0,
+            #[cfg(feature = "match-logs")]
+            corridor_nearest_perp: -1.0,
+            #[cfg(feature = "match-logs")]
+            corridor_nearest_projection: 0.0,
+            #[cfg(feature = "match-logs")]
+            corridor_nearest_id: 0,
+            #[cfg(feature = "match-logs")]
+            corridor_strongest_block: 0.0,
+            #[cfg(feature = "match-logs")]
+            corridor_strongest_id: 0,
+'@
+$diagInitBlock = $diagInitBlock.Replace($crlf, $lf).TrimEnd()
+while ($player.Contains($diagInitBlock + $lf + $diagInitBlock)) {
+    $player = $player.Replace($diagInitBlock + $lf + $diagInitBlock, $diagInitBlock)
+}
+while ($player.Contains($diagInitBlock + $diagInitBlock)) {
+    $player = $player.Replace($diagInitBlock + $diagInitBlock, $diagInitBlock)
+}
+
 [System.IO.File]::WriteAllText($playerPath, $player, [System.Text.UTF8Encoding]::new($false))
 
 $shot = [System.IO.File]::ReadAllText($shotPath).Replace($crlf, $lf)
