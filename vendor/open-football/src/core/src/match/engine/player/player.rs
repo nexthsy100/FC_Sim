@@ -602,7 +602,7 @@ impl MatchPlayer {
         if refresh_index < 1024 {
             println!("[FC_Sim][HomeAdvantageSkillRefreshDone] player_id={} team_id={} minute={} object_ptr={:#x} cached_crowd={:.5} current_crowd={:.5} cache_key_match_after={}",
                 self.id, self.team_id, minute, self as *const MatchPlayer as usize,
-                bands.crowd, self.crowd_arousal, self.skill_reads_at(minute).is_some());
+                self.crowd_arousal, self.skill_reads_at(minute).is_some());
         }
     }
 
@@ -617,6 +617,13 @@ impl MatchPlayer {
     #[inline]
     pub fn current_skill_bands(&self, minute: u32) -> Option<SkillBands> {
         self.skill_reads_at(minute).map(|reads| reads.bands)
+    }
+
+    /// Borrow the memoized bands themselves, preserving the address of the
+    /// cache entry for diagnostics that need to verify object identity.
+    #[inline]
+    pub fn current_skill_bands_ref(&self, minute: u32) -> Option<&SkillBands> {
+        self.skill_reads_at(minute).map(|reads| &reads.bands)
     }
 
     /// The memoized `decision_quality`, if it is current for `minute`.
