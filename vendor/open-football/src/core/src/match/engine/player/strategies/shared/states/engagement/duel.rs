@@ -789,7 +789,7 @@ impl BlockChallenge {
                 ctx.tick_context.positions.players.velocity(opponent.id),
             ),
         }
-        .resolve(&ctx.context.rng, ctx.context.psychology.get(ctx.player.id), origin, ctx.player.id, opponent.id)
+        .resolve(&ctx.context.rng, ctx.context.psychology.get(ctx.player.id), origin, ctx.player.id, opponent.id, ctx.player.team_id, opponent.team_id)
     }
 
     /// What a man diving in costs: at a full rush his odds fall by this share
@@ -877,7 +877,7 @@ impl BlockChallenge {
         (1.0 / (1.0 + (-raw_diff * 2.4).exp())).clamp(0.06, 0.55)
     }
 
-    pub fn resolve(&self, rng: &MatchRng, psychology: Option<&PsychState>, origin: &'static str, defender_id: u32, carrier_id: u32) -> TackleOutcome {
+    pub fn resolve(&self, rng: &MatchRng, psychology: Option<&PsychState>, origin: &'static str, defender_id: u32, carrier_id: u32, defender_team_id: u32, carrier_team_id: u32) -> TackleOutcome {
         let aggression01 = (self.aggression / 20.0).clamp(0.0, 1.0);
 
         // ⚠ BOTH SIDES OF THE DUEL MUST BE ON ONE SCALE.
@@ -1001,8 +1001,8 @@ impl BlockChallenge {
         #[cfg(feature = "match-logs")]
         {
             println!(
-                "[FC_Sim][DefenderChallengeResolveDiag] type=block origin={} defender_id={} carrier_id={} tackle={:.4} carry={:.4} aggression01={:.4} discipline={:.4} condition={:.4} rush={:.4} in_own_box={} booked={} success_base={:.5} success_odds={:.5} success_roll={:.5} won={} foul_base={:.5} foul_scaled={:.5} foul_roll={:.5} fouled={}",
-                origin, defender_id, carrier_id, self.tackle, self.carry, aggression01, self.discipline, self.condition,
+                "[FC_Sim][DefenderChallengeResolveDiag] type=block origin={} defender_id={} carrier_id={} defender_team_id={} carrier_team_id={} tackle={:.4} carry={:.4} aggression01={:.4} discipline={:.4} condition={:.4} rush={:.4} in_own_box={} booked={} success_base={:.5} success_odds={:.5} success_roll={:.5} won={} foul_base={:.5} foul_scaled={:.5} foul_roll={:.5} fouled={}",
+                origin, defender_id, carrier_id, defender_team_id, carrier_team_id, self.tackle, self.carry, aggression01, self.discipline, self.condition,
                 self.rush, self.in_own_box, self.booked,
                 success_base, set_odds, tackle_roll,
                 tackle_success, base_foul, foul_chance, foul_roll, committed_foul
@@ -1265,6 +1265,7 @@ impl RecoveryChallenge {
         lead: f32,
         origin: &'static str,
         carrier_id: u32,
+        carrier_team_id: u32,
     ) -> TackleOutcome {
         let rng = &ctx.context.rng;
         let aggression = (ctx.player.skills.mental.aggression / 20.0).clamp(0.0, 1.0);
@@ -1331,8 +1332,8 @@ impl RecoveryChallenge {
         #[cfg(feature = "match-logs")]
         {
             println!(
-                "[FC_Sim][DefenderChallengeResolveDiag] type=recovery origin={} defender_id={} carrier_id={} defender_score={:.4} attacker_score={:.4} aggression01={:.4} discipline={:.4} distance_m={:.3} lead_m={:.3} beaten={:.4} over={:.4} sliding_bonus={:.5} handicap={:.5} success_odds={:.5} success_roll={:.5} won={} foul_base={:.5} foul_preclamp={:.5} foul_scaled={:.5} foul_roll={:.5} fouled={} in_own_box={} booked={}",
-                origin, ctx.player.id, carrier_id, defender_score, attacker_score, aggression, discipline,
+                "[FC_Sim][DefenderChallengeResolveDiag] type=recovery origin={} defender_id={} carrier_id={} defender_team_id={} carrier_team_id={} defender_score={:.4} attacker_score={:.4} aggression01={:.4} discipline={:.4} distance_m={:.3} lead_m={:.3} beaten={:.4} over={:.4} sliding_bonus={:.5} handicap={:.5} success_odds={:.5} success_roll={:.5} won={} foul_base={:.5} foul_preclamp={:.5} foul_scaled={:.5} foul_roll={:.5} fouled={} in_own_box={} booked={}",
+                origin, ctx.player.id, carrier_id, ctx.player.team_id, carrier_team_id, defender_score, attacker_score, aggression, discipline,
                 distance * 0.125, lead * 0.125, beaten, over,
                 ctx.context.conditions.sliding_tackle_success,
                 0.55 + beaten * 0.85 + over * 0.55,
