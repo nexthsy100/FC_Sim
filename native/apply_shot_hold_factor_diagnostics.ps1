@@ -128,10 +128,23 @@ $newArgumentBlock = @'
                     diag_first_touch_skill, diag_composure_skill, diag_physical_balance, diag_balance_factor,
                     diag_first_time, diag_first_time_factor,
 '@
-if (-not $shot.Contains($newArgumentBlock)) {
+
+# Detect an already-complete argument block by its boundaries and contents,
+# not by an exact whitespace-sensitive multi-line match.
+$argumentStart = $shot.IndexOf('diag_target_size, diag_angle_term, self.sight_angle_clarity,')
+$argumentEnd = if ($argumentStart -ge 0) {
+    $shot.IndexOf('diag_first_time, diag_first_time_factor,', $argumentStart)
+} else { -1 }
+
+if ($argumentStart -ge 0 -and $argumentEnd -ge 0) {
+    $argumentBlock = $shot.Substring($argumentStart, $argumentEnd - $argumentStart + 'diag_first_time, diag_first_time_factor,'.Length)
+    foreach ($requiredArgument in @('diag_visible_opening_rad', 'diag_goal_distance', 'diag_goal_lateral_offset', 'diag_sprinting', 'diag_body_control', 'diag_stretched', 'diag_stretch_factor', 'diag_poise_reconstructed', 'diag_poise_delta', 'diag_strength_norm', 'diag_agility_norm', 'diag_first_touch_skill', 'diag_composure_skill', 'diag_physical_balance', 'diag_balance_factor')) {
+        if (-not $argumentBlock.Contains($requiredArgument)) { throw "Existing Hold trace argument block is incomplete: missing $requiredArgument. No source was written." }
+    }
+} else {
     $argumentAnchorCount = [regex]::Matches($shot, [regex]::Escape($oldArgumentBlock)).Count
     if ($argumentAnchorCount -ne 1) {
-        throw "Hold trace argument anchor count was $argumentAnchorCount; expected exactly 1. No source was written."
+        throw "Hold trace argument block is neither complete nor safely patchable (legacy anchor count $argumentAnchorCount). No source was written."
     }
     $shot = $shot.Replace($oldArgumentBlock, $newArgumentBlock)
 }
