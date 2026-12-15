@@ -1,3 +1,0 @@
-[FC_Sim] Open Football goalkeeper diagnostics patch applied.
-   Compiling core v1.9.119 (D:\FC\FC_Sim\vendor\open-football\src\core)
-^C
