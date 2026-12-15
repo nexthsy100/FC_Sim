@@ -87,6 +87,10 @@ $newLife = @'
             } else {
                 away_arousal
             };
+            // MatchContext owns a separate MatchPlayerCollection cloned
+            // before MatchField is built. Skill decisions price that copy,
+            // so keep the two match snapshots in sync at kickoff.
+            context.players.update_player(p.id, p.clone());
             println!("[FC_Sim][HomeAdvantageSkillStamp] player_id={} team_id={} side={} crowd_arousal={:.5}",
                 p.id, p.team_id, if p.team_id == home_team_id { "home" } else { "away" }, p.crowd_arousal);
         }
@@ -231,5 +235,57 @@ $newFoulDecision = @'
         if !called {
 '@
 Replace-Once $foulPath $oldFoulDecision $newFoulDecision "HomeAdvantageRefereeOutcome"
+
+
+# Trace the exact player snapshot consumed by SkillBands::priced. This is
+# separate from the final multiplier trace above and includes player/team IDs.
+$oldPriced = @'
+        SkillBands {
+            recovered_technical: recover(SkillCategory::Technical),
+            recovered_mental: recover(SkillCategory::Mental),
+            recovered_explosive: recover(SkillCategory::Explosive),
+            extra_mental: EffectiveSkill::late_game_mental_extra(
+                player,
+                ActionContext {
+                    minute,
+                    category: SkillCategory::Mental,
+                },
+            ),
+            crowd: player.crowd_arousal,
+            settling: EntrySettling::factor(player, minute),
+            settledness: player.settledness,
+            matchday_form: player.matchday_form,
+            injury: player.injury_handicap(),
+        }
+'@
+$newPriced = @'
+        let bands = SkillBands {
+            recovered_technical: recover(SkillCategory::Technical),
+            recovered_mental: recover(SkillCategory::Mental),
+            recovered_explosive: recover(SkillCategory::Explosive),
+            extra_mental: EffectiveSkill::late_game_mental_extra(
+                player,
+                ActionContext {
+                    minute,
+                    category: SkillCategory::Mental,
+                },
+            ),
+            crowd: player.crowd_arousal,
+            settling: EntrySettling::factor(player, minute),
+            settledness: player.settledness,
+            matchday_form: player.matchday_form,
+            injury: player.injury_handicap(),
+        };
+        static HOME_SKILL_PRICED_DIAG: std::sync::atomic::AtomicU64 =
+            std::sync::atomic::AtomicU64::new(0);
+        let diag_index = HOME_SKILL_PRICED_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if diag_index < 128 {
+            println!("[FC_Sim][HomeAdvantageSkillPriced] player_id={} team_id={} minute={} crowd={:.5} recovered_technical={:.5} recovered_mental={:.5} recovered_explosive={:.5}",
+                player.id, player.team_id, minute, bands.crowd,
+                bands.recovered_technical, bands.recovered_mental, bands.recovered_explosive);
+        }
+        bands
+'@
+Replace-Once $skillPath $oldPriced $newPriced "HomeAdvantageSkillPriced"
 
 Write-Host "[HomeAdvantageDiag] Actual referee whistle outcomes are instrumented."
