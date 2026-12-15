@@ -1240,6 +1240,7 @@ impl ForwardRunningState {
         // predicates below take a slice either way).
         let mut teammates_buf = [MatchPlayerLite {
             id: 0,
+            team_id: 0,
             position: Vector3::zeros(),
             tactical_positions: PlayerPositionType::Goalkeeper,
         }; 11];
