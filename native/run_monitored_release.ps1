@@ -47,6 +47,11 @@ if (-not $cargoPath -or -not (Test-Path $cargoPath)) {
 }
 Write-Host "[ShotCalibration] Cargo: $cargoPath"
 
+# Apply idempotent, diagnostic-only patches to the pinned Open Football submodule.
+powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $nativeDir "apply_home_advantage_channel_diag.ps1")
+if ($LASTEXITCODE -ne 0) { throw "Home-advantage channel diagnostic patch failed." }
+
+Write-Host "[ShotCalibration] Home controls: global_flat=$env:OF_HOME_FLAT skill_override=$env:OF_HOME_AROUSAL tactics_flat=$env:OF_HOME_TACTICS_FLAT referee_flat=$env:OF_HOME_REFEREE_FLAT"
 $arguments = @("run", "--release", "--features", "standalone", "--bin", "open_football_standalone", "--", $HomeTeamId, $AwayTeamId, $FixtureId)
     if ($Seed -ne "") { $arguments += $Seed }
 
