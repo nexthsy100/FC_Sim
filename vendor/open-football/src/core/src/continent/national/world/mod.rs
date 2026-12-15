@@ -1,0 +1,41 @@
+//! World-aware national-team match pipeline.
+//!
+//! Per-continent national-team logic silently lost any squad member
+//! playing at a foreign club, and split the post-match write path
+//! between continental qualifiers and global tournaments. This module
+//! is the world-scope counterpart of
+//! [`super::competition`]: every helper here operates
+//! on `&mut [Continent]` so foreign-based players are reachable and
+//! both flows funnel through one set of post-match writes.
+//!
+//! ## Submodules
+//!
+//! * [`squad`]   — world-aware squad construction + emergency call-up
+//! * [`stats`]   — caps/goals/reputation, Elo, schedule writes
+//! * [`lookups`] — country reputation/elo/name lookups
+//! * [`continental`] — orchestrator for continental qualifier matches
+//! * [`tournament`]  — post-match processor for global tournaments
+//!
+//! ## Public API
+//!
+//! Re-exported below so call sites read
+//! `continent::national::world::NationalSquadBuilder::build(..)` rather
+//! than reaching into a specific submodule.
+
+pub mod continental;
+pub mod lookups;
+pub mod squad;
+pub mod stats;
+pub mod tournament;
+
+pub use continental::WorldNationalCompetitions;
+pub use lookups::WorldCountryLookup;
+pub use squad::{EmergencyCallupMetrics, NationalSquadBuilder};
+pub use stats::{
+    InternationalAppearance, InternationalAppearances, InternationalMatchContext,
+    WorldCountrySchedule, WorldElo, WorldInternationalStats,
+};
+pub use tournament::GlobalTournamentMatch;
+
+#[cfg(test)]
+mod tests;

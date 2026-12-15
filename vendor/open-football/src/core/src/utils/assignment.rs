@@ -1,0 +1,160 @@
+use std::mem::swap;
+/// Maximum-total assignment of candidates to slots by bitmask DP: each
+/// candidate takes at most one slot, and as many slots are filled as there
+/// are candidates to fill them.
+pub struct SlotAssignment;
+
+impl SlotAssignment {
+    const UNREACHED: u8 = u8::MAX;
+    const SKIPPED: u8 = u8::MAX - 1;
+
+    /// `scores[candidate * slots + slot]` is what the candidate is worth in
+    /// the slot. A candidate flagged in `must_place` is never left out: the
+    /// others are placed around him. Returns, for each slot, the candidate
+    /// placed there.
+    pub fn solve(scores: &[f32], slots: usize, must_place: &[bool]) -> Vec<Option<usize>> {
+        let candidates = must_place.len();
+        if slots == 0 || candidates == 0 {
+            return vec![None; slots];
+        }
+        let full_mask = (1usize << slots) - 1;
+        let states = full_mask + 1;
+        // One byte per (candidate, mask) records the move that reached it:
+        // the slot taken, or the skip. The mask it came from follows from
+        // that, and only two rows of scores are ever live.
+        let mut dp = vec![f32::NEG_INFINITY; states];
+        let mut next = vec![f32::NEG_INFINITY; states];
+        let mut moves = vec![Self::UNREACHED; (candidates + 1) * states];
+        dp[0] = 0.0;
+
+        for i in 0..candidates {
+            let row = (i + 1) * states;
+            let decisions = &mut moves[row..row + states];
+            if must_place[i] {
+                next.fill(f32::NEG_INFINITY);
+            } else {
+                decisions.fill(Self::SKIPPED);
+                for (best, &current) in next.iter_mut().zip(&dp) {
+                    *best = if current.is_finite() {
+                        current
+                    } else {
+                        f32::NEG_INFINITY
+                    };
+                }
+            }
+            for (slot, &score) in scores[i * slots..(i + 1) * slots].iter().enumerate() {
+                Self::place(&dp, &mut next, decisions, slot, score);
+            }
+            swap(&mut dp, &mut next);
+        }
+
+        // Every slot when there are candidates enough; otherwise the best
+        // filling of as many as there are candidates.
+        let filled = slots.min(candidates) as u32;
+        let best = (0..=full_mask)
+            .filter(|mask| mask.count_ones() == filled && dp[*mask].is_finite())
+            .max_by(|a, b| dp[*a].total_cmp(&dp[*b]));
+        let mut assigned = vec![None; slots];
+        let Some(mut mask) = best else {
+            return assigned;
+        };
+        for i in (1..=candidates).rev() {
+            match moves[i * states + mask] {
+                Self::UNREACHED => break,
+                Self::SKIPPED => {}
+                slot => {
+                    assigned[slot as usize] = Some(i - 1);
+                    mask &= !(1usize << slot);
+                }
+            }
+        }
+        assigned
+    }
+
+    /// States without this shirt occupy the first half of each block. Placing
+    /// the candidate moves them to the matching states in its second half.
+    fn place(current: &[f32], next: &mut [f32], decisions: &mut [u8], slot: usize, score: f32) {
+        let bit = 1 << slot;
+        let block = bit * 2;
+        for ((from, to), choices) in current
+            .chunks_exact(block)
+            .zip(next.chunks_exact_mut(block))
+            .zip(decisions.chunks_exact_mut(block))
+        {
+            for ((&previous, best), choice) in from[..bit]
+                .iter()
+                .zip(&mut to[bit..])
+                .zip(&mut choices[bit..])
+            {
+                let candidate = previous + score;
+                // A higher shirt bit has a smaller predecessor mask and won
+                // ties first in the ascending-mask traversal. Visiting bits
+                // from low to high restores that priority by replacing ties.
+                if previous.is_finite() && candidate >= *best {
+                    *best = candidate;
+                    *choice = slot as u8;
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn it_takes_the_best_total_not_each_slots_best_man() {
+        // The first man is the best in both slots; he goes where the second
+        // man is weakest.
+        let scores = [9.0, 8.0, 7.0, 2.0];
+        assert_eq!(
+            SlotAssignment::solve(&scores, 2, &[false, false]),
+            vec![Some(1), Some(0)]
+        );
+    }
+
+    #[test]
+    fn a_candidate_who_must_be_placed_is_placed() {
+        let scores = [9.0, 8.0, 1.0];
+        assert_eq!(
+            SlotAssignment::solve(&scores, 1, &[false, false, true]),
+            vec![Some(2)]
+        );
+    }
+
+    #[test]
+    fn equal_scores_prefer_later_candidates_and_higher_shirts() {
+        assert_eq!(
+            SlotAssignment::solve(&[4.0; 8], 2, &[false; 4]),
+            vec![Some(2), Some(3)]
+        );
+        assert_eq!(
+            SlotAssignment::solve(&[4.0; 6], 3, &[false, false]),
+            vec![None, Some(0), Some(1)]
+        );
+        assert_eq!(
+            SlotAssignment::solve(&[4.0; 6], 2, &[true, false, false]),
+            vec![Some(0), Some(2)]
+        );
+    }
+
+    #[test]
+    fn a_nonfinite_total_cannot_supply_the_next_candidate() {
+        let scores = [f32::INFINITY, 5.0, 7.0, f32::NAN];
+        assert_eq!(
+            SlotAssignment::solve(&scores, 2, &[true, true]),
+            vec![Some(1), Some(0)]
+        );
+    }
+
+    #[test]
+    fn fewer_candidates_than_slots_fill_the_slots_they_are_best_in() {
+        let scores = [1.0, 5.0, 2.0];
+        assert_eq!(
+            SlotAssignment::solve(&scores, 3, &[false]),
+            vec![None, Some(0), None]
+        );
+        assert_eq!(SlotAssignment::solve(&[], 2, &[]), vec![None, None]);
+    }
+}

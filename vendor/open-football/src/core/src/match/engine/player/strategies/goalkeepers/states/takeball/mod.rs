@@ -1,0 +1,303 @@
+use crate::club::player::skills::GoalkeeperSpeedContext;
+use crate::r#match::goalkeepers::states::shared::{
+    ActivityIntensity, GoalkeeperCondition, KeeperDelivery, KeeperGoalKick, KeeperRead,
+    KeeperSweepLimit, ReadLevel, Reading,
+};
+use crate::r#match::player::strategies::players::ops::goalkeeper_skill::GoalkeeperSkillProfile;
+use crate::r#match::player::strategies::shared::states::{LooseBallChase, LooseBallSeparation};
+use crate::r#match::{
+    ConditionContext, StateChangeResult, StateProcessingContext, StateProcessingHandler,
+    SteeringBehavior,
+};
+#[cfg(feature = "match-logs")]
+use crate::mid_run_diag::KeeperChaseDiag;
+use nalgebra::Vector3;
+
+#[derive(Default, Clone)]
+pub struct GoalkeeperTakeBallState {}
+
+impl StateProcessingHandler for GoalkeeperTakeBallState {
+    fn process(&self, ctx: &StateProcessingContext) -> Option<StateChangeResult> {
+        // He has won the race, or something bigger than the race has come
+        // up: the read above the loose ball. What happens to a ball he has
+        // won is decided there, not by jogging home with it at his feet —
+        // and his but beyond his feet is still the chase, so that door
+        // leaves him here. A shot struck at his goal stops the chase: every
+        // sibling state that can leave him off his line read it and this
+        // one did not, so a keeper who had committed to a loose ball kept
+        // sprinting at it for the whole flight — measured on recordings,
+        // long-range goals whose entire keeper state track reads
+        // `Take Ball`.
+        match KeeperRead::above(ctx, ReadLevel::LooseBall) {
+            Reading::Go(change) => {
+                Self::note_exit(ctx, 4);
+                return Some(change);
+            }
+            Reading::Mine => return None,
+            Reading::Clear => {}
+        }
+
+        // Close enough to gather — if it is his to gather, the question
+        // every other door into a claim asks. A dead ball is nobody's, so
+        // the man waiting over his own goal kick stays here instead of
+        // catching it and then catching it again when it is handed to him.
+        if let Some(gather) = KeeperRead::gather(ctx) {
+            Self::note_exit(ctx, 5);
+            return Some(gather);
+        }
+
+        // Somebody has it — or he has just played it himself, which is the
+        // same statement about whose ball it is. See [`KeeperDelivery`];
+        // the restart taker is exempt inside the predicate, so a keeper
+        // walking to his own goal kick is untouched by this.
+        if ctx.ball().is_owned() {
+            Self::note_exit(ctx, 1);
+            return KeeperRead::from(ctx, ReadLevel::Threat).go();
+        }
+        if KeeperDelivery::is_his(ctx) {
+            Self::note_exit(ctx, 2);
+            return KeeperRead::from(ctx, ReadLevel::Threat).go();
+        }
+
+        // **THE BALL HAS LEFT THE GROUND HE DEFENDS — it is somebody
+        // else's now.**
+        //
+        // This state had no bound of any kind. It is a bare `Seek` at the
+        // ball's live position, entered by the dispatcher's loose-ball
+        // override for anything unowned within 60 u of him, and it held
+        // him for up to 200 AI ticks — four seconds of following a ball
+        // wherever it rolled. Every sibling state that can take him off
+        // his line carries an excursion test; this one, the only one that
+        // is a pure chase, did not, and it is the state most able to take
+        // him to the corner flag.
+        //
+        // ⚠ NOT for the taker of a restart. A goal kick may be lying four
+        // metres behind his own goal line, which is outside every
+        // territory there is, and he is the only man on the pitch allowed
+        // to touch it — the same exemption the two timeouts below carry,
+        // and for the same reason.
+        //
+        // ⚠ **MEASURED AGAINST WHERE IT WILL LAND, NOT WHERE IT IS.**
+        //
+        // The dispatcher commits him to this chase on
+        // `strain(goal, LANDING position, innermost()) <= 1.0` and this
+        // gave up on the CURRENT position — two different points, so a
+        // lofted ball dropping into his six-yard box from thirty metres up
+        // the pitch satisfied the entry and failed the give-up on the same
+        // tick. Measured: **`Take Ball → Returning to Goal` 375 times a
+        // match, 100% of them inside 300 ms** — and every one is a tick of
+        // sprinting AT the ball (the velocity is computed before the
+        // transition) followed by a burst back toward his goal at
+        // `ActivityIntensity::High`, which is what the stands read as a
+        // keeper turning and running at his own net.
+        //
+        // The `COMMIT < DISENGAGE` invariant is not only about the SIZE of
+        // the two bounds; they have to be about the same quantity. He is
+        // going to meet the ball where it comes down, so that is the point
+        // both ends must ask about — and his own axes are wider than the
+        // `innermost` the dispatcher uses, which keeps the ordering.
+        if ctx.tick_context.ball.restart_taker != Some(ctx.player.id) {
+            let prof = GoalkeeperSkillProfile::from_ctx(ctx);
+            if KeeperSweepLimit::ball_has_left(
+                ctx.player.id,
+                ctx.tick_context,
+                ctx.ball().direction_to_own_goal(),
+                KeeperSweepLimit::axes(&prof),
+            ) {
+                Self::note_exit(ctx, 3);
+                return KeeperRead::from(ctx, ReadLevel::Threat).go();
+            }
+        }
+
+        // ⚠ **Neither timeout applies to the taker of a restart.**
+        //
+        // Both were written for a keeper who has come off his line after a
+        // loose ball and lost the race: giving up after a couple of
+        // seconds and going back to his goal is right, because somebody
+        // else has the ball. A goal kick is the opposite situation. He is
+        // the only man on the pitch allowed to touch it, nobody is racing
+        // him, and it may be lying four metres behind his own goal after
+        // running out — a walk that comfortably exceeds 200 ticks.
+        //
+        // Time him out and `clamp_sweep_range` in `Standing` steers him
+        // straight back in front of his goal, the 40-tick `TakeMe` nudge
+        // drags him out again, and the pair runs as a two-cycle until the
+        // patience bound teleports the ball to him — which is the artefact
+        // the walk exists to remove. Same shape as the `RestartHold`
+        // exemption from the loose-ball election, and for the same reason:
+        // a dead ball is not a loose ball.
+        if ctx.tick_context.ball.restart_taker != Some(ctx.player.id) {
+            // Timeout after 120 ticks — but only if ball isn't very close
+            // If ball is close, keep trying instead of giving up
+            if ctx.in_state_time > 120 && ctx.ball().distance() > 10.0 {
+                Self::note_exit(ctx, 6);
+                return KeeperRead::from(ctx, ReadLevel::Threat).go();
+            }
+
+            // Hard timeout after 200 ticks regardless
+            if ctx.in_state_time > 200 {
+                Self::note_exit(ctx, 6);
+                return KeeperRead::from(ctx, ReadLevel::Threat).go();
+            }
+        }
+
+        None
+    }
+
+    fn velocity(&self, ctx: &StateProcessingContext) -> Option<Vector3<f32>> {
+        // Where the ball can be MET, and never past the edge of his own
+        // ground. `process` decides when the chase is over; the
+        // containment here is what stops him overrunning it and then
+        // having to sprint back, which is the version of the same bug
+        // that shows from the stands as a keeper with his back to the
+        // play. The restart taker is exempt for the reason given there.
+        //
+        // He used to be steered at the ball's live position by a bare
+        // `Seek` — the purest tail chase in the engine, with no lead of
+        // any kind — and the loose-ball chase census measured him aimed
+        // ahead of the ball on 10% of samples against the outfield's
+        // 34%. `KeeperSweepLimit` still has the last word on how far out
+        // he may go; this only decides where he is going.
+        //
+        // **The goal kick's run-up.** While the restart holds a mark for
+        // him he walks to it and stands on it — the ball is placed and is
+        // going nowhere. Once the mark is gone he is running in, and the
+        // chase steering below is exactly the run. See `KeeperGoalKick`.
+        if ctx.tick_context.ball.restart_taker == Some(ctx.player.id)
+            && let Some(mark) = ctx.tick_context.ball.restart_mark
+        {
+            let mark_distance = (ctx.player.position - mark).magnitude();
+            let waiting_for_restart = ctx.tick_context.ball.restart_set;
+            let arrived_at_mark = mark_distance < KeeperGoalKick::MARK_REACH * 0.5;
+            #[cfg(feature = "match-logs")]
+            if ctx.in_state_time == 0 || ctx.in_state_time % 20 == 0 {
+                let action = if waiting_for_restart {
+                    "restart_set_wait"
+                } else if arrived_at_mark {
+                    "at_mark_wait"
+                } else {
+                    "arrive_mark"
+                };
+                KeeperChaseDiag::note_target_trace(format!(
+                    "t={}ms player={} age_ticks={} mode=restart_mark restart_taker=true restart_set={} mark=({:.2},{:.2},{:.2}) keeper=({:.2},{:.2},{:.2}) ball=({:.2},{:.2},{:.2}) ball_velocity=({:.2},{:.2},{:.2}) mark_distance={:.2} ball_distance={:.2} action={}",
+                    ctx.context.total_match_time,
+                    ctx.player.id,
+                    ctx.in_state_time,
+                    waiting_for_restart,
+                    mark.x, mark.y, mark.z,
+                    ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
+                    ctx.tick_context.positions.ball.position.x,
+                    ctx.tick_context.positions.ball.position.y,
+                    ctx.tick_context.positions.ball.position.z,
+                    ctx.tick_context.positions.ball.velocity.x,
+                    ctx.tick_context.positions.ball.velocity.y,
+                    ctx.tick_context.positions.ball.velocity.z,
+                    mark_distance,
+                    ctx.ball().distance(),
+                    action
+                ));
+            }
+            if waiting_for_restart || arrived_at_mark {
+                return Some(Vector3::zeros());
+            }
+            return Some(
+                SteeringBehavior::Arrive {
+                    target: mark,
+                    slowing_distance: 6.0,
+                }
+                .calculate(ctx.player)
+                .velocity
+                    * KeeperGoalKick::BACKING_PACE,
+            );
+        }
+        let raw_target = LooseBallChase::meeting_point(
+            ctx,
+            ctx.tick_context.positions.ball.position,
+            ctx.tick_context.positions.ball.velocity,
+        );
+        let is_restart_taker = ctx.tick_context.ball.restart_taker == Some(ctx.player.id);
+        let target = if is_restart_taker {
+            raw_target
+        } else {
+            KeeperSweepLimit::contain(ctx, raw_target, &GoalkeeperSkillProfile::from_ctx(ctx))
+        };
+
+        #[cfg(feature = "match-logs")]
+        if ctx.in_state_time == 0 || ctx.in_state_time % 20 == 0 {
+            KeeperChaseDiag::note_target_trace(format!(
+                "t={}ms player={} age_ticks={} mode=loose_ball restart_taker={} restart_set={} restart_mark={:?} raw_target=({:.2},{:.2},{:.2}) contained_target=({:.2},{:.2},{:.2}) keeper=({:.2},{:.2},{:.2}) ball=({:.2},{:.2},{:.2}) ball_velocity=({:.2},{:.2},{:.2}) ball_distance={:.2} pass_target={:?}",
+                ctx.context.total_match_time,
+                ctx.player.id,
+                ctx.in_state_time,
+                is_restart_taker,
+                ctx.tick_context.ball.restart_set,
+                ctx.tick_context.ball.restart_mark,
+                raw_target.x, raw_target.y, raw_target.z,
+                target.x, target.y, target.z,
+                ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
+                ctx.tick_context.positions.ball.position.x,
+                ctx.tick_context.positions.ball.position.y,
+                ctx.tick_context.positions.ball.position.z,
+                ctx.tick_context.positions.ball.velocity.x,
+                ctx.tick_context.positions.ball.velocity.y,
+                ctx.tick_context.positions.ball.velocity.z,
+                ctx.ball().distance(),
+                ctx.tick_context.ball.pass_target
+            ));
+        }
+
+        // A keeper sprinting off their line to claim a loose ball moves
+        // like one rushing out, not like one shuffling along the six-yard
+        // box. `Seek` caps at the OUTFIELD base speed, and the movement
+        // integrator then applies the goalkeeper `Active` ceiling — so
+        // without scaling here the ceiling can never bind and the keeper
+        // arrives at walking pace. Scale by the same agility/acceleration
+        // profile the ceiling is derived from, capped so this stays a
+        // ceiling-filling multiplier and never outruns it.
+        let gk_ceiling = ctx.player.skills.goalkeeper_max_speed(
+            ctx.player.player_attributes.condition,
+            GoalkeeperSpeedContext::Active,
+        );
+        let base_speed = ctx.player.max_speed_with_condition_cached();
+        let urgency = if base_speed > 0.0 {
+            (gk_ceiling / base_speed).clamp(1.0, 1.5)
+        } else {
+            1.0
+        };
+        let max_speed = base_speed * urgency;
+
+        let mut arrive_velocity = SteeringBehavior::Intercept {
+            target,
+            target_velocity: ctx.tick_context.positions.ball.velocity,
+        }
+        .calculate(ctx.player)
+        .velocity
+            * urgency;
+
+        // Add separation force to prevent player stacking, ramped down as
+        // he closes on the ball. Shared with every other `TakeBall` state;
+        // see `LooseBallChase::apply_separation`. The cap is his own
+        // urgency-scaled chase ceiling, not the outfield base.
+        const SEPARATION: LooseBallSeparation = LooseBallSeparation::new(0.4, 10.0);
+        LooseBallChase::apply_separation(ctx, target, &mut arrive_velocity, SEPARATION, max_speed);
+
+        Some(arrive_velocity)
+    }
+
+    fn process_conditions(&self, ctx: ConditionContext) {
+        // Taking ball requires high intensity as goalkeeper moves to claim the ball
+        GoalkeeperCondition::with_velocity(ActivityIntensity::High).process(ctx);
+    }
+}
+
+impl GoalkeeperTakeBallState {
+    /// Book which of this state's five exits fired, and whether it fired on
+    /// the tick he arrived — see [`KeeperChaseDiag`]. An exit on the entry
+    /// tick is the override and this state disagreeing about the same ball,
+    /// which is a different defect from a chase that ran and was lost.
+    #[inline]
+    fn note_exit(_ctx: &StateProcessingContext, _reason: usize) {
+        #[cfg(feature = "match-logs")]
+        KeeperChaseDiag::note_exit(_reason, _ctx.in_state_time == 0);
+    }
+}

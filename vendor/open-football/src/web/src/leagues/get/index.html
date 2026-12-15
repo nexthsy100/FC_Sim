@@ -1,0 +1,301 @@
+{% extends "layout.html" %}
+
+{% block submenu %}
+<div class="fm-tabbar">
+    <a class="fm-tab active" href="{{ league_url }}">{{ i18n.t("overview") }}</a>
+    <a class="fm-tab" href="{{ league_url }}/newspaper">{{ i18n.t("news") }}{% if newspaper_count > 0 %} <span class="fm-tab-badge">{{ newspaper_count }}</span>{% endif %}</a>
+    <a class="fm-tab" href="{{ league_url }}/transfers">{{ i18n.t("transfers") }}</a>
+    <a class="fm-tab" href="{{ league_url }}/awards">{{ i18n.t("awards") }}</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="fm-page">
+    <div class="row g-3">
+        <div class="col-md-12 col-lg-5">
+            <section class="fm-panel">
+                <div class="fm-panel-head">
+                    <h3>{% if split_season %}{{ tournament_label }}{% else %}{{ i18n.t("league_table") }}{% endif %}</h3>
+                    <span class="fm-panel-action">{{ i18n.t("stages") }} ›</span>
+                </div>
+                <table class="fm-standings">
+                    <thead>
+                        <tr>
+                            <th class="st-pos">#</th>
+                            <th class="st-club">{{ i18n.t("club") }}</th>
+                            <th>{{ i18n.t("p") }}</th>
+                            <th>{{ i18n.t("w") }}</th>
+                            <th>{{ i18n.t("d") }}</th>
+                            <th>{{ i18n.t("l") }}</th>
+                            <th>{{ i18n.t("gd") }}</th>
+                            <th class="st-pts">{{ i18n.t("pts") }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in table_rows %}
+                        <tr{% if !row.zone.is_empty() %} class="zone-{{ row.zone }}"{% endif %}>
+                            <td class="st-pos">{{ loop.index }}</td>
+                            <td class="st-club">
+                                <a href="/{{ lang }}/teams/{{ row.team_slug }}">{{ row.team_name }}</a>
+                            </td>
+                            <td>{{ row.played }}</td>
+                            <td>{{ row.win }}</td>
+                            <td>{{ row.draft }}</td>
+                            <td>{{ row.lost }}</td>
+                            <td class="st-gd">
+                                {% if row.goal_scored - row.goal_concerned > 0 %}+{% endif %}{{ row.goal_scored - row.goal_concerned }}
+                            </td>
+                            <td class="st-pts">{{ row.points }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% if !legend.is_empty() %}
+                <div class="fm-legend">
+                    {% for item in legend %}
+                    <span><i class="legend-dot {{ item.zone }}"></i> {{ item.label }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </section>
+            {% if split_season && !annual_table_rows.is_empty() %}
+            <section class="fm-panel mt-3">
+                <div class="fm-panel-head">
+                    <h3>{{ i18n.t("annual_table") }}</h3>
+                </div>
+                <table class="fm-standings">
+                    <thead>
+                        <tr>
+                            <th class="st-pos">#</th>
+                            <th class="st-club">{{ i18n.t("club") }}</th>
+                            <th>{{ i18n.t("p") }}</th>
+                            <th>{{ i18n.t("w") }}</th>
+                            <th>{{ i18n.t("d") }}</th>
+                            <th>{{ i18n.t("l") }}</th>
+                            <th>{{ i18n.t("gd") }}</th>
+                            <th class="st-pts">{{ i18n.t("pts") }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in annual_table_rows %}
+                        <tr{% if !row.zone.is_empty() %} class="zone-{{ row.zone }}"{% endif %}>
+                            <td class="st-pos">{{ loop.index }}</td>
+                            <td class="st-club">
+                                <a href="/{{ lang }}/teams/{{ row.team_slug }}">{{ row.team_name }}</a>
+                            </td>
+                            <td>{{ row.played }}</td>
+                            <td>{{ row.win }}</td>
+                            <td>{{ row.draft }}</td>
+                            <td>{{ row.lost }}</td>
+                            <td class="st-gd">
+                                {% if row.goal_scored - row.goal_concerned > 0 %}+{% endif %}{{ row.goal_scored - row.goal_concerned }}
+                            </td>
+                            <td class="st-pts">{{ row.points }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% if !annual_legend.is_empty() %}
+                <div class="fm-legend">
+                    {% for item in annual_legend %}
+                    <span><i class="legend-dot {{ item.zone }}"></i> {{ item.label }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </section>
+            {% endif %}
+        </div>
+        <div class="col-md-7 col-lg-4">
+            <section class="fm-panel">
+                <div class="fm-panel-head">
+                    <h3>{{ i18n.t("fixtures_results") }}</h3>
+                </div>
+                <div class="fm-fixtures"{% if let Some(url) = highlights_url %} data-match-highlights="{{ url }}"{% endif %}>
+                    {% if current_tour_schedule.is_empty() %}
+                    <div class="fm-empty">{{ i18n.t("no_fixtures") }}</div>
+                    {% else %}
+                    {% for tour_schedule in current_tour_schedule %}
+                    <div class="fm-matchday-hd">{{ tour_schedule.date }}</div>
+                    {% for item in tour_schedule.matches %}
+                    {% let can_highlight = highlights_url.is_some() && item.result.is_some() %}
+                    <div class="fm-fixture"{% if can_highlight %} data-highlight-match="{{ item.match_id }}"{% endif %}>
+                        <div class="fx-home">
+                            <a href="/{{ lang }}/teams/{{ item.home_team_slug }}">{{ item.home_team_name }}</a>
+                        </div>
+                        <a href="/{{ lang }}/match/{{ item.match_id }}" class="fx-score">
+                            {% if let Some(result) = item.result %}
+                            {{ result.home_goals }} – {{ result.away_goals }}
+                            {% else %}
+                            –
+                            {% endif %}
+                            {% if can_highlight %}
+                            <span class="visually-hidden fx-highlight-label" hidden>{{ i18n.t("match_highlight") }}</span>
+                            {% endif %}
+                        </a>
+                        <div class="fx-away">
+                            <a href="/{{ lang }}/teams/{{ item.away_team_slug }}">{{ item.away_team_name }}</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% endfor %}
+                    {% endif %}
+                </div>
+            </section>
+        </div>
+        <div class="col-md-5 col-lg-3">
+            <section class="fm-panel">
+                <div class="fm-panel-head">
+                    <h3>{{ i18n.t("competition_reputation") }}</h3>
+                </div>
+                <div class="fm-rep-list">
+                    {% if competition_reputation.is_empty() %}
+                    <div class="fm-empty">{{ i18n.t("no_reputation_data") }}</div>
+                    {% else %}
+                    {% for item in competition_reputation %}
+                    <a href="{{ item.league_url }}" class="fm-rep-row">
+                        <span class="rep-pos">{{ loop.index }}</span>
+                        <span class="rep-flag"><span class="flag flag-{{ item.country_code }}"></span></span>
+                        <span class="rep-detail">
+                            <span class="rep-league-name">{{ item.league_name }}</span>
+                            <span class="rep-ctry">{{ item.country_name }}</span>
+                        </span>
+                    </a>
+                    {% endfor %}
+                    {% endif %}
+                </div>
+            </section>
+        </div>
+    </div>
+    {% if !top_scorers.is_empty() || !top_assisters.is_empty() || !top_rated.is_empty() %}
+    <div class="row g-3 mt-0">
+        <div class="col-lg-4">
+            <section class="fm-panel">
+                <div class="fm-panel-head">
+                    <h3>{{ i18n.t("top_scorers") }}</h3>
+                </div>
+                {% if top_scorers.is_empty() %}
+                <div class="fm-empty">{{ i18n.t("no_goals_scored") }}</div>
+                {% else %}
+                <table class="fm-player-stats">
+                    <thead>
+                        <tr>
+                            <th class="ps-pos">#</th>
+                            <th class="ps-name">{{ i18n.t("player") }}</th>
+                            <th class="ps-apps">{{ i18n.t("apps") }}</th>
+                            <th class="ps-val">{{ i18n.t("gls") }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in top_scorers %}
+                        <tr>
+                            <td class="ps-pos">{{ loop.index }}</td>
+                            <td class="ps-name">
+                                <a href="/{{ lang }}/players/{{ item.player_slug }}">{{ item.player_name }}</a>
+                                <span class="ps-team"><a href="/{{ lang }}/teams/{{ item.team_slug }}">{{ item.team_name }}</a></span>
+                            </td>
+                            <td class="ps-apps">{{ item.played }}</td>
+                            <td class="ps-val">{{ item.stat_value }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% endif %}
+            </section>
+        </div>
+        <div class="col-lg-4">
+            <section class="fm-panel">
+                <div class="fm-panel-head">
+                    <h3>{{ i18n.t("top_assisters") }}</h3>
+                </div>
+                {% if top_assisters.is_empty() %}
+                <div class="fm-empty">{{ i18n.t("no_assists_recorded") }}</div>
+                {% else %}
+                <table class="fm-player-stats">
+                    <thead>
+                        <tr>
+                            <th class="ps-pos">#</th>
+                            <th class="ps-name">{{ i18n.t("player") }}</th>
+                            <th class="ps-apps">{{ i18n.t("apps") }}</th>
+                            <th class="ps-val">{{ i18n.t("ast") }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in top_assisters %}
+                        <tr>
+                            <td class="ps-pos">{{ loop.index }}</td>
+                            <td class="ps-name">
+                                <a href="/{{ lang }}/players/{{ item.player_slug }}">{{ item.player_name }}</a>
+                                <span class="ps-team"><a href="/{{ lang }}/teams/{{ item.team_slug }}">{{ item.team_name }}</a></span>
+                            </td>
+                            <td class="ps-apps">{{ item.played }}</td>
+                            <td class="ps-val">{{ item.stat_value }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% endif %}
+            </section>
+        </div>
+        <div class="col-lg-4">
+            <section class="fm-panel">
+                <div class="fm-panel-head">
+                    <h3>{{ i18n.t("top_rated") }}</h3>
+                </div>
+                {% if top_rated.is_empty() %}
+                <div class="fm-empty">{{ i18n.t("no_ratings_available") }}</div>
+                {% else %}
+                <table class="fm-player-stats">
+                    <thead>
+                        <tr>
+                            <th class="ps-pos">#</th>
+                            <th class="ps-name">{{ i18n.t("player") }}</th>
+                            <th class="ps-apps">{{ i18n.t("apps") }}</th>
+                            <th class="ps-val">{{ i18n.t("rat") }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in top_rated %}
+                        <tr>
+                            <td class="ps-pos">{{ loop.index }}</td>
+                            <td class="ps-name">
+                                <a href="/{{ lang }}/players/{{ item.player_slug }}">{{ item.player_name }}</a>
+                                <span class="ps-team"><a href="/{{ lang }}/teams/{{ item.team_slug }}">{{ item.team_name }}</a></span>
+                            </td>
+                            <td class="ps-apps">{{ item.played }}</td>
+                            <td class="ps-val">{{ item.stat_value }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if highlights_url.is_some() %}
+<script>
+    (async function () {
+        const panel = document.querySelector('[data-match-highlights]');
+        if (!panel) return;
+        try {
+            const response = await fetch(panel.dataset.matchHighlights, { mode: 'same-origin' });
+            if (!response.ok) return;
+            const ids = await response.json();
+            if (!panel.isConnected || !Array.isArray(ids)) return;
+            const selected = new Set(ids);
+            panel.querySelectorAll('[data-highlight-match]').forEach(function (row) {
+                const highlighted = selected.has(row.dataset.highlightMatch);
+                row.classList.toggle('is-highlighted', highlighted);
+                row.querySelector('.fx-highlight-label').hidden = !highlighted;
+            });
+        } catch {
+            // The fixtures are already available when scoring fails.
+        }
+    })();
+</script>
+{% endif %}
+{% endblock %}

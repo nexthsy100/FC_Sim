@@ -1,0 +1,498 @@
+//! **Turning a finished simulation into a `MatchResultRaw`** — the pass
+//! that runs once, after the last tick, and the blowout dump that reads
+//! the same squads when the scoreline says something went wrong.
+
+use crate::r#match::engine::engine::*;
+use crate::r#match::engine::rating::{MatchRatingPass, RatingVolumes};
+use crate::r#match::engine::result::HighlightSelector;
+#[cfg(feature = "match-logs")]
+use crate::r#match::engine::result::PlayerMatchEndStats;
+use crate::r#match::engine::teamplay::standard::MatchStandard;
+
+impl<const W: usize, const H: usize> FootballEngine<W, H> {
+    pub(crate) fn build_result(
+        mut field: MatchField,
+        mut context: MatchContext,
+        mut match_position_data: ResultMatchPositionData,
+    ) -> MatchResultRaw {
+        let mut result = MatchResultRaw::with_match_time(context.total_match_time);
+
+        context.fill_details();
+        Self::fill_result_totals(&field, &mut context, &mut result);
+
+        // The near misses worth keeping, and — the same answer, said to the
+        // recorder — which of its provisional chance clips to hold on to. One
+        // call decides both: a marker on the timeline with nothing recorded
+        // under it is a seek into a grey zone, and footage nobody is pointed at
+        // is bytes for their own sake. See `HighlightSelector`.
+        let kept_chances = HighlightSelector::select(
+            &mut context.chances,
+            context.score.detail(),
+            context.total_match_time,
+        );
+        result.chances = context.chances.clone();
+
+        Self::assign_result_squads(&mut field, &mut result);
+        result.starting_home_tactic = context.starting_home_tactic;
+        result.starting_away_tactic = context.starting_away_tactic;
+        result.coach_home = context.coach_home.record.clone();
+        result.coach_away = context.coach_away.record.clone();
+        Self::copy_substitution_records(&context, &mut result);
+
+        // Full time: release the goal-clip pre-roll (nothing will ever claim
+        // it now), drop the chance clips the shortlist above passed over, and
+        // trim what is left back to the final whistle.
+        match_position_data.finish_retaining(context.total_match_time, &kept_chances);
+        result.position_data = match_position_data;
+
+        Self::collect_player_stats(&field, &mut context, &mut result);
+
+        // ── Pass 2: raw (stat-line) + contextual (public) ratings ────────
+        MatchRatingPass::rate(&mut result, RatingVolumes::EngineCounters);
+
+        // Blowout diagnostic — off by default (see `match-logs` feature).
+        // The aggregation itself is O(players × stats), so we skip the
+        // whole block in production. Enable with `--features match-logs`
+        // in `.dev/match` to analyse shot / goal sources.
+        #[cfg(feature = "match-logs")]
+        Self::log_blowout_if_needed(&field, &context, &result);
+
+        result
+    }
+
+    /// The match-level totals every result carries: tally, weather, penalty
+    /// kicks, standard of football and the final score.
+    fn fill_result_totals(
+        _field: &MatchField,
+        context: &mut MatchContext,
+        result: &mut MatchResultRaw,
+    ) {
+        result.additional_time_ms = context.additional_time_ms;
+        result.tally = context.tally.clone();
+        #[cfg(feature = "match-logs")]
+        context.keeper_census.get_mut().finish(&mut result.tally);
+        #[cfg(feature = "match-logs")]
+        context.defender_census.get_mut().finish(&mut result.tally);
+        #[cfg(feature = "match-logs")]
+        context
+            .midfielder_census
+            .get_mut()
+            .finish(&mut result.tally);
+        #[cfg(feature = "match-logs")]
+        context.forward_census.get_mut().finish(&mut result.tally);
+        #[cfg(feature = "match-logs")]
+        context.team_census.finish(&mut result.tally);
+        #[cfg(feature = "match-logs")]
+        {
+            result.tally.delivery = _field.ball.delivery_tally.clone();
+        }
+        result.weather = context.environment.weather;
+        result.pitch = context.environment.pitch;
+        result.penalty_shootout = context.penalty_shootout_kicks.clone();
+        result.penalty_saves = context.penalty_saves.clone();
+        result.penalty_misses = context.penalty_misses.clone();
+        result.standard_of_football = context
+            .standard
+            .map(|r| r.outfield)
+            .unwrap_or(MatchStandard::CALIBRATION);
+        result.score = Some(context.score.clone());
+    }
+
+    /// Assign squads based on team IDs, not field positions, and map the
+    /// final left/right tactics back to home / away.
+    fn assign_result_squads(field: &mut MatchField, result: &mut MatchResultRaw) {
+        let left_side_squad = field.left_side_players.take().expect("left team players");
+        let right_side_squad = field.right_side_players.take().expect("right team players");
+
+        // The engine swaps `left_team_tactics` / `right_team_tactics` on
+        // every halftime swap, so at this point those fields track the
+        // tactic the team currently ON the left / right is using —
+        // including any change of formation a coach made during the
+        // match. Map them back to home / away
+        // using the same team-id rule we use for player squads.
+        let left_team_tac = field.left_team_tactics.tactic_type;
+        let right_team_tac = field.right_team_tactics.tactic_type;
+
+        if left_side_squad.team_id == field.home_team_id {
+            result.left_team_players = left_side_squad;
+            result.right_team_players = right_side_squad;
+            result.final_home_tactic = Some(left_team_tac);
+            result.final_away_tactic = Some(right_team_tac);
+        } else {
+            result.left_team_players = right_side_squad;
+            result.right_team_players = left_side_squad;
+            result.final_home_tactic = Some(right_team_tac);
+            result.final_away_tactic = Some(left_team_tac);
+        }
+    }
+
+    /// Copy substitution records to the result and mark the incoming players
+    /// as used on their squad sheets.
+    fn copy_substitution_records(context: &MatchContext, result: &mut MatchResultRaw) {
+        for sub_record in &context.substitutions {
+            if sub_record.team_id == result.left_team_players.team_id {
+                result
+                    .left_team_players
+                    .mark_substitute_used(sub_record.player_in_id);
+            } else {
+                result
+                    .right_team_players
+                    .mark_substitute_used(sub_record.player_in_id);
+            }
+
+            result.substitutions.push(SubstitutionInfo {
+                team_id: sub_record.team_id,
+                player_out_id: sub_record.player_out_id,
+                player_in_id: sub_record.player_in_id,
+                match_time_ms: sub_record.match_time,
+                reason: sub_record.reason,
+                break_ms: sub_record.break_ms,
+            });
+        }
+    }
+
+    /// Extract per-player stats and physical snapshots, then fold in the
+    /// players who left the pitch during the match.
+    fn collect_player_stats(
+        field: &MatchField,
+        context: &mut MatchContext,
+        result: &mut MatchResultRaw,
+    ) {
+        // The rating pass reads every stat line and physical snapshot, subs
+        // included, so all of them have to exist first.
+
+        // A man who left the pitch folded his own in at the minute he went.
+        #[cfg(feature = "match-logs")]
+        for player in field.players.iter().filter(|p| {
+            !context
+                .substituted_out_stats
+                .iter()
+                .any(|(id, _)| *id == p.id)
+        }) {
+            player.tally_motion(&mut result.tally);
+        }
+
+        // ── Pass 1: materialise stat lines + physical snapshots ──────────
+        for player in &field.players {
+            let minutes = player.minutes_played_at(context.total_match_time);
+            let stats = player.to_match_end_stats(minutes);
+            result.player_stats.insert(player.id, stats);
+
+            // Final-whistle physical snapshot — every player still on the
+            // pitch at full time. Captured here because `field.players`
+            // is the canonical "who was on the pitch when the whistle
+            // blew" view, and the engine's in-match condition drain
+            // has been applied to each `MatchPlayer` by now. Players
+            // who were substituted off are folded in below from
+            // `context.substituted_out_physical_snapshots` so the same
+            // player never gets two snapshots.
+            let phys_snapshot = player.to_physical_snapshot(context.total_match_time);
+            result.physical_snapshots.insert(player.id, phys_snapshot);
+        }
+
+        // Stat lines for substituted-out players (their snapshot was taken
+        // at the swap minute; folded in just below). Ratings are filled
+        // in Pass 2 alongside everyone else.
+        for (player_id, stats) in context.substituted_out_stats.drain(..) {
+            result.player_stats.insert(player_id, stats);
+        }
+
+        // Fold every "subbed-off" physical snapshot into the result. The
+        // snapshot was taken at the swap minute, so the persisted
+        // condition drop will use the right exit-time energy. A
+        // substitute coming on later replaces the same shirt but has
+        // their own snapshot logged at full time above — these two
+        // snapshots are keyed by `player_id`, so they cannot collide.
+        for snapshot in context.substituted_out_physical_snapshots.drain(..) {
+            result
+                .physical_snapshots
+                .insert(snapshot.player_id, snapshot);
+        }
+    }
+
+    /// Blowout diagnostic — enabled only with `match-logs`, and only when
+    /// the scoreline is large enough to be worth profiling.
+    #[cfg(feature = "match-logs")]
+    fn log_blowout_if_needed(field: &MatchField, context: &MatchContext, result: &MatchResultRaw) {
+        let score_ref = result.score.as_ref().unwrap();
+        let home_goals = score_ref.home_team.get();
+        let away_goals = score_ref.away_team.get();
+        let home_team_id = score_ref.home_team.team_id;
+        let total_goals = home_goals + away_goals;
+        if total_goals >= 8 {
+            let away_team_id = if field.home_team_id == home_team_id {
+                field.away_team_id
+            } else {
+                field.home_team_id
+            };
+            Self::log_blowout_profile(
+                &field.players,
+                &context.substitutions,
+                result,
+                home_team_id,
+                away_team_id,
+                home_goals,
+                away_goals,
+            );
+        }
+    }
+
+    /// Aggregate per-team skill dump for post-match analysis. Runs only
+    /// on 8+ goal matches when the `match-logs` feature is enabled.
+    /// Skipped entirely in production builds.
+    #[cfg(feature = "match-logs")]
+    pub(crate) fn log_blowout_profile(
+        players: &[MatchPlayer],
+        substitutions: &[SubstitutionRecord],
+        result: &MatchResultRaw,
+        home_team_id: u32,
+        away_team_id: u32,
+        home_goals: u8,
+        away_goals: u8,
+    ) {
+        let mut home_agg = BlowoutSide::default();
+        let mut away_agg = BlowoutSide::default();
+
+        // Skill profile aggregation runs over the current XI only — sub-out
+        // players' skills aren't retained on the field after they leave.
+        // Raw `.skills.*` reads here are intentional: this aggregator
+        // feeds the post-match log (a snapshot of "what skill profile
+        // does this XI have on paper?"), not a live decision — fatigue
+        // would only confuse the report.
+        for player in players {
+            if player.team_id == home_team_id {
+                home_agg.add_skills(player);
+            } else {
+                away_agg.add_skills(player);
+            }
+        }
+
+        // Shot/OT aggregation must include sub-out players: their goals
+        // count toward the team total, so their attempts must too.
+        // Otherwise the log shows "7 goals from 2 OT" simply because the
+        // hat-trick scorer was substituted off and their stats fell out
+        // of the field.players iteration.
+        let team_for = |player_id: u32| -> Option<u32> {
+            players
+                .iter()
+                .find(|p| p.id == player_id)
+                .map(|p| p.team_id)
+                .or_else(|| {
+                    substitutions
+                        .iter()
+                        .find(|s| s.player_out_id == player_id)
+                        .map(|s| s.team_id)
+                })
+        };
+        for (player_id, stats) in result.player_stats.iter() {
+            let Some(team_id) = team_for(*player_id) else {
+                continue;
+            };
+            if team_id == home_team_id {
+                home_agg.add_stats(stats);
+            } else {
+                away_agg.add_stats(stats);
+            }
+        }
+
+        Self::count_goal_sources(result, home_team_id, team_for, &mut home_agg, &mut away_agg);
+
+        let total_passes = (home_agg.passes_attempted + away_agg.passes_attempted).max(1) as f32;
+        let home_possession = home_agg.passes_attempted as f32 / total_passes * 100.0;
+        let away_possession = away_agg.passes_attempted as f32 / total_passes * 100.0;
+
+        match_log_info!(
+            "BLOWOUT {}-{} (total {}g)",
+            home_goals,
+            away_goals,
+            home_goals + away_goals
+        );
+        // Notation:
+        //   own-ag   own goals (our player into our own net)
+        //   non-shot goals credited to a scorer who took zero shots — came
+        //            via pass/scramble/deflection path
+        //   xG       sum of expected-goals across all shots we took
+        //   Δ        goals minus xG (overperformance if positive)
+        //   s/xG     shots per xG — high = blind long-range spam
+        //   poss     share of total pass attempts (possession proxy)
+        //   pass     completed / attempted (acc %)
+        //   tck/int/sv/fl  tackles / interceptions / saves / fouls
+        match_log_info!(
+            "  {}",
+            home_agg.describe("HOME", home_team_id, home_goals, home_possession)
+        );
+        match_log_info!(
+            "  {}",
+            away_agg.describe("AWAY", away_team_id, away_goals, away_possession)
+        );
+    }
+
+    /// Goal source breakdown — distinguishes "proper" shot goals from
+    /// own goals and from goals credited to a scorer who never actually
+    /// took a shot in the match (so the goal came from a pass, a
+    /// clearance-into-net, or a loose-ball scramble that the engine
+    /// credits via the `current_owner.or(previous_owner)` fallback).
+    /// The last bucket is the one we need to watch — goals should flow
+    /// almost exclusively from shots.
+    #[cfg(feature = "match-logs")]
+    fn count_goal_sources(
+        result: &MatchResultRaw,
+        home_team_id: u32,
+        team_for: impl Fn(u32) -> Option<u32>,
+        home: &mut BlowoutSide,
+        away: &mut BlowoutSide,
+    ) {
+        let score_ref = result.score.as_ref().unwrap();
+        for g in score_ref.detail() {
+            if g.stat_type != MatchStatisticType::Goal {
+                continue;
+            }
+            let scorer_team = team_for(g.player_id);
+            let is_home_scorer = scorer_team == Some(home_team_id);
+            if g.is_auto_goal {
+                // Own goal — credited to opponent team
+                if is_home_scorer {
+                    away.own_against += 1;
+                } else {
+                    home.own_against += 1;
+                }
+                continue;
+            }
+            // Non-auto goal. Did this scorer take ANY shot in the match?
+            let took_shot = result
+                .player_stats
+                .get(&g.player_id)
+                .map(|s| s.shots_total > 0)
+                .unwrap_or(false);
+            if !took_shot {
+                if is_home_scorer {
+                    home.nonshot += 1;
+                } else {
+                    away.nonshot += 1;
+                }
+            }
+        }
+    }
+}
+
+/// One side's post-match skill and event totals, for the blowout dump.
+#[cfg(feature = "match-logs")]
+#[derive(Default)]
+struct BlowoutSide {
+    fwd_finishing: f32,
+    fwd_technique: f32,
+    fwd_composure: f32,
+    fwd_count: u32,
+    def_marking: f32,
+    def_tackling: f32,
+    def_positioning: f32,
+    def_count: u32,
+    gk_handling: f32,
+    gk_reflexes: f32,
+    gk_agility: f32,
+    gk_count: u32,
+    total_shots: u16,
+    total_on_target: u16,
+    passes_attempted: u32,
+    passes_completed: u32,
+    tackles: u32,
+    interceptions: u32,
+    saves: u32,
+    fouls: u32,
+    xg_total: f32,
+    own_against: u16,
+    nonshot: u16,
+}
+
+#[cfg(feature = "match-logs")]
+impl BlowoutSide {
+    fn add_skills(&mut self, player: &MatchPlayer) {
+        match player.tactical_position.current_position.position_group() {
+            PlayerFieldPositionGroup::Forward => {
+                self.fwd_finishing += player.skills.technical.finishing;
+                self.fwd_technique += player.skills.technical.technique;
+                self.fwd_composure += player.skills.mental.composure;
+                self.fwd_count += 1;
+            }
+            PlayerFieldPositionGroup::Defender => {
+                self.def_marking += player.skills.technical.marking;
+                self.def_tackling += player.skills.technical.tackling;
+                self.def_positioning += player.skills.mental.positioning;
+                self.def_count += 1;
+            }
+            PlayerFieldPositionGroup::Goalkeeper => {
+                self.gk_handling += player.skills.goalkeeping.handling;
+                self.gk_reflexes += player.skills.goalkeeping.reflexes;
+                self.gk_agility += player.skills.physical.agility;
+                self.gk_count += 1;
+            }
+            _ => {}
+        }
+    }
+
+    fn add_stats(&mut self, stats: &PlayerMatchEndStats) {
+        self.total_shots += stats.shots_total;
+        self.total_on_target += stats.shots_on_target;
+        self.passes_attempted += stats.passes_attempted as u32;
+        self.passes_completed += stats.passes_completed as u32;
+        self.tackles += stats.tackles as u32;
+        self.interceptions += stats.interceptions as u32;
+        self.saves += stats.saves as u32;
+        self.fouls += stats.fouls as u32;
+        self.xg_total += stats.xg;
+    }
+
+    fn describe(&self, tag: &str, team_id: u32, goals: u8, possession: f32) -> String {
+        let fc = self.fwd_count.max(1) as f32;
+        let dc = self.def_count.max(1) as f32;
+        let gc = self.gk_count.max(1) as f32;
+        let pass_acc = if self.passes_attempted > 0 {
+            self.passes_completed as f32 / self.passes_attempted as f32 * 100.0
+        } else {
+            0.0
+        };
+        // xG overperformance: goals above what the shot quality
+        // predicted. Real football: |diff| rarely exceeds xG by more
+        // than ~1.5. Big positive means clinical finishing or a
+        // generous finishing roll; big negative means wasted chances.
+        let xg_delta = goals as f32 - self.xg_total;
+        // Shot volume per xG: a team that took 150 shots for only 4.5
+        // xG was firing from impossible angles / long range — a
+        // marker of blind shooting during desperation mode.
+        let shots_per_xg = if self.xg_total > 0.01 {
+            self.total_shots as f32 / self.xg_total
+        } else {
+            0.0
+        };
+        format!(
+            "{} team={} gls={} (own-ag={} non-shot={}) shots={} ot={} xG={:.2} (Δ{:+.2}, s/xG={:.0}) | poss={:.0}% pass={}/{} ({:.0}%) tck={} int={} sv={} fl={} | FWD fin={:.1} tec={:.1} com={:.1} | DEF mrk={:.1} tck={:.1} pos={:.1} | GK hnd={:.1} ref={:.1} agi={:.1}",
+            tag,
+            team_id,
+            goals,
+            self.own_against,
+            self.nonshot,
+            self.total_shots,
+            self.total_on_target,
+            self.xg_total,
+            xg_delta,
+            shots_per_xg,
+            possession,
+            self.passes_completed,
+            self.passes_attempted,
+            pass_acc,
+            self.tackles,
+            self.interceptions,
+            self.saves,
+            self.fouls,
+            self.fwd_finishing / fc,
+            self.fwd_technique / fc,
+            self.fwd_composure / fc,
+            self.def_marking / dc,
+            self.def_tackling / dc,
+            self.def_positioning / dc,
+            self.gk_handling / gc,
+            self.gk_reflexes / gc,
+            self.gk_agility / gc,
+        )
+    }
+}

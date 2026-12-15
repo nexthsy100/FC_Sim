@@ -1,0 +1,249 @@
+# database/generators Specification
+
+## Purpose
+Defines the procedural generation behavior that fills in players, staff, clubs, leagues, and countries wherever the shipped seed data is absent, thin, or does not cover a given squad slot.
+
+## Requirements
+
+### Requirement: A fresh world always opens at a fixed, reproducible calendar point
+The generated world's opening date SHALL be 1 August of the real-world year the world is generated in, computed once per process.
+
+#### Scenario: The opening date matches the season it claims to start
+- **WHEN** a new world is generated
+- **THEN** its start date SHALL be 1 August, and the season computed from that date SHALL report the same year as its start year
+
+### Requirement: Procedurally generated players never collide in id with seed-supplied players
+The procedural id sequence used for generated players SHALL be seeded past the highest id present in the external seed data before any generation begins, and re-seeded past the highest id present anywhere in the fully assembled world after generation completes.
+
+#### Scenario: A generated filler player never reuses a seed-database id
+- **WHEN** a club has no seed-supplied players for a given team and the generator fills that team procedurally
+- **THEN** none of the generated players' ids SHALL collide with any id present in the seed player database
+
+### Requirement: A club with any seed-supplied players is fully seed-backed at the senior level
+When a club has seed-supplied players, all its squads, including U18 and U19, SHALL start with the records assigned to them. A squad with no assigned records starts empty. For a club without seed-supplied players, the academy generator fills its U18 and U19 squads.
+
+#### Scenario: A senior team bucket with no seed records for that type is left empty rather than backfilled
+- **WHEN** a club has seed player records but none of them place into a particular senior team type
+- **THEN** that team type SHALL end up with zero players rather than being topped up procedurally
+
+### Requirement: Seed-supplied players are placed into a squad primarily by age, with a senior-readiness override
+For initial placement the generator SHALL choose the youngest available squad whose age limit the player meets in the opening calendar year, progressing through U18, U19, U20, U21 and U23 to the senior side. A player at least 17 years old whose recorded ability meets the club's senior floor for his position qualifies for initial senior placement. An explicit placement hint takes precedence when the club has the named squad.
+
+When more than three goalkeepers qualify for the first team, the generator SHALL honour explicit first-team placements and fill the remaining goalkeeper roles by recorded current ability. It SHALL assign surplus keepers to an existing adult reserve side, or to the youngest available development side they qualify for on the simulation's opening date. A keeper with no eligible alternative stays with the first team.
+
+#### Scenario: An age-ladder placement is overridden for an ability-proven teenager
+- **WHEN** a 19-year-old seed-supplied forward's current ability is at or above the level of his club's established (21+) players at his position, given the club's reputation
+- **THEN** he SHALL be placed in the club's senior squad rather than an age-appropriate youth squad
+
+#### Scenario: The age floor holds regardless of ability below the minimum senior-ready age
+- **WHEN** a seed-supplied player without an explicit placement is younger than 17
+- **THEN** he SHALL be placed by the age ladder alone, never promoted to the senior squad by ability
+
+#### Scenario: An explicit placement hint from the data always wins
+- **WHEN** a seed-supplied player record carries an explicit team-type placement hint and the club has a matching squad bucket
+- **THEN** he SHALL be placed in that bucket, overriding both the age ladder and the senior-readiness override
+
+#### Scenario: An imported fourth keeper turns 21 just after opening day
+
+- **WHEN** the three first-team jobs are filled, the fourth keeper has no explicit placement, the club has a U20 side and the keeper turns 21 the day after the season opens
+- **THEN** an existing adult reserve side receives him first, and a club without one can register him with its U20s on opening day
+
+### Requirement: Procedurally generated squads meet minimum size and position-coverage floors
+The generator SHALL cover all four position groups in every procedurally filled squad. It SHALL generate three goalkeepers for a first team and two for each reserve or youth team. A generated first team SHALL have at least 25 players.
+
+#### Scenario: A generated Main squad never falls below 25 players
+- **WHEN** a Main team is generated procedurally and the randomised per-bucket counts sum below 25
+- **THEN** additional outfield players SHALL be generated until the squad reaches 25
+
+### Requirement: Procedurally generated player roles are distributed across the squad rather than clustered
+Each generated player SHALL be assigned a squad role (e.g. Star, Starter, Rotation, Backup, Prospect, Fringe) drawn from a per-position, per-team-type quota so that top-tier roles cannot all land on one position group by chance.
+
+#### Scenario: A Main squad's top roles are not all goalkeepers
+- **WHEN** a Main team is generated procedurally
+- **THEN** the Star/Starter role allocations SHALL be spread across defender/midfielder/striker buckets according to the team-type's role quota, not concentrated arbitrarily on goalkeepers
+
+### Requirement: A generated player's current and potential ability derive continuously from context
+A generated player's current ability SHALL be derived from a blend of team, league, and country reputation, modulated continuously by the player's assigned squad role and age (no hard reputation-tier branching); potential ability SHALL equal current ability plus a role-and-age-aware headroom, with prospects receiving materially more headroom than established stars.
+
+#### Scenario: A young prospect carries a larger ability ceiling than an established veteran of equal current ability
+- **WHEN** two generated players share the same current ability but one is assigned the Prospect role at a young age and the other the Starter role at an older age
+- **THEN** the prospect's potential ability SHALL exceed the veteran's by a materially larger margin
+
+### Requirement: Procedural generation is not reproducible; seed-record hydration is
+Procedurally generated players SHALL draw from an entropy-seeded random stream (not reproducible across runs). Players hydrated from an external seed record SHALL draw from a stream seeded deterministically by that record's id, so the same seed record always hydrates to the same attributes.
+
+#### Scenario: Re-hydrating the same seed record twice yields identical attributes
+- **WHEN** the same external player record is hydrated into a player twice (e.g. across two fresh saves)
+- **THEN** the resulting skill values, position, and body metrics SHALL be identical both times
+
+#### Scenario: Two procedurally generated players from the same call are not forced identical
+- **WHEN** two players are generated procedurally in the same process
+- **THEN** their generated attributes SHALL NOT be guaranteed identical, and re-running generation SHALL NOT reproduce the same values
+
+### Requirement: Foreign-player composition of a generated squad follows the best available authority
+When filling a team procedurally, the generator SHALL prefer a league-specific foreign-player composition list when the league defines one; otherwise it SHALL derive a composition from the player's country's shipped transfer-market card (import corridors and foreign-player share); a country with neither SHALL fill entirely domestically.
+
+#### Scenario: A country's shipped foreign-player share is honored when no league override exists
+- **WHEN** a league has no foreign-player list of its own but its country ships a transfer card naming import corridors and a foreign-player share
+- **THEN** the generated squad's expected proportion of foreign-sourced fillers SHALL equal the country's shipped foreign-player share, distributed across corridors in proportion to their weights
+
+### Requirement: Nationality and region influence a generated player's skill profile
+A generated player's skills SHALL receive an additive adjustment based on his nationality (or, absent a specific nationality rule, his continental region), reflecting recognizable but non-deterministic national playing-style tendencies. This adjustment MUST NOT make players from the same country identical to one another.
+
+#### Scenario: Players from a country with an authored bias trend toward its profile without collapsing into uniformity
+- **WHEN** many players are generated for a country that has an authored skill bias
+- **THEN** the biased skills SHALL trend higher (or lower) on average than an otherwise-identical unbiased population, while individual players SHALL still vary from each other
+
+### Requirement: A generated Main team always has exactly one manager and a viable backroom
+A newly generated Main team SHALL be created with exactly one permanent manager and a non-empty operational backroom staff, scaled by team reputation; a generated non-Main team SHALL never receive its own manager seat.
+
+#### Scenario: Even the smallest generated club fields a manager and support staff
+- **WHEN** a Main team is generated for a club of minimal reputation
+- **THEN** the generated staff SHALL include exactly one manager and at least a minimal operational backroom (never zero staff)
+
+#### Scenario: A youth or reserve team never gets a second manager
+- **WHEN** a non-Main team (e.g. U18) is generated
+- **THEN** no manager or caretaker-manager role SHALL be generated for that team
+
+### Requirement: Every generated Main team fields a goalkeeping coach
+A generated Main team's backroom staff SHALL always include a goalkeeper coach, regardless of club reputation.
+
+#### Scenario: A minimal-reputation club still has a goalkeeping coach
+- **WHEN** a Main team is generated for a club at the lowest reputation tier
+- **THEN** the generated staff SHALL still include exactly one goalkeeper coach
+
+### Requirement: Scout market knowledge is seeded from the club's country's own trade patterns
+A generated scout SHALL start with full knowledge of his employing club's home country and, when the country ships a transfer-market card, partial knowledge of a reputation-scaled number of foreign markets sampled from that country's import corridors (rather than generic regional knowledge). Countries without a shipped card fall back to a region-level corridor table.
+
+#### Scenario: Scouts at clubs in different countries start knowing different foreign markets
+- **WHEN** two clubs in different countries with different shipped import corridors each generate a scout
+- **THEN** the two scouts' seeded foreign market knowledge SHALL reflect their respective countries' own import corridors, not a shared generic list
+
+### Requirement: A hydrated player's visible ability agrees with his recorded ability
+
+A player hydrated from a seed record with a recorded CA SHALL have attributes whose position-weighted score equals that
+CA, or stays within the 6-point import tolerance of it when recorded attributes make the exact value unreachable. The
+skill-derived CA SHALL never exceed the player's resolved PA.
+
+#### Scenario: A record without attributes, anywhere on the scale
+- **WHEN** records for any primary position and any CA from 1 to 200 are hydrated with PA equal to CA
+- **THEN** each player's stored CA, his skill-derived CA and his PA all equal the recorded CA
+
+#### Scenario: The drift allowance meets the potential ceiling
+- **WHEN** a record's attributes would score above its CA and its PA equals its CA
+- **THEN** the hydrated profile is fitted so its skill-derived CA does not exceed that PA
+
+### Requirement: Partial attribute records keep their recorded values and plausible gaps
+
+When a seed record carries only some attributes, the procedurally generated profile SHALL first be fitted to the
+recorded CA, and the recorded values SHALL then be laid over it. Generated slots SHALL flex only within ×0.8..1.25 to
+close any remaining gap. Recorded values SHALL move only when the gap left exceeds the import tolerance. In that case
+the whole unflexed profile SHALL be scaled to the edge of the tolerance, so the record keeps its shape.
+
+#### Scenario: An elite keeper recorded without most technical attributes
+- **WHEN** a CA 178 goalkeeper is hydrated from a record that omits corners, crossing, finishing, long shots, long
+  throws, marking and tackling
+- **THEN** none of those unrecorded attributes collapses to the bottom of the scale, his recorded one-on-ones stays
+  within 0.2 of its recorded value, and his CA is 178
+
+#### Scenario: Missing slots can absorb the gap
+- **WHEN** a record's gap to its CA can be closed by its missing slots within the flex band
+- **THEN** the hydrated player scores exactly that CA, and every recorded value is unchanged
+
+### Requirement: An unspecified recorded ability is derived, not stored
+
+A seed record whose CA is 0 SHALL be treated as unspecified. The hydrated player's CA, and the reputation derived from
+it, SHALL come from his generated skills. The hydrated player's CA SHALL NOT be stored as 0.
+
+#### Scenario: A record with CA 0
+- **WHEN** a record with CA 0 is hydrated
+- **THEN** the player's stored CA equals his skill-derived CA, and his derived reputation uses that value
+
+### Requirement: Resolving a potential band never rerolls the current player
+
+A negative (scouting-band) PA SHALL be resolved from a random stream separate from the one that generates the
+player's attributes and personality. Changing only a record's PA SHALL leave his current attributes and personality
+unchanged.
+
+#### Scenario: The same record with a fixed PA and with a PA band
+- **WHEN** one record is hydrated once with a fixed PA and once with a negative PA band
+- **THEN** both hydrations produce identical outfield and goalkeeping attributes and identical professionalism
+
+### Requirement: A generated player's ability by age follows his position's maturation
+
+The age modulation of a procedurally generated player's current ability SHALL follow the share of ability his
+position's maturation families hold at his age:
+- up to his peak, relative to the outfield reference the generator's age curve is set on;
+- past his peak, the share that development's ageing leaves a regular of his position at that age.
+
+A generated keeper SHALL therefore reach his peak share later, and hold it longer, than a generated outfielder. Up to
+his peak, a generated outfield player's ability by age SHALL move by no more than 0.03 of his role's full value from
+the generator's own age curve. A generated veteran's share SHALL be within 0.03 of the share a developed regular of
+the same age and position holds of his peak.
+
+#### Scenario: A 22-year-old keeper trails a 22-year-old striker
+- **WHEN** a keeper and a striker of the same role, team and age 22 are generated many times
+- **THEN** the keepers hold a smaller share of their role's full ability than the strikers
+
+#### Scenario: A 34-year-old keeper outlasts a 34-year-old striker
+- **WHEN** a keeper and a striker of the same role, team and age 34 are generated many times
+- **THEN** the keepers hold a larger share of their role's full ability than the strikers
+
+#### Scenario: A generated 35-year-old is still a footballer
+- **WHEN** outfield players of every role are generated at age 35 many times
+- **THEN** their mean ability is between 0.85 and 0.95 of their role's full value
+
+#### Scenario: Outfield generation barely moves
+- **WHEN** outfield players of every role are generated at every age from 17 to 30
+- **THEN** his position's maturation moves the mean ability at each age and role by no more than 0.03 of the role's
+  full value from what the generator's age curve alone gives
+
+### Requirement: A generated player's age follows his squad role
+
+A procedurally generated player's age SHALL be drawn from the shipped database's age distribution of real seasons for
+his position kind and the appearance band his squad role stands for:
+- a Star or Starter: 30 or more appearances;
+- a Rotation player: 10 to 29;
+- a Backup or Fringe player: 1 to 9;
+- a Prospect: the team type's youngest ages.
+
+Every draw SHALL stay within the team type's age range.
+
+#### Scenario: Generated first-choice keepers are mostly in their mid-twenties
+- **WHEN** many Main teams are generated procedurally
+- **THEN** the median age of their Starter-role keepers is between 24 and 28, and no more than 15% of them are 20 or
+  younger
+
+#### Scenario: Backups are younger and wider-spread than starters
+- **WHEN** many Main teams are generated procedurally
+- **THEN** the median age of their Backup-role keepers is below the median age of their Starter-role keepers
+
+### Requirement: A generated keeper's goalkeeping attributes follow the goalkeeping maturity curve
+
+A procedurally generated or seed-hydrated keeper's generated goalkeeping attributes SHALL be shaped by the goalkeeping
+family's maturity at his age, the curve that sizes development ceilings, rather than by a separate age table. The fit
+to his target or recorded ability SHALL still apply afterwards.
+
+#### Scenario: The generator and the ceilings agree on a keeper's age
+- **WHEN** a keeper is generated at 20 with no recorded attributes
+- **THEN** the goalkeeping share used to shape his attributes is the goalkeeping maturity at his age, the same value
+  his development ceilings read
+
+### Requirement: An imported club registration survives a missing employment record
+
+When the database identifies a simulated club as a player's employer and omits the main contract block, the generator SHALL supply a finite contract active on the world opening date with a positive annual wage appropriate to the player and club. The same record and opening date SHALL produce the same terms. An inferred parent contract SHALL cover any current loan. An explicit source contract SHALL keep its recorded expiration, and a genuinely unattached player SHALL enter the free-agent pool.
+
+#### Scenario: Current employment has no stated terms
+
+- **WHEN** the same Betis player is imported twice for the same opening date with no contract block
+- **THEN** both worlds open with identical wages and expiry for him at Betis, and the first expiry sweep records no departure on account of the omitted block
+
+#### Scenario: The source supplies an expiry before opening
+
+- **WHEN** a non-loaned player's recorded employment ended before opening and no later agreement exists
+- **THEN** he goes through ordinary contract expiry and can enter free agency with the natural-expiry reason
+
+#### Scenario: A free agent and a loanee both lack main terms
+
+- **WHEN** one record has no club or loan and another has a simulated owner and a current loan to a different club
+- **THEN** the first player opens unattached and the second opens only at the borrower, with employment at his parent covering the spell

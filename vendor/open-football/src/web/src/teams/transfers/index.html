@@ -1,0 +1,236 @@
+{% extends "teams/team_layout.html" %}
+
+{% block html_title %}{{ title }} - {{ i18n.t("transfers") }} | {{ i18n.t("site_name") }}{% endblock %}
+
+{% macro player_cells(p, lang) %}
+<td class="trf-player">
+    <a href="/{{ lang }}/players/{{ p.slug }}">
+        <span class="trf-ava" data-initials="{{ p.initials }}">
+            {% if p.known %}
+            {% if p.generated %}
+            <img src="/api/players/{{ p.id }}/face.svg?v={{ crate::face::FACE_VERSION }}" alt="" loading="lazy">
+            {% else %}
+            <img src="https://open-football.org/player/{{ p.id }}.png" onerror="this.onerror=null;this.src='/api/players/{{ p.id }}/face.svg?v={{ crate::face::FACE_VERSION }}';" alt="" loading="lazy">
+            {% endif %}
+            {% endif %}
+        </span>
+        <span class="trf-id">
+            <b>{{ p.name }}</b>
+            {% if p.known %}<small><span class="flag flag-{{ p.country_code }}"></span>{{ p.country_name }}, {{ p.age }}</small>{% endif %}
+        </span>
+    </a>
+</td>
+<td class="trf-pos">{% if p.known %}<span class="trf-pill trf-pill-{{ p.position_group }}">{{ p.position }}</span>{% endif %}</td>
+{% endmacro %}
+
+{% macro club_label(c) %}
+{% if let Some(flag) = c.country_flag %}
+<span class="flag flag-{{ flag.code }}" role="img" aria-label="{{ flag.name }}" title="{{ flag.name }}"></span>
+{% endif %}
+{{ c.name }}
+{% endmacro %}
+
+{% macro club_cell(c, lang) %}
+<td class="trf-club">
+    {% if c.free_agent %}
+    <span class="trf-free-agent">{{ c.name }}</span>
+    {% else if c.slug.is_empty() %}
+    <span>{% call club_label(c) %}{% endcall %}</span>
+    {% else %}
+    <a href="/{{ lang }}/teams/{{ c.slug }}">{% call club_label(c) %}{% endcall %}</a>
+    {% endif %}
+</td>
+{% endmacro %}
+
+{% macro season_select(seasons, lang, team_slug, label) %}
+<select class="fm-season-select" aria-label="{{ label }}"
+        onchange="window.location.href='/{{ lang }}/teams/{{ team_slug }}/transfers?season=' + this.value + window.location.hash">
+    {% for s in seasons %}
+    <option value="{{ s.year }}"{% if s.selected %} selected{% endif %}>{{ s.display }}</option>
+    {% endfor %}
+</select>
+{% endmacro %}
+
+{% block content %}
+<div class="fm-page trf-page">
+    <div class="trf-toolbar">
+        {% call season_select(seasons, lang, team_slug, i18n.t("season")) %}{% endcall %}
+    </div>
+
+    <div class="fm-transfers-row">
+        <section class="fm-panel" id="trf-incoming">
+            <div class="fm-panel-head">
+                <div class="fm-panel-head-lead">
+                    <h3>{{ i18n.t("incoming_transfers") }}</h3>
+                    <span class="fm-panel-count">{{ ledger.incoming_transfers.len() }}</span>
+                </div>
+            </div>
+            {% if ledger.incoming_transfers.is_empty() %}
+            <div class="fm-empty">{{ i18n.t("no_incoming_transfers") }}</div>
+            {% else %}
+            <table class="fm-squad trf-table">
+                <thead>
+                    <tr>
+                        <th>{{ i18n.t("player") }}</th>
+                        <th>{{ i18n.t("position") }}</th>
+                        <th>{{ i18n.t("from") }}</th>
+                        <th class="trf-minor">{{ i18n.t("date") }}</th>
+                        <th class="trf-r">{{ i18n.t("fee") }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in ledger.incoming_transfers %}
+                    <tr>
+                        {% call player_cells(item.player, lang) %}{% endcall %}
+                        {% call club_cell(item.club, lang) %}{% endcall %}
+                        <td class="trf-date trf-minor">{{ item.date }}</td>
+                        <td class="trf-fee">{% if item.free %}<span class="trf-free">{{ item.fee }}</span>{% else %}{{ item.fee }}{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+        </section>
+
+        <section class="fm-panel" id="trf-outgoing">
+            <div class="fm-panel-head">
+                <div class="fm-panel-head-lead">
+                    <h3>{{ i18n.t("outgoing_transfers") }}</h3>
+                    <span class="fm-panel-count">{{ ledger.outgoing_transfers.len() }}</span>
+                </div>
+            </div>
+            {% if ledger.outgoing_transfers.is_empty() %}
+            <div class="fm-empty">{{ i18n.t("no_outgoing_transfers") }}</div>
+            {% else %}
+            <table class="fm-squad trf-table">
+                <thead>
+                    <tr>
+                        <th>{{ i18n.t("player") }}</th>
+                        <th>{{ i18n.t("position") }}</th>
+                        <th>{{ i18n.t("to") }}</th>
+                        <th class="trf-minor">{{ i18n.t("date") }}</th>
+                        <th class="trf-r">{{ i18n.t("fee") }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in ledger.outgoing_transfers %}
+                    <tr>
+                        {% call player_cells(item.player, lang) %}{% endcall %}
+                        {% call club_cell(item.club, lang) %}{% endcall %}
+                        <td class="trf-date trf-minor">{{ item.date }}</td>
+                        <td class="trf-fee">{% if item.free %}<span class="trf-free">{{ item.fee }}</span>{% else %}{{ item.fee }}{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+        </section>
+    </div>
+
+    <div class="fm-transfers-row" id="trf-loans">
+        <section class="fm-panel">
+            <div class="fm-panel-head">
+                <div class="fm-panel-head-lead">
+                    <h3>{{ i18n.t("incoming_loans") }}</h3>
+                    <span class="fm-panel-count">{{ ledger.incoming_loans.len() }}</span>
+                </div>
+            </div>
+            {% if ledger.incoming_loans.is_empty() %}
+            <div class="fm-empty">{{ i18n.t("no_incoming_loans") }}</div>
+            {% else %}
+            <table class="fm-squad trf-table">
+                <thead>
+                    <tr>
+                        <th>{{ i18n.t("player") }}</th>
+                        <th>{{ i18n.t("position") }}</th>
+                        <th>{{ i18n.t("from") }}</th>
+                        <th class="trf-minor">{{ i18n.t("date") }}</th>
+                        <th class="trf-r">{{ i18n.t("end_date") }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in ledger.incoming_loans %}
+                    <tr>
+                        {% call player_cells(item.player, lang) %}{% endcall %}
+                        {% call club_cell(item.club, lang) %}{% endcall %}
+                        <td class="trf-date trf-minor">{{ item.start }}</td>
+                        <td class="trf-return"><span class="trf-bar"><i style="width: {{ item.progress }}%"></i></span>{{ item.end }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+        </section>
+
+        <section class="fm-panel">
+            <div class="fm-panel-head">
+                <div class="fm-panel-head-lead">
+                    <h3>{{ i18n.t("outgoing_loans") }}</h3>
+                    <span class="fm-panel-count">{{ ledger.outgoing_loans.len() }}</span>
+                </div>
+            </div>
+            {% if ledger.outgoing_loans.is_empty() %}
+            <div class="fm-empty">{{ i18n.t("no_outgoing_loans") }}</div>
+            {% else %}
+            <table class="fm-squad trf-table">
+                <thead>
+                    <tr>
+                        <th>{{ i18n.t("player") }}</th>
+                        <th>{{ i18n.t("position") }}</th>
+                        <th>{{ i18n.t("to") }}</th>
+                        <th class="trf-minor">{{ i18n.t("date") }}</th>
+                        <th class="trf-r">{{ i18n.t("end_date") }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in ledger.outgoing_loans %}
+                    <tr>
+                        {% call player_cells(item.player, lang) %}{% endcall %}
+                        {% call club_cell(item.club, lang) %}{% endcall %}
+                        <td class="trf-date trf-minor">{{ item.start }}</td>
+                        <td class="trf-return"><span class="trf-bar"><i style="width: {{ item.progress }}%"></i></span>{{ item.end }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+        </section>
+    </div>
+
+    <section class="fm-panel trf-list-panel" id="trf-list">
+        <div class="fm-panel-head">
+            <div class="fm-panel-head-lead">
+                <h3>{{ i18n.t("transfer_list") }}</h3>
+                <span class="fm-panel-count">{{ items.len() }}</span>
+            </div>
+        </div>
+        {% if items.is_empty() %}
+        <div class="fm-empty">{{ i18n.t("no_transfer_list") }}</div>
+        {% else %}
+        <table class="fm-squad trf-table">
+            <thead>
+                <tr>
+                    <th>{{ i18n.t("player") }}</th>
+                    <th>{{ i18n.t("position") }}</th>
+                    <th class="trf-minor">{{ i18n.t("squad_status") }}</th>
+                    <th class="trf-minor">{{ i18n.t("contract_expiry") }}</th>
+                    <th class="trf-r trf-minor">{{ i18n.t("wage") }}</th>
+                    <th class="trf-r">{{ i18n.t("value") }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    {% call player_cells(item.player, lang) %}{% endcall %}
+                    <td class="trf-status trf-status-{{ item.squad_tone }} trf-minor">{{ item.squad_status }}</td>
+                    <td class="trf-date trf-minor">{{ item.contract_until }}</td>
+                    <td class="trf-wage trf-minor">{{ item.wage }}</td>
+                    <td class="trf-fee">{{ item.value }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

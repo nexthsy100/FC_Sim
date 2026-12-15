@@ -1,0 +1,1961 @@
+use crate::transfers::ScoutingRegion;
+use crate::transfers::gate::PursuitAction;
+use crate::transfers::pipeline::ClubTransferPlan;
+use crate::transfers::scouting::recruitment::ScoutPlayerMonitoring;
+use crate::{Club, SimulatorData};
+use chrono::NaiveDate;
+use std::cmp::Reverse;
+
+/// `(competition_i18n_key, home_club_id, away_club_id, date, match_id, result)`.
+pub type ContinentalMatchRow<'a> = (&'a str, u32, u32, NaiveDate, &'a str, Option<(u8, u8)>);
+
+/// One row in the player-transfers UI showing who is watching a player.
+/// Cheap to clone (small fixed fields plus a couple of strings) — built
+/// per request.
+#[derive(Debug, Clone)]
+pub struct PlayerMonitoringDetail {
+    pub club_id: u32,
+    pub club_name: String,
+    pub team_slug: String,
+    /// Lead scout name when monitoring is active; `None` when the
+    /// interest came in via shortlist / staff recommendation only.
+    pub scout_name: Option<String>,
+    pub scout_staff_id: Option<u32>,
+    /// Status string ready for i18n key lookup
+    /// (e.g. "active", "report_ready", "shortlisted").
+    pub status: String,
+    pub last_observed: Option<NaiveDate>,
+    pub confidence: f32,
+    pub times_watched: u16,
+    pub matches_watched: u16,
+    pub shortlisted: bool,
+    pub negotiating: bool,
+}
+
+struct MonitoringPresence<'a> {
+    team_slug: String,
+    monitorings: Vec<&'a ScoutPlayerMonitoring>,
+    on_shortlist: bool,
+    in_negotiation: bool,
+    recommended_by_staff: Vec<u32>,
+}
+
+/// Pre-resolved snapshot of a club's scouting department state, served
+/// to the web crate so templates stay presentational. Names, slugs,
+/// dates and enum-as-i18n-keys are already worked out — the UI just
+/// formats and links.
+#[derive(Debug, Clone, Default)]
+pub struct ClubScoutingDashboard {
+    pub summary: ScoutingSummary,
+    pub scout_workload: Vec<ScoutWorkloadRow>,
+    pub active_monitoring: Vec<ActiveMonitoringRow>,
+    pub scouting_reports: Vec<ScoutingReportRow>,
+    pub scouting_assignments: Vec<ScoutingAssignmentRow>,
+    pub match_assignments: Vec<MatchAssignmentRow>,
+    pub recruitment_meetings: Vec<RecruitmentMeetingRow>,
+    pub known_players: Vec<KnownPlayerRow>,
+    pub shadow_reports: Vec<ShadowReportRow>,
+    pub transfer_requests: Vec<TransferRequestRow>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct ScoutingSummary {
+    pub active_scouts: u32,
+    pub active_monitored: u32,
+    pub report_ready: u32,
+    pub open_assignments: u32,
+    pub recent_meetings: u32,
+    pub promoted_to_shortlist: u32,
+    pub rejected_or_blocked: u32,
+    pub avg_confidence_pct: u8,
+}
+
+#[derive(Debug, Clone)]
+pub struct ScoutWorkloadRow {
+    pub staff_id: u32,
+    pub staff_name: String,
+    pub role_key: String,
+    pub active_count: u32,
+    pub report_ready_count: u32,
+    pub avg_confidence_pct: u8,
+    pub last_observed: Option<NaiveDate>,
+    /// Pre-translated i18n keys for regions covered by this scout's
+    /// monitoring rows (e.g. `region_western_europe`).
+    pub region_keys: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ActiveMonitoringRow {
+    pub player_id: u32,
+    pub player_slug: String,
+    pub player_name: String,
+    pub player_position_short: String,
+    pub player_age: Option<u8>,
+    pub current_club_id: Option<u32>,
+    pub current_club_name: String,
+    pub current_team_slug: String,
+    pub scout_id: u32,
+    pub scout_name: String,
+    pub source_key: String,
+    pub status_key: String,
+    pub started_on: NaiveDate,
+    pub last_observed: NaiveDate,
+    pub times_watched: u16,
+    pub matches_watched: u16,
+    pub assessed_ability: u8,
+    pub assessed_potential: u8,
+    pub confidence_pct: u8,
+    pub role_fit_pct: u8,
+    pub estimated_value: f64,
+    pub risk_flag_keys: Vec<String>,
+    pub transfer_request_id: Option<u32>,
+    pub transfer_request_position_short: Option<String>,
+    pub latest_vote_key: Option<String>,
+    pub latest_decision_key: Option<String>,
+    /// Sort buckets (lower = higher in the table).
+    pub sort_bucket: u8,
+}
+
+#[derive(Debug, Clone)]
+pub struct ScoutingReportRow {
+    pub duty_key: Option<&'static str>,
+    pub reason_key: Option<&'static str>,
+    pub source_key: &'static str,
+    pub source_observer: Option<String>,
+    pub source_date: Option<NaiveDate>,
+    pub fixture_id: Option<String>,
+    pub question_key: Option<&'static str>,
+    pub player_id: u32,
+    pub player_slug: String,
+    pub player_name: String,
+    pub player_position_short: String,
+    pub current_club_name: String,
+    pub current_team_slug: String,
+    pub assignment_id: u32,
+    pub transfer_request_id: Option<u32>,
+    pub recommendation_key: String,
+    pub assessed_ability: u8,
+    pub assessed_potential: u8,
+    pub confidence_pct: u8,
+    pub role_fit_pct: u8,
+    pub estimated_value: f64,
+    pub risk_flag_keys: Vec<String>,
+    /// `true` when the row was rehydrated from a shadow report and
+    /// rebound to an active assignment.
+    pub from_shadow: bool,
+    /// Lower-is-higher sort bucket derived from the recommendation.
+    pub sort_bucket: u8,
+}
+
+#[derive(Debug, Clone)]
+pub struct ScoutingAssignmentRow {
+    pub assignment_id: u32,
+    pub transfer_request_id: u32,
+    pub target_position_short: String,
+    pub min_ability: u8,
+    pub preferred_age_min: u8,
+    pub preferred_age_max: u8,
+    pub max_budget: f64,
+    pub scout_id: Option<u32>,
+    pub scout_name: Option<String>,
+    pub observation_count: u32,
+    pub reports_produced: u32,
+    pub completed: bool,
+    pub duty_key: &'static str,
+    pub reason_key: Option<&'static str>,
+}
+
+#[derive(Debug, Clone)]
+pub struct MatchAssignmentRow {
+    pub scout_id: u32,
+    pub scout_name: String,
+    pub target_team_id: u32,
+    pub target_team_name: String,
+    pub target_team_slug: String,
+    pub linked_assignment_ids: Vec<u32>,
+    pub last_attended: Option<NaiveDate>,
+}
+
+#[derive(Debug, Clone)]
+pub struct RecruitmentMeetingRow {
+    pub id: u32,
+    pub date: NaiveDate,
+    pub participants: Vec<MeetingParticipant>,
+    pub agenda_request_ids: Vec<u32>,
+    pub decisions: Vec<MeetingDecisionRow>,
+    pub votes: Vec<MeetingVoteRow>,
+}
+
+#[derive(Debug, Clone)]
+pub struct MeetingParticipant {
+    pub staff_id: u32,
+    pub staff_name: String,
+    pub role_key: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct MeetingDecisionRow {
+    pub player_id: u32,
+    pub player_slug: String,
+    pub player_name: String,
+    pub transfer_request_id: Option<u32>,
+    pub decision_key: String,
+    pub consensus_score: f32,
+    pub chief_scout_support: bool,
+    pub data_support: bool,
+    pub board_risk_score: f32,
+    pub budget_fit: f32,
+    pub reason_key: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct MeetingVoteRow {
+    pub scout_id: u32,
+    pub scout_name: String,
+    pub player_id: u32,
+    pub player_slug: String,
+    pub player_name: String,
+    pub vote_key: String,
+    pub score: f32,
+    pub confidence_pct: u8,
+    pub reason_key: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct KnownPlayerRow {
+    pub player_id: u32,
+    pub player_slug: String,
+    pub player_name: String,
+    pub last_known_club_name: String,
+    pub last_known_team_slug: String,
+    pub position_short: String,
+    pub position_group_key: String,
+    pub assessed_ability: u8,
+    pub assessed_potential: u8,
+    pub confidence_pct: u8,
+    pub estimated_fee: f64,
+    pub last_seen: NaiveDate,
+    pub official_appearances_seen: u16,
+    pub friendly_appearances_seen: u16,
+}
+
+#[derive(Debug, Clone)]
+pub struct ShadowReportRow {
+    pub player_id: u32,
+    pub player_slug: String,
+    pub player_name: String,
+    pub current_club_name: String,
+    pub current_team_slug: String,
+    pub position_group_key: String,
+    pub observed_ability: u8,
+    pub recorded_on: NaiveDate,
+    pub confidence_pct: u8,
+    pub recommendation_key: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct TransferRequestRow {
+    pub id: u32,
+    pub position_short: String,
+    pub priority_key: String,
+    pub priority_sort_bucket: u8,
+    pub reason_key: String,
+    pub min_ability: u8,
+    pub ideal_ability: u8,
+    pub preferred_age_min: u8,
+    pub preferred_age_max: u8,
+    pub budget_allocation: f64,
+    pub status_key: String,
+    pub status_sort_bucket: u8,
+    pub named_target_id: Option<u32>,
+    pub named_target_slug: Option<String>,
+    pub named_target_name: Option<String>,
+    pub board_approved: Option<bool>,
+}
+
+/// One row in the staff-page workload UI showing what a scout is
+/// currently working on. Mirrors `PlayerMonitoringDetail` but flipped:
+/// per scout instead of per player.
+#[derive(Debug, Clone)]
+pub struct StaffMonitoringRow {
+    /// Club paying the scout — useful when a scout has moved clubs.
+    pub scouting_club_id: u32,
+    pub scouting_club_name: String,
+    pub player_id: u32,
+    pub player_name: String,
+    pub target_club_name: String,
+    pub target_team_slug: String,
+    pub status: String,
+    pub last_observed: Option<NaiveDate>,
+    pub confidence: f32,
+    pub times_watched: u16,
+    pub matches_watched: u16,
+    pub assessed_ability: u8,
+    pub assessed_potential: u8,
+    /// Latest meeting vote choice if any — mapped to an i18n-friendly key.
+    pub latest_vote: Option<String>,
+}
+
+impl SimulatorData {
+    /// UI label for a scout's monitoring row. Kept in one place so the club
+    /// dashboard and the staff workload page cannot disagree.
+    fn monitoring_status_label(status: ScoutMonitoringStatus) -> &'static str {
+        match status {
+            ScoutMonitoringStatus::Active => "active",
+            ScoutMonitoringStatus::Paused => "paused",
+            ScoutMonitoringStatus::ReportReady => "report_ready",
+            ScoutMonitoringStatus::PromotedToShortlist => "shortlisted",
+            ScoutMonitoringStatus::Negotiating => "negotiating",
+            ScoutMonitoringStatus::Signed => "signed",
+            ScoutMonitoringStatus::Lost => "lost",
+            ScoutMonitoringStatus::Rejected => "rejected",
+        }
+    }
+
+    /// Get all continental competition matches (CL, EL, Conference, Copa
+    /// Libertadores) for a club.
+    pub fn continental_matches_for_club(&self, club_id: u32) -> Vec<ContinentalMatchRow<'_>> {
+        let Some(continent) = self.continent_by_club(club_id) else {
+            return Vec::new();
+        };
+
+        let cc = &continent.continental_competitions;
+        let mut matches = Vec::new();
+
+        for m in &cc.champions_league.matches {
+            if m.home_team == club_id || m.away_team == club_id {
+                matches.push((
+                    "champions_league",
+                    m.home_team,
+                    m.away_team,
+                    m.date,
+                    m.match_id.as_str(),
+                    m.result,
+                ));
+            }
+        }
+        for m in &cc.europa_league.matches {
+            if m.home_team == club_id || m.away_team == club_id {
+                matches.push((
+                    "europa_league",
+                    m.home_team,
+                    m.away_team,
+                    m.date,
+                    m.match_id.as_str(),
+                    m.result,
+                ));
+            }
+        }
+        for m in &cc.conference_league.matches {
+            if m.home_team == club_id || m.away_team == club_id {
+                matches.push((
+                    "conference_league",
+                    m.home_team,
+                    m.away_team,
+                    m.date,
+                    m.match_id.as_str(),
+                    m.result,
+                ));
+            }
+        }
+        for m in &cc.copa_libertadores.matches {
+            if m.home_team == club_id || m.away_team == club_id {
+                matches.push((
+                    "copa_libertadores",
+                    m.home_team,
+                    m.away_team,
+                    m.date,
+                    m.match_id.as_str(),
+                    m.result,
+                ));
+            }
+        }
+
+        matches
+    }
+
+    /// Detailed monitoring summary for a player. Returns one row per
+    /// active scout-by-club monitoring + a fallback row per non-monitoring
+    /// interest (shortlist / staff recommendation only). Used by the
+    /// player transfers UI to show *who* is watching, not just *which
+    /// club*. Sort order is: clubs with active scout monitoring first
+    /// (by latest observation), then everyone else by club name.
+    pub fn player_monitoring_details(&self, player_id: u32) -> Vec<PlayerMonitoringDetail> {
+        let mut out: Vec<PlayerMonitoringDetail> = Vec::new();
+        // Hide the player's current host and loan parent — these clubs already
+        // hold his registration, so listing them as "watching" him is
+        // nonsensical.
+        let (host_club_id, parent_club_id) = self
+            .player_with_team(player_id)
+            .map(|(p, t)| {
+                (
+                    Some(t.club_id),
+                    p.contract_loan.as_ref().and_then(|l| l.loan_from_club_id),
+                )
+            })
+            .unwrap_or((None, None));
+
+        for continent in &self.continents {
+            for country in &continent.countries {
+                for club in &country.clubs {
+                    if host_club_id == Some(club.id) || parent_club_id == Some(club.id) {
+                        continue;
+                    }
+                    let Some(presence) = self.monitoring_presence(
+                        club,
+                        country,
+                        player_id,
+                        host_club_id,
+                        parent_club_id,
+                    ) else {
+                        continue;
+                    };
+                    out.extend(self.monitoring_rows_for_club(club, &presence));
+                }
+            }
+        }
+
+        // Sort: most-recent observations first, then by club name.
+        out.sort_by(|a, b| {
+            b.last_observed
+                .cmp(&a.last_observed)
+                .then(a.club_name.cmp(&b.club_name))
+        });
+        out
+    }
+
+    fn monitoring_presence<'a>(
+        &self,
+        club: &'a Club,
+        country: &crate::Country,
+        player_id: u32,
+        host_club_id: Option<u32>,
+        parent_club_id: Option<u32>,
+    ) -> Option<MonitoringPresence<'a>> {
+        if host_club_id == Some(club.id) || parent_club_id == Some(club.id) {
+            return None;
+        }
+        let plan = &club.transfer_plan;
+        let team_slug = club
+            .first_team()
+            .map(|t| t.slug.clone())
+            .unwrap_or_default();
+
+        let monitorings: Vec<&ScoutPlayerMonitoring> = plan.monitorings_for_player(player_id);
+        let on_shortlist = plan
+            .shortlists
+            .iter()
+            .any(|s| s.candidates.iter().any(|c| c.player_id == player_id));
+        // Only Pending / Countered negotiations are "live" — Accepted ones
+        // have already produced a completed transfer (and would otherwise keep
+        // the buying club showing as "Negotiating" forever after the move).
+        let in_negotiation = country.transfer_market.negotiations.values().any(|n| {
+            n.player_id == player_id && n.buying_club_id == club.id && n.status.is_active()
+        });
+        let recommended_by_staff: Vec<u32> = plan
+            .staff_recommendations
+            .iter()
+            .filter(|r| r.player_id == player_id)
+            .map(|r| r.recommender_staff_id)
+            .collect();
+
+        if monitorings.is_empty()
+            && !on_shortlist
+            && !in_negotiation
+            && recommended_by_staff.is_empty()
+            && !plan.known_players.iter().any(|m| m.player_id == player_id)
+        {
+            return None;
+        }
+
+        Some(MonitoringPresence {
+            team_slug,
+            monitorings,
+            on_shortlist,
+            in_negotiation,
+            recommended_by_staff,
+        })
+    }
+
+    fn monitoring_rows_for_club(
+        &self,
+        club: &Club,
+        presence: &MonitoringPresence<'_>,
+    ) -> Vec<PlayerMonitoringDetail> {
+        if presence.monitorings.is_empty() {
+            // No active scout monitoring, but the player still surfaces
+            // because the club has a shortlist / negotiation / known-player
+            // record. Emit one summary row per recommender (or a single row
+            // if there's no recommender).
+            let recommender_id = presence.recommended_by_staff.first().copied();
+            let scout_name = recommender_id
+                .and_then(|id| self.staff_with_team(id).map(|(s, _)| s.display_name()));
+            let status = if presence.in_negotiation {
+                "negotiating".to_string()
+            } else if presence.on_shortlist {
+                "shortlisted".to_string()
+            } else if !presence.recommended_by_staff.is_empty() {
+                "recommended".to_string()
+            } else {
+                "known".to_string()
+            };
+            return vec![PlayerMonitoringDetail {
+                club_id: club.id,
+                club_name: club.name.clone(),
+                team_slug: presence.team_slug.clone(),
+                scout_name,
+                scout_staff_id: recommender_id,
+                status,
+                last_observed: None,
+                confidence: 0.0,
+                times_watched: 0,
+                matches_watched: 0,
+                shortlisted: presence.on_shortlist,
+                negotiating: presence.in_negotiation,
+            }];
+        }
+
+        presence
+            .monitorings
+            .iter()
+            .map(|m| {
+                let scout_name = self
+                    .staff_with_team(m.scout_staff_id)
+                    .map(|(s, _)| s.display_name());
+                let status = Self::monitoring_status_label(m.status);
+                PlayerMonitoringDetail {
+                    club_id: club.id,
+                    club_name: club.name.clone(),
+                    team_slug: presence.team_slug.clone(),
+                    scout_name,
+                    scout_staff_id: Some(m.scout_staff_id),
+                    status: status.to_string(),
+                    last_observed: Some(m.last_observed),
+                    confidence: m.confidence,
+                    times_watched: m.times_watched,
+                    matches_watched: m.matches_watched,
+                    shortlisted: presence.on_shortlist,
+                    negotiating: presence.in_negotiation,
+                }
+            })
+            .collect()
+    }
+
+    /// Workload summary for a single scout — every player they're
+    /// actively monitoring along with the relevant context the staff
+    /// page renders.
+    pub fn staff_monitoring_workload(&self, staff_id: u32) -> Vec<StaffMonitoringRow> {
+        let mut out: Vec<StaffMonitoringRow> = Vec::new();
+
+        for continent in &self.continents {
+            for country in &continent.countries {
+                for club in &country.clubs {
+                    let plan = &club.transfer_plan;
+                    let mut rows: Vec<&ScoutPlayerMonitoring> = plan
+                        .scout_monitoring
+                        .iter()
+                        .filter(|m| m.scout_staff_id == staff_id)
+                        .collect();
+                    if rows.is_empty() {
+                        continue;
+                    }
+                    rows.sort_by_key(|r| Reverse(r.last_observed));
+                    for m in rows {
+                        let player = self.player(m.player_id);
+                        let player_name = player
+                            .map(|p| {
+                                format!(
+                                    "{} {}",
+                                    p.full_name.display_first_name(),
+                                    p.full_name.display_last_name()
+                                )
+                            })
+                            .unwrap_or_default();
+                        // Locate the player's current club for the UI.
+                        let (target_club_name, target_team_slug) = self
+                            .player_with_team(m.player_id)
+                            .map(|(_, t)| {
+                                let club_name = self
+                                    .club(t.club_id)
+                                    .map(|c| c.name.clone())
+                                    .unwrap_or_default();
+                                (club_name, t.slug.clone())
+                            })
+                            .unwrap_or_default();
+                        let status = Self::monitoring_status_label(m.status);
+                        // Latest meeting vote by this scout for this player, if any.
+                        let latest_vote = plan
+                            .recruitment_meetings
+                            .iter()
+                            .rev()
+                            .flat_map(|mtg| mtg.player_votes.iter())
+                            .find(|v| v.scout_staff_id == staff_id && v.player_id == m.player_id)
+                            .map(|v| match v.vote {
+                                ScoutVoteChoice::StrongApprove => "strong_approve",
+                                ScoutVoteChoice::Approve => "approve",
+                                ScoutVoteChoice::Monitor => "monitor",
+                                ScoutVoteChoice::Reject => "reject",
+                                ScoutVoteChoice::NeedsMoreInfo => "needs_more_info",
+                            });
+                        out.push(StaffMonitoringRow {
+                            scouting_club_id: club.id,
+                            scouting_club_name: club.name.clone(),
+                            player_id: m.player_id,
+                            player_name,
+                            target_club_name,
+                            target_team_slug,
+                            status: status.to_string(),
+                            last_observed: Some(m.last_observed),
+                            confidence: m.confidence,
+                            times_watched: m.times_watched,
+                            matches_watched: m.matches_watched,
+                            assessed_ability: m.current_assessed_ability,
+                            assessed_potential: m.current_assessed_potential,
+                            latest_vote: latest_vote.map(|s| s.to_string()),
+                        });
+                    }
+                }
+            }
+        }
+
+        out
+    }
+
+    /// Resolve the (country, club, player) the player currently sits at —
+    /// the *selling* side for a plausibility assessment. Brute-force scan so
+    /// it works for loaned-out players whose positional index points at the
+    /// host team. Returns shared refs; safe to hold alongside the read-only
+    /// world walk in [`Self::clubs_interested_in_player`].
+    /// Find all clubs whose pursuit of this player has reached a **public,
+    /// credible** stage — the clubs the "Interested Clubs" panel should
+    /// show. Returns Vec of (club_id, club_name, team_slug).
+    ///
+    /// A club counts only when:
+    /// 1. It has an active club-to-club negotiation for him (already past
+    ///    the entry gates — definitively public), OR
+    /// 2. It has him on an active shortlist (`Available`/`CurrentlyPursuing`)
+    ///    or a strong staff recommendation (confidence ≥ 0.6), **and** its
+    ///    stored reading of the move reaches "may show public interest".
+    ///
+    /// Deliberately *not* counted: bare scouting reports (Buy/StrongBuy),
+    /// observations, `known_players` memory, raw `scout_monitoring` rows, and
+    /// shortlist/staff entries for moves that can't go public (e.g. a
+    /// lower-league club that has privately scouted a first-team player at a
+    /// much stronger club, at home or abroad). Those represent private
+    /// awareness — they belong under "Scout Monitoring", not "Interested
+    /// Clubs". This is what stops a Serie C/B side from appearing as an
+    /// interested club for a Spartak first-teamer it could only ever watch.
+    pub fn clubs_interested_in_player(&self, player_id: u32) -> Vec<(u32, String, String)> {
+        const STAFF_RECOMMENDATION_MIN_CONFIDENCE: f32 = 0.6;
+
+        let mut interested = Vec::new();
+
+        // A club already linked to the player — current host or loan
+        // parent — is not "interested" in him: they already have him.
+        let (host_club_id, parent_club_id) = self
+            .player_with_team(player_id)
+            .map(|(p, t)| {
+                (
+                    Some(t.club_id),
+                    p.contract_loan.as_ref().and_then(|l| l.loan_from_club_id),
+                )
+            })
+            .unwrap_or((None, None));
+
+        for continent in &self.continents {
+            for country in &continent.countries {
+                for club in &country.clubs {
+                    if host_club_id == Some(club.id) || parent_club_id == Some(club.id) {
+                        continue;
+                    }
+
+                    let plan = &club.transfer_plan;
+
+                    // An active negotiation is itself the public signal — a
+                    // foreign negotiation lives in the buyer's market, which
+                    // is exactly `country` here, so this covers both domestic
+                    // and cross-country pursuit.
+                    let negotiating = country
+                        .transfer_market
+                        .has_active_negotiation_for(player_id, club.id);
+
+                    let on_active_shortlist = plan.shortlists.iter().any(|s| {
+                        s.candidates.iter().any(|c| {
+                            c.player_id == player_id
+                                && matches!(
+                                    c.status,
+                                    ShortlistCandidateStatus::Available
+                                        | ShortlistCandidateStatus::CurrentlyPursuing
+                                )
+                        })
+                    });
+
+                    let has_strong_staff_rec = plan.staff_recommendations.iter().any(|r| {
+                        r.player_id == player_id
+                            && r.confidence >= STAFF_RECOMMENDATION_MIN_CONFIDENCE
+                    });
+
+                    let is_interested = if negotiating {
+                        true
+                    } else if on_active_shortlist || has_strong_staff_rec {
+                        // A private shortlist / staff name only becomes public
+                        // interest when the department's last reading of the
+                        // move says it can credibly go public.
+                        plan.file_reading(player_id)
+                            .is_some_and(|reading| reading.allows(PursuitAction::GoPublic))
+                    } else {
+                        false
+                    };
+
+                    if is_interested {
+                        let team_slug = club
+                            .first_team()
+                            .map(|t| t.slug.clone())
+                            .unwrap_or_default();
+                        interested.push((club.id, club.name.clone(), team_slug));
+                    }
+                }
+            }
+        }
+
+        interested
+    }
+
+    /// Pre-resolve everything the web Scouting tab needs into a single
+    /// dashboard struct. Read-only — never mutates state.
+    pub fn club_scouting_dashboard(&self, club_id: u32) -> ClubScoutingDashboard {
+        ClubScoutingDashboardBuilder::new(self, club_id)
+            .map(|b| b.build())
+            .unwrap_or_default()
+    }
+}
+
+// ════════════════════════════════════════════════════════════════════
+// Scouting dashboard builder — wraps row construction so the loose
+// resolution helpers don't leak as free functions. Lives in its own
+// impl block to keep the SimulatorData accessor surface focused.
+// ════════════════════════════════════════════════════════════════════
+
+use crate::StaffPosition;
+use crate::transfers::pipeline::{
+    DetailedScoutingReport, ScoutingAssignment, ShortlistCandidateStatus, TransferRequest,
+};
+use crate::transfers::scouting::recruitment::{
+    RecruitmentDecisionType, ScoutMonitoringStatus, ScoutVoteChoice,
+};
+use crate::utils::DateUtils;
+use rustc_hash::FxHashMap;
+use rustc_hash::FxHashSet;
+
+/// Holds references to the simulator, club, and pre-computed lookups
+/// used while assembling a `ClubScoutingDashboard`. Build once via
+/// `new`, then call `build` to consume it.
+pub struct ClubScoutingDashboardBuilder<'a> {
+    data: &'a SimulatorData,
+    club: &'a Club,
+    today: NaiveDate,
+    /// Latest scout vote per player across the meeting history.
+    latest_vote_per_player: FxHashMap<u32, ScoutVoteChoice>,
+    /// Latest meeting decision per player.
+    latest_decision_per_player: FxHashMap<u32, RecruitmentDecisionType>,
+    /// Open transfer requests indexed by id, used for monitoring context.
+    request_lookup: FxHashMap<u32, &'a TransferRequest>,
+    /// Scouting assignments indexed by id, used for report context.
+    assignment_lookup: FxHashMap<u32, &'a ScoutingAssignment>,
+}
+
+/// Per-scout accumulator built up while folding monitoring rows; later
+/// flattened into a `ScoutWorkloadRow`.
+struct ScoutWorkAccumulator {
+    staff_id: u32,
+    staff_name: String,
+    role_key: String,
+    active: u32,
+    report_ready: u32,
+    confidence_sum: f32,
+    confidence_count: u32,
+    last_observed: Option<NaiveDate>,
+    regions: FxHashSet<ScoutingRegion>,
+}
+
+impl<'a> ClubScoutingDashboardBuilder<'a> {
+    pub fn new(data: &'a SimulatorData, club_id: u32) -> Option<Self> {
+        let club = data.club(club_id)?;
+        let plan = &club.transfer_plan;
+
+        // Walk meeting history newest-first so the first hit per player
+        // wins for both votes and decisions.
+        let mut latest_vote_per_player = FxHashMap::default();
+        let mut latest_decision_per_player = FxHashMap::default();
+        for meeting in plan.recruitment_meetings.iter().rev() {
+            for v in &meeting.player_votes {
+                latest_vote_per_player.entry(v.player_id).or_insert(v.vote);
+            }
+            for d in &meeting.decisions {
+                latest_decision_per_player
+                    .entry(d.player_id)
+                    .or_insert(d.decision);
+            }
+        }
+
+        let request_lookup: FxHashMap<u32, &TransferRequest> =
+            plan.transfer_requests.iter().map(|r| (r.id, r)).collect();
+        let assignment_lookup: FxHashMap<u32, &ScoutingAssignment> = plan
+            .scouting_assignments
+            .iter()
+            .map(|a| (a.id, a))
+            .collect();
+
+        Some(ClubScoutingDashboardBuilder {
+            data,
+            club,
+            today: data.date.date(),
+            latest_vote_per_player,
+            latest_decision_per_player,
+            request_lookup,
+            assignment_lookup,
+        })
+    }
+
+    pub fn build(self) -> ClubScoutingDashboard {
+        let summary = self.build_summary();
+        let scout_workload = self.build_scout_workload();
+        let active_monitoring = self.build_active_monitoring();
+        let scouting_reports = self.build_scouting_reports();
+        let (scouting_assignments, match_assignments) = self.build_assignments();
+        let recruitment_meetings = self.build_recruitment_meetings();
+        let known_players = self.build_known_players();
+        let shadow_reports = self.build_shadow_reports();
+        let transfer_requests = self.build_transfer_requests();
+
+        ClubScoutingDashboard {
+            summary,
+            scout_workload,
+            active_monitoring,
+            scouting_reports,
+            scouting_assignments,
+            match_assignments,
+            recruitment_meetings,
+            known_players,
+            shadow_reports,
+            transfer_requests,
+        }
+    }
+
+    fn plan(&self) -> &'a ClubTransferPlan {
+        &self.club.transfer_plan
+    }
+
+    /// Resolve `(name, slug)` for a player whose record may have moved
+    /// to a retired pool. Returns `("","")` when the player can't be
+    /// found at all — callers fall back to a non-linked label.
+    fn resolve_player_link(&self, player_id: u32) -> (String, String) {
+        if let Some((p, _)) = self.data.player_with_team(player_id) {
+            return (
+                format!(
+                    "{} {}",
+                    p.full_name.display_first_name(),
+                    p.full_name.display_last_name()
+                ),
+                p.slug(),
+            );
+        }
+        if let Some(p) = self.data.retired_player(player_id) {
+            return (
+                format!(
+                    "{} {}",
+                    p.full_name.display_first_name(),
+                    p.full_name.display_last_name()
+                ),
+                p.slug(),
+            );
+        }
+        (String::new(), String::new())
+    }
+
+    /// Like `resolve_player_link` but never returns an empty name. When
+    /// the player can't be located, falls back to `Player #{id}` with an
+    /// empty slug so the template renders plain text instead of a broken
+    /// link.
+    fn resolve_player_label(&self, player_id: u32) -> (String, String) {
+        let (name, slug) = self.resolve_player_link(player_id);
+        if name.is_empty() {
+            (format!("Player #{}", player_id), String::new())
+        } else {
+            (name, slug)
+        }
+    }
+
+    fn staff_name(&self, staff_id: u32) -> String {
+        self.data
+            .staff_with_team(staff_id)
+            .map(|(s, _)| s.display_name())
+            .unwrap_or_default()
+    }
+
+    fn staff_role_key(&self, staff_id: u32) -> String {
+        self.data
+            .staff_with_team(staff_id)
+            .and_then(|(s, _)| s.contract.as_ref().map(|c| c.position.as_i18n_key()))
+            .unwrap_or("staff_scout")
+            .to_string()
+    }
+
+    fn build_summary(&self) -> ScoutingSummary {
+        let plan = self.plan();
+        let active_monitorings: Vec<_> = plan
+            .scout_monitoring
+            .iter()
+            .filter(|m| m.is_active_interest())
+            .collect();
+        let active_monitored = active_monitorings.len() as u32;
+        let report_ready = active_monitorings
+            .iter()
+            .filter(|m| matches!(m.status, ScoutMonitoringStatus::ReportReady))
+            .count() as u32;
+        let promoted_to_shortlist = active_monitorings
+            .iter()
+            .filter(|m| {
+                matches!(
+                    m.status,
+                    ScoutMonitoringStatus::PromotedToShortlist | ScoutMonitoringStatus::Negotiating
+                )
+            })
+            .count() as u32;
+        let rejected_or_blocked = plan.rejected_players.len() as u32
+            + plan
+                .scout_monitoring
+                .iter()
+                .filter(|m| matches!(m.status, ScoutMonitoringStatus::Rejected))
+                .count() as u32;
+        let open_assignments = plan
+            .scouting_assignments
+            .iter()
+            .filter(|a| !a.completed)
+            .count() as u32;
+        let recent_meetings = plan.recruitment_meetings.len() as u32;
+        let avg_confidence_pct = if active_monitored > 0 {
+            let sum: f32 = active_monitorings.iter().map(|m| m.confidence).sum();
+            ((sum / active_monitored as f32) * 100.0).round().min(100.0) as u8
+        } else {
+            0
+        };
+        let mut scout_set: FxHashSet<u32> = FxHashSet::default();
+        for m in &active_monitorings {
+            scout_set.insert(m.scout_staff_id);
+        }
+        for a in &plan.scouting_assignments {
+            if !a.completed
+                && let Some(id) = a.scout_staff_id
+            {
+                scout_set.insert(id);
+            }
+        }
+        ScoutingSummary {
+            active_scouts: scout_set.len() as u32,
+            active_monitored,
+            report_ready,
+            open_assignments,
+            recent_meetings,
+            promoted_to_shortlist,
+            rejected_or_blocked,
+            avg_confidence_pct,
+        }
+    }
+
+    fn build_scout_workload(&self) -> Vec<ScoutWorkloadRow> {
+        let plan = self.plan();
+        let mut workload_map: FxHashMap<u32, ScoutWorkAccumulator> = FxHashMap::default();
+
+        // Seed every scouting-relevant staff on the club so empty rows
+        // still show up in the workload table.
+        for team in &self.club.teams.teams {
+            for staff in team.staffs.iter() {
+                let Some(contract) = &staff.contract else {
+                    continue;
+                };
+                let position = &contract.position;
+                let included =
+                    position.is_scouting() || matches!(position, StaffPosition::DirectorOfFootball);
+                if !included {
+                    continue;
+                }
+                workload_map
+                    .entry(staff.id)
+                    .or_insert_with(|| ScoutWorkAccumulator {
+                        staff_id: staff.id,
+                        staff_name: staff.display_name(),
+                        role_key: position.as_i18n_key().to_string(),
+                        active: 0,
+                        report_ready: 0,
+                        confidence_sum: 0.0,
+                        confidence_count: 0,
+                        last_observed: None,
+                        regions: FxHashSet::default(),
+                    });
+            }
+        }
+
+        for m in plan
+            .scout_monitoring
+            .iter()
+            .filter(|m| m.is_active_interest())
+        {
+            let entry =
+                workload_map
+                    .entry(m.scout_staff_id)
+                    .or_insert_with(|| ScoutWorkAccumulator {
+                        staff_id: m.scout_staff_id,
+                        staff_name: self.staff_name(m.scout_staff_id),
+                        role_key: self.staff_role_key(m.scout_staff_id),
+                        active: 0,
+                        report_ready: 0,
+                        confidence_sum: 0.0,
+                        confidence_count: 0,
+                        last_observed: None,
+                        regions: FxHashSet::default(),
+                    });
+            entry.active += 1;
+            if matches!(m.status, ScoutMonitoringStatus::ReportReady) {
+                entry.report_ready += 1;
+            }
+            entry.confidence_sum += m.confidence;
+            entry.confidence_count += 1;
+            entry.last_observed = match entry.last_observed {
+                Some(prev) => Some(prev.max(m.last_observed)),
+                None => Some(m.last_observed),
+            };
+            if let Some(region) = m.region {
+                entry.regions.insert(region);
+            }
+        }
+
+        let mut rows: Vec<ScoutWorkloadRow> = workload_map
+            .into_values()
+            .map(|a| {
+                let avg_confidence_pct = if a.confidence_count > 0 {
+                    ((a.confidence_sum / a.confidence_count as f32) * 100.0)
+                        .round()
+                        .min(100.0) as u8
+                } else {
+                    0
+                };
+                let mut region_keys: Vec<String> = a
+                    .regions
+                    .iter()
+                    .map(|r| r.as_i18n_key().to_string())
+                    .collect();
+                region_keys.sort();
+                ScoutWorkloadRow {
+                    staff_id: a.staff_id,
+                    staff_name: a.staff_name,
+                    role_key: a.role_key,
+                    active_count: a.active,
+                    report_ready_count: a.report_ready,
+                    avg_confidence_pct,
+                    last_observed: a.last_observed,
+                    region_keys,
+                }
+            })
+            .collect();
+        rows.sort_by(|a, b| {
+            b.active_count
+                .cmp(&a.active_count)
+                .then(b.report_ready_count.cmp(&a.report_ready_count))
+                .then(a.staff_name.cmp(&b.staff_name))
+        });
+        rows
+    }
+
+    fn build_active_monitoring(&self) -> Vec<ActiveMonitoringRow> {
+        let plan = self.plan();
+        let mut rows: Vec<ActiveMonitoringRow> = plan
+            .scout_monitoring
+            .iter()
+            .filter(|m| m.is_active_interest())
+            .map(|m| {
+                let player_lookup = self.data.player_with_team(m.player_id);
+                let (player_name, player_slug, player_pos_short, player_age) = match player_lookup {
+                    Some((p, _)) => (
+                        format!(
+                            "{} {}",
+                            p.full_name.display_first_name(),
+                            p.full_name.display_last_name()
+                        ),
+                        p.slug(),
+                        p.position().get_short_name().to_string(),
+                        Some(DateUtils::age(p.birth_date, self.today)),
+                    ),
+                    None => {
+                        let (n, s) = self.resolve_player_link(m.player_id);
+                        (n, s, String::new(), None)
+                    }
+                };
+                let (current_club_id, current_club_name, current_team_slug) = match player_lookup {
+                    Some((_, t)) => (
+                        Some(t.club_id),
+                        self.data
+                            .club(t.club_id)
+                            .map(|c| c.name.clone())
+                            .unwrap_or_default(),
+                        t.slug.clone(),
+                    ),
+                    None => (None, String::new(), String::new()),
+                };
+                ActiveMonitoringRow {
+                    player_id: m.player_id,
+                    player_slug,
+                    player_name,
+                    player_position_short: player_pos_short,
+                    player_age,
+                    current_club_id,
+                    current_club_name,
+                    current_team_slug,
+                    scout_id: m.scout_staff_id,
+                    scout_name: self.staff_name(m.scout_staff_id),
+                    source_key: m.source.as_i18n_key().to_string(),
+                    status_key: m.status.as_i18n_key().to_string(),
+                    started_on: m.started_on,
+                    last_observed: m.last_observed,
+                    times_watched: m.times_watched,
+                    matches_watched: m.matches_watched,
+                    assessed_ability: m.current_assessed_ability,
+                    assessed_potential: m.current_assessed_potential,
+                    confidence_pct: ((m.confidence * 100.0).round().min(100.0)) as u8,
+                    role_fit_pct: ((m.role_fit * 100.0).round().min(125.0)) as u8,
+                    estimated_value: m.estimated_value,
+                    risk_flag_keys: m
+                        .risk_flags
+                        .iter()
+                        .map(|f| f.as_i18n_key().to_string())
+                        .collect(),
+                    transfer_request_id: m.transfer_request_id,
+                    transfer_request_position_short: m
+                        .transfer_request_id
+                        .and_then(|id| self.request_lookup.get(&id))
+                        .map(|r| r.position.get_short_name().to_string()),
+                    latest_vote_key: self
+                        .latest_vote_per_player
+                        .get(&m.player_id)
+                        .map(|v| v.as_i18n_key().to_string()),
+                    latest_decision_key: self
+                        .latest_decision_per_player
+                        .get(&m.player_id)
+                        .map(|d| d.as_i18n_key().to_string()),
+                    sort_bucket: m.status.dashboard_sort_bucket(),
+                }
+            })
+            .collect();
+        rows.sort_by(|a, b| {
+            a.sort_bucket
+                .cmp(&b.sort_bucket)
+                .then(b.confidence_pct.cmp(&a.confidence_pct))
+                .then(b.last_observed.cmp(&a.last_observed))
+        });
+        rows
+    }
+
+    fn build_report_row(&self, r: &DetailedScoutingReport, from_shadow: bool) -> ScoutingReportRow {
+        let player_lookup = self.data.player_with_team(r.player_id);
+        let (player_name, player_slug, player_pos_short) = match player_lookup {
+            Some((p, _)) => (
+                format!(
+                    "{} {}",
+                    p.full_name.display_first_name(),
+                    p.full_name.display_last_name()
+                ),
+                p.slug(),
+                p.position().get_short_name().to_string(),
+            ),
+            None => {
+                let (n, s) = self.resolve_player_link(r.player_id);
+                (n, s, String::new())
+            }
+        };
+        let (current_club_name, current_team_slug) = match player_lookup {
+            Some((_, t)) => (
+                self.data
+                    .club(t.club_id)
+                    .map(|c| c.name.clone())
+                    .unwrap_or_default(),
+                t.slug.clone(),
+            ),
+            None => (String::new(), String::new()),
+        };
+        let transfer_request_id = self
+            .assignment_lookup
+            .get(&r.assignment_id)
+            .map(|a| a.transfer_request_id);
+        let basis = r.basis.as_ref();
+        ScoutingReportRow {
+            duty_key: basis.map(|b| b.duty.as_i18n_key()),
+            reason_key: basis
+                .and_then(|b| b.reason.as_ref())
+                .map(|r| r.as_i18n_key()),
+            source_key: basis.map_or("sc_unverified", |b| {
+                if b.attended {
+                    "sc_firsthand"
+                } else {
+                    "sc_desk"
+                }
+            }),
+            source_observer: basis.and_then(|b| b.observer).map(|id| self.staff_name(id)),
+            source_date: basis.map(|b| b.date),
+            fixture_id: basis
+                .and_then(|b| b.evidence.as_ref())
+                .and_then(|e| e.example.context.fixture_id.as_ref())
+                .map(|s| s.to_string()),
+            question_key: basis.map_or(Some("sc_watch_minutes"), |b| b.question),
+            player_id: r.player_id,
+            player_slug,
+            player_name,
+            player_position_short: player_pos_short,
+            current_club_name,
+            current_team_slug,
+            assignment_id: r.assignment_id,
+            transfer_request_id,
+            recommendation_key: r.recommendation.as_i18n_key().to_string(),
+            assessed_ability: r.assessed_ability,
+            assessed_potential: r.assessed_potential,
+            confidence_pct: basis.map_or(0, |_| {
+                (r.confidence * 100.0).round().clamp(0.0, 100.0) as u8
+            }),
+            role_fit_pct: ((r.role_fit * 100.0).round().min(125.0)) as u8,
+            estimated_value: r.estimated_value,
+            risk_flag_keys: r
+                .risk_flags
+                .iter()
+                .map(|f| f.as_i18n_key().to_string())
+                .collect(),
+            from_shadow,
+            sort_bucket: r.recommendation.dashboard_sort_bucket(),
+        }
+    }
+
+    fn build_scouting_reports(&self) -> Vec<ScoutingReportRow> {
+        let plan = self.plan();
+        let active_report_player_ids: FxHashSet<u32> =
+            plan.scouting_reports.iter().map(|r| r.player_id).collect();
+        let mut rows: Vec<ScoutingReportRow> = plan
+            .scouting_reports
+            .iter()
+            .map(|r| self.build_report_row(r, false))
+            .collect();
+        for sr in &plan.shadow_reports {
+            if active_report_player_ids.contains(&sr.report.player_id) {
+                continue;
+            }
+            rows.push(self.build_report_row(&sr.report, true));
+        }
+        rows.sort_by(|a, b| {
+            a.sort_bucket
+                .cmp(&b.sort_bucket)
+                .then(b.confidence_pct.cmp(&a.confidence_pct))
+                .then(b.assessed_ability.cmp(&a.assessed_ability))
+        });
+        rows
+    }
+
+    fn build_assignments(&self) -> (Vec<ScoutingAssignmentRow>, Vec<MatchAssignmentRow>) {
+        let plan = self.plan();
+        let mut scouting_assignments: Vec<ScoutingAssignmentRow> = plan
+            .scouting_assignments
+            .iter()
+            .map(|a| ScoutingAssignmentRow {
+                assignment_id: a.id,
+                transfer_request_id: a.transfer_request_id,
+                target_position_short: a.target_position.get_short_name().to_string(),
+                min_ability: a.min_ability,
+                preferred_age_min: a.preferred_age_min,
+                preferred_age_max: a.preferred_age_max,
+                max_budget: a.max_budget,
+                scout_id: a.scout_staff_id,
+                scout_name: a.scout_staff_id.map(|id| self.staff_name(id)),
+                observation_count: a.observations.len() as u32,
+                reports_produced: a.reports_produced,
+                completed: a.completed,
+                duty_key: a.duty.as_i18n_key(),
+                reason_key: a.reason.as_ref().map(|r| r.as_i18n_key()),
+            })
+            .collect();
+        scouting_assignments.sort_by(|a, b| {
+            a.completed
+                .cmp(&b.completed)
+                .then(a.transfer_request_id.cmp(&b.transfer_request_id))
+                .then(a.assignment_id.cmp(&b.assignment_id))
+        });
+
+        let mut match_assignments: Vec<MatchAssignmentRow> = plan
+            .scout_match_assignments
+            .iter()
+            .map(|m| {
+                let (target_team_name, target_team_slug) = self
+                    .data
+                    .team(m.target_team_id)
+                    .map(|t| (t.name.clone(), t.slug.clone()))
+                    .unwrap_or_default();
+                MatchAssignmentRow {
+                    scout_id: m.scout_staff_id,
+                    scout_name: self.staff_name(m.scout_staff_id),
+                    target_team_id: m.target_team_id,
+                    target_team_name,
+                    target_team_slug,
+                    linked_assignment_ids: m.linked_assignment_ids.clone(),
+                    last_attended: m.last_attended,
+                }
+            })
+            .collect();
+        match_assignments.sort_by_key(|r| Reverse(r.last_attended));
+
+        (scouting_assignments, match_assignments)
+    }
+
+    fn build_recruitment_meetings(&self) -> Vec<RecruitmentMeetingRow> {
+        let plan = self.plan();
+        let mut rows: Vec<RecruitmentMeetingRow> = plan
+            .recruitment_meetings
+            .iter()
+            .rev()
+            .map(|mtg| {
+                let participants: Vec<MeetingParticipant> = mtg
+                    .participants
+                    .iter()
+                    .map(|sid| MeetingParticipant {
+                        staff_id: *sid,
+                        staff_name: self.staff_name(*sid),
+                        role_key: self.staff_role_key(*sid),
+                    })
+                    .collect();
+                let decisions: Vec<MeetingDecisionRow> = mtg
+                    .decisions
+                    .iter()
+                    .map(|d| {
+                        let (name, slug) = self.resolve_player_label(d.player_id);
+                        MeetingDecisionRow {
+                            player_id: d.player_id,
+                            player_slug: slug,
+                            player_name: name,
+                            transfer_request_id: d.transfer_request_id,
+                            decision_key: d.decision.as_i18n_key().to_string(),
+                            consensus_score: d.consensus_score,
+                            chief_scout_support: d.chief_scout_support,
+                            data_support: d.data_support,
+                            board_risk_score: d.board_risk_score,
+                            budget_fit: d.budget_fit,
+                            reason_key: d.reason_key.to_string(),
+                        }
+                    })
+                    .collect();
+                let votes: Vec<MeetingVoteRow> = mtg
+                    .player_votes
+                    .iter()
+                    .map(|v| {
+                        let (player_name, player_slug) = self.resolve_player_label(v.player_id);
+                        MeetingVoteRow {
+                            scout_id: v.scout_staff_id,
+                            scout_name: self.staff_name(v.scout_staff_id),
+                            player_id: v.player_id,
+                            player_slug,
+                            player_name,
+                            vote_key: v.vote.as_i18n_key().to_string(),
+                            score: v.score,
+                            confidence_pct: ((v.confidence * 100.0).round().min(100.0)) as u8,
+                            reason_key: v.reason.as_i18n_key().to_string(),
+                        }
+                    })
+                    .collect();
+                RecruitmentMeetingRow {
+                    id: mtg.id,
+                    date: mtg.date,
+                    participants,
+                    agenda_request_ids: mtg.agenda_request_ids.clone(),
+                    decisions,
+                    votes,
+                }
+            })
+            .collect();
+        rows.sort_by_key(|r| Reverse(r.date));
+        rows
+    }
+
+    fn build_known_players(&self) -> Vec<KnownPlayerRow> {
+        let plan = self.plan();
+        let mut rows: Vec<KnownPlayerRow> = plan
+            .known_players
+            .iter()
+            .map(|k| {
+                let (name, slug) = self.resolve_player_link(k.player_id);
+                let (last_known_club_name, last_known_team_slug) = self
+                    .data
+                    .club(k.last_known_club_id)
+                    .map(|c| {
+                        let team_slug = c.first_team().map(|t| t.slug.clone()).unwrap_or_default();
+                        (c.name.clone(), team_slug)
+                    })
+                    .unwrap_or_default();
+                KnownPlayerRow {
+                    player_id: k.player_id,
+                    player_slug: slug,
+                    player_name: name,
+                    last_known_club_name,
+                    last_known_team_slug,
+                    position_short: k.position.get_short_name().to_string(),
+                    position_group_key: k.position_group.as_i18n_key().to_string(),
+                    assessed_ability: k.assessed_ability,
+                    assessed_potential: k.assessed_potential,
+                    confidence_pct: ((k.confidence * 100.0).round().min(100.0)) as u8,
+                    estimated_fee: k.estimated_fee,
+                    last_seen: k.last_seen,
+                    official_appearances_seen: k.official_appearances_seen,
+                    friendly_appearances_seen: k.friendly_appearances_seen,
+                }
+            })
+            .collect();
+        rows.sort_by_key(|r| Reverse(r.last_seen));
+        rows
+    }
+
+    fn build_shadow_reports(&self) -> Vec<ShadowReportRow> {
+        let plan = self.plan();
+        let mut rows: Vec<ShadowReportRow> = plan
+            .shadow_reports
+            .iter()
+            .map(|s| {
+                let (name, slug) = self.resolve_player_link(s.report.player_id);
+                let (current_club_name, current_team_slug) = self
+                    .data
+                    .player_with_team(s.report.player_id)
+                    .map(|(_, t)| {
+                        let club_name = self
+                            .data
+                            .club(t.club_id)
+                            .map(|c| c.name.clone())
+                            .unwrap_or_default();
+                        (club_name, t.slug.clone())
+                    })
+                    .unwrap_or_default();
+                ShadowReportRow {
+                    player_id: s.report.player_id,
+                    player_slug: slug,
+                    player_name: name,
+                    current_club_name,
+                    current_team_slug,
+                    position_group_key: s.position_group.as_i18n_key().to_string(),
+                    observed_ability: s.observed_ability,
+                    recorded_on: s.recorded_on,
+                    confidence_pct: ((s.report.confidence * 100.0).round().min(100.0)) as u8,
+                    recommendation_key: s.report.recommendation.as_i18n_key().to_string(),
+                }
+            })
+            .collect();
+        rows.sort_by_key(|r| Reverse(r.recorded_on));
+        rows
+    }
+
+    fn build_transfer_requests(&self) -> Vec<TransferRequestRow> {
+        let plan = self.plan();
+        let mut rows: Vec<TransferRequestRow> = plan
+            .transfer_requests
+            .iter()
+            .map(|r| {
+                let (named_target_slug, named_target_name) = match r.named_target {
+                    Some(pid) => {
+                        let (name, slug) = self.resolve_player_link(pid);
+                        (
+                            if slug.is_empty() { None } else { Some(slug) },
+                            if name.is_empty() { None } else { Some(name) },
+                        )
+                    }
+                    None => (None, None),
+                };
+                TransferRequestRow {
+                    id: r.id,
+                    position_short: r.position.get_short_name().to_string(),
+                    priority_key: r.priority.as_i18n_key().to_string(),
+                    priority_sort_bucket: r.priority.dashboard_sort_bucket(),
+                    reason_key: r.reason.as_i18n_key().to_string(),
+                    min_ability: r.min_ability,
+                    ideal_ability: r.ideal_ability,
+                    preferred_age_min: r.preferred_age_min,
+                    preferred_age_max: r.preferred_age_max,
+                    budget_allocation: r.budget_allocation,
+                    status_key: r.status.as_i18n_key().to_string(),
+                    status_sort_bucket: r.status.dashboard_sort_bucket(),
+                    named_target_id: r.named_target,
+                    named_target_slug,
+                    named_target_name,
+                    board_approved: r.board_approved,
+                }
+            })
+            .collect();
+        rows.sort_by(|a, b| {
+            a.status_sort_bucket
+                .cmp(&b.status_sort_bucket)
+                .then(a.priority_sort_bucket.cmp(&b.priority_sort_bucket))
+                .then(a.id.cmp(&b.id))
+        });
+        rows
+    }
+}
+
+#[cfg(test)]
+mod interested_clubs_tests {
+    //! The panels read what the clubs hold — the Sambenedettese ↔ Maximenko
+    //! case. A weak lower-league club abroad must not surface as interested
+    //! unless its stored reading of the move reaches public interest, and a
+    //! file it should never have held is closed by its weekly review, not
+    //! hidden by the panel.
+    use super::*;
+    use crate::Player;
+    use crate::academy::ClubAcademy;
+    use crate::club::player::model::builder::PlayerBuilder;
+    use crate::competitions::global::GlobalCompetitions;
+    use crate::continent::Continent;
+    use crate::country::Country;
+    use crate::league::{DayMonthPeriod, League, LeagueCollection, LeagueSettings};
+    use crate::shared::fullname::FullName;
+    use crate::shared::{Currency, CurrencyValue, Location};
+    use crate::transfers::MarketMap;
+    use crate::transfers::deal::negotiation::TransferNegotiation;
+    use crate::transfers::deal::offer::TransferOffer;
+    use crate::transfers::gate::TransferMoveStage;
+    use crate::transfers::pipeline::{
+        DetailedScoutingReport, FileObservation, FileReading, PlayerSummary,
+        ScoutingRecommendation, ShortlistCandidate, ShortlistCandidateStatus,
+    };
+    use crate::transfers::scouting::ScoutingPass;
+    use crate::transfers::scouting::recruitment::ScoutMonitoringSource;
+    use crate::transfers::view::world::{WorldPool, WorldPoolIndex};
+    use crate::{
+        ClubColors, ClubFacilities, ClubFinances, ClubStatus, PersonAttributes, PlayerAttributes,
+        PlayerClubContract, PlayerCollection, PlayerPosition, PlayerPositionType, PlayerPositions,
+        PlayerSkills, PlayerSquadStatus, StaffCollection, Team, TeamCollection, TeamReputation,
+        TeamType, TrainingSchedule,
+    };
+    use chrono::{NaiveDate, NaiveTime};
+
+    const MAXIMENKO: u32 = 5001;
+    const SPARTAK: u32 = 200;
+    const SAMBENEDETTESE: u32 = 100;
+
+    struct Fx;
+
+    impl Fx {
+        fn date() -> NaiveDate {
+            NaiveDate::from_ymd_opt(2026, 8, 20).unwrap()
+        }
+
+        fn monday() -> NaiveDate {
+            NaiveDate::from_ymd_opt(2026, 8, 24).unwrap()
+        }
+
+        fn reading(stage: TransferMoveStage) -> FileReading {
+            FileReading {
+                stage,
+                stopped_by: None,
+                read_on: Self::date(),
+            }
+        }
+
+        /// He goes on the club's shortlist under `reading`, as a route
+        /// that read the move that far would place him.
+        fn shortlist(club: &mut Club, reading: FileReading) {
+            assert!(club.transfer_plan.shortlist(
+                reading,
+                9001,
+                0.0,
+                ShortlistCandidate {
+                    basis: None,
+                    player_id: MAXIMENKO,
+                    score: 0.5,
+                    estimated_fee: 0.0,
+                    status: ShortlistCandidateStatus::Available,
+                },
+                None,
+            ));
+        }
+
+        /// A scout files a viewing of him under `reading`.
+        fn keep_file(club: &mut Club, reading: FileReading) {
+            assert!(club.transfer_plan.keep_file(
+                reading,
+                FileObservation {
+                    scout_staff_id: 1,
+                    player_id: MAXIMENKO,
+                    source: ScoutMonitoringSource::StaffRecommendation,
+                    transfer_request_id: None,
+                    origin_assignment_id: None,
+                    region: None,
+                    assessed_ability: 160,
+                    assessed_potential: 165,
+                    confidence: 0.8,
+                    role_fit: 1.0,
+                    estimated_value: 0.0,
+                    risk_flags: Vec::new(),
+                    is_match: false,
+                },
+                Self::date(),
+            ));
+        }
+
+        /// The buyer country's Monday review, read against the whole world.
+        fn review(data: &mut SimulatorData) {
+            let date = Self::monday();
+            let pool: Vec<PlayerSummary> = data
+                .continents
+                .iter()
+                .flat_map(|continent| continent.countries.iter())
+                .flat_map(|country| ScoutingPass::collect_player_pool(country, date, true))
+                .collect();
+            let index = WorldPoolIndex::build(&pool);
+            ScoutingPass::review_files(
+                data.country_mut(1).unwrap(),
+                WorldPool::new(&pool, &index),
+                &MarketMap::default(),
+                date,
+            );
+        }
+
+        fn interested(data: &SimulatorData) -> bool {
+            data.clubs_interested_in_player(MAXIMENKO)
+                .iter()
+                .any(|(id, _, _)| *id == SAMBENEDETTESE)
+        }
+
+        fn monitored(data: &SimulatorData) -> bool {
+            data.player_monitoring_details(MAXIMENKO)
+                .iter()
+                .any(|m| m.club_id == SAMBENEDETTESE)
+        }
+
+        /// A first-team goalkeeper at a strong club: high ability, a modest
+        /// world profile but a strong domestic (current/home) standing, and
+        /// a `FirstTeamRegular` contract. No availability signal.
+        fn maximenko() -> Player {
+            Self::maximenko_with_expiry(NaiveDate::from_ymd_opt(2029, 6, 30).unwrap())
+        }
+
+        /// Same first-team keeper, but his deal is winding down (near
+        /// expiry) — the passive, club-driven availability the Pichienko
+        /// case turns on after a rejected renewal. Still a strong first-team
+        /// regular; only his contract horizon has shrunk.
+        fn maximenko_near_expiry() -> Player {
+            Self::maximenko_with_expiry(NaiveDate::from_ymd_opt(2026, 12, 31).unwrap())
+        }
+
+        fn maximenko_with_expiry(expiration: NaiveDate) -> Player {
+            let attrs = PlayerAttributes {
+                current_ability: 165,
+                potential_ability: 170,
+                world_reputation: 3000,
+                current_reputation: 6000,
+                home_reputation: 6500,
+                ..Default::default()
+            };
+            let mut contract = PlayerClubContract::new(700_000, expiration);
+            contract.squad_status = PlayerSquadStatus::FirstTeamRegular;
+            PlayerBuilder::new()
+                .id(MAXIMENKO)
+                .full_name(FullName::new(
+                    "Alexandr".to_string(),
+                    "Maximenko".to_string(),
+                ))
+                .birth_date(NaiveDate::from_ymd_opt(1998, 1, 1).unwrap())
+                .country_id(2)
+                .attributes(PersonAttributes::default())
+                .skills(PlayerSkills::default())
+                .positions(PlayerPositions {
+                    positions: vec![PlayerPosition {
+                        position: PlayerPositionType::Goalkeeper,
+                        level: 19,
+                    }],
+                })
+                .player_attributes(attrs)
+                .contract(Some(contract))
+                .build()
+                .unwrap()
+        }
+
+        fn club(
+            id: u32,
+            name: &str,
+            league_id: u32,
+            team_world: u16,
+            players: Vec<Player>,
+        ) -> Club {
+            let team = Team::builder()
+                .id(id * 10)
+                .league_id(Some(league_id))
+                .club_id(id)
+                .name(name.to_string())
+                .slug(format!("club-{id}"))
+                .team_type(TeamType::Main)
+                .players(PlayerCollection::new(players))
+                .staffs(StaffCollection::new(Vec::new()))
+                .reputation(TeamReputation::new(team_world, team_world, team_world))
+                .training_schedule(TrainingSchedule::new(
+                    NaiveTime::from_hms_opt(9, 0, 0).unwrap(),
+                    NaiveTime::from_hms_opt(15, 0, 0).unwrap(),
+                ))
+                .build()
+                .unwrap();
+            Club::new(
+                id,
+                name.to_string(),
+                Location::new(1),
+                ClubFinances::new(5_000_000, Vec::new()),
+                ClubAcademy::new(3),
+                ClubStatus::Professional,
+                ClubColors::default(),
+                TeamCollection::new(vec![team]),
+                ClubFacilities::default(),
+            )
+        }
+
+        fn country(id: u32, code: &str, league_rep: u16, clubs: Vec<Club>) -> Country {
+            let league = League::new(
+                id * 100,
+                "L".to_string(),
+                format!("league-{id}"),
+                1,
+                league_rep,
+                LeagueSettings {
+                    season_starting_half: DayMonthPeriod::new(1, 8, 31, 12),
+                    season_ending_half: DayMonthPeriod::new(1, 1, 31, 5),
+                    tier: 1,
+                    promotion_spots: 0,
+                    relegation_spots: 0,
+                    league_group: None,
+                    split_season: false,
+                },
+                false,
+            );
+            Country::builder()
+                .id(id)
+                .code(code.to_string())
+                .slug(format!("c{id}"))
+                .name(format!("c{id}"))
+                .continent_id(1)
+                .leagues(LeagueCollection::new(vec![league]))
+                .clubs(clubs)
+                .build()
+                .unwrap()
+        }
+
+        /// World with the strong seller (Spartak + Maximenko, country 2,
+        /// strong league) and the provided weak buyer club (country 1, weak
+        /// league). The buyer's league id is 100, the seller's 200.
+        fn sim(buyer: Club) -> SimulatorData {
+            Self::sim_with_seller(buyer, Self::maximenko())
+        }
+
+        fn sim_with_seller(buyer: Club, seller_player: Player) -> SimulatorData {
+            let spartak = Self::club(SPARTAK, "Spartak", 200, 7000, vec![seller_player]);
+            let seller_country = Self::country(2, "ru", 6500, vec![spartak]);
+            let buyer_country = Self::country(1, "it", 2000, vec![buyer]);
+            let continent = Continent::new(
+                1,
+                "Europe".to_string(),
+                vec![buyer_country, seller_country],
+                Vec::new(),
+            );
+            SimulatorData::new(
+                Self::date().and_hms_opt(12, 0, 0).unwrap(),
+                vec![continent],
+                GlobalCompetitions::new(Vec::new()),
+            )
+        }
+
+        fn weak_buyer() -> Club {
+            Self::club(SAMBENEDETTESE, "Sambenedettese", 100, 1800, Vec::new())
+        }
+    }
+
+    // A roster player the index has not seen yet, sharing an id with a
+    // pooled free agent: the pool answers before any roster is walked.
+    #[test]
+    fn pooled_free_agent_is_read_before_any_roster_walk() {
+        let mut data = Fx::sim(Fx::weak_buyer());
+        let mut pooled = Fx::maximenko();
+        pooled.id = 77;
+        pooled.player_attributes.current_ability = 40;
+        let mut rostered = Fx::maximenko();
+        rostered.id = 77;
+        data.continents[0].countries[0].clubs[0].teams.teams[0]
+            .players
+            .players
+            .push(rostered);
+        data.free_agents.push(pooled);
+
+        assert_eq!(
+            data.player(77).map(|p| p.player_attributes.current_ability),
+            Some(40)
+        );
+        assert_eq!(
+            data.player_mut(77)
+                .map(|p| p.player_attributes.current_ability),
+            Some(40)
+        );
+    }
+
+    // A private shortlist place whose reading stops short of public
+    // interest is private recruitment, not interest.
+    #[test]
+    fn a_shortlist_read_short_of_public_interest_is_not_interest() {
+        let mut samb = Fx::weak_buyer();
+        Fx::shortlist(
+            &mut samb,
+            Fx::reading(TransferMoveStage::CanShortlistInternally),
+        );
+
+        assert!(!Fx::interested(&Fx::sim(samb)));
+    }
+
+    // The panel answers from the stored stage; it does not ask the gate again.
+    #[test]
+    fn a_shortlist_read_as_public_interest_is_interest() {
+        let mut samb = Fx::weak_buyer();
+        Fx::shortlist(
+            &mut samb,
+            Fx::reading(TransferMoveStage::CanShowPublicInterest),
+        );
+
+        assert!(Fx::interested(&Fx::sim(samb)));
+    }
+
+    // The Pichienko case: the strong first-teamer's deal is winding down and
+    // a far-smaller club abroad holds him on a shortlist read before he grew
+    // out of its reach. The Monday review re-reads the move and takes him
+    // off, so the club no longer shows as interested.
+    #[test]
+    fn the_review_takes_a_weak_clubs_shortlist_out_of_public_interest() {
+        let mut samb = Fx::weak_buyer();
+        Fx::shortlist(&mut samb, Fx::reading(TransferMoveStage::CanCompleteMove));
+        let mut data = Fx::sim_with_seller(samb, Fx::maximenko_near_expiry());
+        assert!(Fx::interested(&data));
+
+        Fx::review(&mut data);
+
+        let reading = *data
+            .country(1)
+            .unwrap()
+            .club(SAMBENEDETTESE)
+            .unwrap()
+            .transfer_plan
+            .file_reading(MAXIMENKO)
+            .unwrap();
+        assert!(!reading.allows(PursuitAction::GoPublic), "{reading:?}");
+        assert!(
+            reading.stopped_by.is_some(),
+            "the review reads him and says why"
+        );
+        assert!(!Fx::interested(&data));
+    }
+
+    // Every club holding an active file has a row; the panel leaves nothing
+    // out. A file the club should not hold is closed by its review, and only
+    // then does the row go.
+    #[test]
+    fn the_rows_and_the_state_agree() {
+        let mut keeper = Fx::maximenko_near_expiry();
+        keeper.statistics.played = 25;
+        let mut samb = Fx::weak_buyer();
+        Fx::keep_file(&mut samb, Fx::reading(TransferMoveStage::CanCompleteMove));
+        let mut data = Fx::sim_with_seller(samb, keeper);
+        assert!(Fx::monitored(&data));
+
+        Fx::review(&mut data);
+
+        let plan = &data
+            .country(1)
+            .unwrap()
+            .club(SAMBENEDETTESE)
+            .unwrap()
+            .transfer_plan;
+        assert_eq!(
+            !plan.monitorings_for_player(MAXIMENKO).is_empty(),
+            Fx::monitored(&data)
+        );
+        assert!(!Fx::monitored(&data));
+    }
+
+    // A live negotiation keeps its file through the review and its row.
+    #[test]
+    fn a_club_negotiating_for_him_is_always_listed() {
+        let mut samb = Fx::weak_buyer();
+        Fx::keep_file(&mut samb, Fx::reading(TransferMoveStage::CanCompleteMove));
+        let mut data = Fx::sim(samb);
+        Fx::negotiate(&mut data);
+
+        Fx::review(&mut data);
+
+        assert!(Fx::monitored(&data));
+        assert!(Fx::interested(&data));
+    }
+
+    // A bare Buy scouting report is private monitoring, never interest.
+    #[test]
+    fn bare_foreign_scouting_report_is_not_public_interest() {
+        let mut samb = Fx::weak_buyer();
+        samb.transfer_plan
+            .scouting_reports
+            .push(DetailedScoutingReport {
+                basis: None,
+                player_id: MAXIMENKO,
+                assignment_id: 1,
+                assessed_ability: 165,
+                assessed_potential: 170,
+                confidence: 0.9,
+                estimated_value: 5_000_000.0,
+                recommendation: ScoutingRecommendation::Buy,
+                role_fit: 0.8,
+                risk_flags: Vec::new(),
+            });
+        let data = Fx::sim(samb);
+        let interested = data.clubs_interested_in_player(MAXIMENKO);
+        assert!(
+            interested.is_empty(),
+            "a private Buy scouting report alone is not interest: {:?}",
+            interested
+        );
+    }
+
+    // An active club-to-club negotiation IS public, credible pursuit — it
+    // already cleared the entry gates — so it counts even for a weak club.
+    #[test]
+    fn active_negotiation_counts_as_public_interest() {
+        let mut data = Fx::sim(Fx::weak_buyer());
+        Fx::negotiate(&mut data);
+        assert!(
+            Fx::interested(&data),
+            "an active negotiation is public, credible pursuit: {:?}",
+            data.clubs_interested_in_player(MAXIMENKO)
+        );
+    }
+
+    impl Fx {
+        fn negotiate(data: &mut SimulatorData) {
+            let offer = TransferOffer::new(
+                CurrencyValue::new(5_000_000.0, Currency::Usd),
+                SAMBENEDETTESE,
+                Fx::date(),
+            );
+            let neg = TransferNegotiation::new(
+                7001,
+                MAXIMENKO,
+                0,
+                SPARTAK,
+                SAMBENEDETTESE,
+                offer,
+                Fx::date(),
+                0.7,
+                0.18,
+                27,
+                10.0,
+            );
+            if let Some(buyer_country) = data.country_mut(1) {
+                buyer_country.transfer_market.negotiations.insert(7001, neg);
+            }
+        }
+    }
+}

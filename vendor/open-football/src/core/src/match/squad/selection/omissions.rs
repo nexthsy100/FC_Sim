@@ -1,0 +1,548 @@
+//! Selection-explanation builder. Translates a finished
+//! [`PlayerSelectionResult`] (XI + bench) plus the original available
+//! pool into structured `MatchSelectionContext` records for important
+//! omissions — KeyPlayers left out, regulars demoted to the bench,
+//! force-selected players overlooked. Consumed downstream by
+//! `Player::on_match_dropped_with_context` so the player-events feed
+//! can describe *who* was preferred and *why* instead of falling back
+//! to a generic "Dropped from match squad" line.
+//!
+//! Importance gate is intentionally narrow — building a context for
+//! every reserve every match would spam the events log. Only players
+//! who would normally have featured (squad status, recent form, force
+//! flag) qualify.
+use crate::club::staff::{CoachDecisionEngine, CoachDecisionReason, CoachSelectionContext};
+use crate::club::{PlayerFieldPositionGroup, PlayerPositionType, Staff};
+use crate::r#match::player::MatchPlayer;
+use crate::{
+    MatchSelectionContext, Player, PlayerSquadStatus, PlayerStatusType, SelectionComparison,
+    SelectionDecisionScope, SelectionOmissionReason, SelectionRole, Tactics,
+};
+use chrono::NaiveDate;
+
+use super::SelectionCompetition;
+use super::helpers::SlotFit;
+use super::model::MatchSelectionGameModel;
+use super::scoring::{ScoringEngine, SlotScoreBreakdown};
+use crate::HappinessEventType;
+
+/// Output of the omissions builder — one entry per important
+/// omission. The simulator ultimately surfaces the carried context on
+/// the player's events feed.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct OmittedPlayer {
+    pub player_id: u32,
+    pub context: MatchSelectionContext,
+}
+
+pub(crate) struct OmissionBuilder<'a> {
+    pub available: &'a [&'a Player],
+    pub main_squad: &'a [MatchPlayer],
+    pub substitutes: &'a [MatchPlayer],
+    pub staff: &'a Staff,
+    pub tactics: &'a Tactics,
+    pub engine: &'a ScoringEngine,
+    pub date: NaiveDate,
+    pub is_friendly: bool,
+    pub match_importance: f32,
+    /// How far football owed could move a shirt in this fixture.
+    pub room: f32,
+    /// Coach decision engine for the selecting side — used to enrich
+    /// the chosen omission reason with the coach-memory read where it
+    /// outweighs the raw factor-gap fallback.
+    pub coach: Option<&'a CoachDecisionEngine<'a>>,
+    pub competition: SelectionCompetition,
+    /// Richer per-fixture model. When present the omission breakdown
+    /// surfaces opponent-matchup, role/duty, balance, scenario,
+    /// medical and eligibility factors so the rendered reason can
+    /// reach the new variants instead of falling back to a generic
+    /// quality / tactical mismatch line.
+    pub game_model: Option<&'a MatchSelectionGameModel>,
+    /// The men the coach's plan is grooming behind an incumbent — the
+    /// same list the selection itself read.
+    pub succession_heirs: &'a [u32],
+}
+
+impl<'a> OmissionBuilder<'a> {
+    pub fn build(self) -> Vec<OmittedPlayer> {
+        let mut out: Vec<OmittedPlayer> = Vec::new();
+
+        let starter_ids: Vec<u32> = self.main_squad.iter().map(|p| p.id).collect();
+        let bench_ids: Vec<u32> = self.substitutes.iter().map(|p| p.id).collect();
+
+        let starter_players: Vec<&Player> = self
+            .available
+            .iter()
+            .copied()
+            .filter(|p| starter_ids.contains(&p.id))
+            .collect();
+        let bench_players: Vec<&Player> = self
+            .available
+            .iter()
+            .copied()
+            .filter(|p| bench_ids.contains(&p.id))
+            .collect();
+
+        for &player in self.available.iter() {
+            // A U18 regular is not a dropped senior regular. His owning
+            // team's selector accounts for his role and omissions.
+            if !self.engine.owns_player(player) && !self.engine.forced(player) {
+                continue;
+            }
+            if starter_ids.contains(&player.id) {
+                continue;
+            }
+
+            let on_bench = bench_ids.contains(&player.id);
+            if !self.is_important(player, on_bench) {
+                continue;
+            }
+
+            let scope = if on_bench {
+                if Self::expects_to_start(player) {
+                    SelectionDecisionScope::DroppedToBench
+                } else {
+                    SelectionDecisionScope::UnusedSubstitute
+                }
+            } else if self.match_importance < 0.4 {
+                // Low-importance rotation. The age nuance lives in the
+                // *reason* (`YouthDevelopmentRotation` vs
+                // `LowMatchImportanceRotation`), picked downstream by
+                // `choose_reason` — the scope is the same either way.
+                SelectionDecisionScope::Rotation
+            } else if self.is_load_managed(player) {
+                SelectionDecisionScope::Rested
+            } else {
+                SelectionDecisionScope::LeftOutOfMatchdaySquad
+            };
+
+            let role = RoleReading::preferred_role(player, self.tactics);
+            let comparison = self.build_comparison(player, &starter_players, &bench_players);
+            let reason = self.choose_reason(player, scope, comparison.as_ref());
+
+            let ctx = MatchSelectionContext {
+                scope,
+                reason,
+                comparison,
+                role,
+                match_importance: self.match_importance,
+                repeated: Self::omission_repeated(player),
+                is_friendly: self.is_friendly,
+                // The pre-brief decision belongs to the result
+                // processor, which knows the manager's man-management —
+                // see `RotationBriefGate` in league result processing.
+                explained_by_coach: false,
+            };
+
+            out.push(OmittedPlayer {
+                player_id: player.id,
+                context: ctx,
+            });
+        }
+
+        out
+    }
+
+    /// Important-omission gate. Filters the noise so only players
+    /// whose absence is football-newsworthy generate a contextual
+    /// drop event.
+    fn is_important(&self, player: &Player, on_bench: bool) -> bool {
+        if self.engine.forced(player) {
+            return true;
+        }
+        let status = player
+            .contract
+            .as_ref()
+            .map(|c| c.squad_status.clone())
+            .unwrap_or(PlayerSquadStatus::FirstTeamRegular);
+        match status {
+            PlayerSquadStatus::KeyPlayer | PlayerSquadStatus::FirstTeamRegular => true,
+            PlayerSquadStatus::FirstTeamSquadRotation => true,
+            PlayerSquadStatus::HotProspectForTheFuture => !on_bench,
+            _ => {
+                if player.happiness.is_established_starter {
+                    return true;
+                }
+                let games = player.statistics.played + player.cup_statistics.played;
+                // Sample-size-regressed: a 5-app 7.0+ raw is often
+                // 6.7 once regression is applied — protects against a
+                // tiny-sample squad-rotation player being treated as a
+                // disgruntled regular over a single hot week.
+                let pos = player.position().position_group();
+                games >= 5 && player.statistics.average_rating_realistic(pos) >= 7.0
+            }
+        }
+    }
+
+    fn expects_to_start(player: &Player) -> bool {
+        let status = player
+            .contract
+            .as_ref()
+            .map(|c| c.squad_status.clone())
+            .unwrap_or(PlayerSquadStatus::FirstTeamRegular);
+        matches!(
+            status,
+            PlayerSquadStatus::KeyPlayer | PlayerSquadStatus::FirstTeamRegular
+        ) || player.happiness.is_established_starter
+    }
+
+    fn is_load_managed(&self, player: &Player) -> bool {
+        let load = player
+            .load
+            .physical_load_7
+            .max(player.load.minutes_last_7 * 0.95);
+        load >= 360.0 || player.load.recovery_debt >= 120.0
+    }
+
+    fn omission_repeated(player: &Player) -> bool {
+        let recent_drops = player
+            .happiness
+            .recent_events
+            .iter()
+            .filter(|e| {
+                matches!(e.event_type, HappinessEventType::MatchDropped) && e.days_ago <= 14
+            })
+            .count();
+        recent_drops >= 2
+    }
+
+    fn build_comparison(
+        &self,
+        omitted: &Player,
+        starters: &[&Player],
+        bench: &[&Player],
+    ) -> Option<SelectionComparison> {
+        let preferred_pos = RoleReading::best_natural_position(omitted, self.tactics);
+        let slot_pos = preferred_pos?;
+        let slot_group = slot_pos.position_group();
+
+        let omitted_breakdown = self.score_breakdown(omitted, slot_pos, slot_group);
+
+        let same_slot_starter = self
+            .main_squad
+            .iter()
+            .find(|mp| mp.tactical_position.current_position == slot_pos)
+            .and_then(|mp| starters.iter().copied().find(|p| p.id == mp.id));
+
+        let same_slot_bench = self
+            .substitutes
+            .iter()
+            .find(|mp| mp.tactical_position.current_position == slot_pos)
+            .and_then(|mp| bench.iter().copied().find(|p| p.id == mp.id));
+
+        let (rival, was_starter) = if let Some(p) = same_slot_starter {
+            (Some(p), true)
+        } else if let Some(p) = same_slot_bench {
+            (Some(p), false)
+        } else {
+            self.find_group_rival(starters, bench, slot_group)
+        };
+
+        let rival = rival?;
+        let rival_breakdown = self.score_breakdown(rival, slot_pos, slot_group);
+        let top_factors = rival_breakdown.top_factors_against(&omitted_breakdown, 4);
+
+        Some(SelectionComparison {
+            selected_player_id: rival.id,
+            selected_was_starter: was_starter,
+            slot: Some(RoleReading::coarse_role(slot_pos)),
+            selected_score: rival_breakdown.total(),
+            omitted_score: omitted_breakdown.total(),
+            top_factors,
+        })
+    }
+
+    fn find_group_rival<'p>(
+        &self,
+        starters: &'p [&'p Player],
+        bench: &'p [&'p Player],
+        group: PlayerFieldPositionGroup,
+    ) -> (Option<&'p Player>, bool) {
+        let any_starter = starters
+            .iter()
+            .copied()
+            .find(|p| p.position().position_group() == group);
+        if let Some(p) = any_starter {
+            return (Some(p), true);
+        }
+        let any_bench = bench
+            .iter()
+            .copied()
+            .find(|p| p.position().position_group() == group);
+        (any_bench, false)
+    }
+
+    fn score_breakdown(
+        &self,
+        player: &Player,
+        slot: PlayerPositionType,
+        group: PlayerFieldPositionGroup,
+    ) -> SlotScoreBreakdown {
+        let context = super::competitive::SelectionScoringContext {
+            staff: self.staff,
+            tactics: self.tactics,
+            engine: self.engine,
+            date: self.date,
+            is_friendly: self.is_friendly,
+            match_importance: self.match_importance,
+            stakes: self.match_importance,
+            room: self.room,
+            bench_size: self.substitutes.len(),
+            coach: self.coach,
+            competition: self.competition,
+            game_model: self.game_model,
+            succession_heirs: self.succession_heirs,
+            keeper_brief: None,
+        };
+        let _ = group;
+        context.starting_slot_breakdown(player, slot, self.available)
+    }
+
+    /// Pick the dominant football-realistic reason from the
+    /// comparison and player state. Order of checks is hand-tuned —
+    /// the first matching atom wins, so concrete situational reasons
+    /// (no role, returning, fatigue) trump generic "rival was better"
+    /// fallbacks. The coach-memory pass runs *after* the situational
+    /// reasons but *before* the factor-gap fallback so a sustained-
+    /// poor-form omission reads as the coach's read, not a raw
+    /// quality gap that may have only marginal explanatory power.
+    fn choose_reason(
+        &self,
+        omitted: &Player,
+        scope: SelectionDecisionScope,
+        comparison: Option<&SelectionComparison>,
+    ) -> SelectionOmissionReason {
+        if RoleReading::best_natural_position(omitted, self.tactics).is_none() {
+            return SelectionOmissionReason::NoNaturalRoleInFormation;
+        }
+        if omitted.player_attributes.is_in_recovery() {
+            return SelectionOmissionReason::ReturningFromInjury;
+        }
+        // Transfer-situation reasons take priority over the generic rotation /
+        // fatigue / factor-gap copy: a near-sold player rested for protection,
+        // or a disaffected want-away player benched on morale, is a distinct,
+        // more informative explanation than "a teammate was sharper".
+        if Self::has_agreed_or_near_transfer(omitted) {
+            return SelectionOmissionReason::RestedDueToAgreedTransfer;
+        }
+        if self.is_disaffected_want_away(omitted) {
+            return SelectionOmissionReason::OmittedDueToDisaffection;
+        }
+        if matches!(scope, SelectionDecisionScope::Rested) {
+            return SelectionOmissionReason::FatigueManagement;
+        }
+        if matches!(scope, SelectionDecisionScope::Rotation) {
+            return SelectionOmissionReason::LowMatchImportanceRotation;
+        }
+        // Coach memory pass — a sustained-poor-form / low-tactical-
+        // trust read trumps the raw factor gap as the explanation.
+        if let Some(reason) = self.coach_memory_reason(omitted) {
+            return reason;
+        }
+        if let Some(c) = comparison
+            && let Some(top) = c.top_factors.first()
+        {
+            use crate::SelectionScoreFactor as F;
+            return match top {
+                // The rival was owed football. A man who expects to start
+                // hears it as a slight; anyone else as the squad being used.
+                F::ManagerPlan if Self::expects_to_start(omitted) => {
+                    SelectionOmissionReason::SquadStatusMismatch
+                }
+                F::ManagerPlan => SelectionOmissionReason::LowMatchImportanceRotation,
+                F::PerceivedQuality => SelectionOmissionReason::TeammatePreferredOnAbility,
+                F::MatchReadiness => SelectionOmissionReason::TeammatePreferredOnFitness,
+                F::Fatigue => SelectionOmissionReason::TeammatePreferredOnFitness,
+                F::PositionFit => SelectionOmissionReason::PositionFitIssue,
+                F::TacticalFit | F::SideFootFit => {
+                    SelectionOmissionReason::TeammatePreferredForTacticalBalance
+                }
+                F::CoachRelationship => SelectionOmissionReason::TeammatePreferredOnTrust,
+                F::Newcomer => SelectionOmissionReason::NewcomerStillIntegrating,
+                F::ForceSelection => SelectionOmissionReason::ManagerDoesNotTrustPlayer,
+                F::TrainingImpression => SelectionOmissionReason::PoorRecentForm,
+                F::Cohesion => SelectionOmissionReason::TacticalMismatch,
+                F::Reputation => SelectionOmissionReason::TeammatePreferredOnAbility,
+                F::InjuryRisk => SelectionOmissionReason::FitnessProtection,
+                F::OpponentMatchup => SelectionOmissionReason::OpponentMatchupMismatch,
+                F::RoleDutyFit => SelectionOmissionReason::PositionFitIssue,
+                F::LineupBalance => SelectionOmissionReason::LineupBalanceCall,
+                F::BenchScenario => SelectionOmissionReason::BenchScenarioCoverage,
+                F::MedicalRisk => SelectionOmissionReason::MedicalRecurrenceRisk,
+                F::EligibilityRule => SelectionOmissionReason::EligibilityRuleBlock,
+            };
+        }
+
+        let load = omitted
+            .load
+            .physical_load_7
+            .max(omitted.load.minutes_last_7 * 0.95);
+        if load >= 360.0 {
+            return SelectionOmissionReason::FatigueManagement;
+        }
+        // Diagnose "poor form" against the regressed season average so
+        // a single-match dip doesn't trigger the wrong omission reason.
+        let pos = omitted.position().position_group();
+        let regressed = omitted.statistics.average_rating_realistic(pos);
+        if regressed > 0.0 && regressed < 6.3 {
+            return SelectionOmissionReason::PoorRecentForm;
+        }
+        SelectionOmissionReason::TacticalMismatch
+    }
+
+    /// The player has agreed a move (`Trn`) or had a bid accepted (`Bid`) — the
+    /// club protects a near-sold asset by resting him.
+    fn has_agreed_or_near_transfer(player: &Player) -> bool {
+        player.statuses.has(PlayerStatusType::Trn) || player.statuses.has(PlayerStatusType::Bid)
+    }
+
+    /// A want-away player (listed / requested / unhappy) whose morale AND manager
+    /// relationship are both poor — the same disaffection signal the selection
+    /// scoring penalises, surfaced here as the omission reason.
+    fn is_disaffected_want_away(&self, player: &Player) -> bool {
+        let want_away = player.statuses.has(PlayerStatusType::Lst)
+            || player.statuses.has(PlayerStatusType::Req)
+            || player.statuses.has(PlayerStatusType::Unh);
+        if !want_away {
+            return false;
+        }
+        let morale = player.happiness.morale;
+        let relationship = self
+            .engine
+            .relationship_score(player, self.staff, self.date);
+        morale < 40.0 && relationship < 0.0
+    }
+
+    /// The match context a coach-memory read needs, built once so the
+    /// omission paths cannot drift from the selection lenses.
+    fn coach_selection_context(&self, natural_role_fit: f32) -> CoachSelectionContext<'_> {
+        CoachSelectionContext {
+            date: self.date,
+            match_importance: self.match_importance,
+            is_friendly: self.is_friendly,
+            is_cup: matches!(
+                self.competition,
+                SelectionCompetition::DomesticCup { .. } | SelectionCompetition::ContinentalCup
+            ),
+            is_derby: self.game_model.map(|m| m.is_derby()).unwrap_or(false),
+            is_continental: matches!(self.competition, SelectionCompetition::ContinentalCup),
+            natural_role_fit,
+            is_succession_heir: self.succession_heirs,
+        }
+    }
+
+    /// Map the coach engine's dominant decision reason into a
+    /// [`SelectionOmissionReason`], or `None` when memory isn't wired
+    /// in / the read doesn't yield a strong-enough negative signal.
+    fn coach_memory_reason(&self, omitted: &Player) -> Option<SelectionOmissionReason> {
+        let coach = self.coach?;
+        let slot = RoleReading::best_natural_position(omitted, self.tactics)?;
+        let natural_role_fit = (SlotFit::position_fit_score(omitted, slot) / 20.0).clamp(0.0, 1.0);
+        let coach_ctx = self.coach_selection_context(natural_role_fit);
+        let assessment = coach.assess_player_for_selection(omitted, &coach_ctx);
+        // Only surface a coach-memory reason when the coach's
+        // selection_confidence is actually negative on the player —
+        // otherwise the omission is driven by the factor gap, not
+        // memory, and the renderer's existing copy fits better.
+        if assessment.drop_risk < 0.55 {
+            return None;
+        }
+        let dominant = assessment.dominant_reason()?;
+        OmissionReasonMap::map(dominant)
+    }
+}
+
+/// Stateless namespace mapping a [`CoachDecisionReason`] onto the
+/// closest [`SelectionOmissionReason`] variant. Kept as a struct so
+/// the conversion stays declarative and tests can drive it without
+/// constructing a full `OmissionBuilder`.
+struct OmissionReasonMap;
+
+impl OmissionReasonMap {
+    fn map(reason: CoachDecisionReason) -> Option<SelectionOmissionReason> {
+        let mapped = match reason {
+            CoachDecisionReason::PoorRecentForm => SelectionOmissionReason::PoorRecentForm,
+            CoachDecisionReason::SustainedPoorForm => SelectionOmissionReason::PoorRecentForm,
+            CoachDecisionReason::LowTacticalTrust => {
+                SelectionOmissionReason::ManagerDoesNotTrustPlayer
+            }
+            CoachDecisionReason::StickyDoubt => SelectionOmissionReason::ManagerDoesNotTrustPlayer,
+            CoachDecisionReason::BigMatchFailure => {
+                SelectionOmissionReason::ManagerDoesNotTrustPlayer
+            }
+            CoachDecisionReason::FrozenOut => SelectionOmissionReason::FrozenOutByManager,
+            CoachDecisionReason::OutOfFavour => SelectionOmissionReason::ManagerDoesNotTrustPlayer,
+            CoachDecisionReason::RoleMismatch => SelectionOmissionReason::PositionFitIssue,
+            CoachDecisionReason::FatigueRisk => SelectionOmissionReason::FatigueManagement,
+            CoachDecisionReason::InjuryRisk => SelectionOmissionReason::FitnessProtection,
+            // Positive reasons don't generate an omission — only used for diagnostics.
+            CoachDecisionReason::StrongRecentForm
+            | CoachDecisionReason::HighTacticalTrust
+            | CoachDecisionReason::BigMatchReliability
+            | CoachDecisionReason::TrainingLevel
+            | CoachDecisionReason::CoachRelationship
+            | CoachDecisionReason::DevelopmentPathway
+            | CoachDecisionReason::SuccessionPlanning
+            | CoachDecisionReason::ProtectingStar
+            | CoachDecisionReason::TacticalNeed
+            | CoachDecisionReason::LiveMatchUnderperformance
+            | CoachDecisionReason::CostlyError
+            | CoachDecisionReason::Undroppable
+            | CoachDecisionReason::SecondChance
+            | CoachDecisionReason::CardRisk => return None,
+        };
+        Some(mapped)
+    }
+}
+
+/// The role a player is read in, for what an omission says about him.
+struct RoleReading;
+
+impl RoleReading {
+    /// Find the best position in the formation for a player. `None` if
+    /// none of the formation slots match the player's known positions —
+    /// signals "no natural role" to the reason chooser.
+    fn best_natural_position(player: &Player, tactics: &Tactics) -> Option<PlayerPositionType> {
+        let mut best: Option<(PlayerPositionType, u8)> = None;
+        for &pos in tactics.positions() {
+            let level = player.positions.get_level(pos);
+            if level == 0 {
+                continue;
+            }
+            match best {
+                Some((_, lvl)) if lvl >= level => {}
+                _ => best = Some((pos, level)),
+            }
+        }
+        best.map(|(p, _)| p)
+    }
+
+    /// Map a fine-grained `PlayerPositionType` to the coarse
+    /// render-friendly `SelectionRole` used in the comparison line.
+    fn coarse_role(pos: PlayerPositionType) -> SelectionRole {
+        use PlayerPositionType::*;
+        match pos {
+            Goalkeeper => SelectionRole::Goalkeeper,
+            DefenderCenter | DefenderCenterLeft | DefenderCenterRight => SelectionRole::CentreBack,
+            DefenderLeft | DefenderRight | WingbackLeft | WingbackRight => SelectionRole::Fullback,
+            DefensiveMidfielder => SelectionRole::DefensiveMidfielder,
+            MidfielderCenter | MidfielderCenterLeft | MidfielderCenterRight => {
+                SelectionRole::CentralMidfielder
+            }
+            AttackingMidfielderCenter => SelectionRole::AttackingMidfielder,
+            AttackingMidfielderLeft
+            | AttackingMidfielderRight
+            | MidfielderLeft
+            | MidfielderRight => SelectionRole::Winger,
+            Striker | ForwardCenter | ForwardLeft | ForwardRight => SelectionRole::Striker,
+            _ => SelectionRole::Other,
+        }
+    }
+
+    fn preferred_role(player: &Player, tactics: &Tactics) -> SelectionRole {
+        if let Some(pos) = Self::best_natural_position(player, tactics) {
+            return Self::coarse_role(pos);
+        }
+        Self::coarse_role(player.position())
+    }
+}

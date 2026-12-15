@@ -1,0 +1,210 @@
+# core/club/staff/coach Specification
+
+## Purpose
+The manager's standing plan for his squad: a role for every shirt of the formation he plays, the share of the
+season's football each role carries, a ledger of how far each player is from his share, and the commitments that set
+floors on it. Selection, renewals, the shop window and succession read the plan; nothing else decides them.
+
+## Requirements
+
+### Requirement: The plan gives every shirt of the formation a first choice and the men behind him
+A manager's plan SHALL be built on the formation his team plays. For each shirt it SHALL name a first choice, and
+behind him the players who would be used there, ordered by the level his staff perceive and by how well each plays
+that position. A player who can play several shirts SHALL be planned in the one where the squad needs him most.
+
+A player's planned role SHALL follow from where he stands for a shirt: built around, a starter, a rotation player, a
+deputy with a competition of his own, an heir being groomed for a named incumbent, a prospect on a development path,
+cover, in the shop window, or not in the plans. The plan SHALL read only what coaches can observe.
+
+The plan SHALL be revised monthly, on a change of formation, and on the day a player joins or leaves. A new manager
+SHALL start a plan of his own.
+
+#### Scenario: A back four
+- **WHEN** a manager plays four defenders and has six fit ones
+- **THEN** the plan names four of them as first choices for the four shirts, and the other two behind
+
+#### Scenario: A change of shape
+- **WHEN** the manager changes from four defenders to three
+- **THEN** the plan is revised and names three first-choice defenders
+
+#### Scenario: A full-back who also plays on the wing
+- **WHEN** a player is the squad's best left-back and its third-best left winger
+- **THEN** he is planned as the left-back
+
+#### Scenario: A trusted man keeps his role
+- **WHEN** the manager has started a defender in every match for two months and a marginally stronger defender arrives
+- **THEN** the plan keeps the incumbent as first choice for that shirt until the newcomer has shown more
+
+### Requirement: Planned shares add up to the football there is
+Each planned role SHALL carry a share of the team's football over the season. Summed over the squad, the shares SHALL
+equal the football the formation plays: eleven shirts for every minute of every competitive fixture the club expects.
+
+How the football of one shirt is divided between its first choice and the men behind him SHALL be continuous in:
+- how many fixtures the club expects this season across its competitions, a busier club spreading football wider;
+- the manager's own tendency to rotate;
+- the gap in level between the first choice and the next man;
+- the demands of the position, a goalkeeper sharing least.
+
+#### Scenario: A club with one competition
+- **WHEN** a club expects league fixtures a week apart and little else
+- **THEN** its first choices are planned for most of the football and its cover for little
+
+#### Scenario: A club in Europe
+- **WHEN** a club expects sixty fixtures in the season
+- **THEN** each outfield first choice is planned for a smaller share and each player behind him for a larger one
+
+#### Scenario: The shares add up
+- **WHEN** the shares of every player in a plan are summed
+- **THEN** the total is the football of eleven shirts
+
+#### Scenario: A clear gap
+- **WHEN** a shirt's first choice is far better than the next man
+- **THEN** the first choice is planned for nearly all of that shirt's football
+
+### Requirement: The plan keeps a ledger of football owed
+For every player the plan SHALL keep how much football he has had since his role was set and how much his share
+would have given him, counted in the fixtures he was eligible for. The difference, in matches, is the football he is
+owed or is ahead by. Fixtures he missed through injury, suspension or international duty SHALL NOT count as owed.
+
+The ledger SHALL be the one reading of "this player needs football" that selection, the bench and the release of
+players to the club's other sides use, for every role alike.
+
+Each eligible fixture SHALL earn the share in force at that fixture and credit the actual football played. When the share is revised within the same role and spell, the plan SHALL carry the accrued balance forward and apply the revised share from its effective date. A repeated review on the same facts SHALL preserve the balance. A new role or a new spell SHALL open its own observation period.
+
+#### Scenario: A rotation player left out for a month
+- **WHEN** a rotation player planned for a third of the football has not played in five eligible fixtures
+- **THEN** he is owed more than a match, and that is what selection reads
+
+#### Scenario: A starter who has played everything
+- **WHEN** a first choice has started every fixture of a crowded month
+- **THEN** he is ahead of his share, and that is what selection reads
+
+#### Scenario: Injured for six weeks
+- **WHEN** a player misses six weeks injured
+- **THEN** he is owed nothing for those weeks when he returns
+
+#### Scenario: A revised share only changes future opportunities
+
+- **WHEN** a player has played 450 minutes in ten eligible fixtures on a 60% share and the manager revises his share to 30% in the same role
+- **THEN** he is still owed one match at the review and is owed 1.3 matches after the next eligible omission
+
+### Requirement: Commitments set a floor under a player's share
+A player's planned share SHALL NOT be below what the club has committed to him:
+- the appearances a loan agreement names, for a borrowed player;
+- the role the board bought him for, for a signing still inside the period its mandate covers;
+- a promise the manager made him, until it is kept or broken.
+
+When commitments ask for more football than a shirt has, the plan SHALL keep them in that order and SHALL record that
+the later ones cannot be kept.
+
+#### Scenario: A loan with agreed appearances
+- **WHEN** a club borrows a player on an agreement that names twenty appearances
+- **THEN** his planned share is at least what twenty appearances need, whatever his rank
+
+#### Scenario: A marquee signing
+- **WHEN** the board buys a player as a starter and the manager's depth chart places him second for his shirt
+- **THEN** he is planned at a starter's share while the mandate holds
+
+### Requirement: A player the club is selling is put in the shop window
+A player SHALL hold the shop-window role when the club has decided to sell him and has put him on the market, and
+only then. The role SHALL carry a share of football in fixtures that leave room, friendlies and pre-season included,
+sized by how much being seen can still raise his price: larger for a player whose value has fallen for want of
+football, and nothing for a player whose price would not move. The role SHALL end when the club takes him off the
+market, when a move for him is agreed, or when the board's review decides otherwise.
+
+A manager who has frozen a player out SHALL give the shop-window share only as far as his relationship with the
+board requires.
+
+#### Scenario: A listed player in pre-season
+- **WHEN** a club lists a 27-year-old regular in June
+- **THEN** he is planned for a real share of the pre-season friendlies and of the early fixtures that leave room
+
+#### Scenario: A stalled player nobody is selling
+- **WHEN** a 26-year-old has not played for two seasons and the club has not put him on the market
+- **THEN** he does not hold the shop-window role
+
+#### Scenario: The move is agreed
+- **WHEN** the club accepts a bid for a player in the shop window
+- **THEN** the role ends and he is not selected
+
+### Requirement: A departure moves the man behind up
+On the day a player leaves the club, the plan SHALL be revised for the shirts he held. The next man for each shirt
+SHALL take the role above his own, and an heir groomed for the departed player SHALL become the first choice.
+
+#### Scenario: The starter is sold
+- **WHEN** a club sells its first-choice left-back and has an heir planned behind him
+- **THEN** on the day of the sale the heir is the planned first choice at left-back
+
+#### Scenario: The right shirt
+- **WHEN** the same club also has a strong young centre-back
+- **THEN** the centre-back's role does not change because a left-back was sold
+
+### Requirement: A prospect's share follows the staff's belief in him
+A player on a development role SHALL be planned a share that rises continuously with how far the staff believe he
+will go beyond his present level and with how close he is to the level of the man ahead of him, and that is larger at
+a club whose philosophy is to develop players. The share SHALL NOT step at a birthday.
+
+#### Scenario: Two prospects of different ages
+- **WHEN** a 22-year-old and a 20-year-old stand equally far behind the same first choice and the staff believe in them equally
+- **THEN** they are planned equal shares
+
+#### Scenario: A developing club
+- **WHEN** the same prospect is held by a club whose philosophy is to develop and sell
+- **THEN** his planned share is larger than at a club that buys to compete
+
+### Requirement: The borrower can project and honour the share it offers a loanee
+
+Before the borrower offers a loan the coach SHALL project the candidate into the shirts of the main team's formation using staff assessments, the incumbent order, the expected fixture load and football already committed. The projection SHALL count the player only once across the shirts he covers. The coach SHALL budget the signed borrower commitment in the minutes plan and use actual eligible involvement to update what is owed. A board mandate issued by the owning club SHALL reserve football only in the owner's team. Fixture eligibility, selection on merit, match stakes and the goalkeeper order SHALL continue to govern individual team sheets.
+
+#### Scenario: A regular loan enters the coach's plan
+
+- **WHEN** a borrower signs a regular for an open shirt, he stays eligible and other commitments do not change
+- **THEN** that share is present in the coach's plan and each eligible omission increases the football owed to him
+
+#### Scenario: The same shirt was offered twice
+
+- **WHEN** a second loanee would compete for minutes already promised to a signed or committed first choice
+- **THEN** the coach's projection for the second player uses the share still available for that shirt
+
+#### Scenario: A returning goalkeeper needs another destination
+
+- **WHEN** the declared number one at the prospective borrower would leave a goalkeeper seeking regular starts only a deputy's share
+- **THEN** the club cannot offer that player the number one's football
+
+#### Scenario: The parent bought a future starter
+
+- **WHEN** a player carries a succession mandate from his parent but agreed only a rotation role with his borrower
+- **THEN** the borrower budgets its rotation commitment and assigns no minutes for the parent's succession mandate
+
+### Requirement: A coach owns the playing-time promise he uses in recruitment
+
+For a personal starting-role commitment the coach SHALL identify the shirt, duration and share he intends to offer, including any temporary cover while an incumbent is unavailable. The signed commitment SHALL reserve a feasible share and remain visible through selection and review. If an early recovery, tactical change or new signing alters that plan, the coach can explain and propose revised terms. The player's agreement SHALL be required to replace an existing commitment. A manager change before signature SHALL trigger a fresh decision if the personal undertaking mattered. After signature the club SHALL honour its agreed terms and retain the identity of the person who gave his word.
+
+#### Scenario: Cover during an injury
+
+- **WHEN** a manager invites a player to start during an incumbent's recovery and to compete for rotation afterwards
+- **THEN** the offer records both parts, and using him as agreed after the incumbent returns fulfils the stated commitment
+
+#### Scenario: A different manager inherits the side
+
+- **WHEN** the coach who made a signed playing-time promise leaves
+- **THEN** the club retains the commitment, the successor can discuss the role with the player, and the original promise is attributed to the coach who made it
+
+#### Scenario: An injured starter returns early
+
+- **WHEN** a coach offered a loanee six weeks of starts and his incumbent returns to fitness after three
+- **THEN** he can uphold the promise or discuss the remaining weeks with the loanee, who can accept rotation or hold him to the original undertaking
+
+### Requirement: The manager receives an attributable football promise outcome once
+
+When a named coach's promise of football is settled, the coach's own record for the player SHALL reflect that specific outcome once. A broken promise of minutes SHALL register what the coach owes the player while preserving his assessment of the player's merit. This SHALL work for a player the coach has yet to select. A successor SHALL respect an inherited signed club obligation, with its authorship retained. Unknown authorship SHALL remain explicit.
+
+#### Scenario: A broken promise to a player who never got on
+
+- **WHEN** an eligible player misses every opportunity, his named manager's minutes promise is judged broken, and the same settlement is observed again at the next weekly review
+- **THEN** the manager incurs one promise debt for this player and his assessment of the player's footballing merit is unaffected by his own failure
+
+#### Scenario: The successor spoke about something else
+
+- **WHEN** the successor has made a separate assurance to the player when the predecessor's signed starting-role undertaking falls due
+- **THEN** personal credit or blame belongs to the predecessor and the successor's own assurance is reviewed on its own evidence

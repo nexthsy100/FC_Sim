@@ -1,0 +1,60 @@
+use crate::league::awards::{AwardAggregator, CandidateAggregate, WeeklyAggregate};
+use crate::league::player_of_week::PlayerOfTheWeekSelector;
+use crate::world::SimulatorData;
+use chrono::NaiveDate;
+use rayon::prelude::*;
+use rustc_hash::FxHashMap;
+
+/// Per-league aggregates for a single Monday window, built once and
+/// shared across all four weekly award ticks (Player of the Week, Young
+/// Player of the Week, Team of the Week, Young Team of the Week). Each
+/// tick used to walk every league's match storage and re-aggregate the
+/// same window — four full passes per league per Monday. This caches
+/// both the `WeeklyAggregate` (driver of Player of the Week) and the
+/// `CandidateAggregate` (driver of Team of the Week) so the four ticks
+/// reduce to a per-league lookup.
+pub(crate) struct MondayAwardCache {
+    weekly: FxHashMap<u32, FxHashMap<u32, WeeklyAggregate>>,
+    candidate: FxHashMap<u32, FxHashMap<u32, CandidateAggregate>>,
+}
+
+impl MondayAwardCache {
+    pub(crate) fn build(data: &SimulatorData, week_start: NaiveDate, week_end: NaiveDate) -> Self {
+        let entries: Vec<_> = data
+            .continents
+            .par_iter()
+            .flat_map(|c| c.countries.par_iter())
+            .flat_map(|country| country.leagues.leagues.par_iter())
+            .filter(|league| !league.friendly)
+            .map(|league| {
+                let weekly = PlayerOfTheWeekSelector::aggregate(
+                    league.matches.iter_in_range(week_start, week_end),
+                );
+                let candidate =
+                    AwardAggregator::aggregate(league.matches.iter_in_range(week_start, week_end));
+                (league.id, weekly, candidate)
+            })
+            .collect();
+
+        let mut weekly: FxHashMap<u32, FxHashMap<u32, WeeklyAggregate>> =
+            FxHashMap::with_capacity_and_hasher(entries.len(), Default::default());
+        let mut candidate: FxHashMap<u32, FxHashMap<u32, CandidateAggregate>> =
+            FxHashMap::with_capacity_and_hasher(entries.len(), Default::default());
+        for (lid, w, c) in entries {
+            weekly.insert(lid, w);
+            candidate.insert(lid, c);
+        }
+        MondayAwardCache { weekly, candidate }
+    }
+
+    pub(super) fn weekly_for(&self, league_id: u32) -> Option<&FxHashMap<u32, WeeklyAggregate>> {
+        self.weekly.get(&league_id)
+    }
+
+    pub(super) fn candidate_for(
+        &self,
+        league_id: u32,
+    ) -> Option<&FxHashMap<u32, CandidateAggregate>> {
+        self.candidate.get(&league_id)
+    }
+}

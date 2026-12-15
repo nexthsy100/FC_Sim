@@ -1,0 +1,177 @@
+# core/country/result/transfers/free Specification
+
+## Purpose
+The country's daily free-agent market decides which unattached or out-of-contract players a club signs, against
+which request, and in what role. A free signing must answer a real squad need, and the player must be told the truth
+about his place.
+
+## Requirements
+
+### Requirement: A free-agent signing meets the terms of the request it fills
+
+A club SHALL use the ability floor of its open request and rank eligible free agents using the request's preferred age range, expected service, price and suitability for the job. Crossing a preferred birthday SHALL change the ranking gradually. Competition eligibility rules SHALL still apply. A zero fee MAY lower a floor based on playing level. The required improvement over an incumbent SHALL still apply in full. A player's career pressure SHALL affect his own acceptance.
+
+#### Scenario: A desperate keeper below the incumbent cannot fill an upgrade request
+
+- **WHEN** the available keepers fall below the improvement required over the current number one
+- **THEN** the club leaves the request open
+
+#### Scenario: A cover request admits a zero-fee candidate just below its level floor
+
+- **WHEN** a cover request has no improvement requirement and the candidate meets its discounted level floor
+- **THEN** the club may sign him
+
+#### Scenario: An available successor crosses the preferred age
+
+- **WHEN** an otherwise suitable free agent passes the preferred upper age between the search and the offer
+- **THEN** the club can still sign him for the succession request and weigh the service he would give after the handover
+
+#### Scenario: The request's age band binds
+
+- **WHEN** two free agents offer equal ability, suitability, expected service and costs, and only one is within the request's preferred range
+- **THEN** the club ranks the candidate within the range first and keeps the other eligible
+
+### Requirement: No free-agent signing lands surplus on arrival
+Every free-agent route SHALL assess fit for the squad the player would join. Request matching, staged depth negotiations,
+emergency fills, market clearing and pre-contracts for senior roles SHALL assess the first-team position group and decline
+a player who would arrive surplus. A signing can displace a weaker incumbent, and a squad too thin to field a side can
+still take who it can get. For a named U18 or U19
+vacancy the club SHALL assess the youth team's need, registration room and the player's eligibility on the joining date.
+The club's wage and registration rules apply to both routes.
+
+#### Scenario: A fourth keeper below the third is refused
+- **WHEN** a club already carries three senior goalkeepers and a free agent considered for its first team ranks below all three
+- **THEN** the club declines the proposed senior signing
+
+#### Scenario: A better keeper may displace the weakest
+- **WHEN** a free agent would outrank the club's third goalkeeper
+- **THEN** the squad-fit rule does not block him, though every other gate still applies
+
+#### Scenario: Market clearing skips stocked position groups
+- **WHEN** the market-clearing pass looks for a landing club for a long-unemployed goalkeeper
+- **THEN** a club where he would arrive surplus is not a candidate, however well his quality band fits it
+
+#### Scenario: A deal in flight is dropped once the position fills
+- **WHEN** a staged free-agent pursuit or a pre-contract for a senior role reaches completion, and the buyer has filled the position
+  since it was agreed
+- **THEN** the signing does not complete, because he would now arrive surplus
+
+### Requirement: A free agent is offered the role his arrival would give him
+The role a club offers a free agent SHALL reflect the squad he would join. For a first-team signing the club SHALL use the
+monthly squad-status ranking for his position group, including the player and applying the club's level cap. A named U18
+or U19 signing SHALL carry a prospect role with the agreed youth team. The offered role SHALL govern wage weighting,
+the player's acceptance assessment and any role promise in the contract.
+
+A club MAY offer a more modest senior role than its projection. The projection is the highest senior role it may offer.
+A senior backup or lower offer carries no squad-status promise.
+
+#### Scenario: A third keeper is offered a backup's role
+- **WHEN** a free agent would rank behind the buying club's two best goalkeepers
+- **THEN** the offer prices a backup role and installs no role promise
+- **AND** the squad status he holds after the next monthly pass is the role he was offered
+
+#### Scenario: A real upgrade is promised what he will get
+- **WHEN** a free agent would rank first in his group and clears the club's key-player level
+- **THEN** he is offered and promised a key role
+- **AND** the monthly pass does not demote him below it while the promise binds
+
+#### Scenario: A pre-contract uses the same projection
+- **WHEN** a club agrees a pre-contract for a first-team role with a player whose contract at another domestic club is expiring
+- **THEN** the promised role reflects his projected rank in the buyer's first-team position group
+
+#### Scenario: A U19 recruit turns 20 before a pre-contract takes effect
+
+- **WHEN** a player is 19 today and a domestic club has an open U19 role
+- **THEN** the club can offer that role for a joining date through the day before his 20th birthday, subject to the other signing conditions
+- **AND** a joining date on or after his 20th birthday makes him ineligible for that offer
+
+### Requirement: A free agent's acceptance respects his level floor
+
+A free agent SHALL carry a level floor read from his ability, his name and his held summit, with no current division
+to cap it, and with his career pressure acting as his market resignation so the floor falls the longer he stays
+unsigned. His willingness to sign SHALL drop as the buyer's division sits further under that floor, on every route that
+asks him: request matching, staged depth negotiations, emergency fills and the market-clearing pass. A pre-contract
+SHALL read the floor of the employed player he still is.
+
+This SHALL only narrow what he will accept. It SHALL NOT lower what a club asked for, and it SHALL NOT stop a player's
+floor falling far enough for him to find a club.
+
+#### Scenario: Days out of a top-flight club
+- **WHEN** a 29-year-old who was a regular in an 8800 division last season has been a free agent for a few days, and a
+  club in a 5000 division offers him a key role
+- **THEN** he refuses
+
+#### Scenario: A year unsigned
+- **WHEN** the same player has been unsigned for over a year and the same club offers again
+- **THEN** his floor has fallen far enough that the division no longer stops him signing
+
+#### Scenario: A journeyman has no such objection
+- **WHEN** a free agent who has only ever been a regular in a 3000 division is offered a place in a 3000 division
+- **THEN** the floor does not reduce his willingness at all
+
+#### Scenario: An employed man's pre-contract
+- **WHEN** a regular in a 9000 division, near the end of his deal, is considered for a pre-contract by a club in a 6000
+  division
+- **THEN** the club is not an acceptable buyer for him
+
+### Requirement: Zero-fee recruitment can act on verified senior appearances
+
+A club SHALL be able to discover and rank a free agent on verified football from before his release, starting with his first senior appearance. Request matching, staged depth recruitment, emergency recruitment and market clearing SHALL receive the same evidence when they consider him. A domestic pre-contract search SHALL read the still-employed player's current evidence. At equal fit and terms, fresh appearances at a meaningful level SHALL increase priority from the first eligible search, including when a club can already see both names. Familiar markets and scouting coverage SHALL determine who hears about him. The role on arrival, vacancy, wage and signing costs, registration and the player's willingness SHALL still govern the signing.
+
+#### Scenario: Two former Madrid academy players become free agents today
+
+- **WHEN** a club with one affordable vacancy considers two newly released 18-year-olds of equal assessed level, position, wage, role fit and release date, and only one played two ordinary official first-team cup cameos
+- **THEN** the club ranks the player who played higher and can offer him a contract on its first eligible pass, including when it recruits through the international free-agent pool
+
+#### Scenario: The final months of the contract
+
+- **WHEN** the same prospect makes a senior appearance while eligible for a domestic pre-contract and is later evaluated as unattached
+- **THEN** both searches recognise the same appearance once, and only the unattached search applies time spent unemployed
+
+#### Scenario: Emergency cover and market clearing
+
+- **WHEN** a club has one shirt available and two otherwise equal affordable candidates qualify for an emergency or market-clearing pass
+- **THEN** recent verified senior involvement can give one candidate priority for that shirt, subject to that route's own urgency and eligibility rules
+
+#### Scenario: A famous last club cannot pay a wage or open a shirt
+
+- **WHEN** the only interested club cannot afford the prospect's wages, would receive him as surplus or cannot register him
+- **THEN** those appearances earn no signing there, and an eligible alternative can fill the request
+
+#### Scenario: A prospect stays unsigned
+
+- **WHEN** a player spends several seasons without adding to his two senior appearances
+- **THEN** the appearances are still attributable to his former side, their weight in recruitment falls, and his willingness to take a suitable smaller club's offer can increase with unemployment
+
+### Requirement: Continental interest follows the player onto the free market
+
+From the first eligible search after release, clubs following a tournament SHALL be able to find a free agent through the verified continental appearances he made for his former club or a borrower. In a pool with additional eligible tournament observers those appearances SHALL attract more distinct interested clubs than comparable domestic-only football. An existing observer SHALL be able to renew its interest as the fee or availability changes. A club offering a development signing at zero transfer fee SHALL identify the credible home or loan role, check wage and signing costs and disclose how certain the placement is. The player SHALL be able to choose a competing offer for immediate football. If he or his agent discloses a live competing offer, the other club SHALL be able to improve terms within its budget and available role, stand by its offer or withdraw.
+
+#### Scenario: A Europa League prospect is released tomorrow
+
+- **WHEN** two newly released teenagers have equal roles, costs and minutes, only one played those minutes in the Europa League, and two foreign clubs have tournament coverage, suitable vacancies and room to offer
+- **THEN** additional clubs can consider the Europa League player immediately, including a club that never approached his former employer, and he can receive competing offers while he is still free
+
+#### Scenario: A free agent can choose the club that will play him
+
+- **WHEN** a well-resourced club offers a free agent a development contract with a credible proposed loan and a smaller club offers a first-team role now on comparable wages
+- **THEN** he can choose the smaller club, and if the proposed loan route loses its only viable opening the first club must reassess the offer against its home role and commitments
+
+#### Scenario: An actual second offer changes the negotiation
+
+- **WHEN** a released teenager's Europa League appearances bring two offers and his agent tells the first club that the second offers more starts
+- **THEN** the first club can revise its supported role or wage within its limits, or let him choose the rival, and a private scout visit alone gives the agent no competing offer to cite
+
+### Requirement: A free signing for development needs a credible development role
+
+A club SHALL fulfill a development request with a free signing only when its assessment supports improvement and it can offer a credible role for that development. This SHALL apply when a matching player is the only available candidate and when another unresolved request covers the same position. The club SHALL weigh preferred ages gradually and carry the selected purpose into the offer and registration.
+
+#### Scenario: An experienced free agent offers only immediate cover
+
+- **WHEN** a 42-year-old is available at an affordable wage and meets the positional and playing-level requirements, but the club has no evidence or role supporting his further development
+- **THEN** the development request stays open and any signing through a genuine cover request records the cover reason
+
+#### Scenario: An out-of-range free agent has documented progress
+
+- **WHEN** a free agent outside the preferred ages has credible evidence of improvement, a viable development role and acceptable terms
+- **THEN** the club can pursue him for development and the registration carries the purpose on which the offer was made

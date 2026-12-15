@@ -1,0 +1,304 @@
+pub mod academy;
+pub mod board;
+pub mod club;
+pub mod context;
+pub mod facilities;
+pub mod finance;
+pub mod mind;
+pub mod mood;
+pub mod news;
+pub mod person;
+pub mod player;
+pub mod relations;
+pub mod result;
+pub mod staff;
+pub mod status;
+pub mod team;
+pub mod tick;
+pub mod transfers;
+
+// Re-export all simple modules
+pub use self::club::*;
+pub use self::tick::*;
+pub use academy::{
+    AcademyDevelopmentIdentity, AcademyPathwayPolicy, AcademyPipelineHealth, AcademyPlayerPhase,
+    AcademyReadinessScorer, AcademyTier, AcademyTuning, ClubAcademy,
+};
+pub use board::*;
+pub use context::*;
+pub use facilities::*;
+pub use mood::*;
+pub use person::*;
+pub use result::*;
+pub use status::*;
+
+// Finance exports
+pub use finance::{
+    ClubFinanceResult, ClubFinances, ClubFinancialBalance, ClubFinancialBalanceHistory,
+    ClubSponsorship, ClubSponsorshipContract, DistressLevel, SeasonTransferFees,
+    SponsorPerformance, SponsorRenewalContext, TransferObligation,
+};
+
+// Club press exports
+pub use news::{
+    BoardroomDesk, CareerRecord, ClauseWindfallKind, ClubAffair, ClubAffairEntry, ClubAffairLog,
+    ClubTransferWeek, IssueResult, MarketDesk, MatchDesk, NewsDesk, NewsEditor, NewsRecurrence,
+    NewsStory, NewsStoryKind, NewspaperIssue, PressMood, SquadDesk, StandingSnapshot, TableDesk,
+    TeamNewsroom, WeeklyMatchFacts,
+};
+
+// Relations exports
+pub use relations::{
+    ChangeType, ChemistryFactors, ConflictInfo, ConflictSeverity, ConflictType, InfluenceLevel,
+    MentorshipType, PlayerRelation, Relations, RelationshipChange, StaffRelation,
+};
+
+// Transfers exports
+pub use transfers::{
+    AgePreference, ClubTransferStrategy, NegotiationPolicy, RecruitmentPolicy,
+    TransferStrategyContext,
+};
+
+// Player exports (except conflicting modules)
+pub use player::{
+    AcademyGenerationContext,
+    AcademyIntakeState,
+    AwardReputationInput,
+    AwardReputationKind,
+    AwardTimelineEntry,
+    BigMatchDecision,
+    BigMatchKind,
+    BigMatchSelectionContext,
+    CONDITION_MAX_VALUE,
+    CareerDesireEventContext,
+    CareerDesireEvidence,
+    CareerDesireKind,
+    CareerStageEventContext,
+    CareerStageEventKind,
+    CareerStageEvidence,
+    ClubDirectionContext,
+    ClubDirectionEvidence,
+    ClubDirectionKind,
+    ClubLevelAnchor,
+    CompetitionStatistics,
+    ConflictLocation,
+    ContractBonus,
+    ContractBonusType,
+    ContractClause,
+    ContractClauseType,
+    ContractEventContext,
+    ContractEventEvidence,
+    ContractEventKind,
+    ContractType,
+    DomesticCupOverride,
+    Goalkeeping,
+    HappinessEvent,
+    HappinessEventCause,
+    HappinessEventChangeKind,
+    HappinessEventContext,
+    HappinessEventEvidence,
+    HappinessEventFollowUp,
+    HappinessEventScope,
+    HappinessEventSeverity,
+    HappinessEventType,
+    HappinessFactors,
+    InjuryRecoveryEventContext,
+    InjuryRecoveryEvidence,
+    InjuryRecoveryStage,
+    InjurySeverity,
+    InjuryType,
+    InternationalStatistics,
+    Language,
+    LeadershipEventContext,
+    LeadershipEventKind,
+    LifeSimulationDesireContext,
+    LifeSimulationDesireKind,
+    LifeSimulationSeverity,
+    LifeSimulationTrigger,
+    LiveCupSlice,
+    LoanConcernReason,
+    LoanDevelopmentConcernReason,
+    LoanEventContext,
+    LoanEventKind,
+    LoanSpellRecord,
+    LoanSpellVerdict,
+    ManagerCriticismReason,
+    ManagerInteractionEventContext,
+    ManagerInteractionTone,
+    ManagerInteractionTopic,
+    MatchExperienceBackground,
+    MatchPerformanceEventContext,
+    MatchPerformanceEvidence,
+    MatchPerformanceKind,
+    MatchSelectionContext,
+    MediaFanEventContext,
+    MediaFanEventKind,
+    MediaFanSource,
+    Mental,
+    NationalTeamEventContext,
+    NationalTeamEventKind,
+    NegativeHappiness,
+    NewSigningThreatContext,
+    NewSigningThreatReason,
+    PathwayStage,
+    PersonalAdaptationEventContext,
+    PersonalAdaptationKind,
+    Physical,
+    Player,
+    PlayerAcceptance,
+    PlayerAttributes,
+    PlayerAwardsCount,
+    PlayerBuilder,
+    PlayerClubContract,
+    PlayerCollection,
+    PlayerCollectionResult,
+    PlayerCompetitionStatsRow,
+    PlayerContractProposal,
+    PlayerContractResult,
+    PlayerDecision,
+    PlayerDecisionHistory,
+    PlayerFieldPositionGroup,
+    PlayerFoots,
+    PlayerGenerator,
+    PlayerGrowth,
+    PlayerHappiness,
+    PlayerHistoryRow,
+    PlayerHistoryRowBreakdown,
+    PlayerIdSequence,
+    PlayerLanguage,
+    PlayerLiveStatsInput,
+    PlayerMailbox,
+    PlayerMailboxResult,
+    PlayerMessage,
+    PlayerMessageType,
+    PlayerPlan,
+    PlayerPlanRole,
+    PlayerPosition,
+    PlayerPositionType,
+    PlayerPositions,
+    PlayerPreferredFoot,
+    PlayerResult,
+    PlayerSkills,
+    PlayerSquadStatus,
+    PlayerStatCompetitionKind,
+    PlayerStatLedgerEntry,
+    PlayerStatistics,
+    PlayerStatisticsHistory,
+    PlayerStatisticsHistoryItem,
+    PlayerStatisticsProjection,
+    PlayerStatus,
+    PlayerStatusType,
+    PlayerTraining,
+    PlayerTrainingHistory,
+    PlayerTransferStatus,
+    PlayerValueCalculator,
+    PositionCoverage,
+    PositionWeights,
+    PositiveHappiness,
+    PrivateTalkReason,
+    PrivateTalkRequestContext,
+    PromiseKind,
+    RecognitionEventContext,
+    RecognitionEventKind,
+    RegulationEventContext,
+    RegulationOutcomeKind,
+    RegulationSlotKind,
+    ReputationStanding,
+    RetirementReason,
+    RivalThreatResponse,
+    RoleFamiliarity,
+    RoleLevels,
+    RoleStatusEventContext,
+    RoleStatusKind,
+    SeasonOutcomeContext,
+    SeasonOutcomeKind,
+    SecondaryTeamStatistics,
+    SelectionComparison,
+    SelectionDecisionScope,
+    SelectionOmissionReason,
+    SelectionRole,
+    SelectionScoreFactor,
+    SellOnObligation,
+    StatusData,
+    SubstitutionFrustrationContext,
+    SubstitutionFrustrationKind,
+    SupportEventContext,
+    SupportMatchPhase,
+    SupportSetting,
+    SupportSource,
+    SupportTone,
+    SupportTrigger,
+    TeamInfo,
+    TeammateConflictContext,
+    TeammateConflictReason,
+    Technical,
+    // New context payloads (Phase 1-11 explanation upgrades)
+    TrainingEventContext,
+    TrainingEventEvidence,
+    TrainingEventReason,
+    TrainingRecord,
+    TransferInterestContext,
+    TransferInterestEvidence,
+    TransferInterestKind,
+    TransferInterestReaction,
+    TransferInterestSource,
+    TransferInterestStage,
+    TransferSportingFit,
+    TrophyEventContext,
+    TrophyKind,
+    WageCalculator,
+};
+// Also export the missing types
+pub use player::mailbox::handlers::{AcceptContractHandler, ProcessContractHandler};
+pub use player::training::result::PlayerTrainingResult;
+// Also keep module aliases for those who want to import from the module
+pub use player::attributes as player_attributes_mod;
+pub use player::builder as player_builder_mod;
+pub use player::contract as player_contract_mod;
+pub use player::mailbox::handlers;
+
+// Staff exports (except conflicting modules)
+pub use staff::focus;
+pub use staff::responsibility;
+pub use staff::staff_stub;
+pub use staff::{
+    BoardResponsibility, CoachFocus, CoachingStyle, ContractRenewalResponsibility, HealthIssue,
+    IncomingTransfersResponsibility, MentalFocusType, OutgoingTransfersResponsibility,
+    PhysicalFocusType, RecruitmentResponsibility, RegionFamiliarity, RelationshipEvent,
+    ResignationReason, ScoutingResponsibility, Staff, StaffAttributes, StaffClubContract,
+    StaffCoaching, StaffCollection, StaffCollectionResult, StaffContractResult, StaffDataAnalysis,
+    StaffEvent, StaffEventType, StaffGoalkeeperCoaching, StaffKnowledge, StaffLicenseType,
+    StaffMedical, StaffMental, StaffPerformance, StaffPosition, StaffResponsibility, StaffResult,
+    StaffStatus, StaffStub, StaffTrainingResult, StaffTrainingSession, TechnicalFocusType,
+    TrainingResponsibility,
+};
+// Also keep module aliases for those who want to import from the module
+pub use staff::attributes as staff_attributes_mod;
+pub use staff::contract as staff_contract_mod;
+
+// Team exports (except conflicting modules)
+pub use team::{
+    Achievement, AchievementType, CoachingPhilosophy, FacilityQuality, FormationFamiliarity,
+    IndividualTrainingPlan, ManagerTalkResult, ManagerTalkType, MatchHistory, MatchHistoryItem,
+    MatchOutcome, MatchResultInfo, MatchTacticType, PeriodizationPhase, PlayerBehaviourResult,
+    PlayerRelationshipChangeResult, ReputationLevel, ReputationRequirements, ReputationTrend,
+    RotationPreference, SeasonRecord, SkillType, SpecialInstruction, TACTICS_POSITIONS,
+    TacticSelectionReason, TacticalFocus, TacticalStyle, Tactics, TacticsSelector, Team,
+    TeamBehaviour, TeamBehaviourResult, TeamBuilder, TeamCollection, TeamContext, TeamReputation,
+    TeamResult, TeamTraining, TeamTrainingResult, TeamType, TrainingEffects, TrainingFacilities,
+    TrainingFocus, TrainingIntensity, TrainingIntensityPreference, TrainingSchedule,
+    TrainingSession, TrainingType, TransferItem, Transfers, WeeklyTrainingPlan,
+};
+// Also export context module for those who want to import from it
+pub use team::behaviour;
+pub use team::collection;
+pub use team::context as team_context;
+pub use team::matches;
+pub use team::reputation;
+pub use team::tactics;
+pub use team::training as team_training_mod;
+pub use team::transfers as team_transfers_mod;
+// Also keep module aliases for those who want to import from the module
+pub use team::builder as team_builder_mod;
+// Note: team's CompetitionType is exported but will conflict in lib.rs
+pub use team::reputation::CompetitionType as TeamCompetitionType;

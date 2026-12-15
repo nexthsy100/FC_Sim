@@ -1,0 +1,453 @@
+use crate::club::player::skills::GoalkeeperSpeedContext;
+use crate::r#match::goalkeepers::states::shared::{
+    ActivityIntensity, GoalkeeperCondition, KeeperAerialClaim, KeeperDelivery, KeeperRead,
+    KeeperSetPieceStance, KeeperSweepLimit, ReadLevel, Reading,
+};
+use crate::r#match::goalkeepers::states::state::GoalkeeperState;
+use crate::r#match::player::strategies::players::ops::goalkeeper_skill::GoalkeeperSkillProfile;
+use crate::r#match::shared_states::LooseBallChase;
+use crate::r#match::{
+    ConditionContext, StateChangeResult, StateProcessingContext, StateProcessingHandler,
+    SteeringBehavior,
+};
+#[cfg(feature = "match-logs")]
+use crate::mid_run_diag::KeeperSweepDiag;
+use nalgebra::Vector3;
+
+/// Furthest a keeper will chase a loose ball (~20 m), before the
+/// `rushing_out_profile` scaling either side of it.
+///
+/// Was 60u — **7.5 m**, written as if units were metres. A sweeper
+/// keeper covers twenty-five metres of space behind his line; this one
+/// would not leave his six-yard box, so the whole sweeping behaviour the
+/// state exists for could never fire.
+///
+/// ⚠ THIS MUST STAY STRICTLY WIDER THAN THE DISTANCE AT WHICH THE READ
+/// SENDS HIM OUT (`KeeperRead`'s race), or the pair is a two-cycle by
+/// construction — the same ordering invariant `TackleEngagement`
+/// documents (`COMMIT < DISENGAGE` is what makes the hand-off one-way).
+///
+/// 160u scaled by `0.85 + rushing * 0.55` gives up at 136-224 u, while
+/// entry commits out to 180 u. They OVERLAP, so a keeper with modest
+/// `rushing_out` entered and abandoned on the same tick: measured, he
+/// committed to coming out **175 times a match** and `ComingOut` still
+/// held under 0.25% of his ticks. He was flickering, not sweeping.
+///
+/// 240u (30 m) puts the give-up band at 204-336 u — strictly outside any
+/// entry distance, so once he commits he actually goes.
+const MAX_COMING_OUT_DISTANCE: f32 = 240.0;
+
+#[derive(Default, Clone)]
+pub struct GoalkeeperComingOutState {}
+
+impl StateProcessingHandler for GoalkeeperComingOutState {
+    fn process(&self, ctx: &StateProcessingContext) -> Option<StateChangeResult> {
+        // The ball his, a shot at his goal, the ball in his spread, a man
+        // through, a cross he can meet now: the read above the loose ball.
+        // A cross still coming down is the one he is out for, and `velocity`
+        // takes him to where it lands.
+        match KeeperRead::above(ctx, ReadLevel::LooseBall) {
+            Reading::Go(change) => return Some(change),
+            Reading::Mine => return None,
+            Reading::Clear => {}
+        }
+
+        // **He has just played this ball himself: there is nothing to come
+        // out for.** The give-up half of [`KeeperDelivery`] — the doors
+        // into this state now decline his own delivery, but he can already
+        // be in it when he releases (a claim gathered on the way out, then
+        // thrown), and this state's whole job is to travel at the ball.
+        // Nor is a dead ball at his goal: back to his line and set. See
+        // [`KeeperSetPieceStance`].
+        if KeeperDelivery::is_his(ctx) || KeeperSetPieceStance::pending(ctx).is_some() {
+            #[cfg(feature = "match-logs")]
+            KeeperSweepDiag::note_exit(5);
+            return KeeperRead::from(ctx, ReadLevel::Threat).go();
+        }
+
+        if self.should_dive(ctx) {
+            #[cfg(feature = "match-logs")]
+            KeeperSweepDiag::note_exit(2);
+            return Some(StateChangeResult::with_goalkeeper_state(
+                GoalkeeperState::Diving,
+            ));
+        }
+
+        // He has reached it: the gather every door into a claim shares,
+        // so only a loose ball he is favourite for is claimed, and only
+        // with his hands where they are allowed. This one used to test
+        // distance alone, and between it and `PreparingForSave`'s copy the
+        // keeper gathered the ball off his own defender's feet — or off an
+        // opponent's — and collected 154 balls a match against a real 8-12.
+        if let Some(gather) = KeeperRead::gather(ctx) {
+            return Some(gather);
+        }
+
+        // **Somebody has it: there is nothing left to come out for.** A man
+        // through on goal or with the ball in his spread is the read's,
+        // above; any other carrier, and any team-mate, hands him back to the
+        // read below his level — set for the man, or on his way home.
+        if ctx.ball().is_owned() {
+            #[cfg(feature = "match-logs")]
+            KeeperSweepDiag::note_exit(7);
+            return KeeperRead::from(ctx, ReadLevel::Threat).go();
+        }
+
+        let ball_distance = ctx.ball().distance();
+
+        // A ball struck hard at him is no longer a race. 8.0 u/tick was
+        // faster than the engine's own shot cap (`MAX_SHOT_VELOCITY` 3.2),
+        // so this never fired and a keeper who had come out kept coming
+        // through a shot. 1.8 is a firmly-struck ball — see the units note
+        // in `should_dive`.
+        let ball_speed = ctx.tick_context.positions.ball.velocity.norm();
+        let ball_toward_keeper = ctx.ball().is_towards_player_with_angle(0.7);
+        if ball_toward_keeper && ball_distance < 150.0 && ball_speed > 1.8 {
+            return KeeperRead::from(ctx, ReadLevel::Threat).go();
+        }
+
+        // Check if ball is too far. Maximum sweeper-keeper pursuit
+        // distance now scales with the unified rushing-out profile so
+        // weak keepers don't roam.
+        let prof = GoalkeeperSkillProfile::from_ctx(ctx);
+        let max_pursuit_distance =
+            MAX_COMING_OUT_DISTANCE * (0.85 + prof.rushing_out_profile * 0.55);
+        if ball_distance > max_pursuit_distance {
+            #[cfg(feature = "match-logs")]
+            KeeperSweepDiag::note_exit(5);
+            return KeeperRead::from(ctx, ReadLevel::Threat).go();
+        }
+
+        // Check if ball is on opponent's half - return to goal
+        if !ctx.ball().on_own_side() {
+            #[cfg(feature = "match-logs")]
+            KeeperSweepDiag::note_exit(6);
+            return KeeperRead::from(ctx, ReadLevel::Threat).go();
+        }
+
+        // A loose ball within reasonable distance, or one coming to him:
+        // keep going.
+        if ball_distance < max_pursuit_distance * 0.8
+            || (ball_toward_keeper && ball_distance < max_pursuit_distance)
+        {
+            return None;
+        }
+
+        // He has come as far as he is prepared to come.
+        //
+        // ⚠ THIS WAS THE LEASH. It read `distance_from_position() >
+        // 40 * (0.85 + …)` — 34 to 54 units, **four to seven metres from
+        // his kickoff dot**, as a RADIUS — against an entry condition that
+        // commits to a carrier eighteen metres away. Measured over 60
+        // matches: 175 abandons a match against 211 commitments, i.e.
+        // **83% of every sweep this keeper ever started died right here**,
+        // most of them on the first tick, and the lateral metres he had
+        // spent covering the angle counted against the same allowance. It
+        // is the fifth instance in this engine of an entry condition wider
+        // than its own give-up condition — see [`KeeperSweepLimit`] and
+        // `MAX_COMING_OUT_DISTANCE` above.
+        //
+        // Now bounded by the territory itself: 15 m deep for a line keeper
+        // and 32 m for a sweeper, 11 m to 21 m across, strictly beyond any
+        // distance at which he enters the state, so once he commits he
+        // actually goes — and he stops where a keeper stops.
+        if !KeeperSweepLimit::is_within(ctx, &prof) {
+            // Getting far from goal - only continue if the ball is very close
+            if ball_distance < 15.0 {
+                return None;
+            }
+            #[cfg(feature = "match-logs")]
+            KeeperSweepDiag::note_exit(8);
+            return KeeperRead::from(ctx, ReadLevel::Threat).go();
+        }
+
+        // **And he does not set off for a ball he is not prepared to go
+        // to.** Everything above is a give-up test on where he ALREADY is,
+        // and a give-up test alone is a two-cycle by construction: he
+        // commits to a ball out in the channel, runs at it, crosses his own
+        // boundary, turns round, comes back inside it and commits again.
+        // Measured on the baseline, 53% of all his state transitions
+        // reversed inside 300 ms.
+        //
+        // The ball being outside his ground is not by itself a reason to
+        // stop — it may be rolling back into it, and a keeper does start
+        // moving for those. What settles it is whether it is coming his
+        // way: `velocity` steers to the containment point regardless, so
+        // a ball on its way in finds him already moving to meet it, and
+        // one going away is somebody else's.
+        let goal = ctx.ball().direction_to_own_goal();
+        let ball_at = ctx.tick_context.positions.ball.position;
+        if !KeeperSweepLimit::covers(ctx, ball_at, &prof) {
+            let ball_velocity = ctx.tick_context.positions.ball.velocity;
+            let coming_back = ball_velocity.norm() > 0.05
+                && (ball_at - goal).normalize().dot(&ball_velocity.normalize()) < -0.2;
+            if !coming_back {
+                #[cfg(feature = "match-logs")]
+                KeeperSweepDiag::note_exit(5);
+                return KeeperRead::from(ctx, ReadLevel::Threat).go();
+            }
+        }
+
+        None
+    }
+
+    fn velocity(&self, ctx: &StateProcessingContext) -> Option<Vector3<f32>> {
+        let ball_position = ctx.tick_context.positions.ball.position;
+        let ball_velocity = ctx.tick_context.positions.ball.velocity;
+        let ball_distance = ctx.ball().distance();
+        let ball_speed = ball_velocity.norm();
+        let prof = GoalkeeperSkillProfile::from_ctx(ctx);
+
+        // Attacking a cross: run to where it is coming DOWN, at full tilt.
+        // Chasing its current position would have him running under a ball
+        // that is still 3 m up and 10 m from where it lands.
+        if let Some(claim) = KeeperAerialClaim::assess(ctx) {
+            return Some(
+                SteeringBehavior::Arrive {
+                    target: claim.meeting_point,
+                    slowing_distance: 4.0,
+                }
+                .calculate(ctx.player)
+                .velocity
+                    * ((1.4 + prof.rushing_out_profile * 0.75) * prof.explosive_mult),
+            );
+        }
+
+        // Speed multiplier (1.2..2.05) gated by explosive multiplier
+        // and rushing-out skill so weak/tired keepers arrive late.
+        let speed_multiplier = (1.2 + prof.rushing_out_profile * 0.85) * prof.explosive_mult;
+
+        // Add urgency bonus based on ball distance and speed
+        let urgency_multiplier = if ball_distance < 20.0 {
+            1.4 // Very close - maximum urgency
+        } else if ball_distance < 40.0 {
+            1.2 // Medium distance - high urgency
+        } else {
+            1.1 // Far distance - moderate urgency
+        };
+
+        // Where the ball can actually be met — the same solve the chase
+        // election and the steering use, rather than a third one built on
+        // `pace` as if it were a velocity.
+        let target_position = if ball_speed > 1.0 {
+            LooseBallChase::meeting_point(ctx, ball_position, ball_velocity)
+        } else {
+            ball_position
+        };
+        // …and he only ever runs to a point inside the ground he defends.
+        //
+        // This is the difference between a bound and a leash. The gates in
+        // `process` say when he must turn round; on their own they let him
+        // aim at the corner flag, sprint until he crosses his own boundary,
+        // and turn round there — so the further out the ball was, the
+        // further out he got before anything stopped him, and every one of
+        // those excursions ended in a recovery sprint with his back to the
+        // play. Steering to the CONTAINED point instead, he runs as far as
+        // a keeper runs and then he is simply there, facing it.
+        let target_position = KeeperSweepLimit::contain(ctx, target_position, &prof);
+        let ball_distance = (target_position - ctx.player.position).magnitude();
+
+        // Decide steering behavior based on distance
+        if ball_distance < 5.0 {
+            // Very close - use Arrive for controlled claiming
+            Some(
+                SteeringBehavior::Arrive {
+                    target: target_position,
+                    slowing_distance: 1.0,
+                }
+                .calculate(ctx.player)
+                .velocity
+                    * (speed_multiplier * 0.9), // Still fast but controllable
+            )
+        } else if ball_distance < 15.0 {
+            // Close - sprint with slight deceleration zone
+            Some(
+                SteeringBehavior::Arrive {
+                    target: target_position,
+                    slowing_distance: 6.0,
+                }
+                .calculate(ctx.player)
+                .velocity
+                    * (speed_multiplier * urgency_multiplier),
+            )
+        } else {
+            // Far - full sprint using Pursuit for maximum speed
+            // For fast-moving balls, add extra boost
+            let final_multiplier = if ball_speed > 1.8 {
+                speed_multiplier * urgency_multiplier * 1.15
+            } else {
+                speed_multiplier * urgency_multiplier
+            };
+
+            Some(
+                SteeringBehavior::Pursuit {
+                    target: target_position,
+                    target_velocity: Vector3::zeros(), // Static target position
+                }
+                .calculate(ctx.player)
+                .velocity
+                    * final_multiplier,
+            )
+        }
+    }
+
+    fn process_conditions(&self, ctx: ConditionContext) {
+        // Coming out requires high intensity as goalkeeper moves out of penalty area aggressively
+        GoalkeeperCondition::with_velocity(ActivityIntensity::High).process(ctx);
+    }
+}
+
+impl GoalkeeperComingOutState {
+    /// Should he go to ground for this one?
+    ///
+    /// ⚠ **UNITS.** Every speed bar in here was written when a shot could
+    /// leave the boot at 5.6 u/tick and ground friction was ~3.7× real.
+    /// The engine now caps a shot at `MAX_SHOT_VELOCITY` **3.2** and a
+    /// struck pass arrives at 0.5-2.2, so the ladder below — `> 15.0`,
+    /// `> 10.0`, `> 5.0` — described three bands that **cannot occur**,
+    /// and the entry gate `< 2.5` threw away everything except the top
+    /// 20% of shots. Between them, a keeper who had come off his line
+    /// never dived: measured, `ComingOut` produced zero dives a match.
+    ///
+    /// Re-anchored on the live scale, keeping the shape (a fast ball is
+    /// a reflex save, a slow one he goes and picks up):
+    ///   * `FAST` 2.2 — a struck shot from range; nothing but a dive.
+    ///   * `DRIVEN` 1.4 — a firm shot or a driven cross.
+    ///   * `LOOSE` 0.7 — a ball travelling, but he can run to it.
+    fn should_dive(&self, ctx: &StateProcessingContext) -> bool {
+        const FAST: f32 = 2.2;
+        const DRIVEN: f32 = 1.4;
+        const LOOSE: f32 = 0.7;
+
+        let ball_distance = ctx.ball().distance();
+        let ball_velocity = ctx.tick_context.positions.ball.velocity;
+        let ball_speed = ball_velocity.norm();
+        let ball_position = ctx.tick_context.positions.ball.position;
+        let keeper_position = ctx.player.position;
+        let prof = GoalkeeperSkillProfile::from_ctx(ctx);
+
+        // Reuse profile fields for the dive-decision branches below.
+        let reflexes = prof.shot_stopping;
+        let agility = prof.dive_reach;
+        let bravery = prof.one_v_one;
+        let anticipation = prof.positioning;
+        let positioning = prof.positioning;
+
+        // Ball must be moving with reasonable speed to consider diving
+        if ball_speed < LOOSE {
+            return false;
+        }
+
+        // Don't dive if the ball is beyond his reach — and "his reach" is
+        // the one number the rest of the engine already agrees on. The
+        // local formula this replaces topped out at 15u (**1.9 m**),
+        // tighter than every branch it guarded and less than half the
+        // 14-48u `effective_dive_distance` the save model uses, so it was
+        // the binding constraint and no keeper here dived for anything he
+        // could not already touch standing.
+        if ball_distance > prof.effective_dive_distance {
+            return false;
+        }
+
+        // Check if ball is moving towards the keeper (important - don't dive at balls going away!)
+        let ball_towards_keeper = ctx.ball().is_towards_player_with_angle(0.5);
+        if !ball_towards_keeper {
+            // Ball moving away or parallel - no need to dive
+            return false;
+        }
+
+        // Calculate how close the ball will get if keeper doesn't dive
+        let keeper_to_ball_dir = (ball_position - keeper_position).normalize();
+        let ball_vel_normalized = if ball_speed > 0.01 {
+            ball_velocity.normalize()
+        } else {
+            return false;
+        };
+
+        // Dot product to see if ball trajectory will bring it close
+        let trajectory_alignment = keeper_to_ball_dir.dot(&ball_vel_normalized);
+
+        // If ball is moving towards keeper but not directly, adjust dive threshold
+        let trajectory_factor = trajectory_alignment.max(0.0);
+
+        // Ticks until the ball reaches him. The old `.max(1.0)` floor on
+        // the divisor made a slow ball read as arriving sooner than a fast
+        // one below 1 u/tick, which is backwards.
+        let time_to_reach = ball_distance / ball_speed.max(0.05);
+
+        // Where it will be when it gets there.
+        let predicted_ball_pos = ball_position + ball_velocity * time_to_reach.min(60.0);
+        let predicted_distance = (predicted_ball_pos - keeper_position).magnitude();
+
+        // Decision factors:
+        // 1. Ball is getting closer (predicted distance < current distance)
+        // 2. Ball will be very close soon
+        // 3. Keeper doesn't have time to run there
+
+        let ball_getting_closer = predicted_distance < ball_distance;
+
+        // How long it takes him to run there, in the same ticks. This read
+        // `skills.physical.pace` — a raw 1-20 attribute — as a speed in
+        // units per tick, i.e. up to 250 m/s, so `time_to_run_to_ball` came
+        // out near zero and "can he get there on his feet" answered YES for
+        // every ball on the pitch. `goalkeeper_max_speed` is the number the
+        // engine actually moves him at.
+        let keeper_sprint_speed = ctx
+            .player
+            .skills
+            .goalkeeper_max_speed(
+                ctx.player.player_attributes.condition,
+                GoalkeeperSpeedContext::Explosive,
+            )
+            .max(0.1);
+        let time_to_run_to_ball = ball_distance / keeper_sprint_speed;
+
+        // Dive if:
+        // - Ball is close and getting closer
+        // - Ball speed suggests keeper can't reach by running
+        // - Keeper's skills support the dive decision
+        //
+        // In TICKS, like everything else here — this was `0.8 + …`, i.e.
+        // "the ball arrives within eight thousandths of a second", which
+        // no ball ever does.
+        let urgency_threshold = 20.0 + (anticipation * 30.0);
+        let dive_urgency = time_to_reach < urgency_threshold;
+
+        // Different scenarios based on ball speed
+        if ball_speed > FAST {
+            // Struck shot — there is no running to this one.
+            let reflex_threshold = 12.0 + reflexes * 14.0;
+            ball_getting_closer
+                && ball_distance < (10.0 + agility * 16.0 + reflexes * 8.0)
+                && time_to_reach < reflex_threshold
+                && trajectory_factor > 0.5
+        } else if ball_speed > DRIVEN {
+            // Firm shot or a driven ball across the face of goal.
+            let can_catch_running = time_to_run_to_ball < time_to_reach * 1.3;
+
+            if can_catch_running {
+                // Can probably get there on his feet — dive only if it is
+                // right on him or he is brave enough to go through it.
+                ball_distance < 12.0 && bravery > 0.45 && ball_getting_closer
+            } else {
+                ball_distance < (12.0 + agility * 14.0 + positioning * 6.0)
+                    && dive_urgency
+                    && trajectory_factor > 0.45
+                    && bravery > 0.30
+            }
+        } else {
+            // Rolling or a slow loose ball: he should be picking this up,
+            // not going to ground for it. Diving is for the one that is
+            // about to go past him.
+            let can_catch_running = time_to_run_to_ball < time_to_reach * 1.5;
+            if can_catch_running {
+                false
+            } else {
+                ball_distance < (8.0 + agility * 10.0)
+                    && predicted_distance < 12.0
+                    && trajectory_factor > 0.4
+                    && bravery > 0.4
+            }
+        }
+    }
+}

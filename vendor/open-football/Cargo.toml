@@ -1,0 +1,146 @@
+[workspace]
+members = [
+    "src/shared",
+    "src/core",
+    "src/database",
+    "src/web",
+    # `src/match/builder` is a plain HOST crate that every consumer of the
+    # viewer already compiles, so it joins the workspace and carries the
+    # workspace version — only its wasm-only parent below is excluded. An
+    # explicit member wins over the `exclude` entry it sits under.
+    "src/match/builder",
+]
+# `src/match` is the Bevy/WebAssembly replay viewer. It only ever builds for
+# `wasm32-unknown-unknown` under its own profile, driven by `src/web/build.rs`,
+# so it stays out of the host workspace. It shares `src/shared` with the
+# server by path — one crate, two targets, so a player's complexion is decided
+# by the same code whether it ends up in an SVG or on the pitch.
+exclude = [
+    ".dev/careers",
+    ".dev/growth",
+    ".dev/match",
+    ".dev/mind",
+    ".dev/selection",
+    ".dev/simulate",
+    ".dev/squads",
+    ".dev/transfers",
+    "src/match",
+]
+
+[workspace.package]
+version = "1.9.119"
+
+authors = ["Artemov Ivan (ZOXEXIVO) <zoxexivo@gmail.com>"]
+edition = "2024"
+
+# A build is warning-free: clippy's default groups and every rustc warning
+# fail it. The two allowed lints are ones whose "fix" is a layout or API change,
+# not a code fix: the tree nests `ball/ball.rs`-style modules on purpose, and
+# the simulation's context passing is wide by nature.
+#
+# `absolute_paths` keeps every type and item named by an import rather than an
+# inline `crate::…` / `std::…` path, so a signature stays readable and a move
+# only rewrites the import. It is a restriction lint (not in `all`), hence the
+# explicit level.
+#
+# Clippy has no lint for module-level `fn`s, so that rule is enforced by the
+# architecture test instead: `cargo test -p core --test function_structure`
+# fails on a new free function in production code. Grandfathered entries live
+# in `build/function-structure-baseline.txt`; delete a line when its function
+# moves onto a type.
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+absolute_paths = "deny"
+module_inception = "allow"
+too_many_arguments = "allow"
+too_many_lines = "deny"
+
+[workspace.lints.rust]
+warnings = "deny"
+unfulfilled_lint_expectations = "deny"
+
+[package]
+name = "open_football"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Pass-throughs for the match engine features defined in `core` and
+# forwarded by `web`. Run the app with e.g. `cargo run --features
+# match-stub` to draw results from the squads instead of playing them.
+match = ["match-logs", "match-stub"]
+match-logs = ["simulator_core/match-logs", "web/match-logs"]
+match-stub = ["simulator_core/match-stub", "web/match-stub"]
+
+# Production release codegen. Fat LTO + a single codegen unit let the
+# compiler inline across the whole core crate (the entire match-AI hot path
+# lives there) — measured ~3% on the match engine alone, bit-identical
+# (Rust keeps IEEE-strict float math regardless of inlining). Deliberately
+# NOT `panic = "abort"`: the world simulator relies on rayon's per-continent
+# catch_unwind isolation (a single match panic must not abort the process).
+[profile.release]
+lto = true
+codegen-units = 1
+
+# Build scripts and proc macros are compiled unoptimized by default, in every
+# profile — and this project runs real work in one. `src/web/build.rs` gzips a
+# 25 MB WebAssembly viewer at level 9 and pushes it through wasm-bindgen; at
+# `opt-level = 0` the gzip alone takes 3.1s, against 0.7s once flate2 is
+# optimized, for byte-identical output. `1` is enough: `2` and `3` measured no
+# faster here and cost more to compile. The same knob covers `askama`'s and
+# `serde`'s derive macros, which run once per template and per type.
+[profile.release.build-override]
+opt-level = 1
+
+[profile.dev.build-override]
+opt-level = 1
+
+# Optimized build that keeps full debug info + symbols so a sampling
+# profiler (samply) can resolve stacks. `inherits = "release"` ⇒ same
+# opt-level/LTO as production, so the trace reflects real hot paths.
+# Build the headless profiling harness with it:
+#   cargo build --profile profiling --example profile_sim
+[profile.profiling]
+inherits = "release"
+debug = true
+strip = false
+
+# The profile to ITERATE in — `cargo run --profile fast`. Same `opt-level`, so
+# the simulator and the match engine still run at a usable speed; what it gives
+# up is the whole-program link.
+#
+# Fat LTO is not incremental. It re-optimizes the entire program on every link,
+# `core`'s half-million lines included, and `codegen-units = 1` denies it every
+# core but one — so a one-line edit anywhere in `web` cost 176s on a 32-thread
+# machine (58s to compile the crate, 118s in the link) with 31 threads idle.
+# Worse, `web` embeds `assets/`, so a one-BYTE stylesheet or translation edit
+# cost the same 176s. ThinLTO parallelises and caches across the codegen units
+# it keeps: the same edit measures 48s, a 3.7x turnaround, for a binary 3.3%
+# larger (42.46 MB against 41.09 MB).
+#
+# `release` stays exactly as it was — the 3% the fat link buys on the match
+# engine is worth having in the artefact people download, and nothing here
+# changes what CI ships.
+[profile.fast]
+inherits = "release"
+lto = "thin"
+codegen-units = 16
+
+[dependencies]
+simulator_core = { path = "src/core", package = "core" }
+web = { path = "src/web" }
+database = { path = "src/database" }
+log = { version = "0.4.35", features = ["release_max_level_info"] }
+env_logger = "0.11.12"
+color-eyre = "0.6.5"
+tokio = { version = "1.54.1", features = ["full"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+tikv-jemallocator = "0.8"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+mimalloc = "0.1"

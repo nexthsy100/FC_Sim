@@ -1,0 +1,328 @@
+use crate::Player;
+use crate::club::PlayerPositionType;
+use crate::r#match::player::MatchPlayer;
+use rustc_hash::FxHashMap;
+
+use super::TacticalDuty;
+use super::model::{MatchSelectionGameModel, TacticalObjective};
+use super::scoring::ScoringEngine;
+use crate::club::staff::perception::RoleReading;
+
+/// Per-axis XI balance read. Each band is normalised so 0..100 reads
+/// like a coach's mental scouting grade — the per-objective weights in
+/// [`LineupBalanceWeights`] roll them into a single 0..100 score.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct LineupBalanceReading {
+    pub defensive_security: f32,
+    pub ball_progression: f32,
+    pub chance_creation: f32,
+    pub pressing_capacity: f32,
+    pub aerial_security: f32,
+    pub set_piece_quality: f32,
+    pub leadership_spine: f32,
+    pub pace_recovery: f32,
+    pub left_right_symmetry: f32,
+}
+
+/// Objective-driven weights folded over a [`LineupBalanceReading`].
+#[derive(Debug, Clone, Copy)]
+pub struct LineupBalanceWeights {
+    pub security: f32,
+    pub progression: f32,
+    pub creation: f32,
+    pub pressing: f32,
+    pub aerial: f32,
+    pub set_piece: f32,
+    pub leadership: f32,
+    pace: f32,
+    symmetry: f32,
+}
+
+impl LineupBalanceWeights {
+    pub fn for_objective(objective: TacticalObjective) -> Self {
+        match objective {
+            TacticalObjective::WinNowBalanced => LineupBalanceWeights {
+                security: 0.18,
+                progression: 0.16,
+                creation: 0.16,
+                pressing: 0.12,
+                aerial: 0.10,
+                set_piece: 0.08,
+                leadership: 0.08,
+                pace: 0.08,
+                symmetry: 0.04,
+            },
+            TacticalObjective::ProtectLead | TacticalObjective::UnderdogAway => {
+                LineupBalanceWeights {
+                    security: 0.26,
+                    progression: 0.10,
+                    creation: 0.06,
+                    pressing: 0.10,
+                    aerial: 0.16,
+                    set_piece: 0.05,
+                    leadership: 0.12,
+                    pace: 0.12,
+                    symmetry: 0.03,
+                }
+            }
+            TacticalObjective::ChaseGame | TacticalObjective::FavoriteHome => {
+                LineupBalanceWeights {
+                    security: 0.10,
+                    progression: 0.18,
+                    creation: 0.24,
+                    pressing: 0.14,
+                    aerial: 0.06,
+                    set_piece: 0.10,
+                    leadership: 0.05,
+                    pace: 0.10,
+                    symmetry: 0.03,
+                }
+            }
+            TacticalObjective::DevelopmentFixture => LineupBalanceWeights {
+                security: 0.12,
+                progression: 0.14,
+                creation: 0.14,
+                pressing: 0.12,
+                aerial: 0.10,
+                set_piece: 0.08,
+                leadership: 0.08,
+                pace: 0.10,
+                symmetry: 0.12,
+            },
+        }
+    }
+
+    pub fn fold(&self, r: &LineupBalanceReading) -> f32 {
+        r.defensive_security * self.security
+            + r.ball_progression * self.progression
+            + r.chance_creation * self.creation
+            + r.pressing_capacity * self.pressing
+            + r.aerial_security * self.aerial
+            + r.set_piece_quality * self.set_piece
+            + r.leadership_spine * self.leadership
+            + r.pace_recovery * self.pace
+            + r.left_right_symmetry * self.symmetry
+    }
+}
+
+/// Scorer producing a [`LineupBalanceReading`] from an XI mapped to its
+/// player records. Reads only the assigned slot and the player's
+/// attributes — no opponent / context coupling — so the same scorer
+/// drives the live evaluation and the post-swap "did this trade help?"
+/// check inside [`BalanceSwapPass`].
+pub struct LineupBalanceScorer;
+
+impl LineupBalanceScorer {
+    pub fn evaluate(
+        squad: &[MatchPlayer],
+        player_by_id: &FxHashMap<u32, &Player>,
+        engine: &ScoringEngine,
+    ) -> LineupBalanceReading {
+        let mut def_sum = 0.0;
+        let mut def_count = 0.0;
+        let mut prog_sum = 0.0;
+        let mut prog_count = 0.0;
+        let mut crea_sum = 0.0;
+        let mut crea_count = 0.0;
+        let mut press_sum = 0.0;
+        let mut aerial_sum = 0.0;
+        let mut aerial_count = 0.0;
+        let mut setp_sum = 0.0;
+        let mut setp_count = 0.0;
+        let mut leader_sum = 0.0;
+        let mut pace_sum = 0.0;
+        let mut pace_count = 0.0;
+        let mut left_strength = 0.0;
+        let mut right_strength = 0.0;
+
+        for mp in squad {
+            let Some(player) = player_by_id.get(&mp.id).copied() else {
+                continue;
+            };
+            let slot = mp.tactical_position.current_position;
+            let support = engine.reading_for(player, slot, TacticalDuty::Support);
+            let defend = engine.reading_for(player, slot, TacticalDuty::Defend);
+            let attack = engine.reading_for(player, slot, TacticalDuty::Attack);
+            let grade = |r: Option<RoleReading>| {
+                r.map_or(10.0, |r| 10.0 + (r.level / 10.0 - 10.0) * r.confidence)
+            };
+            let standing = player.squad_standing_view.unwrap_or_default();
+            leader_sum += if standing.is_captain {
+                19.0
+            } else if standing.is_vice_captain {
+                16.0
+            } else {
+                10.0
+            };
+            if Self::is_defensive(slot) {
+                def_sum += grade(defend.duty);
+                def_count += 1.0;
+                pace_sum += grade(defend.form);
+                pace_count += 1.0;
+            }
+            if slot != PlayerPositionType::Goalkeeper {
+                press_sum += grade(defend.duty);
+            }
+            if Self::is_progressor(slot) {
+                prog_sum += grade(support.duty);
+                prog_count += 1.0;
+            }
+            if Self::is_creator(slot) {
+                crea_sum += grade(attack.duty);
+                crea_count += 1.0;
+            }
+            if Self::is_aerial_target(slot) {
+                aerial_sum += grade(defend.aerial);
+                aerial_count += 1.0;
+            }
+            setp_sum += grade(support.penalties);
+            setp_count += 1.0;
+            let strength_score = grade(attack.for_shirt());
+            match slot {
+                PlayerPositionType::DefenderLeft
+                | PlayerPositionType::WingbackLeft
+                | PlayerPositionType::MidfielderLeft
+                | PlayerPositionType::AttackingMidfielderLeft
+                | PlayerPositionType::ForwardLeft => left_strength += strength_score,
+                PlayerPositionType::DefenderRight
+                | PlayerPositionType::WingbackRight
+                | PlayerPositionType::MidfielderRight
+                | PlayerPositionType::AttackingMidfielderRight
+                | PlayerPositionType::ForwardRight => right_strength += strength_score,
+                _ => {}
+            }
+        }
+
+        let normalise = |s: f32, n: f32| if n > 0.0 { (s / n) * 5.0 } else { 0.0 };
+        let xi = squad.len().max(1) as f32;
+        let symmetry_band = if left_strength + right_strength <= 0.0 {
+            60.0
+        } else {
+            let total = left_strength + right_strength;
+            let lopsided = ((left_strength - right_strength).abs() / total).clamp(0.0, 1.0);
+            (1.0 - lopsided) * 100.0
+        };
+
+        LineupBalanceReading {
+            defensive_security: normalise(def_sum, def_count).clamp(0.0, 100.0),
+            ball_progression: normalise(prog_sum, prog_count).clamp(0.0, 100.0),
+            chance_creation: normalise(crea_sum, crea_count).clamp(0.0, 100.0),
+            pressing_capacity: (press_sum / xi * 5.0).clamp(0.0, 100.0),
+            aerial_security: normalise(aerial_sum, aerial_count).clamp(0.0, 100.0),
+            set_piece_quality: normalise(setp_sum, setp_count).clamp(0.0, 100.0),
+            leadership_spine: (leader_sum / xi * 5.0).clamp(0.0, 100.0),
+            pace_recovery: normalise(pace_sum, pace_count).clamp(0.0, 100.0),
+            left_right_symmetry: symmetry_band,
+        }
+    }
+
+    pub fn score(
+        squad: &[MatchPlayer],
+        player_by_id: &FxHashMap<u32, &Player>,
+        objective: TacticalObjective,
+        engine: &ScoringEngine,
+    ) -> f32 {
+        let r = Self::evaluate(squad, player_by_id, engine);
+        let w = LineupBalanceWeights::for_objective(objective);
+        w.fold(&r)
+    }
+
+    fn is_defensive(slot: PlayerPositionType) -> bool {
+        matches!(
+            slot,
+            PlayerPositionType::Goalkeeper
+                | PlayerPositionType::Sweeper
+                | PlayerPositionType::DefenderCenter
+                | PlayerPositionType::DefenderCenterLeft
+                | PlayerPositionType::DefenderCenterRight
+                | PlayerPositionType::DefenderLeft
+                | PlayerPositionType::DefenderRight
+                | PlayerPositionType::WingbackLeft
+                | PlayerPositionType::WingbackRight
+                | PlayerPositionType::DefensiveMidfielder
+        )
+    }
+
+    fn is_progressor(slot: PlayerPositionType) -> bool {
+        matches!(
+            slot,
+            PlayerPositionType::DefenderCenter
+                | PlayerPositionType::DefenderCenterLeft
+                | PlayerPositionType::DefenderCenterRight
+                | PlayerPositionType::DefensiveMidfielder
+                | PlayerPositionType::MidfielderCenter
+                | PlayerPositionType::MidfielderCenterLeft
+                | PlayerPositionType::MidfielderCenterRight
+                | PlayerPositionType::AttackingMidfielderCenter
+        )
+    }
+
+    fn is_creator(slot: PlayerPositionType) -> bool {
+        matches!(
+            slot,
+            PlayerPositionType::AttackingMidfielderCenter
+                | PlayerPositionType::AttackingMidfielderLeft
+                | PlayerPositionType::AttackingMidfielderRight
+                | PlayerPositionType::MidfielderLeft
+                | PlayerPositionType::MidfielderRight
+                | PlayerPositionType::ForwardCenter
+                | PlayerPositionType::ForwardLeft
+                | PlayerPositionType::ForwardRight
+                | PlayerPositionType::Striker
+        )
+    }
+
+    fn is_aerial_target(slot: PlayerPositionType) -> bool {
+        matches!(
+            slot,
+            PlayerPositionType::Goalkeeper
+                | PlayerPositionType::DefenderCenter
+                | PlayerPositionType::DefenderCenterLeft
+                | PlayerPositionType::DefenderCenterRight
+                | PlayerPositionType::ForwardCenter
+                | PlayerPositionType::Striker
+        )
+    }
+}
+
+/// Post-assignment XI swap pass. For each starter, looks at same-group
+/// bench candidates and proposes the swap that lifts the balance score
+/// by more than the slot-score it costs (within the spec's caps).
+/// Returns up to one proposal per starter — the caller applies them in
+/// order.
+pub struct BalanceSwapPass {
+    /// Max slot score the swap may concede in a fixture that leaves no room.
+    pub max_slot_loss_tight: f32,
+    /// Max slot score it may concede in a fixture that leaves all of it.
+    pub max_slot_loss_loose: f32,
+    /// Minimum balance gain required to flip.
+    pub min_balance_gain: f32,
+}
+
+impl BalanceSwapPass {
+    pub fn standard() -> Self {
+        BalanceSwapPass {
+            max_slot_loss_tight: 1.25,
+            max_slot_loss_loose: 3.5,
+            min_balance_gain: 0.25,
+        }
+    }
+
+    /// Score gap allowed for the room this fixture leaves.
+    pub fn allowed_slot_loss(&self, room: f32) -> f32 {
+        self.max_slot_loss_tight
+            + (self.max_slot_loss_loose - self.max_slot_loss_tight) * room.clamp(0.0, 1.0)
+    }
+}
+
+/// Stateless helper that picks the objective from the game model when
+/// present, defaulting to `WinNowBalanced`.
+pub struct ObjectiveResolver;
+
+impl ObjectiveResolver {
+    pub fn resolve(game_model: Option<&MatchSelectionGameModel>) -> TacticalObjective {
+        game_model
+            .map(|m| m.tactical_objective)
+            .unwrap_or(TacticalObjective::WinNowBalanced)
+    }
+}

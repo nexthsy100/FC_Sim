@@ -1,0 +1,71 @@
+use crate::league::result::LeagueProcessAccess;
+use crate::{
+    HealthIssue, RelationshipEvent, ResignationReason, StaffContractResult, StaffTrainingResult,
+};
+
+pub struct StaffCollectionResult {
+    pub staff: Vec<StaffResult>,
+}
+
+impl StaffCollectionResult {
+    pub fn new(staff: Vec<StaffResult>) -> Self {
+        StaffCollectionResult { staff }
+    }
+
+    pub fn process<D: LeagueProcessAccess>(&self, data: &mut D) {
+        for staff_result in &self.staff {
+            staff_result.process(data);
+        }
+    }
+}
+
+// Enhanced StaffResult with staff_id
+pub struct StaffResult {
+    pub staff_id: u32,
+    pub contract: StaffContractResult,
+    pub training: StaffTrainingResult,
+    pub resigned: bool,
+    pub resignation_reason: Option<ResignationReason>,
+    pub resignation_risk: bool,
+    pub performance_improved: bool,
+    pub performance_declined: bool,
+    pub license_upgrade_available: bool,
+    pub wants_license_upgrade: bool,
+    pub on_professional_development: bool,
+    pub health_issue: Option<HealthIssue>,
+    pub relationship_event: Option<RelationshipEvent>,
+}
+
+impl StaffResult {
+    pub fn new(staff_id: u32) -> Self {
+        StaffResult {
+            staff_id,
+            contract: StaffContractResult::default(),
+            training: StaffTrainingResult::default(),
+            resigned: false,
+            resignation_reason: None,
+            resignation_risk: false,
+            performance_improved: false,
+            performance_declined: false,
+            license_upgrade_available: false,
+            wants_license_upgrade: false,
+            on_professional_development: false,
+            health_issue: None,
+            relationship_event: None,
+        }
+    }
+
+    /// Hand this week's relationship moment to the player it landed on.
+    /// He owns every reaction to it — the working relationship, the
+    /// rapport, and whether it is worth a line in his feed.
+    pub fn process<D: LeagueProcessAccess>(&self, data: &mut D) {
+        let sim_date = data.date().date();
+        let Some(event) = self.relationship_event.clone() else {
+            return;
+        };
+        let staff_id = self.staff_id;
+        if let Some(player) = data.random_player_mut() {
+            player.on_staff_relationship_moment(staff_id, event, sim_date);
+        }
+    }
+}
