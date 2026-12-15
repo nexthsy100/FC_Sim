@@ -74,16 +74,17 @@ $shot = Replace-Once $shot @'
                 let diag_first_time_factor = 1.0 - diag_first_time * FIRST_TIME_COST;
                 let diag_goal_position = self.ctx.player().opponent_goal_position();
                 let diag_goal_lateral_offset = (self.ctx.player.position.y - diag_goal_position.y).abs();
+                let diag_goal_distance = (diag_goal_position - self.ctx.player.position).norm();
                 let diag_visible_opening_rad = (
-                    (diag_goal_lateral_offset + 29.0).atan2(self.distance.max(1.0))
-                    - (diag_goal_lateral_offset - 29.0).atan2(self.distance.max(1.0))
+                    (diag_goal_lateral_offset + 29.0).atan2(diag_goal_distance.max(1.0))
+                    - (diag_goal_lateral_offset - 29.0).atan2(diag_goal_distance.max(1.0))
                 ).abs();
 '@ 'let diag_bar_shape =' "Compute Appetite and Threshold factor snapshot"
 
 $shot = Replace-Once $shot @'
 corridor_strongest_block={:.3} corridor_strongest_id={} better_placed={} outlet_id={}
 '@ @'
-corridor_strongest_block={:.3} corridor_strongest_id={} target_size={:.4} angle_term={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_lateral_offset={:.1} corridor_floor={:.4} corridor_factor={:.4} clear_run={:.4} pressure_lift={:.4} discernment={:.4} boldness={:.4} situational={:.4} desire={:.4} shot_history_factor_exact={:.4} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} bar_shape={:.4} bar_level={:.4} bar_population={:.4} bar_unfloored={:.4} threshold_floor={:.4} range_ease={:.4} spread={:.4} better_placed={} outlet_id={}
+corridor_strongest_block={:.3} corridor_strongest_id={} target_size={:.4} angle_term={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} corridor_floor={:.4} corridor_factor={:.4} clear_run={:.4} pressure_lift={:.4} discernment={:.4} boldness={:.4} situational={:.4} desire={:.4} shot_history_factor_exact={:.4} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} bar_shape={:.4} bar_level={:.4} bar_population={:.4} bar_unfloored={:.4} threshold_floor={:.4} range_ease={:.4} spread={:.4} better_placed={} outlet_id={}
 '@ 'target_size={:.4} angle_term={:.4}' "Add factor values to the same Hold trace"
 
 $shot = Replace-Once $shot @'
@@ -92,7 +93,7 @@ $shot = Replace-Once $shot @'
 '@ @'
                     self.sight_corridor_strongest_block, self.sight_corridor_strongest_id,
                     diag_target_size, diag_angle_term, self.sight_angle_clarity,
-                    diag_visible_opening_rad, diag_goal_lateral_offset, diag_corridor_floor, diag_corridor,
+                    diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset, diag_corridor_floor, diag_corridor,
                     diag_clear_run, diag_pressure_lift, diag_discernment, diag_boldness,
                     diag_situational, diag_desire, diag_shot_history_factor,
                     diag_sprinting, diag_body_control, diag_stretched, diag_stretch_factor,
