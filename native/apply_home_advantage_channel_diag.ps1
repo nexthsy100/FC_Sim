@@ -88,6 +88,12 @@ $newLifeAssignment = @'
             // before MatchField is built. Skill decisions price that copy,
             // so keep the two match snapshots in sync at kickoff.
             context.players.update_player(p.id, p.clone());
+            let synced_crowd = context.players.by_id(p.id)
+                .map(|stored| stored.crowd_arousal)
+                .unwrap_or(f32::NAN);
+            println!("[FC_Sim][HomeAdvantageSkillSync] player_id={} field_crowd={:.5} context_crowd={:.5} match={}",
+                p.id, p.crowd_arousal, synced_crowd,
+                (p.crowd_arousal - synced_crowd).abs() < 0.000001);
 '@
 Replace-Once $lifePath $oldLifeAssignment $newLifeAssignment "context.players.update_player(p.id, p.clone())"
 
@@ -285,7 +291,7 @@ $newPriced = @'
         static HOME_SKILL_PRICED_DIAG: std::sync::atomic::AtomicU64 =
             std::sync::atomic::AtomicU64::new(0);
         let diag_index = HOME_SKILL_PRICED_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if diag_index < 128 {
+        if diag_index < 512 {
             println!("[FC_Sim][HomeAdvantageSkillPriced] player_id={} team_id={} minute={} crowd={:.5} recovered_technical={:.5} recovered_mental={:.5} recovered_explosive={:.5}",
                 player.id, player.team_id, minute, bands.crowd,
                 bands.recovered_technical, bands.recovered_mental, bands.recovered_explosive);
