@@ -62,6 +62,7 @@ impl StateProcessingHandler for MidfielderTacklingState {
                     carrier.distance(ctx),
                     RecoveryChallenge::lead(ctx, carrier.position),
                     "midfielder_tackling",
+                    carrier.id,
                 )
             }
         };
