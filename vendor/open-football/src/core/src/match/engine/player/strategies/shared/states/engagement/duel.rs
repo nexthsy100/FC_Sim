@@ -45,8 +45,16 @@ fn log_challenge_skill_inputs(
     #[cfg(feature = "match-logs")]
     {
         use std::sync::atomic::{AtomicU64, Ordering};
-        static INPUT_DIAG: AtomicU64 = AtomicU64::new(0);
-        let index = INPUT_DIAG.fetch_add(1, Ordering::Relaxed);
+        // Independent budgets prevent the first team encountered from
+        // exhausting the diagnostic allowance before the opponent appears.
+        static HOME_INPUT_DIAG: AtomicU64 = AtomicU64::new(0);
+        static AWAY_INPUT_DIAG: AtomicU64 = AtomicU64::new(0);
+        static OTHER_INPUT_DIAG: AtomicU64 = AtomicU64::new(0);
+        let index = match ctx.player.team_id {
+            1 => HOME_INPUT_DIAG.fetch_add(1, Ordering::Relaxed),
+            2 => AWAY_INPUT_DIAG.fetch_add(1, Ordering::Relaxed),
+            _ => OTHER_INPUT_DIAG.fetch_add(1, Ordering::Relaxed),
+        };
         if index < 1024 {
             let carrier_crowd = ctx
                 .context
