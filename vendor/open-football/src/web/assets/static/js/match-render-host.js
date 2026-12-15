@@ -152,10 +152,22 @@ export class MatchRenderHost {
         const url = URL.createObjectURL(blob);
         let result = null;
         let transfer = [];
+        let timer;
+        const image = new Image(width || undefined, height || undefined);
+        const cancel = () => image.removeAttribute("src");
+        this.signal.addEventListener("abort", cancel, { once: true });
         try {
-            const image = new Image(width || undefined, height || undefined);
             image.src = url;
-            await image.decode();
+            await Promise.race([
+                image.decode(),
+                new Promise((_, reject) => {
+                    timer = setTimeout(() => reject(new Error("Portrait decode timed out")), 4000);
+                }),
+            ]);
+            if (this.signal.aborted) return;
+            if (image.naturalWidth > 2048 || image.naturalHeight > 2048) {
+                throw new Error("Oversized portrait");
+            }
             const canvas = new OffscreenCanvas(width || image.naturalWidth, height || image.naturalHeight);
             const context = canvas.getContext("2d", { willReadFrequently: true });
             context.drawImage(image, 0, 0, canvas.width, canvas.height);
@@ -165,6 +177,9 @@ export class MatchRenderHost {
         } catch {
             // The viewer already has a fallback face.
         } finally {
+            clearTimeout(timer);
+            this.signal.removeEventListener("abort", cancel);
+            cancel();
             URL.revokeObjectURL(url);
         }
         if (!this.signal.aborted) {
@@ -288,4 +303,98 @@ class ReplayAudio {
         source.start(at, offset);
         source.stop(at + decay + 0.06);
     }
+}
+
+export async function startRenderWorker({canvas, module, config, glueUrl, workerUrl, signal, fail, starting}) {
+    if (typeof canvas.transferControlToOffscreen !== "function" || signal.aborted) {
+        return false;
+    }
+    let worker;
+    try {
+        worker = new Worker(workerUrl);
+    } catch {
+        return false;
+    }
+    const host = new MatchRenderHost(canvas, worker, signal);
+    return new Promise((resolve) => {
+        let transferred = false;
+        let stopped = false;
+        let timer;
+        const terminate = () => {
+            clearTimeout(timer);
+            worker.terminate();
+        };
+        const stop = () => {
+            if (stopped) {
+                return;
+            }
+            stopped = true;
+            signal.removeEventListener("abort", stop);
+            if (transferred) {
+                // Allow the worker to drop its session. A failed worker may
+                // never acknowledge, so do not depend on it for termination.
+                timer = setTimeout(terminate, 500);
+                try { worker.postMessage({ type: "stop" }); } catch { terminate(); }
+            } else {
+                terminate();
+            }
+            resolve(false);
+        };
+        signal.addEventListener("abort", stop, { once: true });
+        function report(error) {
+            if (stopped) return;
+            if (transferred) {
+                fail(error);
+            }
+            stop();
+        }
+        worker.addEventListener("error", (event) => {
+            event.preventDefault();
+            report(event.message || "match renderer worker failed");
+        });
+        worker.addEventListener("messageerror", () => report("match renderer worker response could not be read"));
+        worker.addEventListener("message", ({ data }) => {
+            if (data.type === "stopped") {
+                terminate();
+                return;
+            }
+            if (stopped) {
+                return;
+            }
+            if (data.type === "capabilities") {
+                if (!data.rendering) {
+                    stop();
+                    return;
+                }
+                try {
+                    const offscreen = canvas.transferControlToOffscreen();
+                    transferred = true;
+                    const handheld = matchMedia("(any-pointer: coarse)").matches
+                        || navigator.maxTouchPoints > 1 || /iPhone|iPad|Android|Mobile/.test(navigator.userAgent);
+                    worker.postMessage({
+                        type: "start", canvas: offscreen, module, config, glueUrl, handheld, ...host.size(),
+                    }, [offscreen]);
+                    host.watch();
+                    resolve(true);
+                } catch (error) {
+                    report(error);
+                }
+            } else if (data.type === "starting") {
+                starting();
+            } else if (data.type === "input-accepted") {
+                host.acknowledge();
+            } else if (data.type === "match-viewer-audio") {
+                host.playAudio(data.detail);
+            } else if (data.type === "match-viewer-portrait") {
+                host.decodePortrait(data);
+            } else if (data.type === "match-viewer-progress") {
+                if (["recording", "squad", "ready"].includes(data.detail.phase)) {
+                    host.focusIfFree();
+                }
+                document.dispatchEvent(new CustomEvent(data.type, { detail: data.detail }));
+            } else if (data.type === "match-viewer-error") {
+                report(data.detail);
+            }
+        });
+    });
 }

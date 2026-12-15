@@ -5,8 +5,9 @@
 //! department makes of his output, and what the report has to flag as a
 //! risk. They decide nothing on their own — the gates read them.
 
+use crate::club::staff::perception::RoleReading;
 use crate::transfers::pipeline::processor::PlayerSummary;
-use crate::transfers::pipeline::{ClubTransferPlan, ReportRiskFlag};
+use crate::transfers::pipeline::{ClubTransferPlan, ReportRiskFlag, TransferRequest};
 use crate::transfers::scouting::breakout::{BreakoutPerformanceSignal, LeaguePerformanceLookup};
 use crate::transfers::scouting::config::ScoutingConfig;
 use chrono::NaiveDate;
@@ -15,22 +16,38 @@ use chrono::NaiveDate;
 #[derive(Clone, Copy, Default)]
 pub(crate) struct ScoutView {
     pub assessed: Option<(u8, u8)>,
+    pub projection: Option<RoleReading>,
     pub confidence: Option<f32>,
     pub estimated_value: f64,
 }
 
 impl ScoutView {
     pub(crate) fn for_player(plan: &ClubTransferPlan, id: u32, day: NaiveDate) -> Self {
+        Self::for_brief(plan, id, day, None)
+    }
+
+    pub(crate) fn for_brief(
+        plan: &ClubTransferPlan,
+        id: u32,
+        day: NaiveDate,
+        brief: Option<&TransferRequest>,
+    ) -> Self {
         let recent = |seen: NaiveDate| (0..=180).contains(&(day - seen).num_days());
         let memory = plan
             .known_player(id)
-            .filter(|m| m.evidence.is_some() && recent(m.last_seen))
+            .filter(|m| {
+                m.evidence.is_some()
+                    && recent(m.last_seen)
+                    && brief.is_none_or(|r| r.fits_shirt(m.position))
+            })
             .map(|m| {
                 (
                     m.assessed_ability,
                     m.assessed_potential,
                     m.confidence,
                     m.estimated_fee,
+                    m.last_seen,
+                    m.projection,
                 )
             });
         let reports = plan
@@ -38,9 +55,15 @@ impl ScoutView {
             .iter()
             .filter(|r| {
                 r.player_id == id
-                    && r.basis
-                        .as_ref()
-                        .is_some_and(|b| b.evidence.is_some() && recent(b.date))
+                    && r.basis.as_ref().is_some_and(|b| {
+                        recent(b.date)
+                            && b.evidence.as_ref().is_some_and(|e| {
+                                brief.is_none_or(|r| {
+                                    r.duty == b.duty
+                                        && e.example.position.is_some_and(|p| r.fits_shirt(p))
+                                })
+                            })
+                    })
             })
             .map(|r| {
                 (
@@ -48,6 +71,8 @@ impl ScoutView {
                     r.assessed_potential,
                     r.confidence,
                     r.estimated_value,
+                    r.basis.as_ref().map_or(day, |b| b.date),
+                    r.basis.as_ref().and_then(|b| b.projection),
                 )
             });
         let watched = plan
@@ -56,6 +81,15 @@ impl ScoutView {
             .filter(|m| {
                 m.player_id == id
                     && recent(m.last_observed)
+                    && brief.is_none_or(|r| {
+                        m.basis.as_ref().is_some_and(|b| {
+                            b.duty == r.duty
+                                && b.evidence
+                                    .as_ref()
+                                    .and_then(|e| e.example.position)
+                                    .is_some_and(|p| r.fits_shirt(p))
+                        })
+                    })
                     && (m.basis.as_ref().is_some_and(|b| b.evidence.is_some())
                         || m.appearance_at_discovery.is_some())
             })
@@ -65,19 +99,25 @@ impl ScoutView {
                     m.current_assessed_potential,
                     m.confidence,
                     m.estimated_value,
+                    m.last_observed,
+                    m.role_at_observation.and_then(|r| r.projection()),
                 )
             });
         memory
             .into_iter()
             .chain(reports)
             .chain(watched)
-            .filter(|&(level, _, confidence, _)| level > 0 && confidence > 0.0)
-            .max_by(|a, b| a.2.total_cmp(&b.2))
-            .map_or_else(Self::default, |(level, ceiling, confidence, value)| Self {
-                assessed: Some((level, ceiling)),
-                confidence: Some(confidence),
-                estimated_value: value,
-            })
+            .filter(|&(level, _, confidence, ..)| level > 0 && confidence > 0.0)
+            .max_by(|a, b| a.4.cmp(&b.4).then_with(|| a.2.total_cmp(&b.2)))
+            .map_or_else(
+                Self::default,
+                |(level, ceiling, confidence, value, _, projection)| Self {
+                    projection,
+                    assessed: Some((level, ceiling)),
+                    confidence: Some(confidence),
+                    estimated_value: value,
+                },
+            )
     }
 }
 

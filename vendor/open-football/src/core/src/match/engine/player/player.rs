@@ -579,19 +579,8 @@ impl MatchPlayer {
     /// has moved. Called where those inputs move: at the top of every
     /// update (the minute) and on a condition change.
     pub fn refresh_skill_reads(&mut self, minute: u32) {
-        let previous_crowd = self.skill_reads
-            .map(|reads| f32::from_bits(reads.key.crowd_arousal))
-            .unwrap_or(f32::NAN);
-        let current_crowd = self.crowd_arousal;
-        let key_matches = self.skill_reads_at(minute).is_some();
-        if key_matches { return; }
-        static HOME_SKILL_REFRESH_DIAG: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(0);
-        let refresh_index = HOME_SKILL_REFRESH_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if refresh_index < 1024 {
-            println!("[FC_Sim][HomeAdvantageSkillRefresh] player_id={} team_id={} minute={} object_ptr={:#x} previous_crowd={:.5} current_crowd={:.5} crowd_changed={} cache_key_match_before=false",
-                self.id, self.team_id, minute, self as *const MatchPlayer as usize,
-                previous_crowd, current_crowd, previous_crowd.to_bits() != current_crowd.to_bits());
+        if self.skill_reads_at(minute).is_some() {
+            return;
         }
         let bands = SkillBands::priced(self, minute);
         self.skill_reads = Some(SkillReads {
@@ -599,11 +588,14 @@ impl MatchPlayer {
             bands,
             decision_quality: sc::decision_quality_with(self, &bands),
         });
+<<<<<<< Updated upstream
         if refresh_index < 1024 {
             println!("[FC_Sim][HomeAdvantageSkillRefreshDone] player_id={} team_id={} minute={} object_ptr={:#x} cached_crowd={:.5} current_crowd={:.5} cache_key_match_after={}",
                 self.id, self.team_id, minute, self as *const MatchPlayer as usize,
                 self.crowd_arousal, self.skill_reads_at(minute).is_some());
         }
+=======
+>>>>>>> Stashed changes
     }
 
     /// His condition has just moved; keep the skill reads priced on it.

@@ -79,7 +79,7 @@ impl Outlook {
         knockout: bool,
         friendly: bool,
     ) -> [Self; 2] {
-        let venue = if MatchContext::home_flat() || MatchContext::home_tactics_flat() {
+        let venue = if MatchContext::home_flat() {
             0.0
         } else {
             (environment.crowd_intensity * environment.home_advantage / Self::REFERENCE_HOME_EDGE)

@@ -1073,11 +1073,7 @@ a.fm-seasonstep-arrow:hover {
 }
 
 .fm-development-spell h4,
-.fm-development-spell h5,
-.fm-development-spell p,
-.fm-development-spell ul,
-.fm-development-spell dl,
-.fm-development-spell dd {
+.fm-development-spell p {
     margin: 0;
 }
 
@@ -1085,42 +1081,6 @@ a.fm-seasonstep-arrow:hover {
     color: #d8dee4;
     font-size: 16px;
     font-weight: 600;
-}
-
-.fm-development-spell time {
-    color: #a3aeb6;
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-}
-
-.fm-development-spell ul {
-    padding-inline-start: 1.25em;
-}
-
-.fm-development-accounts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-    gap: 12px 32px;
-    max-width: 46rem;
-    margin-top: 4px;
-}
-
-.fm-development-accounts h5 {
-    padding-bottom: 4px;
-    border-bottom: 1px solid #34424d;
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.fm-development-accounts dt {
-    margin-inline-end: 12px;
-    color: #a3aeb6;
-    font-weight: 400;
-}
-
-.fm-development-accounts dd {
-    text-align: end;
-    font-variant-numeric: tabular-nums;
 }
 
 .fm-pt-clubs,
@@ -7899,17 +7859,8 @@ a.fm-seasonstep-arrow:hover {
 .match-stage {
     position: relative;
     width: min(100%, max(420px, (100vh - var(--match-chrome) - var(--match-hints, 0px)) * 16 / 9));
-    /* `svh`, not `dvh`. The dynamic unit tracks the URL bar as it collapses,
-       and WebKit updates it CONTINUOUSLY through that animation — so a single
-       scroll on a phone resized this box, and therefore the canvas, and
-       therefore the render target, once per frame for the length of the
-       animation. Every distinct size is a distinct texture descriptor, which
-       is Bevy's texture-cache key, and the cache holds an entry for three
-       frames after its last use: a scroll left three complete generations of
-       colour, depth and resolve attachments alive at once. The small viewport
-       height is the one that does not move. It is also the conservative
-       answer, which is what this rule wanted anyway — sized for the bar being
-       present, the whole pitch is above the fold whether it is or not. */
+    /* Keep canvas dimensions stable while the mobile address bar moves.
+       Each change can force allocation of new colour and depth targets. */
     width: min(100%, max(420px, (100svh - var(--match-chrome) - var(--match-hints, 0px)) * 16 / 9));
     margin: 0 auto;
     aspect-ratio: 16 / 9;
@@ -7963,12 +7914,8 @@ a.fm-seasonstep-arrow:hover {
    pitch and the stadium is not finished for several more, so a placeholder
    that relied on being painted over would vanish at the least useful moment.
 
-   ⚠ Everything that MOVES in here moves by transform or opacity, and that is
-   load-bearing rather than tidy. Linking one of Bevy's PBR shaders blocks the
-   main thread for about four seconds (see `src/match/src/bringup.rs`), and an
-   animation the compositor owns is the only kind that keeps running through
-   that — anything driven by layout or by script simply stops, which is what
-   made the old spinner read as a hung page. */
+   Transform and opacity let the compositor animate the loader during
+   shader linking and scene uploads on the page thread. */
 .match-loader {
     position: absolute;
     inset: 0;
@@ -7985,6 +7932,8 @@ a.fm-seasonstep-arrow:hover {
     /* Not flat black: the stage's own ground with a little lift, so the fade
        at the end reveals the pitch rather than brightening into it. */
     background: radial-gradient(circle at 50% 45%, #101823 0%, #080c12 70%);
+    isolation: isolate;
+    contain: layout paint;
     opacity: 1;
     transition: opacity 0.35s ease;
 }
@@ -8029,6 +7978,7 @@ a.fm-seasonstep-arrow:hover {
     border-top-color: #4a9eff;
     will-change: transform;
     animation: match-loader-spin 0.9s linear infinite;
+    flex-shrink: 0;
 }
 
 @keyframes match-loader-spin {
@@ -8052,21 +8002,19 @@ a.fm-seasonstep-arrow:hover {
     background: rgba(255, 255, 255, 0.08);
 }
 
-/* The bar's width is written from script, so it does NOT move during a stall.
-   It steps between them, which is the truth about a shader link: nothing is
-   known about how far along it is until it is over. The sweep inside it is
-   what covers the stall. */
+/* Scale the fill only when a real progress update arrives. */
 .match-loader-fill {
-    position: relative;
-    width: 0;
     height: 100%;
     border-radius: 2px;
     background: #4a9eff;
-    transition: width 0.3s ease;
-    overflow: hidden;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.3s ease;
 }
 
-.match-loader-fill::after {
+/* The sweep belongs to the whole track. It stays visible before the
+   first download byte and while the GPU is busy with one program. */
+.match-loader-track::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -8118,7 +8066,7 @@ a.fm-seasonstep-arrow:hover {
 
 @media (prefers-reduced-motion: reduce) {
     .match-loader-ring,
-    .match-loader-fill::after {
+    .match-loader-track::after {
         animation: none;
     }
 }

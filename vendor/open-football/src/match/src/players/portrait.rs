@@ -7,57 +7,64 @@
 //! and hands both URLs over in the config. This module does the rest: fetch,
 //! decode, cut the background off, and repaint one face sheet.
 //!
-//! Nothing here is on the critical path. A player takes the field with his own
-//! complexion on a bare head and this puts a face on it a few frames later; a
-//! picture that 404s, that the browser refuses to read across an origin, or
-//! that never comes back at all simply leaves him as he is. Which is the only
-//! way to load a face over a network into a match that has already kicked off.
-//!
-//! **A face here is a PICTURE OF THE MAN or it is nothing.** The viewer can
-//! draw a face — eyes, brows, a jaw, a beard, all off his id — and for a while
-//! it did, as the thing to look at until his photograph landed. It is not a
-//! lesser version of a photograph, though; it is a different thing, and a
-//! squad wearing a mix of the two reads as half the men being somebody and
-//! half being nobody. The page has a picture for everybody — a photograph for
-//! a real footballer, the portrait it draws for a regen — so the two sources
-//! below are what a head gets, in that order, and there is no third.
+//! Dressing supplies a complete local face. Only a usable picture replaces
+//! it, asynchronously, on that player's material.
 
 use crate::app::browser::Browser;
-use crate::app::config::{PlayerInfo, ViewerConfig};
-use crate::art::textures::{Portrait, Textures};
-use crate::players::actors::PlayerActor;
-use crate::players::body::{BodyParts, DressedFlesh, Flesh, Grain, Thatch};
-use crate::players::kit::{Complexion, Wardrobe};
-use bevy::prelude::*;
+use crate::app::config::PlayerInfo;
+use crate::art::textures::Portrait;
+#[cfg(test)]
+use crate::players::body::BodyParts;
+use glam::{Vec2, Vec3};
 use js_sys::{Array, Function, Object, Promise, Reflect, Uint8Array, global};
+use std::collections::HashSet;
 use std::collections::VecDeque;
+#[cfg(test)]
+use std::env::var;
+#[cfg(test)]
+use std::f32::consts::FRAC_PI_2;
+#[cfg(test)]
+use std::f32::consts::PI;
+#[cfg(test)]
+use std::fs::read;
+#[cfg(test)]
+use std::fs::read_dir;
+#[cfg(test)]
+use std::fs::write;
+use std::future::poll_fn;
+#[cfg(test)]
+use std::path::Path;
+#[cfg(test)]
+use std::path::PathBuf;
+use std::pin::pin;
 use std::sync::{Arc, Mutex};
+use std::task::Poll;
+use std::time::Duration;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::{JsFuture, spawn_local};
+use web_sys::AbortController;
+use web_sys::{AbortSignal, RequestCache, RequestInit, window};
 use web_sys::{
     Blob, CanvasRenderingContext2d, DedicatedWorkerGlobalScope, HtmlCanvasElement,
     HtmlImageElement, ImageBitmap, OffscreenCanvas, OffscreenCanvasRenderingContext2d, Response,
     Url,
 };
+use web_time::Instant;
 
-/// Where a face sits in one kind of picture, and what has to be done to it
-/// before it is one.
-///
-/// Two of these exist, and they are measured off the two things the site
-/// actually serves. Neither is guessed at run time: a head shot is a studio
-/// frame with the same head in the same place every time, and the drawn
-/// portrait is drawn by us, so its landmarks are known exactly.
+type Crop = (f32, f32, f32, f32);
+
+/// Studio headshots are measured individually. The profile generator has
+/// known landmarks, so its cutout can be projected directly.
 #[derive(Clone, Copy)]
 struct Framing {
     /// The part of the picture worth having, as fractions of the whole. A
     /// club head shot is mostly card and shoulders.
-    crop: (f32, f32, f32, f32),
+    crop: Crop,
     /// The eye line and the point of the chin, down the WHOLE picture.
     eyes: f32,
     chin: f32,
-    /// Half the width of the face at eye level, across the whole picture —
-    /// cheekbone to cheekbone, not ear to ear.
-    half_face: f32,
+    /// Nominal pupil spacing in fractions of the uncropped image width.
+    spacing: f32,
     /// True when the picture comes on a background that has to be cut off it.
     /// A drawn cutout arrives with real transparency and needs nothing.
     keyed: bool,
@@ -68,16 +75,12 @@ struct Framing {
 }
 
 impl Framing {
-    /// A club head shot: 260×310, a man on a light card, shoulders in.
-    /// Measured off the library the site serves — the head lands in the same
-    /// place in every one of them to within a few pixels, which is what makes
-    /// fixed landmarks good enough here and would not be for a bag of
-    /// photographs from anywhere.
+    /// Fallback framing for a low-contrast club photo with shoulders.
     const PHOTOGRAPH: Framing = Framing {
         crop: (0.215, 0.03, 0.57, 0.62),
         eyes: 0.310,
         chin: 0.548,
-        half_face: 0.135,
+        spacing: 0.27 * Landmarks::PUPILS_OF_A_HEAD,
         keyed: true,
         intrinsic: None,
     };
@@ -87,41 +90,19 @@ impl Framing {
     /// `web`'s face generator, which puts them there rather than being
     /// measured for them.
     ///
-    /// The width is the exception and IS measured, off rendered cutouts: 40
-    /// of the 200 units from the mid-line to the edge of the cheek, and the
-    /// ears sit sixteen more out beyond that. The ears are the reason it has
-    /// to be measured rather than read off `temple_w` — the projection wants
-    /// the width of the SKULL, which is where the head's own silhouette ends,
-    /// and a head drawn with its ears on is wider than its skull.
+    /// The pupils of the SVG are 40 units apart. Use that spacing directly
+    /// so that prominent ears and hairstyles cannot shrink the face.
     const DRAWN: Framing = Framing {
         crop: (0.0, 0.0, 1.0, 1.0),
         eyes: 0.472,
         chin: 0.820,
-        half_face: 0.200,
+        spacing: 0.200,
         keyed: false,
         intrinsic: Some((200, 250)),
     };
 
-    /// How big a patch to keep, once the head is cut out of the picture.
-    ///
-    /// Enough that the PICTURE is what limits the face and not this: a studio
-    /// head shot carries about 130 pixels across the head it is cropped to,
-    /// and a patch of 160 holds all of them with a little to spare. Sized this
-    /// way round on purpose — the sheet it is going onto is four times what a
-    /// painted face needs (see `Textures::face_sheet`), and there is no point
-    /// in a sheet with more texels than the photograph has pixels to fill it.
-    const PATCH: u32 = 160;
-
-    /// The landmarks again, now as fractions of the CROP — which is what the
-    /// projection is handed, because the crop is all it ever sees.
-    fn cropped(&self) -> (f32, f32, f32) {
-        let (_, top, width, height) = self.crop;
-        (
-            (self.eyes - top) / height,
-            (self.chin - top) / height,
-            self.half_face / width,
-        )
-    }
+    /// Preserve the full width of a profile SVG, including both ears.
+    const PATCH: u32 = 200;
 
     /// Take the head out of a decoded picture: crop to it, bring it down to
     /// the patch, and cut the studio off the back of it.
@@ -132,21 +113,82 @@ impl Framing {
     /// at that ratio drops every other row — which on a face means an eyelash
     /// here, an eyebrow there, and a different set of them for every player.
     fn cut(&self, source: &[u8], width: u32, height: u32) -> Option<Portrait> {
-        if width == 0 || height == 0 || source.len() < (width * height * 4) as usize {
+        if !Self::valid_size(width, height) || source.len() != (width * height * 4) as usize {
             return None;
         }
-        let (left, top, across, down) = self.crop;
-        // The patch keeps the crop's SHAPE. It used to be square whatever the
-        // crop was, which quietly put a different scale on each axis — and
-        // everything downstream measures a face in pupil widths and assumes a
-        // step across is a step down.
+        let (crop, measured) = if self.keyed {
+            self.frame_photo(source, width, height)
+        } else {
+            (self.crop, None)
+        };
+        let (mut pixels, tall) = self.resize(source, width, height, crop);
+        let landmarks = if self.keyed {
+            Portraits::key_out_the_studio(&mut pixels, Self::PATCH, tall);
+            measured
+                .or_else(|| Landmarks::of(&pixels, Self::PATCH, tall))
+                .unwrap_or_else(|| self.assumed(tall))
+        } else {
+            // The profile generator draws the eyes at (80,118) and (120,118).
+            // Hair and ears can add considerable width to this silhouette.
+            Landmarks {
+                centre: 0.5,
+                eyes: self.eyes,
+                pupils: self.spacing * Self::PATCH as f32,
+            }
+        };
+        let portrait = Portrait {
+            width: Self::PATCH,
+            height: tall,
+            pixels,
+            centre: landmarks.centre,
+            eyes: landmarks.eyes,
+            pupils: landmarks.pupils,
+            drawn: !self.keyed,
+        };
+        Self::usable(&portrait).then_some(portrait)
+    }
+
+    // Measure the full source before cutting it. Cropping a wide face to
+    // the studio preset first can discard both ears and the silhouette
+    // that tells us where the face is.
+    fn frame_photo(&self, source: &[u8], width: u32, height: u32) -> (Crop, Option<Landmarks>) {
+        let (mut preview, tall) = self.resize(source, width, height, (0., 0., 1., 1.));
+        Portraits::key_out_the_studio(&mut preview, Self::PATCH, tall);
+        let Some(mut found) = Landmarks::of(&preview, Self::PATCH, tall) else {
+            return (self.crop, None);
+        };
+        let diameter = found.pupils / Self::PATCH as f32;
+        let across = (3.03 * diameter).clamp(self.crop.2, 1.);
+        let down = (3.55 * found.pupils / tall as f32).clamp(self.crop.3, 1.);
+        let left = (found.centre - 0.5 * across).clamp(0., 1. - across);
+        let top = self
+            .crop
+            .1
+            .min(found.eyes - 1.58 * found.pupils / tall as f32)
+            .max(found.eyes + 1.73 * found.pupils / tall as f32 - down)
+            .clamp(0., 1. - down);
+        found.centre = (found.centre - left) / across;
+        found.eyes = (found.eyes - top) / down;
+        found.pupils /= across;
+        ((left, top, across, down), Some(found))
+    }
+
+    fn resize(&self, source: &[u8], width: u32, height: u32, crop: Crop) -> (Vec<u8>, u32) {
+        let (left, top, across, down) = crop;
         let (crop_width, crop_height) = (across * width as f32, down * height as f32);
-        let tall = ((Self::PATCH as f32 * crop_height / crop_width).round() as u32).clamp(16, 512);
+        // The SVG avatar has an elongated portrait aspect. Register its
+        // chin and eyes once, preserving one scale across the whole face.
+        let aspect = if self.keyed {
+            1.
+        } else {
+            self.spacing * 0.10 / (0.064 * (self.chin - self.eyes)) * width as f32 / height as f32
+        };
+        let tall = ((Self::PATCH as f32 * crop_height / crop_width * aspect).round() as u32)
+            .clamp(16, 512);
         let x0 = left * width as f32;
         let y0 = top * height as f32;
         let step_x = crop_width / Self::PATCH as f32;
         let step_y = crop_height / tall as f32;
-
         let mut pixels = Vec::with_capacity((Self::PATCH * tall * 4) as usize);
         for row in 0..tall {
             for column in 0..Self::PATCH {
@@ -161,32 +203,38 @@ impl Framing {
                 ));
             }
         }
+        (pixels, tall)
+    }
 
-        if self.keyed {
-            Portraits::key_out_the_studio(&mut pixels, Self::PATCH, tall);
-        }
-        // Measured off the picture, with this framing's own numbers standing
-        // in only if the measurement finds nothing it believes.
-        let found = Landmarks::of(&pixels, Self::PATCH, tall);
-        #[cfg(test)]
-        if std::env::var("MATCH_PICTURE_DUMP").is_ok() {
-            match &found {
-                Some(landmarks) => println!(
-                    "  measured: centre {:.3} eyes {:.3} pupils {:.1}",
-                    landmarks.centre, landmarks.eyes, landmarks.pupils
-                ),
-                None => println!("  measured: REFUSED — falling back on the framing"),
+    fn valid_size(w: u32, h: u32) -> bool {
+        (48..=2048).contains(&w) && (60..=2048).contains(&h) && h * 5 >= w * 4 && h <= w * 2
+    }
+
+    // Reject empty cards and crops that lose a pupil, cheek or mouth.
+    fn usable(p: &Portrait) -> bool {
+        let scale = Vec2::new(p.pupils / p.width as f32, p.pupils / p.height as f32);
+        let mut light = 0.0_f32;
+        let mut dark = 1.0_f32;
+        for (x, y) in [
+            (-0.5, 0.),
+            (0.5, 0.),
+            (0., -0.44),
+            (-0.53, 0.42),
+            (0.53, 0.42),
+            (0., 0.88),
+        ] {
+            let Some((colour, alpha)) = p.sample(p.centre + x * scale.x, p.eyes + y * scale.y)
+            else {
+                return false;
+            };
+            if alpha < 0.6 {
+                return false;
             }
+            let luma = colour.dot(Vec3::new(0.21, 0.72, 0.07));
+            light = light.max(luma);
+            dark = dark.min(luma);
         }
-        let landmarks = found.unwrap_or_else(|| self.assumed(tall));
-        Some(Portrait {
-            width: Self::PATCH,
-            height: tall,
-            pixels,
-            centre: landmarks.centre,
-            eyes: landmarks.eyes,
-            pupils: landmarks.pupils,
-        })
+        light - dark > 0.035 && p.cheek_tone().is_some()
     }
 
     /// What this framing says, for a picture the measurement could not read: a
@@ -197,14 +245,11 @@ impl Framing {
     /// rest, which is exactly the case it now only has to cover when nothing
     /// better can be had.
     fn assumed(&self, tall: u32) -> Landmarks {
-        let (eyes, _, half_face) = self.cropped();
+        let (_, top, width, height) = self.crop;
         Landmarks {
             centre: 0.5,
-            eyes,
-            // A face is a bit over two pupil widths across, half of it a bit
-            // over one — so the framing's half-face, doubled and scaled by
-            // the ratio a head keeps between the two.
-            pupils: half_face * Self::PATCH as f32 * 1.22,
+            eyes: (self.eyes - top) / height,
+            pupils: self.spacing * Self::PATCH as f32 / width,
         }
         .clamped(Self::PATCH, tall)
     }
@@ -290,7 +335,7 @@ impl Landmarks {
     /// brow found there is worth. Twenty millimetres over the pupils is where
     /// one sits on nearly everybody.
     const BROW_OVER: f32 = 0.30;
-    const BROWED: f32 = 0.6;
+    const BROWED: f32 = 1.12;
     /// Where the white of an eye is, out from the middle of it, in pupil
     /// widths.
     ///
@@ -308,7 +353,7 @@ impl Landmarks {
     /// because it is the only one of the three that a BROW cannot also
     /// satisfy, and because a pale-eyed man under studio light gives it less
     /// to work with than a dark-eyed one gives the rest.
-    const WHITES: f32 = 2.0;
+    const WHITES: f32 = 4.0;
 
     /// Measure a keyed patch, or admit it cannot.
     ///
@@ -325,7 +370,7 @@ impl Landmarks {
     fn of(pixels: &[u8], width: u32, height: u32) -> Option<Landmarks> {
         let head = Silhouette::of(pixels, width, height);
         #[cfg(test)]
-        if std::env::var("MATCH_PICTURE_DUMP").is_ok() {
+        if var("MATCH_PICTURE_DUMP").is_ok() {
             match &head {
                 Some(head) => println!(
                     "  silhouette: crown {} widest {} centre {:.1}",
@@ -343,7 +388,7 @@ impl Landmarks {
         // Anything flatter than this is a picture the measurement has no
         // business reading, and the framing's own numbers are the better bet.
         #[cfg(test)]
-        if std::env::var("MATCH_PICTURE_DUMP").is_ok() {
+        if var("MATCH_PICTURE_DUMP").is_ok() {
             println!(
                 "  eye band: row {row:.0} score {score:.3} (needs {:.3})",
                 Self::CONTRAST
@@ -511,11 +556,14 @@ impl Landmarks {
                 let eye = left.max(right);
                 let under = under_left.min(under_right);
                 let over = over_left.min(over_right);
-                let score =
-                    white_left.min(white_right) * Self::WHITES + (bridge - eye) + (under - eye)
-                        - (over - eye) * Self::BROWED;
+                // A bright forehead over dark brows can have much more contrast
+                // than the eyes. Prefer the narrow highlights beside both irises.
+                let score = white_left.min(white_right) * Self::WHITES
+                    + (bridge - eye) * 0.12
+                    + (under - eye) * 0.55
+                    - (over - eye) * Self::BROWED;
                 #[cfg(test)]
-                if std::env::var("MATCH_PICTURE_ROWS").is_ok() {
+                if var("MATCH_PICTURE_ROWS").is_ok() {
                     println!(
                         "    row {row:.0} score {score:.3} whites {:.3} bridge {:.3} under {:.3} over {:.3} eye {eye:.3}",
                         white_left.min(white_right),
@@ -592,19 +640,22 @@ impl Silhouette {
             .iter()
             .position(|span| span.is_some_and(|(first, last)| last - first > width / 6))?
             as u32;
-        // A first pass over the top two thirds of what is left — below that a
-        // picture has shoulders in it, and shoulders are wider than any head.
-        // This one is only ever a RULER for the band below: it takes the ears
-        // in and is that much too wide, and all the band wants of it is
-        // roughly how big this head is.
-        let below = (crown + (height - crown) * 2 / 3).min(height);
-        let gross = spans[crown as usize..below as usize]
-            .iter()
-            .flatten()
-            .map(|(first, last)| last - first)
-            .max()? as f32;
-        // …and the measurement itself, over the skull alone.
-        let band = |reach: f32| (crown + (gross * reach) as u32).min(height.saturating_sub(1));
+        // Grow the band from the crown as the skull widens. Stop above
+        // the ears using only widths seen so far. The same head can end
+        // at the chin or have a long neck and shoulders below it.
+        let minimum = width / 4;
+        let mut gross = minimum;
+        for (depth, span) in spans[crown as usize..].iter().enumerate() {
+            if depth as f32 >= gross as f32 * Self::CRANIUM.1 {
+                break;
+            }
+            if let Some((first, last)) = span {
+                gross = gross.max(last - first);
+            }
+        }
+        // Measure the skull above the ears.
+        let band =
+            |reach: f32| (crown + (gross as f32 * reach) as u32).min(height.saturating_sub(1));
         let (from, to) = (band(Self::CRANIUM.0), band(Self::CRANIUM.1).max(crown + 2));
         let cranium = spans.get(from as usize..to as usize)?;
         // A head that runs off the side of the crop has not been measured,
@@ -634,7 +685,7 @@ impl Silhouette {
             .filter(|(first, last)| last - first > widest * 3 / 4)
             .map(|(first, last)| (*first + *last) as f32 * 0.5)
             .collect();
-        if middles.is_empty() || widest < width / 4 {
+        if middles.is_empty() || widest < minimum {
             return None;
         }
         Some(Silhouette {
@@ -645,348 +696,128 @@ impl Silhouette {
     }
 }
 
-/// The face materials, and the mailbox pictures land in.
-///
-/// Built empty by [`crate::players::actors::Actors::spawn`] and filled a man at
-/// a time by [`crate::players::actors::Actors::take_the_field`], which is what
-/// dresses him. **That order is the contract**, and it is why the send is not
-/// done here for the whole squad at once: [`Self::attach`] repaints the face
-/// material and then reaches for the man's `Flesh` and `Thatch` — the limbs
-/// to move onto the complexion in the picture, and the cap of hair to take off
-/// over it — and those are components on a body. A picture that landed before
-/// the body was built would repaint a material nothing was wearing yet and
-/// leave him to walk on in the wrong skin under hair he does not have. Asking
-/// only once he has been assembled makes that unreachable rather than unlikely:
-/// the network cannot answer sooner than the frame the request was made on.
-#[derive(Resource)]
-pub struct Portraits {
-    /// The material each man's picture will be painted into, as he is dressed.
-    /// The material rather than the texture, because repainting means handing
-    /// the material a NEW sheet: the old one is only ever held by the material
-    /// itself, so it goes when it is replaced.
-    faces: Vec<(u32, Handle<StandardMaterial>)>,
-    /// The shared skin ramp, one material per entry. A picture moves a
-    /// player from one entry to another — it never gives him a material of
-    /// his own, which would take him out of the batch every player on that
-    /// tone is drawn in.
-    complexions: Vec<Handle<StandardMaterial>>,
-    /// Finished pictures, waiting for a frame to be folded in. Browser
-    /// fetches resolve on the JS microtask queue, which has no access to the
-    /// ECS — same arrangement as [`crate::recording::loader::ChunkLoader`].
-    ///
-    /// ⚠ **Bounded, at [`Self::MAILBOX`].** A `Portrait` is a decoded bitmap
-    /// and this queue is drained one per frame ([`Self::A_FRAME`]), so nothing
-    /// but [`Self::SPACING`] was keeping it shallow — a spacing that exists
-    /// for a completely different reason and could be tuned for that reason
-    /// tomorrow. See the cap for what it costs to be wrong about that.
-    inbox: Arc<Mutex<Vec<(u32, Portrait)>>>,
-    /// How finely this squad is cut, which decides how large a face sheet a
-    /// photograph is painted onto. See
-    /// [`Grain::face`](crate::players::body::Grain::face).
-    grain: Grain,
-    /// Men who have been dressed and not yet asked about, oldest first. See
-    /// [`Self::ask`], which is what takes them off it.
-    outbox: VecDeque<(u32, Vec<(String, Framing)>)>,
-    /// Real seconds still to run before the next request goes out.
-    cooldown: f32,
+type Request = (u32, VecDeque<(String, Framing)>);
+
+/// Every active request already owns its place in the arrival queue.
+/// Failed sources go back through the same clock as new requests.
+#[derive(Default)]
+struct Mailbox {
+    requests: VecDeque<Request>,
+    active: usize,
+    arrivals: VecDeque<(u32, Portrait)>,
+    last: Option<Instant>,
 }
 
-impl Portraits {
-    /// **How many arrivals are folded in on one frame.** See [`Self::attach`],
-    /// which measures what a face costs and why one is the answer: a photograph
-    /// repaints a 256-square sheet and its mip chain, about six milliseconds of
-    /// this thread, and a frame in this replay is two and a half.
-    const A_FRAME: usize = 1;
+impl Mailbox {
+    fn start(&mut self, now: Instant) -> Option<Request> {
+        if self.active + self.arrivals.len() >= Portraits::MAILBOX
+            || self
+                .last
+                .is_some_and(|last| now.duration_since(last) < Portraits::SPACING)
+        {
+            return None;
+        }
+        let request = self.requests.pop_front()?;
+        self.active += 1;
+        self.last = Some(now);
+        Some(request)
+    }
 
-    /// **Real seconds between one request for a photograph and the next.**
-    ///
-    /// ⚠ **Pacing [`Self::attach`] is not enough on its own, and this is the
-    /// other half of it.** Cutting a head shot out of its card — keying the
-    /// studio off it, bleeding the edge, hunting for the pupils — happens in
-    /// the `async` task that fetched it, on the microtask queue, where no
-    /// budget kept in the ECS can reach it. Twenty-two requests fired within a
-    /// few frames of each other come back from one host within a few
-    /// milliseconds of each other, and the browser then runs twenty-two of
-    /// those continuations back to back with nothing between them: measured, a
-    /// single **114 ms** frame in the middle of the ceremony's pass, with the
-    /// folding already paced to one a frame. Answered a quarter of a second
-    /// apart, the same squad cost 14–17 ms at its worst.
-    ///
-    /// A tenth of a second is six frames of clear air at sixty hertz between
-    /// one photograph and the next — a decode and a fold are about fifteen
-    /// milliseconds of this thread between them — and it puts a whole squad on
-    /// the pitch inside two and a half seconds, which is well inside the
-    /// walk-out and long before the pass reaches anybody.
-    ///
-    /// ⚠ It also keeps the pictures **out of the recording's way**. A browser
-    /// opens six connections to a host and the pictures come from the same one
-    /// the replay does; sent in one burst ahead of the chunks, they queue the
-    /// match itself behind them. Measured against a deliberately slow library,
-    /// the first chunk landed eleven seconds late.
-    ///
-    /// It is measured on [`Time<Real>`] rather than in frames because frames
-    /// are not a unit of time here: this replay runs at four hundred a second
-    /// on the machine it was written on, where twenty-two frames is fifty-five
-    /// milliseconds and no spacing at all.
-    const SPACING: f32 = 0.10;
+    fn finish(&mut self, request: Request, result: Option<Portrait>) {
+        self.active -= 1;
+        if let Some(picture) = result {
+            self.arrivals.push_back((request.0, picture));
+        } else if !request.1.is_empty() {
+            self.requests.push_front(request);
+        }
+    }
+}
 
-    /// **The most decoded pictures the mailbox will hold**, past which the
-    /// oldest is dropped and its man keeps the face this crate painted him.
-    ///
-    /// ⚠ **The spacing above is a MEMORY bound and was only ever documented
-    /// as a timing one.** A `Portrait` is a decoded bitmap sitting in the wasm
-    /// heap, arrivals are folded in at one a frame, and nothing else stood
-    /// between "the network answered faster than the replay drew" and a queue
-    /// of them. In the ordinary case it is never more than one or two deep —
-    /// a tenth of a second between requests against a frame every few
-    /// milliseconds — but the case that matters is the one where frames stop
-    /// being every few milliseconds: a phone mid-bring-up, which is exactly
-    /// when the whole squad's photographs are in flight and exactly when the
-    /// tab is closest to being killed.
-    ///
-    /// Four, which is more than a healthy session ever reaches and small
-    /// enough that being wrong about the pacing costs four bitmaps rather than
-    /// twenty-two. Dropping the OLDEST rather than refusing the newest, so a
-    /// backlog resolves toward the men currently being dressed.
-    const MAILBOX: usize = 4;
+/// Per-session requests. Late replies hold neither the roster nor a graphics
+/// resource. Dropping this session invalidates the inbox and cancels fetches.
+pub struct Pictures {
+    owners: HashSet<u32>,
+    inbox: Arc<Mutex<Mailbox>>,
+    cancel: AbortController,
+}
 
-    /// An empty mailbox and the ramp to move players along it.
-    pub fn waiting(wardrobe: &Wardrobe, grain: Grain) -> Portraits {
-        Portraits {
-            faces: Vec::new(),
-            complexions: wardrobe.complexions(),
-            inbox: Arc::new(Mutex::new(Vec::new())),
-            outbox: VecDeque::new(),
-            cooldown: 0.0,
-            grain,
+impl Pictures {
+    pub fn new() -> Result<Self, JsValue> {
+        Ok(Self {
+            owners: HashSet::new(),
+            inbox: Arc::default(),
+            cancel: AbortController::new()?,
+        })
+    }
+
+    pub fn request(&mut self, player: &PlayerInfo) {
+        if !self.owners.insert(player.id) {
+            return;
+        }
+        let sources = Portraits::sources(player);
+        if !sources.is_empty()
+            && let Ok(mut inbox) = self.inbox.lock()
+        {
+            inbox.requests.push_back((player.id, sources));
         }
     }
 
-    /// Put one man's picture on the list to be sent for, now that there is a
-    /// body to put it on.
-    ///
-    /// Idempotent, because the thing calling it is a system: a second call for
-    /// a player already sent for does nothing rather than starting a second
-    /// fetch of the same head.
-    ///
-    /// ⚠ **The request does not go out here** — see [`Self::ask`], which spaces
-    /// them out. A squad is dressed a few men a frame, so doing it here put
-    /// twenty-two image requests on the wire inside a fifth of a second.
-    pub fn send_for(&mut self, player: &PlayerInfo, face: Handle<StandardMaterial>) {
-        if self.faces.iter().any(|(id, _)| *id == player.id) {
-            return;
+    /// The caller opens the gate after the first complete, settled draw.
+    pub fn start(&self, ready: bool) -> Option<u32> {
+        if !ready {
+            return None;
         }
-        self.faces.push((player.id, face));
+        let mut request = self.inbox.lock().ok()?.start(Instant::now())?;
+        let owner = request.0;
+        let inbox = Arc::downgrade(&self.inbox);
+        let abort = self.cancel.signal();
+        spawn_local(async move {
+            let (url, framing) = request.1.pop_front().expect("a queued source");
+            let picture = Portraits::picture(&url, framing, Some(abort)).await;
+            if let Some(inbox) = inbox.upgrade()
+                && let Ok(mut mailbox) = inbox.lock()
+            {
+                mailbox.finish(request, picture);
+            }
+        });
+        Some(owner)
+    }
 
-        // In the page's own order: the photograph of him if the game has one,
-        // and the portrait it draws for him if it has not — or if the
-        // photograph cannot be had, which on a machine serving the game from
-        // somewhere other than the picture library is what happens to every
-        // one of them.
-        let sources: Vec<(String, Framing)> = [
+    pub(crate) fn take(&self) -> Option<(u32, Portrait)> {
+        self.inbox.lock().ok()?.arrivals.pop_front()
+    }
+
+    pub fn counts(&self) -> [usize; 3] {
+        let inbox = self.inbox.lock().expect("session portrait mailbox");
+        [inbox.requests.len(), inbox.active, inbox.arrivals.len()]
+    }
+}
+
+impl Drop for Pictures {
+    fn drop(&mut self) {
+        self.cancel.abort();
+    }
+}
+
+pub struct Portraits;
+
+impl Portraits {
+    const SPACING: Duration = Duration::from_millis(100);
+    const DEADLINE: u32 = 6500;
+    const MAILBOX: usize = 4;
+
+    /// An empty mailbox and the ramp to move players along it.
+    fn sources(player: &PlayerInfo) -> VecDeque<(String, Framing)> {
+        [
             (player.photo.clone(), Framing::PHOTOGRAPH),
             (player.face.clone(), Framing::DRAWN),
         ]
         .into_iter()
-        .filter_map(|(url, framing)| url.map(|url| (url, framing)))
-        .collect();
-        if sources.is_empty() {
-            return;
-        }
-        self.outbox.push_back((player.id, sources));
-    }
-
-    /// **Asks for the next photograph, no more often than [`Self::SPACING`].**
-    ///
-    /// One request at a time, oldest first, so the squad is photographed in the
-    /// order it walked out. Everything about why is on [`Self::SPACING`]: what
-    /// this is really spacing out is not the fetch but the work that follows
-    /// it, which happens off the ECS where nothing else can pace it.
-    ///
-    /// Idle for all but the opening seconds of a match — the outbox is filled
-    /// as the squad is dressed and never again.
-    pub fn ask(time: Res<Time<Real>>, portraits: Option<ResMut<Portraits>>) {
-        let Some(mut portraits) = portraits else {
-            return;
-        };
-        if portraits.outbox.is_empty() {
-            return;
-        }
-        portraits.cooldown -= time.delta_secs();
-        if portraits.cooldown > 0.0 {
-            return;
-        }
-        portraits.cooldown = Self::SPACING;
-
-        let Some((id, sources)) = portraits.outbox.pop_front() else {
-            return;
-        };
-        let inbox = portraits.inbox.clone();
-        spawn_local(async move {
-            for (url, framing) in sources {
-                if let Some(picture) = Self::picture(&url, framing).await {
-                    if let Ok(mut inbox) = inbox.lock() {
-                        // Oldest first, so a backlog resolves toward the men
-                        // being dressed now — see [`Self::MAILBOX`].
-                        while inbox.len() >= Self::MAILBOX {
-                            inbox.remove(0);
-                        }
-                        inbox.push((id, picture));
-                    }
-                    return;
-                }
-            }
-        });
-    }
-
-    /// Fold whatever has come back into the faces on the pitch.
-    ///
-    /// Three things happen per arrival, and the last two are what make the
-    /// first one look like the man rather than like a photograph stuck to a
-    /// model. His face sheet is repainted with the picture laid over it; the
-    /// rest of his skin moves to the ramp entry nearest the complexion IN the
-    /// picture; and the cap of hair over the top of the picture moves to the
-    /// entry nearest what the picture has up there.
-    ///
-    /// The sheet is painted again from scratch rather than edited: the one he
-    /// is wearing lives on the GPU and cannot be read back. It costs a quarter
-    /// of a million texels once per player per match.
-    ///
-    /// ⚠ **One a frame**, and the reason is that quarter of a million texels.
-    /// Twenty-two pictures of the same squad are asked for within a few frames
-    /// of each other and come back over one connection to one host, so they
-    /// land in a burst — and the whole burst used to be folded on the frame the
-    /// last of them arrived. Measured in the browser against a local library on
-    /// an RTX 3080 Ti, eighteen faces cost **105 ms in a single frame**: six
-    /// dropped at sixty hertz, in a replay whose every other frame is two and a
-    /// half milliseconds. It lands during the pre-match ceremony, because that
-    /// is when a squad is dressed, and the ceremony's pass along the faces is a
-    /// moving camera — which is precisely the shot a dropped frame shows up in.
-    ///
-    /// Paced, the same burst is eighteen frames of six milliseconds and the pan
-    /// does not miss a refresh. Nothing is lost by the wait: the face a man is
-    /// already wearing is the one the viewer drew for him, so a frame later is
-    /// a frame later and not a frame of nothing. Same argument, same shape, as
-    /// [`Actors::take_the_field`](crate::players::actors::Actors::take_the_field)'s
-    /// dressing budget.
-    pub fn attach(
-        portraits: Option<Res<Portraits>>,
-        config: Res<ViewerConfig>,
-        actors: Query<(Entity, &PlayerActor)>,
-        mut skin: Query<(&Flesh, &mut MeshMaterial3d<StandardMaterial>), Without<DressedFlesh>>,
-        // The merged limbs — cloth and skin on one sheet — move the same way
-        // the bare parts above do, except that their destination is the
-        // wardrobe's sheet for the same strip in the new tone rather than a
-        // ramp entry. The `Without` filters are what let the two queries
-        // borrow the same component: no part carries both markers, but only
-        // the filters can say so to the scheduler.
-        mut dressed: Query<(&DressedFlesh, &mut MeshMaterial3d<StandardMaterial>), Without<Flesh>>,
-        mut hair: Query<(&Thatch, &mut Visibility)>,
-        mut wardrobe: Option<ResMut<Wardrobe>>,
-        mut materials: ResMut<Assets<StandardMaterial>>,
-        mut images: ResMut<Assets<Image>>,
-    ) {
-        let Some(portraits) = portraits else {
-            return;
-        };
-        let arrivals: Vec<(u32, Portrait)> = match portraits.inbox.lock() {
-            // Taken from the FRONT, so a squad is photographed in the order it
-            // was sent for rather than backwards.
-            Ok(mut inbox) => {
-                let taking = Self::A_FRAME.min(inbox.len());
-                inbox.drain(..taking).collect()
-            }
-            Err(_) => Vec::new(),
-        };
-        if arrivals.is_empty() {
-            return;
-        }
-
-        let layout = BodyParts::face_layout();
-        // How large a sheet to paint him onto — the same decision that cut the
-        // rest of him, taken once when the squad was assembled. See
-        // [`Grain::face`].
-        let grain = portraits.grain;
-        for (id, picture) in arrivals {
-            let Some(player) = config.players.iter().find(|player| player.id == id) else {
-                continue;
-            };
-            // The head under the picture is painted as a SHAVED one, in the
-            // colour of the hair in the picture. Which is what it has to be,
-            // because the cap of hair this player was wearing comes off a few
-            // lines down: a man's own hair is in his photograph, over his own
-            // forehead at his own hairline, and a moulded cap over the top of
-            // that is a helmet — see the same argument, and the same outcome,
-            // for the nose that used to stand on the front of this face.
-            let mut look = Complexion::face(player);
-            look.shaved = true;
-            if let Some(tone) = picture.hair_tone() {
-                look.hair = Color::srgb(tone.x, tone.y, tone.z);
-            }
-            // …and the SKIN, for the same reason and to the same picture.
-            // Everything on this sheet the picture does not reach is painted
-            // in this: the temples past the edge of it, the back of his head,
-            // the underside of his jaw. Left as the nationality-drawn guess
-            // it left a seam down the side of every photographed face with
-            // the man's own colour on one side of it and a stranger's on the
-            // other — the same argument that moved his neck and his arms onto
-            // the picture, applied to the part of his head the camera never
-            // saw. Not rounded to a ramp entry, unlike the body: this sheet is
-            // already his alone, so nothing is batched by it.
-            if let Some(tone) = picture.cheek_tone() {
-                look.skin = Color::srgb(tone.x, tone.y, tone.z);
-            }
-            if let Some((_, material)) = portraits.faces.iter().find(|(face, _)| *face == id) {
-                let sheet =
-                    images.add(Textures::photographed_face(&layout, &look, &picture, grain));
-                if let Some(mut material) = materials.get_mut(material) {
-                    // The base colour has been carrying his complexion, which
-                    // is what a head with no picture on it is painted in. A
-                    // base colour MULTIPLIES the texture over it, so leaving a
-                    // tan there would put the man's own skin through his own
-                    // photograph twice.
-                    material.base_color = Color::WHITE;
-                    material.base_color_texture = Some(sheet);
-                }
-            }
-
-            let Some((actor, _)) = actors.iter().find(|(_, actor)| actor.id == id) else {
-                continue;
-            };
-            if let Some(tone) = picture.cheek_tone() {
-                let entry = Complexion::nearest_skin(tone);
-                if let Some(material) = portraits.complexions.get(entry) {
-                    for (part, mut worn) in &mut skin {
-                        if part.actor == actor {
-                            worn.0 = material.clone();
-                        }
-                    }
-                }
-                // …and the merged limbs follow, onto the same strip's sheet
-                // in the same nearest tone — through the wardrobe, so a
-                // second player photographed into that tone lands in the
-                // batch this one just created. See [`Wardrobe::limb_sheet`].
-                if let Some(wardrobe) = wardrobe.as_mut() {
-                    for (part, mut worn) in &mut dressed {
-                        if part.actor == actor {
-                            worn.0 =
-                                wardrobe.limb_sheet(part.strip, entry, &mut materials, &mut images);
-                        }
-                    }
-                }
-            }
-            // And the cap comes off. It is a moulded shell that sits over the
-            // forehead and down past the ears, and the man in the picture is
-            // already wearing his own hair inside it — cut at his hairline,
-            // parted where he parts it. What is left is his skull with his
-            // hair painted over the crown of it, which from any distance a
-            // match is watched at is a head of hair and not a helmet.
-            for (cap, mut seen) in &mut hair {
-                if cap.actor == actor {
-                    *seen = Visibility::Hidden;
-                }
-            }
-        }
+        .filter_map(|(url, framing)| {
+            url.filter(|url| !url.trim().is_empty())
+                .map(|url| (url, framing))
+        })
+        .collect()
     }
 
     /// Fetch one picture and turn it into a cut-out patch, or nothing.
@@ -996,12 +827,26 @@ impl Portraits {
     /// origin and the browser will not let a canvas read it, the machine is
     /// offline. None of them is worth a word in the console — the face the
     /// viewer drew is already on his head and stays there.
-    async fn picture(url: &str, framing: Framing) -> Option<Portrait> {
-        let response: Response = JsFuture::from(Browser::fetch(url)?)
-            .await
-            .ok()?
-            .dyn_into()
-            .ok()?;
+    async fn picture(
+        url: &str,
+        framing: Framing,
+        session: Option<AbortSignal>,
+    ) -> Option<Portrait> {
+        let timeout = AbortSignal::timeout_with_u32(Self::DEADLINE);
+        let signal = match session {
+            Some(abort) => AbortSignal::any(&Array::of2(&timeout, &abort)),
+            None => timeout,
+        };
+        let options = RequestInit::new();
+        options.set_signal(Some(&signal));
+        // Reuse the player profile cached by the browser across replays.
+        options.set_cache(RequestCache::ForceCache);
+        let fetch = if let Some(page) = window() {
+            page.fetch_with_str_and_init(url, &options)
+        } else {
+            Browser::worker()?.fetch_with_str_and_init(url, &options)
+        };
+        let response: Response = JsFuture::from(fetch).await.ok()?.dyn_into().ok()?;
 
         if !response.ok() {
             return None;
@@ -1013,10 +858,14 @@ impl Portraits {
             .ok()?;
 
         if let Some(worker) = Browser::worker() {
-            let (width, height, pixels) = match Self::decode_bitmap(&worker, &blob, framing).await {
-                Some(decoded) => decoded,
-                None => Self::decode_on_page(&blob, framing).await?,
-            };
+            let (width, height, pixels) =
+                match Self::decode_bitmap(&worker, &blob, framing, &signal).await {
+                    Some(decoded) => decoded,
+                    None if !signal.aborted() => {
+                        Self::until(&signal, Self::decode_on_page(&blob, framing)).await?
+                    }
+                    None => return None,
+                };
             return framing.cut(&pixels, width, height);
         }
 
@@ -1028,23 +877,53 @@ impl Portraits {
         // drawn on can be read back — which a cross-origin image would taint
         // beyond reading, even after `fetch` has already been allowed it.
         let source = Url::create_object_url_with_blob(&blob).ok()?;
-        let decoded = Self::decoded(&source, framing).await;
+        let decoded = Self::until(&signal, Self::decoded(&source, framing)).await;
         let _ = Url::revoke_object_url(&source);
         let (width, height, pixels) = decoded?;
 
         framing.cut(&pixels, width, height)
     }
 
+    async fn until<T>(signal: &AbortSignal, job: impl Future<Output = Option<T>>) -> Option<T> {
+        if signal.aborted() {
+            return None;
+        }
+        let timeout = Promise::new(&mut |resolve, _| signal.set_onabort(Some(&resolve)));
+        let mut timer = pin!(JsFuture::from(timeout));
+        let mut job = pin!(job);
+        let answer = poll_fn(|cx| {
+            if timer.as_mut().poll(cx).is_ready() || signal.aborted() {
+                Poll::Ready(None)
+            } else {
+                job.as_mut().poll(cx)
+            }
+        })
+        .await;
+        signal.set_onabort(None);
+        answer
+    }
+
     async fn decode_bitmap(
         worker: &DedicatedWorkerGlobalScope,
         blob: &Blob,
         framing: Framing,
+        signal: &AbortSignal,
     ) -> Option<(u32, u32, Vec<u8>)> {
-        let bitmap: ImageBitmap = JsFuture::from(worker.create_image_bitmap_with_blob(blob).ok()?)
-            .await
-            .ok()?
-            .dyn_into()
-            .ok()?;
+        // Bitmaps cannot be aborted, so close even a late decode.
+        let promise = worker.create_image_bitmap_with_blob(blob).ok()?;
+        let mut pending = JsFuture::from(promise);
+        let result = Self::until(signal, async { Some((&mut pending).await) }).await;
+        let Some(result) = result else {
+            spawn_local(async move {
+                if let Ok(value) = pending.await
+                    && let Ok(bitmap) = value.dyn_into::<ImageBitmap>()
+                {
+                    bitmap.close();
+                }
+            });
+            return None;
+        };
+        let bitmap: ImageBitmap = result.ok()?.dyn_into().ok()?;
         let (width, height) = framing
             .intrinsic
             .unwrap_or((bitmap.width(), bitmap.height()));
@@ -1054,6 +933,9 @@ impl Portraits {
     }
 
     fn bitmap_pixels(bitmap: &ImageBitmap, width: u32, height: u32) -> Option<Vec<u8>> {
+        if !Framing::valid_size(width, height) {
+            return None;
+        }
         let canvas = OffscreenCanvas::new(width, height).ok()?;
         let context: OffscreenCanvasRenderingContext2d = canvas
             .get_context_with_context_options("2d", &Self::readback_options())
@@ -1133,7 +1015,7 @@ impl Portraits {
         let (width, height) = framing
             .intrinsic
             .unwrap_or((image.natural_width(), image.natural_height()));
-        if width == 0 || height == 0 {
+        if !Framing::valid_size(width, height) {
             return None;
         }
 
@@ -1204,6 +1086,10 @@ impl Portraits {
             low >= PALE && high - low <= GREY
         };
 
+        // Some cards sit inside transparent padding and a translucent drop
+        // shadow. Cross that margin before following the studio gradient.
+        // RGB in transparent pixels says nothing about the card's colour.
+        let margin = |index: usize| pixels[index * 4 + 3] <= 128;
         let mut background = vec![false; (width * height) as usize];
         let mut queue = VecDeque::new();
         let border = (0..width)
@@ -1211,13 +1097,14 @@ impl Portraits {
             .chain((0..height).flat_map(|y| [(0, y), (width - 1, y)]));
         for (x, y) in border {
             let index = (y * width + x) as usize;
-            if !background[index] && card(channels(pixels, at(x, y))) {
+            if !background[index] && (margin(index) || card(channels(pixels, at(x, y)))) {
                 background[index] = true;
                 queue.push_back((x, y));
             }
         }
 
         while let Some((x, y)) = queue.pop_front() {
+            let from_margin = margin((y * width + x) as usize);
             let from = channels(pixels, at(x, y));
             let neighbours = [
                 (x.wrapping_sub(1), y),
@@ -1235,7 +1122,7 @@ impl Portraits {
                 }
                 let rgb = channels(pixels, at(nx, ny));
                 let step = (0..3).map(|c| (rgb[c] - from[c]).abs()).max().unwrap_or(0);
-                if step <= STEP && card(rgb) {
+                if margin(index) || (card(rgb) && (from_margin || step <= STEP)) {
                     background[index] = true;
                     queue.push_back((nx, ny));
                 }
@@ -1361,8 +1248,13 @@ impl Portraits {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::art::textures::Textures;
     use crate::art::textures::{Beard, FaceLook};
     use crate::players::body::preview;
+    use crate::players::kit::Complexion;
+    use crate::render::color::Color;
+    use crate::render::transform::Transform;
+    use crate::render::{Grain, Uniforms, ViewerConfig};
 
     /// A patch of studio card with a head-coloured blob sitting in the middle
     /// of it, which is what a club head shot is once it has been cropped.
@@ -1383,7 +1275,7 @@ mod tests {
                         < 1.0
                 };
                 pixels.extend_from_slice(&if inside {
-                    [214, 168, 138, 255]
+                    [214, 105 + (120 * y / height) as u8, 138, 255]
                 } else {
                     [card, card, card, 255]
                 });
@@ -1398,6 +1290,123 @@ mod tests {
     /// hairline is what makes a picture of a narrow face sit on a wide skull
     /// without a slice of studio across the cheekbone; a key that carries on
     /// into the face takes the face with it.
+    #[test]
+    fn reservations_include_decodes_and_retry_through_the_same_gate() {
+        let start = Instant::now();
+        let mut mailbox = Mailbox::default();
+        for id in 0..6 {
+            mailbox.requests.push_back((
+                id,
+                VecDeque::from([
+                    ("photo".into(), Framing::PHOTOGRAPH),
+                    ("cutout".into(), Framing::DRAWN),
+                ]),
+            ));
+        }
+        let mut burst = Vec::new();
+        for tick in 0..4 {
+            let time = start + Duration::from_millis(tick * 100);
+            let mut request = mailbox.start(time).unwrap();
+            assert!(request.1.pop_front().unwrap().1.keyed);
+            burst.push(request);
+            assert!(mailbox.start(time + Duration::from_millis(99)).is_none());
+        }
+        assert!(mailbox.start(start + Duration::from_secs(1)).is_none());
+        mailbox.finish(burst.pop().unwrap(), None);
+        let mut retry = mailbox.start(start + Duration::from_secs(1)).unwrap();
+        assert_eq!(retry.0, 3);
+        assert!(!retry.1.pop_front().unwrap().1.keyed);
+        burst.push(retry);
+        for request in burst {
+            let pic = Framing::PHOTOGRAPH
+                .cut(&head_shot(260, 310), 260, 310)
+                .unwrap();
+            mailbox.finish(request, Some(pic));
+        }
+        assert_eq!(mailbox.arrivals.len(), 4);
+        assert_eq!(mailbox.active, 0);
+        assert!(mailbox.start(start + Duration::from_secs(2)).is_none());
+        assert_eq!(mailbox.arrivals.pop_front().unwrap().0, 0);
+        assert_eq!(mailbox.start(start + Duration::from_secs(2)).unwrap().0, 4);
+        assert_eq!(mailbox.arrivals.len(), 3);
+    }
+
+    #[test]
+    fn each_attachment_replaces_one_owners_sheet_and_reuses_the_matching_limb() {
+        use serde_json::from_str;
+
+        let config: ViewerConfig = from_str(r##"{
+            "canvas":"test","api_base":"","match_time_ms":80000,
+            "home":{"background":"#114488","foreground":"#ffffff"},
+            "away":{"background":"#cc6600","foreground":"#ffffff"},
+            "players":[{"id":7,"shirt_number":7,"first_name":"A","last_name":"B","position":"F","is_home":true,"skin":11},
+                       {"id":8,"shirt_number":8,"first_name":"C","last_name":"D","position":"F","is_home":true,"skin":11}]
+        }"##).unwrap();
+        use crate::render::asset::{Allocation, Handle};
+        use crate::render::{Held, MemoryBill};
+        MemoryBill::forget();
+        let face = |n| Handle::new(Allocation::new(Held::Faces, n));
+        let mut held: Vec<_> = config
+            .players
+            .iter()
+            .map(|p| {
+                face(
+                    Textures::face_sheet(
+                        &Complexion::layout(p.id),
+                        &Complexion::face(p),
+                        None,
+                        Grain::FULL,
+                    )
+                    .bytes(),
+                )
+            })
+            .collect();
+        let before = MemoryBill::total();
+        let picture = Framing::PHOTOGRAPH
+            .cut(&head_shot(260, 310), 260, 310)
+            .unwrap();
+        let mut tone = None;
+        for (i, p) in config.players.iter().enumerate() {
+            let (texture, entry) = Uniforms::photo(p, &picture, Grain::FULL);
+            assert!(entry.is_some());
+            if i == 0 {
+                tone = entry;
+            } else {
+                assert_eq!(tone, entry);
+            }
+            let next = face(texture.bytes());
+            assert!(next != held[1 - i]);
+            assert_eq!(
+                MemoryBill::total(),
+                held.iter().map(|v| v.bytes()).sum::<usize>() + next.bytes()
+            );
+            held[i] = next;
+            assert_eq!(
+                MemoryBill::total(),
+                held.iter().map(|v| v.bytes()).sum::<usize>()
+            );
+        }
+        assert!(MemoryBill::asset_peak() > before);
+        drop(held);
+        assert_eq!(MemoryBill::total(), 0);
+    }
+
+    #[test]
+    fn invalid_crops_cannot_replace_the_generated_face() {
+        for framing in [Framing::DRAWN, Framing::PHOTOGRAPH] {
+            for (w, h) in [(0, 0), (2, 8), (20, 300), (300, 70), (u32::MAX, u32::MAX)] {
+                assert!(framing.cut(&[], w, h).is_none());
+            }
+            assert!(framing.cut(&vec![0; 200 * 250 * 4], 200, 250).is_none());
+            assert!(framing.cut(&vec![255; 200 * 250 * 4], 200, 250).is_none());
+            assert!(
+                framing
+                    .cut(&[225, 141, 98, 255].repeat(200 * 250), 200, 250)
+                    .is_none()
+            );
+        }
+    }
+
     #[test]
     fn the_studio_is_cut_off_the_back_of_a_head_shot() {
         const SIZE: u32 = 64;
@@ -1490,35 +1499,121 @@ mod tests {
     fn a_face_is_measured_off_the_picture_and_not_off_its_framing() {
         const WIDTH: u32 = 260;
         const HEIGHT: u32 = 310;
-        let small = Framing::PHOTOGRAPH
-            .cut(&portrait_with_eyes(WIDTH, HEIGHT, 0.60), WIDTH, HEIGHT)
-            .expect("crops");
-        let large = Framing::PHOTOGRAPH
-            .cut(&portrait_with_eyes(WIDTH, HEIGHT, 0.90), WIDTH, HEIGHT)
-            .expect("crops");
+        let measure = |scale: f32| {
+            let source = portrait_with_eyes(WIDTH, HEIGHT, scale);
+            let framing = Framing::PHOTOGRAPH;
+            let ((_, top, across, down), _) = framing.frame_photo(&source, WIDTH, HEIGHT);
+            let patch = framing.cut(&source, WIDTH, HEIGHT).expect("crops");
+            let drawn = 0.46 - 0.32 * scale * 0.10;
+            assert!((top + patch.eyes * down - drawn).abs() < 0.02);
+            for side in [-0.5, 0.5] {
+                let x = patch.centre + side * patch.pupils / patch.width as f32;
+                let (eye, alpha) = patch.sample(x, patch.eyes).expect("pupil in the patch");
+                assert!(alpha > 0.9 && eye.x < 0.42, "eye {side} missed {eye:?}");
+            }
+            patch.pupils * across * WIDTH as f32 / patch.width as f32
+        };
+        let ratio = measure(0.90) / measure(0.60);
+        assert!((ratio - 1.5).abs() < 0.2, "pupil spacing ratio {ratio}");
+    }
 
-        let ratio = large.pupils / small.pupils;
-        assert!(
-            (ratio - 1.5).abs() < 0.2,
-            "a head drawn half as big again measured {ratio:.2} times the pupils"
-        );
-        // …and the eye line is found rather than assumed: on these it sits a
-        // little above the middle of the head, and the head sits in a
-        // different place in each of the two.
-        for (patch, scale) in [(&small, 0.60f32), (&large, 0.90)] {
-            let drawn = HEIGHT as f32 * 0.46 - HEIGHT as f32 * 0.32 * scale * 0.10;
-            let drawn = (drawn - Framing::PHOTOGRAPH.crop.1 * HEIGHT as f32)
-                / (Framing::PHOTOGRAPH.crop.3 * HEIGHT as f32);
-            assert!(
-                (patch.eyes - drawn).abs() < 0.05,
-                "eyes measured at {:.3} of the patch, drawn at {drawn:.3}",
-                patch.eyes
-            );
+    // Return the landmarks used for projection in original image pixels.
+    fn registered_face(source: &[u8], width: u32) -> Vec3 {
+        let height = source.len() as u32 / (width * 4);
+        let framing = Framing::PHOTOGRAPH;
+        let (left, top, across, down) = framing.frame_photo(source, width, height).0;
+        let patch = framing.cut(source, width, height).expect("usable portrait");
+        let skin = Vec3::new(214., 168., 138.) / 255.;
+        assert!(patch.cheek_tone().unwrap().distance(skin) < 0.03);
+        Vec3::new(
+            (left + patch.centre * across) * width as f32,
+            (top + patch.eyes * down) * height as f32,
+            patch.pupils * across * width as f32 / patch.width as f32,
+        )
+    }
+
+    #[test]
+    fn a_cutout_keeps_its_fit_with_or_without_a_neck() {
+        const WIDTH: u32 = 260;
+        let mut photo = portrait_with_eyes(WIDTH, 310, 0.72);
+        for pixel in photo.as_chunks_mut::<4>().0 {
+            if pixel[0] == pixel[2] {
+                *pixel = [0; 4];
+            }
+        }
+        // The chin is at row 214. Keep the same head in a tight crop, in
+        // empty space and over a neck extending to the bottom of the image.
+        let tight = registered_face(&photo[..218 * WIDTH as usize * 4], WIDTH);
+        let empty = registered_face(&photo, WIDTH);
+        photo.resize(440 * WIDTH as usize * 4, 0);
+        for (i, pixel) in photo.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+            let (x, y) = (i as u32 % WIDTH, i as u32 / WIDTH);
+            if y >= 184 && x.abs_diff(WIDTH / 2) < 27 && pixel[3] == 0 {
+                *pixel = [175, 115, 93, 255];
+            }
+        }
+        let neck = registered_face(&photo, WIDTH);
+        assert!(tight.distance(empty) < 2., "{tight:?} vs {empty:?}");
+        assert!(tight.distance(neck) < 2., "{tight:?} vs {neck:?}");
+    }
+
+    #[test]
+    fn padding_and_shoulders_do_not_shrink_the_face_on_a_photo_card() {
+        const WIDTH: u32 = 260;
+        const HEIGHT: u32 = 310;
+        let mut photo = portrait_with_eyes(WIDTH, HEIGHT, 0.72);
+        let bare = registered_face(&photo, WIDTH);
+        // The studio image sits inside a transparent frame with a drop
+        // shadow. The shirt reaches both edges just below the jaw.
+        for (i, pixel) in photo.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+            let (x, y) = (i as u32 % WIDTH, i as u32 / WIDTH);
+            let inset = x.min(WIDTH - 1 - x).min(y.min(HEIGHT - 1 - y));
+            if inset < 19 {
+                *pixel = if (6..10).contains(&inset) {
+                    [0, 0, 0, 92]
+                } else {
+                    [0; 4]
+                };
+            } else if y > 197 {
+                *pixel = [22, 54, 153, 255];
+            }
+        }
+        let framed = registered_face(&photo, WIDTH);
+        assert!(framed.distance(bare) < 2., "{framed:?} vs {bare:?}");
+    }
+
+    #[test]
+    fn a_square_headshot_can_keep_both_ears_off_centre() {
+        const SIDE: u32 = 300;
+        let mut source = portrait_with_eyes(SIDE, SIDE, 0.9);
+        let shift = 32;
+        for (row, line) in source
+            .as_chunks_mut::<{ SIDE as usize * 4 }>()
+            .0
+            .iter_mut()
+            .enumerate()
+        {
+            line.rotate_right(shift * 4);
+            if (144..164).contains(&row) {
+                for x in [103..115, 249..261].into_iter().flatten() {
+                    line[x * 4..x * 4 + 4].copy_from_slice(&[171, 90, 43, 255]);
+                }
+            }
+        }
+        let framing = Framing::PHOTOGRAPH;
+        let ((left, top, across, down), marks) = framing.frame_photo(&source, SIDE, SIDE);
+        let portrait = framing.cut(&source, SIDE, SIDE).unwrap();
+        assert!(marks.is_some());
+        assert!(((left + portrait.centre * across) * SIDE as f32 - 182.).abs() < 4.);
+        for x in [107., 257.] {
+            let u = (x / SIDE as f32 - left) / across;
+            let v = (154. / SIDE as f32 - top) / down;
+            let (colour, alpha) = portrait.sample(u, v).expect("ear outside the crop");
+            assert!(alpha > 0.9 && colour.x > 0.6 && colour.z < 0.25);
         }
     }
 
-    /// A head on a studio card with a pair of eyes in it, at a chosen size —
-    /// the same man photographed from two distances.
+    /// A head on a studio card with a pair of eyes in it, at a chosen size.
     fn portrait_with_eyes(width: u32, height: u32, scale: f32) -> Vec<u8> {
         let centre = (width as f32 * 0.5, height as f32 * 0.46);
         let half = (width as f32 * 0.26 * scale, height as f32 * 0.32 * scale);
@@ -1577,15 +1672,15 @@ mod tests {
     #[ignore = "writes a file; run by hand when the projection changes"]
     fn dump_photographed_face() {
         let (Ok(picture), Ok(size), Ok(directory)) = (
-            std::env::var("MATCH_PICTURE"),
-            std::env::var("MATCH_PICTURE_SIZE"),
-            std::env::var("MATCH_PICTURE_DUMP"),
+            var("MATCH_PICTURE"),
+            var("MATCH_PICTURE_SIZE"),
+            var("MATCH_PICTURE_DUMP"),
         ) else {
             panic!("set MATCH_PICTURE, MATCH_PICTURE_SIZE and MATCH_PICTURE_DUMP");
         };
         let (width, height) = size.split_once('x').expect("WxH");
         let (width, height): (u32, u32) = (width.parse().unwrap(), height.parse().unwrap());
-        let source = std::fs::read(&picture).expect("read the picture");
+        let source = read(&picture).expect("read the picture");
         // A drawn cutout comes in with its own transparency; anything else is
         // taken to be a studio head shot.
         let framing = if picture.contains("cutout") {
@@ -1597,8 +1692,8 @@ mod tests {
             .cut(&source, width, height)
             .expect("cut the head out");
 
-        let directory = std::path::Path::new(&directory);
-        std::fs::write(directory.join("patch.rgba"), &patch.pixels).expect("wrote the patch");
+        let directory = Path::new(&directory);
+        write(directory.join("patch.rgba"), &patch.pixels).expect("wrote the patch");
 
         // What  builds for a player whose picture has
         // arrived: the crown painted in the hair the picture has on it, and
@@ -1620,20 +1715,18 @@ mod tests {
             beard: Beard::Stubble,
             shaved: true,
         };
-        let sheet =
-            Textures::photographed_face(&BodyParts::face_layout(), &look, &patch, Grain::FULL);
-        // Level zero only: a pictured sheet carries a mip chain behind it, and
-        // everything below is looking at the sheet itself.
-        let base = (sheet.width() * sheet.height() * 4) as usize;
-        let pixels = sheet.data.clone().expect("the sheet has pixels")[..base].to_vec();
-        std::fs::write(directory.join("face.rgba"), &pixels).expect("wrote the sheet");
+        let photo =
+            Textures::face_sheet(&BodyParts::face_layout(), &look, Some(&patch), Grain::FULL);
+        let (sheet, pixels) = photo.levels().next().unwrap();
+        write(directory.join("face.rgba"), pixels).expect("wrote the sheet");
 
         // …and the head wearing it, which is the only view that answers the
         // question. A face sheet is a cylinder cut open and laid flat: the
         // eyes on it are ovals a third of their real width, and whether they
         // land on the eye line of a SKULL cannot be seen in it at all.
         const SHOT: usize = 320;
-        let mut meshes = Assets::<Mesh>::default();
+        use crate::players::body::Drafts;
+        let mut meshes = Drafts::default();
         let parts = BodyParts::tailor(&mut meshes, Grain::FULL);
         let layout = BodyParts::face_layout();
         let head = Transform::from_xyz(0.0, -layout.foot - layout.span * 0.5, 0.0);
@@ -1641,22 +1734,16 @@ mod tests {
         // angles: the picture is only an improvement if it beats what the
         // viewer already draws, and that is not a judgement any assertion
         // makes.
-        let mut images = Assets::<Image>::default();
-        let plain = Textures::face(&mut images, &layout, &look);
-        let plain = images.get(&plain).expect("just added").clone();
-        let plain_pixels = plain.data.clone().expect("the sheet has pixels");
-
+        let generated = Textures::face_sheet(&layout, &look, None, Grain::FULL);
+        let (plain, plain_pixels) = generated.levels().next().unwrap();
         for (name, bearing) in [
-            ("head_front", std::f32::consts::PI),
-            ("head_quarter", std::f32::consts::PI - 0.9),
-            ("head_side", std::f32::consts::FRAC_PI_2),
+            ("head_front", PI),
+            ("head_quarter", PI - 0.9),
+            ("head_side", FRAC_PI_2),
         ] {
             for (suffix, sheet) in [
-                ("", (sheet.width(), sheet.height(), pixels.as_slice())),
-                (
-                    "_plain",
-                    (plain.width(), plain.height(), plain_pixels.as_slice()),
-                ),
+                ("", (sheet.width, sheet.height, pixels)),
+                ("_plain", (plain.width, plain.height, plain_pixels)),
             ] {
                 let mut canvas = preview::Canvas::new(SHOT, SHOT);
                 let lens = preview::Lens {
@@ -1673,13 +1760,18 @@ mod tests {
                     sheet,
                     suffix == "_plain",
                 );
-                std::fs::write(
+                write(
                     directory.join(format!("{name}{suffix}.rgba")),
                     canvas.pixels(),
                 )
                 .expect("wrote the head");
             }
         }
+        let crop = if framing.keyed {
+            framing.frame_photo(&source, width, height).0
+        } else {
+            framing.crop
+        };
         println!(
             "patch {}x{} (centre {:.3}, eyes {:.3}, pupils {:.1}px = {:.1} source px), \
              sheet {}x{}, heads {SHOT}x{SHOT} in {}",
@@ -1688,9 +1780,9 @@ mod tests {
             patch.centre,
             patch.eyes,
             patch.pupils,
-            patch.pupils * framing.crop.2 * width as f32 / patch.width as f32,
-            sheet.width(),
-            sheet.height(),
+            patch.pupils * crop.2 * width as f32 / patch.width as f32,
+            sheet.width,
+            sheet.height,
             directory.display()
         );
     }
@@ -1712,11 +1804,11 @@ mod tests {
     #[test]
     #[ignore = "reads a folder of raw pictures; run by hand"]
     fn measure_pictures() {
-        let Ok(directory) = std::env::var("MATCH_PICTURE_DIR") else {
+        let Ok(directory) = var("MATCH_PICTURE_DIR") else {
             panic!("set MATCH_PICTURE_DIR");
         };
-        let directory = std::path::Path::new(&directory);
-        let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(directory)
+        let directory = Path::new(&directory);
+        let mut files: Vec<PathBuf> = read_dir(directory)
             .expect("read the folder")
             .flatten()
             .map(|entry| entry.path())
@@ -1746,7 +1838,7 @@ mod tests {
                 continue;
             };
             let (wide, tall): (u32, u32) = (wide.parse().unwrap(), tall.parse().unwrap());
-            let source = std::fs::read(file).expect("read the picture");
+            let source = read(file).expect("read the picture");
             let Some(patch) = Framing::PHOTOGRAPH.cut(&source, wide, tall) else {
                 println!("{name:<12} REFUSED");
                 continue;
@@ -1796,7 +1888,7 @@ mod tests {
                     mark(column, y, [255, 0, 0]);
                 }
             }
-            std::fs::write(
+            write(
                 directory.join(format!(
                     "{name}.marked_{}x{}.rgba",
                     patch.width, patch.height

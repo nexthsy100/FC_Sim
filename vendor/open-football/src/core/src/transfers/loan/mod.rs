@@ -12,6 +12,11 @@ pub mod guard;
 pub mod home;
 pub mod interest;
 pub mod legacy;
+pub mod observation;
+mod placement;
+pub use placement::PlacementRequest;
+mod refusal;
+pub(crate) use refusal::LoanRefusal;
 mod scan;
 mod term;
 #[cfg(test)]
@@ -22,6 +27,7 @@ pub use guard::*;
 pub use home::*;
 pub use term::{LoanLength, LoanTerm};
 
+use crate::PlayerValueCalculator;
 use crate::club::staff::perception::AbilityEstimator;
 use crate::transfers::view::player::PlayerView;
 use crate::transfers::view::world::ForeignPool;
@@ -84,7 +90,7 @@ pub struct LoanPipeline;
 
 impl LoanPipeline {
     /// Pending **incoming-loan** targets per borrowing club, resolved to
-    /// `(position group, current ability)`. Folded into every borrower
+    /// `(agreed position group, assessed level)`. Folded into every borrower
     /// depth snapshot so a loan already in flight counts against the
     /// position cap — the cap then holds across the broadcast → domestic
     /// → foreign scans within a tick (each registers its own negotiations
@@ -94,6 +100,7 @@ impl LoanPipeline {
     /// "1 GK" snapshot and overshoot the depth cap.
     fn pending_incoming_loans_by_club(
         country: &Country,
+        date: NaiveDate,
     ) -> FxHashMap<u32, Vec<(PlayerFieldPositionGroup, u8)>> {
         let mut map: FxHashMap<u32, Vec<(PlayerFieldPositionGroup, u8)>> = FxHashMap::default();
         for negotiation in country.transfer_market.negotiations.values() {
@@ -108,7 +115,19 @@ impl LoanPipeline {
             // cross-border loans invisible to the depth cap (a borrower
             // could stack a domestic keeper loan on top of a pending
             // foreign one against the same "1 GK" snapshot).
-            if let Some(profile) = negotiation.loan_target_profile {
+            let assessed = negotiation
+                .current_offer
+                .personal_terms
+                .as_ref()
+                .and_then(|terms| {
+                    let player = terms.arrival_assessment?;
+                    let role = terms
+                        .playing_time
+                        .as_ref()
+                        .map_or(player.position, |r| r.position);
+                    Some((role.position_group(), player.level))
+                });
+            if let Some(profile) = assessed.or(negotiation.loan_target_profile) {
                 map.entry(negotiation.buying_club_id)
                     .or_default()
                     .push(profile);
@@ -117,7 +136,7 @@ impl LoanPipeline {
             {
                 map.entry(negotiation.buying_club_id).or_default().push((
                     player.position().position_group(),
-                    player.player_attributes.current_ability,
+                    AbilityEstimator::level_on(player, date),
                 ));
             }
         }
@@ -351,13 +370,7 @@ impl LoanPipeline {
         if player.age(date) > Self::LOAN_OPTION_MAX_AGE {
             return None;
         }
-        let league_rep = Self::club_league_reputation(country, selling_club);
-        let club_rep = selling_club
-            .teams
-            .main()
-            .map(|t| t.reputation.world)
-            .unwrap_or(0);
-        let value = player.value(date, league_rep, club_rep);
+        let value = Self::listing_value(country, selling_club, player, date).amount;
         if value <= 0.0 {
             return None;
         }
@@ -483,12 +496,32 @@ impl LoanPipeline {
         date: NaiveDate,
     ) -> CurrencyValue {
         let (league_rep, club_rep) = PlayerValuationCalculator::seller_context(country, club);
-        PlayerValuationCalculator::calculate_value_with_price_level(
+        CurrencyValue::new(
+            Self::assessment_value(
+                player,
+                date,
+                country.settings.pricing.price_level,
+                league_rep,
+                club_rep,
+            ),
+            Currency::Usd,
+        )
+    }
+
+    fn assessment_value(
+        player: &Player,
+        date: NaiveDate,
+        price_level: f32,
+        league: u16,
+        club: u16,
+    ) -> f64 {
+        PlayerValueCalculator::scouting_estimate(
             player,
             date,
-            country.settings.pricing.price_level,
-            league_rep,
-            club_rep,
+            price_level,
+            league,
+            club,
+            AbilityEstimator::on(player, date),
         )
     }
 
@@ -510,7 +543,7 @@ impl LoanPipeline {
             return false;
         }
 
-        let listing = {
+        let (listing, request) = {
             let Some(club) = country.clubs.iter().find(|c| c.id == club_id) else {
                 return false;
             };
@@ -559,13 +592,20 @@ impl LoanPipeline {
                 }
             };
 
-            TransferListing::new(
-                player_id,
-                club.id,
-                team_id,
-                asking_price,
-                date,
-                TransferListingType::Loan,
+            let request = candidate.placement.or_else(|| {
+                let team = club.teams.find_team_with_player(player_id)?;
+                PlacementRequest::recommend(team, player, candidate.reason, date)
+            });
+            (
+                TransferListing::new(
+                    player_id,
+                    club.id,
+                    team_id,
+                    asking_price,
+                    date,
+                    TransferListingType::Loan,
+                ),
+                request,
             )
         };
 
@@ -579,6 +619,7 @@ impl LoanPipeline {
                 .find(|c| c.player_id == player_id)
             {
                 candidate.status = LoanOutStatus::Listed;
+                candidate.placement = request;
             }
 
             for team in &mut club.teams.teams {
@@ -756,18 +797,20 @@ pub(super) struct BorrowerPositionDepth {
 
 impl BorrowerPositionDepth {
     fn snapshot(team: &Team) -> Self {
+        Self::read(team, AbilityEstimator::observable_level)
+    }
+
+    fn on(team: &Team, date: NaiveDate) -> Self {
+        Self::read(team, |p| AbilityEstimator::level_on(p, date))
+    }
+
+    fn read(team: &Team, level: impl Fn(&Player) -> u8) -> Self {
         // The observable read is the expensive part and does not depend on
         // the group, so it is taken once per man rather than once per row.
         let observed: Vec<(&Player, PlayerFieldPositionGroup, u8)> = team
             .players
             .iter()
-            .map(|p| {
-                (
-                    p,
-                    p.position().position_group(),
-                    AbilityEstimator::observable_level(p),
-                )
-            })
+            .map(|p| (p, p.position().position_group(), level(p)))
             .collect();
         let rows = PlayerFieldPositionGroup::ALL
             .iter()

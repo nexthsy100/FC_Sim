@@ -1,11 +1,12 @@
 use crate::face::FACE_VERSION;
-use crate::face::PHOTO_LIBRARY;
 use core::league::League;
 use core::r#match::ChanceDetail;
 use core::r#match::Score;
 use core::r#match::SubstitutionInfo;
 use shared::field::FieldStyle;
 pub mod routes;
+#[cfg(test)]
+mod tests;
 
 use crate::face::skin::CountrySkin;
 use crate::leagues::address::LeagueAddress;
@@ -375,7 +376,7 @@ impl PlayerJson {
             skin: look.skin as u8,
             hair: look.hair as u8,
             eyes: look.eyes as u8,
-            photo: (!player.is_generated()).then(|| format!("{}/{}.png", PHOTO_LIBRARY, player.id)),
+            photo: (!player.is_generated()).then(|| format!("/api/players/{}/photo.png", player.id)),
             face: format!(
                 "/api/players/{}/face.svg?cutout=1&v={}",
                 player.id, FACE_VERSION

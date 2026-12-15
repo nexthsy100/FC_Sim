@@ -21,29 +21,6 @@ use std::sync::atomic::Ordering;
 pub mod helper_diag {
     pub struct HelperDiag;
     use std::sync::atomic::{AtomicU64, Ordering};
-    use std::sync::Mutex;
-
-    #[derive(Clone)]
-    struct OpportunityRecord {
-        key: u64,
-        player_id: u32,
-        tag: &'static str,
-        distance: f32,
-        first_ms: u64,
-        last_ms: u64,
-        samples: u64,
-        better_placed_samples: u64,
-        better_placed: bool,
-        max_appetite: f32,
-        min_threshold: f32,
-        max_gap: f32,
-        max_margin: f32,
-        outlet_id: u32,
-        outcome: u8,
-    }
-
-    static OPPORTUNITIES: Mutex<Vec<OpportunityRecord>> = Mutex::new(Vec::new());
-
     pub static CALLS: AtomicU64 = AtomicU64::new(0);
     pub static HOLD_HARDGATE: AtomicU64 = AtomicU64::new(0);
     pub static HOLD_FAR: AtomicU64 = AtomicU64::new(0);
@@ -55,125 +32,23 @@ pub mod helper_diag {
     pub static ROLL_PASSED: AtomicU64 = AtomicU64::new(0);
     pub static SUM_XG_X1000: AtomicU64 = AtomicU64::new(0);
     pub static SUM_WILLINGNESS_X1000: AtomicU64 = AtomicU64::new(0);
-    pub static FINAL_HOLD: AtomicU64 = AtomicU64::new(0);
-    pub static HOLD_TEAM_GATE: AtomicU64 = AtomicU64::new(0);
-    pub static HOLD_PLAYER_GATE: AtomicU64 = AtomicU64::new(0);
-    pub static HOLD_NO_LANE: AtomicU64 = AtomicU64::new(0);
-    pub static HOLD_NO_ANGLE: AtomicU64 = AtomicU64::new(0);
-    static HOLD_TRACE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
-    static HOLD_TRACE: Mutex<Vec<String>> = Mutex::new(Vec::new());
-
     impl HelperDiag {
-        pub fn note_hold_trace<F>(build: F)
-        where
-            F: FnOnce() -> String,
-        {
-            let sequence = HOLD_TRACE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-            if sequence % 16 != 0 { return; }
-            let line = build();
-            if let Ok(mut rows) = HOLD_TRACE.lock() {
-                if rows.len() < 512 { rows.push(line); }
-            }
-        }
-
-        pub fn hold_trace_snapshot() -> Vec<String> {
-            HOLD_TRACE.lock().map(|rows| rows.clone()).unwrap_or_default()
-        }
-
-        pub fn factor_snapshot() -> (Vec<Vec<u64>>, Vec<u64>) {
-            let sums = super::time_band_diag::TimeBandDiag::will_factor_snapshot();
-            let distances = super::time_band_diag::TimeBandDiag::distance_snapshot();
-            (
-                sums.iter().map(|row| row.to_vec()).collect(),
-                distances[2].to_vec(),
-            )
-        }
         pub fn reset() {
             for c in [
-                &CALLS, &HOLD_HARDGATE, &HOLD_FAR, &HOLD_XG,
-                &HOLD_INSIDE_SIX_XG, &HOLD_NO_CLEAR, &PASS_DEFERRAL,
-                &REACHED_ROLL, &ROLL_PASSED, &SUM_XG_X1000,
+                &CALLS,
+                &HOLD_HARDGATE,
+                &HOLD_FAR,
+                &HOLD_XG,
+                &HOLD_INSIDE_SIX_XG,
+                &HOLD_NO_CLEAR,
+                &PASS_DEFERRAL,
+                &REACHED_ROLL,
+                &ROLL_PASSED,
+                &SUM_XG_X1000,
                 &SUM_WILLINGNESS_X1000,
-                &FINAL_HOLD,
-                &HOLD_TEAM_GATE,
-                &HOLD_PLAYER_GATE,
-                &HOLD_NO_LANE,
-                &HOLD_NO_ANGLE,
             ] {
                 c.store(0, Ordering::Relaxed);
             }
-            HOLD_TRACE_SEQUENCE.store(0, Ordering::Relaxed);
-            if let Ok(mut rows) = HOLD_TRACE.lock() {
-                rows.clear();
-            }
-            if let Ok(mut records) = OPPORTUNITIES.lock() {
-                records.clear();
-            }
-        }
-
-        pub fn note_opportunity(
-            key: u64, time_ms: u64, player_id: u32, tag: &'static str,
-            distance: f32, appetite: f32, threshold: f32,
-            better_placed: bool, outlet_id: u32, margin: f32, outcome: u8,
-        ) {
-            let Ok(mut records) = OPPORTUNITIES.lock() else { return; };
-            if let Some(record) = records.iter_mut().find(|record| record.key == key) {
-                record.last_ms = time_ms;
-                record.tag = tag;
-                record.distance = distance;
-                record.samples += 1;
-                record.max_appetite = record.max_appetite.max(appetite);
-                record.min_threshold = record.min_threshold.min(threshold);
-                record.max_gap = record.max_gap.max(appetite - threshold);
-                if better_placed {
-                    record.better_placed_samples += 1;
-                    record.better_placed = true;
-                    if margin >= record.max_margin {
-                        record.max_margin = margin;
-                        record.outlet_id = outlet_id;
-                    }
-                }
-                if outcome > 0 { record.outcome = outcome; }
-            } else {
-                records.push(OpportunityRecord {
-                    key, player_id, tag, distance,
-                    first_ms: time_ms, last_ms: time_ms, samples: 1,
-                    better_placed_samples: if better_placed { 1 } else { 0 },
-                    better_placed, max_appetite: appetite,
-                    min_threshold: threshold,
-                    max_gap: appetite - threshold,
-                    max_margin: if better_placed { margin } else { 0.0 },
-                    outlet_id: if better_placed { outlet_id } else { 0 },
-                    outcome,
-                });
-            }
-        }
-
-        pub fn opportunity_summary() -> [u64; 5] {
-            let Ok(records) = OPPORTUNITIES.lock() else { return [0; 5]; };
-            [
-                records.len() as u64,
-                records.iter().filter(|r| r.better_placed).count() as u64,
-                records.iter().filter(|r| r.outcome == 1).count() as u64,
-                records.iter().filter(|r| r.outcome == 2).count() as u64,
-                records.iter().map(|r| r.samples).sum(),
-            ]
-        }
-
-        pub fn opportunity_trace() -> Vec<String> {
-            let Ok(records) = OPPORTUNITIES.lock() else { return Vec::new(); };
-            let mut rows = records.clone();
-            rows.sort_by(|a, b| {
-                b.max_gap.partial_cmp(&a.max_gap)
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            });
-            rows.into_iter().take(64)
-                .map(|r| format!(
-                    "player_id={} tag={} distance={:.1} first_ms={} last_ms={} samples={} better_samples={} outlet_id={} margin={:.1} max_appetite={:.3} min_threshold={:.3} max_gap={:.3} outcome={}",
-                    r.player_id, r.tag, r.distance, r.first_ms, r.last_ms, r.samples,
-                    r.better_placed_samples, r.outlet_id, r.max_margin,
-                    r.max_appetite, r.min_threshold, r.max_gap, r.outcome
-                )).collect()
         }
     }
 }
@@ -196,7 +71,6 @@ pub mod mid_run_diag {
     use crate::r#match::player::strategies::passing::{CrossModel, CrossType};
     use std::cmp::Reverse;
     use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
-    use std::sync::Mutex;
     pub static RUNNER_BOX_TICKS: AtomicU64 = AtomicU64::new(0);
     pub static FWD_CUTBACK: AtomicU64 = AtomicU64::new(0);
     pub static MID_CUTBACK: AtomicU64 = AtomicU64::new(0);
@@ -4205,20 +4079,17 @@ pub mod mid_run_diag {
 
     pub struct KeeperChaseDiag;
 
-    pub static GK_CHASE_TARGET_TRACE: Mutex<Vec<String>> = Mutex::new(Vec::new());
-
     impl KeeperChaseDiag {
-        /// Count every exit by reason; separately retain the first-tick and
-        /// later-exit totals. The old counter only recorded reasons on the
-        /// first tick, leaving ordinary exits unclassified.
+        /// One exit from `TakeBall`, by reason, and whether it happened on
+        /// the tick he arrived.
         pub fn note_exit(reason: usize, first_tick: bool) {
             if first_tick {
                 GK_CHASE_EXIT[0].fetch_add(1, Ordering::Relaxed);
+                if reason < GK_CHASE_EXIT.len() {
+                    GK_CHASE_EXIT[reason].fetch_add(1, Ordering::Relaxed);
+                }
             } else {
                 GK_CHASE_EXIT[7].fetch_add(1, Ordering::Relaxed);
-            }
-            if (1..=6).contains(&reason) {
-                GK_CHASE_EXIT[reason].fetch_add(1, Ordering::Relaxed);
             }
         }
 
@@ -4228,27 +4099,6 @@ pub mod mid_run_diag {
                 *slot = c.load(Ordering::Relaxed);
             }
             out
-        }
-
-        pub fn clear_target_trace() {
-            if let Ok(mut trace) = GK_CHASE_TARGET_TRACE.lock() {
-                trace.clear();
-            }
-        }
-
-        pub fn note_target_trace(line: String) {
-            if let Ok(mut trace) = GK_CHASE_TARGET_TRACE.lock() {
-                if trace.len() < 256 {
-                    trace.push(line);
-                }
-            }
-        }
-
-        pub fn target_trace_snapshot() -> Vec<String> {
-            GK_CHASE_TARGET_TRACE
-                .lock()
-                .map(|trace| trace.clone())
-                .unwrap_or_default()
         }
     }
 
@@ -5495,11 +5345,12 @@ pub mod time_band_diag {
     /// shot-side dial.
     pub static POSSESSION_TICKS_BY_DIST: [AtomicU64; BANDS] = [const { AtomicU64::new(0) }; BANDS];
 
-    /// Per-distance-band sums of the appetite and threshold components.
-    /// 0-15 retain the original factor order; 16 target_size, 17 angle_term,
-    /// 18 corridor, 19 clear_run, 20 pressure_lift, 21 discernment,
-    /// 22 desire, 23 shot_history, 24 spread, 25 range_ease, 26 bar_shape,
-    /// 27 bar_level, 28 bar_population, 29 bar_unfloored, 30 threshold_floor.
+    /// Per-distance-band sums (x1000) of each multiplicative factor in
+    /// the willingness product, so the distance-correlated suppressor
+    /// can be READ rather than guessed at. Order:
+    /// 0 urge, 1 reach, 2 angle_quality, 3 lane, 4 poise, 5 boldness,
+    /// 6 situational, 7 psychology, 8 final appetite,
+    /// 9 pressure_clarity, 10 corridor_clarity, 11 threshold.
     ///
     /// The last three are the ones that make this table decidable.
     /// `lane` is a PRODUCT of the first two, and the two halves argue in
@@ -5510,7 +5361,7 @@ pub mod time_band_diag {
     /// against: without it the table shows an appetite with nothing to
     /// read it against, and the appetite-vs-bar GAP is the whole
     /// question.
-    pub const WFACTORS: usize = 31;
+    pub const WFACTORS: usize = 16;
     pub static WILL_FACTOR_SUM: [[AtomicU64; BANDS]; WFACTORS] =
         [const { [const { AtomicU64::new(0) }; BANDS] }; WFACTORS];
 
@@ -6858,22 +6709,6 @@ struct ForwardShot<'a> {
     #[cfg(feature = "match-logs")]
     sight_pressure_clarity: f32,
     sight_cover: f32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_candidates: u32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_inside: u32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_mean_perp: f32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_nearest_perp: f32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_nearest_projection: f32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_nearest_id: u32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_strongest_block: f32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_strongest_id: u32,
     striking_range: f32,
     comfortable: f32,
     reach: f32,
@@ -6939,25 +6774,9 @@ impl<'a> ForwardShot<'a> {
         if sight.lane <= 0.0 || sight.angle_quality <= 0.0 {
             // Blind angle, or a defender physically in front of the ball.
             #[cfg(feature = "match-logs")]
-            {
-                helper_diag::HOLD_NO_CLEAR.fetch_add(1, Ordering::Relaxed);
-                TimeBandDiag::record_reject(3, distance);
-                if sight.lane <= 0.0 {
-                    helper_diag::HOLD_NO_LANE.fetch_add(1, Ordering::Relaxed);
-                }
-                if sight.angle_quality <= 0.0 {
-                    helper_diag::HOLD_NO_ANGLE.fetch_add(1, Ordering::Relaxed);
-                }
-                helper_diag::HelperDiag::note_hold_trace(|| format!(
-                    "t_ms={} player_id={} reason=no_clear_sight distance={:.1} lane={:.3} angle_quality={:.3} angle_clarity={:.3} cover={:.3} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
-                    ctx.context.total_match_time, ctx.player.id, distance,
-                    sight.lane, sight.angle_quality, sight.angle_clarity, sight.cover,
-                    ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
-                    ctx.tick_context.positions.ball.position.x,
-                    ctx.tick_context.positions.ball.position.y,
-                    ctx.tick_context.positions.ball.position.z
-                ));
-            }
+            helper_diag::HOLD_NO_CLEAR.fetch_add(1, Ordering::Relaxed);
+            #[cfg(feature = "match-logs")]
+            TimeBandDiag::record_reject(3, distance);
             return None;
         }
 
@@ -7000,22 +6819,6 @@ impl<'a> ForwardShot<'a> {
             #[cfg(feature = "match-logs")]
             sight_pressure_clarity: sight.pressure_clarity,
             sight_cover: sight.cover,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_candidates: sight.corridor_candidates,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_inside: sight.corridor_inside,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_mean_perp: sight.corridor_mean_perp,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_nearest_perp: sight.corridor_nearest_perp,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_nearest_projection: sight.corridor_nearest_projection,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_nearest_id: sight.corridor_nearest_id,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_strongest_block: sight.corridor_strongest_block,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_strongest_id: sight.corridor_strongest_id,
             striking_range,
             comfortable,
             reach,
@@ -7032,23 +6835,7 @@ impl<'a> ForwardShot<'a> {
         let can_player = ctx.player().can_shoot();
         if !can_team || !can_player {
             #[cfg(feature = "match-logs")]
-            {
-                helper_diag::HOLD_HARDGATE.fetch_add(1, Ordering::Relaxed);
-                if !can_team {
-                    helper_diag::HOLD_TEAM_GATE.fetch_add(1, Ordering::Relaxed);
-                }
-                if !can_player {
-                    helper_diag::HOLD_PLAYER_GATE.fetch_add(1, Ordering::Relaxed);
-                }
-                helper_diag::HelperDiag::note_hold_trace(|| format!(
-                    "t_ms={} player_id={} reason=shoot_permission team_can_shoot={} player_can_shoot={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
-                    ctx.context.total_match_time, ctx.player.id, can_team, can_player,
-                    ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
-                    ctx.tick_context.positions.ball.position.x,
-                    ctx.tick_context.positions.ball.position.y,
-                    ctx.tick_context.positions.ball.position.z
-                ));
-            }
+            helper_diag::HOLD_HARDGATE.fetch_add(1, Ordering::Relaxed);
             return None;
         }
 
@@ -7060,18 +6847,9 @@ impl<'a> ForwardShot<'a> {
         // for elite long-shooters — keep the ball.
         if distance > 320.0 {
             #[cfg(feature = "match-logs")]
-            {
-                helper_diag::HOLD_FAR.fetch_add(1, Ordering::Relaxed);
-                TimeBandDiag::record_reject(0, distance);
-                helper_diag::HelperDiag::note_hold_trace(|| format!(
-                    "t_ms={} player_id={} reason=beyond_range distance={:.1} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
-                    ctx.context.total_match_time, ctx.player.id, distance,
-                    ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
-                    ctx.tick_context.positions.ball.position.x,
-                    ctx.tick_context.positions.ball.position.y,
-                    ctx.tick_context.positions.ball.position.z
-                ));
-            }
+            helper_diag::HOLD_FAR.fetch_add(1, Ordering::Relaxed);
+            #[cfg(feature = "match-logs")]
+            TimeBandDiag::record_reject(0, distance);
             return None;
         }
         Some(distance)
@@ -7242,12 +7020,9 @@ impl<'a> ForwardShot<'a> {
                 situational *= 0.78;
             }
         }
-        let settle_window: u64 = var("OF_SHOT_SETTLE_MS")
-            .ok()
-            .and_then(|value| value.parse::<u64>().ok())
-            .unwrap_or(900_000);
+        let settle_window: u64 = 900_000;
         if self.ctx.context.total_match_time < settle_window {
-            let progress = self.ctx.context.total_match_time as f32 / settle_window.max(1) as f32;
+            let progress = self.ctx.context.total_match_time as f32 / settle_window as f32;
             situational *= 0.55 + 0.45 * progress;
         }
         situational
@@ -7429,23 +7204,6 @@ impl<'a> ForwardShot<'a> {
         let appetite = self.appetite();
         let bar = self.bar();
 
-        #[cfg(feature = "match-logs")]
-        {
-            let possession_start = self.ctx.current_tick()
-                .saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64);
-            let opportunity_key = possession_start.wrapping_mul(0x9E37_79B9_7F4A_7C15)
-                ^ (self.ctx.player.id as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-            let outlet_id = bar.outlet.as_ref().map(|target| target.id).unwrap_or(0);
-            let margin = bar.outlet.as_ref().map(|target| {
-                self.distance - (self.ctx.player().opponent_goal_position() - target.position).magnitude()
-            }).unwrap_or(0.0);
-            helper_diag::HelperDiag::note_opportunity(
-                opportunity_key, self.ctx.context.total_match_time,
-                self.ctx.player.id, self.tag, self.distance, appetite.value,
-                bar.threshold, bar.better_placed, outlet_id, margin, 0,
-            );
-        }
-
         // Sampled HERE rather than at the top of the roll so the table can
         // carry `threshold` alongside the appetite. Nothing between the two
         // points returns, so the sample population is identical.
@@ -7455,33 +7213,6 @@ impl<'a> ForwardShot<'a> {
             helper_diag::REACHED_ROLL.fetch_add(1, Ordering::Relaxed);
             let dband = TimeBandDiag::band_for_distance(self.distance);
             time_band_diag::ROLLS_BY_DIST[dband].fetch_add(1, Ordering::Relaxed);
-            let discernment = (1.0 + (self.selection - 0.5) * 0.9).clamp(0.55, 1.45);
-            let desire = self.desire();
-            let shots_so_far = self.ctx.memory().shots_taken;
-            let shot_history = if shots_so_far > 14 {
-                (1.0 - (shots_so_far - 14) as f32 * 0.04).clamp(0.35, 1.0)
-            } else {
-                1.0
-            };
-            let mut range_ease = self.speculative_ease().max(self.close_ease());
-            if bar.better_placed {
-                range_ease = 0.0;
-            }
-            let spread = self.spread();
-            let bar_shape = RELIEF_REFERENCE_BASE + spread * 0.24 - range_ease;
-            let bar_level = ShotBarPopulation::base() / RELIEF_REFERENCE_BASE;
-            let bar_population = ShotBarPopulation::scale(self.ctx);
-            let bar_unfloored = bar_shape * bar_level * bar_population;
-            let threshold_floor = LONG_RANGE_FLOOR * bar_level * bar_population;
-            let target_size = self.sight_angle_clarity.clamp(0.0, 1.0).powf(TARGET_SIZE_WEIGHT);
-            let angle_term = self.sight_angle_quality.powf(0.45);
-            let corridor_floor = {
-                let near = 1.0 - (self.distance / CORRIDOR_FLOOR_SPAN).clamp(0.0, 1.0);
-                CORRIDOR_FLOOR_FAR + (CORRIDOR_FLOOR_NEAR - CORRIDOR_FLOOR_FAR) * near
-            };
-            let corridor = corridor_floor + (1.0 - corridor_floor) * self.sight_corridor_clarity;
-            let clear_run = 1.0 + (1.0 - self.sight_cover).clamp(0.0, 1.0) * THROUGH_ON_GOAL_LIFT;
-            let pressure_lift = 1.0 + self.pressure * 0.30;
             TimeBandDiag::record_will_factors(
                 dband,
                 [
@@ -7509,21 +7240,6 @@ impl<'a> ForwardShot<'a> {
                     (self.ctx.context.home_skill_aggregates.defensive_quality
                         + self.ctx.context.away_skill_aggregates.defensive_quality)
                         * 0.5,
-                    target_size,
-                    angle_term,
-                    corridor,
-                    clear_run,
-                    pressure_lift,
-                    discernment,
-                    desire,
-                    shot_history,
-                    spread,
-                    range_ease,
-                    bar_shape,
-                    bar_level,
-                    bar_population,
-                    bar_unfloored,
-                    threshold_floor,
                 ],
             );
             let xg_for_diag = self
@@ -7549,19 +7265,6 @@ impl<'a> ForwardShot<'a> {
                 time_band_diag::APPROVED_BY_TAG[TimeBandDiag::tag_index(self.tag)]
                     .fetch_add(1, Ordering::Relaxed);
             }
-            #[cfg(feature = "match-logs")]
-            {
-                let possession_start = self.ctx.current_tick()
-                    .saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64);
-                let opportunity_key = possession_start.wrapping_mul(0x9E37_79B9_7F4A_7C15)
-                    ^ (self.ctx.player.id as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-                helper_diag::HelperDiag::note_opportunity(
-                    opportunity_key, self.ctx.context.total_match_time,
-                    self.ctx.player.id, self.tag, self.distance, appetite.value,
-                    bar.threshold, bar.better_placed,
-                    bar.outlet.as_ref().map(|target| target.id).unwrap_or(0), 0.0, 1,
-                );
-            }
             return ShotDecision::Shoot { reason: self.tag };
         }
 
@@ -7578,19 +7281,6 @@ impl<'a> ForwardShot<'a> {
             helper_diag::PASS_DEFERRAL.fetch_add(1, Ordering::Relaxed);
             #[cfg(feature = "match-logs")]
             TimeBandDiag::record_reject(4, self.distance);
-            #[cfg(feature = "match-logs")]
-            {
-                let possession_start = self.ctx.current_tick()
-                    .saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64);
-                let opportunity_key = possession_start.wrapping_mul(0x9E37_79B9_7F4A_7C15)
-                    ^ (self.ctx.player.id as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-                helper_diag::HelperDiag::note_opportunity(
-                    opportunity_key, self.ctx.context.total_match_time,
-                    self.ctx.player.id, self.tag, self.distance, appetite.value,
-                    bar.threshold, true,
-                    bar.outlet.as_ref().map(|target| target.id).unwrap_or(0), 0.0, 2,
-                );
-            }
             return ShotDecision::Pass;
         }
 
@@ -7612,11 +7302,10 @@ impl<'a> ForwardShot<'a> {
         // condition of a shooting position, not a reason to give the ball
         // away.
         const NEVER_RELEASE_INSIDE: f32 = 132.0; // penalty-area depth
-        let immediate_pressure = self.ctx.player().pressure().is_under_immediate_pressure();
         if self.distance > NEVER_RELEASE_INSIDE
             && self.distance <= self.comfortable
             && releasable
-            && immediate_pressure
+            && self.ctx.player().pressure().is_under_immediate_pressure()
         {
             #[cfg(feature = "match-logs")]
             helper_diag::PASS_DEFERRAL.fetch_add(1, Ordering::Relaxed);
@@ -7625,123 +7314,6 @@ impl<'a> ForwardShot<'a> {
             return ShotDecision::Pass;
         }
 
-        #[cfg(feature = "match-logs")]
-        {
-            helper_diag::FINAL_HOLD.fetch_add(1, Ordering::Relaxed);
-            helper_diag::HelperDiag::note_hold_trace(|| {
-                let outlet_id = bar.outlet.as_ref().map(|target| target.id).unwrap_or(0);
-                let outlet_goal_distance = bar.outlet.as_ref()
-                    .map(|target| (self.ctx.player().opponent_goal_position() - target.position).magnitude())
-                    .unwrap_or(-1.0);
-                let outlet_goal_margin = self.distance - outlet_goal_distance;
-                let outlet_unmarked = bar.outlet.as_ref().is_some_and(|target| {
-                    self.ctx.tick_context.grid.opponents(target.id, 24.0).next().is_none()
-                });
-                let outlet_generosity = (0.78 + self.decisions * 0.14).clamp(0.78, 0.92);
-                let outlet_ratio_ok = outlet_goal_distance < self.distance * outlet_generosity;
-                let diag_spread = self.spread();
-                let diag_range_ease = if bar.better_placed {
-                    0.0
-                } else {
-                    self.speculative_ease().max(self.close_ease())
-                };
-                let diag_bar_shape = RELIEF_REFERENCE_BASE + diag_spread * 0.24 - diag_range_ease;
-                let diag_bar_level = ShotBarPopulation::base() / RELIEF_REFERENCE_BASE;
-                let diag_bar_population = ShotBarPopulation::scale(self.ctx);
-                let diag_bar_unfloored = diag_bar_shape * diag_bar_level * diag_bar_population;
-                let diag_threshold_floor = LONG_RANGE_FLOOR * diag_bar_level * diag_bar_population;
-                let diag_target_size = self.sight_angle_clarity.clamp(0.0, 1.0).powf(TARGET_SIZE_WEIGHT);
-                let diag_angle_term = self.sight_angle_quality.powf(0.45);
-                let diag_corridor_floor = {
-                    let near = 1.0 - (self.distance / CORRIDOR_FLOOR_SPAN).clamp(0.0, 1.0);
-                    CORRIDOR_FLOOR_FAR + (CORRIDOR_FLOOR_NEAR - CORRIDOR_FLOOR_FAR) * near
-                };
-                let diag_corridor = diag_corridor_floor
-                    + (1.0 - diag_corridor_floor) * self.sight_corridor_clarity;
-                let diag_clear_run = 1.0
-                    + (1.0 - self.sight_cover).clamp(0.0, 1.0) * THROUGH_ON_GOAL_LIFT;
-                let diag_pressure_lift = 1.0 + self.pressure * 0.30;
-                let diag_discernment = (1.0 + (self.selection - 0.5) * 0.9).clamp(0.55, 1.45);
-                let diag_desire = self.desire();
-                let diag_boldness = self.temperament();
-                let diag_situational = self.situational();
-                let diag_shot_history_factor = if self.ctx.memory().shots_taken > 14 {
-                    (1.0 - (self.ctx.memory().shots_taken - 14) as f32 * 0.04).clamp(0.35, 1.0)
-                } else { 1.0 };
-                // Exact Poise decomposition: diagnostic-only mirrors of the original formula.
-                let diag_minute = sc::minute_from_ms(self.ctx.context.total_match_time);
-                let diag_first_touch_skill = sc::n(sc::eff(self.ctx.player, ActionContext::technical(diag_minute), |p| {
-                    p.skills.technical.first_touch
-                }));
-                let diag_composure_skill = sc::n(sc::eff(self.ctx.player, ActionContext::mental(diag_minute), |p| {
-                    p.skills.mental.composure
-                }));
-                let diag_strength_norm = (self.ctx.player.skills.physical.strength / 20.0).clamp(0.0, 1.0);
-                let diag_agility_norm = (self.ctx.player.skills.physical.agility / 20.0).clamp(0.0, 1.0);
-                let diag_sprinting = Poise::pace(self.ctx);
-                let diag_body_control = self.profile.body_control;
-                let diag_stretched = (diag_sprinting * (1.0 - diag_body_control)).clamp(0.0, 1.0);
-                let diag_stretch_factor = 1.0 - diag_stretched * STRETCH_COST;
-                let diag_physical_balance = (diag_strength_norm + diag_agility_norm
-                    + diag_first_touch_skill + diag_composure_skill) / 4.0;
-                let diag_balance_factor = 0.80 + diag_physical_balance * 0.20;
-                let diag_first_time = Poise::first_time(self.ctx);
-                let diag_first_time_factor = 1.0 - diag_first_time * FIRST_TIME_COST;
-                let diag_poise_reconstructed = (diag_stretch_factor * diag_balance_factor * diag_first_time_factor).clamp(0.0, 1.0);
-                let diag_poise_delta = diag_poise_reconstructed - self.poise;
-                let diag_goal_position = self.ctx.player().opponent_goal_position();
-                let diag_goal_lateral_offset = (self.ctx.player.position.y - diag_goal_position.y).abs();
-                let diag_goal_distance = (diag_goal_position - self.ctx.player.position).norm();
-                let diag_visible_opening_rad = (
-                    (diag_goal_lateral_offset + 29.0).atan2(diag_goal_distance.max(1.0))
-                    - (diag_goal_lateral_offset - 29.0).atan2(diag_goal_distance.max(1.0))
-                ).abs();
-                let outlet_margin_ok = outlet_goal_distance < self.distance - 96.0;
-                format!(
-                    "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} role={:?} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} corridor_candidates={} corridor_inside={} corridor_mean_perp={:.1} corridor_nearest_perp={:.1} corridor_nearest_projection={:.1} corridor_nearest_id={} corridor_strongest_block={:.3} corridor_strongest_id={} target_size={:.4} angle_term={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} corridor_floor={:.4} corridor_factor={:.4} clear_run={:.4} pressure_lift={:.4} discernment={:.4} boldness={:.4} situational={:.4} desire={:.4} shot_history_factor_exact={:.4} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} bar_shape={:.4} bar_level={:.4} bar_population={:.4} bar_unfloored={:.4} threshold_floor={:.4} range_ease={:.4} spread={:.4} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} releasable={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
-                    self.ctx.context.total_match_time, self.ctx.player.id,
-                    self.ctx.current_tick().saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64),
-                    self.ctx.tick_context.ball.ownership_duration, self.tag,
-                    self.ctx.player.tactical_position.current_position,
-                    self.distance, self.comfortable, self.reach, appetite.value,
-                    appetite.urge, self.selection,
-                    (1.0 + (self.selection - 0.5) * 0.9).clamp(0.55, 1.45),
-                    appetite.boldness, appetite.situational, self.desire(),
-                    self.ctx.memory().shots_taken,
-                    if self.ctx.memory().shots_taken > 14 {
-                        (1.0 - (self.ctx.memory().shots_taken - 14) as f32 * 0.04).clamp(0.35, 1.0)
-                    } else { 1.0 },
-                    self.spread(),
-                    if bar.better_placed { 0.0 } else { self.speculative_ease().max(self.close_ease()) },
-                    bar.threshold, appetite.value - bar.threshold,
-                    self.profile.expected_xg(self.distance, self.ctx.player().has_clear_shot()),
-                    self.pressure, immediate_pressure, self.sight_angle_quality,
-                    self.sight_angle_clarity, self.sight_lane, self.sight_corridor_clarity,
-                    self.sight_pressure_clarity, self.sight_cover, self.poise,
-                    self.sight_corridor_candidates, self.sight_corridor_inside,
-                    self.sight_corridor_mean_perp, self.sight_corridor_nearest_perp,
-                    self.sight_corridor_nearest_projection, self.sight_corridor_nearest_id,
-                    self.sight_corridor_strongest_block, self.sight_corridor_strongest_id,
-                    diag_target_size, diag_angle_term, self.sight_angle_clarity,
-                    diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset,
-                    diag_corridor_floor, diag_corridor,
-                    diag_clear_run, diag_pressure_lift, diag_discernment, diag_boldness,
-                    diag_situational, diag_desire, diag_shot_history_factor,
-                    diag_sprinting, diag_body_control, diag_stretched, diag_stretch_factor,
-                    diag_poise_reconstructed, diag_poise_delta, diag_strength_norm, diag_agility_norm,
-                    diag_first_touch_skill, diag_composure_skill, diag_physical_balance, diag_balance_factor,
-                    diag_first_time, diag_first_time_factor,
-                    diag_bar_shape, diag_bar_level, diag_bar_population, diag_bar_unfloored,
-                    diag_threshold_floor, diag_range_ease, diag_spread,
-                    bar.better_placed, outlet_id, outlet_goal_distance, outlet_goal_margin,
-                    outlet_ratio_ok, outlet_margin_ok, outlet_unmarked, releasable,
-                    self.ctx.player.position.x, self.ctx.player.position.y, self.ctx.player.position.z,
-                    self.ctx.tick_context.positions.ball.position.x,
-                    self.ctx.tick_context.positions.ball.position.y,
-                    self.ctx.tick_context.positions.ball.position.z
-                )
-            });
-        }
         ShotDecision::Hold
     }
 }

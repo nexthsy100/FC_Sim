@@ -1,6 +1,8 @@
+use super::future::LoanPurchase;
 use super::pitch::PitchReply;
 use crate::PlayerFieldPositionGroup;
 use crate::club::board::mandate::SigningMandate;
+use crate::club::player::happiness::Arrival;
 use crate::club::tick::SellerCover;
 use crate::transfers::deal::offer::TransferOffer;
 use crate::transfers::deal::reason::TransferReason;
@@ -62,6 +64,12 @@ pub enum NegotiationRejectionReason {
 /// the day it staged the offer. The deal completes days later, and the
 /// squad he is joining can have changed by then.
 #[derive(Debug, Clone, Copy)]
+pub(crate) struct FreeChoice {
+    pub(crate) arrival: Arrival,
+    pub(crate) terms_value: f32,
+}
+
+#[derive(Debug, Clone, Copy)]
 pub struct FreeAgentArrival {
     pub group: PlayerFieldPositionGroup,
     pub ability: u8,
@@ -113,6 +121,7 @@ impl NegotiationStatus {
 
 #[derive(Debug, Clone)]
 pub struct TransferNegotiation {
+    pub after_loan: Option<Box<LoanPurchase>>,
     /// The outside terms actually disclosed by this player's agent, before his answer.
     pub disclosed_offer: Option<(
         NaiveDate,
@@ -227,6 +236,7 @@ pub struct TransferNegotiation {
     /// Set by the free-agent depth stager: the arrival the medical checks
     /// the buyer's squad against again before the deal completes.
     pub free_agent_arrival: Option<FreeAgentArrival>,
+    pub(crate) free_choice: Option<Box<FreeChoice>>,
     /// The highest fee at which this deal is still worth doing to THIS
     /// buyer — the fee where its
     /// [`crate::transfers::UpgradeMath`] value reaches zero,
@@ -319,6 +329,7 @@ impl TransferNegotiation {
             .unwrap_or(created_date);
 
         TransferNegotiation {
+            after_loan: None,
             disclosed_offer: None,
             pitch_replies: Vec::new(),
             id,
@@ -326,6 +337,9 @@ impl TransferNegotiation {
             listing_id,
             selling_club_id,
             buying_club_id,
+            has_option_to_buy: initial_offer
+                .loan_future_fee()
+                .is_some_and(|(_, binding)| !binding),
             current_offer: initial_offer,
             counter_offers: Vec::new(),
             status: NegotiationStatus::Pending,
@@ -333,7 +347,6 @@ impl TransferNegotiation {
             expiry_date,
             created_date,
             is_loan: false,
-            has_option_to_buy: false,
             is_unsolicited: false,
             buying_league_reputation: 0,
             selling_league_reputation: 0,
@@ -366,6 +379,7 @@ impl TransferNegotiation {
             foreign_seller_finances: None,
             loan_target_profile: None,
             free_agent_arrival: None,
+            free_choice: None,
             buyer_ceiling_fee: None,
             approved_fee: None,
             rehearings: 0,
@@ -401,6 +415,9 @@ impl TransferNegotiation {
             self.advance_to_personal_terms(counter.offered_date);
         }
         self.counter_offers.push(self.current_offer.clone());
+        self.has_option_to_buy = counter
+            .loan_future_fee()
+            .is_some_and(|(_, binding)| !binding);
         self.current_offer = counter;
         self.status = NegotiationStatus::Countered;
     }
@@ -411,6 +428,7 @@ impl TransferNegotiation {
 
     pub(crate) fn reserves_arrival(&self) -> bool {
         self.status.is_active()
+            || self.delivery_pending()
             || self.status == NegotiationStatus::Accepted && self.registration_fee.is_some()
     }
 

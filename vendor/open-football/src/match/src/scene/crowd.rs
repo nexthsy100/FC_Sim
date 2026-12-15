@@ -20,14 +20,20 @@
 //! inside a village terrace. [`Stature::keeping`] is that number;
 //! [`Upkeep`](crate::scene::pitch::Upkeep) is what the pitch does with it.
 
-use crate::app::bill::{Held, MemoryBill};
+use glam::{Quat, Vec2, Vec3};
+use std::f32::consts::PI;
+pub(crate) mod audience;
+mod reaction;
+pub(crate) use reaction::EndReaction;
+use reaction::Supporter;
+mod seating;
+pub(crate) use seating::Seating;
+
 use crate::app::config::VenueInfo;
 use crate::app::quality::{Footprint, Tier};
 use crate::art::textures::{CrowdPalette, Textures};
-use bevy::asset::RenderAssetUsages;
-use bevy::mesh::Indices;
-use bevy::prelude::*;
-use bevy::render::render_resource::PrimitiveTopology;
+use crate::render::mesh::{Indices as Elements, Mesh as CrowdMesh};
+use std::array::from_fn;
 
 /// What kind of ground this is, as one number: 0 at a village pitch or a
 /// training ground, 1 at a great stadium.
@@ -457,6 +463,9 @@ pub struct Terrace {
 }
 
 impl Terrace {
+    // Diffuse sky fill beneath a stand. A low, fixed floor keeps the dark
+    // gaps between seats from alternating with sunlit subpixel edges.
+
     /// The walking surface of a step: `x` is where its front edge falls and
     /// `y` how high it stands.
     pub fn step(&self, row: usize) -> Vec2 {
@@ -468,6 +477,7 @@ impl Terrace {
 
     /// Where the slab of a step is centred — half a tread behind its front
     /// edge, half a slab below its surface.
+    #[cfg(test)]
     pub fn slab_centre(&self, row: usize) -> Vec3 {
         let step = self.step(row);
         Vec3::new(
@@ -485,15 +495,8 @@ impl Terrace {
 
 /// The people in the stands.
 ///
-/// **One mesh per bank, and that is the whole design.** A bank at a great
-/// ground carries some three thousand of these; an entity each would be three
-/// thousand walks, extracts and submits every frame for scenery that never
-/// moves — against a frame that is spent per ENTITY and not per pixel (see
-/// [`crate::app::perf`], where the same scene costs the same 3.9 ms at 720p
-/// and at 4K). They are accumulated into the buffers below instead and spawned
-/// as a single child of the bank, which also means they are hidden with it: a
-/// lens that walks into a stand steps through the crowd in it rather than past
-/// it.
+/// Build one mesh per bank so the spectators disappear with the stand
+/// as soon as the lens passes inside it.
 ///
 /// **Stationary, but not identical.** Nothing here moves — a bank is one mesh
 /// and it is baked once — so everything that tells one spectator from another
@@ -598,6 +601,17 @@ impl Throng {
 
 pub struct Crowd;
 
+struct Ticket {
+    moving: bool,
+    row: usize,
+    x: f32,
+    head: u32,
+    dress: u32,
+    roll: u32,
+    colours: Option<Stand>,
+    posture: Posture,
+}
+
 impl Crowd {
     /// Metres between one spectator and the next along a row.
     ///
@@ -636,7 +650,7 @@ impl Crowd {
 
     /// How much of his own slot a spectator may wander across, either way.
     /// Enough to break the columns; not enough for two neighbours to meet.
-    const STAGGER: f32 = 0.18;
+    const STAGGER: f32 = 0.065;
 
     /// How far off square a figure may be turned, either way, in radians.
     ///
@@ -831,6 +845,7 @@ impl Crowd {
     /// `seed` is what makes the four banks of a ground differ. Without one
     /// every bank draws the same figures in the same places, and the two ends
     /// are visibly the same photograph.
+    #[cfg(test)]
     pub fn fill(
         terrace: &Terrace,
         stature: Stature,
@@ -838,125 +853,136 @@ impl Crowd {
         palette: &CrowdPalette,
         seed: u32,
         throng: Throng,
-    ) -> Option<Mesh> {
-        // The run the seats are laid across, which is the bank less the widest
-        // spectator it could seat: these are placed by their middles, so a run
-        // of the full length puts the two on the ends half a shoulder off the
-        // end of the concrete.
-        let run = (terrace.length - Self::REACH * 2.0 * (1.0 + Self::SPREAD)).max(0.0);
-        let slots = (run / throng.spacing).floor() as usize;
-        if slots == 0 || terrace.rows == 0 {
+    ) -> Option<CrowdMesh> {
+        Self::build(
+            terrace,
+            stature,
+            stand,
+            palette,
+            seed,
+            throng,
+            &Seating::plan(terrace, throng),
+        )
+        .map(|(crowd, _)| crowd)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn build(
+        terrace: &Terrace,
+        stature: Stature,
+        stand: Stand,
+        palette: &CrowdPalette,
+        seed: u32,
+        throng: Throng,
+        layout: &Seating,
+    ) -> Option<(CrowdMesh, EndReaction)> {
+        if layout.slots == 0 || terrace.rows == 0 {
             return None;
         }
-        // Spread over the true run rather than left at `SPACING`, so a bank
-        // ends with a seat at each end instead of with a gap of whatever the
-        // division left over.
-        let spacing = run / slots as f32;
-        // Which parts of this bank the gate fills, which is not all of it
-        // evenly: an occupancy is an average over the concrete rather than a
-        // description of any one step of it.
-        let allegiance = stature.allegiance(stand);
-        let afoot = stature.on_their_feet(stand);
-        // Whose colours this bank wears at all. An end belongs to one support
-        // or the other; a touchline is the home club's, thinly.
-        let wearing = match stand {
-            Stand::AwayEnd => CrowdPalette::visitors as fn(&CrowdPalette, u32) -> Vec2,
-            _ => CrowdPalette::colours as fn(&CrowdPalette, u32) -> Vec2,
-        };
-
-        let gathering = Gathering::over(stand, stature.occupancy(), seed, terrace.rows, slots);
-        let (seated, standing) = Self::census(seed, &gathering, afoot, terrace.rows, slots);
-        let mut figures = Figures::exactly(seated, standing, throng);
-
-        for row in 0..terrace.rows {
-            let step = terrace.step(row);
-            for slot in 0..slots {
-                Self::fill_figure(
-                    &mut figures,
-                    terrace,
-                    throng,
-                    palette,
-                    seed,
-                    &gathering,
-                    afoot,
-                    wearing,
-                    allegiance,
-                    stand,
-                    run,
-                    spacing,
-                    row,
-                    slot,
-                    step,
-                );
-            }
+        let people = Self::census(seed, terrace, layout, stature, stand);
+        let standing = people.iter().filter(|p| p.posture.afoot()).count();
+        let moving = people.iter().filter(|p| p.moving).count();
+        let mut reaction = EndReaction::new(stand, moving);
+        let mut figures = Figures::exactly(people.len(), standing, moving, throng);
+        for ticket in people {
+            Self::fill_figure(
+                &mut figures,
+                terrace,
+                throng,
+                palette,
+                ticket,
+                &mut reaction,
+            );
         }
-
-        figures.into_mesh()
+        Some((figures.geometry()?, reaction))
     }
 
     fn census(
         seed: u32,
-        gathering: &Gathering,
-        afoot: f32,
-        rows: usize,
-        slots: usize,
-    ) -> (usize, usize) {
-        // **A census before a stitch.** The buffers below come to tens of
-        // megabytes on a full bank and a `Vec` that outgrows its reservation
-        // doubles, so the reservation is counted off the same hashes the
-        // placement uses rather than estimated from the occupancy — see
-        // [`Figures::exactly`], and [`Figures::leg_vertices`] for the fifty
-        // megabytes of permanent heap the old estimate was buying.
-        //
-        // It costs a second pass over rows x slots doing nothing but hashes:
-        // some five thousand of them on the largest bank in the game, against
-        // the ten thousand figures the pass below then turns.
-        let (mut seated, mut standing) = (0usize, 0usize);
-        for row in 0..rows {
-            for slot in 0..slots {
-                if Self::taken(seed, gathering, row, slot).is_none() {
-                    continue;
-                }
-                seated += 1;
-                let head = Self::hash(seed ^ Self::COMPLEXION, row as u32, slot as u32);
-                if Posture::of(Self::unit(head >> 16), afoot).afoot() {
-                    standing += 1;
+        terrace: &Terrace,
+        layout: &Seating,
+        stature: Stature,
+        stand: Stand,
+    ) -> Vec<Ticket> {
+        let gathering =
+            Gathering::over(stand, stature.occupancy(), seed, terrace.rows, layout.slots);
+        let afoot = stature.on_their_feet(stand);
+        let allegiance = stature.allegiance(stand);
+        let mut people = Vec::with_capacity(layout.slots * terrace.rows);
+        let mut selected = 0;
+        for row in 0..terrace.rows {
+            for block in layout.spans(row) {
+                for index in 0..block.count {
+                    let slot = block.first + index;
+                    let Some(roll) = Self::taken(seed, &gathering, row, slot) else {
+                        continue;
+                    };
+                    let head = Self::hash(seed ^ Self::COMPLEXION, row as u32, slot as u32);
+                    let dress = Self::hash(seed ^ Self::TROUSERS, row as u32, slot as u32);
+                    let stagger = (Self::unit(roll >> 8) * 2. - 1.) * Self::STAGGER * block.pitch();
+                    let x = block.centre(index) + stagger;
+                    let dressed = match stand {
+                        Stand::Side => allegiance,
+                        _ => allegiance * Stature::behind_goal(2. * x / terrace.length),
+                    };
+                    let colours = (Self::unit(head >> 8) < dressed).then_some(stand);
+                    let posture = Posture::of(Self::unit(head >> 16), afoot);
+                    let moving = stand != Stand::Side
+                        && colours.is_some()
+                        && matches!(posture, Posture::Standing | Posture::Seated)
+                        && selected < EndReaction::LIMIT
+                        && (slot + row * 3) % 17 < 3;
+                    selected += usize::from(moving);
+                    people.push(Ticket {
+                        row,
+                        x,
+                        head,
+                        dress,
+                        roll,
+                        colours,
+                        moving,
+                        posture,
+                    });
                 }
             }
         }
-        (seated, standing)
+        people
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[cfg(test)]
     fn fill_figure(
         figures: &mut Figures,
         terrace: &Terrace,
         throng: Throng,
         palette: &CrowdPalette,
-        seed: u32,
-        gathering: &Gathering,
-        afoot: f32,
-        wearing: fn(&CrowdPalette, u32) -> Vec2,
-        allegiance: f32,
-        stand: Stand,
-        run: f32,
-        spacing: f32,
-        row: usize,
-        slot: usize,
-        step: Vec2,
+        ticket: Ticket,
+        reaction: &mut EndReaction,
     ) {
-        let Some(roll) = Self::taken(seed, gathering, row, slot) else {
-            return;
-        };
-        let stagger = (Self::unit(roll >> 8) - 0.5) * 2.0 * Self::STAGGER * spacing;
-        let x = run * -0.5 + spacing * (slot as f32 + 0.5) + stagger;
-        let size = 1.0 + (Self::unit(roll >> 16) - 0.5) * 2.0 * Self::SPREAD;
-        let head = Self::hash(seed ^ Self::COMPLEXION, row as u32, slot as u32);
-        let dress = Self::hash(seed ^ Self::TROUSERS, row as u32, slot as u32);
+        let (seat, clothing) = Self::place(terrace, palette, &ticket);
+        Self::torso(figures, &seat, ticket.posture, throng, palette, clothing);
+        Self::head(
+            figures,
+            &seat,
+            throng,
+            palette,
+            ticket.head,
+            Self::facing(ticket.dress),
+        );
+        Self::limbs(figures, seat, throng, palette, clothing, ticket, reaction);
+    }
 
-        // What he is doing with himself, which is what decides where
-        // every ring of him goes.
-        let posture = Posture::of(Self::unit(head >> 16), afoot);
+    fn place(terrace: &Terrace, palette: &CrowdPalette, ticket: &Ticket) -> (Seat, Vec2) {
+        let Ticket {
+            row,
+            x,
+            head,
+            roll,
+            colours,
+            posture,
+            ..
+        } = *ticket;
+        let step = terrace.step(row);
+        let size = 1.0 + (Self::unit(roll >> 16) - 0.5) * 2.0 * Self::SPREAD;
         let hips = posture.hips();
         let seat = Seat {
             pivot: Vec3::new(
@@ -970,54 +996,72 @@ impl Crowd {
                 * Quat::from_rotation_x(-posture.lean()),
         };
 
-        // What he came in. Whether he is wearing anybody's colours at
-        // all is a draw off the SALTED hash, because it has to be
-        // independent of the tile he then picks — cut from
-        // neighbouring bits of one draw, everybody in colours would
-        // end up in the same shade of it.
-        //
-        // …and how likely that is depends on WHERE he is sitting. An
-        // end's support is massed behind the goal and thins through
-        // the corners; a touchline carries its scattering evenly.
-        let dressed = match stand {
-            Stand::Side => allegiance,
-            _ => allegiance * Stature::behind_goal(x / (run * 0.5)),
+        let clothing = match colours {
+            Some(Stand::AwayEnd) => palette.visitors(roll >> 24),
+            Some(_) => palette.colours(roll >> 24),
+            None => palette.coat(roll >> 24),
         };
-        let clothing = if Self::unit(head >> 8) < dressed {
-            wearing(palette, roll >> 24)
-        } else {
-            palette.coat(roll >> 24)
-        };
-        let skin = palette.head(head);
+        (seat, clothing)
 
         // The body, from the hem of his coat to his collar.
-        let body: [Ring; Self::BODY.len()] = std::array::from_fn(|course| {
+    }
+
+    fn torso(
+        figures: &mut Figures,
+        seat: &Seat,
+        posture: Posture,
+        throng: Throng,
+        palette: &CrowdPalette,
+        clothing: Vec2,
+    ) {
+        let body: [Ring; Self::BODY.len()] = from_fn(|course| {
             let (up, wide, deep) = Self::BODY[course];
             // The bottom ring is the hem, and where it hangs depends
             // on whether he is sitting on it — see [`Posture::hem`].
             let up = if course == 0 { up - posture.hem() } else { up };
             seat.upright(
-                hips + Self::TORSO * up,
+                seat.hips + Self::TORSO * up,
                 Self::SHOULDERS * 0.5 * wide,
                 Self::CHEST * 0.5 * deep,
             )
         });
-        figures.tube(&body, throng.body_sides, throng.ring_step, false, |_, _| {
-            clothing
-        });
+        figures.tube(
+            &body,
+            throng.body_sides,
+            throng.ring_step,
+            false,
+            |turn, course| palette.jacket(clothing, turn, Self::BODY[course].0),
+        );
 
         // The head on top of it, turned on [`Self::SKULL`] and skinned
         // with his own tile the whole way round — hair at the back, an
         // ear either side, his face at the front. The `turn` of each
         // point is what the tile is laid on, so the drawing follows
         // the geometry as the head narrows under it.
-        let neck = hips + Self::TORSO * 0.99;
+    }
+
+    fn facing(dress: u32) -> Quat {
+        Quat::from_rotation_y((Self::unit(dress >> 16) - 0.5) * 0.84)
+    }
+
+    fn head(
+        figures: &mut Figures,
+        seat: &Seat,
+        throng: Throng,
+        palette: &CrowdPalette,
+        head: u32,
+        facing: Quat,
+    ) {
+        let neck = seat.hips + Self::TORSO * 0.99;
         let skull = Self::SKULL.map(|(up, wide, deep, _)| {
-            seat.upright(
+            let mut ring = seat.upright(
                 neck + Self::HEAD.y * up,
                 Self::HEAD.x * 0.5 * wide,
                 Self::HEAD.z * 0.5 * deep,
-            )
+            );
+            ring.across = facing * ring.across;
+            ring.depth = facing * ring.depth;
+            ring
         });
         figures.tube(
             &skull,
@@ -1035,29 +1079,37 @@ impl Crowd {
         // their own table: nobody has one arm longer than the other,
         // and a second set of joints is a second set of numbers
         // waiting to drift.
-        let joints = posture.arm(hips);
-        for hand in [-1.0f32, 1.0] {
-            let [top, elbow, wrist] =
-                joints.map(|joint| Vec3::new(joint.x * hand, joint.y, joint.z));
-            let limb = [
-                // Thickest at the top, where it is a shoulder and has to
-                // MERGE with the one it hangs off: an even tube pinned
-                // to the side of a coat is a scarecrow.
-                seat.limb(top, elbow - top, Self::ARM * 1.34),
-                seat.limb(elbow, wrist - top, Self::ARM),
-                seat.limb(wrist, wrist - elbow, Self::ARM * 0.78),
-            ];
-            figures.tube(&limb, throng.limb_sides, 1, false, |_, _| clothing);
-            // The back of his hand, which is the one end of an arm
-            // that is out in the open air.
-            figures.cap(limb[2], throng.limb_sides, |_| skin);
+    }
+
+    fn limbs(
+        figures: &mut Figures,
+        seat: Seat,
+        throng: Throng,
+        palette: &CrowdPalette,
+        clothing: Vec2,
+        ticket: Ticket,
+        reaction: &mut EndReaction,
+    ) {
+        let Ticket {
+            head,
+            dress,
+            moving,
+            posture,
+            ..
+        } = ticket;
+        let skin = palette.head(head);
+        if moving {
+            reaction.add(Supporter {
+                seat,
+                posture,
+                coat: clothing,
+                skin,
+                group: dress as usize % 6,
+            });
+        } else {
+            Self::arms(figures, &seat, posture, throng, clothing, skin, dress);
         }
 
-        // …and two legs, but only for the men on their feet. A seated
-        // pair of knees is inside the tread of his own step with the
-        // nose of the step in front drawn across it, and any lens high
-        // enough to see over that nose is looking down at the top of
-        // his head. On a man standing up they are half of him.
         if let Some(joints) = posture.leg() {
             let trousers = palette.coat(dress);
             for foot in [-1.0f32, 1.0] {
@@ -1073,14 +1125,39 @@ impl Crowd {
         }
     }
 
+    fn arms(
+        figures: &mut Figures,
+        seat: &Seat,
+        posture: Posture,
+        throng: Throng,
+        clothing: Vec2,
+        skin: Vec2,
+        dress: u32,
+    ) {
+        let joints = posture.arm(seat.hips);
+        for hand in [-1.0f32, 1.0] {
+            let [top, elbow, mut wrist] =
+                joints.map(|joint| Vec3::new(joint.x * hand, joint.y, joint.z));
+            wrist.y += hand * (Self::unit(dress >> 8) - 0.5) * 0.085;
+            let limb = [
+                // Thickest at the top, where it is a shoulder and has to
+                // MERGE with the one it hangs off: an even tube pinned
+                // to the side of a coat is a scarecrow.
+                seat.limb(top, elbow - top, Self::ARM * 1.34),
+                seat.limb(elbow, wrist - top, Self::ARM),
+                seat.limb(wrist, wrist - elbow, Self::ARM * 0.78),
+            ];
+            figures.tube(&limb, throng.limb_sides, 1, false, |_, _| clothing);
+            // The back of his hand, which is the one end of an arm
+            // that is out in the open air.
+            figures.cap(limb[2], throng.limb_sides, |_| skin);
+        }
+    }
+
     /// **Whether anybody is in this place at all**, and the draw that decides
     /// everything else about him if he is.
     ///
-    /// One method rather than six lines written out twice, because it is asked
-    /// twice: once by the census that sizes the buffers and once by the pass
-    /// that fills them, and the two have to agree exactly or the reservation
-    /// is wrong in the direction that costs a doubling. Tested against the
-    /// density of THIS corner of the bank rather than the ground's average —
+    /// Tested against the density of this corner of the bank rather than the ground's average —
     /// which is two separate facts about the place, in this order:
     ///
     /// - **which part of the bank it is in**, because the gaps in a crowd are
@@ -1512,6 +1589,7 @@ impl Posture {
 /// than anatomy: leaned at the feet, the front of a seated man's hip ring
 /// swings down through the step he is sitting on, and a fifth of the crowd
 /// ends up buried in the concrete.
+#[derive(Clone, Copy)]
 struct Seat {
     /// The point he turns about: the middle of his place, at hip height.
     pivot: Vec3,
@@ -1595,82 +1673,8 @@ impl Ring {
     /// because it is the same number in both places rather than because two
     /// tables agree.
     fn point(&self, turn: f32) -> Vec3 {
-        let (sin, cos) = (std::f32::consts::PI * turn).sin_cos();
+        let (sin, cos) = (PI * turn).sin_cos();
         self.centre - self.across * sin - self.depth * cos
-    }
-}
-
-/// What it takes to put people in a stand: the one material every spectator in
-/// the ground is drawn with, and the palette their colours are picked out of.
-///
-/// One of these for the whole stadium. The material is shared on purpose — it
-/// is the same PBR program the terracing behind it draws through, so the four
-/// banks of people cost the browser no shader it was not already linking (see
-/// [`Textures::crowd`](crate::art::textures::Textures::crowd), which is where
-/// that constraint is argued out).
-pub struct Spectators {
-    material: Handle<StandardMaterial>,
-    palette: CrowdPalette,
-}
-
-/// What the desktop memory harness in [`crate::app::bill`] needs to fill a
-/// bank without spawning one. Nothing in the running viewer reaches past
-/// [`Spectators::seat`].
-#[cfg(test)]
-impl Spectators {
-    pub(crate) fn palette(&self) -> &CrowdPalette {
-        &self.palette
-    }
-}
-
-impl Spectators {
-    /// Paints the palette and registers the material. `home` and `trim` are
-    /// the shirt of the side whose ground it is: its support is what is in
-    /// the stands.
-    pub fn dressed(
-        images: &mut Assets<Image>,
-        materials: &mut Assets<StandardMaterial>,
-        home: (Color, Color),
-        visitor: (Color, Color),
-    ) -> Self {
-        let palette = Textures::crowd(images, home.0, home.1, visitor.0, visitor.1);
-        Spectators {
-            // White, so the swatch arrives as it was written. Rough, because
-            // a crowd is wool and skin — the one thing it must not do is
-            // catch a highlight, which at this size reads as a stand full of
-            // wet plastic.
-            material: materials.add(StandardMaterial {
-                base_color: Color::WHITE,
-                base_color_texture: Some(palette.sheet.clone()),
-                perceptual_roughness: 0.98,
-                ..default()
-            }),
-            palette,
-        }
-    }
-
-    /// One bank's worth of people, ready to be spawned as a child of it.
-    /// `None` when there is nobody to seat.
-    pub fn seat(
-        &self,
-        meshes: &mut Assets<Mesh>,
-        terrace: &Terrace,
-        stature: Stature,
-        stand: Stand,
-        seed: u32,
-        throng: Throng,
-    ) -> Option<(Mesh3d, MeshMaterial3d<StandardMaterial>)> {
-        let crowd = Crowd::fill(terrace, stature, stand, &self.palette, seed, throng)?;
-        // Said here because here is the last place anybody can say it: the
-        // mesh is `RENDER_WORLD`-only and its vertex data is gone from the
-        // main world the moment it has been extracted. The crowd is the
-        // largest thing in this scene by a long way, and a bill that could not
-        // name it would not be a bill.
-        MemoryBill::mesh(Held::Crowd, &crowd);
-        Some((
-            Mesh3d(meshes.add(crowd)),
-            MeshMaterial3d(self.material.clone()),
-        ))
     }
 }
 
@@ -1706,6 +1710,7 @@ impl Figures {
     /// wider, because its `u` runs the whole way round and the two ends of it
     /// are the same place with different tile coordinates — the crown that
     /// closes it, and two arms with the back of a hand on the end of each.
+    #[cfg(test)]
     fn vertices(throng: Throng) -> usize {
         Crowd::BODY.len().div_ceil(throng.ring_step) * throng.body_sides
             + Crowd::SKULL.len().div_ceil(throng.ring_step) * (throng.skull_sides + 1)
@@ -1717,6 +1722,7 @@ impl Figures {
     /// that closes a head and a hand. Counted rather than guessed at four to a
     /// vertex, which is a shade under and so bought a re-allocation of a
     /// forty-megabyte buffer per bank.
+    #[cfg(test)]
     fn indices(throng: Throng) -> usize {
         3 * (2 * (Crowd::BODY.len().div_ceil(throng.ring_step) - 1) * throng.body_sides
             + 2 * (Crowd::SKULL.len().div_ceil(throng.ring_step) - 1) * throng.skull_sides
@@ -1756,9 +1762,16 @@ impl Figures {
     /// is a few thousand hash evaluations against four buffers that between
     /// them are a hundred megabytes on a full ground. It is the one arithmetic
     /// in this file where being close is worth nothing at all.
-    fn exactly(seated: usize, standing: usize, throng: Throng) -> Self {
-        let vertices = seated * Self::vertices(throng) + standing * Self::leg_vertices(throng);
-        let indices = seated * Self::indices(throng) + standing * Self::leg_indices(throng);
+    #[cfg(test)]
+    fn exactly(seated: usize, standing: usize, moving: usize, throng: Throng) -> Self {
+        let vertices = seated * Self::vertices(throng) + standing * Self::leg_vertices(throng)
+            - moving * 2 * (4 * throng.limb_sides + 1);
+        let indices = seated * Self::indices(throng) + standing * Self::leg_indices(throng)
+            - moving * 30 * throng.limb_sides;
+        Self::reserve(vertices, indices)
+    }
+
+    fn reserve(vertices: usize, indices: usize) -> Self {
         Figures {
             positions: Vec::with_capacity(vertices),
             normals: Vec::with_capacity(vertices),
@@ -1855,7 +1868,7 @@ impl Figures {
         self.indices.extend_from_slice(&[a, b, c]);
     }
 
-    fn into_mesh(mut self) -> Option<Mesh> {
+    fn geometry(mut self) -> Option<CrowdMesh> {
         // The reservation is the whole of what keeps this bank inside one
         // allocation each, and it is arithmetic over three tables that a
         // change to any ring list would silently invalidate. Checked here
@@ -1878,16 +1891,13 @@ impl Figures {
             // shader as a black vertex.
             *normal = Vec3::from_array(*normal).normalize_or(Vec3::Y).to_array();
         }
-        Some(
-            Mesh::new(
-                PrimitiveTopology::TriangleList,
-                RenderAssetUsages::RENDER_WORLD,
-            )
-            .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, self.positions)
-            .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, self.normals)
-            .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, self.uvs)
-            .with_inserted_indices(Indices::U32(self.indices)),
-        )
+        Some(CrowdMesh {
+            positions: self.positions,
+            normals: self.normals,
+            uv: self.uvs,
+            indices: Some(Elements::new(self.indices)),
+            ..Default::default()
+        })
     }
 }
 
@@ -2221,11 +2231,7 @@ mod tests {
         let worn = |stand: Stand| {
             let mesh = Crowd::fill(&terrace(10), stature, stand, &palette, 5, Throng::FULL)
                 .expect("a ten-step bank holds a crowd");
-            let Some(bevy::mesh::VertexAttributeValues::Float32x2(uvs)) =
-                mesh.attribute(Mesh::ATTRIBUTE_UV_0)
-            else {
-                panic!("the crowd carries no uvs");
-            };
+            let uvs = &mesh.uv;
             // Clothing only. The drawn heads are in the sheet's top row and
             // the backs of hands are flat SKIN in the head columns of the
             // bottom row — both would dilute the count with vertices that were
@@ -2344,11 +2350,7 @@ mod tests {
             Throng::FULL,
         )
         .expect("a bank one place wide still holds a crowd");
-        let Some(bevy::mesh::VertexAttributeValues::Float32x3(points)) =
-            mesh.attribute(Mesh::ATTRIBUTE_POSITION)
-        else {
-            panic!("the crowd carries no positions");
-        };
+        let points = &mesh.positions;
 
         // The first row with somebody SITTING UP in it. A man on his feet is a
         // metre taller than his seat, so the two are told apart by how far
@@ -2438,18 +2440,7 @@ mod tests {
 
         let mesh = Crowd::fill(&terrace, stature, Stand::HomeEnd, &palette, 9, Throng::FULL)
             .expect("a bank this size holds a crowd");
-        let (
-            Some(bevy::mesh::VertexAttributeValues::Float32x3(points)),
-            Some(bevy::mesh::VertexAttributeValues::Float32x2(uvs)),
-        ) = (
-            mesh.attribute(Mesh::ATTRIBUTE_POSITION),
-            mesh.attribute(Mesh::ATTRIBUTE_UV_0),
-        )
-        else {
-            panic!("the crowd carries no positions or no uvs");
-        };
-
-        // What share of each block across the bank is in the club's colours.
+        let (points, uvs) = (&mesh.positions, &mesh.uv);
         let mut census = [(0usize, 0usize); BLOCKS];
         for (point, uv) in points.iter().zip(uvs) {
             if uv[1] < 0.5 {
@@ -2505,11 +2496,7 @@ mod tests {
 
         let mesh = Crowd::fill(&terrace, stature, Stand::HomeEnd, &palette, 9, Throng::FULL)
             .expect("a bank this size holds a crowd");
-        let Some(bevy::mesh::VertexAttributeValues::Float32x3(points)) =
-            mesh.attribute(Mesh::ATTRIBUTE_POSITION)
-        else {
-            panic!("the crowd carries no positions");
-        };
+        let points = &mesh.positions;
 
         let mut census = [[0usize; ACROSS]; UP];
         for point in points {
@@ -2697,11 +2684,7 @@ mod tests {
         let stature = Stature::of(&venue(30_000, 20_000, 8_000, false));
         let mesh = Crowd::fill(&terrace, stature, Stand::Side, &palette, 11, Throng::FULL)
             .expect("a bank this size holds a crowd");
-        let Some(bevy::mesh::VertexAttributeValues::Float32x3(points)) =
-            mesh.attribute(Mesh::ATTRIBUTE_POSITION)
-        else {
-            panic!("the crowd carries no positions");
-        };
+        let points = &mesh.positions;
 
         // People per patch of the bank, over a grid — across AND up the rows,
         // because an even spread has to be ruled out in both.
@@ -2814,9 +2797,21 @@ mod tests {
             } else {
                 Stand::HomeEnd
             };
-            vertices += Crowd::fill(&bank, full, stand, &palette, seed as u32 + 1, Throng::FULL)
-                .expect("a full bank holds a crowd")
-                .count_vertices();
+            let layout = Seating::plan(&bank, Throng::FULL);
+            let (crowd, end) = Crowd::build(
+                &bank,
+                full,
+                stand,
+                &palette,
+                seed as u32 + 1,
+                Throng::FULL,
+                &layout,
+            )
+            .unwrap();
+            vertices += crowd.positions.len();
+            if let Some(arms) = end.geometry() {
+                vertices += arms.positions.len();
+            }
         }
 
         // ⚠ **The touchline bank must not reach the gantry.** The broadcast
@@ -2907,7 +2902,7 @@ mod tests {
                 .expect("a full bank holds a crowd")
         };
         let (full_bank, handheld_bank) = (built(Throng::FULL), built(Throng::HANDHELD));
-        let (full, handheld) = (full_bank.count_vertices(), handheld_bank.count_vertices());
+        let (full, handheld) = (full_bank.positions.len(), handheld_bank.positions.len());
         // Both levers have to be pulling: the figure is already frugal at
         // 8/8/4, so cutting its sides alone is worth about a third and the
         // rest has to come from seating fewer people.
@@ -2941,7 +2936,7 @@ mod tests {
         //
         // Bound the largest bank independently of desktop detail: the CPU
         // geometry and upload copies coexist while this buffer is prepared.
-        let bytes = MemoryBill::mesh_bytes(&handheld_bank);
+        let bytes = handheld_bank.bytes();
         assert!(
             bytes < 11 * 1024 * 1024,
             "a handheld bank holds {:.1} MiB of spectators",
@@ -2999,6 +2994,61 @@ mod tests {
     /// many stand; both banks answer them the same way, and the coarser
     /// figure comes to well under two thirds of the geometry (about half).
     #[test]
+    fn full_and_spare_share_the_reference_tickets_and_their_owners() {
+        use crate::scene::pitch::Stands;
+        let stature = Stature::of(&VenueInfo {
+            capacity: 62_000,
+            attendance: 54_000,
+            reputation: 9400,
+            visitor: 9200,
+            field_style: 6,
+            youth: false,
+        });
+        let mut total = 0;
+        for (index, plan) in Stands::plan(stature).iter().rev().enumerate() {
+            let t = plan.terrace();
+            let seed = index as u32 + 1;
+            let stand = plan.stand();
+            let run = t.length - Crowd::REACH * 2. * (1. + Crowd::SPREAD);
+            let original = (run / Crowd::SPACING).floor() as usize;
+            let tickets = Gathering::over(stand, stature.occupancy(), seed, t.rows, original);
+            let tickets = &tickets;
+            let before = (0..t.rows)
+                .flat_map(|row| {
+                    (0..original).filter_map(move |slot| {
+                        let head = Crowd::hash(seed ^ Crowd::COMPLEXION, row as u32, slot as u32);
+                        Crowd::taken(seed, tickets, row, slot).map(|roll| (row, roll, head))
+                    })
+                })
+                .collect::<Vec<_>>();
+            let occupied = |throng| {
+                let seats = Seating::plan(t, throng);
+                let people = Crowd::census(seed, t, &seats, stature, stand);
+                assert!(
+                    people
+                        .iter()
+                        .map(|p| (p.row, p.roll, p.head))
+                        .eq(before.iter().copied())
+                );
+                people
+                    .into_iter()
+                    .map(|p| (p.x, p.colours, p.posture, p.moving, p.dress))
+                    .collect::<Vec<_>>()
+            };
+            let full = occupied(Throng::FULL);
+            assert!(full == occupied(Throng::SPARE));
+            let moving = full.iter().filter(|p| p.3).count();
+            println!(
+                "bank {seed} seats {} occupied {} moving {moving}",
+                t.rows * original,
+                full.len()
+            );
+            total += full.len();
+        }
+        println!("reference occupants {total}");
+    }
+
+    #[test]
     fn the_two_roomy_throngs_seat_the_same_crowd() {
         use crate::scene::pitch::Pitch;
         let stature = Stature::of(&venue(62_000, 54_000, 9_800, true));
@@ -3014,8 +3064,8 @@ mod tests {
         let seated_and_standing = |throng: Throng| {
             let mesh = Crowd::fill(&bank, stature, Stand::Side, &palette, 1, throng)
                 .expect("a full bank holds a crowd");
-            let vertices = mesh.count_vertices() as i64;
-            let indices = mesh.indices().expect("a bank is indexed").len() as i64;
+            let vertices = mesh.positions.len() as i64;
+            let indices = mesh.indices.as_ref().expect("a bank is indexed").len() as i64;
             let (seat, legs) = (
                 Figures::vertices(throng) as i64,
                 Figures::leg_vertices(throng) as i64,
@@ -3060,11 +3110,7 @@ mod tests {
         .expect("a nine-step bank forty metres long holds a crowd");
 
         let surfaces: Vec<f32> = (0..terrace.rows).map(|row| terrace.step(row).y).collect();
-        let Some(bevy::mesh::VertexAttributeValues::Float32x3(points)) =
-            mesh.attribute(Mesh::ATTRIBUTE_POSITION)
-        else {
-            panic!("the crowd carries no positions");
-        };
+        let points = &mesh.positions;
 
         assert!(!points.is_empty(), "the bank came back empty");
         for point in points {

@@ -10,10 +10,6 @@ use crate::{PlayerAttributes, PlayerPositionType, PlayerSkills};
 use nalgebra::Vector3;
 use std::env::var;
 use std::sync::OnceLock;
-#[cfg(feature = "match-logs")]
-use std::sync::atomic::{AtomicU64, Ordering};
-#[cfg(feature = "match-logs")]
-static GOAL_SIGHT_DIAG_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 /// What a player can see of the opposition goal from where he is
 /// standing. See [`PlayerOperationsImpl::goal_sight`].
@@ -73,23 +69,6 @@ pub struct GoalSight {
     /// several metres off, and the further ahead he is the more time he
     /// has to get across.
     pub cover: f32,
-    // Diagnostic-only census captured from this exact GoalSight computation.
-    #[cfg(feature = "match-logs")]
-    pub corridor_candidates: u32,
-    #[cfg(feature = "match-logs")]
-    pub corridor_inside: u32,
-    #[cfg(feature = "match-logs")]
-    pub corridor_mean_perp: f32,
-    #[cfg(feature = "match-logs")]
-    pub corridor_nearest_perp: f32,
-    #[cfg(feature = "match-logs")]
-    pub corridor_nearest_projection: f32,
-    #[cfg(feature = "match-logs")]
-    pub corridor_nearest_id: u32,
-    #[cfg(feature = "match-logs")]
-    pub corridor_strongest_block: f32,
-    #[cfg(feature = "match-logs")]
-    pub corridor_strongest_id: u32,
 }
 
 impl GoalSight {
@@ -115,22 +94,6 @@ impl GoalSight {
             pressure_clarity: 0.0,
             corridor_clarity: 0.0,
             cover: 1.0,
-            #[cfg(feature = "match-logs")]
-            corridor_candidates: 0,
-            #[cfg(feature = "match-logs")]
-            corridor_inside: 0,
-            #[cfg(feature = "match-logs")]
-            corridor_mean_perp: 0.0,
-            #[cfg(feature = "match-logs")]
-            corridor_nearest_perp: -1.0,
-            #[cfg(feature = "match-logs")]
-            corridor_nearest_projection: 0.0,
-            #[cfg(feature = "match-logs")]
-            corridor_nearest_id: 0,
-            #[cfg(feature = "match-logs")]
-            corridor_strongest_block: 0.0,
-            #[cfg(feature = "match-logs")]
-            corridor_strongest_id: 0,
         }
     }
 
@@ -143,22 +106,6 @@ impl GoalSight {
             pressure_clarity: 1.0,
             corridor_clarity: 1.0,
             cover: 0.0,
-            #[cfg(feature = "match-logs")]
-            corridor_candidates: 0,
-            #[cfg(feature = "match-logs")]
-            corridor_inside: 0,
-            #[cfg(feature = "match-logs")]
-            corridor_mean_perp: 0.0,
-            #[cfg(feature = "match-logs")]
-            corridor_nearest_perp: -1.0,
-            #[cfg(feature = "match-logs")]
-            corridor_nearest_projection: 0.0,
-            #[cfg(feature = "match-logs")]
-            corridor_nearest_id: 0,
-            #[cfg(feature = "match-logs")]
-            corridor_strongest_block: 0.0,
-            #[cfg(feature = "match-logs")]
-            corridor_strongest_id: 0,
         }
     }
 }
@@ -701,22 +648,6 @@ impl<'p> PlayerOperationsImpl<'p> {
         //    next to the shooter block more than ones near the goal).
         let check_distance = distance_to_goal * 0.80;
         let mut corridor_blockage: f32 = 0.0;
-        #[cfg(feature = "match-logs")]
-        let mut corridor_candidates: u32 = 0;
-        #[cfg(feature = "match-logs")]
-        let mut corridor_inside: u32 = 0;
-        #[cfg(feature = "match-logs")]
-        let mut corridor_perp_sum: f32 = 0.0;
-        #[cfg(feature = "match-logs")]
-        let mut corridor_nearest_perp: f32 = f32::MAX;
-        #[cfg(feature = "match-logs")]
-        let mut corridor_nearest_projection: f32 = 0.0;
-        #[cfg(feature = "match-logs")]
-        let mut corridor_nearest_id: u32 = 0;
-        #[cfg(feature = "match-logs")]
-        let mut corridor_strongest_block: f32 = 0.0;
-        #[cfg(feature = "match-logs")]
-        let mut corridor_strongest_id: u32 = 0;
         // …and, off the same walk, how much of the RUN is still covered.
         // See [`GoalSight::cover`] for why that is a separate question
         // from the corridor and why the engine needed it.
@@ -747,16 +678,6 @@ impl<'p> PlayerOperationsImpl<'p> {
             if projection < 3.0 || projection > check_distance {
                 continue;
             }
-            #[cfg(feature = "match-logs")]
-            {
-                corridor_candidates += 1;
-                corridor_perp_sum += perp_distance;
-                if perp_distance < corridor_nearest_perp {
-                    corridor_nearest_perp = perp_distance;
-                    corridor_nearest_projection = projection;
-                    corridor_nearest_id = opp.id;
-                }
-            }
             let opp_skills = self.skills(opp.id);
             let def_quality = (opp_skills.technical.marking
                 + opp_skills.technical.tackling
@@ -785,10 +706,6 @@ impl<'p> PlayerOperationsImpl<'p> {
             if perp_distance > corridor_half {
                 continue;
             }
-            #[cfg(feature = "match-logs")]
-            {
-                corridor_inside += 1;
-            }
             // Linear falloff with perpendicular distance.
             let perp_factor = 1.0 - (perp_distance / corridor_half);
             // Defenders near the shooter block more than ones near goal
@@ -796,53 +713,12 @@ impl<'p> PlayerOperationsImpl<'p> {
             let prox_factor = 1.0 - (projection / check_distance.max(1.0));
             // Defender skill weights the block.
             let block = perp_factor * (0.50 + 0.50 * prox_factor) * (0.50 + 0.50 * def_quality);
-            #[cfg(feature = "match-logs")]
-            if block > corridor_strongest_block {
-                corridor_strongest_block = block;
-                corridor_strongest_id = opp.id;
-            }
             // Compound: each defender's block reduces remaining clarity.
             // (1 - block_i) gives the fraction of clarity surviving that
             // defender; products across defenders compound to total.
             corridor_blockage = corridor_blockage + (1.0 - corridor_blockage) * block;
         }
         let corridor_clarity = (1.0 - corridor_blockage).clamp(0.0, 1.0);
-
-        // Sample only: this reads the values already computed by Open Football.
-        // It does not alter the GoalSight result or any shooting decision.
-        #[cfg(feature = "match-logs")]
-        {
-            let sequence = GOAL_SIGHT_DIAG_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-            if sequence % 128 == 0 {
-                let mean_perp = if corridor_candidates > 0 {
-                    corridor_perp_sum / corridor_candidates as f32
-                } else {
-                    0.0
-                };
-                println!(
-                    "[FC_Sim][GoalSightCorridorDiag] t_ms={} sample={} player_id={} distance={:.1} lateral={:.1} angle_clarity={:.3} angle_quality={:.3} pressure_clarity={:.3} corridor_clarity={:.3} lane={:.3} cover={:.3} candidates={} inside={} mean_perp={:.1} nearest_perp={:.1} nearest_projection={:.1} nearest_defender_id={} strongest_block={:.3} strongest_defender_id={}",
-                    self.ctx.context.total_match_time,
-                    sequence,
-                    self.ctx.player.id,
-                    distance_to_goal,
-                    lateral_offset,
-                    angle_clarity,
-                    angle_quality,
-                    pressure_clarity,
-                    corridor_clarity,
-                    (pressure_clarity * corridor_clarity).clamp(0.0, 1.0),
-                    cover.clamp(0.0, 1.0),
-                    corridor_candidates,
-                    corridor_inside,
-                    mean_perp,
-                    if corridor_candidates > 0 { corridor_nearest_perp } else { -1.0 },
-                    corridor_nearest_projection,
-                    corridor_nearest_id,
-                    corridor_strongest_block,
-                    corridor_strongest_id,
-                );
-            }
-        }
 
         // GK position is intentionally NOT used as a clarity multiplier.
         // Tying willingness to GK off-line incentivizes the model to
@@ -859,24 +735,6 @@ impl<'p> PlayerOperationsImpl<'p> {
             pressure_clarity,
             corridor_clarity,
             cover: cover.clamp(0.0, 1.0),
-            #[cfg(feature = "match-logs")]
-            corridor_candidates,
-            #[cfg(feature = "match-logs")]
-            corridor_inside,
-            #[cfg(feature = "match-logs")]
-            corridor_mean_perp: if corridor_candidates > 0 {
-                corridor_perp_sum / corridor_candidates as f32
-            } else { 0.0 },
-            #[cfg(feature = "match-logs")]
-            corridor_nearest_perp: if corridor_candidates > 0 { corridor_nearest_perp } else { -1.0 },
-            #[cfg(feature = "match-logs")]
-            corridor_nearest_projection,
-            #[cfg(feature = "match-logs")]
-            corridor_nearest_id,
-            #[cfg(feature = "match-logs")]
-            corridor_strongest_block,
-            #[cfg(feature = "match-logs")]
-            corridor_strongest_id,
         }
     }
 

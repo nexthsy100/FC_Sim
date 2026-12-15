@@ -1,22 +1,32 @@
-use bevy::asset::RenderAssetUsages;
-use bevy::camera::visibility::DynamicSkinnedMeshBounds;
-use bevy::ecs::relationship::RelatedSpawnerCommands;
-use bevy::mesh::Indices;
-use bevy::mesh::VertexAttributeValues;
-use bevy::mesh::skinning::{SkinnedMesh, SkinnedMeshInverseBindposes};
-use bevy::prelude::*;
-use bevy::render::render_resource::PrimitiveTopology;
+use crate::render::mesh::{Indices, Mesh};
+use crate::render::transform::Transform;
+pub(crate) use cuts::{Drafts, Piece};
+#[cfg(test)]
+use glam::EulerRot;
+use glam::{Mat4, Quat, UVec3, Vec2, Vec3};
+#[cfg(test)]
+use std::env::var;
+#[cfg(test)]
+use std::fs::write;
+#[cfg(test)]
+use std::path::Path;
+mod cuts;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
-use crate::app::bill::MemoryBill;
 use crate::app::quality::Tier;
 use crate::art::textures::FaceLayout;
 use crate::players::actors::Actors;
-use crate::players::kit::{Outfit, Swatch};
-use tailoring::{Part, Worn};
+use crate::players::kit::{Profile, Swatch};
+use tailoring::Part;
 
+mod build;
+use build::Variants;
 mod dive;
+pub(crate) mod figure;
 mod garment;
+mod head;
+pub(crate) mod rig;
+pub(crate) use head::Head;
 #[cfg(test)]
 mod hand_review;
 pub mod tailoring;
@@ -378,6 +388,27 @@ pub struct Grain {
 }
 
 impl Grain {
+    pub(crate) fn available(self, finest: Self, count: usize) -> usize {
+        (self.rank() - finest.rank()).min(count - 1)
+    }
+
+    /// Turf to crown on the actual render target, in physical pixels.
+    pub fn projected(
+        eye: Vec3,
+        forward: Vec3,
+        fov: f32,
+        rows: u32,
+        position: Vec3,
+        scale: f32,
+    ) -> f32 {
+        let tall = Physique::STATURE * scale;
+        let depth = (position + Vec3::Y * tall * 0.5 - eye).dot(forward);
+        if depth <= 0. {
+            return 0.;
+        }
+        tall / depth * rows as f32 / (2. * (fov * 0.5).tan())
+    }
+
     /// What a machine with a graphics card of its own draws: exactly the
     /// figure this crate has always cut, down to the vertex.
     ///
@@ -679,21 +710,16 @@ impl Sculptor {
 
     /// Two parts as one mesh, for a pair that never move relative to each
     /// other and are painted the same colour.
-    ///
-    /// Not a modelling convenience — a cost one. Every mesh on a player is an
-    /// entity, and the viewer's frame is spent almost entirely per-entity:
-    /// measured on a machine where the pitch renders identically at 720p and
-    /// at 4K, twenty-two players cost 2.3 ms of a 3.9 ms frame and the whole
-    /// of that is Bevy walking, extracting and submitting their seven hundred
-    /// parts. Anything rigidly fixed to its parent and wearing its parent's
-    /// material is therefore an entity bought for nothing, and belongs in the
-    /// parent's buffer instead — see the fingers in [`BodyParts::hand`].
-    ///
     /// Both sides come out of [`Self::build`], so they carry the same
     /// attributes in the same order and the merge cannot fail.
     fn joined(mut base: Mesh, fixed: Mesh) -> Mesh {
-        base.merge(&fixed)
-            .expect("every sculpted part carries position, normal and UV");
+        let offset = base.positions.len() as u32;
+        let mut faces = base.indices.take().unwrap().to_vec();
+        faces.extend(fixed.indices.unwrap().iter().map(|i| offset + i as u32));
+        base.indices = Some(Indices::new(faces));
+        base.positions.extend(fixed.positions);
+        base.normals.extend(fixed.normals);
+        base.uv.extend(fixed.uv);
         base
     }
 
@@ -706,23 +732,21 @@ impl Sculptor {
     /// which is the whole reason they can be afforded at all. See
     /// [`Self::joined`] for what an entity costs.
     fn placed(base: Mesh, part: Mesh, at: Transform) -> Mesh {
-        Self::joined(base, part.transformed_by(at))
+        let mut part = part;
+        for (point, normal) in part.positions.iter_mut().zip(&mut part.normals) {
+            *point = at.transform_point(Vec3::from(*point)).to_array();
+            *normal = (at.rotation * (Vec3::from(*normal) / at.scale))
+                .normalize_or_zero()
+                .to_array();
+        }
+        Self::joined(base, part)
     }
 
-    /// A part re-pointed at one square of the wardrobe sheet: every vertex's
-    /// UV becomes the centre of that [`Swatch`]'s texel.
-    ///
-    /// This is what widens [`Self::joined`] from "same material" to "same
-    /// SHEET". A lathe's own UVs wrap the surface, which only the face ever
-    /// used — every other part is a flat colour, so its UVs are free to say
-    /// which flat colour instead. A constant UV per region means every
-    /// triangle interpolates a constant, so no filtering or bleed caveat
-    /// comes with the sheet — see [`Swatch`] for the layout.
+    /// Keep the lathe's longitudinal coordinate and its split wrap seam.
     fn clad(mut part: Mesh, swatch: Swatch) -> Mesh {
-        let worn = part
-            .attribute(Mesh::ATTRIBUTE_UV_0)
-            .map_or(0, VertexAttributeValues::len);
-        part.insert_attribute(Mesh::ATTRIBUTE_UV_0, vec![swatch.uv(); worn]);
+        for uv in &mut part.uv {
+            *uv = swatch.map(*uv);
+        }
         part
     }
 
@@ -743,9 +767,7 @@ impl Sculptor {
         let (first, swatch) = parts.next().expect("an outfit has at least one part");
         let mut whole = Self::clad(first, swatch);
         for (part, swatch) in parts {
-            whole
-                .merge(&Self::clad(part, swatch))
-                .expect("every sculpted part carries position, normal and UV");
+            whole = Self::joined(whole, Self::clad(part, swatch));
         }
         whole
     }
@@ -1001,14 +1023,13 @@ impl Sculptor {
             .map(|normal| normal.try_normalize().unwrap_or(Vec3::Y).to_array())
             .collect();
 
-        Mesh::new(
-            PrimitiveTopology::TriangleList,
-            RenderAssetUsages::RENDER_WORLD,
-        )
-        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, self.positions)
-        .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, normals)
-        .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, self.uvs)
-        .with_inserted_indices(Indices::U32(self.indices))
+        Mesh {
+            positions: self.positions,
+            normals,
+            uv: self.uvs,
+            indices: Some(Indices::new(self.indices)),
+            ..Mesh::default()
+        }
     }
 }
 
@@ -1147,7 +1168,7 @@ impl Physique {
     pub(crate) fn underside(gait: Gait) -> [Vec3; 9] {
         let posture = Posture::of(&gait);
         let hung = |limb: Limb, side: f32, origin: Vec3| {
-            let joint = Joint::new(Entity::PLACEHOLDER, limb, side, origin);
+            let joint = Joint::new(limb, side, origin);
             let rotation = joint.pose_in(&gait, &posture);
             Transform::from_translation(joint.place_in(&posture, rotation)).with_rotation(rotation)
         };
@@ -1189,7 +1210,7 @@ impl Physique {
     /// **One leg, hip to sole**, in the carriage's frame.
     fn leg(gait: &Gait, posture: &Posture, side: f32) -> Leg {
         let hung = |limb: Limb, origin: Vec3| {
-            let joint = Joint::new(Entity::PLACEHOLDER, limb, side, origin);
+            let joint = Joint::new(limb, side, origin);
             let rotation = joint.pose_in(gait, posture);
             Transform::from_translation(joint.place_in(posture, rotation)).with_rotation(rotation)
         };
@@ -1223,7 +1244,7 @@ impl Physique {
     pub(crate) fn hand(side: f32, gait: Gait) -> Transform {
         let posture = Posture::of(&gait);
         let hung = |limb: Limb, origin: Vec3| {
-            let joint = Joint::new(Entity::PLACEHOLDER, limb, side, origin);
+            let joint = Joint::new(limb, side, origin);
             let rotation = joint.pose_in(&gait, &posture);
             Transform::from_translation(joint.place_in(&posture, rotation)).with_rotation(rotation)
         };
@@ -1247,7 +1268,6 @@ impl Physique {
 
 /// Every mesh a footballer is made of, built once and shared by all
 /// twenty-two: only the materials differ from player to player.
-#[derive(Resource)]
 /// What one footballer is drawn out of: the meshes [`Footballer::assemble`]
 /// hangs off the rig, most of them several [`Cuts`] merged onto the wardrobe
 /// sheet.
@@ -1265,35 +1285,34 @@ impl Physique {
 /// a [`Joint`], anything with a per-player material (the face, the prints),
 /// and the cap of hair a portrait takes off.
 pub struct BodyParts {
-    torso_long: Handle<Mesh>,
-    bindposes: Handle<SkinnedMeshInverseBindposes>,
-    shorts_bindposes: Handle<SkinnedMeshInverseBindposes>,
+    variants: Variants,
+    torso_long: Piece,
     /// The shirt with its collar in it, worn on the kit sheet.
-    torso: Handle<Mesh>,
-    pelvis: Handle<Mesh>,
-    head: Handle<Mesh>,
-    hair: [Option<Handle<Mesh>>; 4],
+    torso: Piece,
+    pelvis: Piece,
+    head: Piece,
+    hair: [Option<Piece>; 4],
     /// Bare upper arm below the sleeve. Both kits share this mesh.
-    upper_arm: Handle<Mesh>,
+    upper_arm: Piece,
     /// The bare forearm every outfielder shows — unmerged, and still painted
     /// in the shared complexion ramp entry, which ignores its lathe UVs.
-    forearm: Handle<Mesh>,
+    forearm: Piece,
     /// A keeper's forearm with the long sleeve and its wrist cuff over it.
-    forearm_sleeved: Handle<Mesh>,
-    hand: [Handle<Mesh>; 2],
-    glove: Handle<Mesh>,
-    finger: Handle<Mesh>,
-    fingertip: Handle<Mesh>,
-    thumb: Handle<Mesh>,
-    thumbtip: Handle<Mesh>,
+    forearm_sleeved: Piece,
+    hand: [Piece; 2],
+    glove: Piece,
+    finger: Piece,
+    fingertip: Piece,
+    thumb: Piece,
+    thumbtip: Piece,
     /// The bare thigh visible below the shorts.
-    thigh: Handle<Mesh>,
+    thigh: Piece,
     /// The socked shin with the turnover at the top of it.
-    shin: Handle<Mesh>,
-    boot: Handle<Mesh>,
-    number: Handle<Mesh>,
-    name: Handle<Mesh>,
-    name_front: Handle<Mesh>,
+    shin: Piece,
+    boot: Piece,
+    number: Piece,
+    name: Piece,
+    name_front: Piece,
 }
 
 /// Every part as it comes off the lathe: one mesh per piece of a footballer,
@@ -1308,12 +1327,12 @@ pub struct BodyParts {
 pub(crate) struct Cuts {
     #[cfg(test)]
     grain: Grain,
-    torso_long: Handle<Mesh>,
-    torso: Handle<Mesh>,
+    torso_long: Piece,
+    torso: Piece,
     /// The neck of the shirt, in the club's trim colour. Derived from the
     /// torso rather than written out again — see [`Sculptor::band`].
-    collar: Handle<Mesh>,
-    pelvis: Handle<Mesh>,
+    collar: Piece,
+    pelvis: Piece,
     /// The skull, which is the whole head.
     ///
     /// A NOSE used to hang off the front of it and a pair of EARS off the
@@ -1325,15 +1344,15 @@ pub(crate) struct Cuts {
     /// nothing round it had told it what colour he is (user, 2026-08-19:
     /// "remove ears from model because photo already has it"). The picture
     /// carries them now, as it carries his eyes and his mouth.
-    head: Handle<Mesh>,
+    head: Piece,
     /// One cap per hair style; `None` for the shaved head, which is the scalp
     /// itself with the stubble drawn onto the face texture.
-    hair: [Option<Handle<Mesh>>; 4],
-    upper_arm: Handle<Mesh>,
-    forearm: Handle<Mesh>,
+    hair: [Option<Piece>; 4],
+    upper_arm: Piece,
+    forearm: Piece,
     /// A bare hand, left and right — see [`BodyParts::hand`] for why it is a
     /// pair rather than one mesh used twice. Indexed by side, `[0]` left.
-    hand: [Handle<Mesh>; 2],
+    hand: [Piece; 2],
     /// A keeper's glove. Its own mesh rather than a scaled hand: the whole
     /// point of the thing is that it is broad and flat, and the two of them
     /// splayed at the end of a dive are what says *catching* from the stand.
@@ -1344,31 +1363,31 @@ pub(crate) struct Cuts {
     /// a glove and a bag on the end of an arm. They are the one part of a
     /// keeper the eye tracks through a save, so they are the one part worth
     /// the triangles.
-    glove: Handle<Mesh>,
+    glove: Piece,
     /// One finger of it, instanced four times across the knuckles — in two
     /// segments, because an open hand and a closed one are the whole point
     /// and one hinge cannot draw the second — and the thumb, which is
     /// shorter and set forward and in.
-    finger: Handle<Mesh>,
-    fingertip: Handle<Mesh>,
-    thumb: Handle<Mesh>,
-    thumbtip: Handle<Mesh>,
+    finger: Piece,
+    fingertip: Piece,
+    thumb: Piece,
+    thumbtip: Piece,
     /// The keeper's lower sleeve bends separately at the elbow.
-    sleeve_forearm: Handle<Mesh>,
+    sleeve_forearm: Piece,
     /// …and the trim band at the wrist end of it, which on a long sleeve is
     /// where a cuff actually is.
-    cuff_forearm: Handle<Mesh>,
-    thigh: Handle<Mesh>,
-    shin: Handle<Mesh>,
-    sock_top: Handle<Mesh>,
-    boot: Handle<Mesh>,
+    cuff_forearm: Piece,
+    thigh: Piece,
+    shin: Piece,
+    sock_top: Piece,
+    boot: Piece,
     /// The curved panels the shirt number and the player's name are printed
     /// on, both lying on the shirt's own profile.
-    number: Handle<Mesh>,
-    name: Handle<Mesh>,
+    number: Piece,
+    name: Piece,
     /// …and the same name again, round the front of him. Worn for the
     /// pre-match line-up only — see [`FrontPrint`].
-    name_front: Handle<Mesh>,
+    name_front: Piece,
 }
 
 impl BodyParts {
@@ -1646,7 +1665,7 @@ impl BodyParts {
     /// ⚠ **Each cut is TAKEN out of the store as it is used**, not copied out
     /// of it, and that is a memory decision rather than a stylistic one.
     ///
-    /// This used to clone every cut and leave the original in `Assets<Mesh>`
+    /// This used to clone every cut and leave the original in `Drafts`
     /// until the whole function returned, so at the last line the store held
     /// the fourteen cuts, the seven merged parts built from them AND the
     /// clones in between — measured at 20.5 MiB of transient at
@@ -1660,16 +1679,16 @@ impl BodyParts {
     /// sleeved for a keeper and carried over bare for everybody else. Each is
     /// copied for its first use and taken for its last, which is why the order
     /// of the blocks below is not free to change.
-    pub fn new(meshes: &mut Assets<Mesh>, grain: Grain) -> Self {
+    pub fn new(meshes: &mut Drafts, grain: Grain) -> Self {
         let cuts = Self::tailor(meshes, grain);
         // Out of the store, leaving nothing behind.
-        let taken = |meshes: &mut Assets<Mesh>, handle: Handle<Mesh>| {
+        let taken = |meshes: &mut Drafts, handle: Piece| {
             meshes
                 .remove(&handle)
                 .expect("every cut part was just added")
         };
         // …and the one that has to stay, for a part worn twice.
-        let copied = |meshes: &Assets<Mesh>, handle: &Handle<Mesh>| {
+        let copied = |meshes: &Drafts, handle: &Piece| {
             meshes
                 .get(handle)
                 .expect("every cut part was just added")
@@ -1702,10 +1721,9 @@ impl BodyParts {
             (taken(meshes, cuts.sock_top), Swatch::Shorts),
         ]);
 
-        let parts = BodyParts {
+        let mut parts = BodyParts {
+            variants: Variants::default(),
             torso_long: meshes.add(torso_long),
-            bindposes: Handle::default(),
-            shorts_bindposes: Handle::default(),
             torso: meshes.add(torso),
             pelvis: meshes.add(pelvis),
             upper_arm: meshes.add(upper_arm),
@@ -1726,89 +1744,8 @@ impl BodyParts {
             name: cuts.name,
             name_front: cuts.name_front,
         };
-        parts.narrow(meshes);
+        parts.variants = Variants::cut(&parts, meshes, grain);
         parts
-    }
-
-    /// Shared bind matrices for the shirt and shorts.
-    pub fn bind_clothes(&mut self, assets: &mut Assets<SkinnedMeshInverseBindposes>) {
-        self.bindposes = assets.add(garment::Garment::binds());
-        self.shorts_bindposes = assets.add(garment::Garment::shorts_binds());
-    }
-
-    /// **Halves the index buffer of every part that can spare the width.**
-    ///
-    /// A footballer is lathed in pieces, and the largest piece of him at
-    /// [`Grain::FULL`] is a torso of some twenty thousand vertices — two
-    /// thirds of the way under the 65,536 a sixteen-bit index can reach, and
-    /// at [`Grain::SPARE`] it is nowhere near. So every index in the squad's
-    /// working set is a `u32` carrying a number that fits in a `u16`, which is
-    /// two bytes a triangle corner thrown away: 2.2 MiB at FULL and half a
-    /// megabyte at SPARE, uploaded once and held for the session.
-    ///
-    /// Done here rather than in [`Sculptor::build`] deliberately. The parts
-    /// above are MERGED — a shirt takes its collar, a thigh takes the leg of
-    /// the shorts — and `Mesh::merge` has to be handed two meshes with the
-    /// same index width. Narrowing at the lathe would mean a small part
-    /// arriving as `U16` at a large one that is still `U32`; narrowing once at
-    /// the end, after everything that is going to be merged has been, cannot.
-    ///
-    /// Silently leaves anything too large alone, which is the honest answer:
-    /// this is a saving, not a constraint, and a part that grew past the limit
-    /// should get a bigger index rather than a panic.
-    fn narrow(&self, meshes: &mut Assets<Mesh>) {
-        let mut working = Vec::new();
-        self.each(&mut |handle| working.push(handle.clone()));
-        for handle in working {
-            let Some(mut mesh) = meshes.get_mut(&handle) else {
-                continue;
-            };
-            // A `u16` reaches vertex 65,535, so a mesh of 65,536 is the
-            // largest that can be addressed.
-            if mesh.count_vertices() > u16::MAX as usize + 1 {
-                continue;
-            }
-            let narrowed: Option<Vec<u16>> = match mesh.indices() {
-                Some(Indices::U32(indices)) => {
-                    Some(indices.iter().map(|index| *index as u16).collect())
-                }
-                _ => None,
-            };
-            if let Some(narrowed) = narrowed {
-                mesh.insert_indices(Indices::U16(narrowed));
-            }
-        }
-    }
-
-    /// **What one outfielder comes to in triangles**, counted off the meshes
-    /// that were just built.
-    ///
-    /// Has to be asked while the parts are still in the main world: they are
-    /// made with `RenderAssetUsages::RENDER_WORLD` and their vertex data is
-    /// dropped the moment it reaches the renderer, so this is the last
-    /// opportunity anything has to count them. See
-    /// [`FrameCost::note_geometry`](crate::app::perf::FrameCost::note_geometry).
-    ///
-    /// **…and what the working set comes to in BYTES**, which is a different
-    /// question from the one above and is asked for a different failure.
-    ///
-    /// Triangles are what the frame costs; these are what the tab holds. And
-    /// unlike the triangle figure this counts every distinct mesh ONCE rather
-    /// than counting a paired part twice: an arm is uploaded to the driver a
-    /// single time and worn twice, so a squad of twenty-two costs exactly this
-    /// and not twenty-two times it. The per-player half of the bill is the
-    /// textures, which [`Wardrobe`](crate::players::kit::Wardrobe) and the
-    /// portraits account for themselves.
-    ///
-    /// Asked here for the reason [`Self::triangles`] is: these are
-    /// `RENDER_WORLD` meshes and this is the last moment anything can see
-    /// them. See [`MemoryBill`](crate::app::bill::MemoryBill).
-    pub fn bytes(&self, meshes: &Assets<Mesh>) -> usize {
-        let mut total = 0;
-        self.each(&mut |handle| {
-            total += meshes.get(handle).map_or(0, MemoryBill::mesh_bytes);
-        });
-        total
     }
 
     /// Every distinct mesh in the working set, once each.
@@ -1817,7 +1754,9 @@ impl BodyParts {
     /// from — the struct is eighteen named fields and two small arrays — and
     /// the one thing a reader has to be able to check is that the list is
     /// complete. A part missing from here is a part missing from the bill.
-    fn each(&self, visit: &mut impl FnMut(&Handle<Mesh>)) {
+    #[cfg(test)]
+    fn each(&self, visit: &mut impl FnMut(&Piece)) {
+        self.variants.each(visit);
         for handle in [
             &self.torso,
             &self.torso_long,
@@ -1851,11 +1790,11 @@ impl BodyParts {
     /// An outfielder rather than a keeper, because twenty of the twenty-two
     /// are one and a squad's cost is his cost times twenty. Paired parts are
     /// counted twice, which is what a man wears.
-    pub fn triangles(&self, meshes: &Assets<Mesh>) -> usize {
-        let count = |handle: &Handle<Mesh>| {
+    pub fn triangles(&self, meshes: &Drafts) -> usize {
+        let count = |handle: &Piece| {
             meshes
                 .get(handle)
-                .and_then(|mesh| mesh.indices())
+                .and_then(|mesh| mesh.indices.as_ref())
                 .map_or(0, |indices| indices.len() / 3)
         };
         let single = count(&self.torso)
@@ -1878,7 +1817,7 @@ impl BodyParts {
     /// Cuts every part of the pattern, one mesh each. The composed working
     /// set is [`Self::new`] above; the tests' rasteriser walks these instead,
     /// because a preview has to show a collar against its shirt.
-    pub(crate) fn tailor(meshes: &mut Assets<Mesh>, grain: Grain) -> Cuts {
+    pub(crate) fn tailor(meshes: &mut Drafts, grain: Grain) -> Cuts {
         Cuts {
             #[cfg(test)]
             grain,
@@ -1907,7 +1846,7 @@ impl BodyParts {
             // swing below it. Its top ends close to the hip pivot so leaning
             // does not push the shorts through the back of the shirt.
             pelvis: meshes.add(garment::Garment::shorts(grain)),
-            head: meshes.add(Sculptor::part_at(grain, &Self::SKULL, grain.head_sides)),
+            head: meshes.add(Head::of(0).mesh(grain)),
             // Shaved, a crop, short back and sides, and a mop: the three caps
             // start lower at the temple, carry more volume and leave less
             // forehead in turn, which is the whole axis a squad varies along.
@@ -2059,7 +1998,7 @@ impl BodyParts {
         }
     }
 
-    fn cut_collar(meshes: &mut Assets<Mesh>, grain: Grain) -> Handle<Mesh> {
+    fn cut_collar(meshes: &mut Drafts, grain: Grain) -> Piece {
         meshes.add(Sculptor::part(
             grain,
             &[
@@ -2071,7 +2010,7 @@ impl BodyParts {
         ))
     }
 
-    fn cut_upper_arm(meshes: &mut Assets<Mesh>, grain: Grain) -> Handle<Mesh> {
+    fn cut_upper_arm(meshes: &mut Drafts, grain: Grain) -> Piece {
         meshes.add(Sculptor::rounded_limb(
             grain,
             &[
@@ -2085,7 +2024,7 @@ impl BodyParts {
         ))
     }
 
-    fn cut_forearm(meshes: &mut Assets<Mesh>, grain: Grain) -> Handle<Mesh> {
+    fn cut_forearm(meshes: &mut Drafts, grain: Grain) -> Piece {
         meshes.add(Sculptor::part(
             grain,
             &[
@@ -2102,7 +2041,7 @@ impl BodyParts {
         ))
     }
 
-    fn cut_glove(meshes: &mut Assets<Mesh>, grain: Grain) -> Handle<Mesh> {
+    fn cut_glove(meshes: &mut Drafts, grain: Grain) -> Piece {
         meshes.add(Sculptor::part(
             grain,
             &[
@@ -2117,7 +2056,7 @@ impl BodyParts {
         ))
     }
 
-    fn cut_sleeve_forearm(meshes: &mut Assets<Mesh>, grain: Grain) -> Handle<Mesh> {
+    fn cut_sleeve_forearm(meshes: &mut Drafts, grain: Grain) -> Piece {
         meshes.add(Sculptor::part(
             grain,
             &[
@@ -2133,7 +2072,7 @@ impl BodyParts {
         ))
     }
 
-    fn cut_cuff_forearm(meshes: &mut Assets<Mesh>, grain: Grain) -> Handle<Mesh> {
+    fn cut_cuff_forearm(meshes: &mut Drafts, grain: Grain) -> Piece {
         meshes.add(Sculptor::part(
             grain,
             &[
@@ -2150,7 +2089,7 @@ impl BodyParts {
         ))
     }
 
-    fn cut_thigh(meshes: &mut Assets<Mesh>, grain: Grain) -> Handle<Mesh> {
+    fn cut_thigh(meshes: &mut Drafts, grain: Grain) -> Piece {
         meshes.add(Sculptor::rounded_limb(
             grain,
             &[
@@ -2165,7 +2104,7 @@ impl BodyParts {
         ))
     }
 
-    fn cut_shin(meshes: &mut Assets<Mesh>, grain: Grain) -> Handle<Mesh> {
+    fn cut_shin(meshes: &mut Drafts, grain: Grain) -> Piece {
         meshes.add(Sculptor::modelled(
             grain,
             &Self::SHIN,
@@ -2174,7 +2113,7 @@ impl BodyParts {
         ))
     }
 
-    fn cut_sock_top(meshes: &mut Assets<Mesh>, grain: Grain) -> Handle<Mesh> {
+    fn cut_sock_top(meshes: &mut Drafts, grain: Grain) -> Piece {
         meshes.add(Sculptor::lathe(
             &{
                 let mut band = Sculptor::band(&Self::shin(grain), -0.078, -0.024, 4, 0.0020);
@@ -2195,7 +2134,7 @@ impl BodyParts {
         ))
     }
 
-    fn cut_boot(meshes: &mut Assets<Mesh>, grain: Grain) -> Handle<Mesh> {
+    fn cut_boot(meshes: &mut Drafts, grain: Grain) -> Piece {
         meshes.add(Sculptor::part(
             grain,
             &[
@@ -2210,7 +2149,7 @@ impl BodyParts {
         ))
     }
 
-    fn cut_hair(meshes: &mut Assets<Mesh>, grain: Grain) -> [Option<Handle<Mesh>>; 4] {
+    fn cut_hair(meshes: &mut Drafts, grain: Grain) -> [Option<Piece>; 4] {
         [
             None,
             Some(meshes.add(Self::cap(grain, 0.100, 0.005, 0.0498))),
@@ -2220,13 +2159,13 @@ impl BodyParts {
     }
 
     fn cut_print(
-        meshes: &mut Assets<Mesh>,
+        meshes: &mut Drafts,
         grain: Grain,
         at: f32,
         height: f32,
         facing: f32,
         arc: f32,
-    ) -> Handle<Mesh> {
+    ) -> Piece {
         meshes.add(Sculptor::decal(
             &Self::shirt(grain),
             Self::TRUNK,
@@ -2250,11 +2189,18 @@ impl BodyParts {
     /// constant burial either sinks the hair to the crown or sits it down over
     /// the eyebrows, and there is no value in between that works.
     fn cap(grain: Grain, from: f32, swell: f32, recede: f32) -> Mesh {
-        Sculptor::lathe(
-            &Self::cap_rings(grain, from, swell, recede),
-            grain.head_sides,
-            Relief::SMOOTH,
-        )
+        // Keep the fitted edge and give the crown a swept part. The
+        // skulls share the same scalp above the temples.
+        let mut cap = Sculptor::new(grain.head_sides, Relief::SMOOTH);
+        cap.loft(&Self::cap_rings(grain, from, swell, recede), Vec3::ZERO);
+        for [x, y, z] in &mut cap.positions {
+            let crown = ((*y - Self::HAIRLINE) / 0.045).clamp(0.0, 1.0);
+            let wave = (*x * 170.0 + *z * 34.0).sin();
+            let part = (1.0 - ((*x + 0.027 + *z * 0.12) / 0.009).abs()).max(0.0);
+            *y += crown * swell * (0.50 + 0.16 * wave - 0.31 * part);
+            *x += crown * swell * 0.28;
+        }
+        cap.build()
     }
 
     /// The profile of that cap, apart from the lathe so the hairline it
@@ -2602,13 +2548,21 @@ impl BodyParts {
     /// answer to the grain would mean two painted sheets per face for a
     /// difference nothing can see. `foot` and `span` are read off the authored
     /// profile and are grain-independent already.
+    #[cfg(test)]
     pub fn face_layout() -> FaceLayout {
+        Self::layout(0, 1.0)
+    }
+
+    pub fn layout(profile: usize, aspect: f32) -> FaceLayout {
+        let surface = Head::of(profile);
         let foot = Self::SKULL[0].y;
         let crown = Self::SKULL[Self::SKULL.len() - 1].y;
         FaceLayout {
             foot,
             span: crown - foot,
-            cheek: Sculptor::section(&Self::skull(Grain::FULL), Self::EYES).x,
+            cheek: surface.width(Self::EYES),
+            surface,
+            aspect,
             eyes: Self::EYES,
             brow: Self::BROW,
             nostrils: Self::NOSTRILS,
@@ -2621,7 +2575,7 @@ impl BodyParts {
 
 /// Which limb a joint drives. The rig is small enough that the run cycle can be
 /// written out per joint rather than sampled from an animation clip.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Limb {
     /// The seat of the shorts. It never turns — it is only here so that it
     /// rides the bob with the rest of the body instead of staying behind.
@@ -2672,11 +2626,7 @@ pub enum Limb {
     Ankle,
 }
 
-/// One articulated joint of one player.
-#[derive(Component)]
 pub struct Joint {
-    /// The actor this limb belongs to; the run cycle is kept there.
-    pub owner: Entity,
     limb: Limb,
     /// −1 on the left of the body, +1 on the right, 0 down the middle.
     side: f32,
@@ -2734,7 +2684,7 @@ impl Footfall {
 /// the hip's flexion and splay and the knee's fold, in radians, how far into
 /// a step it is lifting a foot it has let go of, 0..1, and how much of the
 /// hold is drawn. See `PlayerActor::plant_feet`.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, PartialEq)]
 pub struct Hold {
     pub flex: f32,
     pub splay: f32,
@@ -2815,7 +2765,7 @@ impl Leg {
 
 /// How a player is moving right now, in the only two terms the pose needs:
 /// where in the stride they are, and how hard they are running.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct Gait {
     pub phase: f32,
     /// Angular stride speed in radians per second of match time.
@@ -3519,11 +3469,15 @@ pub struct Posture {
 }
 
 impl Posture {
+    // The upper arm and hand reverse more slowly than the bent forearm.
+    // A longer shoulder response especially softens the rapid return at a sprint.
+    const ARM_PERIODS: [f32; 3] = [0.23, 0.14, 0.22];
+
     pub fn of(gait: &Gait) -> Posture {
         let opened = Joint::opened(gait);
         let reach = [Joint::leg_reach(gait, -1.0), Joint::leg_reach(gait, 1.0)];
         let standing = 1.0 - Joint::cycling(gait);
-        let periods = [0.18, 0.14, 0.22];
+        let periods = Self::ARM_PERIODS;
         let mut harmonic = *gait;
         harmonic.cadence *= 2.0;
         let mut posture = Posture {
@@ -4570,13 +4524,8 @@ impl Joint {
     const TRAP_LEAN: f32 = 0.10;
     const TRAP_ARM_SPREAD: f32 = 0.30;
 
-    fn new(owner: Entity, limb: Limb, side: f32, origin: Vec3) -> Self {
-        Joint {
-            owner,
-            limb,
-            side,
-            origin,
-        }
+    fn new(limb: Limb, side: f32, origin: Vec3) -> Self {
+        Self { limb, side, origin }
     }
 
     /// Where the joint sits this frame.
@@ -5047,6 +4996,19 @@ impl Joint {
                     )
     }
 
+    // Keep the eye line on the play as the shoulders roll into a cut and
+    // counter-rotate against the pelvis. Never damp an intentional header.
+    fn stabilise(gait: &Gait) -> Quat {
+        let moving = Self::upright(gait) * (1.0 - gait.header.max(gait.jump));
+        let twist = Self::CHEST_TWIST
+            * Self::cycling(gait)
+            * gait.spring
+            * (gait.phase - Self::CHEST_LAG).sin()
+            * gait.course.y;
+        let bank = Self::BANK * gait.turn * Self::banking(gait);
+        Quat::from_rotation_z(0.70 * bank * moving) * Quat::from_rotation_y(0.78 * twist * moving)
+    }
+
     fn pose_head(&self, pose: &Pose<'_>) -> Quat {
         let gait = pose.gait;
         let heading = pose.heading;
@@ -5057,6 +5019,7 @@ impl Joint {
         // dive's twist is: without it the whole head tips side to side
         // once per stride, which is the one thing nobody's does.
         let steady = -Self::rocking(gait);
+        Self::stabilise(gait) *
         Quat::from_rotation_y(
                     gait.look
                         - Self::DIVE_TWIST * gait.lead * gait.stretch * (1.0 - 0.5 * gait.grounded),
@@ -5092,6 +5055,15 @@ impl Joint {
                     )
     }
 
+    // Hands come away from the hips under braking. In a cut the outside
+    // arm extends further, while the near arm stays clear of the shirt.
+    fn balancing(&self, gait: &Gait) -> f32 {
+        let turn = gait.turn * Self::banking(gait);
+        let brake = (-gait.driving()).max(0.0);
+        let load = brake * 0.21 + 0.24 * (-self.side * turn).max(0.0) + 0.11 * gait.pivot;
+        load.min(0.38) * Self::upright(gait) * (1.0 - gait.power * Self::taper(gait.swing))
+    }
+
     fn pose_shoulder(&self, pose: &Pose<'_>) -> Quat {
         let gait = pose.gait;
         let posture = pose.posture;
@@ -5107,7 +5079,7 @@ impl Joint {
         // tighter, depending on the man.
         // — and wider again with the ball at his feet, which is a
         // man balancing over it rather than running freely.
-        let carriage = 0.15
+        let carriage = 0.15 + self.balancing(gait)
                     + 0.07 * gait.run
                     + 0.055 * gait.signature
                     + 0.045 * Self::cycling(gait) * posture.arm_swing(leg + FRAC_PI_2, 1)
@@ -5155,9 +5127,12 @@ impl Joint {
             + drift
             + counter
             + gait.arm_balance.y;
-        // And the counter-arm alone comes across his chest, which is
-        // the other half of paying for the turn.
-        let across = self.side * Self::KICK_ARM_SPREAD * kicking * (-striking).max(0.0);
+        // Spread the free arm on the backswing before sweeping it across
+        // the chest. Let the trailing arm open as the leg follows through.
+        let sweep = Self::through((-0.46, 0.24, Self::KICK_ARM_SPREAD), gait.swing);
+        let trail = Self::through((0.0, 0.08, 0.30), gait.swing);
+        let across =
+            self.side * kicking * (sweep * (-striking).max(0.0) - trail * striking.max(0.0));
         // Leave clearance beside the shirt when inertia brings the
         // inside arm inward. Deliberate kick poses keep their reach.
         let balance = gait.arm_balance.x.clamp(-0.7 * carriage, 0.7 * carriage);
@@ -5287,7 +5262,10 @@ impl Joint {
         let gait = pose.gait;
         let trailing = pose.trailing;
         let poise = Self::armed(gait);
+        // Cushion the landing of the split step before reaching. The save
+        // blend below still owns the hand target at full extension.
         let ready = ready
+            * Quat::from_rotation_z(self.side * poise * 0.15 * gait.land)
             * Quat::from_rotation_x(
                 Self::READY_PUMP * poise * Self::cycling(gait) * swing_arm * asymmetry,
             )
@@ -6407,7 +6385,11 @@ impl Joint {
         let middle = (Self::ANKLE_PLANTAR - Self::ANKLE_DORSI) * 0.5;
         let reach = (Self::ANKLE_PLANTAR + Self::ANKLE_DORSI) * 0.5;
         let free = (middle - reach * leg.sin() * gait.course.y) * stepping;
-        let support = Actors::ease((-leg.cos() - 0.25) / 0.55)
+        // At speed the shin sweeps through the recovery arc quickly. Start
+        // rolling the toes toward the turf earlier, retaining full support
+        // over the same part of the stride and the slower walking roll.
+        let roll = 0.55 + 0.35 * gait.run * gait.run;
+        let support = Actors::ease(1.0 - (leg.cos() + 0.80) / roll)
             * Actors::ease(stepping / Self::STRIDE_SETTLE)
             * gait.course.y.max(0.0)
             * (1.0 - Self::crouched(gait))
@@ -7390,87 +7372,7 @@ impl Joint {
     }
 }
 
-/// The whole figure, hung off the actor so it can leave the ground without
-/// taking the actor's own marks with it.
-///
-/// Everything else in this rig moves a limb against a body that is standing on
-/// the turf. A dive is the one thing that moves the body itself: the man goes
-/// horizontal and airborne, and no arrangement of hips and knees expresses
-/// that. Putting one node between the actor and the figure is what lets
-/// [`crate::players::actors::Actors::animate`] topple and lift the lot in one
-/// transform — while the contact shadow and the team ring, which stay
-/// children of the actor, stay flat on the grass where they belong. A part of
-/// one player worn in his own COMPLEXION: an ear, a forearm, a thigh.
-/// Everything the shared skin ramp is picked for.
-///
-/// A marker rather than a lookup because these are repainted after the fact. A
-/// real photograph of the man turns up while the match is running, and the tone
-/// in it is the tone the rest of him should be — his neck has to be the
-/// colour of his face. [`crate::players::portrait::Portraits::attach`] is what
-/// asks.
-#[derive(Component)]
-pub struct Flesh {
-    pub actor: Entity,
-}
-
-/// A part worn in his own complexion AND his club's cloth at once — a sleeved
-/// arm, a thigh with the leg of the shorts on it. Merged meshes on the limb
-/// sheet, where [`Flesh`] parts sit on a shared ramp entry.
-///
-/// Its own marker because the portrait repaint has to treat the two
-/// differently: a bare forearm moves to the ramp entry nearest the
-/// photograph, where one of these has to go back to the wardrobe for the
-/// SAME strip's sheet in the new tone — which is why the strip rides along.
-/// See [`crate::players::portrait::Portraits::attach`] and
-/// [`crate::players::kit::Wardrobe::limb_sheet`].
-#[derive(Component)]
-pub struct DressedFlesh {
-    pub actor: Entity,
-    pub strip: usize,
-}
-
-/// …and the cap of hair over the top of his head, for the same reason and by
-/// the same route. A cap sits over the photograph, so a black one on a blond
-/// man is the single most visible way a real face can still come out wrong.
-#[derive(Component)]
-pub struct Thatch {
-    pub actor: Entity,
-}
-
-/// **His name across the front of the shirt**, which he wears for the walk-out
-/// and nothing else.
-///
-/// A real shirt carries a sponsor there and a real player's name only on his
-/// back, so this is a line-up convention rather than a kit: the ceremony's pass
-/// comes down the FRONT of the line at four metres, and the man it is on should
-/// be named by the thing the camera is already looking at rather than by a
-/// caption floating over his head. See
-/// [`Lineup::wear_the_name`](crate::broadcast::lineup::Lineup::wear_the_name),
-/// which is the only thing that ever shows it — the panel is spawned `Hidden`
-/// and goes back to hidden when the ceremony hands the pitch over.
-///
-/// It is set as a PLATE rather than as bare lettering — a rounded rectangle in
-/// the kit's print colour with the name knocked out of it in the shirt's, so a
-/// row of eleven men in one strip reads as eleven name badges rather than as
-/// eleven blue chests with something written on them. See
-/// [`Textures::name_plate`](crate::art::textures::Textures::name_plate), which
-/// is where the inversion lives, and [`BodyParts::NAME_FRONT_HEIGHT`] for the
-/// panel it needs.
-///
-/// It costs one mesh entity and one material per player, and nothing at all
-/// while it is off — which is all of the match bar the ceremony.
-///
-/// A bare marker, unlike [`Flesh`] and [`Thatch`] — those carry their owner
-/// because a photograph arriving mid-match has to find one man's parts, and
-/// this is only ever switched for the whole squad at once.
-#[derive(Component)]
-pub struct FrontPrint;
-
-#[derive(Component)]
-pub struct Carriage {
-    /// The actor this figure belongs to; the dive is kept there.
-    pub owner: Entity,
-}
+pub struct Carriage;
 
 impl Carriage {
     /// Height of the point the body turns about, in metres — the hips.
@@ -7548,7 +7450,7 @@ impl Carriage {
     /// a man going down at a striker's feet rather than flying into a top
     /// corner. Roll alone drew every one of those side-on.
     ///
-    /// A Bevy `Transform` is translate-rotate-scale, so the pivot cannot be
+    /// A `Transform` is translate-rotate-scale, so the pivot cannot be
     /// expressed directly — it is folded into the translation instead, which
     /// is what the second term is: rotate about the origin, then put the hips
     /// back where they were.
@@ -7584,373 +7486,6 @@ struct Pose<'a> {
     limp: f32,
     urging: f32,
     pointing: f32,
-}
-
-/// Hangs one footballer's meshes off an actor entity.
-pub struct Footballer;
-
-impl Footballer {
-    /// Builds the rig under `root`, which carries the player's position, facing
-    /// and stride. Legs hang from the [`Carriage`] so the torso can lean without
-    /// taking the feet with it; arms and head hang from the torso so that they
-    /// do.
-    pub fn assemble(
-        commands: &mut Commands,
-        root: Entity,
-        parts: &BodyParts,
-        outfit: &Outfit,
-        keeper: bool,
-    ) {
-        let hips = Vec3::new(0.0, Physique::HIP, 0.0);
-        let neck = Vec3::new(0.0, Physique::TORSO, 0.0);
-        let elbow = Vec3::new(0.0, -Physique::UPPER_ARM, 0.0);
-        let knee = Vec3::new(0.0, -Physique::THIGH, 0.0);
-        let ankle = Physique::ANKLE;
-        let wrist = Vec3::new(0.0, -Physique::FOREARM - Physique::WRIST_DROP, 0.0);
-
-        let carriage = commands
-            .spawn((
-                Carriage { owner: root },
-                Transform::default(),
-                Visibility::default(),
-            ))
-            .id();
-        commands.entity(root).add_child(carriage);
-
-        commands.entity(carriage).with_children(|body| {
-            let pelvis = body
-                .spawn((
-                    Joint::new(root, Limb::Pelvis, 0.0, hips),
-                    Mesh3d(parts.pelvis.clone()),
-                    Worn::on(root, Part::Pelvis),
-                    MeshMaterial3d(outfit.kit.clone()),
-                    Transform::from_translation(hips),
-                ))
-                .id();
-            Self::upper_body(body, root, parts, outfit, keeper, hips, neck, elbow, wrist);
-            Self::legs(body, root, parts, outfit, pelvis, knee, ankle);
-        });
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn upper_body(
-        body: &mut RelatedSpawnerCommands<ChildOf>,
-        root: Entity,
-        parts: &BodyParts,
-        outfit: &Outfit,
-        keeper: bool,
-        hips: Vec3,
-        neck: Vec3,
-        elbow: Vec3,
-        wrist: Vec3,
-    ) {
-        // The torso mesh carries its own collar now, so the kit sheet
-        // answers for both — see [`BodyParts`], which is where the merge
-        // and its arithmetic live.
-        let mut shoulders = Vec::new();
-        let mut chest = body.spawn((
-            Joint::new(root, Limb::Torso, 0.0, hips),
-            Mesh3d(if keeper {
-                parts.torso_long.clone()
-            } else {
-                parts.torso.clone()
-            }),
-            Worn::on(root, if keeper { Part::TorsoLong } else { Part::Torso }),
-            MeshMaterial3d(outfit.kit.clone()),
-            Transform::from_translation(hips),
-        ));
-        let chest_id = chest.id();
-        chest.with_children(|torso| {
-            // Both panels lie ON the shirt rather than in front of it, so
-            // they take the torso's own transform and nothing else — see
-            // [`Sculptor::decal`].
-            if let Some(number) = outfit.number.clone() {
-                torso.spawn((
-                    Mesh3d(parts.number.clone()),
-                    Worn::on(root, Part::Number),
-                    MeshMaterial3d(number),
-                    Transform::default(),
-                ));
-            }
-            if let Some(name) = outfit.name.clone() {
-                torso.spawn((
-                    Mesh3d(parts.name.clone()),
-                    Worn::on(root, Part::Name),
-                    MeshMaterial3d(name),
-                    Transform::default(),
-                ));
-            }
-            // …and the plate round the front, off for the whole match bar
-            // the walk-out. Its own panel and its own material, because it
-            // is the name INVERTED — see [`FrontPrint`].
-            if let Some(plate) = outfit.name_front.clone() {
-                torso.spawn((
-                    FrontPrint,
-                    Mesh3d(parts.name_front.clone()),
-                    Worn::on(root, Part::NameFront),
-                    MeshMaterial3d(plate),
-                    Transform::default(),
-                    Visibility::Hidden,
-                ));
-            }
-            torso
-                .spawn((
-                    Joint::new(root, Limb::Head, 0.0, neck),
-                    Mesh3d(parts.head.clone()),
-                    Worn::on(root, Part::Head),
-                    MeshMaterial3d(outfit.face.clone()),
-                    Transform::from_translation(neck),
-                ))
-                .with_children(|head| {
-                    if let Some(hair) = parts.hair[outfit.hair_style.index()].clone() {
-                        head.spawn((
-                            Mesh3d(hair),
-                            Worn::on(root, Part::Hair(outfit.hair_style.index())),
-                            MeshMaterial3d(outfit.hair.clone()),
-                            Thatch { actor: root },
-                            Transform::default(),
-                        ));
-                    }
-                });
-
-            for side in [-1.0f32, 1.0] {
-                shoulders.push(Self::arm(
-                    torso, root, parts, outfit, keeper, side, elbow, wrist,
-                ));
-            }
-        });
-        chest.insert((
-            SkinnedMesh {
-                inverse_bindposes: parts.bindposes.clone(),
-                joints: vec![chest_id, shoulders[0], shoulders[1]],
-            },
-            DynamicSkinnedMeshBounds,
-        ));
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn arm(
-        torso: &mut RelatedSpawnerCommands<ChildOf>,
-        root: Entity,
-        parts: &BodyParts,
-        outfit: &Outfit,
-        keeper: bool,
-        side: f32,
-        elbow: Vec3,
-        wrist: Vec3,
-    ) -> Entity {
-        let shoulder = Vec3::new(side * Physique::SHOULDER_SPREAD, Physique::SHOULDER, 0.0);
-        // The arm still drives the hand and forearm. The shirt
-        // follows this same joint through its skin weights.
-        torso
-            .spawn((
-                Joint::new(root, Limb::Shoulder, side, shoulder),
-                Mesh3d(parts.upper_arm.clone()),
-                Worn::on(root, Part::UpperArm),
-                MeshMaterial3d(outfit.limb.clone()),
-                DressedFlesh {
-                    actor: root,
-                    strip: outfit.strip,
-                },
-                Transform::from_translation(shoulder),
-            ))
-            .with_children(|arm| {
-                Self::forearm(arm, root, parts, outfit, keeper, side, elbow, wrist);
-            })
-            .id()
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn forearm(
-        arm: &mut RelatedSpawnerCommands<ChildOf>,
-        root: Entity,
-        parts: &BodyParts,
-        outfit: &Outfit,
-        keeper: bool,
-        side: f32,
-        elbow: Vec3,
-        wrist: Vec3,
-    ) {
-        // The outfield forearm is bare skin and stays on the shared
-        // complexion ramp; a keeper's carries the rest of his sleeve and the
-        // cuff at the wrist, merged like the arm above it.
-        let mut lower = arm.spawn((
-            Joint::new(root, Limb::Elbow, side, elbow),
-            Mesh3d(if keeper {
-                parts.forearm_sleeved.clone()
-            } else {
-                parts.forearm.clone()
-            }),
-            Worn::on(
-                root,
-                if keeper {
-                    Part::ForearmSleeved
-                } else {
-                    Part::Forearm
-                },
-            ),
-            Transform::from_translation(elbow),
-        ));
-        if keeper {
-            lower.insert((
-                MeshMaterial3d(outfit.limb.clone()),
-                DressedFlesh {
-                    actor: root,
-                    strip: outfit.strip,
-                },
-            ));
-        } else {
-            lower.insert((MeshMaterial3d(outfit.skin.clone()), Flesh { actor: root }));
-        }
-        lower.with_children(|forearm| {
-            Self::hand(forearm, root, parts, outfit, keeper, side, wrist);
-        });
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn hand(
-        forearm: &mut RelatedSpawnerCommands<ChildOf>,
-        root: Entity,
-        parts: &BodyParts,
-        outfit: &Outfit,
-        keeper: bool,
-        side: f32,
-        wrist: Vec3,
-    ) {
-        let mut wearing = forearm.spawn((
-            Joint::new(root, Limb::Wrist, side, wrist),
-            Mesh3d(if keeper {
-                parts.glove.clone()
-            } else {
-                parts.hand[usize::from(side > 0.0)].clone()
-            }),
-            Worn::on(
-                root,
-                if keeper {
-                    Part::Glove
-                } else {
-                    Part::Hand(usize::from(side > 0.0))
-                },
-            ),
-            MeshMaterial3d(outfit.hands.clone()),
-            Transform::from_translation(wrist),
-        ));
-        // A keeper's hands are GLOVES. Everything else
-        // marked here is repainted the colour of the
-        // man's own photograph, and a pair of gloves
-        // repainted flesh is not a pair of gloves.
-        if !keeper {
-            wearing.insert(Flesh { actor: root });
-        }
-        wearing.with_children(|hand| {
-            if !keeper {
-                return;
-            }
-            // Every digit is a JOINT now, so the one
-            // loop that poses the rig,
-            // `Actors::pose_joints`, poses them too — the fingers
-            // cost nothing here that the elbows do
-            // not. The spawn transform carries the
-            // rest position and the size; the angle
-            // is [`Joint::pose_in`]'s.
-            for (limb, at) in BodyParts::digits(side) {
-                let thumb = matches!(limb, Limb::Thumb);
-                let mut digit = hand.spawn((
-                    Joint::new(root, limb, side, at.translation),
-                    Mesh3d(if thumb {
-                        parts.thumb.clone()
-                    } else {
-                        parts.finger.clone()
-                    }),
-                    Worn::on(root, if thumb { Part::Thumb } else { Part::Finger }),
-                    MeshMaterial3d(outfit.hands.clone()),
-                    at,
-                ));
-                let Limb::Finger(index) = limb else {
-                    digit.with_child((
-                        Joint::new(root, Limb::ThumbTip, side, BodyParts::THUMB_JOINT),
-                        Mesh3d(parts.thumbtip.clone()),
-                        Worn::on(root, Part::Thumbtip),
-                        MeshMaterial3d(outfit.hands.clone()),
-                        Transform::from_translation(BodyParts::THUMB_JOINT),
-                    ));
-                    continue;
-                };
-                digit.with_child((
-                    Joint::new(root, Limb::Knuckle(index), side, BodyParts::KNUCKLE_JOINT),
-                    Mesh3d(parts.fingertip.clone()),
-                    Worn::on(root, Part::Fingertip),
-                    MeshMaterial3d(outfit.hands.clone()),
-                    Transform::from_translation(BodyParts::KNUCKLE_JOINT),
-                ));
-            }
-        });
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn legs(
-        body: &mut RelatedSpawnerCommands<ChildOf>,
-        root: Entity,
-        parts: &BodyParts,
-        outfit: &Outfit,
-        pelvis: Entity,
-        knee: Vec3,
-        ankle: Vec3,
-    ) {
-        let mut legs = Vec::new();
-        for side in [-1.0f32, 1.0] {
-            let hip = Vec3::new(side * Physique::HIP_SPREAD, Physique::HIP, 0.0);
-            // The leg of the shorts swings with the thigh it hangs on and
-            // the sock's turnover with the shin, so both ride IN those
-            // meshes now — the thigh on the limb sheet because bare skin
-            // shows below the hem, the shin on the kit sheet because a
-            // sock covers all of it.
-            let leg = body
-                .spawn((
-                    Joint::new(root, Limb::Hip, side, hip),
-                    Mesh3d(parts.thigh.clone()),
-                    Worn::on(root, Part::Thigh),
-                    MeshMaterial3d(outfit.limb.clone()),
-                    DressedFlesh {
-                        actor: root,
-                        strip: outfit.strip,
-                    },
-                    Transform::from_translation(hip),
-                ))
-                .with_children(|leg| {
-                    leg.spawn((
-                        Joint::new(root, Limb::Knee, side, knee),
-                        Mesh3d(parts.shin.clone()),
-                        Worn::on(root, Part::Shin),
-                        MeshMaterial3d(outfit.kit.clone()),
-                        Transform::from_translation(knee),
-                    ))
-                    .with_children(|shin| {
-                        // The boot hangs off an ANKLE rather than off the
-                        // shin: its mesh origin already sits where the
-                        // ankle is (the sole is 38 mm below it), so the
-                        // joint rotates the foot about the right point
-                        // without moving the boot a millimetre at rest.
-                        shin.spawn((
-                            Joint::new(root, Limb::Ankle, side, ankle),
-                            Mesh3d(parts.boot.clone()),
-                            Worn::on(root, Part::Boot),
-                            MeshMaterial3d(outfit.boots.clone()),
-                            Transform::from_translation(ankle),
-                        ));
-                    });
-                })
-                .id();
-            legs.push(leg);
-        }
-        body.commands().entity(pelvis).insert((
-            SkinnedMesh {
-                inverse_bindposes: parts.shorts_bindposes.clone(),
-                joints: vec![pelvis, legs[0], legs[1]],
-            },
-            DynamicSkinnedMeshBounds,
-        ));
-    }
 }
 
 /// Forward kinematics over the rig, so the poses above can be checked as
@@ -8099,7 +7634,7 @@ pub(crate) mod skeleton {
     }
 
     pub fn step(limb: Limb, side: f32, origin: Vec3, gait: Gait) -> Transform {
-        let joint = Joint::new(Entity::PLACEHOLDER, limb, side, origin);
+        let joint = Joint::new(limb, side, origin);
         let posture = Posture::of(&gait);
         let rotation = joint.pose_in(&gait, &posture);
         Transform::from_translation(joint.place_in(&posture, rotation)).with_rotation(rotation)
@@ -8195,7 +7730,6 @@ pub(crate) mod preview {
     use super::skeleton;
     use super::*;
     use crate::scene::pitch::Pitch;
-    use bevy::mesh::VertexAttributeValues;
 
     /// A frame buffer with a depth buffer behind it.
     pub struct Canvas {
@@ -8360,7 +7894,7 @@ pub(crate) mod preview {
     pub fn wearing(
         canvas: &mut Canvas,
         lens: &Lens,
-        meshes: &Assets<Mesh>,
+        meshes: &Drafts,
         parts: &Cuts,
         at: Transform,
         sheet: (u32, u32, &[u8]),
@@ -8380,30 +7914,16 @@ pub(crate) mod preview {
     fn sheeted(
         canvas: &mut Canvas,
         lens: &Lens,
-        meshes: &Assets<Mesh>,
-        handle: &Handle<Mesh>,
+        meshes: &Drafts,
+        handle: &Piece,
         at: Transform,
         sheet: (u32, u32, &[u8]),
     ) {
         let Some(mesh) = meshes.get(handle) else {
             return;
         };
-        let (
-            Some(VertexAttributeValues::Float32x3(positions)),
-            Some(VertexAttributeValues::Float32x3(normals)),
-            Some(VertexAttributeValues::Float32x2(uvs)),
-            Some(indices),
-        ) = (
-            mesh.attribute(Mesh::ATTRIBUTE_POSITION),
-            mesh.attribute(Mesh::ATTRIBUTE_NORMAL),
-            mesh.attribute(Mesh::ATTRIBUTE_UV_0),
-            mesh.indices()
-                .map(|values| values.iter().collect::<Vec<_>>()),
-        )
-        else {
-            return;
-        };
-
+        let (positions, normals, uvs) = (&mesh.positions, &mesh.normals, &mesh.uv);
+        let indices: Vec<_> = mesh.indices.as_ref().unwrap().iter().collect();
         let model = at.to_matrix();
         let view = lens.view(canvas) * model;
         let sun = -Pitch::SUN.normalize();
@@ -8455,17 +7975,8 @@ pub(crate) mod preview {
 
     /// Draws every part of one footballer, posed by `gait`.
     ///
-    /// Walks the same offsets [`Footballer::assemble`] hangs the meshes off.
-    /// It is a second copy of that hierarchy and there is no way round it —
-    /// `assemble` writes into an ECS a unit test has no world for — so a part
-    /// added there and not here simply will not appear in a preview.
-    pub fn figure(
-        canvas: &mut Canvas,
-        lens: &Lens,
-        meshes: &Assets<Mesh>,
-        parts: &Cuts,
-        gait: Gait,
-    ) {
+    /// Keep the preview hierarchy aligned with the offsets in the player rig.
+    pub fn figure(canvas: &mut Canvas, lens: &Lens, meshes: &Drafts, parts: &Cuts, gait: Gait) {
         posed(
             canvas,
             lens,
@@ -8487,7 +7998,7 @@ pub(crate) mod preview {
     pub fn posed(
         canvas: &mut Canvas,
         lens: &Lens,
-        meshes: &Assets<Mesh>,
+        meshes: &Drafts,
         parts: &Cuts,
         gait: Gait,
         carriage: Transform,
@@ -8511,7 +8022,7 @@ pub(crate) mod preview {
             keeper,
         );
         let shorts = garment::Garment::posed_shorts(meshes.get(&parts.pelvis).unwrap(), gait);
-        let mut draw = |handle: &Handle<Mesh>, at: Transform, tint: Vec3| {
+        let mut draw = |handle: &Piece, at: Transform, tint: Vec3| {
             if handle == &parts.torso {
                 part_mesh(canvas, lens, &shirt, carriage * at, tint);
             } else if handle == &parts.pelvis {
@@ -8615,12 +8126,12 @@ pub(crate) mod preview {
 
     /// The ball, at `at` in the same space as the figure it is drawn beside.
     pub fn ball(canvas: &mut Canvas, lens: &Lens, at: Vec3) {
-        let mesh = Sphere::new(Actors::BALL_RADIUS).mesh().uv(16, 10);
+        let mesh = Mesh::sphere(16, 10);
         part_mesh(
             canvas,
             lens,
             &mesh,
-            Transform::from_translation(at),
+            Transform::from_translation(at).with_scale(Vec3::splat(Actors::BALL_RADIUS)),
             Vec3::splat(0.95),
         );
     }
@@ -8629,8 +8140,8 @@ pub(crate) mod preview {
     fn part(
         canvas: &mut Canvas,
         lens: &Lens,
-        meshes: &Assets<Mesh>,
-        handle: &Handle<Mesh>,
+        meshes: &Drafts,
+        handle: &Piece,
         at: Transform,
         tint: Vec3,
     ) {
@@ -8640,24 +8151,39 @@ pub(crate) mod preview {
         part_mesh(canvas, lens, mesh, at, tint);
     }
 
-    fn part_mesh(canvas: &mut Canvas, lens: &Lens, mesh: &Mesh, at: Transform, tint: Vec3) {
-        let Some(VertexAttributeValues::Float32x3(positions)) =
-            mesh.attribute(Mesh::ATTRIBUTE_POSITION)
-        else {
-            return;
-        };
-        let Some(VertexAttributeValues::Float32x3(normals)) =
-            mesh.attribute(Mesh::ATTRIBUTE_NORMAL)
-        else {
-            return;
-        };
-        let Some(indices) = mesh
-            .indices()
-            .map(|values| values.iter().collect::<Vec<_>>())
-        else {
-            return;
-        };
+    #[test]
+    #[ignore = "writes untextured head views to MATCH_PICTURE_DUMP"]
+    fn dump_head_profiles() {
+        use std::env::var;
+        use std::fs::write;
+        use std::path::PathBuf;
+        let output = PathBuf::from(var("MATCH_PICTURE_DUMP").unwrap());
+        let layout = BodyParts::face_layout();
+        let at = Transform::from_xyz(0.0, -layout.foot - layout.span * 0.5, 0.0);
+        let grain = Grain::FULL;
+        let original = Sculptor::part_at(grain, &BodyParts::SKULL, grain.head_sides);
+        let profiles = (0..Profile::HEADS).map(|id| Head::of(id).mesh(grain));
+        for (index, mesh) in [original].into_iter().chain(profiles).enumerate() {
+            for (view, bearing) in [("front", PI), ("quarter", PI - 0.9), ("side", FRAC_PI_2)] {
+                let mut canvas = Canvas::new(320, 320);
+                let lens = Lens {
+                    bearing,
+                    bottom: -layout.span * 0.60,
+                    top: layout.span * 0.60,
+                };
+                part_mesh(&mut canvas, &lens, &mesh, at, Vec3::splat(0.76));
+                write(
+                    output.join(format!("profile_{index}_{view}.rgba")),
+                    canvas.pixels(),
+                )
+                .unwrap();
+            }
+        }
+    }
 
+    fn part_mesh(canvas: &mut Canvas, lens: &Lens, mesh: &Mesh, at: Transform, tint: Vec3) {
+        let (positions, normals) = (&mesh.positions, &mesh.normals);
+        let indices: Vec<_> = mesh.indices.as_ref().unwrap().iter().collect();
         let model = at.to_matrix();
         let view = lens.view(canvas) * model;
         // The sun is in WORLD space and stays there however the preview's
@@ -8678,16 +8204,9 @@ pub(crate) mod preview {
             })
             .collect();
 
-        let cloth_uvs = if mesh.attribute(Mesh::ATTRIBUTE_JOINT_WEIGHT).is_some() {
-            match mesh.attribute(Mesh::ATTRIBUTE_UV_0) {
-                Some(VertexAttributeValues::Float32x2(uvs)) => Some(uvs),
-                _ => None,
-            }
-        } else {
-            None
-        };
+        let cloth_uvs = (!mesh.weights.is_empty()).then_some(&mesh.uv);
         for triangle in indices.as_chunks::<3>().0 {
-            let tint = if cloth_uvs.is_some_and(|uvs| uvs[triangle[0]] == Swatch::Trim.uv()) {
+            let tint = if cloth_uvs.is_some_and(|uvs| Swatch::Trim.contains(uvs[triangle[0]])) {
                 TRIM
             } else {
                 tint
@@ -8707,6 +8226,23 @@ pub(crate) mod preview {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn sprinters_roll_the_ankle_into_support_without_snapping() {
+        // Use the same sampling rate and limit as the replay census.
+        for speed in [6.0, 7.5, 8.25, 8.75] {
+            let gait = striding_at(speed, 0.0);
+            let step = gait.cadence / 60.0;
+            let pitch = |phase| Joint::ankle_pitch(&gait, phase);
+            let mut peak = 0.0_f32;
+            for sample in 0..360 {
+                let at = sample as f32 * TAU / 360.0;
+                let delta = pitch(at + step) - 2.0 * pitch(at) + pitch(at - step);
+                peak = peak.max(delta.abs() * 3600.0);
+            }
+            assert!(peak < 1500.0, "ankle at {speed} m/s reached {peak} rad/s^2");
+        }
+    }
+
     #[test]
     fn supporting_sole_stays_level_as_the_shin_moves_over_it() {
         for speed in [1.4, 3.0, 6.0, 7.5, 8.25, 8.75] {
@@ -8844,7 +8380,7 @@ mod tests {
     fn arm_inertia_increases_with_cadence_without_resonance() {
         use super::*;
         let mut gait = Gait::resting();
-        for period in [0.18, 0.14, 0.22] {
+        for period in Posture::ARM_PERIODS {
             let mut previous_lag = 0.0;
             for sample in 0..=100 {
                 gait.cadence = sample as f32 * 0.3;
@@ -8856,7 +8392,8 @@ mod tests {
         }
         gait.cadence = 12.0;
         // At the shoulder's reversal the elbow must still be moving.
-        let shoulder_peak = FRAC_PI_2 + Joint::ARM_LAG + Joint::arm_response(&gait, 0.18).1;
+        let shoulder_peak =
+            FRAC_PI_2 + Joint::ARM_LAG + Joint::arm_response(&gait, Posture::ARM_PERIODS[0]).1;
         let posture = Posture::of(&gait);
         let elbow_velocity = (posture.arm_swing(shoulder_peak + 0.01, 2)
             - posture.arm_swing(shoulder_peak - 0.01, 2))
@@ -8884,7 +8421,7 @@ mod tests {
     fn dump_grain() -> Grain {
         Grain::of(
             Tier::Multisampled,
-            std::env::var("MATCH_FIGURE_GRAIN").ok().as_deref(),
+            var("MATCH_FIGURE_GRAIN").ok().as_deref(),
         )
     }
 
@@ -8904,7 +8441,7 @@ mod tests {
     #[test]
     fn a_footballer_costs_what_his_grain_says_he_does() {
         let count = |grain| {
-            let mut meshes = Assets::<Mesh>::default();
+            let mut meshes = Drafts::default();
             let parts = BodyParts::new(&mut meshes, grain);
             parts.triangles(&meshes)
         };
@@ -8940,14 +8477,14 @@ mod tests {
     #[test]
     fn the_squad_is_indexed_as_narrowly_as_it_can_be() {
         for grain in Grain::ALL {
-            let mut meshes = Assets::<Mesh>::default();
+            let mut meshes = Drafts::default();
             let parts = BodyParts::new(&mut meshes, grain);
             let mut wide = 0;
             parts.each(&mut |handle| {
                 let Some(mesh) = meshes.get(handle) else {
                     return;
                 };
-                if matches!(mesh.indices(), Some(Indices::U32(_))) {
+                if matches!(mesh.indices.as_ref(), Some(Indices::Wide(_))) {
                     wide += 1;
                 }
             });
@@ -9133,7 +8670,8 @@ mod tests {
     #[test]
     fn a_squad_varies_along_more_than_one_axis() {
         let ids: Vec<u32> = (100..111).chain(200..211).collect();
-        let traits: [(&str, fn(u32) -> f32); 4] = [
+        type Characteristic = (&'static str, fn(u32) -> f32);
+        let traits: [Characteristic; 4] = [
             ("carriage", Complexion::carriage),
             ("spring", Complexion::spring),
             ("elbows", Complexion::elbows),
@@ -10366,6 +9904,32 @@ mod tests {
     /// Every rotation a footballer puts into a ball is paid for somewhere: the
     /// arm opposite the kicking leg comes across and up.
     #[test]
+    fn runners_hold_their_gaze_and_spread_their_arms_to_stop() {
+        let mut gait = running(0.93);
+        for frame in 0..60 {
+            gait.phase = frame as f32 * TAU / 60.0;
+            let turn = |part| step(part, 0.0, Vec3::ZERO, gait).rotation;
+            let forward = turn(Limb::Torso) * turn(Limb::Head) * Vec3::Z;
+            assert!(forward.x.abs() < 0.09, "{forward:?}");
+        }
+        let spread = |g| glove(1.0, g).x - glove(-1.0, g).x;
+        let brake = Gait { drive: -1., ..gait };
+        assert!(
+            spread(brake) > spread(gait) + 0.06,
+            "{} -> {}",
+            spread(gait),
+            spread(brake)
+        );
+        let cut = Gait { turn: 1., ..gait };
+        let shoulder = |side| Joint::new(Limb::Shoulder, side, Vec3::ZERO);
+        let delta = |side| {
+            let at = |g| shoulder(side).pose_in(&g, &Posture::of(&g)) * Vec3::NEG_Y;
+            (at(cut) - at(gait)).length()
+        };
+        assert!(delta(-1.) > delta(1.) + 0.08);
+    }
+
+    #[test]
     fn the_arms_pay_for_the_kick() {
         let gait = kicking(0.0);
         let counter = glove(-1.0, gait);
@@ -10531,7 +10095,7 @@ mod tests {
     #[test]
     fn the_chest_follows_the_hips_round() {
         let turned = |limb: Limb, gait: Gait| {
-            let joint = Joint::new(Entity::from_raw_u32(0).unwrap(), limb, 0.0, Vec3::ZERO);
+            let joint = Joint::new(limb, 0.0, Vec3::ZERO);
             let point = joint.pose_in(&gait, &Posture::of(&gait)) * Vec3::Z;
             point.x.atan2(point.z)
         };
@@ -10574,7 +10138,7 @@ mod tests {
         // Measured as how far each has turned by the moment of contact,
         // against where they are for a man standing still.
         let turned = |limb: Limb, gait: Gait| {
-            let joint = Joint::new(Entity::from_raw_u32(0).unwrap(), limb, 0.0, Vec3::ZERO);
+            let joint = Joint::new(limb, 0.0, Vec3::ZERO);
             let point = joint.pose_in(&gait, &Posture::of(&gait)) * Vec3::Z;
             point.x.atan2(point.z)
         };
@@ -10883,11 +10447,7 @@ mod tests {
                 true,
             ),
         ] {
-            let positions = panel
-                .attribute(Mesh::ATTRIBUTE_POSITION)
-                .and_then(|values| values.as_float3())
-                .expect("panel has positions")
-                .to_vec();
+            let positions = panel.positions.as_slice().to_vec();
             for point in &positions {
                 let shirt = Sculptor::section(&BodyParts::shirt(Grain::FULL), point[1]);
                 // In the shirt's OWN section, which is not an ellipse — see
@@ -10908,10 +10468,7 @@ mod tests {
                 }
             }
             // And it faces outward, or it is drawn from inside the player.
-            let normals = panel
-                .attribute(Mesh::ATTRIBUTE_NORMAL)
-                .and_then(|values| values.as_float3())
-                .expect("panel has normals");
+            let normals = panel.normals.as_slice();
             let away = if front { 1.0 } else { -1.0 };
             let outward = normals
                 .iter()
@@ -11129,10 +10686,10 @@ mod tests {
         const WIDE: usize = 260;
         const TALL: usize = 620;
 
-        let Ok(directory) = std::env::var("MATCH_FIGURE_DUMP") else {
+        let Ok(directory) = var("MATCH_FIGURE_DUMP") else {
             panic!("set MATCH_FIGURE_DUMP to a directory");
         };
-        let mut meshes = Assets::<Mesh>::default();
+        let mut meshes = Drafts::default();
         let parts = BodyParts::tailor(&mut meshes, dump_grain());
 
         // Standing square on, from the side, and three-quarters on — plus a
@@ -11161,8 +10718,8 @@ mod tests {
             }
         }
 
-        let path = std::path::Path::new(&directory).join("figure.rgba");
-        std::fs::write(&path, &sheet).expect("wrote the sheet");
+        let path = Path::new(&directory).join("figure.rgba");
+        write(&path, &sheet).expect("wrote the sheet");
         println!("{}x{} at {}", WIDE * 4, TALL, path.display());
     }
 
@@ -11189,7 +10746,7 @@ mod tests {
             (0.7, running(0.9)),
             (0.7, kicking(-0.4)),
         ];
-        let mut meshes = Assets::<Mesh>::default();
+        let mut meshes = Drafts::default();
         let cuts: Vec<Cuts> = Grain::ALL
             .iter()
             .map(|grain| BodyParts::tailor(&mut meshes, *grain))
@@ -11258,10 +10815,8 @@ mod tests {
         }
 
         let (Ok(directory), Some(pixels)) = (
-            std::env::var("MATCH_FIGURE_DUMP"),
-            std::env::var("MATCH_PIXELS")
-                .ok()
-                .and_then(|p| p.parse::<f32>().ok()),
+            var("MATCH_FIGURE_DUMP"),
+            var("MATCH_PIXELS").ok().and_then(|p| p.parse::<f32>().ok()),
         ) else {
             return;
         };
@@ -11295,9 +10850,8 @@ mod tests {
                     }
                 }
             }
-            let path =
-                std::path::Path::new(&directory).join(format!("grains-{pair}-{pixels:.0}.rgba"));
-            std::fs::write(&path, &sheet).expect("wrote the sheet");
+            let path = Path::new(&directory).join(format!("grains-{pair}-{pixels:.0}.rgba"));
+            write(&path, &sheet).expect("wrote the sheet");
             println!("{}x{} at {}", wide * poses.len(), tall * 2, path.display());
         }
     }
@@ -11328,10 +10882,10 @@ mod tests {
         const WIDE: usize = 300;
         const TALL: usize = 620;
 
-        let Ok(directory) = std::env::var("MATCH_FIGURE_DUMP") else {
+        let Ok(directory) = var("MATCH_FIGURE_DUMP") else {
             panic!("set MATCH_FIGURE_DUMP to a directory");
         };
-        let mut meshes = Assets::<Mesh>::default();
+        let mut meshes = Drafts::default();
         let parts = BodyParts::tailor(&mut meshes, dump_grain());
 
         // Front, three-quarter, side, back — the lathe is symmetric, so those
@@ -11361,8 +10915,8 @@ mod tests {
             }
         }
 
-        let path = std::path::Path::new(&directory).join("kit.rgba");
-        std::fs::write(&path, &sheet).expect("wrote the sheet");
+        let path = Path::new(&directory).join("kit.rgba");
+        write(&path, &sheet).expect("wrote the sheet");
         println!("{}x{} at {}", WIDE * poses.len(), TALL, path.display());
     }
 
@@ -11385,10 +10939,10 @@ mod tests {
         const WIDE: usize = 260;
         const TALL: usize = 620;
 
-        let Ok(directory) = std::env::var("MATCH_FIGURE_DUMP") else {
+        let Ok(directory) = var("MATCH_FIGURE_DUMP") else {
             panic!("set MATCH_FIGURE_DUMP to a directory");
         };
-        let mut meshes = Assets::<Mesh>::default();
+        let mut meshes = Drafts::default();
         let parts = BodyParts::tailor(&mut meshes, dump_grain());
 
         let at = |phase: f32, spring: f32| {
@@ -11437,8 +10991,8 @@ mod tests {
             }
         }
 
-        let path = std::path::Path::new(&directory).join("gait.rgba");
-        std::fs::write(&path, &sheet).expect("wrote the sheet");
+        let path = Path::new(&directory).join("gait.rgba");
+        write(&path, &sheet).expect("wrote the sheet");
         println!("{}x{} at {}", WIDE * poses.len(), TALL, path.display());
     }
 
@@ -11466,10 +11020,10 @@ mod tests {
         const TALL: usize = 600;
         const MEN: usize = 8;
 
-        let Ok(directory) = std::env::var("MATCH_FIGURE_DUMP") else {
+        let Ok(directory) = var("MATCH_FIGURE_DUMP") else {
             panic!("set MATCH_FIGURE_DUMP to a directory");
         };
-        let mut meshes = Assets::<Mesh>::default();
+        let mut meshes = Drafts::default();
         let parts = BodyParts::tailor(&mut meshes, dump_grain());
 
         let man = |id: u32, speed: f32| {
@@ -11515,8 +11069,8 @@ mod tests {
             }
         }
 
-        let path = std::path::Path::new(&directory).join("squad.rgba");
-        std::fs::write(&path, &sheet).expect("wrote the sheet");
+        let path = Path::new(&directory).join("squad.rgba");
+        write(&path, &sheet).expect("wrote the sheet");
         println!("{}x{} at {}", WIDE * MEN, TALL * 2, path.display());
     }
     /// The same, for the two reactions to a goal.
@@ -11540,10 +11094,10 @@ mod tests {
         const WIDE: usize = 260;
         const TALL: usize = 620;
 
-        let Ok(directory) = std::env::var("MATCH_FIGURE_DUMP") else {
+        let Ok(directory) = var("MATCH_FIGURE_DUMP") else {
             panic!("set MATCH_FIGURE_DUMP to a directory");
         };
-        let mut meshes = Assets::<Mesh>::default();
+        let mut meshes = Drafts::default();
         let parts = BodyParts::tailor(&mut meshes, dump_grain());
 
         // Standing, for the comparison; then all four ways of taking a goal
@@ -11584,8 +11138,8 @@ mod tests {
             }
         }
 
-        let path = std::path::Path::new(&directory).join("reactions.rgba");
-        std::fs::write(&path, &sheet).expect("wrote the sheet");
+        let path = Path::new(&directory).join("reactions.rgba");
+        write(&path, &sheet).expect("wrote the sheet");
         println!("{}x{} at {}", WIDE * poses.len(), TALL, path.display());
     }
 
@@ -11614,10 +11168,10 @@ mod tests {
         const WIDE: usize = 420;
         const TALL: usize = 420;
 
-        let Ok(directory) = std::env::var("MATCH_FIGURE_DUMP") else {
+        let Ok(directory) = var("MATCH_FIGURE_DUMP") else {
             panic!("set MATCH_FIGURE_DUMP to a directory");
         };
-        let mut meshes = Assets::<Mesh>::default();
+        let mut meshes = Drafts::default();
         let parts = BodyParts::tailor(&mut meshes, dump_grain());
 
         // `roll` is negated in `PlayerActor::topple` — going over onto his
@@ -11672,8 +11226,8 @@ mod tests {
             }
         }
 
-        let path = std::path::Path::new(&directory).join("dive.rgba");
-        std::fs::write(&path, &sheet).expect("wrote the sheet");
+        let path = Path::new(&directory).join("dive.rgba");
+        write(&path, &sheet).expect("wrote the sheet");
         println!("{}x{} at {}", WIDE * poses.len(), TALL, path.display());
     }
 
@@ -11711,10 +11265,10 @@ mod tests {
         const TALL: usize = 460;
         const STEPS: usize = 8;
 
-        let Ok(directory) = std::env::var("MATCH_FIGURE_DUMP") else {
+        let Ok(directory) = var("MATCH_FIGURE_DUMP") else {
             panic!("set MATCH_FIGURE_DUMP to a directory");
         };
-        let mut meshes = Assets::<Mesh>::default();
+        let mut meshes = Drafts::default();
         let parts = BodyParts::tailor(&mut meshes, dump_grain());
 
         // The course a keeper actually has at each speed, through the real
@@ -11768,8 +11322,8 @@ mod tests {
             }
         }
 
-        let path = std::path::Path::new(&directory).join("shuffle.rgba");
-        std::fs::write(&path, &sheet).expect("wrote the sheet");
+        let path = Path::new(&directory).join("shuffle.rgba");
+        write(&path, &sheet).expect("wrote the sheet");
         println!("{}x{} at {}", WIDE * STEPS, TALL * 2, path.display());
     }
 
@@ -11802,10 +11356,10 @@ mod tests {
         const TALL: usize = 460;
         const STEPS: usize = 8;
 
-        let Ok(directory) = std::env::var("MATCH_FIGURE_DUMP") else {
+        let Ok(directory) = var("MATCH_FIGURE_DUMP") else {
             panic!("set MATCH_FIGURE_DUMP to a directory");
         };
-        let mut meshes = Assets::<Mesh>::default();
+        let mut meshes = Drafts::default();
         let parts = BodyParts::tailor(&mut meshes, dump_grain());
         // Speed, the way he is going in his own frame, and the angle to
         // watch it from. The first pair is a man jockeying; the rest are the
@@ -11867,8 +11421,8 @@ mod tests {
             }
         }
 
-        let path = std::path::Path::new(&directory).join("lateral.rgba");
-        std::fs::write(&path, &sheet).expect("wrote the sheet");
+        let path = Path::new(&directory).join("lateral.rgba");
+        write(&path, &sheet).expect("wrote the sheet");
         println!(
             "{}x{} at {}",
             WIDE * STEPS,
@@ -11904,10 +11458,10 @@ mod tests {
         /// How much of the world is in shot, in metres — a hand and a bit.
         const FRAME: f32 = 0.34;
 
-        let Ok(directory) = std::env::var("MATCH_FIGURE_DUMP") else {
+        let Ok(directory) = var("MATCH_FIGURE_DUMP") else {
             panic!("set MATCH_FIGURE_DUMP to a directory");
         };
-        let mut meshes = Assets::<Mesh>::default();
+        let mut meshes = Drafts::default();
         let parts = BodyParts::tailor(&mut meshes, dump_grain());
 
         let mut set = still();
@@ -11971,8 +11525,8 @@ mod tests {
             }
         }
 
-        let path = std::path::Path::new(&directory).join("hands.rgba");
-        std::fs::write(&path, &sheet).expect("wrote the sheet");
+        let path = Path::new(&directory).join("hands.rgba");
+        write(&path, &sheet).expect("wrote the sheet");
         println!(
             "{}x{} at {}",
             WIDE * poses.len(),
@@ -11989,10 +11543,10 @@ mod tests {
         const WIDE: usize = 420;
         const TALL: usize = 420;
 
-        let Ok(directory) = std::env::var("MATCH_FIGURE_DUMP") else {
+        let Ok(directory) = var("MATCH_FIGURE_DUMP") else {
             panic!("set MATCH_FIGURE_DUMP to a directory");
         };
-        let mut meshes = Assets::<Mesh>::default();
+        let mut meshes = Drafts::default();
         let parts = BodyParts::tailor(&mut meshes, dump_grain());
 
         let mut set = still();
@@ -12065,8 +11619,8 @@ mod tests {
             }
         }
 
-        let path = std::path::Path::new(&directory).join("keeper.rgba");
-        std::fs::write(&path, &sheet).expect("wrote the sheet");
+        let path = Path::new(&directory).join("keeper.rgba");
+        write(&path, &sheet).expect("wrote the sheet");
         println!("{}x{} at {}", WIDE * poses.len(), TALL, path.display());
     }
 
@@ -12147,10 +11701,10 @@ mod tests {
         const WIDE: usize = 440;
         const TALL: usize = 360;
 
-        let Ok(directory) = std::env::var("MATCH_FIGURE_DUMP") else {
+        let Ok(directory) = var("MATCH_FIGURE_DUMP") else {
             panic!("set MATCH_FIGURE_DUMP to a directory");
         };
-        let mut meshes = Assets::<Mesh>::default();
+        let mut meshes = Drafts::default();
         let parts = BodyParts::tailor(&mut meshes, dump_grain());
 
         // What a real launch angle leaves of the sprawl, and what the ground
@@ -12228,8 +11782,8 @@ mod tests {
             }
         }
 
-        let path = std::path::Path::new(&directory).join("sprawl.rgba");
-        std::fs::write(&path, &sheet).expect("wrote the sheet");
+        let path = Path::new(&directory).join("sprawl.rgba");
+        write(&path, &sheet).expect("wrote the sheet");
         println!("{}x{} at {}", WIDE * poses.len(), TALL, path.display());
     }
 
@@ -12280,17 +11834,9 @@ mod tests {
     #[test]
     fn shorts_hang_above_the_knee_with_room_at_the_hem() {
         for grain in Grain::ALL {
-            let mut meshes = Assets::<Mesh>::default();
+            let mut meshes = Drafts::default();
             let cuts = BodyParts::tailor(&mut meshes, grain);
-            let positions = |handle: &Handle<Mesh>| {
-                meshes
-                    .get(handle)
-                    .unwrap()
-                    .attribute(Mesh::ATTRIBUTE_POSITION)
-                    .unwrap()
-                    .as_float3()
-                    .unwrap()
-            };
+            let positions = |handle: &Piece| meshes.get(handle).unwrap().positions.as_slice();
             let shorts = positions(&cuts.pelvis);
             let hem = shorts.iter().map(|p| p[1]).fold(f32::MAX, f32::min);
             let knee_clearance = Physique::THIGH + hem;
@@ -12325,14 +11871,9 @@ mod tests {
     }
 
     fn a_merged_part_wears_only_swatches_at(grain: Grain) {
-        let mut meshes = Assets::<Mesh>::default();
+        let mut meshes = Drafts::default();
         let cuts = BodyParts::tailor(&mut meshes, grain);
-        let count = |handle: &Handle<Mesh>| {
-            meshes
-                .get(handle)
-                .and_then(|mesh| mesh.attribute(Mesh::ATTRIBUTE_POSITION))
-                .map_or(0, VertexAttributeValues::len)
-        };
+        let count = |handle: &Piece| meshes.get(handle).map_or(0, |mesh| mesh.positions.len());
         let expected = [
             count(&cuts.torso) + count(&cuts.collar),
             count(&cuts.pelvis),
@@ -12344,16 +11885,13 @@ mod tests {
         ];
 
         let parts = BodyParts::new(&mut meshes, grain);
-        let swatches: Vec<[f32; 2]> = [
+        let swatches = [
             Swatch::Skin,
             Swatch::Shirt,
             Swatch::Trim,
             Swatch::Shorts,
             Swatch::Socks,
-        ]
-        .into_iter()
-        .map(Swatch::uv)
-        .collect();
+        ];
         for (name, handle, wanted) in [
             ("torso", &parts.torso, expected[0]),
             ("pelvis", &parts.pelvis, expected[1]),
@@ -12364,14 +11902,11 @@ mod tests {
             ("shin", &parts.shin, expected[6]),
         ] {
             let mesh = meshes.get(handle).expect("the part was built");
-            let Some(VertexAttributeValues::Float32x2(uvs)) = mesh.attribute(Mesh::ATTRIBUTE_UV_0)
-            else {
-                panic!("the {name} lost its UVs in the merge");
-            };
+            let uvs = &mesh.uv;
             assert_eq!(uvs.len(), wanted, "the {name} lost vertices in the merge");
             for uv in uvs {
                 assert!(
-                    swatches.contains(uv),
+                    swatches.iter().any(|slot| slot.contains(*uv)),
                     "a {name} vertex points at {uv:?}, which is no swatch"
                 );
             }
@@ -12386,10 +11921,17 @@ mod tests {
     /// a large multiple cheaper than [`Grain::FULL`], and a change that
     /// quietly closed the gap would leave both absolute bounds satisfied.
     fn footballer_triangles(grain: Grain) -> usize {
-        let mut meshes = Assets::<Mesh>::default();
+        let mut meshes = Drafts::default();
         let parts = BodyParts::new(&mut meshes, grain);
         let total = parts.triangles(&meshes);
-        let head = meshes.get(&parts.head).unwrap().indices().unwrap().len() / 3;
+        let head = meshes
+            .get(&parts.head)
+            .unwrap()
+            .indices
+            .as_ref()
+            .unwrap()
+            .len()
+            / 3;
         assert!(
             head * 4 < total,
             "the head exceeds a quarter of the player's triangles"
@@ -12472,17 +12014,9 @@ mod tests {
     #[test]
     fn limb_roots_stay_inside_the_rounded_joint_through_flexion() {
         for grain in Grain::ALL {
-            let mut meshes = Assets::<Mesh>::default();
+            let mut meshes = Drafts::default();
             let cuts = BodyParts::tailor(&mut meshes, grain);
-            let positions = |handle: &Handle<Mesh>| {
-                meshes
-                    .get(handle)
-                    .unwrap()
-                    .attribute(Mesh::ATTRIBUTE_POSITION)
-                    .unwrap()
-                    .as_float3()
-                    .unwrap()
-            };
+            let positions = |handle: &Piece| meshes.get(handle).unwrap().positions.as_slice();
             for (name, upper, lower, length, direction) in [
                 (
                     "elbow",
@@ -12534,16 +12068,17 @@ mod tests {
     /// amount of care inside the texture generator can catch.
     #[test]
     fn the_face_goes_on_the_front() {
-        let head = Sculptor::part_at(Grain::FULL, &BodyParts::SKULL, Grain::FULL.head_sides);
-        let positions = head
-            .attribute(Mesh::ATTRIBUTE_POSITION)
-            .and_then(|values| values.as_float3())
-            .expect("head has positions")
-            .to_vec();
-        let uvs = match head.attribute(Mesh::ATTRIBUTE_UV_0) {
-            Some(VertexAttributeValues::Float32x2(values)) => values.clone(),
-            _ => panic!("head has no texture coordinates"),
-        };
+        for grain in Grain::ALL {
+            for index in 0..Profile::HEADS {
+                check_front(grain, index);
+            }
+        }
+    }
+
+    fn check_front(grain: Grain, index: usize) {
+        let head = Head::of(index).mesh(grain);
+        let positions = head.positions.as_slice().to_vec();
+        let uvs = head.uv;
 
         // The vertex at eye level that sticks out furthest FORWARD is the
         // middle of the face, and the texture puts the face at u = 0.25.
@@ -12590,10 +12125,21 @@ mod tests {
         assert!(layout.hairline < layout.foot + layout.span);
         // The cheek half-width is what turns an angle into a distance across
         // the face, so it has to be the skull's, at eye level.
-        assert!(
-            (layout.cheek - Sculptor::section(&BodyParts::skull(Grain::FULL), layout.eyes).x).abs()
-                < 1e-6
-        );
+        for grain in Grain::ALL {
+            for index in 0..Profile::HEADS {
+                let layout = BodyParts::layout(index, 1.);
+                let mesh = layout.surface.mesh(grain);
+                let eye = mesh
+                    .positions
+                    .as_slice()
+                    .chunks(grain.head_sides + 1)
+                    .find(|row| (row[0][1] - layout.eyes).abs() < 1e-5)
+                    .unwrap();
+                assert!(
+                    (layout.cheek * 0.5_f32.sqrt() - eye[grain.head_sides / 8][0]).abs() < 1e-6
+                );
+            }
+        }
         // A face is about a fifth narrower than the head is deep, which is
         // what stops it reading as a barrel with eyes on it.
         let widest = BodyParts::SKULL
@@ -12621,12 +12167,14 @@ mod tests {
     #[test]
     fn the_hair_leaves_a_hairline() {
         for grain in Grain::ALL {
-            the_hair_leaves_a_hairline_at(grain);
+            for index in 0..Profile::HEADS {
+                the_hair_leaves_a_hairline_at(grain, index);
+            }
         }
     }
 
-    fn the_hair_leaves_a_hairline_at(grain: Grain) {
-        let layout = BodyParts::face_layout();
+    fn the_hair_leaves_a_hairline_at(grain: Grain, profile: usize) {
+        let layout = BodyParts::layout(profile, 1.);
         // The three caps, fullest last. Written out here rather than read back
         // off the meshes because what is being checked is the recipe.
         for (index, &(from, swell, recede)) in [
@@ -12680,7 +12228,7 @@ mod tests {
                     // Where the skull's surface sits inside the cap's ellipse:
                     // under 1 is covered, over 1 is hair growing out of a
                     // scalp that is showing through it.
-                    let across = angle.cos() * skull.x / hair.x.max(1e-4);
+                    let across = angle.cos() * layout.surface.width(y) / hair.x.max(1e-4);
                     let along =
                         (skull.offset + angle.sin() * skull.z - hair.offset) / hair.z.max(1e-4);
                     assert!(
@@ -12692,7 +12240,10 @@ mod tests {
 
             let temple = Sculptor::section(&rings, layout.eyes);
             let skull = Sculptor::section(&BodyParts::skull(grain), layout.eyes);
-            assert!(temple.x > skull.x, "cap {index} is bald at the temple");
+            assert!(
+                temple.x > layout.surface.width(layout.eyes),
+                "cap {index} is bald at the temple"
+            );
             assert!(
                 temple.offset - temple.z > skull.offset - skull.z - swell - 0.002,
                 "cap {index} is a mullet: it reaches {} behind a skull that stops at {}",
@@ -12787,14 +12338,14 @@ mod tests {
         const WIDE: usize = 200;
         const TALL: usize = 480;
         const STEPS: usize = 12;
-        let Ok(directory) = std::env::var("MATCH_FIGURE_DUMP") else {
+        let Ok(directory) = var("MATCH_FIGURE_DUMP") else {
             panic!("set MATCH_FIGURE_DUMP to a directory");
         };
-        let speed: f32 = std::env::var("MATCH_CYCLE_SPEED")
+        let speed: f32 = var("MATCH_CYCLE_SPEED")
             .ok()
             .and_then(|speed| speed.parse().ok())
             .unwrap_or(6.0);
-        let mut meshes = Assets::<Mesh>::default();
+        let mut meshes = Drafts::default();
         let parts = BodyParts::tailor(&mut meshes, dump_grain());
         let rows = [FRAC_PI_2, 0.6];
         let mut sheet = vec![0u8; WIDE * STEPS * TALL * rows.len() * 4];
@@ -12822,8 +12373,8 @@ mod tests {
                 }
             }
         }
-        let path = std::path::Path::new(&directory).join("cycle.rgba");
-        std::fs::write(&path, &sheet).expect("wrote the sheet");
+        let path = Path::new(&directory).join("cycle.rgba");
+        write(&path, &sheet).expect("wrote the sheet");
         println!(
             "{}x{} at {}",
             WIDE * STEPS,
@@ -13046,7 +12597,7 @@ mod tests {
         println!("\n{:<10}{}", "", "      pose place".repeat(gaits.len()));
         let mut outfielder = vec![0.0f64; gaits.len()];
         for (index, (name, limb, side, origin)) in rig.iter().enumerate() {
-            let joint = Joint::new(Entity::PLACEHOLDER, *limb, *side, *origin);
+            let joint = Joint::new(*limb, *side, *origin);
             print!("{name:<10}");
             for (column, (_, gait)) in gaits.iter().enumerate() {
                 let posture = Posture::of(gait);

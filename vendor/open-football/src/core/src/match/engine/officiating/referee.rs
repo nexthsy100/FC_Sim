@@ -135,7 +135,7 @@ impl RefereeProfile {
         // A/B control — see `MatchContext::home_flat`. The referee is the
         // third declared home-advantage channel and has to go quiet with
         // the other two, or the decomposition is not one.
-        let crowd_pressure = if MatchContext::home_flat() || MatchContext::home_referee_flat() {
+        let crowd_pressure = if MatchContext::home_flat() {
             0.0
         } else {
             env.crowd_intensity * env.home_advantage
@@ -168,30 +168,22 @@ impl RefereeProfile {
             + ctx.match_temperature * 0.06
             + pen_strict_bonus;
 
-        let probability = if ctx.deliberate {
-            (raw + 0.35).clamp(0.88, 0.99)
-        } else {
-            match ctx.location {
-                // Normal-contact band lifted [0.10, 0.55] → [0.25, 0.75]
-                // alongside the raw-base lift above.
-                ContactLocation::Normal => raw.clamp(0.25, 0.75),
-                ContactLocation::ClearFoul => raw.clamp(0.70, 0.96),
-                // Box ceiling 0.90 → 0.50: real referees are demonstrably
-                // more reluctant to whistle in the penalty area — the same
-                // contact that draws a free kick at halfway is waved on in
-                // the box unless it's clear. Counterweights the raw-base
-                // lift so the penalty rate stays in the real ~0.27/match
-                // band instead of scaling with the foul-count fix.
-                ContactLocation::PenaltyBox => raw.clamp(0.12, 0.50),
-            }
-        };
-        static HOME_REFEREE_DIAG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let diag_index = HOME_REFEREE_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if diag_index < 128 {
-            println!("[FC_Sim][HomeAdvantageRefereeCall] fouled_team_is_home={} location={:?} home_bias={:.5} crowd_pressure={:.5} bias_term={:.6} probability={:.5}",
-                ctx.fouled_team_is_home, ctx.location, self.home_bias, crowd_pressure, bias_term, probability);
+        if ctx.deliberate {
+            return (raw + 0.35).clamp(0.88, 0.99);
         }
-        probability
+        match ctx.location {
+            // Normal-contact band lifted [0.10, 0.55] → [0.25, 0.75]
+            // alongside the raw-base lift above.
+            ContactLocation::Normal => raw.clamp(0.25, 0.75),
+            ContactLocation::ClearFoul => raw.clamp(0.70, 0.96),
+            // Box ceiling 0.90 → 0.50: real referees are demonstrably
+            // more reluctant to whistle in the penalty area — the same
+            // contact that draws a free kick at halfway is waved on in
+            // the box unless it's clear. Counterweights the raw-base
+            // lift so the penalty rate stays in the real ~0.27/match
+            // band instead of scaling with the foul-count fix.
+            ContactLocation::PenaltyBox => raw.clamp(0.12, 0.50),
+        }
     }
 
     /// Multiplier applied to the base card probability for a given foul.

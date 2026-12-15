@@ -300,7 +300,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             home_skills: home_skill_aggregates,
             away_skills: away_skill_aggregates,
             // A/B control — see `MatchContext::home_flat`.
-            home_edge: if MatchContext::home_flat() || MatchContext::home_tactics_flat() {
+            home_edge: if MatchContext::home_flat() {
                 0.0
             } else {
                 context.environment.crowd_intensity * context.environment.home_advantage
@@ -312,17 +312,6 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             &mut context.tactical_away,
             &inputs,
         );
-        static HOME_TACTICS_DIAG: std::sync::Once = std::sync::Once::new();
-        HOME_TACTICS_DIAG.call_once(|| {
-            println!("[FC_Sim][HomeAdvantageTacticsApplied] home_edge={:.5} home_press={:.5} home_risk={:.5} home_tempo={:.5} away_press={:.5} away_risk={:.5} away_tempo={:.5}",
-                inputs.home_edge,
-                context.tactical_home.press_intensity,
-                context.tactical_home.risk_appetite,
-                context.tactical_home.tempo,
-                context.tactical_away.press_intensity,
-                context.tactical_away.risk_appetite,
-                context.tactical_away.tempo);
-        });
     }
 
     /// Attacking roles and defensive duties, assigned on the same cadence as

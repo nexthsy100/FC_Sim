@@ -943,7 +943,15 @@ impl SelectionScoringContext<'_> {
         b.role_duty_fit = self.role_duty_adjustment(player, slot);
         b.eligibility_rule = self.eligibility_rule_penalty(player);
         b.medical_risk = self.medical_caution_adjustment(player);
-        b.football_owed = self.player_intent(player).start_adjustment();
+        let mut intent = self.player_intent(player);
+        if slot == player.position()
+            && let Some(&trial) = self.engine.trials.get(&player.id)
+        {
+            // Spend the same rotation allowance only once. A player already
+            // ahead of his planned minutes still carries that surplus.
+            intent.owed = intent.owed.min(0.0) + intent.owed.max(trial);
+        }
+        b.football_owed = intent.start_adjustment();
         let _ = available;
         b
     }
@@ -959,9 +967,9 @@ impl SelectionScoringContext<'_> {
             return 0.0;
         };
         OpponentMatchupScorer::from_reads(
-            self.engine.reading(player, TacticalDuty::Attack),
-            self.engine.reading(player, TacticalDuty::Defend),
-            self.engine.reading(player, TacticalDuty::Support),
+            self.engine.reading_for(player, slot, TacticalDuty::Attack),
+            self.engine.reading_for(player, slot, TacticalDuty::Defend),
+            self.engine.reading_for(player, slot, TacticalDuty::Support),
             slot,
             &model.opponent_profile,
         )

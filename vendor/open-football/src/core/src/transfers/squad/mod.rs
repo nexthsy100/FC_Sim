@@ -1367,6 +1367,7 @@ impl SquadReviewPass {
                         surplus.player_id, surplus.age, surplus.current_ability, group
                     );
                     loan_outs.push(LoanOutCandidate {
+                        placement: None,
                         from_pathway: false,
                         player_id: surplus.player_id,
                         reason: LoanOutReason::Surplus,
@@ -1490,6 +1491,7 @@ impl SquadReviewPass {
                         reason
                     );
                     loan_outs.push(LoanOutCandidate {
+                        placement: None,
                         player_id: info.player_id,
                         reason,
                         status: LoanOutStatus::Identified,
@@ -2320,6 +2322,8 @@ mod stalled_prospect_tests {
                 .statistics_history
                 .completed_loans
                 .push(CompletedLoanSpell {
+                    assessment: None,
+                    registration: 0,
                     parent_club_id: 1,
                     borrower_club_id: 2,
                     started: None,
@@ -2417,6 +2421,7 @@ mod stalled_prospect_tests {
         }
 
         let mut loan_outs = vec![LoanOutCandidate {
+            placement: None,
             player_id: 1,
             reason: LoanOutReason::Surplus,
             status: LoanOutStatus::Identified,
@@ -3783,6 +3788,7 @@ mod investment_appetite_tests {
                 date,
             ));
         let mut watched = KnownPlayerMemory {
+            projection: None,
             evidence: None,
             player_id: 50,
             last_known_club_id: 3,

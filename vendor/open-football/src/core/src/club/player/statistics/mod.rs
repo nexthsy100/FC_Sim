@@ -6,8 +6,11 @@ mod performance;
 mod processing;
 mod projection;
 mod recruitment;
+mod registrations;
 mod stuck_career;
 pub(crate) mod types;
+pub(crate) mod youth;
+pub use youth::YouthCampaign;
 
 pub use appearances::*;
 pub use background::*;

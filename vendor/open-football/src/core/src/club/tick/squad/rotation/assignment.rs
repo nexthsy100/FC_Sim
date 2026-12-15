@@ -5,6 +5,7 @@
 //! side by side, so who is lent where has to be settled before the day
 //! starts, and the club is the one owner that sees every roster.
 
+use crate::club::tick::squad::opportunity::Opportunity;
 use chrono::{Duration, NaiveDate};
 use rustc_hash::FxHashSet;
 use std::cmp::Reverse;
@@ -54,7 +55,6 @@ impl<'a> MatchdayAssignmentPass<'a> {
     pub(crate) fn new(club: &'a Club, day: NaiveDate) -> Self {
         let mut sides: Vec<&Team> = club
             .teams
-            .teams
             .iter()
             .filter(|t| t.fixture_window.plays_on(day))
             .collect();
@@ -75,11 +75,33 @@ impl<'a> MatchdayAssignmentPass<'a> {
             return self.assignments;
         }
         self.held = self.held_by_the_first_team();
+        self.pin_force_selected();
         self.assign_senior_keepers();
         self.find_keepers();
         self.cover_senior_outfield_shortfall();
         self.release_from_the_first_team();
+        self.assign_guests();
         self.assignments
+    }
+
+    /// A manager's pin is a first-team pin: on a day the first team has a
+    /// competitive fixture, every flagged player at the club goes with it,
+    /// whatever side he is registered with and whatever those sides play.
+    /// The pin is marked taken like any other assignment, so keeper
+    /// allocation, shortfall cover and release leave him where he is.
+    fn pin_force_selected(&mut self) {
+        let Some(main) = self.club.teams.main() else {
+            return;
+        };
+        let Some(family) = main.fixture_window.competes_on(self.day) else {
+            return;
+        };
+        for player in self.club.teams.pinned_outside(main.id) {
+            if self.taken.contains(&player.id) || !Self::can_play(player, Some(family)) {
+                continue;
+            }
+            self.assign(player, main);
+        }
     }
 
     fn cover_senior_outfield_shortfall(&mut self) {
@@ -96,7 +118,7 @@ impl<'a> MatchdayAssignmentPass<'a> {
             return;
         }
         let mut candidates = Vec::new();
-        for donor in self.club.teams.iter().filter(|t| t.id != main.id) {
+        for donor in self.club.teams.other_sides(main.id) {
             let donor_family = donor.fixture_window.competes_on(self.day);
             let mut available: Vec<_> = donor
                 .players
@@ -139,6 +161,33 @@ impl<'a> MatchdayAssignmentPass<'a> {
             let player = candidates.swap_remove(index);
             self.assign(player, main);
             cover.push(player);
+        }
+    }
+
+    fn assign_guests(&mut self) {
+        for side in self.sides.clone() {
+            if !matches!(side.team_type, TeamType::U18 | TeamType::U19) {
+                continue;
+            }
+            let mut excluded = self.held.clone();
+            excluded.extend(&self.taken);
+            let assigned = self
+                .assignments
+                .iter()
+                .filter(|a| a.team_id == side.id)
+                .filter_map(|a| {
+                    self.club
+                        .teams
+                        .find_team_with_player(a.player_id)?
+                        .players
+                        .find(a.player_id)
+                });
+            for p in self
+                .club
+                .development_guests(side, self.day, &excluded, assigned)
+            {
+                self.assign(p, side);
+            }
         }
     }
 
@@ -241,9 +290,7 @@ impl<'a> MatchdayAssignmentPass<'a> {
         let rank = side.team_type.seniority();
         self.club
             .teams
-            .teams
-            .iter()
-            .filter(|donor| donor.id != side.id)
+            .other_sides(side.id)
             .flat_map(|donor| {
                 let needs_one = donor.fixture_window.plays_on(self.day);
                 let kept = if needs_one {
@@ -412,5 +459,60 @@ impl<'a> MatchdayAssignmentPass<'a> {
         }
         gloves.extend(brief.nominated.filter(available));
         gloves.into_iter().chain(named(false, outfield)).collect()
+    }
+}
+
+impl Club {
+    /// Count assignments and matchday offers against the same one-keeper,
+    /// three-outfielder allowance. An unused invitation takes its turn in the queue.
+    pub(crate) fn development_guests<'a>(
+        &'a self,
+        side: &Team,
+        date: NaiveDate,
+        excluded: &FxHashSet<u32>,
+        assigned: impl Iterator<Item = &'a Player>,
+    ) -> Vec<&'a Player> {
+        let mut left = [3_u8, 1];
+        for p in assigned {
+            let slot = usize::from(p.positions.is_goalkeeper());
+            left[slot] = left[slot].saturating_sub(1);
+        }
+        let mut queue = Vec::new();
+        for donor in self.teams.iter().filter(|t| {
+            matches!(t.team_type, TeamType::U20 | TeamType::U21 | TeamType::U23)
+                && !t.fixture_window.plays_on(date)
+        }) {
+            for p in donor.players.iter().filter(|p| {
+                !excluded.contains(&p.id)
+                    && !p.is_force_match_selection
+                    && !p.player_attributes.is_banned
+                    && p.player_attributes.days_since_last_match >= 21
+                    && MatchdayAssignmentPass::can_play(p, None)
+                    && side.team_type.can_register_guest(p.birth_date, date)
+            }) {
+                let need = Opportunity::read(donor, p, date);
+                let key = (
+                    need.last_guest,
+                    Reverse((need.shortfall() * 100.0) as u16),
+                    Reverse(p.player_attributes.days_since_last_match),
+                    p.id,
+                );
+                queue.push((key, p));
+            }
+        }
+        queue.sort_by_key(|(key, _)| *key);
+        let mut selected = Vec::new();
+        for (_, p) in queue {
+            let slot = &mut left[usize::from(p.positions.is_goalkeeper())];
+            if *slot > 0 {
+                *slot -= 1;
+                selected.push(p);
+            }
+        }
+        selected
+    }
+
+    pub(crate) fn protected_for_matchday(&self, date: NaiveDate) -> FxHashSet<u32> {
+        MatchdayAssignmentPass::new(self, date).held_by_the_first_team()
     }
 }

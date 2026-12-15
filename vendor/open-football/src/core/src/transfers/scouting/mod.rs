@@ -6,8 +6,10 @@
 //! how a club hires the scout that covers a market it does not work, and
 //! [`recruitment`] is the department that meets and votes.
 
+use crate::transfers::pipeline::RecruitmentHorizon;
 use std::cmp::Reverse;
 mod assignment;
+mod attendance;
 pub mod breakout;
 pub(crate) mod brief;
 pub mod config;
@@ -15,6 +17,7 @@ pub mod desk;
 pub mod exposure;
 pub mod judgement;
 pub mod recruitment;
+pub(crate) mod rumours;
 pub(crate) mod tournament;
 pub mod watch;
 pub mod watchlist;
@@ -23,6 +26,7 @@ pub use desk::*;
 pub use recruitment::*;
 pub use watchlist::MarketKnowledge;
 
+use crate::club::player::mind::observation::CareerComparison;
 use crate::club::player::statistics::RecruitmentObservation;
 use crate::club::staff::perception::{CoachProfile, FootballObserver, RoleAssessment, RoleReading};
 use crate::r#match::squad::selection::TacticalDuty;
@@ -72,6 +76,7 @@ struct ScoutAssignmentAction {
 }
 
 struct ScoutingObservationResult {
+    role: RoleAssessment,
     latest_match: Option<NaiveDate>,
     passed: bool,
     club_id: u32,
@@ -91,11 +96,16 @@ struct ScoutingReportResult {
 impl ScoutingReportResult {
     fn apply(self, club: &mut Club) {
         let plan = &mut club.transfer_plan;
-        if plan
-            .scouting_reports
-            .iter()
-            .any(|r| r.player_id == self.report.player_id && r.assignment_id == self.assignment_id)
-        {
+        if plan.scouting_reports.iter().any(|r| {
+            r.player_id == self.report.player_id
+                && r.assignment_id == self.assignment_id
+                && r.basis.as_ref().map(|b| (b.observer, b.date, b.duty))
+                    == self
+                        .report
+                        .basis
+                        .as_ref()
+                        .map(|b| (b.observer, b.date, b.duty))
+        }) {
             return;
         }
         plan.scouting_reports.push(self.report);
@@ -116,6 +126,8 @@ struct MatchScoutAssignmentAction {
 }
 
 struct MatchScoutingObservationResult {
+    role: RoleAssessment,
+    fixture: Option<RoleReading>,
     passed: bool,
     club_id: u32,
     assignment_id: u32,
@@ -159,6 +171,7 @@ struct MonitoringUpdate {
 /// A player a scout actually got to look at tonight, and the standing
 /// assignment that sent him.
 struct PlayerSeen<'a> {
+    fixture: Option<RoleReading>,
     player: &'a Player,
     assignment: &'a ScoutingAssignment,
     evidence: RecruitmentObservation,
@@ -295,10 +308,10 @@ impl ScoutingPass {
                 continue;
             }
 
-            if club.teams.teams.is_empty() {
+            let Some(team) = club.first_team() else {
                 continue;
-            }
-            let resolved = club.teams.teams[0].staffs.resolve_for_transfers();
+            };
+            let resolved = team.staffs.resolve_for_transfers();
 
             let mut sorted_requests = pending_requests;
             Self::sort_scout_requests(&mut sorted_requests);
@@ -537,7 +550,7 @@ impl ScoutingPass {
                             TransferMovePlausibility::read(
                                 &suitor,
                                 summary,
-                                MoveTerms::purchase(true),
+                                MoveTerms::purchase(true).when_available(summary),
                                 market_map,
                             )
                             .reaches(PursuitAction::KeepFile.needs())
@@ -586,11 +599,10 @@ impl ScoutingPass {
                 continue;
             }
 
-            if club.teams.teams.is_empty() {
+            let Some(team) = club.first_team() else {
                 continue;
-            }
-
-            let resolved = club.teams.teams[0].staffs.resolve_for_transfers();
+            };
+            let resolved = team.staffs.resolve_for_transfers();
             if resolved.scouts.is_empty() {
                 continue;
             }
@@ -677,7 +689,7 @@ impl ScoutingPass {
                 continue;
             }
 
-            for team in &other_club.teams.teams {
+            for team in other_club.teams.iter() {
                 // Only consider non-Main teams
                 if matches!(team.team_type, TeamType::Main) {
                     continue;
@@ -782,8 +794,17 @@ impl ScoutingPass {
             // saw a match today.
             let mut suitor: Option<Suitor<'_>> = None;
 
+            let mut attended: FxHashSet<_> = plan
+                .scout_match_assignments
+                .iter()
+                .filter(|a| a.last_attended == Some(current_date))
+                .map(|a| a.scout_staff_id)
+                .collect();
             for match_assignment in &plan.scout_match_assignments {
-                if match_assignment.last_attended == Some(current_date) {
+                if match_assignment.last_attended == Some(current_date)
+                    || CareerComparison::enabled()
+                        && attended.contains(&match_assignment.scout_staff_id)
+                {
                     continue;
                 }
                 // Find the target club + team. The selling club's market
@@ -838,27 +859,21 @@ impl ScoutingPass {
                 let suitor: &Suitor<'_> =
                     suitor.get_or_insert_with(|| Suitor::of(country, club, current_date));
 
-                Self::observe_target_team(
-                    country,
-                    club,
-                    &MatchWatch {
-                        assignment: match_assignment,
-                        target_club,
-                        target_team,
-                        fixture,
-                        scout_name: MatchWatch::scout_name(club, match_assignment.scout_staff_id),
-                        profile,
-                        suitor,
-                        target_ctx: SummaryClubContext::of(
-                            country,
-                            target_club,
-                            current_date,
-                            false,
-                        ),
-                    },
-                    current_date,
-                    &mut staged,
-                );
+                attended.insert(match_assignment.scout_staff_id);
+                let watch = MatchWatch {
+                    assignment: match_assignment,
+                    target_club,
+                    target_team,
+                    fixture,
+                    scout_name: MatchWatch::scout_name(club, match_assignment.scout_staff_id),
+                    profile,
+                    suitor,
+                    target_ctx: SummaryClubContext::of(country, target_club, current_date, false),
+                };
+                Self::observe_target_team(country, club, &watch, current_date, &mut staged);
+                if let Some(other) = watch.opponents(country, current_date) {
+                    Self::observe_target_team(country, club, &other, current_date, &mut staged);
+                }
             }
         }
 
@@ -873,9 +888,18 @@ impl ScoutingPass {
         current_date: NaiveDate,
         staged: &mut MatchScoutingStaged,
     ) {
-        // Observe all players on the target team
-        for player in &watch.target_team.players.players {
+        let side = watch.target_team;
+        for player in side
+            .players
+            .iter()
+            .filter(|p| watch.fixture.took_the_field(p.id))
+        {
             Self::observe_player(country, club, watch, player, current_date, staged);
+        }
+        if CareerComparison::enabled() {
+            for guest in watch.target_club.teams.guests_in(side.id, watch.fixture) {
+                Self::observe_player(country, club, watch, guest, current_date, staged);
+            }
         }
     }
 
@@ -889,19 +913,15 @@ impl ScoutingPass {
         staged: &mut MatchScoutingStaged,
     ) {
         let plan = &club.transfer_plan;
-        let match_assignment = watch.assignment;
         let target_club = watch.target_club;
         let target_team = watch.target_team;
-
-        if !watch.fixture.took_the_field(player.id) {
+        if club.id == target_club.id || player.parent_club_id() == Some(club.id) {
             return;
         }
         let assignments = || {
-            plan.scouting_assignments.iter().filter(|a| {
-                !a.completed
-                    && match_assignment.linked_assignment_ids.contains(&a.id)
-                    && player.positions.get_level(a.target_position) > 0
-            })
+            plan.scouting_assignments
+                .iter()
+                .filter(|a| watch.supports(plan, a, player))
         };
         if assignments().next().is_none() {
             return;
@@ -917,19 +937,8 @@ impl ScoutingPass {
             player,
             current_date,
         );
-        let assessment = TransferMovePlausibility::read(
-            watch.suitor,
-            &summary,
-            MoveTerms::purchase(true),
-            &MarketMap::default(),
-        );
-        if assessment.reaches(PursuitAction::KeepFile.needs()) {
-            staged
-                .press_visits
-                .extend(watch.press_visit(country, club, player));
-        }
 
-        let Some(evidence) = RecruitmentObservation::from_fixture(
+        let Some(mut evidence) = RecruitmentObservation::from_fixture(
             player,
             &watch.fixture.match_id,
             target_team.id,
@@ -937,8 +946,36 @@ impl ScoutingPass {
         ) else {
             return;
         };
+        // Fixture ID, date and fielding team were matched above. Use the
+        // actual lineup's opponent even for older imported appearance records.
+        if watch.fixture.rival_team_id != 0 {
+            Arc::make_mut(&mut evidence.example.context).opponent_team_id =
+                Some(watch.fixture.rival_team_id);
+        }
+        let mut published = false;
         for assignment in assignments() {
-            let mut role = RoleAssessment::fixture(
+            if staged.seen(
+                club.id,
+                assignment.id,
+                player.id,
+                watch.assignment.scout_staff_id,
+            ) {
+                continue;
+            }
+            let job = ScoutingJob::assigned(assignment);
+            let assessment = TransferMovePlausibility::read(
+                watch.suitor,
+                &summary,
+                job.terms(&summary),
+                &MarketMap::default(),
+            );
+            if !published && assessment.reaches(PursuitAction::KeepFile.needs()) {
+                staged
+                    .press_visits
+                    .extend(watch.press_visit(country, club, player));
+                published = true;
+            }
+            let fixture = RoleAssessment::fixture(
                 player.id,
                 &evidence.example,
                 assignment.target_position,
@@ -946,16 +983,14 @@ impl ScoutingPass {
                 FootballObserver::External(&watch.profile),
                 current_date,
             );
-            // Today's performance supplies the grade. A projection also needs
-            // the trend from the dated record available to this scout today.
-            role.trend = summary
+            let role = summary
                 .role(assignment.target_position, assignment.duty)
-                .observed_by(FootballObserver::External(&watch.profile), player.id)
-                .trend;
+                .observed_by(FootballObserver::External(&watch.profile), player.id);
             Self::record_observation(
                 club,
                 watch,
                 &PlayerSeen {
+                    fixture: fixture.for_shirt(),
                     player,
                     assignment,
                     evidence: evidence.clone(),
@@ -986,21 +1021,14 @@ impl ScoutingPass {
             .find(|o| o.player_id == player.id);
         let assessed_ability = seen.role.for_shirt().map_or(0, |r| r.level.round() as u8);
         let projection = seen.role.projection();
-        let assessed_potential = projection.map_or(assessed_ability, |r| r.level.round() as u8);
-        let id = &seen.evidence.example.context.fixture_id;
+        let assessed_potential = projection.map_or(0, |r| r.level.round() as u8);
         let fresh = prior.is_none_or(|o| {
             !o.fixtures
                 .iter()
-                .any(|f| &f.evidence.example.context.fixture_id == id)
+                .any(|f| f.evidence.same_fixture(&seen.evidence))
         });
         let final_obs_count = prior.map_or(0, |o| o.fixtures.len()) + usize::from(fresh);
-        let minutes = prior.map_or(0, |o| o.first_hand_minutes())
-            + if fresh {
-                seen.evidence.example.minutes.unwrap_or(0)
-            } else {
-                0
-            };
-        let confidence = minutes as f32 / (minutes as f32 + 180.0);
+        let confidence = PlayerObservation::after(prior, &seen.evidence);
         let match_rating = seen
             .evidence
             .example
@@ -1012,11 +1040,13 @@ impl ScoutingPass {
             match_rating,
             assessed_ability,
             assessed_potential,
-            confidence,
+            seen.role,
         );
         let report_ready = final_obs_count >= config.assignment.match_report_threshold as usize;
         let job = ScoutingJob::assigned(assignment);
-        let decision = if !seen.reading.allows(PursuitAction::KeepFile) {
+        let decision = if !seen.reading.allows(PursuitAction::KeepFile)
+            || player.is_on_loan() && !seen.reading.allows(job.action())
+        {
             FollowUp::Pass
         } else if report_ready {
             job.assess(seen.role, confidence)
@@ -1025,6 +1055,8 @@ impl ScoutingPass {
             job.follow_up(seen.role).with_verdict(&recommendation)
         };
         staged.observations.push(MatchScoutingObservationResult {
+            role: seen.role,
+            fixture: seen.fixture,
             passed: decision == FollowUp::Pass,
             club_id: club.id,
             assignment_id: assignment.id,
@@ -1061,12 +1093,9 @@ impl ScoutingPass {
         match_rating: Option<f32>,
         assessed_ability: u8,
         assessed_potential: u8,
-        confidence: f32,
+        role: RoleAssessment,
     ) -> ScoutingRecommendation {
-        let expected = assignment
-            .horizon
-            .expected_level(assessed_ability, assessed_potential, confidence)
-            .round() as i16;
+        let expected = assignment.horizon.assess(role).round() as i16;
         let rec_cfg = &config.recommendation;
         let rating_boost = match_rating.is_some_and(|r| r > rec_cfg.match_rating_good);
         let rating_penalty = match_rating.is_some_and(|r| r < rec_cfg.match_rating_poor_max);
@@ -1078,6 +1107,8 @@ impl ScoutingPass {
                 ScoutingRecommendation::Pass
             }
         } else if rating_boost
+            && assignment.horizon == RecruitmentHorizon::Development
+            && role.supported_growth() >= 1.0
             && expected >= assignment.min_ability as i16 + rec_cfg.stats_tier1_bonus
             && assessed_potential > assessed_ability
         {
@@ -1132,6 +1163,7 @@ impl ScoutingPass {
             true,
             seen.role,
         );
+        basis.fixture = seen.fixture;
         if let FollowUp::Watch(question) = finding.decision {
             basis.question = Some(question);
         }
@@ -1219,8 +1251,8 @@ impl ScoutingPass {
                     existing.file_view(
                         obs.evidence,
                         obs.scout,
-                        obs.assessed_ability,
-                        obs.assessed_potential,
+                        obs.role,
+                        obs.fixture,
                         current_date,
                     );
                 }
@@ -1268,13 +1300,11 @@ impl ScoutingPass {
 
         // Push staff events for scouts
         for (club_id, staff_id, event_type) in staff_events {
-            if let Some(club) = country.clubs.iter_mut().find(|c| c.id == club_id) {
-                for team in &mut club.teams.teams {
-                    if let Some(staff) = team.staffs.find_mut(staff_id) {
-                        staff.add_event(event_type);
-                        break;
-                    }
-                }
+            if let Some(staff) = country
+                .club_mut(club_id)
+                .and_then(|c| c.teams.staff_mut(staff_id))
+            {
+                staff.add_event(event_type);
             }
         }
     }
@@ -1291,6 +1321,9 @@ impl ScoutingPass {
         date: NaiveDate,
         stage_parent_loan: bool,
     ) -> Vec<PlayerSummary> {
+        // Capture the mode before Rayon dispatch so fixture-local controls
+        // and full-world controls use exactly the same population.
+        let include_loans = CareerComparison::enabled();
         // Per club, in parallel. Every summary is built from that club's own
         // roster plus country-constant facts, so the clubs are disjoint, and
         // the ordered flatten leaves the pool in exactly the sequence the
@@ -1303,15 +1336,13 @@ impl ScoutingPass {
             .map(|club| {
                 let mut players = Vec::new();
                 let ctx = SummaryClubContext::of(country, club, date, stage_parent_loan);
-                for team in &club.teams.teams {
-                    for player in &team.players.players {
-                        if player.is_on_loan() {
-                            continue;
-                        }
-                        players.push(PlayerSummaryBuilder::build(
-                            country, club, &ctx, team, player, date,
-                        ));
+                for (team, player) in club.teams.players_by_side() {
+                    if !include_loans && player.is_on_loan() {
+                        continue;
                     }
+                    players.push(PlayerSummaryBuilder::build(
+                        country, club, &ctx, team, player, date,
+                    ));
                 }
                 players
             })
@@ -1581,10 +1612,9 @@ impl ScoutingPass {
                         obs.assessed_potential,
                         date,
                     ));
-                } else if let Some(existing) = assignment.find_observation_mut(obs.player_id) {
-                    existing.add_observation(obs.assessed_ability, obs.assessed_potential, date);
                 }
                 if let Some(row) = assignment.find_observation_mut(obs.player_id) {
+                    row.review(obs.role, date);
                     row.last_screen = Some((job, obs.latest_match));
                     row.passed = obs.passed;
                 }
@@ -1616,11 +1646,8 @@ impl ScoutingPass {
         }
 
         for (_club_id, staff_id, event_type) in staged.staff_events {
-            for team in &mut club.teams.teams {
-                if let Some(staff) = team.staffs.find_mut(staff_id) {
-                    staff.add_event(event_type);
-                    break;
-                }
+            if let Some(staff) = club.teams.staff_mut(staff_id) {
+                staff.add_event(event_type);
             }
         }
 
@@ -1630,15 +1657,10 @@ impl ScoutingPass {
         // Watching Colombians for two seasons makes a man who knows
         // Colombia, not South America.
         for (_club_id, staff_id, region, source_country) in staged.familiarity_events {
-            for team in &mut club.teams.teams {
-                if let Some(staff) = team.staffs.find_mut(staff_id) {
-                    staff.staff_attributes.knowledge.accrue_region_day(region);
-                    staff
-                        .staff_attributes
-                        .knowledge
-                        .accrue_country_day(source_country);
-                    break;
-                }
+            if let Some(staff) = club.teams.staff_mut(staff_id) {
+                let knowledge = &mut staff.staff_attributes.knowledge;
+                knowledge.accrue_region_day(region);
+                knowledge.accrue_country_day(source_country);
             }
         }
     }
@@ -1659,21 +1681,19 @@ impl ScoutingPass {
             return;
         }
         country.clubs.par_iter_mut().for_each(|club| {
-            for team in &mut club.teams.teams {
-                for player in &mut team.players.players {
-                    let Some(indexes) = signals_by_player.get(&player.id) else {
-                        continue;
-                    };
-                    if !player.statuses.has(PlayerStatusType::Wnt) {
-                        player.statuses.add(date, PlayerStatusType::Wnt);
-                    }
-                    if !player.statuses.has(PlayerStatusType::Sct) {
-                        player.statuses.add(date, PlayerStatusType::Sct);
-                    }
-                    for index in indexes {
-                        if let Some(signal) = wanted_signals[*index].1.as_ref() {
-                            player.on_transfer_interest_signal(signal);
-                        }
+            for player in club.teams.players_mut() {
+                let Some(indexes) = signals_by_player.get(&player.id) else {
+                    continue;
+                };
+                if !player.statuses.has(PlayerStatusType::Wnt) {
+                    player.statuses.add(date, PlayerStatusType::Wnt);
+                }
+                if !player.statuses.has(PlayerStatusType::Sct) {
+                    player.statuses.add(date, PlayerStatusType::Sct);
+                }
+                for index in indexes {
+                    if let Some(signal) = wanted_signals[*index].1.as_ref() {
+                        player.on_transfer_interest_signal(signal);
                     }
                 }
             }
@@ -1750,7 +1770,7 @@ impl ScoutingPass {
             {
                 shadow.observed_ability = current.level.round() as u8;
                 shadow.report.assessed_ability = shadow.observed_ability;
-                shadow.report.assessed_potential = forecast.level.round() as u8;
+                shadow.report.assessed_potential = forecast.map_or(0, |p| p.level.round() as u8);
                 shadow.report.confidence = current.confidence;
                 shadow.report.basis = Some(basis);
                 shadow.recorded_on = date;
@@ -1766,7 +1786,7 @@ impl ScoutingPass {
         players: &FxHashMap<u32, &Player>,
         date: NaiveDate,
         config: &ScoutingConfig,
-    ) -> Vec<(u32, u32, RoleReading, RoleReading, ReportBasis)> {
+    ) -> Vec<(u32, u32, RoleReading, Option<RoleReading>, ReportBasis)> {
         let plan = &club.transfer_plan;
         let scout = club
             .teams
@@ -1810,7 +1830,7 @@ impl ScoutingPass {
             let duty = assignment
                 .map(|a| a.duty)
                 .or_else(|| shadow.report.basis.as_ref().map(|b| b.duty))
-                .unwrap_or(TacticalDuty::Support);
+                .unwrap_or_else(|| TacticalDuty::for_shirt(player.position(), None));
             let shirt = assignment.map_or_else(|| player.position(), |a| a.target_position);
             let Some(evidence) = Self::new_shadow_example(player, shirt, shadow.recorded_on, date)
             else {
@@ -1820,8 +1840,11 @@ impl ScoutingPass {
             let Some(current) = read.for_shirt() else {
                 continue;
             };
-            let forecast = read.projection().unwrap_or(current);
+            let forecast = read.projection();
             let basis = ReportBasis {
+                current: Some(current),
+                projection: forecast,
+                fixture: None,
                 advice: None,
                 confidence: current.confidence,
                 observer: scout.map(|s| s.id),
@@ -2049,6 +2072,62 @@ mod match_scouting_gate_tests {
     /// The scout sees both men; the club opens a file only on the one the
     /// gate lets it watch.
     #[test]
+    fn an_attended_senior_game_can_reveal_a_guest() {
+        use crate::transfers::tests::kit::TestTeam;
+        let mut country = Fx::country();
+        let today = TestDate::today();
+        let role = PlayerPositionType::MidfielderCenter;
+        let id = Fx::AFFORDABLE;
+        let teams = &mut country.clubs[1].teams;
+        let main = teams.main_mut().unwrap();
+        let mut guest = main.players.take_player(&id).unwrap();
+        guest.birth_date = TestDate::on(today.year() - 19, 1, 1);
+        let line = PlayerMatchEndStats::neutral(role.position_group(), 90, 8.3);
+        TestDisplay::fixture(
+            &mut guest,
+            today,
+            role,
+            &line,
+            TeamType::Main,
+            "senior",
+            main.id,
+            true,
+        );
+        let item = main.match_history.items()[0]
+            .clone()
+            .with_fixture("senior".into(), 1, None);
+        main.match_history.add(item.clone());
+        teams.teams.push(
+            TestTeam::new(22)
+                .club_id(2)
+                .team_type(TeamType::U19)
+                .players(vec![guest])
+                .build(),
+        );
+        assert!(
+            ScoutingPass::observe_matches(&country, today)
+                .observations
+                .is_empty()
+        );
+        let main = country.clubs[1].teams.main_mut().unwrap();
+        main.match_history
+            .add(item.with_starting_eleven(vec![(id, role)]));
+        let staged = ScoutingPass::observe_matches(&country, today);
+        assert_eq!(staged.observations.len(), 1);
+        let report = &staged.observations[0];
+        assert_eq!(report.player_id, id);
+        assert_eq!(report.evidence.example.minutes, Some(90));
+        assert_eq!(report.evidence.example.context.team_id, Some(20));
+        ScoutingPass::apply_match_scouting(&mut country, today, staged);
+        assert!(country.clubs[0].transfer_plan.scouting_assignments[0].has_observation_for(id));
+        assert!(
+            ScoutingPass::observe_matches(&country, today)
+                .observations
+                .is_empty()
+        );
+    }
+
+    #[test]
     fn a_standout_the_gate_does_not_let_his_club_watch_gets_no_file() {
         let mut country = Fx::country();
         let today = TestDate::today();
@@ -2196,12 +2275,158 @@ mod match_scouting_gate_tests {
             [Fx::SCOUT, Fx::SCOUT + 1]
         );
         assert!(obs.confidence < 0.05);
+        let views = &obs.fixtures[0].scouts;
+        assert!(
+            views
+                .iter()
+                .all(|(_, v)| v.date == date && v.fixture.is_some() && v.projection.is_none())
+        );
+        assert_ne!(views[0].1.fixture, views[1].1.fixture);
+        assert!(obs.projection.is_none());
         assert!(
             plan.scout_match_assignments
                 .iter()
                 .all(|assignment| assignment.last_attended == Some(date))
         );
         assert_eq!(plan.monitorings_for_player(Fx::AFFORDABLE).len(), 2);
+    }
+
+    #[test]
+    fn only_a_new_appearance_can_change_the_visiting_scouts_reading() {
+        use crate::club::player::training::{SessionReport, observation::TrainingPlace};
+        use crate::transfers::scouting::recruitment::meeting::MeetingPass;
+        use crate::{
+            PlayerSkills, StaffClubContract, StaffCollection, StaffStatus, StaffStub, TrainingType,
+        };
+        use chrono::Duration;
+
+        let monday = TestDate::on(2026, 7, 27);
+        let id = Fx::AFFORDABLE;
+        let shirt = PlayerPositionType::MidfielderCenter;
+        let watch = |country: &mut Country, day: i64, grade| {
+            let date = TestDate::today() + Duration::days(day);
+            // The buyer requests a follow-up on the same brief after each report.
+            country.clubs[0].transfer_plan.scouting_assignments[0].completed = false;
+            let name = format!("away-{day}");
+            let team = &mut country.clubs[1].teams.teams[0];
+            let line = PlayerMatchEndStats::neutral(shirt.position_group(), 90, grade);
+            TestDisplay::fixture(
+                team.players.find_mut(id).unwrap(),
+                date,
+                shirt,
+                &line,
+                TeamType::Main,
+                &name,
+                team.id,
+                true,
+            );
+            let mut item = team.match_history.items()[0].clone();
+            item.date = date.and_hms_opt(0, 0, 0).unwrap();
+            team.match_history.add(
+                item.with_fixture(name.into(), 1, None)
+                    .with_starting_eleven(vec![(id, shirt)]),
+            );
+            ScoutingPass::process_match_scouting(country, date);
+        };
+        let read = |country: &Country| {
+            let plan = &country.clubs[0].transfer_plan;
+            let assignment = &plan.scouting_assignments[0];
+            let obs = &assignment.observations[0];
+            let file = &plan.monitorings_for_player(id)[0];
+            let role = file.role_at_observation.unwrap();
+            let last = obs.fixtures.last().unwrap();
+            let recommendation = ScoutingPass::match_recommendation(
+                &ScoutingConfig::default(),
+                assignment,
+                last.evidence.example.performance.unwrap().rating,
+                obs.assessed_ability,
+                obs.assessed_potential,
+                role,
+            );
+            (
+                role,
+                obs.first_hand_minutes(),
+                obs.confidence,
+                file.matches_watched,
+                file.confidence,
+                last.scouts.clone(),
+                recommendation,
+                plan.scouting_reports
+                    .iter()
+                    .map(|r| r.recommendation.clone())
+                    .collect::<Vec<_>>(),
+            )
+        };
+        let run = |private: bool, hidden: bool, meetings: bool| {
+            let mut country = Fx::country();
+            let mut scout = StaffStub::build();
+            scout.id = Fx::SCOUT;
+            scout.contract = Some(StaffClubContract::new(
+                100_000,
+                TestDate::on(2029, 6, 30),
+                StaffPosition::Scout,
+                StaffStatus::Active,
+            ));
+            country.clubs[0].teams.teams[0].staffs = StaffCollection::new(vec![scout]);
+            country.clubs[0].transfer_plan.initialized = true;
+            let p = country.clubs[1].teams.teams[0]
+                .players
+                .find_mut(id)
+                .unwrap();
+            if hidden {
+                p.player_attributes.current_ability = 1;
+                p.player_attributes.potential_ability = 200;
+                p.skills = PlayerSkills::flat_for_ability(198);
+            }
+            if private {
+                for day in 1..=16 {
+                    p.training_history.record_session(&SessionReport {
+                        drill: None,
+                        registration: p.registration,
+                        date: TestDate::today() - Duration::days(day),
+                        place: TrainingPlace {
+                            club: Some(2),
+                            team: Some(20),
+                        },
+                        coach: 55,
+                        position: shirt,
+                        session: TrainingType::Passing,
+                        ordinal: 0,
+                        grade: 9.2,
+                    });
+                }
+            }
+            watch(&mut country, 0, 8.6);
+            let debut = read(&country);
+            assert!(debut.0.projection().is_none());
+            for day in [7, 14, 21] {
+                watch(&mut country, day, 7.1);
+            }
+            let before = read(&country);
+            assert_eq!((before.1, before.3), (360, 4));
+            assert!(!before.7.is_empty());
+            if meetings {
+                for _ in 0..2 {
+                    MeetingPass::run_recruitment_meetings(&mut country, monday);
+                }
+                assert!(
+                    !country.clubs[0]
+                        .transfer_plan
+                        .recruitment_meetings
+                        .is_empty()
+                );
+                assert_eq!(before, read(&country));
+            }
+            watch(&mut country, 28, 5.3);
+            let after = read(&country);
+            assert_eq!(after.1, 450);
+            assert_ne!(before.0.for_shirt(), after.0.for_shirt());
+            (debut, before, after)
+        };
+        let reference = run(false, false, false);
+        assert_eq!(reference, run(true, false, false));
+        assert_eq!(reference, run(false, true, false));
+        assert_eq!(reference, run(false, false, true));
     }
 
     #[test]
@@ -2218,6 +2443,7 @@ mod match_scouting_gate_tests {
 
         let pool_review = ClubScoutingStaged {
             observations: vec![ScoutingObservationResult {
+                role: Default::default(),
                 latest_match: None,
                 passed: false,
                 club_id: 1,

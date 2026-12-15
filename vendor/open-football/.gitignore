@@ -1,0 +1,26 @@
+/target
+**/*.rs.bk
+
+# Built by src/web/build.rs from src/match.
+src/web/assets/static/viewer/
+
+**/target
+
+.idea/
+.qwen/
+.claude/
+.dev/
+
+match_results
+publish
+
+artifacts
+
+dist
+docs
+
+# macOS finder metadata
+.DS_Store
+**/.DS_Store
+
+openspec/changes/

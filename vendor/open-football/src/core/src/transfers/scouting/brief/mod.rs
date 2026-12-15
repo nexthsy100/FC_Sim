@@ -1,10 +1,13 @@
 use crate::PlayerPositionType;
+use crate::club::player::mind::observation::CareerComparison;
 use crate::club::staff::perception::RoleAssessment;
 use crate::r#match::squad::selection::TacticalDuty;
-use crate::transfers::gate::PursuitAction;
+use crate::transfers::gate::{MoveTerms, PursuitAction};
+use crate::transfers::pipeline::{ClubTransferPlan, PlayerSummary};
 use crate::transfers::pipeline::{
     RecruitmentHorizon, ScoutingAssignment, ScoutingRecommendation, TransferRequest,
 };
+use chrono::NaiveDate;
 
 /// The sporting terms a scout was asked to judge. A change of job makes an old
 /// decision worth reconsidering even if the player has not played again.
@@ -54,6 +57,65 @@ impl ScoutingJob {
         }
     }
 
+    /// Give a scarce visit to a player who has actually shown the duty.
+    /// Leave close calls and new prospects in the ordinary discovery draw.
+    pub(super) fn priority<'a>(
+        self,
+        plan: &ClubTransferPlan,
+        candidates: &[&'a PlayerSummary],
+        date: NaiveDate,
+    ) -> Option<&'a PlayerSummary> {
+        if !CareerComparison::enabled()
+            || candidates.len() < 2
+            || !candidates
+                .iter()
+                .any(|c| c.loan.is_some() || c.youth.is_some() || plan.tip_priority(c, date) > 0.0)
+        {
+            return None;
+        }
+        let mut best = None;
+        let mut high = 0.0;
+        let mut second = 0.0;
+        for &player in candidates {
+            let role = player
+                .youth
+                .as_ref()
+                .filter(|y| {
+                    y.total.appearances >= 6
+                        && self.position.position_group() == player.position_group
+                })
+                .map(|y| y.duties[self.duty.index()])
+                .filter(|r| r.duty.is_some_and(|d| d.confidence >= 0.25))
+                .unwrap_or_else(|| player.role(self.position, self.duty));
+            let Some(current) = role.for_shirt() else {
+                continue;
+            };
+            let Some(day) = role.latest_match.filter(|d| *d <= date) else {
+                continue;
+            };
+            let age = (date - day).num_days() as f32;
+            let freshness = (1.0 - (age - 21.0).max(0.0) / 90.0).max(0.0);
+            let level = self.horizon.assess(role);
+            let score = level * current.confidence * freshness + plan.tip_priority(player, date);
+            if score > high {
+                second = high;
+                high = score;
+                best = Some(player);
+            } else {
+                second = score.max(second);
+            }
+        }
+        best.filter(|_| high >= 30.0 && high - second >= 6.0)
+    }
+
+    pub fn terms(self, target: &PlayerSummary) -> MoveTerms {
+        let terms = MoveTerms::purchase(true);
+        match self.horizon {
+            RecruitmentHorizon::Immediate => terms,
+            RecruitmentHorizon::Development => terms.when_available(target),
+        }
+    }
+
     pub fn action(self) -> PursuitAction {
         match self.horizon {
             RecruitmentHorizon::Immediate => PursuitAction::FillNow,
@@ -71,7 +133,7 @@ impl ScoutingJob {
             && self.position.is_goalkeeper()
             && role
                 .aerial
-                .is_some_and(|r| r.confidence >= 0.35 && r.level >= floor)
+                .is_some_and(|r| r.confidence >= 0.10 && r.level >= floor)
             && role.aerial_standard.is_some_and(|level| level >= floor);
         let below_standard = if aerial_lead {
             FollowUp::Watch("sc_watch_distribution")
@@ -82,16 +144,13 @@ impl ScoutingJob {
             return below_standard;
         };
         let projection = role.projection();
-        let expected = self.horizon.expected_level(
-            current.level.round() as u8,
-            projection.map_or(0, |p| p.level.round() as u8),
-            current.confidence,
-        );
+        let expected = self.horizon.assess(role);
         if expected < floor {
             return below_standard;
         }
         if self.horizon == RecruitmentHorizon::Development {
-            let growth = projection.is_some_and(|p| p.level > current.level);
+            let growth =
+                projection.is_some_and(|p| (p.level - current.level) * p.confidence >= 1.0);
             let strength = role.duty.is_some_and(|r| r.level >= floor);
             if !growth && !strength {
                 return below_standard;

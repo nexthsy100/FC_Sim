@@ -12,36 +12,61 @@ function supportsWebGl() {
     }
 }
 
-function reportError(error) {
-    self.postMessage({ type: "match-viewer-error", detail: String(error) });
-    self.close();
+let stopped = false;
+let request;
+function stop() {
+    if (stopped) return;
+    stopped = true;
+    if (request !== undefined) self.cancelAnimationFrame(request);
+    for (const resolve of portraits.values()) resolve(null);
+    portraits.clear();
+    try {
+        viewer?.free();
+    } finally {
+        viewer = null;
+        self.postMessage({type: "stopped"});
+        self.close();
+    }
 }
 
-function run(viewer, fpsCap) {
+function reportError(error) {
+    if (stopped) return;
+    self.postMessage({ type: "match-viewer-error", detail: String(error) });
+    stop();
+}
+
+function run(fpsCap) {
     const interval = fpsCap > 0 ? 1000 / fpsCap : 0;
     let next = 0;
     function frame(now) {
         try {
             if (now >= next) {
-                next = Math.max(now, next + interval);
+                next = next === 0 || now - next >= interval ? now + interval : next + interval;
                 viewer.frame();
             }
-            self.requestAnimationFrame(frame);
+            if (!stopped) request = self.requestAnimationFrame(frame);
         } catch (error) {
             reportError(error);
         }
     }
-    self.requestAnimationFrame(frame);
+    request = self.requestAnimationFrame(frame);
 }
 
 let viewer;
-let pendingInput;
+let earlyInput;
 let portraitId = 0;
 const portraits = new Map();
 
 self.decodeMatchPortrait = (blob, width, height) => new Promise((resolve) => {
     const id = ++portraitId;
-    portraits.set(id, resolve);
+    const timeout = setTimeout(() => {
+        portraits.delete(id);
+        resolve(null);
+    }, 4000);
+    portraits.set(id, result => {
+        clearTimeout(timeout);
+        resolve(result);
+    });
     self.postMessage({ type: "match-viewer-portrait", id, blob, width, height });
 });
 
@@ -51,16 +76,23 @@ function sendInput(events) {
 }
 
 self.addEventListener("message", async ({ data }) => {
+    if (stopped) return;
+    if (data.type === "stop") {
+        stop();
+        return;
+    }
     if (data.type === "portrait") {
         portraits.get(data.id)?.(data.result);
         portraits.delete(data.id);
         return;
     }
     if (data.type === "input") {
-        if (viewer) {
-            sendInput(data.events);
-        } else {
-            pendingInput = data.events;
+        // The host waits for acknowledgement before sending the next batch.
+        try {
+            if (viewer) sendInput(data.events);
+            else earlyInput = data.events;
+        } catch (error) {
+            reportError(error);
         }
         return;
     }
@@ -71,13 +103,14 @@ self.addEventListener("message", async ({ data }) => {
         canvas.addEventListener("webglcontextlost", () => reportError("match viewer lost its graphics context"));
         const { default: init, ReplayWorker } = await import(glueUrl);
         await init({ module_or_path: module });
+        if (stopped) return;
         self.postMessage({ type: "starting" });
         viewer = new ReplayWorker(canvas, JSON.stringify(config), scale, handheld);
-        if (pendingInput) {
-            sendInput(pendingInput);
-            pendingInput = null;
+        if (earlyInput) {
+            sendInput(earlyInput);
+            earlyInput = null;
         }
-        run(viewer, config.fps_cap ?? 120);
+        run(config.fps_cap ?? 120);
     } catch (error) {
         reportError(error);
     }

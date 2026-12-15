@@ -8,7 +8,7 @@ use crate::club::staff::perception::{CoachProfile, FootballObserver, RoleAssessm
 use crate::club::staff::{BenchAssessment, CoachPlayerBond};
 use crate::club::{PlayerFieldPositionGroup, PlayerPositionType, PositionCoverage, Staff};
 use crate::r#match::MatchPlayer;
-use crate::{Player, PlayerStatusType, SelectionScoreFactor, Tactics};
+use crate::{Player, PlayerStatusType, SelectionScoreFactor, Tactics, TeamType};
 use chrono::NaiveDate;
 use rustc_hash::FxHashMap;
 
@@ -207,50 +207,55 @@ impl SlotScoreBreakdown {
 
 pub(crate) struct ScoringEngine {
     readings: FxHashMap<u32, [[RoleAssessment; 3]; 4]>,
+    pub(super) trials: FxHashMap<u32, f32>,
     /// Squad roles belong to the roster which assigned them. A borrowed
     /// player brings only the club-wide verdicts
     /// ([`PlayerSquadStatus::carries_across_squads`]) into this team.
     pub(crate) owning_roster: Option<rustc_hash::FxHashSet<u32>>,
     pub(crate) profile: CoachProfile,
-    fixture: Option<(u32, NaiveDate)>,
+    /// Only a first team honours a manager's match-selection pin.
+    first_team: bool,
     honor_force_selection: bool,
-    confirmed_callups: Vec<u32>,
 }
 
 impl ScoringEngine {
     pub fn from_staff(staff: &Staff) -> Self {
         Self {
             readings: FxHashMap::default(),
+            trials: FxHashMap::default(),
             owning_roster: None,
             profile: CoachProfile::from_staff(staff),
-            fixture: None,
+            first_team: false,
             honor_force_selection: true,
-            confirmed_callups: Vec::new(),
         }
     }
 
     pub(super) fn for_fixture(staff: &Staff, team: &Team, ctx: &SelectionContext) -> Self {
         Self {
             owning_roster: Some(team.players.iter().map(|p| p.id).collect()),
-            fixture: Some((team.id, ctx.date)),
+            first_team: team.team_type == TeamType::Main,
             honor_force_selection: !ctx.is_friendly,
-            confirmed_callups: ctx.confirmed_callups.clone(),
             ..Self::from_staff(staff)
         }
     }
 
+    /// Force Match Selection pins the player to the first team. A side
+    /// below it selects him by its ordinary rules, and a friendly honours
+    /// no pin at all.
     pub(super) fn forced(&self, player: &Player) -> bool {
-        self.honor_force_selection
-            && player.is_force_match_selection
-            && (self.owns_player(player)
-                || self.confirmed_callups.contains(&player.id)
-                || self
-                    .fixture
-                    .is_some_and(|(side, date)| player.assigned_side_on(date) == Some(side)))
+        self.honor_force_selection && self.first_team && player.is_force_match_selection
     }
 
-    pub(crate) fn prepare(&mut self, players: &[&Player], club: u32, team: u32, date: NaiveDate) {
-        let observer = FootballObserver::Staff {
+    pub(crate) fn prepare(
+        &mut self,
+        players: &[&Player],
+        staff: &Staff,
+        club: u32,
+        team: u32,
+        date: NaiveDate,
+    ) {
+        let observer = FootballObserver::Coach {
+            staff,
             profile: &self.profile,
             club: Some(club),
             team: Some(team),
@@ -341,18 +346,16 @@ impl ScoringEngine {
             .is_none_or(|ids| ids.contains(&player.id))
     }
 
-    /// Lens-weighted skill composite using the coach's perception lens
-    pub fn perceived_quality(&self, player: &Player) -> f32 {
-        let read = self.reading(player, TacticalDuty::Support);
-        let Some(shirt) = read.for_shirt() else {
-            return 9.0;
+    /// The form contribution is exposed in the breakdown, but charged
+    /// only once. An unknown player retains the ordinary fallback.
+    fn quality(&self, player: &Player, slot: PlayerPositionType, duty: TacticalDuty) -> (f32, f32) {
+        let read = self.reading_for(player, slot, duty);
+        let Some(now) = read.for_shirt() else {
+            return (9.0, 0.0);
         };
-        let uncertainty =
-            (1.0 - shirt.confidence) * (self.profile.risk_tolerance - self.profile.conservatism);
-        let improvement = read
-            .trend
-            .map_or(0.0, |trend| (trend.level / 30.0).clamp(-1.0, 1.0));
-        (shirt.level / 10.0 + uncertainty * improvement).clamp(1.0, 20.0)
+        let level = read.established.unwrap_or(now).level;
+        let uncertainty = (1.0 - now.confidence) * 0.45;
+        (level / 10.0 - uncertainty, (now.level - level) / 10.0)
     }
 
     /// Match readiness: condition + fitness + sharpness + physical_readiness
@@ -387,16 +390,6 @@ impl ScoringEngine {
         let noise = self.profile.perception_noise(player.id, 0xFE57) * noise_scale;
 
         (raw_readiness + noise).clamp(0.0, 1.0) * 20.0
-    }
-
-    /// Training impression: blends visible effort with actual training performance.
-    pub fn training_impression(&self, player: &Player) -> f32 {
-        let read = self.reading(player, TacticalDuty::Support);
-        read.form.map_or(0.0, |form| {
-            ((form.level - 95.0) / 10.0)
-                * form.confidence
-                * (0.5 + self.profile.attitude_weight * 0.5)
-        })
     }
 
     /// Recent-workload penalty for squad rotation. Returns a non-positive
@@ -636,10 +629,12 @@ impl ScoringEngine {
         selected_players: &[&Player],
     ) -> (f32, SlotScoreBreakdown) {
         let p = &self.profile;
+        let duty = TacticalDuty::for_shirt(slot_position, Some(tactics));
+        let (quality, form) = self.quality(player, slot_position, duty);
         let mut b = SlotScoreBreakdown {
             position_fit: SlotFit::position_fit_score(player, slot_position)
                 * (0.20 * (1.0 - p.tactical_blindness * 0.3)),
-            perceived_quality: self.perceived_quality(player) * (0.40 + p.judging_accuracy * 0.05),
+            perceived_quality: quality * 0.43,
             match_readiness: self.match_readiness(player) * (0.15 + p.conservatism * 0.05),
             condition_floor: -self.condition_floor_penalty(player, is_friendly),
             tactical_style: self.tactical_style_bonus(player, slot_position, tactics)
@@ -661,7 +656,7 @@ impl ScoringEngine {
 
         b.newcomer = -Self::newcomer_penalty(player, date, p);
 
-        b.training_impression = (self.training_impression(player) - 10.0) * p.attitude_weight * 0.3;
+        b.training_impression = form * 0.43;
 
         b.cohesion = self.cohesion_bonus(player, selected_players, slot_position, slot_group);
 
@@ -788,7 +783,12 @@ impl ScoringEngine {
     ) -> f32 {
         let p = &self.profile;
 
-        let quality = self.perceived_quality(player);
+        let best_pos = SlotFit::best_tactical_position(player, tactics);
+        let (quality, form) = self.quality(
+            player,
+            best_pos,
+            TacticalDuty::for_shirt(best_pos, Some(tactics)),
+        );
         let readiness = self.match_readiness(player);
         let primary_level = player
             .positions
@@ -798,7 +798,7 @@ impl ScoringEngine {
             .max()
             .unwrap_or(0) as f32;
 
-        let mut score = quality * (0.40 + p.judging_accuracy * 0.05)
+        let mut score = (quality + form) * 0.43
             + readiness * (0.15 + p.conservatism * 0.05)
             + primary_level * (0.20 * (1.0 - p.tactical_blindness * 0.3));
 
@@ -814,25 +814,16 @@ impl ScoringEngine {
         };
         score += rel * rel_dampening;
 
-        let best_pos = SlotFit::best_tactical_position(player, tactics);
         if player.positions.get_level(best_pos) > 0 {
             score += 0.5;
         }
 
         score -= Self::newcomer_penalty(player, date, p);
 
-        score += (self.training_impression(player) - 10.0) * p.attitude_weight * 0.3;
-
         score
     }
 
-    /// Goalkeeper score — the level the staff see first, keeper-specific
-    /// skills second, everything else a tiebreaker. `perceived_quality()`
-    /// composes from outfield skills (finishing, dribbling, tackling,
-    /// passing…) and never reads the goalkeeping block, so for a
-    /// keeper-vs-keeper comparison it reflects the wrong attributes. This
-    /// anchors on the observable level and adds a GK-specific composite
-    /// that reads handling, reflexes, aerial ability and distribution.
+    /// The prepared keeper assessment already includes stopping opportunities.
     pub fn goalkeeper_score(
         &self,
         player: &Player,
@@ -840,12 +831,14 @@ impl ScoringEngine {
         is_friendly: bool,
         date: NaiveDate,
     ) -> f32 {
-        let level = self.perceived_quality(player);
-        let gk_q = self.gk_perceived_quality(player);
+        let (level, form) =
+            self.quality(player, PlayerPositionType::Goalkeeper, TacticalDuty::Defend);
+        let level = level + form;
+
         let gk_level = player.positions.get_level(PlayerPositionType::Goalkeeper) as f32;
         let readiness = self.match_readiness(player);
 
-        let mut score = level * 2.0 + gk_q * 1.0 + gk_level * 0.10 + readiness * 0.20;
+        let mut score = level * 3.0 + gk_level * 0.10 + readiness * 0.20;
 
         score -= self.condition_floor_penalty(player, is_friendly);
 
@@ -854,17 +847,6 @@ impl ScoringEngine {
         score += self.force_selection_bonus(player);
 
         score
-    }
-
-    /// Keeper-specific skill composite. Mirrors `perceived_quality` but
-    /// built from the goalkeeping skill block plus the mental/physical
-    /// attributes that actually matter for shot-stopping, crosses, and
-    /// distribution. All inputs are on the 1-20 scale, so the result is
-    /// 1-20 too — directly comparable to readiness and gk_level terms.
-    fn gk_perceived_quality(&self, player: &Player) -> f32 {
-        self.reading_for(player, PlayerPositionType::Goalkeeper, TacticalDuty::Defend)
-            .duty
-            .map_or(9.0, |stopping| stopping.level / 10.0)
     }
 }
 

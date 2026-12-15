@@ -25,11 +25,13 @@ use super::ownership::FootballReview;
 use super::returning::ReturnMarket;
 use crate::club::board::ClubBoard;
 use crate::club::player::PlayerUsage;
+use crate::club::player::model::placement::{LoanAssessment, LoanRoute};
 use crate::club::player::squad::intention::IntentionEvidence;
 use crate::club::team::squad::SquadManager;
 use crate::club::tick::tick::ClubTickResult;
 use crate::club::tick::tick::{ClubSystem, ClubTickContext};
 use crate::system::{Cadence, SystemId, SystemMeta, SystemOutcome};
+use crate::transfers::loan::PlacementRequest;
 use chrono::NaiveDate;
 use rustc_hash::FxHashSet;
 
@@ -441,6 +443,31 @@ pub(crate) struct LoanReturnVerdict {
 }
 
 impl LoanReturnVerdict {
+    fn after_placement(self, assessment: LoanAssessment, band: f32) -> Self {
+        match assessment.route {
+            LoanRoute::Restart => Self::hold(),
+            LoanRoute::ChangeRole => Self::loan_again(LoanOutReason::NeedsFirstTeamMinutes, band),
+            LoanRoute::StrongerLoan if self.asking_multiple.is_none() => Self::loan_again(
+                LoanOutReason::BlockedByDepth,
+                (band - 0.5 * LevelBand::ONE_LEVEL).max(LevelBand::MIN),
+            ),
+            LoanRoute::Permanent => Self::sell(PathwayStage::MoveOn, 1.0),
+            LoanRoute::Audition
+                if !self.stage.is_some_and(PathwayStage::is_first_team) || !assessment.proven() =>
+            {
+                Self {
+                    stage: Some(PathwayStage::Rotation),
+                    review_in_days: 42,
+                    ..Self::hold()
+                }
+            }
+            LoanRoute::SeekEvidence if self.promise.is_some() => Self::hold(),
+            _ => self,
+        }
+    }
+}
+
+impl LoanReturnVerdict {
     pub(super) fn promote(
         stage: PathwayStage,
         promise: PromisedSquadStatus,
@@ -632,6 +659,7 @@ impl Club {
         for (player_id, purpose) in staged_loans {
             self.on_pathway_loan_staged(player_id, purpose, date);
         }
+        self.review_development(date);
     }
 }
 
@@ -964,6 +992,12 @@ impl Club {
         } else {
             PathwayReview::after_loan(verdict, &signals, plan, &philosophy)
         };
+        let ordinary =
+            if !keeper_role && let Some(review) = player.reviewed_placement(self.id, date) {
+                ordinary.after_placement(review, spell_band)
+            } else {
+                ordinary
+            };
         let decision = market.map_or(ordinary, |m| {
             m.decision(ordinary, keeper_role, plan, home_share, verdict)
         });
@@ -1102,6 +1136,11 @@ impl Club {
             }
         }
 
+        let team = &self.teams.teams[team_idx];
+        let request = team
+            .players
+            .find(player_id)
+            .and_then(|p| PlacementRequest::recommend(team, p, purpose, date));
         if let Some(existing) = self
             .transfer_plan
             .loan_out_candidates
@@ -1111,6 +1150,7 @@ impl Club {
             if existing.status == LoanOutStatus::Completed {
                 existing.status = LoanOutStatus::Identified;
             }
+            existing.placement = existing.placement.or(request);
             existing.reason = purpose;
             existing.band_target = band_target;
             return;
@@ -1123,6 +1163,7 @@ impl Club {
         self.transfer_plan
             .loan_out_candidates
             .push(LoanOutCandidate {
+                placement: request,
                 player_id,
                 reason: purpose,
                 status: LoanOutStatus::Identified,
@@ -1341,6 +1382,7 @@ impl ClubSystem for PathwaySystem {
         ctx: &ClubTickContext<'_>,
         _out: &mut ClubTickResult,
     ) -> SystemOutcome {
+        club.teams.notice_peer_progress(club.id, ctx.date());
         club.review_pathways(ctx.date());
         SystemOutcome::new(0, 1)
     }
@@ -2059,6 +2101,7 @@ mod tests {
         club.transfer_plan
             .loan_out_candidates
             .push(LoanOutCandidate {
+                placement: None,
                 player_id: 2,
                 reason: LoanOutReason::Surplus,
                 status: LoanOutStatus::Identified,

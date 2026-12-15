@@ -1,6 +1,11 @@
+#[path = "../../../src/web/src/face/drawing.rs"]
+mod drawing;
+mod portraits;
 mod selection_replay;
 
+use axum::http::header as response_header;
 use axum::response::IntoResponse;
+use portraits::Portrait;
 use core::PlayerFieldPositionGroup;
 use core::block_diag::{BlockDiag, CrossPriceCensus, PassBlockCensus, StrikeOrigin};
 use core::club::player::Player;
@@ -208,7 +213,7 @@ const CHUNK_DURATION_MS: u64 = 300_000;
 const HOME_TEAM_NAME: &str = "Home FC";
 const AWAY_TEAM_NAME: &str = "Away United";
 
-/// The Bevy replay viewer, compiled to WebAssembly by `build.rs` and stored
+/// The WebGL2 replay viewer, compiled to WebAssembly by `build.rs` and stored
 /// gzipped — the same artefact the web server embeds. Empty when the machine
 /// has no wasm target; the page then says so instead of hanging on a spinner.
 const VIEWER_SCRIPT_GZ: &[u8] =
@@ -449,6 +454,7 @@ struct PlayerJson {
     skin: u8,
     hair: u8,
     eyes: u8,
+    face: String,
 }
 
 impl PlayerJson {
@@ -475,6 +481,7 @@ impl PlayerJson {
             skin: look.skin as u8,
             hair: look.hair as u8,
             eyes: look.eyes as u8,
+            face: Portrait::url(id, name),
         }
     }
 }
@@ -18385,6 +18392,7 @@ async fn serve() {
 
     let app = axum::Router::new()
         .route("/", get(page_handler))
+        .route("/api/players/{player_id}/face.svg", get(Portrait::serve))
         .route("/api/match/{match_id}/metadata", get(metadata_handler))
         .route(
             "/api/match/{match_id}/chunk/{chunk_num}",
@@ -18392,6 +18400,14 @@ async fn serve() {
         )
         // Same URLs the web server uses, so the page markup is identical on
         // both sides.
+        .route("/static/js/match-render-host.js", get(|| async {
+            ([(response_header::CONTENT_TYPE, "text/javascript")],
+             include_str!("../../../src/web/assets/static/js/match-render-host.js"))
+        }))
+        .route("/static/js/match-render-worker.js", get(|| async {
+            ([(response_header::CONTENT_TYPE, "text/javascript")],
+             include_str!("../../../src/web/assets/static/js/match-render-worker.js"))
+        }))
         .route("/static/viewer/match_viewer.js", get(viewer_script_handler))
         .route(
             "/static/viewer/match_viewer_bg.wasm",
@@ -18434,8 +18450,7 @@ async fn viewer_wasm_handler() -> impl axum::response::IntoResponse {
     viewer_asset(VIEWER_WASM_GZ, "application/wasm")
 }
 
-/// Both viewer files are stored gzipped — ~30 MB of Bevy and wgpu inflated is
-/// nothing worth holding — and handed straight to the browser to inflate. The
+/// Serve both generated files directly from their compressed bytes. The
 /// wasm keeps its real content type so the browser can stream-compile it.
 fn viewer_asset(body: &'static [u8], content_type: &'static str) -> axum::response::Response {
     if body.is_empty() {

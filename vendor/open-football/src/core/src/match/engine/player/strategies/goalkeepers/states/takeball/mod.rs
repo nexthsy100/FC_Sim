@@ -166,38 +166,9 @@ impl StateProcessingHandler for GoalkeeperTakeBallState {
         if ctx.tick_context.ball.restart_taker == Some(ctx.player.id)
             && let Some(mark) = ctx.tick_context.ball.restart_mark
         {
-            let mark_distance = (ctx.player.position - mark).magnitude();
-            let waiting_for_restart = ctx.tick_context.ball.restart_set;
-            let arrived_at_mark = mark_distance < KeeperGoalKick::MARK_REACH * 0.5;
-            #[cfg(feature = "match-logs")]
-            if ctx.in_state_time == 0 || ctx.in_state_time % 20 == 0 {
-                let action = if waiting_for_restart {
-                    "restart_set_wait"
-                } else if arrived_at_mark {
-                    "at_mark_wait"
-                } else {
-                    "arrive_mark"
-                };
-                KeeperChaseDiag::note_target_trace(format!(
-                    "t={}ms player={} age_ticks={} mode=restart_mark restart_taker=true restart_set={} mark=({:.2},{:.2},{:.2}) keeper=({:.2},{:.2},{:.2}) ball=({:.2},{:.2},{:.2}) ball_velocity=({:.2},{:.2},{:.2}) mark_distance={:.2} ball_distance={:.2} action={}",
-                    ctx.context.total_match_time,
-                    ctx.player.id,
-                    ctx.in_state_time,
-                    waiting_for_restart,
-                    mark.x, mark.y, mark.z,
-                    ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
-                    ctx.tick_context.positions.ball.position.x,
-                    ctx.tick_context.positions.ball.position.y,
-                    ctx.tick_context.positions.ball.position.z,
-                    ctx.tick_context.positions.ball.velocity.x,
-                    ctx.tick_context.positions.ball.velocity.y,
-                    ctx.tick_context.positions.ball.velocity.z,
-                    mark_distance,
-                    ctx.ball().distance(),
-                    action
-                ));
-            }
-            if waiting_for_restart || arrived_at_mark {
+            if ctx.tick_context.ball.restart_set
+                || (ctx.player.position - mark).magnitude() < KeeperGoalKick::MARK_REACH * 0.5
+            {
                 return Some(Vector3::zeros());
             }
             return Some(
@@ -210,41 +181,16 @@ impl StateProcessingHandler for GoalkeeperTakeBallState {
                     * KeeperGoalKick::BACKING_PACE,
             );
         }
-        let raw_target = LooseBallChase::meeting_point(
+        let target = LooseBallChase::meeting_point(
             ctx,
             ctx.tick_context.positions.ball.position,
             ctx.tick_context.positions.ball.velocity,
         );
-        let is_restart_taker = ctx.tick_context.ball.restart_taker == Some(ctx.player.id);
-        let target = if is_restart_taker {
-            raw_target
+        let target = if ctx.tick_context.ball.restart_taker == Some(ctx.player.id) {
+            target
         } else {
-            KeeperSweepLimit::contain(ctx, raw_target, &GoalkeeperSkillProfile::from_ctx(ctx))
+            KeeperSweepLimit::contain(ctx, target, &GoalkeeperSkillProfile::from_ctx(ctx))
         };
-
-        #[cfg(feature = "match-logs")]
-        if ctx.in_state_time == 0 || ctx.in_state_time % 20 == 0 {
-            KeeperChaseDiag::note_target_trace(format!(
-                "t={}ms player={} age_ticks={} mode=loose_ball restart_taker={} restart_set={} restart_mark={:?} raw_target=({:.2},{:.2},{:.2}) contained_target=({:.2},{:.2},{:.2}) keeper=({:.2},{:.2},{:.2}) ball=({:.2},{:.2},{:.2}) ball_velocity=({:.2},{:.2},{:.2}) ball_distance={:.2} pass_target={:?}",
-                ctx.context.total_match_time,
-                ctx.player.id,
-                ctx.in_state_time,
-                is_restart_taker,
-                ctx.tick_context.ball.restart_set,
-                ctx.tick_context.ball.restart_mark,
-                raw_target.x, raw_target.y, raw_target.z,
-                target.x, target.y, target.z,
-                ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
-                ctx.tick_context.positions.ball.position.x,
-                ctx.tick_context.positions.ball.position.y,
-                ctx.tick_context.positions.ball.position.z,
-                ctx.tick_context.positions.ball.velocity.x,
-                ctx.tick_context.positions.ball.velocity.y,
-                ctx.tick_context.positions.ball.velocity.z,
-                ctx.ball().distance(),
-                ctx.tick_context.ball.pass_target
-            ));
-        }
 
         // A keeper sprinting off their line to claim a loose ball moves
         // like one rushing out, not like one shuffling along the six-yard

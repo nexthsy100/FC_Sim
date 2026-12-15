@@ -174,6 +174,7 @@ impl EffectiveSkill {
     /// one outcome.
     #[inline]
     pub fn apply(player: &MatchPlayer, base: f32, ctx: ActionContext) -> f32 {
+<<<<<<< Updated upstream
         static HOME_SKILL_APPLY_DIAG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let diag_index = HOME_SKILL_APPLY_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         if diag_index < 2048 {
@@ -196,6 +197,9 @@ impl EffectiveSkill {
                     player.crowd_arousal, bands.crowd,
                 );
             }
+=======
+        if let Some(bands) = player.current_skill_bands(ctx.minute) {
+>>>>>>> Stashed changes
             let v = bands.apply(base, ctx.category);
             debug_assert_eq!(
                 v.to_bits(),
@@ -353,8 +357,6 @@ impl EffectiveSkill {
 /// across a grid of conditions, minutes, categories and bases.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SkillBands {
-    player_id: u32,
-    player_object_ptr: usize,
     recovered_technical: f32,
     recovered_mental: f32,
     recovered_explosive: f32,
@@ -405,15 +407,7 @@ impl SkillBands {
             let band = EffectiveSkill::band_multipliers(cond_pct, category);
             1.0 - (1.0 - band) * (1.0 - mitigation * cap)
         };
-        static HOME_SKILL_READ_DIAG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let diag_index = HOME_SKILL_READ_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if diag_index < 32 {
-            println!("[FC_Sim][HomeAdvantageSkillRead] player_id={} team_id={} crowd_arousal={:.5} minute={}",
-                player.id, player.team_id, player.crowd_arousal, minute);
-        }
-        let bands = SkillBands {
-            player_id: player.id,
-            player_object_ptr: player as *const MatchPlayer as usize,
+        SkillBands {
             recovered_technical: recover(SkillCategory::Technical),
             recovered_mental: recover(SkillCategory::Mental),
             recovered_explosive: recover(SkillCategory::Explosive),
@@ -429,16 +423,7 @@ impl SkillBands {
             settledness: player.settledness,
             matchday_form: player.matchday_form,
             injury: player.injury_handicap(),
-        };
-        static HOME_SKILL_PRICED_DIAG: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(0);
-        let diag_index = HOME_SKILL_PRICED_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if diag_index < 128 {
-            println!("[FC_Sim][HomeAdvantageSkillPriced] player_id={} team_id={} minute={} object_ptr={:#x} bands_player_id={} bands_object_ptr={:#x} crowd={:.5} recovered_technical={:.5} recovered_mental={:.5} recovered_explosive={:.5}",
-                player.id, player.team_id, minute, player as *const MatchPlayer as usize, bands.player_id, bands.player_object_ptr, bands.crowd,
-                bands.recovered_technical, bands.recovered_mental, bands.recovered_explosive);
         }
-        bands
     }
 
     /// Effective skill for `base` in the given category. Bit-identical to
@@ -453,7 +438,7 @@ impl SkillBands {
             SkillCategory::Mental => (self.recovered_mental, self.extra_mental),
             SkillCategory::Explosive => (self.recovered_explosive, 1.0),
         };
-        let effective = (base
+        (base
             * recovered
             * extra
             * self.crowd
@@ -461,15 +446,7 @@ impl SkillBands {
             * self.settledness
             * self.matchday_form
             * self.injury)
-            .clamp(1.0, 20.0);
-        static HOME_SKILL_EFFECTIVE_DIAG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let diag_index = HOME_SKILL_EFFECTIVE_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if diag_index < 96 {
-            println!("[FC_Sim][HomeAdvantageSkillEffective] player_id={} player_object_ptr={:#x} category={:?} base={:.3} crowd={:.5} recovered={:.5} extra={:.5} settling={:.5} settledness={:.5} form={:.5} injury={:.5} effective={:.5}",
-                self.player_id, self.player_object_ptr, category, base, self.crowd, recovered, extra, self.settling, self.settledness,
-                self.matchday_form, self.injury, effective);
-        }
-        effective
+            .clamp(1.0, 20.0)
     }
 }
 

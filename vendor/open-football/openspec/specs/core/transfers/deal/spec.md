@@ -139,3 +139,124 @@ it has just sold. A buyer with no fresh income SHALL be asked the ordinary price
 #### Scenario: A small sale
 - **WHEN** a club that received 2M asks about the same player
 - **THEN** it is quoted the ordinary price
+
+### Requirement: The owner can agree a permanent sale during a loan
+
+A borrower without purchase rights or a different club SHALL be able to negotiate with the contracting owner during permitted negotiation periods for delivery after the recorded spell. The ordinary sequence of fee talks, personal terms, medical and final agreement SHALL apply. The offer SHALL state the owner, current borrower, buyer, loan, proposed arrival, costs, promised role, conditions and final permitted registration date. The player's decision SHALL compare his real alternatives at delivery, including the owner's communicated plan, the borrower's treatment, other actual offers and the opportunity to progress. A fee agreement alone SHALL confer no right to the player.
+
+#### Scenario: D01 The borrower bids in January
+
+- **WHEN** a player on a season loan with no option has earned a permanent role, the borrower and owner agree a fee and the player accepts the terms
+- **THEN** the parties can sign in January for the end of the spell and the player continues on loan until then
+
+#### Scenario: D02 The opponent becomes the buyer
+
+- **WHEN** a third club has progressed from a watched performance to an admissible offer, the owner accepts and the player agrees
+- **THEN** the third club secures a future arrival from the owner while the borrower retains the loan and receives no sale proceeds
+
+#### Scenario: D03 Two genuine suitors
+
+- **WHEN** the borrower bids and a rival offers better terms while both negotiations are still open
+- **THEN** the owner applies ordinary competition rules and the player can prefer the better supported role even if the other club offers more money
+
+#### Scenario: D04 A chance back at the parent
+
+- **WHEN** a player has received a credible senior audition at his parent and the buying club offers less than he needs
+- **THEN** he can reject personal terms despite the accepted fee, retaining the existing loan and his opportunity at home
+
+#### Scenario: D05 The team that let him down
+
+- **WHEN** a borrower repeatedly missed the starts it promised and now promises the same role permanently
+- **THEN** that delivery record weakens the renewed pitch once, and a credible rival can win despite the familiarity of the borrower
+
+#### Scenario: D06 An owner needs him back
+
+- **WHEN** the borrower wants to keep a player whose performances have made him the parent's best attainable successor
+- **THEN** the parent can refuse or raise its price on that succession evidence even when the borrower relies on him
+
+#### Scenario: D07 A window passes
+
+- **WHEN** a signed agreement awaits summer delivery for longer than the ordinary negotiation expiry period
+- **THEN** the agreement remains active until its separate settlement deadline, while unfinished negotiations still expire normally
+
+#### Scenario: D08 A better price after signature
+
+- **WHEN** the player excels after all parties sign and another club offers a higher fee
+- **THEN** the executed agreement retains its price and priority, with no second sale, unapproved replacement of terms or repeated personal decision
+
+### Requirement: Purchase rights and competing commitments are resolved once
+
+A binding purchase obligation SHALL preclude a competing agreement. An unexercised option SHALL retain its original decision and priority. A competing deal under an option SHALL be explicitly conditional on its lapse and require the informed consent of its parties. A borrower holding an option SHALL use that right on its agreed terms. One player SHALL have at most one separately accepted future acquisition. Pending obligations and acquisition commitments SHALL consume the applicable future budget, payroll, registration room and role once. Only completion SHALL produce settlement and a completed move.
+
+#### Scenario: D09 A prior obligation
+
+- **WHEN** a buyer wants a player already bound to join the borrower at expiry
+- **THEN** it cannot secure an alternative sale regardless of bid size
+
+#### Scenario: D10 The borrower holds an option
+
+- **WHEN** a third party and owner agree a fee and the player accepts subject to the borrower's existing option
+- **THEN** the alternative remains conditional, the borrower retains its decision and the same player cannot be committed elsewhere
+
+#### Scenario: D11 A conditional deal is displaced
+
+- **WHEN** the board approves an option and the player takes it under its original terms
+- **THEN** the alternative is closed with that reason and the third club recovers all reserved capacity without a purchase
+
+#### Scenario: D12 Two offers finish together
+
+- **WHEN** two admissible deals for the same player finish in different country passes on the same date
+- **THEN** one winner follows the player's accepted preference and the ordinary bidding rules with stable resolution of ties, and losing cases release their commitments
+
+#### Scenario: D13 One future place
+
+- **WHEN** two deals would use the same last funded role or registration place at the same time
+- **THEN** only the supportable commitment is secured and the other club search remains unresolved
+
+#### Scenario: D14 A purchaser already pays part of the wage
+
+- **WHEN** a borrower signs the player permanently for the next period
+- **THEN** the current wage split stays in effect through the loan and the permanent wage counts once from registration
+
+#### Scenario: D15 A sale is agreed but the money has not arrived
+
+- **WHEN** the seller tries to spend expected receipts or the buyer pursues another player with money already committed
+- **THEN** the seller has no realised proceeds and the buyer can use only its uncommitted funds
+
+#### Scenario: D16 A competing pre-contract
+
+- **WHEN** a binding future move already accounts for the player when another deal, renewal or repeat loan would conflict
+- **THEN** the conflicting action cannot silently supersede it and the reason is attributable
+
+#### Scenario: D17 A manager leaves after signature
+
+- **WHEN** a buyer changes coach before the player arrives
+- **THEN** agreed club terms survive and personal authorship stays with the original coach, with no extra chance to renegotiate a signed deal unilaterally
+
+### Requirement: A loan refusal survives a change in approach route
+
+A substantive refusal SHALL be remembered for the player, parent and borrower across the recruitment routes that could reopen the same proposal. An unchanged bid SHALL respect the existing reconsideration period. A material change relevant to the refusal MAY justify a new approach. A club's refusal SHALL NOT block another borrower or another player.
+
+#### Scenario: A refused approach is offered back by the parent
+
+- **WHEN** a parent declines to lend an important player and the same parties would reopen unchanged talks through a different route on the next day
+- **THEN** the parties retain the refusal and the club remains free to consider other viable candidates
+
+#### Scenario: The reason for refusal goes away
+
+- **WHEN** the parent recruits cover, a real vacancy opens or a revised wage contribution resolves the stated objection
+- **THEN** the parties may reconsider the relevant refusal, subject to all remaining conditions
+
+### Requirement: Agreed football and terms survive consistent checks
+
+Each decision SHALL assess the proposed loan as a temporary move with its term, proposed role, wage share and actual rights. The parties SHALL be able to revisit an offer when circumstances change. A club SHALL NOT reject a loan because it counted the same offer or the same reserved place twice. Failure SHALL leave no new registration or duplicate charge.
+
+#### Scenario: The borrower still has the same opening
+
+- **WHEN** the player and clubs agree, the medical succeeds, the original role is still available and the loan fits the budget and registration rules
+- **THEN** the borrower can register the player exactly once with the agreed terms and the parent retains ownership
+
+#### Scenario: Another signing fills the opening first
+
+- **WHEN** an independent arrival leaves insufficient football or capacity before the loan is completed
+- **THEN** the club can withdraw, the change in circumstances is distinguishable from the original assessment and the failed loan releases its reservations

@@ -11,8 +11,10 @@ pub mod region;
 pub mod route;
 pub mod window;
 
+use crate::transfers::loan::observation::{LoanCheck, LoanLook, LoanRoute};
 use crate::transfers::squad::development::DevelopmentMarket;
 use crate::transfers::view::club::LoanRegistration;
+use crate::transfers::view::player::LoanMarket;
 pub use affinity::*;
 pub use knowledge::*;
 pub use map::*;
@@ -70,6 +72,7 @@ pub(crate) struct PoolArrival {
 
 #[derive(Debug, Clone)]
 pub struct TransferMarket {
+    pub(crate) loan_market: FxHashMap<u32, Arc<LoanMarket>>,
     pub(crate) development: Option<Arc<DevelopmentMarket>>,
     /// Per-owner changes to the morning's world loan snapshot.
     pub(crate) loan_changes: FxHashMap<u32, FxHashMap<u32, Option<LoanRegistration>>>,
@@ -417,11 +420,13 @@ impl TransferMarket {
             talk.buying_club_id == buyer
                 && talk.player_id != except_player
                 && talk.reserves_arrival()
+                && (talk.after_loan.is_none() || talk.delivery_pending())
         })
     }
 
     pub fn new() -> Self {
         TransferMarket {
+            loan_market: FxHashMap::default(),
             development: None,
             loan_changes: FxHashMap::default(),
             pool_arrivals: FxHashMap::default(),
@@ -619,6 +624,12 @@ impl TransferMarket {
     }
 
     pub fn add_listing(&mut self, listing: TransferListing) {
+        if listing.listing_type == TransferListingType::Loan
+            && !listing.is_seller_advertised()
+            && self.loan_awaits_registration(listing.player_id)
+        {
+            return;
+        }
         // Check for duplicates
         if !self.listings.iter().any(|l| {
             l.player_id == listing.player_id
@@ -626,6 +637,20 @@ impl TransferMarket {
                 && l.listing_type == listing.listing_type
                 && l.status.is_open()
         }) {
+            if listing.listing_type == TransferListingType::Loan {
+                LoanLook::new(
+                    listing.listed_date,
+                    LoanRoute::Listing,
+                    listing.player_id,
+                    listing.club_id,
+                    0,
+                )
+                .record(if listing.is_seller_advertised() {
+                    LoanCheck::Listed
+                } else {
+                    LoanCheck::SyntheticListing
+                });
+            }
             self.listings.push(listing);
         }
     }
@@ -673,6 +698,43 @@ impl TransferMarket {
         player_age: u8,
         player_ambition: f32,
     ) -> Option<u32> {
+        self.start_for_parent(
+            None,
+            player_id,
+            buying_club_id,
+            offer,
+            current_date,
+            selling_reputation,
+            buying_reputation,
+            player_age,
+            player_ambition,
+        )
+    }
+
+    /// The winning bid can close its rivals before the world applies the
+    /// registration. A stale snapshot must not reopen those talks in between.
+    fn loan_awaits_registration(&self, player: u32) -> bool {
+        self.negotiations.values().any(|n| {
+            n.player_id == player
+                && n.is_loan
+                && n.status == NegotiationStatus::Accepted
+                && n.registration_fee.is_some()
+        })
+    }
+
+    /// The named owner must have a live loan listing for this proposal.
+    pub(crate) fn start_for_parent(
+        &mut self,
+        loan_parent: Option<u32>,
+        player_id: u32,
+        buying_club_id: u32,
+        offer: TransferOffer,
+        current_date: NaiveDate,
+        selling_reputation: f32,
+        buying_reputation: f32,
+        player_age: u8,
+        player_ambition: f32,
+    ) -> Option<u32> {
         if self.has_active_negotiation_for(player_id, buying_club_id) {
             return None;
         }
@@ -686,8 +748,17 @@ impl TransferMarket {
         // the full permanent valuation. Falls back to any open listing when
         // no type-matched one exists (unsolicited approaches back their bid
         // with a synthetic listing of the right type anyway).
-        let wants_loan_listing = offer.loan_duration_months.is_some();
-        let open_listing = |l: &TransferListing| l.player_id == player_id && l.status.is_open();
+        let wants_loan_listing = loan_parent.is_some() || offer.loan_duration_months.is_some();
+        if wants_loan_listing && self.loan_awaits_registration(player_id) {
+            return None;
+        }
+        let open_listing = |l: &TransferListing| {
+            l.player_id == player_id
+                && l.status.is_open()
+                && loan_parent.is_none_or(|parent| {
+                    l.club_id == parent && l.listing_type == TransferListingType::Loan
+                })
+        };
         let type_matched = self.listings.iter().position(|l| {
             open_listing(l)
                 && if wants_loan_listing {
@@ -748,7 +819,8 @@ impl TransferMarket {
         resolved_loan_end: Option<NaiveDate>,
     ) -> Option<CompletedTransfer> {
         if let Some(negotiation) = self.negotiations.get(&negotiation_id) {
-            if negotiation.status != NegotiationStatus::Accepted {
+            if negotiation.status != NegotiationStatus::Accepted || negotiation.after_loan.is_some()
+            {
                 return None;
             }
             let loan_end = if negotiation.is_loan {
@@ -906,6 +978,7 @@ impl TransferMarket {
         const RESOLVED_RETENTION_DAYS: i64 = 30;
         self.negotiations.retain(|_, n| {
             n.reserves_arrival()
+                || n.after_loan.as_deref().is_some_and(|p| p.signed.is_some())
                 || (current_date - n.expiry_date).num_days() < RESOLVED_RETENTION_DAYS
         });
     }
@@ -1338,6 +1411,30 @@ mod tests {
         negotiation.is_loan = true;
         negotiation.accept();
         (market, id)
+    }
+
+    #[test]
+    fn a_reserved_loan_blocks_a_rival_even_on_a_stale_market_snapshot() {
+        let (mut market, id) = accepted_loan();
+        market.negotiations.get_mut(&id).unwrap().registration_fee = Some(0.0);
+        let bid = |market: &mut TransferMarket| {
+            market.start_for_parent(
+                Some(1),
+                10,
+                3,
+                offer(3, 850_000.0),
+                d(2026, 7, 1),
+                0.5,
+                0.6,
+                24,
+                0.5,
+            )
+        };
+        assert!(bid(&mut market).is_none());
+        assert_eq!(market.negotiations.len(), 1);
+        market.negotiations.get_mut(&id).unwrap().reject();
+        assert!(bid(&mut market).is_some());
+        assert!(bid(&mut market).is_none());
     }
 
     #[test]

@@ -4,6 +4,7 @@ pub(crate) mod execution;
 pub mod free;
 mod listings;
 mod negotiations;
+mod purchase;
 #[cfg(test)]
 mod tests;
 
@@ -18,6 +19,7 @@ use crate::country::result::transfers::free::FreeAgentPass;
 use crate::country::result::transfers::free::{FreeAgentLedger, FreeAgentWorld};
 use crate::transfers::TransferWindowManager;
 use crate::transfers::loan::LoanPipeline;
+use crate::transfers::loan::observation::{LoanCheck, LoanLook};
 use crate::transfers::market::knowledge::PlacementReachIndex;
 use crate::transfers::pipeline::MarketCirculation;
 use crate::transfers::pipeline::StaffRecommendations;
@@ -221,6 +223,9 @@ impl TransferTick {
         }
 
         Self::run_year_round_tail(country, current_date, foreign_players, market_map);
+        if window_open {
+            country.seek_post_loan_signings(world_pool, market_map, current_date);
+        }
 
         ops.pre_contract_signed = summary.signed_pre_contract;
         debug!(
@@ -357,6 +362,17 @@ impl TransferTick {
                 if let Some(id) = transfer.negotiation_id
                     && let Some(country) = data.country_mut(transfer.buying_country_id)
                 {
+                    if transfer.is_loan {
+                        LoanLook::settlement(
+                            date,
+                            country.id,
+                            id,
+                            transfer.player_id,
+                            transfer.selling_club_id,
+                            transfer.buying_club_id,
+                            LoanCheck::DeliveryFailed,
+                        );
+                    }
                     country.transfer_market.transfer_history.retain(|t| {
                         !(t.negotiation_id == Some(id)
                             && t.player_id == transfer.player_id

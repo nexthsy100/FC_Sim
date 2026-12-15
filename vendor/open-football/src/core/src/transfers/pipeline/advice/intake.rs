@@ -4,10 +4,10 @@ use super::jobs::AdviceJobs;
 use super::report::AdviceReport;
 use crate::transfers::MarketMap;
 use crate::transfers::gate::build::Suitor;
-use crate::transfers::gate::{MoveTerms, PursuitAction, TransferMovePlausibility};
+use crate::transfers::gate::{PursuitAction, TransferMovePlausibility};
 use crate::transfers::pipeline::{
     ClubTransferPlan, FileObservation, FileReading, PlayerSummary, RecommendationSource,
-    RecommendationType, ReportBasis, ScoutMatchAssignment, ShortlistCandidate,
+    RecommendationType, RecruitmentHorizon, ReportBasis, ScoutMatchAssignment, ShortlistCandidate,
     ShortlistCandidateStatus, StaffRecommendation, TransferNeedReason, TransferRequest,
     TransferRequestStatus,
 };
@@ -135,13 +135,13 @@ impl IntakeScan<'_> {
             .lookup
             .find_summary(self.country, rec.player_id, self.date)
             .or_else(|| self.world.find(rec.player_id))?;
-        if row.club_id == self.club.id {
+        if row.seller_id().is_none_or(|id| id == self.club.id) {
             return None;
         }
         let assessment = TransferMovePlausibility::read(
             &self.suitor,
             row,
-            MoveTerms::purchase(true),
+            self.club.transfer_plan.scouting_terms(row, true),
             self.market_map,
         );
         let reading = FileReading::of(&assessment, self.date);
@@ -215,6 +215,9 @@ impl IntakeScan<'_> {
         existing: bool,
         reading: FileReading,
     ) -> Option<IntakeCandidate> {
+        if row.loan.is_some() && request.horizon() == RecruitmentHorizon::Immediate {
+            return None;
+        }
         if existing
             && (request.budget_allocation <= 0.0 || rec.estimated_fee > request.budget_allocation)
         {
@@ -241,7 +244,8 @@ impl IntakeScan<'_> {
         {
             return None;
         }
-        let score = f32::from(report.candidate.level) / 200.0 + basis.confidence * 0.1;
+        let score = request.horizon().score(basis.current, basis.projection) / 200.0
+            + basis.confidence * 0.1;
         let visit = watching
             .then(|| {
                 let team = self

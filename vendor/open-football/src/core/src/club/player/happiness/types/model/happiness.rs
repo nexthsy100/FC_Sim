@@ -1,11 +1,27 @@
-use super::super::HappinessEventContext;
+use super::super::{HappinessEventContext, TransferInterestContext};
 use super::HappinessEventType;
 use crate::club::player::behaviour_config::HappinessConfig;
 use crate::club::player::happiness::LoanPerformance;
+use crate::club::player::happiness::Treatment;
 use chrono::NaiveDate;
+
+/// Only recorded for a known free-agent decision that reached registration.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Arrival {
+    pub club: u32,
+    pub accepted: NaiveDate,
+    pub registered: NaiveDate,
+    pub unemployed_since: Option<NaiveDate>,
+    pub observed_since: NaiveDate,
+    pub alternatives: u16,
+    pub best_alternative: Option<u32>,
+    pub initial_relief: f32,
+    pub(crate) treatment: Treatment,
+}
 
 #[derive(Debug, Clone)]
 pub struct PlayerHappiness {
+    pub arrival: Option<Box<Arrival>>,
     pub morale: f32,
     pub factors: HappinessFactors,
     pub recent_events: Vec<HappinessEvent>,
@@ -172,6 +188,13 @@ pub struct HappinessEvent {
     pub context: Option<HappinessEventContext>,
 }
 
+impl HappinessEvent {
+    pub fn transfer_interest(&self) -> Option<&TransferInterestContext> {
+        let context = self.context.as_ref()?;
+        context.transfer_interest_context.as_deref()
+    }
+}
+
 impl Default for PlayerHappiness {
     fn default() -> Self {
         Self::new()
@@ -197,6 +220,7 @@ impl PlayerHappiness {
     pub fn new() -> Self {
         let cfg = HappinessConfig::default();
         PlayerHappiness {
+            arrival: None,
             morale: cfg.default_morale,
             factors: HappinessFactors::default(),
             recent_events: Vec::new(),
@@ -680,6 +704,7 @@ impl PlayerHappiness {
     /// `HappinessFactors::default()` zeroes all six derived factors —
     /// they're recomputed on the first weekly tick at the new club.
     pub fn clear(&mut self) {
+        self.arrival = None;
         let cfg = HappinessConfig::default();
         self.morale = cfg.default_morale;
         self.factors = HappinessFactors::default();

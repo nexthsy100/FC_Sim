@@ -66,7 +66,6 @@ struct WatchCandidate<'a> {
     player_id: u32,
     skill_ability: u8,
     age: u8,
-    club_id: u32,
     estimated_value: f64,
     is_loan_listed: bool,
 }
@@ -119,7 +118,6 @@ impl<'a> WatchCandidate<'a> {
             player_id: summary.player_id,
             skill_ability: summary.skill_ability,
             age: summary.age,
-            club_id: summary.club_id,
             estimated_value: summary.estimated_value,
             is_loan_listed: summary.is_loan_listed,
         }
@@ -276,7 +274,7 @@ impl WatchDemand {
                 && (summary.estimated_value <= shirt.dearest
                     || shirt.borrows
                         && MarketKnowledge::comes_without_a_fee(
-                            summary.is_loan_listed,
+                            summary.is_loan_listed || summary.loan.is_some(),
                             availability,
                         ))
         })
@@ -437,7 +435,11 @@ impl<'a> SlotBoard<'a> {
             }
             entries.push((
                 WatchlistEntry {
-                    evidence: s.experience.sample().cloned(),
+                    evidence: s
+                        .experience
+                        .sample()
+                        .or_else(|| s.youth.as_ref()?.sample())
+                        .cloned(),
                     player_id: s.player_id,
                     club_id: s.club_id,
                     country_id: s.country_id,
@@ -468,7 +470,12 @@ impl<'a> SlotBoard<'a> {
         board: &mut TopBoard<'a>,
     ) {
         let envelope_ceiling = MarketKnowledge::envelope_ceiling(slot);
-        if candidate.club_id == self.club.id || self.club.is_rival(candidate.club_id) {
+        if candidate.summary.club_id == self.club.id
+            || candidate
+                .summary
+                .seller_id()
+                .is_none_or(|id| id == self.club.id || self.club.is_rival(id))
+        {
             return;
         }
         // The envelope is a real constraint on a WATCHLIST, not just
@@ -478,7 +485,7 @@ impl<'a> SlotBoard<'a> {
         // men whose deals are running out.
         if terms.is_loan {
             if !MarketKnowledge::comes_without_a_fee(
-                candidate.is_loan_listed,
+                candidate.is_loan_listed || candidate.summary.loan.is_some(),
                 candidate.availability,
             ) {
                 return;
@@ -538,7 +545,14 @@ impl<'a> SlotBoard<'a> {
         if !board.admits(score, candidate.player_id) {
             return;
         }
+        let terms = terms.when_available(s);
         let assessment = TransferMovePlausibility::read(self.suitor, s, terms, self.market_map);
+        if s.loan.is_some()
+            && terms.is_loan
+            && !assessment.reaches(PursuitAction::Shortlist.needs())
+        {
+            return;
+        }
         if !assessment.reaches(PursuitAction::KeepFile.needs()) {
             return;
         }
@@ -733,6 +747,7 @@ impl MarketKnowledge {
             // where he is — he sits on no roster the recommendation
             // processor can walk.
             plan.remember_known_player(KnownPlayerMemory {
+                projection: None,
                 evidence: entry.evidence.clone(),
                 player_id: entry.player_id,
                 last_known_club_id: entry.club_id,
@@ -887,7 +902,13 @@ impl MarketKnowledge {
     /// a centre-back who never scores has no breakout score and a very high
     /// standing one.
     fn discovery_score(s: &PlayerSummary) -> f32 {
-        let breakout = BreakoutPerformanceSignal::compute(&BreakoutInputs::from_summary(s)).score;
+        let senior = BreakoutPerformanceSignal::compute(&BreakoutInputs::from_summary(s)).score;
+        let breakout = s.youth.as_ref().map_or(senior, |y| {
+            let youth = BreakoutPerformanceSignal::youth(y, s.age)
+                .score
+                .max(BreakoutPerformanceSignal::duty(y));
+            senior.max(youth * y.freshness)
+        });
         let standing = StandingSignal::compute(&StandingInputs::from_summary(s)).score;
         breakout.max(standing)
     }
