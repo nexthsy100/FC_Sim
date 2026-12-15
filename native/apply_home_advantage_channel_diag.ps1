@@ -167,7 +167,7 @@ $newProbability = @'
         };
         static HOME_REFEREE_DIAG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let diag_index = HOME_REFEREE_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if diag_index < 16 {
+        if diag_index < 128 {
             println!("[FC_Sim][HomeAdvantageRefereeCall] fouled_team_is_home={} location={:?} home_bias={:.5} crowd_pressure={:.5} bias_term={:.6} probability={:.5}",
                 ctx.fouled_team_is_home, ctx.location, self.home_bias, crowd_pressure, bias_term, probability);
         }
