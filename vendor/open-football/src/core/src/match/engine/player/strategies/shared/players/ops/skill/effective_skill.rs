@@ -440,10 +440,20 @@ impl SkillBands {
             matchday_form: player.matchday_form,
             injury: player.injury_handicap(),
         };
-        static HOME_SKILL_PRICED_DIAG: std::sync::atomic::AtomicU64 =
+        // Keep a separate diagnostic budget per team. A single global
+        // counter can be exhausted by the first team's pricing pass, hiding
+        // the opponent team entirely from ON/FLAT comparison logs.
+        static HOME_SKILL_PRICED_HOME_DIAG: std::sync::atomic::AtomicU64 =
             std::sync::atomic::AtomicU64::new(0);
-        let priced_index =
-            HOME_SKILL_PRICED_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        static HOME_SKILL_PRICED_AWAY_DIAG: std::sync::atomic::AtomicU64 =
+            std::sync::atomic::AtomicU64::new(0);
+        static HOME_SKILL_PRICED_OTHER_DIAG: std::sync::atomic::AtomicU64 =
+            std::sync::atomic::AtomicU64::new(0);
+        let priced_index = match player.team_id {
+            1 => HOME_SKILL_PRICED_HOME_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+            2 => HOME_SKILL_PRICED_AWAY_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+            _ => HOME_SKILL_PRICED_OTHER_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+        };
         if priced_index < 44 {
             println!(
                 "[FC_Sim][HomeAdvantageSkillPriced] player_id={} team_id={} minute={} condition={} crowd={:.5} recovered_technical={:.5} recovered_mental={:.5} recovered_explosive={:.5} settling={:.5} settledness={:.5} form={:.5} injury={:.5}",
