@@ -509,6 +509,9 @@ pub struct DefenderCensusSnapshot {
     pub spell_tackling_ticks: u64,
     pub spell_ends: [u64; SpellEnd::COUNT],
     pub tackling_entries: u64,
+    pub pressing_to_tackling: u64,
+    pub jockeying_to_tackling: u64,
+    pub tackling_process_entries: u64,
     pub challenges: [u64; 2],
     pub challenge_outcomes: [[u64; 3]; 2],
     pub challenge_speed_cmps: u64,
@@ -578,6 +581,9 @@ static SPELL_PRESSING_TICKS: AtomicU64 = AtomicU64::new(0);
 static SPELL_TACKLING_TICKS: AtomicU64 = AtomicU64::new(0);
 static SPELL_ENDS: [AtomicU64; SpellEnd::COUNT] = [const { AtomicU64::new(0) }; SpellEnd::COUNT];
 static TACKLING_ENTRIES: AtomicU64 = AtomicU64::new(0);
+static PRESSING_TO_TACKLING: AtomicU64 = AtomicU64::new(0);
+static JOCKEYING_TO_TACKLING: AtomicU64 = AtomicU64::new(0);
+static TACKLING_PROCESS_ENTRIES: AtomicU64 = AtomicU64::new(0);
 static CHALLENGES: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
 static CHALLENGE_OUTCOMES: [[AtomicU64; 3]; 2] = [const { [const { AtomicU64::new(0) }; 3] }; 2];
 static CHALLENGE_SPEED_CMPS: AtomicU64 = AtomicU64::new(0);
@@ -762,6 +768,21 @@ impl DefenderCensus {
     /// census sees within two ticks is booked under it.
     pub fn tag_take(&mut self, rule: TakeRule, taker: u32, tick: u64) {
         self.take_tag = Some((rule, taker, tick));
+    }
+
+    /// Record the exact state-machine edge that requested a tackle.
+    pub fn note_pressing_to_tackling() {
+        Self::bump(&PRESSING_TO_TACKLING);
+    }
+
+    pub fn note_jockeying_to_tackling() {
+        Self::bump(&JOCKEYING_TO_TACKLING);
+    }
+
+    /// Count every execution of the Tackling state's processor, including
+    /// entries that have no staged challenge or live carrier.
+    pub fn note_tackling_process_entry() {
+        Self::bump(&TACKLING_PROCESS_ENTRIES);
     }
 
     /// A challenge a defender's state has just rolled.
@@ -1493,6 +1514,9 @@ impl DefenderCensus {
             spell_tackling_ticks: SPELL_TACKLING_TICKS.load(Ordering::Relaxed),
             spell_ends: Self::read(&SPELL_ENDS),
             tackling_entries: TACKLING_ENTRIES.load(Ordering::Relaxed),
+            pressing_to_tackling: PRESSING_TO_TACKLING.load(Ordering::Relaxed),
+            jockeying_to_tackling: JOCKEYING_TO_TACKLING.load(Ordering::Relaxed),
+            tackling_process_entries: TACKLING_PROCESS_ENTRIES.load(Ordering::Relaxed),
             challenges: Self::read(&CHALLENGES),
             challenge_outcomes: Self::read2(&CHALLENGE_OUTCOMES),
             challenge_speed_cmps: CHALLENGE_SPEED_CMPS.load(Ordering::Relaxed),
@@ -1547,6 +1571,9 @@ impl DefenderCensus {
             &SPELL_PRESSING_TICKS,
             &SPELL_TACKLING_TICKS,
             &TACKLING_ENTRIES,
+            &PRESSING_TO_TACKLING,
+            &JOCKEYING_TO_TACKLING,
+            &TACKLING_PROCESS_ENTRIES,
             &CHALLENGE_SPEED_CMPS,
             &CHALLENGE_GOAL_SIDE,
             &FLIGHTS_BOTH,
