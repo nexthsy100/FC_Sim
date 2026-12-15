@@ -114,11 +114,12 @@ foreach ($requiredField in @('angle_clarity_raw={:.4}', 'visible_opening_rad={:.
     if (-not $traceFormat.Contains($requiredField)) { throw "Final Hold trace format is missing $requiredField; source was not written." }
 }
 
-$shot = Replace-Once $shot @'
+$oldArgumentBlock = @'
                     diag_target_size, diag_angle_term, diag_corridor_floor, diag_corridor,
                     diag_clear_run, diag_pressure_lift, diag_discernment, diag_boldness,
                     diag_situational, diag_desire, diag_shot_history_factor,
-'@ @'
+'@
+$newArgumentBlock = @'
                     diag_target_size, diag_angle_term, self.sight_angle_clarity,
                     diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset,
                     diag_corridor_floor, diag_corridor,
@@ -128,7 +129,14 @@ $shot = Replace-Once $shot @'
                     diag_poise_reconstructed, diag_poise_delta, diag_strength_norm, diag_agility_norm,
                     diag_first_touch_skill, diag_composure_skill, diag_physical_balance, diag_balance_factor,
                     diag_first_time, diag_first_time_factor,
-'@ 'diag_first_time_factor,' "Pass Poise and goal-geometry values into Hold trace arguments"
+'@
+if (-not $shot.Contains($newArgumentBlock)) {
+    $argumentAnchorCount = [regex]::Matches($shot, [regex]::Escape($oldArgumentBlock)).Count
+    if ($argumentAnchorCount -ne 1) {
+        throw "Hold trace argument anchor count was $argumentAnchorCount; expected exactly 1. No source was written."
+    }
+    $shot = $shot.Replace($oldArgumentBlock, $newArgumentBlock)
+}
 
 $argumentStart = $shot.IndexOf('diag_target_size, diag_angle_term, self.sight_angle_clarity,')
 if ($argumentStart -lt 0) { throw "Hold trace argument validation failed: geometry argument block was not inserted." }
