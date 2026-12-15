@@ -13,9 +13,15 @@ function Read-Source([string]$Path) {
     return [System.IO.File]::ReadAllText($Path)
 }
 function Replace-Once([string]$Path, [string]$Old, [string]$New, [string]$Marker) {
-    $s = Read-Source $Path
+    # Normalize line endings before matching. Windows Git checkouts may use
+    # CRLF while PowerShell here-strings use the script's newline style.
+    $s = (Read-Source $Path) -replace "`r`n", "`n"
+    $Old = $Old -replace "`r`n", "`n"
+    $New = $New -replace "`r`n", "`n"
     if ($s.Contains($Marker)) { return }
-    if (-not $s.Contains($Old)) { throw "Patch anchor not found in $Path : $Marker" }
+    if (-not $s.Contains($Old)) {
+        throw "Patch anchor not found after newline normalization in $Path : $Marker"
+    }
     $s = $s.Replace($Old, $New)
     [System.IO.File]::WriteAllText($Path, $s, [System.Text.UTF8Encoding]::new($false))
 }
