@@ -166,7 +166,7 @@ $newSkill = @'
             .clamp(1.0, 20.0);
         static HOME_SKILL_EFFECTIVE_DIAG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let diag_index = HOME_SKILL_EFFECTIVE_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if diag_index < 96 {
+        if diag_index < 2048 {
             println!("[FC_Sim][HomeAdvantageSkillEffective] category={:?} base={:.3} crowd={:.5} recovered={:.5} extra={:.5} settling={:.5} settledness={:.5} form={:.5} injury={:.5} effective={:.5}",
                 category, base, self.crowd, recovered, extra, self.settling, self.settledness,
                 self.matchday_form, self.injury, effective);
