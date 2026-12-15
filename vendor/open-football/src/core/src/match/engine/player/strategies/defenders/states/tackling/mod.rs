@@ -144,6 +144,10 @@ impl DefenderTacklingState {
             ctx.player, opponent.position,
             ctx.tick_context.positions.players.velocity(opponent.id),
         );
+        BlockChallenge::log_skill_inputs(
+            ctx, "defender_tackling", opponent.id, opponent.team_id,
+            tackle, carry, discipline,
+        );
         let outcome = BlockChallenge {
             tackle, carry, aggression, discipline, condition, in_own_box, booked, rush,
         }.resolve(&ctx.context.rng, ctx.context.psychology.get(ctx.player.id), "defender_tackling", ctx.player.id, opponent.id, ctx.player.team_id, opponent.team_id);
