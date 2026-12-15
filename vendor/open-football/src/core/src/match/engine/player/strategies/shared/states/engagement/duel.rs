@@ -892,7 +892,8 @@ impl BlockChallenge {
         // contest one.
         let set_odds =
             Self::success_chance(self.tackle, self.carry) * (1.0 - Self::RUSH_ODDS * self.rush);
-        let tackle_success = rng.random::<f32>() < set_odds;
+        let tackle_roll = rng.random::<f32>();
+        let tackle_success = tackle_roll < set_odds;
 
         // Foul chance driven by discipline (composure/decisions/
         // concentration/tackling blend) instead of raw composure +
@@ -995,7 +996,18 @@ impl BlockChallenge {
             psychology,
         );
 
-        let committed_foul = rng.random::<f32>() < foul_chance;
+        let foul_roll = rng.random::<f32>();
+        let committed_foul = foul_roll < foul_chance;
+        #[cfg(feature = "match-logs")]
+        {
+            println!(
+                "[FC_Sim][DefenderChallengeResolveDiag] type=block tackle={:.4} carry={:.4} aggression01={:.4} discipline={:.4} condition={:.4} rush={:.4} in_own_box={} booked={} success_base={:.5} success_odds={:.5} success_roll={:.5} won={} foul_base={:.5} foul_scaled={:.5} foul_roll={:.5} fouled={}",
+                self.tackle, self.carry, aggression01, self.discipline, self.condition,
+                self.rush, self.in_own_box, self.booked,
+                Self::success_chance(self.tackle, self.carry), set_odds, tackle_roll,
+                tackle_success, base_foul, foul_chance, foul_roll, committed_foul
+            );
+        }
         #[cfg(feature = "match-logs")]
         LapseDiag::note(LapseFamily::Challenge, committed_foul);
 
@@ -1257,7 +1269,8 @@ impl RecoveryChallenge {
         let beaten = Self::beaten(lead);
         let over = Self::over(ctx, distance);
         let success = Self::success_chance(ctx, defender_score, attacker_score, distance, lead);
-        let won = rng.random::<f32>() < success;
+        let success_roll = rng.random::<f32>();
+        let won = success_roll < success;
 
         // Fouling. A block tackle that misses often just misses; a
         // stretch that misses has usually caught the man, which is the
@@ -1295,7 +1308,9 @@ impl RecoveryChallenge {
         if ctx.player.yellow_cards > 0 {
             foul *= 0.70;
         }
-        let fouled = rng.random::<f32>() < foul.clamp(0.006, 0.70);
+        let foul_chance = foul.clamp(0.006, 0.70);
+        let foul_roll = rng.random::<f32>();
+        let fouled = foul_roll < foul_chance;
 
         // Severity. A challenge from behind on a man going away from you
         // is the professional foul, and it carries a heavier tail than a
@@ -1311,6 +1326,19 @@ impl RecoveryChallenge {
             FoulSeverity::Normal
         };
 
+        #[cfg(feature = "match-logs")]
+        {
+            println!(
+                "[FC_Sim][DefenderChallengeResolveDiag] type=recovery defender_id={} defender_score={:.4} attacker_score={:.4} aggression01={:.4} discipline={:.4} distance_m={:.3} lead_m={:.3} beaten={:.4} over={:.4} sliding_bonus={:.5} handicap={:.5} success_odds={:.5} success_roll={:.5} won={} foul_base={:.5} foul_preclamp={:.5} foul_scaled={:.5} foul_roll={:.5} fouled={} in_own_box={} booked={}",
+                ctx.player.id, defender_score, attacker_score, aggression, discipline,
+                distance * 0.125, lead * 0.125, beaten, over,
+                ctx.context.conditions.sliding_tackle_success,
+                0.55 + beaten * 0.85 + over * 0.55,
+                success, success_roll, won, 0.13 + aggression * 0.20 - discipline * 0.12,
+                foul, foul_chance, foul_roll, fouled, PenaltyRisk::applies(ctx),
+                ctx.player.yellow_cards > 0
+            );
+        }
         #[cfg(feature = "match-logs")]
         RecoveryDiag::note_attempt(won, fouled, distance, lead);
         TackleOutcome::of(won, fouled, severity)
