@@ -3,6 +3,7 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $vendor = Join-Path $repoRoot "vendor\open-football\src\core\src\match\engine"
 $contextPath = Join-Path $vendor "flow\context\score_reaction.rs"
 $shapePath = Join-Path $vendor "engine\tick\shape.rs"
+$stancePath = Join-Path $vendor "teamplay\coach\stance.rs"
 $refPath = Join-Path $vendor "officiating\referee.rs"
 $lifePath = Join-Path $vendor "engine\run\lifecycle.rs"
 $skillPath = Join-Path $repoRoot "vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\skill\effective_skill.rs"
@@ -52,6 +53,12 @@ Replace-Once $contextPath $oldContext $newContext "pub fn home_tactics_flat()"
 $oldShape = 'home_edge: if MatchContext::home_flat() {'
 $newShape = 'home_edge: if MatchContext::home_flat() || MatchContext::home_tactics_flat() {'
 Replace-Once $shapePath $oldShape $newShape "MatchContext::home_tactics_flat()"
+
+# The coach's opening outlook also reads the venue edge; keep it inside the
+# tactical channel so the isolated tactical arm is complete.
+$oldStance = 'let venue = if MatchContext::home_flat() {'
+$newStance = 'let venue = if MatchContext::home_flat() || MatchContext::home_tactics_flat() {'
+Replace-Once $stancePath $oldStance $newStance "MatchContext::home_tactics_flat()"
 
 $oldRef = 'let crowd_pressure = if MatchContext::home_flat() {'
 $newRef = 'let crowd_pressure = if MatchContext::home_flat() || MatchContext::home_referee_flat() {'
