@@ -1,0 +1,6 @@
+[FC_Sim] Home Skill Trace Start 
+[FC_Sim] Date: 2026-12-15 14:20:59.09 
+ 
+The system cannot find the path specified.
+ 
+[FC_Sim] Home Skill Trace End: 2026-12-15 14:20:59.09 

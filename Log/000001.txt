@@ -1,0 +1,338 @@
+Windows PowerShell 5.1
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+PS E:\01\FC_Sim> git -C vendor/open-football diff -- src/core/src/match/engine/player/player.rs
+diff --git a/src/core/src/match/engine/player/player.rs b/src/core/src/match/engine/player/player.rs
+index 3b2b5e298..c4fdcb962 100644
+--- a/src/core/src/match/engine/player/player.rs
++++ b/src/core/src/match/engine/player/player.rs
+@@ -579,8 +579,19 @@ impl MatchPlayer {
+     /// has moved. Called where those inputs move: at the top of every
+     /// update (the minute) and on a condition change.
+     pub fn refresh_skill_reads(&mut self, minute: u32) {
+-        if self.skill_reads_at(minute).is_some() {
+-            return;
++        let previous_crowd = self.skill_reads
++            .map(|reads| f32::from_bits(reads.key.crowd_arousal))
++            .unwrap_or(f32::NAN);
++        let current_crowd = self.crowd_arousal;
++        let key_matches = self.skill_reads_at(minute).is_some();
++        if key_matches { return; }
++        static HOME_SKILL_REFRESH_DIAG: std::sync::atomic::AtomicU64 =
++            std::sync::atomic::AtomicU64::new(0);
++        let refresh_index = HOME_SKILL_REFRESH_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
++        if refresh_index < 1024 {
++            println!("[FC_Sim][HomeAdvantageSkillRefresh] player_id={} team_id={} minute={} object_ptr={:#x} previous_crowd={:.5} current_crowd={:.5} crowd_changed={} cache_key_match_before=false",
++                self.id, self.team_id, minute, self as *const MatchPlayer as usize,
++                previous_crowd, current_crowd, previous_crowd.to_bits() != current_crowd.to_bits());
+         }
+         let bands = SkillBands::priced(self, minute);
+         self.skill_reads = Some(SkillReads {
+@@ -588,6 +599,11 @@ impl MatchPlayer {
+             bands,
+             decision_quality: sc::decision_quality_with(self, &bands),
+         });
++        if refresh_index < 1024 {
++            println!("[FC_Sim][HomeAdvantageSkillRefreshDone] player_id={} team_id={} minute={} object_ptr={:#x} cached_crowd={:.5} current_crowd={:.5} cache_key_match_after={}",
++                self.id, self.team_id, minute, self as *const MatchPlayer as usize,
++                bands.crowd, self.crowd_arousal, self.skill_reads_at(minute).is_some());
++        }
+     }
+
+     /// His condition has just moved; keep the skill reads priced on it.
+(END)
+
+
+Windows PowerShell 5.1
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+PS E:\01\FC_Sim> git -C vendor/open-football diff -- src/core/src/match/engine/player/strategies/shared/players/player.rs
+diff --git a/src/core/src/match/engine/player/strategies/shared/players/player.rs b/src/core/src/match/engine/player/strategies/shared/players/player.rs
+index 8912db75d..ac1b9e37d 100644
+--- a/src/core/src/match/engine/player/strategies/shared/players/player.rs
++++ b/src/core/src/match/engine/player/strategies/shared/players/player.rs
+@@ -10,6 +10,10 @@ use crate::{PlayerAttributes, PlayerPositionType, PlayerSkills};
+ use nalgebra::Vector3;
+ use std::env::var;
+ use std::sync::OnceLock;
++#[cfg(feature = "match-logs")]
++use std::sync::atomic::{AtomicU64, Ordering};
++#[cfg(feature = "match-logs")]
++static GOAL_SIGHT_DIAG_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
+ /// What a player can see of the opposition goal from where he is
+ /// standing. See [`PlayerOperationsImpl::goal_sight`].
+@@ -69,6 +73,23 @@ pub struct GoalSight {
+     /// several metres off, and the further ahead he is the more time he
+     /// has to get across.
+     pub cover: f32,
++    // Diagnostic-only census captured from this exact GoalSight computation.
++    #[cfg(feature = "match-logs")]
++    pub corridor_candidates: u32,
++    #[cfg(feature = "match-logs")]
++    pub corridor_inside: u32,
++    #[cfg(feature = "match-logs")]
++    pub corridor_mean_perp: f32,
++    #[cfg(feature = "match-logs")]
++    pub corridor_nearest_perp: f32,
++    #[cfg(feature = "match-logs")]
++    pub corridor_nearest_projection: f32,
++    #[cfg(feature = "match-logs")]
++    pub corridor_nearest_id: u32,
++    #[cfg(feature = "match-logs")]
++    pub corridor_strongest_block: f32,
++    #[cfg(feature = "match-logs")]
++    pub corridor_strongest_id: u32,
+ }
+
+ impl GoalSight {
+@@ -94,6 +115,22 @@ impl GoalSight {
+             pressure_clarity: 0.0,
+             corridor_clarity: 0.0,
+             cover: 1.0,
++            #[cfg(feature = "match-logs")]
++            corridor_candidates: 0,
++            #[cfg(feature = "match-logs")]
++            corridor_inside: 0,
++            #[cfg(feature = "match-logs")]
++            corridor_mean_perp: 0.0,
++            #[cfg(feature = "match-logs")]
++            corridor_nearest_perp: -1.0,
++            #[cfg(feature = "match-logs")]
++            corridor_nearest_projection: 0.0,
++            #[cfg(feature = "match-logs")]
++            corridor_nearest_id: 0,
++            #[cfg(feature = "match-logs")]
++            corridor_strongest_block: 0.0,
++            #[cfg(feature = "match-logs")]
++            corridor_strongest_id: 0,
+         }
+     }
+
+@@ -106,6 +143,22 @@ impl GoalSight {
+             pressure_clarity: 1.0,
+             corridor_clarity: 1.0,
+             cover: 0.0,
++            #[cfg(feature = "match-logs")]
++            corridor_candidates: 0,
++            #[cfg(feature = "match-logs")]
++            corridor_inside: 0,
++            #[cfg(feature = "match-logs")]
++            corridor_mean_perp: 0.0,
++            #[cfg(feature = "match-logs")]
++            corridor_nearest_perp: -1.0,
++            #[cfg(feature = "match-logs")]
++            corridor_nearest_projection: 0.0,
++            #[cfg(feature = "match-logs")]
++            corridor_nearest_id: 0,
++            #[cfg(feature = "match-logs")]
++            corridor_strongest_block: 0.0,
++            #[cfg(feature = "match-logs")]
++            corridor_strongest_id: 0,
+         }
+     }
+ }
+@@ -648,6 +701,22 @@ impl<'p> PlayerOperationsImpl<'p> {
+         //    next to the shooter block more than ones near the goal).
+         let check_distance = distance_to_goal * 0.80;
+         let mut corridor_blockage: f32 = 0.0;
++        #[cfg(feature = "match-logs")]
++        let mut corridor_candidates: u32 = 0;
++        #[cfg(feature = "match-logs")]
++        let mut corridor_inside: u32 = 0;
++        #[cfg(feature = "match-logs")]
++        let mut corridor_perp_sum: f32 = 0.0;
++        #[cfg(feature = "match-logs")]
++        let mut corridor_nearest_perp: f32 = f32::MAX;
++        #[cfg(feature = "match-logs")]
++        let mut corridor_nearest_projection: f32 = 0.0;
++        #[cfg(feature = "match-logs")]
++        let mut corridor_nearest_id: u32 = 0;
++        #[cfg(feature = "match-logs")]
++        let mut corridor_strongest_block: f32 = 0.0;
++        #[cfg(feature = "match-logs")]
++        let mut corridor_strongest_id: u32 = 0;
+         // …and, off the same walk, how much of the RUN is still covered.
+         // See [`GoalSight::cover`] for why that is a separate question
+         // from the corridor and why the engine needed it.
+@@ -678,6 +747,16 @@ impl<'p> PlayerOperationsImpl<'p> {
+             if projection < 3.0 || projection > check_distance {
+                 continue;
+             }
++            #[cfg(feature = "match-logs")]
++            {
++                corridor_candidates += 1;
++                corridor_perp_sum += perp_distance;
++                if perp_distance < corridor_nearest_perp {
++                    corridor_nearest_perp = perp_distance;
++                    corridor_nearest_projection = projection;
++                    corridor_nearest_id = opp.id;
++                }
++            }
+             let opp_skills = self.skills(opp.id);
+             let def_quality = (opp_skills.technical.marking
+                 + opp_skills.technical.tackling
+@@ -706,6 +785,10 @@ impl<'p> PlayerOperationsImpl<'p> {
+             if perp_distance > corridor_half {
+                 continue;
+             }
++            #[cfg(feature = "match-logs")]
++            {
++                corridor_inside += 1;
++            }
+             // Linear falloff with perpendicular distance.
+             let perp_factor = 1.0 - (perp_distance / corridor_half);
+             // Defenders near the shooter block more than ones near goal
+@@ -713,6 +796,11 @@ impl<'p> PlayerOperationsImpl<'p> {
+             let prox_factor = 1.0 - (projection / check_distance.max(1.0));
+             // Defender skill weights the block.
+             let block = perp_factor * (0.50 + 0.50 * prox_factor) * (0.50 + 0.50 * def_quality);
++            #[cfg(feature = "match-logs")]
++            if block > corridor_strongest_block {
++                corridor_strongest_block = block;
++                corridor_strongest_id = opp.id;
++            }
+             // Compound: each defender's block reduces remaining clarity.
+             // (1 - block_i) gives the fraction of clarity surviving that
+             // defender; products across defenders compound to total.
+@@ -720,6 +808,42 @@ impl<'p> PlayerOperationsImpl<'p> {
+         }
+         let corridor_clarity = (1.0 - corridor_blockage).clamp(0.0, 1.0);
+
++        // Sample only: this reads the values already computed by Open Football.
++        // It does not alter the GoalSight result or any shooting decision.
++        #[cfg(feature = "match-logs")]
++        {
++            let sequence = GOAL_SIGHT_DIAG_SEQUENCE.fetch_add(1, Ordering::Relaxed);
++            if sequence % 128 == 0 {
++                let mean_perp = if corridor_candidates > 0 {
++                    corridor_perp_sum / corridor_candidates as f32
++                } else {
++                    0.0
++                };
++                println!(
++                    "[FC_Sim][GoalSightCorridorDiag] t_ms={} sample={} player_id={} distance={:.1} lateral={:.1} angle_clarity={:.3} angle_quality={:.3} pressure_clarity={:.3} corridor_clarity={:.3} lane={:.3} cover={:.3} candidates={} inside={} mean_perp={:.1} nearest_perp={:.1} nearest_projection={:.1} nearest_defender_id={} strongest_block={:.3} strongest_defender_id={}",
++                    self.ctx.context.total_match_time,
++                    sequence,
++                    self.ctx.player.id,
++                    distance_to_goal,
++                    lateral_offset,
++                    angle_clarity,
++                    angle_quality,
++                    pressure_clarity,
++                    corridor_clarity,
++                    (pressure_clarity * corridor_clarity).clamp(0.0, 1.0),
++                    cover.clamp(0.0, 1.0),
++                    corridor_candidates,
++                    corridor_inside,
++                    mean_perp,
++                    if corridor_candidates > 0 { corridor_nearest_perp } else { -1.0 },
++                    corridor_nearest_projection,
++                    corridor_nearest_id,
++                    corridor_strongest_block,
++                    corridor_strongest_id,
++                );
++            }
++        }
++
+         // GK position is intentionally NOT used as a clarity multiplier.
+         // Tying willingness to GK off-line incentivizes the model to
+         // fire only when the keeper is poorly positioned — which is a
+@@ -735,6 +859,24 @@ impl<'p> PlayerOperationsImpl<'p> {
+             pressure_clarity,
+             corridor_clarity,
+             cover: cover.clamp(0.0, 1.0),
++            #[cfg(feature = "match-logs")]
++            corridor_candidates,
++            #[cfg(feature = "match-logs")]
++            corridor_inside,
++            #[cfg(feature = "match-logs")]
++            corridor_mean_perp: if corridor_candidates > 0 {
++                corridor_perp_sum / corridor_candidates as f32
++            } else { 0.0 },
++            #[cfg(feature = "match-logs")]
++            corridor_nearest_perp: if corridor_candidates > 0 { corridor_nearest_perp } else { -1.0 },
++            #[cfg(feature = "match-logs")]
++            corridor_nearest_projection,
++            #[cfg(feature = "match-logs")]
++            corridor_nearest_id,
++            #[cfg(feature = "match-logs")]
++            corridor_strongest_block,
++            #[cfg(feature = "match-logs")]
++            corridor_strongest_id,
+         }
+     }
+
+(END)
+
+
+
+
+
+
+
+
+
+PS E:\01\FC_Sim> Select-String -Path $p -Pattern "fn current_skill_bands|fn refresh_skill_reads|fn skill_reads_at" -Context 2,12
+
+  vendor\open-football\src\core\src\match\engine\player\player.rs:579:    /// has moved. Called where those inputs move
+: at the top of every
+  vendor\open-football\src\core\src\match\engine\player\player.rs:580:    /// update (the minute) and on a condition ch
+ange.
+> vendor\open-football\src\core\src\match\engine\player\player.rs:581:    pub fn refresh_skill_reads(&mut self, minute:
+ u32) {
+  vendor\open-football\src\core\src\match\engine\player\player.rs:582:        let previous_crowd = self.skill_reads
+  vendor\open-football\src\core\src\match\engine\player\player.rs:583:            .map(|reads| f32::from_bits(reads.key
+.crowd_arousal))
+  vendor\open-football\src\core\src\match\engine\player\player.rs:584:            .unwrap_or(f32::NAN);
+  vendor\open-football\src\core\src\match\engine\player\player.rs:585:        let current_crowd = self.crowd_arousal;
+  vendor\open-football\src\core\src\match\engine\player\player.rs:586:        let key_matches = self.skill_reads_at(min
+ute).is_some();
+  vendor\open-football\src\core\src\match\engine\player\player.rs:587:        if key_matches { return; }
+  vendor\open-football\src\core\src\match\engine\player\player.rs:588:        static HOME_SKILL_REFRESH_DIAG: std::sync
+::atomic::AtomicU64 =
+  vendor\open-football\src\core\src\match\engine\player\player.rs:589:            std::sync::atomic::AtomicU64::new(0);
+  vendor\open-football\src\core\src\match\engine\player\player.rs:590:        let refresh_index = HOME_SKILL_REFRESH_DI
+AG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+  vendor\open-football\src\core\src\match\engine\player\player.rs:591:        if refresh_index < 1024 {
+  vendor\open-football\src\core\src\match\engine\player\player.rs:592:            println!("[FC_Sim][HomeAdvantageSkill
+Refresh] player_id={} team_id={} minute={} object_ptr={:#x} previous_crowd={:.5} current_crowd={:.5} crowd_changed={} c
+ache_key_match_before=false",
+  vendor\open-football\src\core\src\match\engine\player\player.rs:593:                self.id, self.team_id, minute, se
+lf as *const MatchPlayer as usize,
+  vendor\open-football\src\core\src\match\engine\player\player.rs:616:    /// The memoized bands, if they are current f
+or `minute`.
+  vendor\open-football\src\core\src\match\engine\player\player.rs:617:    #[inline]
+> vendor\open-football\src\core\src\match\engine\player\player.rs:618:    pub fn current_skill_bands(&self, minute: u32
+) -> Option<SkillBands> {
+  vendor\open-football\src\core\src\match\engine\player\player.rs:619:        self.skill_reads_at(minute).map(|reads| r
+eads.bands)
+  vendor\open-football\src\core\src\match\engine\player\player.rs:620:    }
+  vendor\open-football\src\core\src\match\engine\player\player.rs:621:
+  vendor\open-football\src\core\src\match\engine\player\player.rs:622:    /// The memoized `decision_quality`, if it is
+ current for `minute`.
+  vendor\open-football\src\core\src\match\engine\player\player.rs:623:    #[inline]
+  vendor\open-football\src\core\src\match\engine\player\player.rs:624:    pub fn current_decision_quality(&self, minute
+: u32) -> Option<f32> {
+  vendor\open-football\src\core\src\match\engine\player\player.rs:625:        self.skill_reads_at(minute)
+  vendor\open-football\src\core\src\match\engine\player\player.rs:626:            .map(|reads| reads.decision_quality)
+  vendor\open-football\src\core\src\match\engine\player\player.rs:627:    }
+  vendor\open-football\src\core\src\match\engine\player\player.rs:628:
+  vendor\open-football\src\core\src\match\engine\player\player.rs:629:    #[inline]
+> vendor\open-football\src\core\src\match\engine\player\player.rs:630:    fn skill_reads_at(&self, minute: u32) -> Opti
+on<&SkillReads> {
+  vendor\open-football\src\core\src\match\engine\player\player.rs:631:        self.skill_reads
+  vendor\open-football\src\core\src\match\engine\player\player.rs:632:            .as_ref()
+  vendor\open-football\src\core\src\match\engine\player\player.rs:633:            .filter(|reads| reads.key == SkillRea
+dsKey::of(self, minute))
+  vendor\open-football\src\core\src\match\engine\player\player.rs:634:    }
+  vendor\open-football\src\core\src\match\engine\player\player.rs:635:}
+  vendor\open-football\src\core\src\match\engine\player\player.rs:636:
+  vendor\open-football\src\core\src\match\engine\player\player.rs:637:impl MatchPlayer {
+  vendor\open-football\src\core\src\match\engine\player\player.rs:638:    /// Fast trait lookup used inside hot decisio
+n paths.
+  vendor\open-football\src\core\src\match\engine\player\player.rs:639:    #[inline]
+  vendor\open-football\src\core\src\match\engine\player\player.rs:640:    pub fn has_trait(&self, t: PlayerTrait) -> bo
+ol {
+  vendor\open-football\src\core\src\match\engine\player\player.rs:641:        self.traits.contains(&t)
+  vendor\open-football\src\core\src\match\engine\player\player.rs:642:    }
