@@ -66,6 +66,7 @@ impl StateProcessingHandler for ForwardTacklingState {
                     RecoveryChallenge::lead(ctx, carrier.position),
                     "forward_tackling",
                     carrier.id,
+                    carrier.team_id,
                 )
             }
         };
