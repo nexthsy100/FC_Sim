@@ -85,13 +85,13 @@ $shot = Replace-Once $shot @'
 
 function Ensure-HoldTraceFormatFragment([string]$Text, [string]$Old, [string]$New, [string]$Marker, [string]$Label) {
     $start = $Text.IndexOf('reason=appetite_below_threshold_no_pass')
-    if ($start -lt 0) { throw "$Label: Hold trace format string was not found." }
+    if ($start -lt 0) { throw "${Label}: Hold trace format string was not found." }
     $end = $Text.IndexOf('"', $start)
-    if ($end -lt 0) { throw "$Label: Hold trace format string terminator was not found." }
+    if ($end -lt 0) { throw "${Label}: Hold trace format string terminator was not found." }
     $format = $Text.Substring($start, $end - $start)
     if ($format.Contains($Marker)) { return $Text }
     $count = [regex]::Matches($format, [regex]::Escape($Old)).Count
-    if ($count -ne 1) { throw "$Label: format fragment count was $count; expected exactly 1. No source was written." }
+    if ($count -ne 1) { throw "${Label}: format fragment count was $count; expected exactly 1. No source was written." }
     $updatedFormat = $format.Replace($Old, $New)
     return $Text.Substring(0, $start) + $updatedFormat + $Text.Substring($end)
 }
