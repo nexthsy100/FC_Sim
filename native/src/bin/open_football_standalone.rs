@@ -148,8 +148,11 @@ fn main() -> Result<(), String> {
     println!("[FC_Sim][StandaloneMatchTactics] home=442 away=442 source=build_kleague_squad_fixed_default");
     println!("[FC_Sim][StandaloneForwardCensus] jobs={:?} runs={:?} requests={:?} approved={:?} taken={:?} refused={:?}",
         forward.job_ticks, forward.runs, forward.requests, forward.approved, forward.taken, forward.refused);
-    println!("[FC_Sim][StandaloneDefenderChallengeDiag] tackling_entries={} block_attempts={} block_outcomes=[won,missed,foul]:{:?} recovery_attempts={} recovery_outcomes=[won,missed,foul]:{:?} challenge_goal_side={} challenge_speed_cmps_sum={}",
+    println!("[FC_Sim][StandaloneDefenderChallengeDiag] observer_tackling_entries={} pressing_to_tackling={} jockeying_to_tackling={} tackling_process_entries={} block_attempts={} block_outcomes=[won,missed,foul]:{:?} recovery_attempts={} recovery_outcomes=[won,missed,foul]:{:?} challenge_goal_side={} challenge_speed_cmps_sum={}",
         defender.tackling_entries,
+        defender.pressing_to_tackling,
+        defender.jockeying_to_tackling,
+        defender.tackling_process_entries,
         defender.challenges[0], defender.challenge_outcomes[0],
         defender.challenges[1], defender.challenge_outcomes[1],
         defender.challenge_goal_side, defender.challenge_speed_cmps);
