@@ -1,0 +1,171 @@
+$ErrorActionPreference = "Stop"
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$vendor = Join-Path $repoRoot "vendor\open-football\src\core\src\match\engine"
+$contextPath = Join-Path $vendor "flow\context\score_reaction.rs"
+$shapePath = Join-Path $vendor "engine\tick\shape.rs"
+$refPath = Join-Path $vendor "officiating\referee.rs"
+$lifePath = Join-Path $vendor "engine\run\lifecycle.rs"
+$skillPath = Join-Path $repoRoot "vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\skill\effective_skill.rs"
+
+function Read-Source([string]$Path) {
+    if (-not (Test-Path $Path)) { throw "Open Football source file not found: $Path" }
+    return [System.IO.File]::ReadAllText($Path)
+}
+function Replace-Once([string]$Path, [string]$Old, [string]$New, [string]$Marker) {
+    $s = Read-Source $Path
+    if ($s.Contains($Marker)) { return }
+    if (-not $s.Contains($Old)) { throw "Patch anchor not found in $Path : $Marker" }
+    $s = $s.Replace($Old, $New)
+    [System.IO.File]::WriteAllText($Path, $s, [System.Text.UTF8Encoding]::new($false))
+}
+
+$oldContext = @'
+    pub fn home_flat() -> bool {
+        use std::sync::OnceLock;
+        static FLAT: OnceLock<bool> = OnceLock::new();
+        *FLAT.get_or_init(|| var("OF_HOME_FLAT").is_ok())
+    }
+'@
+$newContext = @'
+    pub fn home_flat() -> bool {
+        use std::sync::OnceLock;
+        static FLAT: OnceLock<bool> = OnceLock::new();
+        *FLAT.get_or_init(|| var("OF_HOME_FLAT").is_ok())
+    }
+
+    /// FC_Sim diagnostic-only decomposition switch. Defaults to false.
+    pub fn home_tactics_flat() -> bool {
+        use std::sync::OnceLock;
+        static FLAT: OnceLock<bool> = OnceLock::new();
+        *FLAT.get_or_init(|| var("OF_HOME_TACTICS_FLAT").is_ok())
+    }
+
+    /// FC_Sim diagnostic-only decomposition switch. Defaults to false.
+    pub fn home_referee_flat() -> bool {
+        use std::sync::OnceLock;
+        static FLAT: OnceLock<bool> = OnceLock::new();
+        *FLAT.get_or_init(|| var("OF_HOME_REFEREE_FLAT").is_ok())
+    }
+'@
+Replace-Once $contextPath $oldContext $newContext "pub fn home_tactics_flat()"
+
+$oldShape = 'home_edge: if MatchContext::home_flat() {'
+$newShape = 'home_edge: if MatchContext::home_flat() || MatchContext::home_tactics_flat() {'
+Replace-Once $shapePath $oldShape $newShape "MatchContext::home_tactics_flat()"
+
+$oldRef = 'let crowd_pressure = if MatchContext::home_flat() {'
+$newRef = 'let crowd_pressure = if MatchContext::home_flat() || MatchContext::home_referee_flat() {'
+Replace-Once $refPath $oldRef $newRef "MatchContext::home_referee_flat()"
+
+$oldLife = @'
+        for p in field.players.iter_mut().chain(field.substitutes.iter_mut()) {
+            p.crowd_arousal = if p.team_id == home_team_id {
+                home_arousal
+            } else {
+                away_arousal
+            };
+        }
+'@
+$newLife = @'
+        for p in field.players.iter_mut().chain(field.substitutes.iter_mut()) {
+            p.crowd_arousal = if p.team_id == home_team_id {
+                home_arousal
+            } else {
+                away_arousal
+            };
+            println!("[FC_Sim][HomeAdvantageSkillStamp] player_id={} team_id={} side={} crowd_arousal={:.5}",
+                p.id, p.team_id, if p.team_id == home_team_id { "home" } else { "away" }, p.crowd_arousal);
+        }
+'@
+Replace-Once $lifePath $oldLife $newLife "HomeAdvantageSkillStamp"
+
+$oldTactical = @'
+        TeamTacticalState::refresh(
+            &mut context.tactical_home,
+            &mut context.tactical_away,
+            &inputs,
+        );
+'@
+$newTactical = @'
+        TeamTacticalState::refresh(
+            &mut context.tactical_home,
+            &mut context.tactical_away,
+            &inputs,
+        );
+        static HOME_TACTICS_DIAG: std::sync::Once = std::sync::Once::new();
+        HOME_TACTICS_DIAG.call_once(|| {
+            println!("[FC_Sim][HomeAdvantageTacticsApplied] home_edge={:.5} home_press={:.5} home_risk={:.5} home_tempo={:.5} away_press={:.5} away_risk={:.5} away_tempo={:.5}",
+                inputs.home_edge,
+                context.tactical_home.press_intensity,
+                context.tactical_home.risk_appetite,
+                context.tactical_home.tempo,
+                context.tactical_away.press_intensity,
+                context.tactical_away.risk_appetite,
+                context.tactical_away.tempo);
+        });
+'@
+Replace-Once $shapePath $oldTactical $newTactical "HomeAdvantageTacticsApplied"
+
+$oldSkill = @'
+        SkillBands {
+            recovered_technical: recover(SkillCategory::Technical),
+'@
+$newSkill = @'
+        static HOME_SKILL_READ_DIAG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let diag_index = HOME_SKILL_READ_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if diag_index < 32 {
+            println!("[FC_Sim][HomeAdvantageSkillRead] player_id={} team_id={} crowd_arousal={:.5} minute={}",
+                player.id, player.team_id, player.crowd_arousal, minute);
+        }
+        SkillBands {
+            recovered_technical: recover(SkillCategory::Technical),
+'@
+Replace-Once $skillPath $oldSkill $newSkill "HomeAdvantageSkillRead"
+
+$oldProbability = @'
+        if ctx.deliberate {
+            return (raw + 0.35).clamp(0.88, 0.99);
+        }
+        match ctx.location {
+            // Normal-contact band lifted [0.10, 0.55] → [0.25, 0.75]
+            // alongside the raw-base lift above.
+            ContactLocation::Normal => raw.clamp(0.25, 0.75),
+            ContactLocation::ClearFoul => raw.clamp(0.70, 0.96),
+            // Box ceiling 0.90 → 0.50: real referees are demonstrably
+            // more reluctant to whistle in the penalty area — the same
+            // contact that draws a free kick at halfway is waved on in
+            // the box unless it's clear. Counterweights the raw-base
+            // lift so the penalty rate stays in the real ~0.27/match
+            // band instead of scaling with the foul-count fix.
+            ContactLocation::PenaltyBox => raw.clamp(0.12, 0.50),
+        }
+'@
+$newProbability = @'
+        let probability = if ctx.deliberate {
+            (raw + 0.35).clamp(0.88, 0.99)
+        } else {
+            match ctx.location {
+                // Normal-contact band lifted [0.10, 0.55] → [0.25, 0.75]
+                // alongside the raw-base lift above.
+                ContactLocation::Normal => raw.clamp(0.25, 0.75),
+                ContactLocation::ClearFoul => raw.clamp(0.70, 0.96),
+                // Box ceiling 0.90 → 0.50: real referees are demonstrably
+                // more reluctant to whistle in the penalty area — the same
+                // contact that draws a free kick at halfway is waved on in
+                // the box unless it's clear. Counterweights the raw-base
+                // lift so the penalty rate stays in the real ~0.27/match
+                // band instead of scaling with the foul-count fix.
+                ContactLocation::PenaltyBox => raw.clamp(0.12, 0.50),
+            }
+        };
+        static HOME_REFEREE_DIAG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let diag_index = HOME_REFEREE_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if diag_index < 16 {
+            println!("[FC_Sim][HomeAdvantageRefereeCall] fouled_team_is_home={} location={:?} home_bias={:.5} crowd_pressure={:.5} bias_term={:.6} probability={:.5}",
+                ctx.fouled_team_is_home, ctx.location, self.home_bias, crowd_pressure, bias_term, probability);
+        }
+        probability
+'@
+Replace-Once $refPath $oldProbability $newProbability "HomeAdvantageRefereeCall"
+
+Write-Host "[HomeAdvantageDiag] Independent skill/tactics/referee controls and channel traces are patched."
