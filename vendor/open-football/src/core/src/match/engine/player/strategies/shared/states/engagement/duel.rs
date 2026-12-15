@@ -29,6 +29,40 @@ use std::env::var;
 /// with it if the carrier goes past me", not "is he standing next to me".
 const COVER_SCAN: f32 = 240.0;
 
+/// Record the exact skill composites and crowd multipliers that enter a
+/// Block or Recovery resolver. This is observation only: it does not
+/// recalculate a score, alter a probability, or consume randomness.
+fn log_challenge_skill_inputs(
+    ctx: &StateProcessingContext,
+    kind: &'static str,
+    origin: &'static str,
+    carrier_id: u32,
+    carrier_team_id: u32,
+    defender_score: f32,
+    attacker_score: f32,
+    discipline: f32,
+) {
+    #[cfg(feature = "match-logs")]
+    {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static INPUT_DIAG: AtomicU64 = AtomicU64::new(0);
+        let index = INPUT_DIAG.fetch_add(1, Ordering::Relaxed);
+        if index < 1024 {
+            let carrier_crowd = ctx
+                .context
+                .players
+                .by_id(carrier_id)
+                .map(|player| player.crowd_arousal)
+                .unwrap_or(f32::NAN);
+            println!(
+                "[FC_Sim][DefenderChallengeSkillInputDiag] type={} origin={} defender_id={} defender_team_id={} defender_crowd={:.5} carrier_id={} carrier_team_id={} carrier_crowd={:.5} defender_score={:.5} attacker_score={:.5} discipline={:.5}",
+                kind, origin, ctx.player.id, ctx.player.team_id, ctx.player.crowd_arousal,
+                carrier_id, carrier_team_id, carrier_crowd, defender_score, attacker_score, discipline,
+            );
+        }
+    }
+}
+
 /// Would a foul by this player, right now, be a penalty?
 ///
 /// # Why this is one function
@@ -765,6 +799,24 @@ pub struct BlockChallenge {
 }
 
 impl BlockChallenge {
+    /// Emit resolver-boundary skill diagnostics for a block challenge.
+    /// Kept public so the defender-specific path that builds the same
+    /// resolver inputs locally can report the identical fields.
+    pub fn log_skill_inputs(
+        ctx: &StateProcessingContext,
+        origin: &'static str,
+        carrier_id: u32,
+        carrier_team_id: u32,
+        tackle: f32,
+        carry: f32,
+        discipline: f32,
+    ) {
+        log_challenge_skill_inputs(
+            ctx, "block", origin, carrier_id, carrier_team_id,
+            tackle, carry, discipline,
+        );
+    }
+
     /// The block tackle on the duel's one model, priced with how he
     /// arrived. Both tackling roles call this: a forward has no skill
     /// profile of its own, and the midfielder's reads the same
@@ -772,7 +824,7 @@ impl BlockChallenge {
     pub fn from_ctx(ctx: &StateProcessingContext, opponent: &MatchPlayerLite, origin: &'static str) -> TackleOutcome {
         let minute = sc::minute_from_ms(ctx.context.total_match_time);
         let profile = MidfielderSkillProfile::from_ctx(ctx);
-        Self {
+        let challenge = Self {
             tackle: sc::defensive_duel(ctx.player, minute),
             carry: TackleDecision::carrier_threat(ctx, opponent),
             aggression: ctx.player.skills.mental.aggression,
@@ -788,8 +840,12 @@ impl BlockChallenge {
                 opponent.position,
                 ctx.tick_context.positions.players.velocity(opponent.id),
             ),
-        }
-        .resolve(&ctx.context.rng, ctx.context.psychology.get(ctx.player.id), origin, ctx.player.id, opponent.id, ctx.player.team_id, opponent.team_id)
+        };
+        Self::log_skill_inputs(
+            ctx, origin, opponent.id, opponent.team_id,
+            challenge.tackle, challenge.carry, challenge.discipline,
+        );
+        challenge.resolve(&ctx.context.rng, ctx.context.psychology.get(ctx.player.id), origin, ctx.player.id, opponent.id, ctx.player.team_id, opponent.team_id)
     }
 
     /// What a man diving in costs: at a full rush his odds fall by this share
@@ -1272,6 +1328,10 @@ impl RecoveryChallenge {
         let beaten = Self::beaten(lead);
         let over = Self::over(ctx, distance);
         let success = Self::success_chance(ctx, defender_score, attacker_score, distance, lead);
+        log_challenge_skill_inputs(
+            ctx, "recovery", origin, carrier_id, carrier_team_id,
+            defender_score, attacker_score, discipline,
+        );
         let success_roll = rng.random::<f32>();
         let won = success_roll < success;
 
