@@ -1,7 +1,7 @@
 use chrono::NaiveDate;
 use fc_sim_native::build_kleague_squad;
 use open_football_core::r#match::{CompetitionKind, FixtureContext, FootballEngine, MatchEngineConfig};
-use open_football_core::{forward_census::ForwardCensus, helper_diag, MatchRuntime};
+use open_football_core::{defender_census::DefenderCensus, forward_census::ForwardCensus, helper_diag, MatchRuntime};
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
@@ -59,6 +59,7 @@ fn main() -> Result<(), String> {
         applied_referee_edge);
 
     ForwardCensus::reset();
+    DefenderCensus::reset();
     helper_diag::HelperDiag::reset();
     let previous_events_mode = MatchRuntime::events_mode();
     MatchRuntime::set_events_mode(true);
@@ -112,6 +113,7 @@ fn main() -> Result<(), String> {
     });
 
     let forward = ForwardCensus::snapshot();
+    let defender = DefenderCensus::snapshot();
     use std::sync::atomic::Ordering::Relaxed;
     let calls = helper_diag::CALLS.load(Relaxed);
     let hardgate = helper_diag::HOLD_HARDGATE.load(Relaxed);
@@ -146,5 +148,10 @@ fn main() -> Result<(), String> {
     println!("[FC_Sim][StandaloneMatchTactics] home=442 away=442 source=build_kleague_squad_fixed_default");
     println!("[FC_Sim][StandaloneForwardCensus] jobs={:?} runs={:?} requests={:?} approved={:?} taken={:?} refused={:?}",
         forward.job_ticks, forward.runs, forward.requests, forward.approved, forward.taken, forward.refused);
+    println!("[FC_Sim][StandaloneDefenderChallengeDiag] tackling_entries={} block_attempts={} block_outcomes=[won,missed,foul]:{:?} recovery_attempts={} recovery_outcomes=[won,missed,foul]:{:?} challenge_goal_side={} challenge_speed_cmps_sum={}",
+        defender.tackling_entries,
+        defender.challenges[0], defender.challenge_outcomes[0],
+        defender.challenges[1], defender.challenge_outcomes[1],
+        defender.challenge_goal_side, defender.challenge_speed_cmps);
     Ok(())
 }
