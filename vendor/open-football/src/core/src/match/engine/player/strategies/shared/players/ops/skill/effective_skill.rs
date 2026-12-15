@@ -196,6 +196,27 @@ impl EffectiveSkill {
                 );
             }
             let v = bands.apply(base, ctx.category);
+            static HOME_SKILL_EFFECTIVE_DIAG: std::sync::atomic::AtomicU64 =
+                std::sync::atomic::AtomicU64::new(0);
+            let effective_index =
+                HOME_SKILL_EFFECTIVE_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if effective_index < 128 {
+                println!(
+                    "[FC_Sim][HomeAdvantageSkillEffective] player_id={} team_id={} minute={} category={:?} base={:.5} effective={:.5} crowd={:.5} recovered={:.5} extra={:.5} settling={:.5} settledness={:.5} form={:.5} injury={:.5}",
+                    player.id, player.team_id, ctx.minute, ctx.category, base, v,
+                    bands.crowd,
+                    match ctx.category {
+                        SkillCategory::Technical => bands.recovered_technical,
+                        SkillCategory::Mental => bands.recovered_mental,
+                        SkillCategory::Explosive => bands.recovered_explosive,
+                    },
+                    match ctx.category {
+                        SkillCategory::Mental => bands.extra_mental,
+                        _ => 1.0,
+                    },
+                    bands.settling, bands.settledness, bands.matchday_form, bands.injury,
+                );
+            }
             debug_assert_eq!(
                 v.to_bits(),
                 Self::direct(player, base, ctx).to_bits(),
@@ -402,7 +423,7 @@ impl SkillBands {
             let band = EffectiveSkill::band_multipliers(cond_pct, category);
             1.0 - (1.0 - band) * (1.0 - mitigation * cap)
         };
-        SkillBands {
+        let bands = SkillBands {
             recovered_technical: recover(SkillCategory::Technical),
             recovered_mental: recover(SkillCategory::Mental),
             recovered_explosive: recover(SkillCategory::Explosive),
@@ -418,7 +439,21 @@ impl SkillBands {
             settledness: player.settledness,
             matchday_form: player.matchday_form,
             injury: player.injury_handicap(),
+        };
+        static HOME_SKILL_PRICED_DIAG: std::sync::atomic::AtomicU64 =
+            std::sync::atomic::AtomicU64::new(0);
+        let priced_index =
+            HOME_SKILL_PRICED_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if priced_index < 44 {
+            println!(
+                "[FC_Sim][HomeAdvantageSkillPriced] player_id={} team_id={} minute={} condition={} crowd={:.5} recovered_technical={:.5} recovered_mental={:.5} recovered_explosive={:.5} settling={:.5} settledness={:.5} form={:.5} injury={:.5}",
+                player.id, player.team_id, minute, player.player_attributes.condition,
+                bands.crowd, bands.recovered_technical, bands.recovered_mental,
+                bands.recovered_explosive, bands.settling, bands.settledness,
+                bands.matchday_form, bands.injury,
+            );
         }
+        bands
     }
 
     /// Effective skill for `base` in the given category. Bit-identical to
