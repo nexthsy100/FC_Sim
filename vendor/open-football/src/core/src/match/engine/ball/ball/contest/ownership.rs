@@ -2606,7 +2606,7 @@ impl Ball {
         minute: u32,
     ) -> bool {
         let outcome = BlockChallenge::between(challenger, owner, context)
-            .resolve(&context.rng, context.psychology.get(challenger.id), "ownership_scan");
+            .resolve(&context.rng, context.psychology.get(challenger.id), "ownership_scan", challenger.id, owner.id);
 
         // FC_Sim diagnostic: score components and the resolved live tackle.
         let timing = sc::tackle_timing(challenger, minute);
