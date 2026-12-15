@@ -150,12 +150,12 @@ impl<'p> PlayerOperationsImpl<'p> {
             .players
             .by_id(player_id)
             .map(|p| (p.team_id, p.tactical_position.current_position))
-            .unwrap_or_else(|| { return (0, PlayerPositionType::Goalkeeper); });
+            .unwrap_or_else(|| {
                 log::debug!(
                     "get() lookup for unknown player_id={} — using default position",
                     player_id
                 );
-                PlayerPositionType::Goalkeeper
+                (0, PlayerPositionType::Goalkeeper)
             });
         MatchPlayerLite {
             id: player_id,
