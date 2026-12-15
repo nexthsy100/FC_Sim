@@ -478,16 +478,31 @@ impl Ball {
         let sx = was_there.x - self.last_release_position.x;
         let sy = was_there.y - self.last_release_position.y;
         let set = InterceptionContest::is_set_for_it((sx * window.dir.y - sy * window.dir.x).abs());
+        let interception_skill = sc::interception(player, window.minute);
         let chance = InterceptionContest::chance(
             miss,
             window.speed,
             window.since_strike,
             height_factor,
-            sc::interception(player, window.minute),
+            interception_skill,
             window.delivery,
             set,
         );
         let fires = context.rng.unit_f32() < chance;
+
+        // FC_Sim diagnostic: actual interception roll, including misses.
+        static HOME_ADV_INTERCEPTION_DIAG: std::sync::atomic::AtomicU64 =
+            std::sync::atomic::AtomicU64::new(0);
+        let interception_diag_index =
+            HOME_ADV_INTERCEPTION_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if interception_diag_index < 256 {
+            println!(
+                "[FC_Sim][HomeAdvantageInterception] defender_id={} defender_team={} passer_id={} receiver_id={} minute={} crowd={:.5} skill={:.5} chance={:.5} miss_distance={:.3} height_factor={:.5} result={}",
+                player.id, player.team_id, window.passer.id, window.target.id,
+                window.minute, player.crowd_arousal, interception_skill, chance,
+                miss, height_factor, if fires { "won" } else { "missed" }
+            );
+        }
         #[cfg(feature = "match-logs")]
         {
             let flat = |a: Vector3<f32>, b: Vector3<f32>| (a.x - b.x).hypot(a.y - b.y);
