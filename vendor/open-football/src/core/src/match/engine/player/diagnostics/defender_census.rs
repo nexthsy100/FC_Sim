@@ -792,6 +792,9 @@ impl DefenderCensus {
         carrier_position: Vector3<f32>,
         kind: ChallengeKind,
         outcome: ChallengeOutcome,
+        metrics: [f32; 8],
+        defender_ball_distance: f32,
+        booked: bool,
     ) {
         let own_goal = ctx.ball().direction_to_own_goal();
         let goal_side = (ctx.player.position - own_goal).xy().norm()
@@ -818,6 +821,15 @@ impl DefenderCensus {
         if goal_side {
             Self::bump(&CHALLENGE_GOAL_SIDE);
         }
+        let label = if kind == ChallengeKind::Block { "block" } else { "recovery" };
+        println!(
+            "[FC_Sim][DefenderChallengeSample] type={} outcome={:?} defender_id={} carrier_id={} defender_score={:.4} carrier_threat={:.4} aggression={:.2} discipline={:.4} condition_mult={:.4} distance_m={:.3} lead_m={:.3} rush={:.4} defender_ball_distance_m={:.3} goal_side={} in_own_box={} booked={}",
+            label, outcome, ctx.player.id, carrier_id, metrics[0], metrics[1], metrics[2],
+            metrics[3], metrics[4], metrics[5] * Self::METRES_PER_UNIT,
+            metrics[6] * Self::METRES_PER_UNIT, metrics[7], defender_ball_distance * Self::METRES_PER_UNIT,
+            goal_side, ctx.context.penalty_area(ctx.player.side == Some(PlayerSide::Left))
+                .contains(&ctx.tick_context.positions.ball.position), booked
+        );
         let mut census = ctx.context.defender_census.borrow_mut();
         if census.challenges.len() >= 64 {
             census.challenges.remove(0);
