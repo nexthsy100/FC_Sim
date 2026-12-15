@@ -58,7 +58,7 @@ impl StateProcessingHandler for DefenderTacklingState {
                 let profile = DefenderSkillProfile::from_ctx(ctx);
                 let attacker_score = TackleDecision::carrier_threat(ctx, &carrier);
                 let outcome = RecoveryChallenge::resolve(
-                    ctx, defender_score, profile.discipline, attacker_score, distance, lead, "defender_tackling", carrier.id,
+                    ctx, defender_score, profile.discipline, attacker_score, distance, lead, "defender_tackling", carrier.id, carrier.team_id,
                 );
                 (outcome, [
                     defender_score, attacker_score, ctx.player.skills.mental.aggression,
@@ -146,7 +146,7 @@ impl DefenderTacklingState {
         );
         let outcome = BlockChallenge {
             tackle, carry, aggression, discipline, condition, in_own_box, booked, rush,
-        }.resolve(&ctx.context.rng, ctx.context.psychology.get(ctx.player.id), "defender_tackling", ctx.player.id, opponent.id);
+        }.resolve(&ctx.context.rng, ctx.context.psychology.get(ctx.player.id), "defender_tackling", ctx.player.id, opponent.id, ctx.player.team_id, opponent.team_id);
         (outcome, [tackle, carry, aggression, discipline, condition, distance, lead, rush])
     }
 }
