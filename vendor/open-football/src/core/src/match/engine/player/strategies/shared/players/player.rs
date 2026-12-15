@@ -144,13 +144,13 @@ impl<'p> PlayerOperationsImpl<'p> {
         // still get a valid lite handle; spatial calculations using its
         // tactical_position will pick the goalkeeper default but that's
         // bounded behaviour, not a hard panic mid-tick.
-        let tactical_positions = self
+        let (team_id, tactical_positions) = self
             .ctx
             .context
             .players
             .by_id(player_id)
-            .map(|p| p.tactical_position.current_position)
-            .unwrap_or_else(|| {
+            .map(|p| (p.team_id, p.tactical_position.current_position))
+            .unwrap_or_else(|| { return (0, PlayerPositionType::Goalkeeper); });
                 log::debug!(
                     "get() lookup for unknown player_id={} — using default position",
                     player_id
@@ -159,6 +159,7 @@ impl<'p> PlayerOperationsImpl<'p> {
             });
         MatchPlayerLite {
             id: player_id,
+            team_id,
             position: self.ctx.tick_context.positions.players.position(player_id),
             tactical_positions,
         }
