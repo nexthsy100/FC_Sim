@@ -2215,24 +2215,63 @@ impl Ball {
         scan: &LooseBallScan,
         minute: u32,
     ) -> Result<Option<&'p MatchPlayer>, ()> {
+        static HOME_ADV_TACKLE_GATE_DIAG: std::sync::atomic::AtomicU64 =
+            std::sync::atomic::AtomicU64::new(0);
+        let gate_diag_index =
+            HOME_ADV_TACKLE_GATE_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let trace_gate = gate_diag_index < 256;
+
         if MatchContext::takeover_duel_off() {
+            if trace_gate {
+                println!(
+                    "[FC_Sim][HomeAdvantageTackleGate] minute={} owner_id={} nearby={} reason=takeover_duel_disabled",
+                    minute, self.current_owner.unwrap_or(0), scan.count
+                );
+            }
             return Ok(None);
         }
         let Some(owner) = self
             .current_owner
             .and_then(|id| players.iter().find(|p| p.id == id))
         else {
+            if trace_gate {
+                println!(
+                    "[FC_Sim][HomeAdvantageTackleGate] minute={} owner_id={} nearby={} reason=no_live_owner",
+                    minute, self.current_owner.unwrap_or(0), scan.count
+                );
+            }
             return Ok(None);
         };
-        let challenger =
-            Self::carried_ball_challenger(owner, &scan.ids[..scan.count], players, minute).filter(
-                |c| {
-                    let moment = ChallengeMoment::between(c, owner, players, context);
-                    context
-                        .rng
-                        .bernoulli(TackleDecision::commits_this_engine_tick(&moment))
-                },
+        let candidate =
+            Self::carried_ball_challenger(owner, &scan.ids[..scan.count], players, minute);
+        let challenger = candidate.filter(|c| {
+            let moment = ChallengeMoment::between(c, owner, players, context);
+            context
+                .rng
+                .bernoulli(TackleDecision::commits_this_engine_tick(&moment))
+        });
+        if trace_gate {
+            let reason = if candidate.is_none() {
+                "no_eligible_challenger"
+            } else if challenger.is_none() {
+                "challenge_not_committed"
+            } else {
+                "challenge_committed"
+            };
+            println!(
+                "[FC_Sim][HomeAdvantageTackleGate] minute={} owner_id={} owner_team={} nearby={} candidate_id={} candidate_team={} candidate_contact_ticks={} crowd={:.5} selected_id={} reason={}",
+                minute,
+                owner.id,
+                owner.team_id,
+                scan.count,
+                candidate.map_or(0, |p| p.id),
+                candidate.map_or(0, |p| p.team_id),
+                candidate.map_or(0, |p| p.contact_ticks),
+                candidate.map_or(1.0, |p| p.crowd_arousal),
+                challenger.map_or(0, |p| p.id),
+                reason
             );
+        }
         match challenger.filter(|c| Self::challenge_decides(c, owner, context, events, minute)) {
             Some(winner) => Ok(Some(winner)),
             None => {
