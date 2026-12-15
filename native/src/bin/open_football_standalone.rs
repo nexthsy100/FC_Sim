@@ -24,6 +24,35 @@ fn main() -> Result<(), String> {
     config.seed = Some(seed_override.unwrap_or(fixture.seed));
     config.match_recordings = true;
 
+    // Mirror the pinned Open Football fixture/environment formula so every
+    // standalone log records the home-advantage inputs actually requested.
+    // OF_HOME_FLAT is presence-based in Open Football: even "0" disables it.
+    let home_flat = std::env::var_os("OF_HOME_FLAT").is_some();
+    let crowd_intensity = fixture.gate
+        * (0.6 + (1.0 - 0.6) * fixture.importance);
+    let home_advantage = 0.35 + 0.30 * fixture.gate;
+    let home_edge = (crowd_intensity * home_advantage).clamp(0.0, 1.0);
+    let applied_home_edge = if home_flat { 0.0 } else { home_edge };
+    let (home_gain, away_gain) = std::env::var("OF_HOME_AROUSAL")
+        .ok()
+        .and_then(|raw| {
+            let (home, away) = raw.split_once(',')?;
+            Some((home.trim().parse::<f32>().ok()?, away.trim().parse::<f32>().ok()?))
+        })
+        .unwrap_or((0.050, 0.029));
+    println!("[FC_Sim][StandaloneHomeAdvantageDiag] fixture_competition={:?} importance={:.3} gate={:.3} crowd_intensity={:.3} home_advantage={:.3} home_edge={:.4} home_flat={} home_arousal_override={} home_skill_multiplier={:.5} away_skill_multiplier={:.5} home_press_delta={:.5} home_risk_delta={:.5} home_tempo_delta={:.5} away_press_delta={:.5} away_risk_delta={:.5} referee_crowd_pressure={:.4}",
+        fixture.competition, fixture.importance, fixture.gate, crowd_intensity,
+        home_advantage, home_edge, home_flat,
+        std::env::var("OF_HOME_AROUSAL").unwrap_or_else(|_| "default(0.050,0.029)".to_string()),
+        1.0 + home_gain * applied_home_edge,
+        1.0 - away_gain * applied_home_edge,
+        0.14 * applied_home_edge,
+        0.10 * applied_home_edge,
+        0.06 * applied_home_edge,
+        -0.05 * applied_home_edge,
+        -0.06 * applied_home_edge,
+        applied_home_edge);
+
     ForwardCensus::reset();
     helper_diag::HelperDiag::reset();
     let previous_events_mode = MatchRuntime::events_mode();
