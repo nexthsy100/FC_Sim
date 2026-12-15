@@ -128,7 +128,16 @@ $shot = Replace-Once $shot @'
                     diag_poise_reconstructed, diag_poise_delta, diag_strength_norm, diag_agility_norm,
                     diag_first_touch_skill, diag_composure_skill, diag_physical_balance, diag_balance_factor,
                     diag_first_time, diag_first_time_factor,
-'@ 'diag_poise_reconstructed, diag_poise_delta' "Pass Poise and goal-geometry values into Hold trace format"
+'@ 'diag_first_time_factor,' "Pass Poise and goal-geometry values into Hold trace arguments"
+
+$argumentStart = $shot.IndexOf('diag_target_size, diag_angle_term, self.sight_angle_clarity,')
+if ($argumentStart -lt 0) { throw "Hold trace argument validation failed: geometry argument block was not inserted." }
+$argumentEnd = $shot.IndexOf('diag_first_time, diag_first_time_factor,', $argumentStart)
+if ($argumentEnd -lt 0) { throw "Hold trace argument validation failed: Poise argument block was not inserted." }
+$argumentBlock = $shot.Substring($argumentStart, $argumentEnd - $argumentStart + 'diag_first_time, diag_first_time_factor,'.Length)
+foreach ($requiredArgument in @('diag_visible_opening_rad', 'diag_goal_distance', 'diag_goal_lateral_offset', 'diag_sprinting', 'diag_body_control', 'diag_stretched', 'diag_stretch_factor', 'diag_poise_reconstructed', 'diag_poise_delta', 'diag_strength_norm', 'diag_agility_norm', 'diag_first_touch_skill', 'diag_composure_skill', 'diag_physical_balance', 'diag_balance_factor')) {
+    if (-not $argumentBlock.Contains($requiredArgument)) { throw "Hold trace argument block is missing $requiredArgument; source was not written." }
+}
 
 [System.IO.File]::WriteAllText($shotPath, $shot, [System.Text.UTF8Encoding]::new($false))
 Write-Host "[ShotHoldFactorDiagnostics] Exact Appetite/Threshold + Poise/goal-geometry factors added to linked Hold trace. Gameplay decision logic unchanged."
