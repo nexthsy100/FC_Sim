@@ -188,11 +188,10 @@ impl EffectiveSkill {
                 HOME_SKILL_OBJECT_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             if object_diag_index < 2048 {
                 println!(
-                    "[FC_Sim][HomeAdvantageSkillObject] player_id={} team_id={} minute={} live_object_ptr={:#x} bands_object_ptr={:#x} bands_player_id={} bands_player_object_ptr={:#x} live_crowd={:.5} bands_crowd={:.5}",
+                    "[FC_Sim][HomeAdvantageSkillObject] player_id={} team_id={} minute={} live_object_ptr={:#x} bands_object_ptr={:#x} live_crowd={:.5} bands_crowd={:.5}",
                     player.id, player.team_id, ctx.minute,
                     player as *const MatchPlayer as usize,
                     bands as *const SkillBands as usize,
-                    bands.player_id, bands.player_object_ptr,
                     player.crowd_arousal, bands.crowd,
                 );
             }
