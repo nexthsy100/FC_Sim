@@ -43,6 +43,8 @@ $valid = 0
 $missing = 0
 $empty = 0
 $summaryMissing = 0
+$setupMissing = 0
+$homeDiagMissing = 0
 $exitMissing = 0
 $failed = 0
 
@@ -68,12 +70,22 @@ foreach ($name in $expected) {
 
     $raw = Get-Content -Path $path -Raw
     $hasSummary = $raw -match '\[FC_Sim\]\[StandaloneMatchSummary\]'
+    $hasSetup = $raw -match '\[FC_Sim\]\[StandaloneMatchSetup\]'
+    $hasHomeDiag = $raw -match '\[FC_Sim\]\[StandaloneHomeAdvantageDiag\]'
     $hasZeroExit = $raw -match '\[FC_Sim\]\[RunResult\] exit_code=0(?:\s|$)'
     $hasNonZeroExit = $raw -match '\[FC_Sim\]\[RunResult\] exit_code=(?!0(?:\s|$))'
 
     if (-not $hasSummary) {
         Write-Host "[NO SUMMARY] $name"
         $summaryMissing++
+    }
+    if (-not $hasSetup) {
+        Write-Host "[NO SETUP]   $name"
+        $setupMissing++
+    }
+    if (-not $hasHomeDiag) {
+        Write-Host "[NO HOME DIAG] $name"
+        $homeDiagMissing++
     }
     if (-not ($hasZeroExit -or $hasNonZeroExit)) {
         Write-Host "[NO EXIT]    $name"
@@ -84,7 +96,7 @@ foreach ($name in $expected) {
         $failed++
     }
 
-    if ($hasSummary -and $hasZeroExit -and -not $hasNonZeroExit) {
+    if ($hasSummary -and $hasSetup -and $hasHomeDiag -and $hasZeroExit -and -not $hasNonZeroExit) {
         Write-Host "[OK]         $name ($($item.Length) bytes)"
         $valid++
     }
@@ -96,10 +108,12 @@ Write-Host ("Valid summaries  : {0}" -f $valid)
 Write-Host ("Missing logs     : {0}" -f $missing)
 Write-Host ("Empty logs       : {0}" -f $empty)
 Write-Host ("Missing summary  : {0}" -f $summaryMissing)
+Write-Host ("Missing setup    : {0}" -f $setupMissing)
+Write-Host ("Missing home diag: {0}" -f $homeDiagMissing)
 Write-Host ("Missing exit tag : {0}" -f $exitMissing)
 Write-Host ("Failed matches   : {0}" -f $failed)
 
-if ($valid -eq 21 -and $missing -eq 0 -and $empty -eq 0 -and $summaryMissing -eq 0 -and $exitMissing -eq 0 -and $failed -eq 0) {
+if ($valid -eq 21 -and $missing -eq 0 -and $empty -eq 0 -and $summaryMissing -eq 0 -and $setupMissing -eq 0 -and $homeDiagMissing -eq 0 -and $exitMissing -eq 0 -and $failed -eq 0) {
     Write-Host "RESULT: ALL 21 LOGS VERIFIED"
     exit 0
 }
