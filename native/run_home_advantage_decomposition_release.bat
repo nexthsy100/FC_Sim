@@ -93,7 +93,7 @@ echo.
 echo All 21 home-advantage decomposition matches completed.
 echo Verifying all individual match logs...
 powershell -NoProfile -ExecutionPolicy Bypass -File "verify_home_advantage_decomposition_logs.ps1"
-if errorlevel 1 goto :verify_failed
+if errorlevel 1 exit /b 1
 exit /b 0
 
 :verify_failed
