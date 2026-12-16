@@ -349,7 +349,7 @@ fn build_fm_match_player(
 
     // Full-fidelity audit record: preserve the complete authoritative FM source groups
     // beside every Open Football skill field produced from them.
-    let mapped_skills = json!({
+    let mapped_skills = serde_json::json!({
         "technical": {
             "corners": skills.technical.corners,
             "crossing": skills.technical.crossing,
