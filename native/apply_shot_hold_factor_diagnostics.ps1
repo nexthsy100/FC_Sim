@@ -143,7 +143,7 @@ $newArgumentBlock = @'
                     diag_poise_reconstructed, diag_poise_delta, diag_strength_norm, diag_agility_norm,
                     diag_first_touch_skill, diag_composure_skill, diag_physical_balance, diag_balance_factor,
                     diag_first_time, diag_first_time_factor,
-                    diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset,
+                    self.sight_angle_clarity, diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset,
                     self.sight_corridor_candidates,
 '@
 
