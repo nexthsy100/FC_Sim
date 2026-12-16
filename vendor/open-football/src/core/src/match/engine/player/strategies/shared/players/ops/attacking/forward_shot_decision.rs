@@ -7641,33 +7641,6 @@ impl<'a> ForwardShot<'a> {
                 });
                 let outlet_generosity = (0.78 + self.decisions * 0.14).clamp(0.78, 0.92);
                 let outlet_ratio_ok = outlet_goal_distance < self.distance * outlet_generosity;
-                let diag_spread = self.spread();
-                let diag_range_ease = if bar.better_placed {
-                    0.0
-                } else {
-                    self.speculative_ease().max(self.close_ease())
-                };
-                let diag_bar_shape = RELIEF_REFERENCE_BASE + diag_spread * 0.24 - diag_range_ease;
-                let diag_bar_level = ShotBarPopulation::base() / RELIEF_REFERENCE_BASE;
-                let diag_bar_population = ShotBarPopulation::scale(self.ctx);
-                let diag_target_size = self.sight_angle_clarity.clamp(0.0, 1.0).powf(TARGET_SIZE_WEIGHT);
-                let diag_angle_term = self.sight_angle_quality.powf(0.45);
-                let diag_corridor_floor = {
-                    let near = 1.0 - (self.distance / CORRIDOR_FLOOR_SPAN).clamp(0.0, 1.0);
-                    CORRIDOR_FLOOR_FAR + (CORRIDOR_FLOOR_NEAR - CORRIDOR_FLOOR_FAR) * near
-                };
-                let diag_corridor = diag_corridor_floor
-                    + (1.0 - diag_corridor_floor) * self.sight_corridor_clarity;
-                let diag_clear_run = 1.0
-                    + (1.0 - self.sight_cover).clamp(0.0, 1.0) * THROUGH_ON_GOAL_LIFT;
-                let diag_pressure_lift = 1.0 + self.pressure * 0.30;
-                let diag_discernment = (1.0 + (self.selection - 0.5) * 0.9).clamp(0.55, 1.45);
-                let diag_desire = self.desire();
-                let diag_boldness = self.temperament();
-                let diag_situational = self.situational();
-                let diag_shot_history_factor = if self.ctx.memory().shots_taken > 14 {
-                    (1.0 - (self.ctx.memory().shots_taken - 14) as f32 * 0.04).clamp(0.35, 1.0)
-                } else { 1.0 };
                 // Exact Poise decomposition: diagnostic-only mirrors of the original formula.
                 let diag_minute = sc::minute_from_ms(self.ctx.context.total_match_time);
                 let diag_first_touch_skill = sc::n(sc::eff(self.ctx.player, ActionContext::technical(diag_minute), |p| {
