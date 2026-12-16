@@ -74,6 +74,7 @@ try {
     $outLines = if (Test-Path $stdoutPath) { Get-Content $stdoutPath } else { @() }
     $errLines = if (Test-Path $stderrPath) { Get-Content $stderrPath } else { @() }
     @($outLines) + @($errLines) | Set-Content -Path $logFull -Encoding UTF8
+    Add-Content -Path $logFull -Value ("[FC_Sim][RunResult] exit_code={0} label={1}" -f $exitCode, $Label) -Encoding UTF8
     Remove-Item $stdoutPath,$stderrPath -Force -ErrorAction SilentlyContinue
     $watch.Stop()
     $finished = Get-Date
