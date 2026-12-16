@@ -153,15 +153,22 @@ self.sight_pressure_clarity, self.sight_cover, self.poise,
 '@
 
 if (-not $shot.Contains('diag_sprinting, diag_body_control')) {
-    $oldTail = @'
-self.sight_pressure_clarity, self.sight_cover, self.poise,
-                    self.sight_corridor_candidates,
-'@
-    $oldTailCount = [regex]::Matches($shot, [regex]::Escape($oldTail)).Count
-    if ($oldTailCount -ne 1) {
-        throw "Live Hold trace argument tail count was $oldTailCount; expected exactly 1. No source was written."
+    $oldTailPattern = '(?m)^([ \t]*)self\.sight_pressure_clarity, self\.sight_cover, self\.poise,\n[ \t]*self\.sight_corridor_candidates,'
+    $matches = [regex]::Matches($shot, $oldTailPattern)
+    if ($matches.Count -ne 1) {
+        throw "Live Hold trace argument tail regex count was $($matches.Count); expected exactly 1. No source was written."
     }
-    $shot = $shot.Replace($oldTail, $argumentTail)
+    $indent = $matches[0].Groups[1].Value
+    $replacementTail = @"
+${indent}self.sight_pressure_clarity, self.sight_cover, self.poise,
+${indent}diag_sprinting, diag_body_control, diag_stretched, diag_stretch_factor,
+${indent}diag_poise_reconstructed, diag_poise_delta, diag_strength_norm, diag_agility_norm,
+${indent}diag_first_touch_skill, diag_composure_skill, diag_physical_balance, diag_balance_factor,
+${indent}diag_first_time, diag_first_time_factor,
+${indent}self.sight_angle_clarity, diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset,
+${indent}self.sight_corridor_candidates,
+"@
+    $shot = [regex]::Replace($shot, $oldTailPattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $replacementTail }, 1)
 }
 
 $argumentAnchor = 'self.sight_pressure_clarity, self.sight_cover, self.poise,'
