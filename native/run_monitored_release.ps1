@@ -56,32 +56,45 @@ $arguments = @("run", "--release", "--features", "standalone", "--bin", "open_fo
     if ($Seed -ne "") { $arguments += $Seed }
 
 try {
-    $process = Start-Process -FilePath $cargoPath -ArgumentList $arguments -WorkingDirectory $nativeDir -PassThru -NoNewWindow -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
-    $lastShown = ""
-    while (-not $process.HasExited) {
-        Start-Sleep -Seconds 10
-        $process.Refresh()
+    # Use System.Diagnostics.Process directly. Start-Process's returned Process
+    # object did not reliably expose ExitCode in this environment.
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $cargoPath
+    $psi.WorkingDirectory = $nativeDir
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.Arguments = (($arguments | ForEach-Object {
+        '"' + ([string]$_).Replace('"', '\"') + '"'
+    }) -join ' ')
+
+    $process = New-Object System.Diagnostics.Process
+    $process.StartInfo = $psi
+    if (-not $process.Start()) {
+        throw "Failed to start Cargo process."
+    }
+
+    # Drain both redirected streams asynchronously to avoid pipe-buffer deadlocks.
+    $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+    $stderrTask = $process.StandardError.ReadToEndAsync()
+
+    while (-not $process.WaitForExit(10000)) {
         $elapsedTime = [TimeSpan]::FromSeconds($watch.Elapsed.TotalSeconds)
-        $latest = ""
-        if (Test-Path $stdoutPath) { $latest = Get-Content $stdoutPath -Tail 1 -ErrorAction SilentlyContinue }
-        if (-not $latest -and (Test-Path $stderrPath)) { $latest = Get-Content $stderrPath -Tail 1 -ErrorAction SilentlyContinue }
-        if ($latest -and $latest -ne $lastShown) { Write-Host "[최근 출력] $latest"; $lastShown = $latest }
         $elapsedText = $elapsedTime.ToString("hh\:mm\:ss")
         Write-Host ("[{0}] 실행 중... 경과 시간 {1}" -f $Label, $elapsedText)
     }
+
+    # Ensure asynchronous stream readers have completed before collecting output.
     $process.WaitForExit()
-    $process.Refresh()
-    if (-not $process.HasExited) {
-        throw "Cargo process did not reach an exited state after WaitForExit()."
-    }
-    $exitCode = $process.ExitCode
-    if ($null -eq $exitCode -or "$exitCode" -eq "") {
-        throw "Cargo process exit code could not be read; refusing to write an empty RunResult."
-    }
-    $exitCode = [int]$exitCode
-    $outLines = if (Test-Path $stdoutPath) { Get-Content $stdoutPath } else { @() }
-    $errLines = if (Test-Path $stderrPath) { Get-Content $stderrPath } else { @() }
-    @($outLines) + @($errLines) | Set-Content -Path $logFull -Encoding UTF8
+    $stdoutText = $stdoutTask.GetAwaiter().GetResult()
+    $stderrText = $stderrTask.GetAwaiter().GetResult()
+    $exitCode = [int]$process.ExitCode
+
+    Set-Content -Path $stdoutPath -Value $stdoutText -Encoding UTF8
+    Set-Content -Path $stderrPath -Value $stderrText -Encoding UTF8
+    @($stdoutText -split "`r?`n") + @($stderrText -split "`r?`n") |
+        Set-Content -Path $logFull -Encoding UTF8
     Add-Content -Path $logFull -Value ("[FC_Sim][RunResult] exit_code={0} label={1}" -f $exitCode, $Label) -Encoding UTF8
     Remove-Item $stdoutPath,$stderrPath -Force -ErrorAction SilentlyContinue
     $watch.Stop()
@@ -92,6 +105,7 @@ try {
     Write-Host "[ShotCalibration] Exit code: $exitCode"
     if ($exitCode -ne 0) { Write-Host "[ShotCalibration] FAILED. Log: $logFull"; exit $exitCode }
     Write-Host "[ShotCalibration] Log saved: $logFull"
+
 } finally {
     $env:OF_SHOT_BAR = $null
     $env:OF_SHOT_SETTLE_MS = $null
