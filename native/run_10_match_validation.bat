@@ -4,6 +4,12 @@ cd /d "%~dp0"
 
 if not exist "..\Log" mkdir "..\Log"
 
+rem Keep the baseline run free of inherited home-advantage overrides.
+set "OF_HOME_FLAT="
+set "OF_HOME_AROUSAL="
+set "OF_HOME_TACTICS_FLAT="
+set "OF_HOME_REFEREE_FLAT="
+
 echo [1/3] 이전 10경기 로그 정리 및 검증 준비...
 powershell -NoProfile -ExecutionPolicy Bypass -File "verify_10_match_validation_logs.ps1" -Prepare
 if errorlevel 1 goto :failed
