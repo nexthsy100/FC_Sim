@@ -65,6 +65,7 @@ set "ARM=%~1"
 set "SEED_LABEL=%~2"
 set "SEED_VALUE=%~3"
 set "INDEX=%~4"
+if /I "%ARM%"=="referee_flat" set /a INDEX+=10
 powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\home_advantage_referee_scale_%ARM%_seed%SEED_LABEL%.txt" -ShotBar "0.80" -Label "%ARM% seed%SEED_LABEL%" -Seed "%SEED_VALUE%" -HomeTeamId "SUWON_BLUEWINGS" -AwayTeamId "FC_SEOUL" -FixtureId "fc-sim-referee-scale-2027" -ProgressIndex "%INDEX%" -TotalMatches "20" -ArmName "%ARM%"
 if errorlevel 1 exit /b 1
 exit /b 0
