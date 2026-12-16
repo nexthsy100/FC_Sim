@@ -46,6 +46,8 @@ exit /b 0
 
 :run
 set "INDEX=%~1"
+set "INDEX_PAD=0%~1"
+set "INDEX_PAD=%INDEX_PAD:~-2%"
 set "HOME_ID=%~2"
 set "AWAY_ID=%~3"
 set "SEED=%~4"
@@ -53,7 +55,7 @@ echo.
 echo ============================================================
 echo MATCH %INDEX%/10 - %HOME_ID% vs %AWAY_ID% - SEED %SEED%
 echo ============================================================
-powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\match_validation_10_%INDEX%.txt" -ShotBar "0.80" -Label "10-match baseline %INDEX%/10" -Seed "%SEED%" -HomeTeamId "%HOME_ID%" -AwayTeamId "%AWAY_ID%" -FixtureId "fc-sim-kleague-2027-baseline-10" -ProgressIndex "%INDEX%" -TotalMatches "10" -ArmName "baseline"
+powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\match_validation_10_%INDEX_PAD%.txt" -ShotBar "0.80" -Label "10-match baseline %INDEX%/10" -Seed "%SEED%" -HomeTeamId "%HOME_ID%" -AwayTeamId "%AWAY_ID%" -FixtureId "fc-sim-kleague-2027-baseline-10" -ProgressIndex "%INDEX%" -TotalMatches "10" -ArmName "baseline"
 exit /b %ERRORLEVEL%
 
 :run_failed
