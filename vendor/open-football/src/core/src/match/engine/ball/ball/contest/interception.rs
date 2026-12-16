@@ -10,7 +10,7 @@ use crate::r#match::engine::ball::ball::lane_diag;
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::ball::ball::strike_diag::{GrantPath, StrikeCensus};
 use crate::r#match::engine::ball::ball::{
-    AerialReach, Ball, CONTROL_DISTANCE, LOOSE_CLAIM_DISTANCE,
+    AerialReach, Ball, PlayerReach, CONTROL_DISTANCE, LOOSE_CLAIM_DISTANCE,
 };
 use crate::r#match::events::EventCollection;
 #[cfg(feature = "match-logs")]
