@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -22,6 +23,8 @@ STAGING_PATH = FM27_DIR / "fm27_korea_league_squad_staging.json"
 OFFICIAL_TEAMS_PATH = DATA / "k_league_2026/teams.json"
 OUTPUT_TEAMS_PATH = FM27_DIR / "runtime_teams.json"
 OUTPUT_PLAYERS_PATH = FM27_DIR / "runtime_players.json"
+BACKUP_DIR = FM27_DIR / "backups"
+BACKUP_SUFFIX = "pre_native_mapping_20261216"
 EXPECTED_RUNTIME_CLUB_COUNT = 29
 
 # FM27 source aliases -> stable club IDs already used by career saves.
@@ -281,6 +284,17 @@ def build() -> tuple[dict, dict]:
                 "potential": pa,
                 "fm_ca": ca,
                 "fm_pa": pa,
+                # Preserve every original FM attribute group; `stats` remains transitional for existing Godot consumers.
+                "source_attributes": {
+                    "technical": dict(source_player.get("technical") or {}),
+                    "mental": dict(source_player.get("mental") or {}),
+                    "physical": dict(source_player.get("physical") or {}),
+                    "goalkeeping": dict(source_player.get("goalkeeping") or {}),
+                },
+                "attribute_source": source_player.get("source", "FM Blog FM27 player profile"),
+                "attribute_source_url": source_player.get("profile_url"),
+                "attribute_verification_status": source_player.get("verification_status"),
+                "attribute_scale": source_player.get("attribute_scale", "FM Blog 1-99"),
                 "stats": runtime_stats(source_player),
                 "fm_attribute_scale": source_player.get("attribute_scale", "FM Blog 1-99"),
                 "fm_verification_status": source_player.get("verification_status"),
@@ -338,7 +352,21 @@ def build() -> tuple[dict, dict]:
     return team_doc, player_doc
 
 
+def backup_existing_runtime_database() -> list[str]:
+    """Preserve the currently shipped runtime DB once before promoting the native-mapped schema."""
+    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    backups: list[str] = []
+    for source in (OUTPUT_PLAYERS_PATH, OUTPUT_TEAMS_PATH):
+        if source.exists():
+            target = BACKUP_DIR / f"{source.stem}_{BACKUP_SUFFIX}{source.suffix}"
+            if not target.exists():
+                shutil.copy2(source, target)
+            backups.append(str(target.relative_to(ROOT)))
+    return backups
+
+
 def main() -> None:
+    backups = backup_existing_runtime_database()
     team_doc, player_doc = build()
     OUTPUT_TEAMS_PATH.write_text(json.dumps(team_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     OUTPUT_PLAYERS_PATH.write_text(json.dumps(player_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -346,6 +374,8 @@ def main() -> None:
         "teams": team_doc["summary"],
         "players": player_doc["summary"],
         "outputs": [str(OUTPUT_TEAMS_PATH.relative_to(ROOT)), str(OUTPUT_PLAYERS_PATH.relative_to(ROOT))],
+        "backups": backups,
+        "source_attribute_groups_preserved": ["technical", "mental", "physical", "goalkeeping"],
     }, ensure_ascii=False, indent=2))
 
 
