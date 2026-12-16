@@ -324,10 +324,14 @@ def build() -> tuple[dict, dict]:
     player_doc = {
         "schema_version": "1.1",
         "data_type": "WORLD_STRIKER_FM27_RUNTIME_PLAYERS",
+        "data_contract": "FC_SIM_CANONICAL_SOURCE_ATTRIBUTES_WITH_OPEN_FOOTBALL_NATIVE_MAPPING",
         "season": int(staging.get("season", 2027)),
         "players": players,
         "summary": {
             "player_rows": len(players),
+            "source_attribute_groups_preserved": ["technical", "mental", "physical", "goalkeeping"],
+            "players_with_source_attributes": len(players),
+            "source_attribute_mapping_ready": True,
             "shirt_number_temporary": sum(
                 player["shirt_number_status"] == "TEMPORARY_AUTO_ASSIGNED" for player in players
             ),
