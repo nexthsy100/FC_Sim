@@ -116,14 +116,14 @@ function Ensure-HoldTraceFormatFragment([string]$Text, [string]$Old, [string]$Ne
 }
 
 $shot = Ensure-HoldTraceFormatFragment $shot `
-    'angle_term={:.4} corridor_floor={:.4}' `
-    'angle_term={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} corridor_floor={:.4}' `
-    'angle_clarity_raw={:.4}' "Add goal-geometry values to the same Hold trace"
+    'poise={:.3} corridor_candidates={}' `
+    'poise={:.3} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} corridor_candidates={}' `
+    'angle_clarity_raw={:.4}' "Add goal-geometry values to the current Hold trace format"
 
 $shot = Ensure-HoldTraceFormatFragment $shot `
-    'shot_history_factor_exact={:.4} bar_shape={:.4}' `
-    'shot_history_factor_exact={:.4} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} bar_shape={:.4}' `
-    'poise_sprinting={:.4}' "Add Poise values to the same Hold trace"
+    'poise={:.3} angle_clarity_raw={:.4}' `
+    'poise={:.3} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} angle_clarity_raw={:.4}' `
+    'poise_sprinting={:.4}' "Add Poise values to the current Hold trace format"
 
 $traceStart = $shot.IndexOf('reason=appetite_below_threshold_no_pass')
 $traceEnd = if ($traceStart -ge 0) { $shot.IndexOf([char]34, $traceStart) } else { -1 }
@@ -134,20 +134,17 @@ foreach ($requiredField in @('angle_clarity_raw={:.4}', 'visible_opening_rad={:.
 }
 
 $oldArgumentBlock = @'
-                    diag_target_size, diag_angle_term, diag_corridor_floor, diag_corridor,
-                    diag_clear_run, diag_pressure_lift, diag_discernment, diag_boldness,
-                    diag_situational, diag_desire, diag_shot_history_factor,
+                    self.sight_pressure_clarity, self.sight_cover, self.poise,
+                    self.sight_corridor_candidates,
 '@
 $newArgumentBlock = @'
-                    diag_target_size, diag_angle_term, self.sight_angle_clarity,
-                    diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset,
-                    diag_corridor_floor, diag_corridor,
-                    diag_clear_run, diag_pressure_lift, diag_discernment, diag_boldness,
-                    diag_situational, diag_desire, diag_shot_history_factor,
+                    self.sight_pressure_clarity, self.sight_cover, self.poise,
                     diag_sprinting, diag_body_control, diag_stretched, diag_stretch_factor,
                     diag_poise_reconstructed, diag_poise_delta, diag_strength_norm, diag_agility_norm,
                     diag_first_touch_skill, diag_composure_skill, diag_physical_balance, diag_balance_factor,
                     diag_first_time, diag_first_time_factor,
+                    diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset,
+                    self.sight_corridor_candidates,
 '@
 
 # Detect an already-complete argument block by its boundaries and contents,
