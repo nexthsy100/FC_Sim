@@ -90,7 +90,13 @@ impl StateProcessingHandler for MidfielderHeadingState {
         let position = ctx.tick_context.positions.ball.position;
         let falling = ctx.tick_context.positions.ball.velocity.z <= 0.0;
         if falling && !ctx.player.is_airborne() && ctx.ball().distance() <= Self::TAKE_OFF {
-            let apex = AerialReach::header_leap_for(position.z, ctx.player.skills.physical.jumping)
+            let apex = AerialReach::header_leap_for(
+                position.z,
+                PlayerReach::effective_jumping(
+                    ctx.player,
+                    sc::minute_from_ms(ctx.context.total_match_time),
+                ),
+            )
                 .max(Self::HOP);
             return Some(StateChangeResult::with_midfielder_state_and_event(
                 MidfielderState::Heading,
@@ -98,9 +104,14 @@ impl StateProcessingHandler for MidfielderHeadingState {
             ));
         }
         let reached = if MatchContext::cross_head_arrival_off() {
-            PlayerReach::can_strike_at(position, ctx.player, true)
+            PlayerReach::can_strike_at(
+                position,
+                ctx.player,
+                true,
+                sc::minute_from_ms(ctx.context.total_match_time),
+            )
         } else {
-            PlayerReach::can_head(position, ctx.player)
+            PlayerReach::can_head(ball, ctx.player)
         };
         if ball.aerial_contest_winner != Some(me) || !reached {
             return None;
