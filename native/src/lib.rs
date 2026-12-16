@@ -157,6 +157,14 @@ fn validate_fm_source_attributes(player: &serde_json::Value) -> Result<(), Strin
     Ok(())
 }
 
+fn fm_source_value(player: &serde_json::Value, group: &str, key: &str) -> f32 {
+    player.get("source_attributes")
+        .and_then(|attributes| attributes.get(group))
+        .and_then(|values| values.get(key))
+        .and_then(|value| value.as_f64())
+        .unwrap_or(0.0) as f32
+}
+
 fn fm_skill_from_raw(raw: f64) -> f32 {
     1.0 + (raw.clamp(1.0, 99.0) as f32 - 1.0) * (19.0 / 98.0)
 }
@@ -326,10 +334,15 @@ fn build_fm_match_player(
     };
     let current_ability = fm_ability(row, "fm_ca", 50);
     let potential_ability = fm_ability(row, "fm_pa", current_ability);
-    fc_print!("[FC_Sim][PlayerSkillMap] player={} id={} fm_position_group={} fm_finishing={:.1} fm_shooting={:.1} fm_ball_control={:.1} fm_positioning={:.1} mapped_finishing={:.2} mapped_long_shots={:.2} mapped_technique={:.2} mapped_off_the_ball={:.2} mapped_decisions={:.2} mapped_composure={:.2} mapped_pace={:.2} ca={} pa={}",
+    fc_print!("[FC_Sim][PlayerSkillMap] player={} id={} fm_position_group={} source_finishing={:.1} source_long_shots={:.1} source_dribbling={:.1} source_positioning={:.1} source_decisions={:.1} source_composure={:.1} source_pace={:.1} mapped_finishing={:.2} mapped_long_shots={:.2} mapped_technique={:.2} mapped_off_the_ball={:.2} mapped_decisions={:.2} mapped_composure={:.2} mapped_pace={:.2} ca={} pa={}",
         name, player_id, row.get("position").and_then(|v| v.as_str()).unwrap_or("UNKNOWN"),
-        fm_value(stats, "finishing", "shooting"), fm_value(stats, "shooting", "finishing"),
-        fm_value(stats, "ball_control", "dribbling"), fm_value(stats, "positioning", "vision"),
+        fm_source_value(row, "technical", "finishing"),
+        fm_source_value(row, "technical", "long_shots"),
+        fm_source_value(row, "technical", "dribbling"),
+        fm_source_value(row, "mental", "positioning"),
+        fm_source_value(row, "mental", "decisions"),
+        fm_source_value(row, "mental", "composure"),
+        fm_source_value(row, "physical", "pace"),
         skills.technical.finishing, skills.technical.long_shots, skills.technical.technique,
         skills.mental.off_the_ball, skills.mental.decisions, skills.mental.composure,
         skills.physical.pace, current_ability, potential_ability);
