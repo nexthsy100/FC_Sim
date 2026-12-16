@@ -70,7 +70,15 @@ try {
         Write-Host ("[{0}] 실행 중... 경과 시간 {1}" -f $Label, $elapsedText)
     }
     $process.WaitForExit()
+    $process.Refresh()
+    if (-not $process.HasExited) {
+        throw "Cargo process did not reach an exited state after WaitForExit()."
+    }
     $exitCode = $process.ExitCode
+    if ($null -eq $exitCode -or "$exitCode" -eq "") {
+        throw "Cargo process exit code could not be read; refusing to write an empty RunResult."
+    }
+    $exitCode = [int]$exitCode
     $outLines = if (Test-Path $stdoutPath) { Get-Content $stdoutPath } else { @() }
     $errLines = if (Test-Path $stderrPath) { Get-Content $stderrPath } else { @() }
     @($outLines) + @($errLines) | Set-Content -Path $logFull -Encoding UTF8
