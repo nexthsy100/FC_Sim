@@ -6860,6 +6860,22 @@ struct ForwardShot<'a> {
     #[cfg(feature = "match-logs")]
     sight_pressure_clarity: f32,
     sight_cover: f32,
+    #[cfg(feature = "match-logs")]
+    sight_corridor_candidates: u32,
+    #[cfg(feature = "match-logs")]
+    sight_corridor_inside: u32,
+    #[cfg(feature = "match-logs")]
+    sight_corridor_mean_perp: f32,
+    #[cfg(feature = "match-logs")]
+    sight_corridor_nearest_perp: f32,
+    #[cfg(feature = "match-logs")]
+    sight_corridor_nearest_projection: f32,
+    #[cfg(feature = "match-logs")]
+    sight_corridor_nearest_id: u32,
+    #[cfg(feature = "match-logs")]
+    sight_corridor_strongest_block: f32,
+    #[cfg(feature = "match-logs")]
+    sight_corridor_strongest_id: u32,
     striking_range: f32,
     comfortable: f32,
     reach: f32,
@@ -6986,6 +7002,22 @@ impl<'a> ForwardShot<'a> {
             #[cfg(feature = "match-logs")]
             sight_pressure_clarity: sight.pressure_clarity,
             sight_cover: sight.cover,
+            #[cfg(feature = "match-logs")]
+            sight_corridor_candidates: sight.corridor_candidates,
+            #[cfg(feature = "match-logs")]
+            sight_corridor_inside: sight.corridor_inside,
+            #[cfg(feature = "match-logs")]
+            sight_corridor_mean_perp: sight.corridor_mean_perp,
+            #[cfg(feature = "match-logs")]
+            sight_corridor_nearest_perp: sight.corridor_nearest_perp,
+            #[cfg(feature = "match-logs")]
+            sight_corridor_nearest_projection: sight.corridor_nearest_projection,
+            #[cfg(feature = "match-logs")]
+            sight_corridor_nearest_id: sight.corridor_nearest_id,
+            #[cfg(feature = "match-logs")]
+            sight_corridor_strongest_block: sight.corridor_strongest_block,
+            #[cfg(feature = "match-logs")]
+            sight_corridor_strongest_id: sight.corridor_strongest_id,
             striking_range,
             comfortable,
             reach,
@@ -7611,10 +7643,11 @@ impl<'a> ForwardShot<'a> {
                 let outlet_ratio_ok = outlet_goal_distance < self.distance * outlet_generosity;
                 let outlet_margin_ok = outlet_goal_distance < self.distance - 96.0;
                 format!(
-                    "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} releasable={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                    "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} role={:?} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} corridor_candidates={} corridor_inside={} corridor_mean_perp={:.1} corridor_nearest_perp={:.1} corridor_nearest_projection={:.1} corridor_nearest_id={} corridor_strongest_block={:.3} corridor_strongest_id={} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} releasable={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
                     self.ctx.context.total_match_time, self.ctx.player.id,
                     self.ctx.current_tick().saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64),
                     self.ctx.tick_context.ball.ownership_duration, self.tag,
+                    self.ctx.player.tactical_position.current_position,
                     self.distance, self.comfortable, self.reach, appetite.value,
                     appetite.urge, self.selection,
                     (1.0 + (self.selection - 0.5) * 0.9).clamp(0.55, 1.45),
@@ -7630,6 +7663,10 @@ impl<'a> ForwardShot<'a> {
                     self.pressure, immediate_pressure, self.sight_angle_quality,
                     self.sight_angle_clarity, self.sight_lane, self.sight_corridor_clarity,
                     self.sight_pressure_clarity, self.sight_cover, self.poise,
+                    self.sight_corridor_candidates, self.sight_corridor_inside,
+                    self.sight_corridor_mean_perp, self.sight_corridor_nearest_perp,
+                    self.sight_corridor_nearest_projection, self.sight_corridor_nearest_id,
+                    self.sight_corridor_strongest_block, self.sight_corridor_strongest_id,
                     bar.better_placed, outlet_id, outlet_goal_distance, outlet_goal_margin,
                     outlet_ratio_ok, outlet_margin_ok, outlet_unmarked, releasable,
                     self.ctx.player.position.x, self.ctx.player.position.y, self.ctx.player.position.z,

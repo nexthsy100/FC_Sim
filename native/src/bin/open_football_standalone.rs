@@ -145,6 +145,45 @@ fn main() -> Result<(), String> {
     println!("[FC_Sim][ForwardShotDecisionDiag] calls={} hardgate={} beyond_range={} no_clear_lane_or_angle={} reached_appetite_roll={} roll_approved={} pass_deferral={} hold_after_roll={} mean_xg={:.3} mean_willingness={:.3}",
         calls, hardgate, beyond_range, no_clear, reached_roll, approved, pass_deferral, holds,
         mean_xg, mean_willingness);
+    for trace in helper_diag::HelperDiag::opportunity_trace() {
+        println!("[FC_Sim][ForwardShotBetterPlacedTrace] {}", trace);
+    }
+    const SHOT_FACTOR_NAMES: [&str; 31] = [
+        "urge", "reach", "angle_quality", "lane", "poise", "boldness",
+        "situational", "psychology", "final_appetite", "pressure_clarity",
+        "corridor_clarity", "threshold", "population_quality", "match_standard",
+        "keeper_standard", "defensive_quality", "target_size", "angle_term",
+        "corridor", "clear_run", "pressure_lift", "discernment", "desire",
+        "shot_history", "spread", "range_ease", "bar_shape", "bar_level",
+        "bar_population", "bar_unfloored", "threshold_floor",
+    ];
+    const SHOT_DISTANCE_BANDS: [&str; 6] = [
+        "under_48", "48_88", "88_132", "132_176", "176_240", "240_plus",
+    ];
+    let (factor_sums, factor_samples) = helper_diag::HelperDiag::factor_snapshot();
+    for (factor_index, factor_name) in SHOT_FACTOR_NAMES.iter().enumerate() {
+        for band in 0..SHOT_DISTANCE_BANDS.len() {
+            let samples = factor_samples[band];
+            let mean = if samples > 0 {
+                factor_sums[factor_index][band] as f64 / 1_000_000.0 / samples as f64
+            } else {
+                0.0
+            };
+            println!("[FC_Sim][ForwardShotFactor] factor={} band={} samples={} mean={:.6}",
+                factor_name, SHOT_DISTANCE_BANDS[band], samples, mean);
+        }
+    }
+    println!("[FC_Sim][ForwardShotHoldSummary] final_hold={} team_gate={} player_gate={} beyond_range={} no_lane={} no_angle={} sampled_trace={}",
+        helper_diag::FINAL_HOLD.load(Relaxed),
+        helper_diag::HOLD_TEAM_GATE.load(Relaxed),
+        helper_diag::HOLD_PLAYER_GATE.load(Relaxed),
+        helper_diag::HOLD_FAR.load(Relaxed),
+        helper_diag::HOLD_NO_LANE.load(Relaxed),
+        helper_diag::HOLD_NO_ANGLE.load(Relaxed),
+        helper_diag::HelperDiag::hold_trace_snapshot().len());
+    for trace in helper_diag::HelperDiag::hold_trace_snapshot() {
+        println!("[FC_Sim][ForwardShotHoldTrace] {}", trace);
+    }
     println!("[FC_Sim][StandaloneMatchTactics] home=442 away=442 source=build_kleague_squad_fixed_default");
     println!("[FC_Sim][StandaloneForwardCensus] jobs={:?} runs={:?} requests={:?} approved={:?} taken={:?} refused={:?}",
         forward.job_ticks, forward.runs, forward.requests, forward.approved, forward.taken, forward.refused);
