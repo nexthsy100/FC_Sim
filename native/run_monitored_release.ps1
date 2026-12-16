@@ -12,8 +12,8 @@ $ErrorActionPreference = "Stop"
 $nativeDir = $PSScriptRoot
 $repoRoot = Split-Path -Parent $nativeDir
 $logFull = Join-Path $repoRoot $LogPath
-$stdoutPath = "$logFull.stdout.tmp"
-$stderrPath = "$logFull.stderr.tmp"
+$stdoutPath = "$logFull.stdout.txt"
+$stderrPath = "$logFull.stderr.txt"
 $started = Get-Date
 $watch = [System.Diagnostics.Stopwatch]::StartNew()
 
@@ -74,7 +74,7 @@ try {
     $outLines = if (Test-Path $stdoutPath) { Get-Content $stdoutPath } else { @() }
     $errLines = if (Test-Path $stderrPath) { Get-Content $stderrPath } else { @() }
     @($outLines) + @($errLines) | Set-Content -Path $logFull -Encoding UTF8
-    Remove-Item $stdoutPath,$stderrPath -Force -ErrorAction SilentlyContinue
+    # Keep raw stdout/stderr files beside the combined log for post-run diagnosis.
     $watch.Stop()
     $finished = Get-Date
     Write-Host "[ShotCalibration] $Label finished: $($finished.ToString('yyyy-MM-dd HH:mm:ss'))"
