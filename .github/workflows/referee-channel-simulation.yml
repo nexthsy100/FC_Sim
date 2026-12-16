@@ -74,7 +74,7 @@ jobs:
       - name: Run paired referee simulations
         shell: pwsh
         env:
-          INPUT_SEED_PAIRS: ${{ github.event.inputs.seed_pairs || '1' }}
+          INPUT_SEED_PAIRS: ${{ github.event.inputs.seed_pairs || '100' }}
         run: |
           $ErrorActionPreference = "Stop"
           $pairs = 0
