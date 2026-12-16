@@ -111,7 +111,11 @@ impl StateProcessingHandler for MidfielderHeadingState {
                 sc::minute_from_ms(ctx.context.total_match_time),
             )
         } else {
-            PlayerReach::can_head(ball, ctx.player)
+            PlayerReach::can_head_at(
+                position,
+                ctx.player,
+                sc::minute_from_ms(ctx.context.total_match_time),
+            )
         };
         if ball.aerial_contest_winner != Some(me) || !reached {
             return None;
