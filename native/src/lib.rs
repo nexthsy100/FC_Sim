@@ -970,7 +970,26 @@ mod fc_sim_source_attribute_tests {
         player["source_attributes"]["goalkeeping"] = json!({});
         assert!(validate_fm_source_attributes(&player).is_ok());
         let skills = build_fm_skills(&player);
-        assert_eq!(skills.goalkeeping, PlayerSkills::default().goalkeeping);
+        let defaults = PlayerSkills::default();
+        let g = &skills.goalkeeping;
+        let d = &defaults.goalkeeping;
+        for (actual, default_value, label) in [
+            (g.aerial_reach, d.aerial_reach, "aerial_reach"),
+            (g.command_of_area, d.command_of_area, "command_of_area"),
+            (g.communication, d.communication, "communication"),
+            (g.eccentricity, d.eccentricity, "eccentricity"),
+            (g.first_touch, d.first_touch, "first_touch"),
+            (g.handling, d.handling, "handling"),
+            (g.kicking, d.kicking, "kicking"),
+            (g.one_on_ones, d.one_on_ones, "one_on_ones"),
+            (g.passing, d.passing, "passing"),
+            (g.punching, d.punching, "punching"),
+            (g.reflexes, d.reflexes, "reflexes"),
+            (g.rushing_out, d.rushing_out, "rushing_out"),
+            (g.throwing, d.throwing, "throwing"),
+        ] {
+            assert!((actual - default_value).abs() < 0.0001, "field player unexpectedly received goalkeeper value: {label}");
+        }
     }
 
 }
