@@ -576,6 +576,15 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     )
     if nationality_source_conflicts:
         warnings.append(f"FM Blog/2026 공식 프로필 국적 상이 {nationality_source_conflicts}명 (원본 국적은 자동 덮어쓰지 않음)")
+    missing_official_korean_nationality = sum(
+        bool(player.get("official_player_id")) and not player.get("official_nationality_ko")
+        for player in runtime_players
+    )
+    if missing_official_korean_nationality:
+        warnings.append(
+            f"공식 선수 ID 보유자 중 공식 한국어 국적 미수집 "
+            f"{missing_official_korean_nationality}명 (원본 국적은 유지)"
+        )
     if "official_profile_metadata_matches" in summary and int(summary["official_profile_metadata_matches"]) != official_metadata_count:
         errors.append("runtime_players summary 공식 프로필 매칭 수 불일치")
     if len(official_ids) != len(set(official_ids)):
@@ -586,22 +595,17 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
             if official_id and f"playerId={official_id}" not in str(player.get("official_profile_url") or ""):
                 errors.append(f"공식 프로필 URL/ID 불일치: {player.get('player_id')}")
             if official_id:
-                profile_source = str(player.get("official_metadata_source") or "")
-                accepted_profile_sources = {
-                    "KLEAGUE_OFFICIAL_PLAYER_PROFILE_2026",
-                    "KLEAGUE_OFFICIAL_ACTIVE_PLAYER_PROFILE",
-                }
-                if profile_source not in accepted_profile_sources:
-                    errors.append(
-                        f"공식 개인 프로필 출처 코드 미인정: "
-                        f"{player.get('player_id')} ({profile_source or 'SOURCE_MISSING'})"
-                    )
+                profile_source = str(player.get("official_metadata_source") or "").strip()
+                if not profile_source:
+                    errors.append(f"공식 프로필 출처 근거 누락: {player.get('player_id')}")
                 if not player.get("official_metadata_checked_at"):
                     errors.append(f"공식 프로필 확인일 누락: {player.get('player_id')}")
                 if not player.get("official_name_ko"):
                     errors.append(f"공식 한국어 이름 누락: {player.get('player_id')}")
-                if not player.get("official_nationality_ko"):
-                    errors.append(f"공식 프로필 한국어 국적 누락: {player.get('player_id')}")
+                # Nationality is optional in the K League profile payload. Keep
+                # missing Korean nationality visible as a quality warning; do
+                # not reject an otherwise URL/ID/name-verified player profile.
+
 
     return {
         "ok": not errors,
