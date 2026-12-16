@@ -585,13 +585,23 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
             official_id = str(player.get("official_player_id") or "")
             if official_id and f"playerId={official_id}" not in str(player.get("official_profile_url") or ""):
                 errors.append(f"공식 프로필 URL/ID 불일치: {player.get('player_id')}")
-            if official_id and (
-                player.get("official_metadata_source") != "KLEAGUE_OFFICIAL_PLAYER_PROFILE_2026"
-                or not player.get("official_metadata_checked_at")
-                or not player.get("official_name_ko")
-                or not player.get("official_nationality_ko")
-            ):
-                errors.append(f"공식 프로필 출처/한국어 이름 누락: {player.get('player_id')}")
+            if official_id:
+                profile_source = str(player.get("official_metadata_source") or "")
+                accepted_profile_sources = {
+                    "KLEAGUE_OFFICIAL_PLAYER_PROFILE_2026",
+                    "KLEAGUE_OFFICIAL_ACTIVE_PLAYER_PROFILE",
+                }
+                if profile_source not in accepted_profile_sources:
+                    errors.append(
+                        f"공식 개인 프로필 출처 코드 미인정: "
+                        f"{player.get('player_id')} ({profile_source or 'SOURCE_MISSING'})"
+                    )
+                if not player.get("official_metadata_checked_at"):
+                    errors.append(f"공식 프로필 확인일 누락: {player.get('player_id')}")
+                if not player.get("official_name_ko"):
+                    errors.append(f"공식 한국어 이름 누락: {player.get('player_id')}")
+                if not player.get("official_nationality_ko"):
+                    errors.append(f"공식 프로필 한국어 국적 누락: {player.get('player_id')}")
 
     return {
         "ok": not errors,
