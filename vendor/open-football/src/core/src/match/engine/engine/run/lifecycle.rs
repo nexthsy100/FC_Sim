@@ -213,7 +213,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         // Home-crowd arousal — the play-quality half of home advantage.
         // Stamped once on every match player (starters AND bench, so
         // substitutes carry it on) and consumed inside `effective_skill`.
-        Self::apply_home_advantage(&mut field, &context);
+        Self::apply_home_advantage(&mut field, &mut context);
 
         if MatchRuntime::events_mode() {
             context.enable_logging();
@@ -260,7 +260,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
 
     /// Stamp the crowd-arousal multiplier onto every player, starters and
     /// bench, so substitutes carry the same home edge on.
-    fn apply_home_advantage(field: &mut MatchField, context: &MatchContext) {
+    fn apply_home_advantage(field: &mut MatchField, context: &mut MatchContext) {
         let (home_arousal, away_arousal) = Self::crowd_arousal(context);
         let home_team_id = field.home_team_id;
         for p in field.players.iter_mut().chain(field.substitutes.iter_mut()) {
@@ -269,6 +269,16 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             } else {
                 away_arousal
             };
+            // MatchContext owns a separate MatchPlayerCollection cloned
+            // before MatchField is built. Skill decisions price that copy,
+            // so keep the two match snapshots in sync at kickoff.
+            context.players.update_player(p.id, p.clone());
+            let synced_crowd = context.players.by_id(p.id)
+                .map(|stored| stored.crowd_arousal)
+                .unwrap_or(f32::NAN);
+            println!("[FC_Sim][HomeAdvantageSkillSync] player_id={} field_crowd={:.5} context_crowd={:.5} match={}",
+                p.id, p.crowd_arousal, synced_crowd,
+                (p.crowd_arousal - synced_crowd).abs() < 0.000001);
         }
     }
 
