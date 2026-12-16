@@ -43,7 +43,7 @@ try {
     if ($ProgressIndex -gt 0 -and $TotalMatches -gt 0) {
         $completedBefore = [math]::Max(0, $ProgressIndex - 1)
         $pctBefore = [math]::Round(($completedBefore / [double]$TotalMatches) * 100, 1)
-        Write-Host ("전체 진행률: {0}/{1} 완료 ({2}%%)" -f $completedBefore, $TotalMatches, $pctBefore)
+        Write-Host ("전체 진행률: {0}/{1} 완료 ({2}%)" -f $completedBefore, $TotalMatches, $pctBefore)
         Write-Host ("현재 작업: {0}/{1} 실행 준비 중" -f $ProgressIndex, $TotalMatches)
         if (Test-Path -LiteralPath $progressState) {
             $samples = @(Get-Content -LiteralPath $progressState -ErrorAction SilentlyContinue | ForEach-Object {
@@ -95,7 +95,7 @@ try {
     while (-not $process.WaitForExit(10000)) {
         if ($ProgressIndex -gt 0 -and $TotalMatches -gt 0) {
             $donePct = [math]::Round((([math]::Max(0, $ProgressIndex - 1)) / [double]$TotalMatches) * 100, 1)
-            Write-Host ("[진행 중] 전체 {0}/{1} 완료 ({2}%%) | 현재 {3}/{1} 실행 중 | 경과 {4}" -f ([math]::Max(0, $ProgressIndex - 1)), $TotalMatches, $donePct, $ProgressIndex, $timer.Elapsed.ToString("hh\:mm\:ss"))
+            Write-Host ("[진행 중] 전체 {0}/{1} 완료 ({2}%) | 현재 {3}/{1} 실행 중 | 경과 {4}" -f ([math]::Max(0, $ProgressIndex - 1)), $TotalMatches, $donePct, $ProgressIndex, $timer.Elapsed.ToString("hh\:mm\:ss"))
         } else {
             Write-Host ("실행 중... 경과 {0}" -f $timer.Elapsed.ToString("hh\:mm\:ss"))
         }
@@ -133,11 +133,11 @@ finally {
     if ($ProgressIndex -gt 0 -and $TotalMatches -gt 0 -and $exitCode -eq 0) {
         $completedNow = [math]::Min($ProgressIndex, $TotalMatches)
         $pctNow = [math]::Round(($completedNow / [double]$TotalMatches) * 100, 1)
-        Write-Host ("[완료 진행률] {0}/{1} 경기 ({2}%%)" -f $completedNow, $TotalMatches, $pctNow)
+        Write-Host ("[완료 진행률] {0}/{1} 경기 ({2}%)" -f $completedNow, $TotalMatches, $pctNow)
     } elseif ($ProgressIndex -gt 0 -and $TotalMatches -gt 0) {
         $completedNow = [math]::Max(0, $ProgressIndex - 1)
         $pctNow = [math]::Round(($completedNow / [double]$TotalMatches) * 100, 1)
-        Write-Host ("[중단 진행률] {0}/{1} 경기 완료 ({2}%%) - 현재 경기 실패" -f $completedNow, $TotalMatches, $pctNow)
+        Write-Host ("[중단 진행률] {0}/{1} 경기 완료 ({2}%) - 현재 경기 실패" -f $completedNow, $TotalMatches, $pctNow)
     }
     Write-Host "로그: $logFull"
     Write-Host "STDOUT: $stdoutPath"
