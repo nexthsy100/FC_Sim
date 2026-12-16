@@ -176,7 +176,7 @@ fn build_fm_skills(player: &serde_json::Value) -> PlayerSkills {
 
     // FM supplies 11 native goalkeeper attributes. The engine's two additional
     // goalkeeper touch/distribution fields use the semantically matching technical source.
-    if player.get("source_attributes").and_then(|v| v.get("goalkeeping")).and_then(|v| v.as_object()).is_some() {
+    if player.get("source_attributes").and_then(|v| v.get("goalkeeping")).and_then(|v| v.as_object()).map(|v| !v.is_empty()).unwrap_or(false) {
         let g = &mut skills.goalkeeping;
         g.aerial_reach = fm_skill_from_group(player, "goalkeeping", "aerial_reach");
         g.command_of_area = fm_skill_from_group(player, "goalkeeping", "command_of_area");
