@@ -550,6 +550,7 @@ fn the_passer_prices_a_block_he_cannot_intercept() {
         };
         let lite = MatchPlayerLite {
             id: defender.id,
+            team_id: defender.team_id,
             position: defender.position,
             tactical_positions: defender.tactical_position.current_position,
         };
