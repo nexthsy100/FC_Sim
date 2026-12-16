@@ -276,11 +276,11 @@ fn build_fm_match_player(
     let birth_date = NaiveDate::from_ymd_opt(2027 - age, 6, 1)
         .ok_or_else(|| format!("Invalid birth date for {name}"))?;
     let empty_stats = serde_json::Value::Null;
+    let stats = row.get("stats").unwrap_or(&empty_stats);
     let skills = if row.get("source_attributes").is_some() {
         build_fm_skills(row)
     } else {
         // Transitional fallback for older runtime DB files.
-        let stats = row.get("stats").unwrap_or(&empty_stats);
         build_fm_skills_from_legacy_stats(stats)
     };
     let current_ability = fm_ability(row, "fm_ca", 50);
