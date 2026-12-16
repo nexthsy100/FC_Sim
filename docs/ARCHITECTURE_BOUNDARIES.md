@@ -43,7 +43,9 @@
 - Open Football technical, mental, and physical fields are mapped from their direct semantic source fields. Goalkeeper fields use the 11 direct goalkeeper attributes; goalkeeper first touch and passing use the corresponding technical attributes. Non-goalkeepers do not receive synthetic goalkeeper source values.
 - The previous runtime player and team databases are preserved under `data/k_league_2027/backups/*_pre_native_mapping_20261216.json`. The generator also creates these backups before replacing runtime outputs when they do not already exist.
 - The Godot database loader validates the 14/14/8 source groups and the 11 goalkeeper fields for goalkeeper records.
-- GitHub data/code migration is committed, but local generator execution, Rust compilation/tests, and Godot runtime loading have not yet been verified.
+- Rust adapter now validates all required source keys and 1..99 numeric ranges before mapping; missing, non-numeric, out-of-range, and non-goalkeeper goalkeeper data fail explicitly instead of silently becoming 50. Six Rust unit tests cover scale endpoints/midpoint and invalid source records.
+- The Python audit now checks exact source-key sets and every source value range, not only group counts.
+- GitHub data/code migration is committed, but local generator execution, Python audit, Rust compilation/tests, and Godot runtime loading have not yet been verified.
 
 ## Implementation sequence
 
