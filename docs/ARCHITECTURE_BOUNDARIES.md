@@ -36,6 +36,15 @@
 - The current adapter sets condition and fitness to fixed values (9000) and does not read a persisted FC_Sim training/development state.
 - Current evidence does not establish that training growth is saved or passed into the next match. That lifecycle remains to be implemented and runtime-tested.
 
+## Runtime database migration status
+
+- The canonical player runtime database now uses schema version 1.1 and preserves the complete source groups: technical (14), mental (14), physical (8), and goalkeeper (11 for goalkeepers).
+- The previous generic `stats` object remains temporarily for compatibility with existing Godot consumers; the Rust match adapter prioritizes `source_attributes`.
+- Open Football technical, mental, and physical fields are mapped from their direct semantic source fields. Goalkeeper fields use the 11 direct goalkeeper attributes; goalkeeper first touch and passing use the corresponding technical attributes. Non-goalkeepers do not receive synthetic goalkeeper source values.
+- The previous runtime player and team databases are preserved under `data/k_league_2027/backups/*_pre_native_mapping_20261216.json`. The generator also creates these backups before replacing runtime outputs when they do not already exist.
+- The Godot database loader validates the 14/14/8 source groups and the 11 goalkeeper fields for goalkeeper records.
+- GitHub data/code migration is committed, but local generator execution, Rust compilation/tests, and Godot runtime loading have not yet been verified.
+
 ## Implementation sequence
 
 1. Change the runtime data contract to retain all original attribute groups and metadata without lossy collapse.
