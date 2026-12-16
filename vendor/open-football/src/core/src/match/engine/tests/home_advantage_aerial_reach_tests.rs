@@ -51,15 +51,19 @@ fn crowd_adjusted_jumping_raises_the_shared_aerial_ceiling() {
     let (field, _context, player_id) = aerial_fixture();
     let player = field.players.iter().find(|player| player.id == player_id).unwrap();
     let raw = player.skills.physical.jumping;
-    let effective = PlayerReach::effective_jumping(player, 10);
+    let mut player = player.clone();
+    player.crowd_arousal = 1.0;
+    let flat = PlayerReach::effective_jumping(&player, 10);
+    player.crowd_arousal = 1.015;
+    let effective = PlayerReach::effective_jumping(&player, 10);
 
     assert!(
-        effective > raw,
-        "crowd-aroused jumping should exceed the raw skill: raw={raw}, effective={effective}"
+        effective > flat,
+        "crowd-aroused jumping should exceed the same player's flat-crowd value: flat={flat}, effective={effective}"
     );
     assert!(
-        PlayerReach::ceiling(player, 10) > AerialReach::ceiling(raw),
-        "the shared reach ceiling must use the effective jumping value"
+        PlayerReach::ceiling(&player, 10) > AerialReach::ceiling(flat),
+        "the shared reach ceiling must use the crowd-adjusted jumping value"
     );
 }
 
@@ -67,11 +71,13 @@ fn crowd_adjusted_jumping_raises_the_shared_aerial_ceiling() {
 fn heading_snapshot_gate_uses_the_crowd_adjusted_ceiling() {
     let (mut field, _context, player_id) = aerial_fixture();
     let player = field.players.iter_mut().find(|player| player.id == player_id).unwrap();
-    let raw_ceiling = AerialReach::ceiling(player.skills.physical.jumping);
+    player.crowd_arousal = 1.0;
+    let flat_ceiling = PlayerReach::ceiling(player, 10);
+    player.crowd_arousal = 1.015;
     let adjusted_ceiling = PlayerReach::ceiling(player, 10);
-    assert!(adjusted_ceiling > raw_ceiling);
+    assert!(adjusted_ceiling > flat_ceiling);
 
-    let between_ceilings = (raw_ceiling + adjusted_ceiling) * 0.5;
+    let between_ceilings = (flat_ceiling + adjusted_ceiling) * 0.5;
     let position = Vector3::new(100.0, 100.0, between_ceilings);
 
     assert!(
