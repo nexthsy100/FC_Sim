@@ -52,8 +52,35 @@ $shot = Replace-Once $shot @'
                 let outlet_ratio_ok = outlet_goal_distance < self.distance * outlet_generosity;
 '@ @'
                 let outlet_ratio_ok = outlet_goal_distance < self.distance * outlet_generosity;
-'@ 'let diag_target_size =' "Compute Appetite factors and Poise/goal-geometry component snapshot"
-
+                // Exact Poise decomposition: diagnostic-only mirrors of the original formula.
+                let diag_minute = sc::minute_from_ms(self.ctx.context.total_match_time);
+                let diag_first_touch_skill = sc::n(sc::eff(self.ctx.player, ActionContext::technical(diag_minute), |p| {
+                    p.skills.technical.first_touch
+                }));
+                let diag_composure_skill = sc::n(sc::eff(self.ctx.player, ActionContext::mental(diag_minute), |p| {
+                    p.skills.mental.composure
+                }));
+                let diag_strength_norm = (self.ctx.player.skills.physical.strength / 20.0).clamp(0.0, 1.0);
+                let diag_agility_norm = (self.ctx.player.skills.physical.agility / 20.0).clamp(0.0, 1.0);
+                let diag_sprinting = Poise::pace(self.ctx);
+                let diag_body_control = self.profile.body_control;
+                let diag_stretched = (diag_sprinting * (1.0 - diag_body_control)).clamp(0.0, 1.0);
+                let diag_stretch_factor = 1.0 - diag_stretched * STRETCH_COST;
+                let diag_physical_balance = (diag_strength_norm + diag_agility_norm
+                    + diag_first_touch_skill + diag_composure_skill) / 4.0;
+                let diag_balance_factor = 0.80 + diag_physical_balance * 0.20;
+                let diag_first_time = Poise::first_time(self.ctx);
+                let diag_first_time_factor = 1.0 - diag_first_time * FIRST_TIME_COST;
+                let diag_poise_reconstructed = (diag_stretch_factor * diag_balance_factor * diag_first_time_factor).clamp(0.0, 1.0);
+                let diag_poise_delta = diag_poise_reconstructed - self.poise;
+                let diag_goal_position = self.ctx.player().opponent_goal_position();
+                let diag_goal_lateral_offset = (self.ctx.player.position.y - diag_goal_position.y).abs();
+                let diag_goal_distance = (diag_goal_position - self.ctx.player.position).norm();
+                let diag_visible_opening_rad = (
+                    (diag_goal_lateral_offset + 29.0).atan2(diag_goal_distance.max(1.0))
+                    - (diag_goal_lateral_offset - 29.0).atan2(diag_goal_distance.max(1.0))
+                ).abs();
+'@ 'let diag_minute =' "Compute Poise and goal-geometry component snapshot"
 function Ensure-HoldTraceFormatFragment([string]$Text, [string]$Old, [string]$New, [string]$Marker, [string]$Label) {
     $start = $Text.IndexOf('reason=appetite_below_threshold_no_pass')
     if ($start -lt 0) { throw "${Label}: Hold trace format string was not found." }
