@@ -2,6 +2,7 @@ use chrono::NaiveDate;
 use fc_sim_native::build_kleague_squad;
 use open_football_core::r#match::{CompetitionKind, FixtureContext, FootballEngine, MatchEngineConfig};
 use open_football_core::{defender_census::DefenderCensus, forward_census::ForwardCensus, helper_diag, MatchRuntime};
+use open_football_core::r#match::player::diagnostics::keeper_census::{KeeperCensus, SaveSettlement};
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
@@ -60,6 +61,7 @@ fn main() -> Result<(), String> {
 
     ForwardCensus::reset();
     DefenderCensus::reset();
+    KeeperCensus::reset();
     helper_diag::HelperDiag::reset();
     let previous_events_mode = MatchRuntime::events_mode();
     MatchRuntime::set_events_mode(true);
@@ -114,7 +116,13 @@ fn main() -> Result<(), String> {
 
     let forward = ForwardCensus::snapshot();
     let defender = DefenderCensus::snapshot();
+    let keeper = KeeperCensus::snapshot();
     use std::sync::atomic::Ordering::Relaxed;
+    println!("[FC_Sim][StandaloneKeeperSaveDiag] physics_labels={:?} physics={:?} beyond_reach={} state_machine={} both_paths={} strike_shots_by_state={:?} strike_speed_cmps_by_state={:?} strike_off_line_cm_by_state={:?} rebounds={} rebound_ends={:?} dives={} dives_landed={} dives_up_airborne={} dives_never_airborne={} spells_cut={} redives={}",
+        SaveSettlement::LABELS, keeper.physics, keeper.beyond_reach, keeper.machine, keeper.both,
+        keeper.strike_shots, keeper.strike_speed_cmps, keeper.strike_off_line_cm,
+        keeper.rebounds, keeper.rebound_ends, keeper.dives, keeper.dives_landed,
+        keeper.dives_up_airborne, keeper.dives_never_airborne, keeper.spells_cut, keeper.redives);
     let calls = helper_diag::CALLS.load(Relaxed);
     let hardgate = helper_diag::HOLD_HARDGATE.load(Relaxed);
     let beyond_range = helper_diag::HOLD_FAR.load(Relaxed);
