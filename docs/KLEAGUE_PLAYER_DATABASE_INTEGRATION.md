@@ -38,7 +38,7 @@ FM Blog attributes use a 1-99 scale. Open Football skills use 1-20, so numeric c
 
 `1 + (FM attribute - 1) * 19 / 98`
 
-Open Football current/potential ability uses 1-200, so FM CA/PA are linearly converted to that range.
+Open Football current/potential ability uses 1-200, but FM CA/PA (1-99) are **not yet converted into authoritative Open Football ability values**. Their semantic equivalence and calibration have not been validated, so the adapter must not treat a simple linear rescale as a verified mapping. CA/PA compatibility is a separate pending validation task.
 
 The FM source has fewer attributes than Open Football's full skill model. Direct equivalents are used where available; missing Open Football attributes are populated from the nearest available FM attribute (for example, first touch/technique from ball control, off-the-ball from positioning, and natural fitness from stamina). This is an explicit approximation, not a claim that every Open Football skill has a direct FM27 source field.
 
