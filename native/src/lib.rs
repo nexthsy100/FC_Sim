@@ -121,7 +121,81 @@ fn native_position_for_group(group: &str) -> PlayerPositionType {
     }
 }
 
-fn build_fm_skills(stats: &serde_json::Value) -> PlayerSkills {
+fn fm_skill_from_group(player: &serde_json::Value, group: &str, key: &str) -> f32 {
+    let raw = player.get("source_attributes")
+        .and_then(|attributes| attributes.get(group))
+        .and_then(|values| values.get(key))
+        .and_then(|value| value.as_f64())
+        .unwrap_or(50.0) as f32;
+    1.0 + (raw.clamp(1.0, 99.0) - 1.0) * (19.0 / 98.0)
+}
+
+fn build_fm_skills(player: &serde_json::Value) -> PlayerSkills {
+    let mut skills = PlayerSkills::default();
+    let t = &mut skills.technical;
+    t.corners = fm_skill_from_group(player, "technical", "corners");
+    t.crossing = fm_skill_from_group(player, "technical", "crossing");
+    t.dribbling = fm_skill_from_group(player, "technical", "dribbling");
+    t.finishing = fm_skill_from_group(player, "technical", "finishing");
+    t.first_touch = fm_skill_from_group(player, "technical", "first_touch");
+    t.free_kicks = fm_skill_from_group(player, "technical", "free_kick_taking");
+    t.heading = fm_skill_from_group(player, "technical", "heading");
+    t.long_shots = fm_skill_from_group(player, "technical", "long_shots");
+    t.long_throws = fm_skill_from_group(player, "technical", "long_throws");
+    t.marking = fm_skill_from_group(player, "technical", "marking");
+    t.passing = fm_skill_from_group(player, "technical", "passing");
+    t.penalty_taking = fm_skill_from_group(player, "technical", "penalty_taking");
+    t.tackling = fm_skill_from_group(player, "technical", "tackling");
+    t.technique = fm_skill_from_group(player, "technical", "technique");
+
+    let m = &mut skills.mental;
+    m.aggression = fm_skill_from_group(player, "mental", "aggression");
+    m.anticipation = fm_skill_from_group(player, "mental", "anticipation");
+    m.bravery = fm_skill_from_group(player, "mental", "bravery");
+    m.composure = fm_skill_from_group(player, "mental", "composure");
+    m.concentration = fm_skill_from_group(player, "mental", "concentration");
+    m.decisions = fm_skill_from_group(player, "mental", "decisions");
+    m.determination = fm_skill_from_group(player, "mental", "determination");
+    m.flair = fm_skill_from_group(player, "mental", "flair");
+    m.leadership = fm_skill_from_group(player, "mental", "leadership");
+    m.off_the_ball = fm_skill_from_group(player, "mental", "off_the_ball");
+    m.positioning = fm_skill_from_group(player, "mental", "positioning");
+    m.teamwork = fm_skill_from_group(player, "mental", "teamwork");
+    m.vision = fm_skill_from_group(player, "mental", "vision");
+    m.work_rate = fm_skill_from_group(player, "mental", "work_rate");
+
+    let p = &mut skills.physical;
+    p.acceleration = fm_skill_from_group(player, "physical", "acceleration");
+    p.agility = fm_skill_from_group(player, "physical", "agility");
+    p.balance = fm_skill_from_group(player, "physical", "balance");
+    p.jumping = fm_skill_from_group(player, "physical", "jumping_reach");
+    p.natural_fitness = fm_skill_from_group(player, "physical", "natural_fitness");
+    p.pace = fm_skill_from_group(player, "physical", "pace");
+    p.stamina = fm_skill_from_group(player, "physical", "stamina");
+    p.strength = fm_skill_from_group(player, "physical", "strength");
+
+    // FM supplies 11 native goalkeeper attributes. The engine's two additional
+    // goalkeeper touch/distribution fields use the semantically matching technical source.
+    if player.get("source_attributes").and_then(|v| v.get("goalkeeping")).and_then(|v| v.as_object()).is_some() {
+        let g = &mut skills.goalkeeping;
+        g.aerial_reach = fm_skill_from_group(player, "goalkeeping", "aerial_reach");
+        g.command_of_area = fm_skill_from_group(player, "goalkeeping", "command_of_area");
+        g.communication = fm_skill_from_group(player, "goalkeeping", "communication");
+        g.eccentricity = fm_skill_from_group(player, "goalkeeping", "eccentricity");
+        g.first_touch = fm_skill_from_group(player, "technical", "first_touch");
+        g.handling = fm_skill_from_group(player, "goalkeeping", "handling");
+        g.kicking = fm_skill_from_group(player, "goalkeeping", "kicking");
+        g.one_on_ones = fm_skill_from_group(player, "goalkeeping", "one_on_ones");
+        g.passing = fm_skill_from_group(player, "technical", "passing");
+        g.punching = fm_skill_from_group(player, "goalkeeping", "punching");
+        g.reflexes = fm_skill_from_group(player, "goalkeeping", "reflexes");
+        g.rushing_out = fm_skill_from_group(player, "goalkeeping", "rushing_out");
+        g.throwing = fm_skill_from_group(player, "goalkeeping", "throwing");
+    }
+    skills
+}
+
+fn build_fm_skills_from_legacy_stats(stats: &serde_json::Value) -> PlayerSkills {
     let mut skills = PlayerSkills::default();
     let t = &mut skills.technical;
     t.corners = fm_skill(stats, "crossing", "passing");
@@ -182,6 +256,7 @@ fn build_fm_skills(stats: &serde_json::Value) -> PlayerSkills {
     skills
 }
 
+
 fn build_fm_match_player(
     row: &serde_json::Value,
     team_id: u32,
@@ -201,8 +276,13 @@ fn build_fm_match_player(
     let birth_date = NaiveDate::from_ymd_opt(2027 - age, 6, 1)
         .ok_or_else(|| format!("Invalid birth date for {name}"))?;
     let empty_stats = serde_json::Value::Null;
-    let stats = row.get("stats").unwrap_or(&empty_stats);
-    let skills = build_fm_skills(stats);
+    let skills = if row.get("source_attributes").is_some() {
+        build_fm_skills(row)
+    } else {
+        // Transitional fallback for older runtime DB files.
+        let stats = row.get("stats").unwrap_or(&empty_stats);
+        build_fm_skills_from_legacy_stats(stats)
+    };
     let current_ability = fm_ability(row, "fm_ca", 50);
     let potential_ability = fm_ability(row, "fm_pa", current_ability);
     fc_print!("[FC_Sim][PlayerSkillMap] player={} id={} fm_position_group={} fm_finishing={:.1} fm_shooting={:.1} fm_ball_control={:.1} fm_positioning={:.1} mapped_finishing={:.2} mapped_long_shots={:.2} mapped_technique={:.2} mapped_off_the_ball={:.2} mapped_decisions={:.2} mapped_composure={:.2} mapped_pace={:.2} ca={} pa={}",
