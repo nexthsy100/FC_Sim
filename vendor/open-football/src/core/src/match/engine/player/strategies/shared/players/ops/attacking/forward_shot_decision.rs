@@ -7641,9 +7641,64 @@ impl<'a> ForwardShot<'a> {
                 });
                 let outlet_generosity = (0.78 + self.decisions * 0.14).clamp(0.78, 0.92);
                 let outlet_ratio_ok = outlet_goal_distance < self.distance * outlet_generosity;
+                let diag_spread = self.spread();
+                let diag_range_ease = if bar.better_placed {
+                    0.0
+                } else {
+                    self.speculative_ease().max(self.close_ease())
+                };
+                let diag_bar_shape = RELIEF_REFERENCE_BASE + diag_spread * 0.24 - diag_range_ease;
+                let diag_bar_level = ShotBarPopulation::base() / RELIEF_REFERENCE_BASE;
+                let diag_bar_population = ShotBarPopulation::scale(self.ctx);
+                let diag_target_size = self.sight_angle_clarity.clamp(0.0, 1.0).powf(TARGET_SIZE_WEIGHT);
+                let diag_angle_term = self.sight_angle_quality.powf(0.45);
+                let diag_corridor_floor = {
+                    let near = 1.0 - (self.distance / CORRIDOR_FLOOR_SPAN).clamp(0.0, 1.0);
+                    CORRIDOR_FLOOR_FAR + (CORRIDOR_FLOOR_NEAR - CORRIDOR_FLOOR_FAR) * near
+                };
+                let diag_corridor = diag_corridor_floor
+                    + (1.0 - diag_corridor_floor) * self.sight_corridor_clarity;
+                let diag_clear_run = 1.0
+                    + (1.0 - self.sight_cover).clamp(0.0, 1.0) * THROUGH_ON_GOAL_LIFT;
+                let diag_pressure_lift = 1.0 + self.pressure * 0.30;
+                let diag_discernment = (1.0 + (self.selection - 0.5) * 0.9).clamp(0.55, 1.45);
+                let diag_desire = self.desire();
+                let diag_boldness = self.temperament();
+                let diag_situational = self.situational();
+                let diag_shot_history_factor = if self.ctx.memory().shots_taken > 14 {
+                    (1.0 - (self.ctx.memory().shots_taken - 14) as f32 * 0.04).clamp(0.35, 1.0)
+                } else { 1.0 };
+                // Exact Poise decomposition: diagnostic-only mirrors of the original formula.
+                let diag_minute = sc::minute_from_ms(self.ctx.context.total_match_time);
+                let diag_first_touch_skill = sc::n(sc::eff(self.ctx.player, ActionContext::technical(diag_minute), |p| {
+                    p.skills.technical.first_touch
+                }));
+                let diag_composure_skill = sc::n(sc::eff(self.ctx.player, ActionContext::mental(diag_minute), |p| {
+                    p.skills.mental.composure
+                }));
+                let diag_strength_norm = (self.ctx.player.skills.physical.strength / 20.0).clamp(0.0, 1.0);
+                let diag_agility_norm = (self.ctx.player.skills.physical.agility / 20.0).clamp(0.0, 1.0);
+                let diag_sprinting = Poise::pace(self.ctx);
+                let diag_body_control = self.profile.body_control;
+                let diag_stretched = (diag_sprinting * (1.0 - diag_body_control)).clamp(0.0, 1.0);
+                let diag_stretch_factor = 1.0 - diag_stretched * STRETCH_COST;
+                let diag_physical_balance = (diag_strength_norm + diag_agility_norm
+                    + diag_first_touch_skill + diag_composure_skill) / 4.0;
+                let diag_balance_factor = 0.80 + diag_physical_balance * 0.20;
+                let diag_first_time = Poise::first_time(self.ctx);
+                let diag_first_time_factor = 1.0 - diag_first_time * FIRST_TIME_COST;
+                let diag_poise_reconstructed = (diag_stretch_factor * diag_balance_factor * diag_first_time_factor).clamp(0.0, 1.0);
+                let diag_poise_delta = diag_poise_reconstructed - self.poise;
+                let diag_goal_position = self.ctx.player().opponent_goal_position();
+                let diag_goal_lateral_offset = (self.ctx.player.position.y - diag_goal_position.y).abs();
+                let diag_goal_distance = (diag_goal_position - self.ctx.player.position).norm();
+                let diag_visible_opening_rad = (
+                    (diag_goal_lateral_offset + 29.0).atan2(diag_goal_distance.max(1.0))
+                    - (diag_goal_lateral_offset - 29.0).atan2(diag_goal_distance.max(1.0))
+                ).abs();
                 let outlet_margin_ok = outlet_goal_distance < self.distance - 96.0;
                 format!(
-                    "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} role={:?} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} corridor_candidates={} corridor_inside={} corridor_mean_perp={:.1} corridor_nearest_perp={:.1} corridor_nearest_projection={:.1} corridor_nearest_id={} corridor_strongest_block={:.3} corridor_strongest_id={} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} releasable={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                    "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} role={:?} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} corridor_candidates={} corridor_inside={} corridor_mean_perp={:.1} corridor_nearest_perp={:.1} corridor_nearest_projection={:.1} corridor_nearest_id={} corridor_strongest_block={:.3} corridor_strongest_id={} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} releasable={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
                     self.ctx.context.total_match_time, self.ctx.player.id,
                     self.ctx.current_tick().saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64),
                     self.ctx.tick_context.ball.ownership_duration, self.tag,
@@ -7663,6 +7718,11 @@ impl<'a> ForwardShot<'a> {
                     self.pressure, immediate_pressure, self.sight_angle_quality,
                     self.sight_angle_clarity, self.sight_lane, self.sight_corridor_clarity,
                     self.sight_pressure_clarity, self.sight_cover, self.poise,
+                    diag_sprinting, diag_body_control, diag_stretched, diag_stretch_factor,
+                    diag_poise_reconstructed, diag_poise_delta, diag_strength_norm, diag_agility_norm,
+                    diag_first_touch_skill, diag_composure_skill, diag_physical_balance, diag_balance_factor,
+                    diag_first_time, diag_first_time_factor,
+                    self.sight_angle_clarity, diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset,
                     self.sight_corridor_candidates, self.sight_corridor_inside,
                     self.sight_corridor_mean_perp, self.sight_corridor_nearest_perp,
                     self.sight_corridor_nearest_projection, self.sight_corridor_nearest_id,
