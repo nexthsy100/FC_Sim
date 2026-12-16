@@ -1,0 +1,8 @@
+Hold trace argument block is neither complete nor safely patchable (legacy anchor count 0). No source was written.
+At D:\FC\FC_Sim\native\apply_shot_hold_factor_diagnostics.ps1:165 char:9
++         throw "Hold trace argument block is neither complete nor safe ...
++         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Hold trace argu...ce was written.:String) [], RuntimeException
+    + FullyQualifiedErrorId : Hold trace argument block is neither complete nor safely patchable (legacy anchor count  
+   0). No source was written.
+ 
