@@ -187,10 +187,21 @@ impl PlayerReach {
     #[inline]
     pub fn can_head(ball: &Ball, player: &MatchPlayer) -> bool {
         let minute = sc::minute_from_ticks(ball.current_tick_cached);
+        Self::can_head_at(ball.position, player, minute)
+    }
+
+    /// [`Self::can_head`] for a position from the state-processing snapshot,
+    /// where the tick exposes `BallMetadata` rather than the mutable `Ball`.
+    #[inline]
+    pub fn can_head_at(
+        position: Vector3<f32>,
+        player: &MatchPlayer,
+        minute: u32,
+    ) -> bool {
         player.can_play_ball()
-            && ball.position.z > AerialReach::VOLLEY
-            && ball.position.z <= Self::ceiling(player, minute)
-            && Self::within(ball.position, player.position, Self::HEAD_REACH)
+            && position.z > AerialReach::VOLLEY
+            && position.z <= Self::ceiling(player, minute)
+            && Self::within(position, player.position, Self::HEAD_REACH)
     }
 
     /// **May he get a body to this ball, right now?** — the block
