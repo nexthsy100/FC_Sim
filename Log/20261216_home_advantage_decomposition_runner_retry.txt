@@ -295,3 +295,356 @@ ARM 3/7 - SKILL CHANNEL ONLY
 [HomeAdvantageDiag] Actual referee whistle outcomes are instrumented.
 [ShotCalibration] Home controls: global_flat= skill_override= tactics_flat=1 referee_flat=1
 [skill_only seed03] 실행 중... 경과 시간 00:00:10
+[skill_only seed03] 실행 중... 경과 시간 00:00:20
+[skill_only seed03] 실행 중... 경과 시간 00:00:30
+[skill_only seed03] 실행 중... 경과 시간 00:00:40
+[skill_only seed03] 실행 중... 경과 시간 00:00:50
+[skill_only seed03] 실행 중... 경과 시간 00:01:00
+[skill_only seed03] 실행 중... 경과 시간 00:01:10
+[skill_only seed03] 실행 중... 경과 시간 00:01:20
+[skill_only seed03] 실행 중... 경과 시간 00:01:30
+[skill_only seed03] 실행 중... 경과 시간 00:01:40
+[skill_only seed03] 실행 중... 경과 시간 00:01:50
+[skill_only seed03] 실행 중... 경과 시간 00:02:00
+[skill_only seed03] 실행 중... 경과 시간 00:02:10
+[skill_only seed03] 실행 중... 경과 시간 00:02:21
+[skill_only seed03] 실행 중... 경과 시간 00:02:31
+[skill_only seed03] 실행 중... 경과 시간 00:02:41
+[skill_only seed03] 실행 중... 경과 시간 00:02:51
+[skill_only seed03] 실행 중... 경과 시간 00:03:01
+[skill_only seed03] 실행 중... 경과 시간 00:03:11
+[skill_only seed03] 실행 중... 경과 시간 00:03:21
+[skill_only seed03] 실행 중... 경과 시간 00:03:31
+[skill_only seed03] 실행 중... 경과 시간 00:03:41
+[ShotCalibration] skill_only seed03 finished: 2026-12-16 14:11:30
+[ShotCalibration] Elapsed: 00:03:41
+[ShotCalibration] Exit code: 0
+[ShotCalibration] Log saved: D:\FC\FC_Sim\Log\home_advantage_decomp_skill_only_seed03.txt
+
+============================================================
+ARM 4/7 - TACTICAL CHANNEL ONLY
+============================================================
+
+============================================================
+[ShotCalibration] tactics_only seed01
+[ShotCalibration] Start: 2026-12-16 14:11:30
+[ShotCalibration] OF_SHOT_BAR=0.80
+[ShotCalibration] Match: Release, 90 minutes, home=SUWON_BLUEWINGS away=FC_SEOUL fixture=fc-sim-home-advantage-decomp-2027 seed=7045471627906345729
+[ShotCalibration] Status updates every 10 seconds; no percentage is available from the engine.
+============================================================
+[ShotCalibration] Cargo: C:\Users\nexthsyHOME\.cargo\bin\cargo.exe
+[HomeAdvantageDiag] Independent skill/tactics/referee controls and channel traces are patched.
+[HomeAdvantageDiag] Actual referee whistle outcomes are instrumented.
+[ShotCalibration] Home controls: global_flat= skill_override=0,0 tactics_flat= referee_flat=1
+[tactics_only seed01] 실행 중... 경과 시간 00:00:10
+[tactics_only seed01] 실행 중... 경과 시간 00:00:20
+[tactics_only seed01] 실행 중... 경과 시간 00:00:30
+[tactics_only seed01] 실행 중... 경과 시간 00:00:40
+[tactics_only seed01] 실행 중... 경과 시간 00:00:50
+[tactics_only seed01] 실행 중... 경과 시간 00:01:00
+[tactics_only seed01] 실행 중... 경과 시간 00:01:10
+[tactics_only seed01] 실행 중... 경과 시간 00:01:20
+[tactics_only seed01] 실행 중... 경과 시간 00:01:30
+[tactics_only seed01] 실행 중... 경과 시간 00:01:40
+[tactics_only seed01] 실행 중... 경과 시간 00:01:50
+[tactics_only seed01] 실행 중... 경과 시간 00:02:00
+[tactics_only seed01] 실행 중... 경과 시간 00:02:10
+[tactics_only seed01] 실행 중... 경과 시간 00:02:20
+[tactics_only seed01] 실행 중... 경과 시간 00:02:31
+[tactics_only seed01] 실행 중... 경과 시간 00:02:41
+[tactics_only seed01] 실행 중... 경과 시간 00:02:51
+[tactics_only seed01] 실행 중... 경과 시간 00:03:01
+[tactics_only seed01] 실행 중... 경과 시간 00:03:11
+[tactics_only seed01] 실행 중... 경과 시간 00:03:21
+[tactics_only seed01] 실행 중... 경과 시간 00:03:31
+[tactics_only seed01] 실행 중... 경과 시간 00:03:41
+[ShotCalibration] tactics_only seed01 finished: 2026-12-16 14:15:20
+[ShotCalibration] Elapsed: 00:03:49
+[ShotCalibration] Exit code: 0
+[ShotCalibration] Log saved: D:\FC\FC_Sim\Log\home_advantage_decomp_tactics_only_seed01.txt
+
+============================================================
+[ShotCalibration] tactics_only seed02
+[ShotCalibration] Start: 2026-12-16 14:15:20
+[ShotCalibration] OF_SHOT_BAR=0.80
+[ShotCalibration] Match: Release, 90 minutes, home=SUWON_BLUEWINGS away=FC_SEOUL fixture=fc-sim-home-advantage-decomp-2027 seed=7045471627906345730
+[ShotCalibration] Status updates every 10 seconds; no percentage is available from the engine.
+============================================================
+[ShotCalibration] Cargo: C:\Users\nexthsyHOME\.cargo\bin\cargo.exe
+[HomeAdvantageDiag] Independent skill/tactics/referee controls and channel traces are patched.
+[HomeAdvantageDiag] Actual referee whistle outcomes are instrumented.
+[ShotCalibration] Home controls: global_flat= skill_override=0,0 tactics_flat= referee_flat=1
+[tactics_only seed02] 실행 중... 경과 시간 00:00:10
+[tactics_only seed02] 실행 중... 경과 시간 00:00:20
+[tactics_only seed02] 실행 중... 경과 시간 00:00:30
+[tactics_only seed02] 실행 중... 경과 시간 00:00:40
+[tactics_only seed02] 실행 중... 경과 시간 00:00:50
+[tactics_only seed02] 실행 중... 경과 시간 00:01:00
+[tactics_only seed02] 실행 중... 경과 시간 00:01:10
+[tactics_only seed02] 실행 중... 경과 시간 00:01:20
+[tactics_only seed02] 실행 중... 경과 시간 00:01:30
+[tactics_only seed02] 실행 중... 경과 시간 00:01:40
+[tactics_only seed02] 실행 중... 경과 시간 00:01:50
+[tactics_only seed02] 실행 중... 경과 시간 00:02:00
+[tactics_only seed02] 실행 중... 경과 시간 00:02:10
+[tactics_only seed02] 실행 중... 경과 시간 00:02:21
+[tactics_only seed02] 실행 중... 경과 시간 00:02:31
+[tactics_only seed02] 실행 중... 경과 시간 00:02:41
+[tactics_only seed02] 실행 중... 경과 시간 00:02:51
+[tactics_only seed02] 실행 중... 경과 시간 00:03:01
+[tactics_only seed02] 실행 중... 경과 시간 00:03:11
+[tactics_only seed02] 실행 중... 경과 시간 00:03:21
+[tactics_only seed02] 실행 중... 경과 시간 00:03:31
+[tactics_only seed02] 실행 중... 경과 시간 00:03:41
+[ShotCalibration] tactics_only seed02 finished: 2026-12-16 14:19:02
+[ShotCalibration] Elapsed: 00:03:41
+[ShotCalibration] Exit code: 0
+[ShotCalibration] Log saved: D:\FC\FC_Sim\Log\home_advantage_decomp_tactics_only_seed02.txt
+
+============================================================
+[ShotCalibration] tactics_only seed03
+[ShotCalibration] Start: 2026-12-16 14:19:02
+[ShotCalibration] OF_SHOT_BAR=0.80
+[ShotCalibration] Match: Release, 90 minutes, home=SUWON_BLUEWINGS away=FC_SEOUL fixture=fc-sim-home-advantage-decomp-2027 seed=7045471627906345731
+[ShotCalibration] Status updates every 10 seconds; no percentage is available from the engine.
+============================================================
+[ShotCalibration] Cargo: C:\Users\nexthsyHOME\.cargo\bin\cargo.exe
+[HomeAdvantageDiag] Independent skill/tactics/referee controls and channel traces are patched.
+[HomeAdvantageDiag] Actual referee whistle outcomes are instrumented.
+[ShotCalibration] Home controls: global_flat= skill_override=0,0 tactics_flat= referee_flat=1
+[tactics_only seed03] 실행 중... 경과 시간 00:00:10
+[tactics_only seed03] 실행 중... 경과 시간 00:00:20
+[tactics_only seed03] 실행 중... 경과 시간 00:00:30
+[tactics_only seed03] 실행 중... 경과 시간 00:00:40
+[tactics_only seed03] 실행 중... 경과 시간 00:00:50
+[tactics_only seed03] 실행 중... 경과 시간 00:01:00
+[tactics_only seed03] 실행 중... 경과 시간 00:01:10
+[tactics_only seed03] 실행 중... 경과 시간 00:01:20
+[tactics_only seed03] 실행 중... 경과 시간 00:01:30
+[tactics_only seed03] 실행 중... 경과 시간 00:01:40
+[tactics_only seed03] 실행 중... 경과 시간 00:01:50
+[tactics_only seed03] 실행 중... 경과 시간 00:02:00
+[tactics_only seed03] 실행 중... 경과 시간 00:02:11
+[tactics_only seed03] 실행 중... 경과 시간 00:02:21
+[tactics_only seed03] 실행 중... 경과 시간 00:02:31
+[tactics_only seed03] 실행 중... 경과 시간 00:02:42
+[tactics_only seed03] 실행 중... 경과 시간 00:02:52
+[tactics_only seed03] 실행 중... 경과 시간 00:03:02
+[tactics_only seed03] 실행 중... 경과 시간 00:03:12
+[tactics_only seed03] 실행 중... 경과 시간 00:03:22
+[tactics_only seed03] 실행 중... 경과 시간 00:03:32
+[tactics_only seed03] 실행 중... 경과 시간 00:03:42
+[ShotCalibration] tactics_only seed03 finished: 2026-12-16 14:22:46
+[ShotCalibration] Elapsed: 00:03:43
+[ShotCalibration] Exit code: 0
+[ShotCalibration] Log saved: D:\FC\FC_Sim\Log\home_advantage_decomp_tactics_only_seed03.txt
+
+============================================================
+ARM 5/7 - REFEREE CHANNEL ONLY
+============================================================
+
+============================================================
+[ShotCalibration] referee_only seed01
+[ShotCalibration] Start: 2026-12-16 14:22:46
+[ShotCalibration] OF_SHOT_BAR=0.80
+[ShotCalibration] Match: Release, 90 minutes, home=SUWON_BLUEWINGS away=FC_SEOUL fixture=fc-sim-home-advantage-decomp-2027 seed=7045471627906345729
+[ShotCalibration] Status updates every 10 seconds; no percentage is available from the engine.
+============================================================
+[ShotCalibration] Cargo: C:\Users\nexthsyHOME\.cargo\bin\cargo.exe
+[HomeAdvantageDiag] Independent skill/tactics/referee controls and channel traces are patched.
+[HomeAdvantageDiag] Actual referee whistle outcomes are instrumented.
+[ShotCalibration] Home controls: global_flat= skill_override=0,0 tactics_flat=1 referee_flat=
+[referee_only seed01] 실행 중... 경과 시간 00:00:10
+[referee_only seed01] 실행 중... 경과 시간 00:00:20
+[referee_only seed01] 실행 중... 경과 시간 00:00:30
+[referee_only seed01] 실행 중... 경과 시간 00:00:40
+[referee_only seed01] 실행 중... 경과 시간 00:00:50
+[referee_only seed01] 실행 중... 경과 시간 00:01:00
+[referee_only seed01] 실행 중... 경과 시간 00:01:10
+[referee_only seed01] 실행 중... 경과 시간 00:01:20
+[referee_only seed01] 실행 중... 경과 시간 00:01:30
+[referee_only seed01] 실행 중... 경과 시간 00:01:40
+[referee_only seed01] 실행 중... 경과 시간 00:01:50
+[referee_only seed01] 실행 중... 경과 시간 00:02:00
+[referee_only seed01] 실행 중... 경과 시간 00:02:11
+[referee_only seed01] 실행 중... 경과 시간 00:02:21
+[referee_only seed01] 실행 중... 경과 시간 00:02:31
+[referee_only seed01] 실행 중... 경과 시간 00:02:41
+[referee_only seed01] 실행 중... 경과 시간 00:02:51
+[referee_only seed01] 실행 중... 경과 시간 00:03:01
+[referee_only seed01] 실행 중... 경과 시간 00:03:11
+[referee_only seed01] 실행 중... 경과 시간 00:03:21
+[ShotCalibration] referee_only seed01 finished: 2026-12-16 14:26:17
+[ShotCalibration] Elapsed: 00:03:30
+[ShotCalibration] Exit code: 0
+[ShotCalibration] Log saved: D:\FC\FC_Sim\Log\home_advantage_decomp_referee_only_seed01.txt
+
+============================================================
+[ShotCalibration] referee_only seed02
+[ShotCalibration] Start: 2026-12-16 14:26:17
+[ShotCalibration] OF_SHOT_BAR=0.80
+[ShotCalibration] Match: Release, 90 minutes, home=SUWON_BLUEWINGS away=FC_SEOUL fixture=fc-sim-home-advantage-decomp-2027 seed=7045471627906345730
+[ShotCalibration] Status updates every 10 seconds; no percentage is available from the engine.
+============================================================
+[ShotCalibration] Cargo: C:\Users\nexthsyHOME\.cargo\bin\cargo.exe
+[HomeAdvantageDiag] Independent skill/tactics/referee controls and channel traces are patched.
+[HomeAdvantageDiag] Actual referee whistle outcomes are instrumented.
+[ShotCalibration] Home controls: global_flat= skill_override=0,0 tactics_flat=1 referee_flat=
+[referee_only seed02] 실행 중... 경과 시간 00:00:10
+[referee_only seed02] 실행 중... 경과 시간 00:00:20
+[referee_only seed02] 실행 중... 경과 시간 00:00:30
+[referee_only seed02] 실행 중... 경과 시간 00:00:40
+[referee_only seed02] 실행 중... 경과 시간 00:00:50
+[referee_only seed02] 실행 중... 경과 시간 00:01:00
+[referee_only seed02] 실행 중... 경과 시간 00:01:10
+[referee_only seed02] 실행 중... 경과 시간 00:01:20
+[referee_only seed02] 실행 중... 경과 시간 00:01:30
+[referee_only seed02] 실행 중... 경과 시간 00:01:40
+[referee_only seed02] 실행 중... 경과 시간 00:01:51
+[referee_only seed02] 실행 중... 경과 시간 00:02:01
+[referee_only seed02] 실행 중... 경과 시간 00:02:11
+[referee_only seed02] 실행 중... 경과 시간 00:02:21
+[referee_only seed02] 실행 중... 경과 시간 00:02:31
+[referee_only seed02] 실행 중... 경과 시간 00:02:42
+[referee_only seed02] 실행 중... 경과 시간 00:02:52
+[referee_only seed02] 실행 중... 경과 시간 00:03:02
+[referee_only seed02] 실행 중... 경과 시간 00:03:12
+[referee_only seed02] 실행 중... 경과 시간 00:03:22
+[referee_only seed02] 실행 중... 경과 시간 00:03:32
+[ShotCalibration] referee_only seed02 finished: 2026-12-16 14:29:56
+[ShotCalibration] Elapsed: 00:03:39
+[ShotCalibration] Exit code: 0
+[ShotCalibration] Log saved: D:\FC\FC_Sim\Log\home_advantage_decomp_referee_only_seed02.txt
+
+============================================================
+[ShotCalibration] referee_only seed03
+[ShotCalibration] Start: 2026-12-16 14:29:57
+[ShotCalibration] OF_SHOT_BAR=0.80
+[ShotCalibration] Match: Release, 90 minutes, home=SUWON_BLUEWINGS away=FC_SEOUL fixture=fc-sim-home-advantage-decomp-2027 seed=7045471627906345731
+[ShotCalibration] Status updates every 10 seconds; no percentage is available from the engine.
+============================================================
+[ShotCalibration] Cargo: C:\Users\nexthsyHOME\.cargo\bin\cargo.exe
+[HomeAdvantageDiag] Independent skill/tactics/referee controls and channel traces are patched.
+[HomeAdvantageDiag] Actual referee whistle outcomes are instrumented.
+[ShotCalibration] Home controls: global_flat= skill_override=0,0 tactics_flat=1 referee_flat=
+[referee_only seed03] 실행 중... 경과 시간 00:00:10
+[referee_only seed03] 실행 중... 경과 시간 00:00:20
+[referee_only seed03] 실행 중... 경과 시간 00:00:30
+[referee_only seed03] 실행 중... 경과 시간 00:00:40
+[referee_only seed03] 실행 중... 경과 시간 00:00:50
+[referee_only seed03] 실행 중... 경과 시간 00:01:00
+[referee_only seed03] 실행 중... 경과 시간 00:01:10
+[referee_only seed03] 실행 중... 경과 시간 00:01:20
+[referee_only seed03] 실행 중... 경과 시간 00:01:30
+[referee_only seed03] 실행 중... 경과 시간 00:01:40
+[referee_only seed03] 실행 중... 경과 시간 00:01:50
+[referee_only seed03] 실행 중... 경과 시간 00:02:00
+[referee_only seed03] 실행 중... 경과 시간 00:02:10
+[referee_only seed03] 실행 중... 경과 시간 00:02:20
+[referee_only seed03] 실행 중... 경과 시간 00:02:30
+[referee_only seed03] 실행 중... 경과 시간 00:02:40
+[referee_only seed03] 실행 중... 경과 시간 00:02:50
+[referee_only seed03] 실행 중... 경과 시간 00:03:00
+[referee_only seed03] 실행 중... 경과 시간 00:03:10
+[ShotCalibration] referee_only seed03 finished: 2026-12-16 14:33:10
+[ShotCalibration] Elapsed: 00:03:13
+[ShotCalibration] Exit code: 0
+[ShotCalibration] Log saved: D:\FC\FC_Sim\Log\home_advantage_decomp_referee_only_seed03.txt
+
+============================================================
+ARM 6/7 - SWAPPED TEAMS, ALL CHANNELS ON
+============================================================
+
+============================================================
+[ShotCalibration] swapped_on seed01
+[ShotCalibration] Start: 2026-12-16 14:33:11
+[ShotCalibration] OF_SHOT_BAR=0.80
+[ShotCalibration] Match: Release, 90 minutes, home=FC_SEOUL away=SUWON_BLUEWINGS fixture=fc-sim-home-advantage-decomp-2027 seed=7045471627906345729
+[ShotCalibration] Status updates every 10 seconds; no percentage is available from the engine.
+============================================================
+[ShotCalibration] Cargo: C:\Users\nexthsyHOME\.cargo\bin\cargo.exe
+[HomeAdvantageDiag] Independent skill/tactics/referee controls and channel traces are patched.
+[HomeAdvantageDiag] Actual referee whistle outcomes are instrumented.
+[ShotCalibration] Home controls: global_flat= skill_override= tactics_flat= referee_flat=
+[swapped_on seed01] 실행 중... 경과 시간 00:00:10
+[swapped_on seed01] 실행 중... 경과 시간 00:00:20
+[swapped_on seed01] 실행 중... 경과 시간 00:00:30
+[swapped_on seed01] 실행 중... 경과 시간 00:00:40
+[swapped_on seed01] 실행 중... 경과 시간 00:00:50
+[swapped_on seed01] 실행 중... 경과 시간 00:01:00
+[swapped_on seed01] 실행 중... 경과 시간 00:01:10
+[swapped_on seed01] 실행 중... 경과 시간 00:01:20
+[swapped_on seed01] 실행 중... 경과 시간 00:01:30
+[swapped_on seed01] 실행 중... 경과 시간 00:01:40
+[swapped_on seed01] 실행 중... 경과 시간 00:01:50
+[swapped_on seed01] 실행 중... 경과 시간 00:02:00
+[swapped_on seed01] 실행 중... 경과 시간 00:02:10
+[swapped_on seed01] 실행 중... 경과 시간 00:02:21
+[swapped_on seed01] 실행 중... 경과 시간 00:02:31
+[swapped_on seed01] 실행 중... 경과 시간 00:02:41
+[swapped_on seed01] 실행 중... 경과 시간 00:02:51
+[swapped_on seed01] 실행 중... 경과 시간 00:03:01
+[swapped_on seed01] 실행 중... 경과 시간 00:03:11
+[swapped_on seed01] 실행 중... 경과 시간 00:03:21
+[swapped_on seed01] 실행 중... 경과 시간 00:03:31
+[ShotCalibration] swapped_on seed01 finished: 2026-12-16 14:36:43
+[ShotCalibration] Elapsed: 00:03:31
+[ShotCalibration] Exit code: 0
+[ShotCalibration] Log saved: D:\FC\FC_Sim\Log\home_advantage_decomp_swapped_on_seed01.txt
+
+============================================================
+[ShotCalibration] swapped_on seed02
+[ShotCalibration] Start: 2026-12-16 14:36:43
+[ShotCalibration] OF_SHOT_BAR=0.80
+[ShotCalibration] Match: Release, 90 minutes, home=FC_SEOUL away=SUWON_BLUEWINGS fixture=fc-sim-home-advantage-decomp-2027 seed=7045471627906345730
+[ShotCalibration] Status updates every 10 seconds; no percentage is available from the engine.
+============================================================
+[ShotCalibration] Cargo: C:\Users\nexthsyHOME\.cargo\bin\cargo.exe
+[HomeAdvantageDiag] Independent skill/tactics/referee controls and channel traces are patched.
+[HomeAdvantageDiag] Actual referee whistle outcomes are instrumented.
+[ShotCalibration] Home controls: global_flat= skill_override= tactics_flat= referee_flat=
+[swapped_on seed02] 실행 중... 경과 시간 00:00:10
+[swapped_on seed02] 실행 중... 경과 시간 00:00:20
+[swapped_on seed02] 실행 중... 경과 시간 00:00:30
+[swapped_on seed02] 실행 중... 경과 시간 00:00:40
+[swapped_on seed02] 실행 중... 경과 시간 00:00:50
+[swapped_on seed02] 실행 중... 경과 시간 00:01:00
+[swapped_on seed02] 실행 중... 경과 시간 00:01:10
+[swapped_on seed02] 실행 중... 경과 시간 00:01:20
+[swapped_on seed02] 실행 중... 경과 시간 00:01:30
+[swapped_on seed02] 실행 중... 경과 시간 00:01:40
+[swapped_on seed02] 실행 중... 경과 시간 00:01:50
+[swapped_on seed02] 실행 중... 경과 시간 00:02:00
+[swapped_on seed02] 실행 중... 경과 시간 00:02:10
+[swapped_on seed02] 실행 중... 경과 시간 00:02:21
+[swapped_on seed02] 실행 중... 경과 시간 00:02:31
+[swapped_on seed02] 실행 중... 경과 시간 00:02:42
+[swapped_on seed02] 실행 중... 경과 시간 00:02:52
+[swapped_on seed02] 실행 중... 경과 시간 00:03:02
+[swapped_on seed02] 실행 중... 경과 시간 00:03:12
+[swapped_on seed02] 실행 중... 경과 시간 00:03:22
+[swapped_on seed02] 실행 중... 경과 시간 00:03:32
+[swapped_on seed02] 실행 중... 경과 시간 00:03:42
+[ShotCalibration] swapped_on seed02 finished: 2026-12-16 14:40:32
+[ShotCalibration] Elapsed: 00:03:49
+[ShotCalibration] Exit code: 0
+[ShotCalibration] Log saved: D:\FC\FC_Sim\Log\home_advantage_decomp_swapped_on_seed02.txt
+
+============================================================
+[ShotCalibration] swapped_on seed03
+[ShotCalibration] Start: 2026-12-16 14:40:33
+[ShotCalibration] OF_SHOT_BAR=0.80
+[ShotCalibration] Match: Release, 90 minutes, home=FC_SEOUL away=SUWON_BLUEWINGS fixture=fc-sim-home-advantage-decomp-2027 seed=7045471627906345731
+[ShotCalibration] Status updates every 10 seconds; no percentage is available from the engine.
+============================================================
+[ShotCalibration] Cargo: C:\Users\nexthsyHOME\.cargo\bin\cargo.exe
+[HomeAdvantageDiag] Independent skill/tactics/referee controls and channel traces are patched.
+[HomeAdvantageDiag] Actual referee whistle outcomes are instrumented.
+[ShotCalibration] Home controls: global_flat= skill_override= tactics_flat= referee_flat=
+[swapped_on seed03] 실행 중... 경과 시간 00:00:10
+[swapped_on seed03] 실행 중... 경과 시간 00:00:20
+[swapped_on seed03] 실행 중... 경과 시간 00:00:30
+[swapped_on seed03] 실행 중... 경과 시간 00:00:40
+[swapped_on seed03] 실행 중... 경과 시간 00:00:50
+[swapped_on seed03] 실행 중... 경과 시간 00:01:00
+[swapped_on seed03] 실행 중... 경과 시간 00:01:10
