@@ -50,7 +50,6 @@ fn aerial_fixture() -> (MatchField, MatchContext, u32) {
 fn crowd_adjusted_jumping_raises_the_shared_aerial_ceiling() {
     let (field, _context, player_id) = aerial_fixture();
     let player = field.players.iter().find(|player| player.id == player_id).unwrap();
-    let raw = player.skills.physical.jumping;
     let mut player = player.clone();
     player.crowd_arousal = 1.0;
     let flat = PlayerReach::effective_jumping(&player, 10);
