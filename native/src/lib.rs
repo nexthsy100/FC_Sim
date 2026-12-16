@@ -905,7 +905,7 @@ mod fc_sim_source_attribute_tests {
         let expected = |raw: f64| fm_skill_from_raw(raw);
 
         macro_rules! check {
-            ($actual:expr, $raw:expr, $label:literal) => {
+            ($actual:expr, $raw:expr, $label:expr) => {
                 assert!((($actual) - expected($raw as f64)).abs() < 0.0001, "mapping mismatch: {}", $label);
             };
         }
