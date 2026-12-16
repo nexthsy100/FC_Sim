@@ -121,13 +121,53 @@ fn native_position_for_group(group: &str) -> PlayerPositionType {
     }
 }
 
+const FM_TECHNICAL_KEYS: [&str; 14] = ["corners","crossing","dribbling","finishing","first_touch","free_kick_taking","heading","long_shots","long_throws","marking","passing","penalty_taking","tackling","technique"];
+const FM_MENTAL_KEYS: [&str; 14] = ["aggression","anticipation","bravery","composure","concentration","decisions","determination","flair","leadership","off_the_ball","positioning","teamwork","vision","work_rate"];
+const FM_PHYSICAL_KEYS: [&str; 8] = ["acceleration","agility","balance","jumping_reach","natural_fitness","pace","stamina","strength"];
+const FM_GOALKEEPING_KEYS: [&str; 11] = ["aerial_reach","command_of_area","communication","eccentricity","handling","kicking","one_on_ones","reflexes","rushing_out","punching","throwing"];
+
+fn validate_fm_source_attributes(player: &serde_json::Value) -> Result<(), String> {
+    let player_id = player.get("player_id").and_then(|v| v.as_str()).unwrap_or("UNKNOWN");
+    let groups = player.get("source_attributes").and_then(|v| v.as_object())
+        .ok_or_else(|| format!("Player {player_id}: source_attributes missing or not an object"))?;
+    for (group_name, keys) in [("technical", &FM_TECHNICAL_KEYS[..]), ("mental", &FM_MENTAL_KEYS[..]), ("physical", &FM_PHYSICAL_KEYS[..])] {
+        let values = groups.get(group_name).and_then(|v| v.as_object())
+            .ok_or_else(|| format!("Player {player_id}: source_attributes.{group_name} missing"))?;
+        for key in keys {
+            let value = values.get(*key).and_then(|v| v.as_f64())
+                .ok_or_else(|| format!("Player {player_id}: {group_name}.{key} missing or non-numeric"))?;
+            if !(1.0..=99.0).contains(&value) {
+                return Err(format!("Player {player_id}: {group_name}.{key}={value} outside FM 1..99"));
+            }
+        }
+    }
+    let goalkeeper = groups.get("goalkeeping").and_then(|v| v.as_object())
+        .ok_or_else(|| format!("Player {player_id}: source_attributes.goalkeeping missing"))?;
+    if player.get("position").and_then(|v| v.as_str()) == Some("GK") {
+        for key in FM_GOALKEEPING_KEYS {
+            let value = goalkeeper.get(key).and_then(|v| v.as_f64())
+                .ok_or_else(|| format!("Player {player_id}: goalkeeping.{key} missing or non-numeric"))?;
+            if !(1.0..=99.0).contains(&value) {
+                return Err(format!("Player {player_id}: goalkeeping.{key}={value} outside FM 1..99"));
+            }
+        }
+    } else if !goalkeeper.is_empty() {
+        return Err(format!("Player {player_id}: non-goalkeeper has goalkeeper source attributes"));
+    }
+    Ok(())
+}
+
+fn fm_skill_from_raw(raw: f64) -> f32 {
+    1.0 + (raw.clamp(1.0, 99.0) as f32 - 1.0) * (19.0 / 98.0)
+}
+
 fn fm_skill_from_group(player: &serde_json::Value, group: &str, key: &str) -> f32 {
     let raw = player.get("source_attributes")
         .and_then(|attributes| attributes.get(group))
         .and_then(|values| values.get(key))
         .and_then(|value| value.as_f64())
         .unwrap_or(50.0) as f32;
-    1.0 + (raw.clamp(1.0, 99.0) - 1.0) * (19.0 / 98.0)
+    fm_skill_from_raw(raw as f64)
 }
 
 fn build_fm_skills(player: &serde_json::Value) -> PlayerSkills {
@@ -278,6 +318,7 @@ fn build_fm_match_player(
     let empty_stats = serde_json::Value::Null;
     let stats = row.get("stats").unwrap_or(&empty_stats);
     let skills = if row.get("source_attributes").is_some() {
+        validate_fm_source_attributes(row)?;
         build_fm_skills(row)
     } else {
         // Transitional fallback for older runtime DB files.
@@ -782,4 +823,52 @@ fn escape_json_string(value: &str) -> String {
         }
     }
     escaped
+}
+
+
+#[cfg(test)]
+mod fc_sim_source_attribute_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn sample_player() -> serde_json::Value {
+        json!({
+            "player_id":"test-1","position":"GK",
+            "source_attributes":{
+                "technical":{"corners":50,"crossing":50,"dribbling":50,"finishing":50,"first_touch":50,"free_kick_taking":50,"heading":50,"long_shots":50,"long_throws":50,"marking":50,"passing":50,"penalty_taking":50,"tackling":50,"technique":50},
+                "mental":{"aggression":50,"anticipation":50,"bravery":50,"composure":50,"concentration":50,"decisions":50,"determination":50,"flair":50,"leadership":50,"off_the_ball":50,"positioning":50,"teamwork":50,"vision":50,"work_rate":50},
+                "physical":{"acceleration":50,"agility":50,"balance":50,"jumping_reach":50,"natural_fitness":50,"pace":50,"stamina":50,"strength":50},
+                "goalkeeping":{"aerial_reach":50,"command_of_area":50,"communication":50,"eccentricity":50,"handling":50,"kicking":50,"one_on_ones":50,"reflexes":50,"rushing_out":50,"punching":50,"throwing":50}
+            }
+        })
+    }
+
+    #[test]
+    fn fm_scale_endpoints_and_midpoint_are_mapped() {
+        assert!((fm_skill_from_raw(1.0)-1.0).abs()<0.0001);
+        assert!((fm_skill_from_raw(99.0)-20.0).abs()<0.0001);
+        assert!((fm_skill_from_raw(50.0)-(1.0+49.0*19.0/98.0)).abs()<0.0001);
+    }
+    #[test]
+    fn complete_goalkeeper_profile_is_accepted() { assert!(validate_fm_source_attributes(&sample_player()).is_ok()); }
+    #[test]
+    fn missing_attribute_is_rejected() {
+        let mut p=sample_player(); p["source_attributes"]["technical"].as_object_mut().unwrap().remove("finishing");
+        assert!(validate_fm_source_attributes(&p).unwrap_err().contains("technical.finishing"));
+    }
+    #[test]
+    fn out_of_range_attribute_is_rejected() {
+        let mut p=sample_player(); p["source_attributes"]["physical"]["pace"]=json!(100);
+        assert!(validate_fm_source_attributes(&p).unwrap_err().contains("outside FM 1..99"));
+    }
+    #[test]
+    fn non_goalkeeper_cannot_have_goalkeeper_attributes() {
+        let mut p=sample_player(); p["position"]=json!("CB");
+        assert!(validate_fm_source_attributes(&p).unwrap_err().contains("non-goalkeeper"));
+    }
+    #[test]
+    fn non_numeric_attribute_is_rejected() {
+        let mut p=sample_player(); p["source_attributes"]["mental"]["decisions"]=json!("65");
+        assert!(validate_fm_source_attributes(&p).unwrap_err().contains("mental.decisions"));
+    }
 }
