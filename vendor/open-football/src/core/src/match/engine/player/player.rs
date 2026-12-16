@@ -590,6 +590,19 @@ impl MatchPlayer {
             return;
         }
         let bands = SkillBands::priced(self, minute);
+        // Separate post-refresh pricing from the earlier construction-time
+        // SkillBands::priced diagnostics. Those earlier calls can exhaust
+        // the per-team pricing budget before crowd arousal is stamped.
+        static HOME_SKILL_REFRESH_PRICED_DIAG: AtomicU64 = AtomicU64::new(0);
+        let refresh_priced_index =
+            HOME_SKILL_REFRESH_PRICED_DIAG.fetch_add(1, Ordering::Relaxed);
+        if refresh_priced_index < 44 {
+            println!(
+                "[FC_Sim][HomeAdvantageSkillRefreshPriced] player_id={} team_id={} minute={} live_crowd={:.5} bands_crowd={:.5} condition={} cache_current_before=false",
+                self.id, self.team_id, minute, self.crowd_arousal, bands.crowd,
+                self.player_attributes.condition,
+            );
+        }
         self.skill_reads = Some(SkillReads {
             key: SkillReadsKey::of(self, minute),
             bands,
