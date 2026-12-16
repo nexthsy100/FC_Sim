@@ -90,8 +90,9 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         (runtime_players_doc, "WORLD_STRIKER_FM27_RUNTIME_PLAYERS", "players", 698),
     )
     for document, expected_type, collection_key, expected_count in expected_runtime_documents:
-        if str(document.get("schema_version", "")) != "1.0":
-            errors.append(f"{collection_key} 런타임 데이터 schema_version이 1.0이 아님")
+        expected_schema = "1.1" if collection_key == "players" else "1.0"
+        if str(document.get("schema_version", "")) != expected_schema:
+            errors.append(f"{collection_key} 런타임 데이터 schema_version이 {expected_schema}이 아님")
         if document.get("data_type") != expected_type:
             errors.append(f"{collection_key} 런타임 데이터 data_type 불일치")
         if int(document.get("season", 0)) != 2027:
@@ -461,6 +462,18 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         for field in ("name", "age", "birth_date", "nationality", "height_cm", "weight_kg", "official_player_id", "official_name_ko", "official_nationality_ko", "official_profile_url"):
             if player.get(field) in (None, ""):
                 missing_player_meta[field] += 1
+        source_attributes = player.get("source_attributes", {})
+        expected_source_groups = {"technical": 14, "mental": 14, "physical": 8}
+        for group, expected_count in expected_source_groups.items():
+            if not isinstance(source_attributes.get(group), dict) or len(source_attributes[group]) != expected_count:
+                errors.append(f"원본 능력치 그룹 불완전: {player_id}/{group}")
+        goalkeeper_attributes = source_attributes.get("goalkeeping")
+        if not isinstance(goalkeeper_attributes, dict):
+            errors.append(f"원본 골키퍼 능력치 그룹 형식 오류: {player_id}")
+        elif position == "GK" and len(goalkeeper_attributes) != 11:
+            errors.append(f"골키퍼 원본 능력치 11개 누락: {player_id}")
+        elif position != "GK" and len(goalkeeper_attributes) != 0:
+            errors.append(f"필드 플레이어 골키퍼 능력치 오염: {player_id}")
         stats = player.get("stats", {})
         if not required_stats.issubset(stats):
             invalid_stats += 1
