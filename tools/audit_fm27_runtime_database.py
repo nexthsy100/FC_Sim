@@ -455,7 +455,13 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
             unverified_temporary_shirts += 1
             if not 70 <= number <= 99:
                 warnings.append(f"미확정 임시 등번호가 70~99 범위 밖: {player_id} #{number}")
-        elif "2026" in status or status == "OFFICIAL_KLEAGUE_ROSTER_2027_CONFIRMED":
+        elif (
+            "2026" in status
+            or status in {
+                "OFFICIAL_KLEAGUE_ROSTER_2027_CONFIRMED",
+                "OFFICIAL_CLUB_ROSTER_2027_CONFIRMED",
+            }
+        ):
             historical_or_confirmed_shirts += 1
         else:
             errors.append(f"등번호 출처 상태 누락: {player_id} ({status})")
