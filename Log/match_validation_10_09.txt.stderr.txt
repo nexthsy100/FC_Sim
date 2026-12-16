@@ -1,0 +1,5 @@
+   Compiling core v1.9.330 (E:\01\FC_Sim\vendor\open-football\src\core)
+   Compiling fc_sim_native v0.1.0 (E:\01\FC_Sim\native)
+    Finished `release` profile [optimized] target(s) in 1m 18s
+     Running `target\release\open_football_standalone.exe SUWON_BLUEWINGS FC_SEOUL fc-sim-kleague-2027-baseline-10 7045471627906345733`
+MARKCENSUS refreshes=20000 prev_pairs=70998 retained=87.3% steal_same_def=7.66% (reachable 7.01%) to_press_cover=2.44% man_left_threatset=1.37% out_of_reach=0.05% dropped_idle=1.22% man_to_other_def=7.25%
