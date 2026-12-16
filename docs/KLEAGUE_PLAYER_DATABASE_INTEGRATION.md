@@ -55,3 +55,13 @@ The native log emits:
 The database documents were parsed and checked through the repository integration workflow: 698 player rows, 29 club rows, 698 unique player IDs, and the default Suwon/Seoul squads each have enough players in every required broad position group.
 
 A local Rust build, Godot launch, and match-log run have **not** yet been executed in this environment. Run `cargo build --manifest-path native\\Cargo.toml`, copy the rebuilt DLL into `bin/windows/debug`, then launch FC_Sim and use the match/data buttons to validate the real-player match.
+
+
+## Canonical source-attribute database migration (2026-12-16)
+
+- `data/k_league_2027/runtime_players.json` is now schema 1.1 and is the canonical FC_Sim player runtime database.
+- All 698 players retain the complete source attribute groups in `source_attributes`: technical 14, mental 14, physical 8, and goalkeeper 11 for goalkeeper records. The original `stats` object remains temporarily for compatibility only.
+- The Rust adapter maps those source groups directly to Open Football `PlayerSkills`; the match payload is derived at runtime and is not stored as a competing canonical player record.
+- Previous runtime player/team files are retained in `data/k_league_2027/backups/` with the `pre_native_mapping_20261216` suffix.
+- The runtime data, generator, Rust adapter, Godot loader validation, and audit script have been updated on the integration branch. Local Python generation/audit, `cargo test`/build, and Godot runtime loading are still required before behavior is considered verified.
+- CA/PA scale compatibility and persisted FC_Sim development/condition flow remain separate pending tasks.
