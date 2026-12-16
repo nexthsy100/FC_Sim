@@ -52,6 +52,10 @@
 //! for every caller, so the answer cannot drift.
 
 use crate::r#match::MatchPlayer;
+use crate::r#match::player::strategies::players::ops::effective_skill::{
+    SkillBands, SkillCategory,
+};
+use crate::r#match::player::strategies::players::ops::skill_composites as sc;
 use crate::r#match::engine::ball::ball::{
     AerialReach, Ball, KICKABLE_DISTANCE, LOOSE_CLAIM_DISTANCE, MAX_OWNER_TRACK_DISTANCE,
 };
@@ -82,12 +86,20 @@ impl PlayerReach {
     /// How far across the grass a head reaches: 0.75 m, for every role.
     pub const HEAD_REACH: f32 = 6.0;
 
+    /// Apply the existing match skill bands to jumping for a given minute.
+    /// Shared by every aerial reach and leap calculation.
+    #[inline]
+    pub(crate) fn effective_jumping(player: &MatchPlayer, minute: u32) -> f32 {
+        SkillBands::for_player(player, minute)
+            .apply(player.skills.physical.jumping, SkillCategory::Explosive)
+    }
+
     /// The highest ball this player can play at all, in metres — a
     /// standing reach for a poor leaper, the top of a jump for a good
     /// one. See [`AerialReach::ceiling`].
     #[inline]
-    pub fn ceiling(player: &MatchPlayer) -> f32 {
-        AerialReach::ceiling(player.skills.physical.jumping)
+    pub fn ceiling(player: &MatchPlayer, minute: u32) -> f32 {
+        AerialReach::ceiling(Self::effective_jumping(player, minute))
     }
 
     /// The highest ball this player can STRIKE, in metres.
@@ -97,9 +109,9 @@ impl PlayerReach {
     /// player whose state has committed to an aerial strike is measured
     /// against his jumping ceiling instead, exactly as a grant is.
     #[inline]
-    pub fn strike_ceiling(player: &MatchPlayer, aerial: bool) -> f32 {
+    pub fn strike_ceiling(player: &MatchPlayer, aerial: bool, minute: u32) -> f32 {
         if aerial {
-            Self::ceiling(player)
+            Self::ceiling(player, minute)
         } else {
             AerialReach::VOLLEY
         }
@@ -117,7 +129,8 @@ impl PlayerReach {
     /// metres over his head.
     #[inline]
     pub fn under_ceiling(ball: &Ball, player: &MatchPlayer) -> bool {
-        ball.position.z <= Self::ceiling(player)
+        let minute = sc::minute_from_ticks(ball.current_tick_cached);
+        ball.position.z <= Self::ceiling(player, minute)
     }
 
     /// May this player be handed the ball right now — across the grass
@@ -134,8 +147,9 @@ impl PlayerReach {
     /// air, which is where a chest or a head brings one down.
     #[inline]
     pub fn can_touch(ball: &Ball, player: &MatchPlayer) -> bool {
+        let minute = sc::minute_from_ticks(ball.current_tick_cached);
         player.can_play_ball()
-            && ball.position.z <= Self::strike_ceiling(player, true)
+            && ball.position.z <= Self::strike_ceiling(player, true, minute)
             && Self::within(ball.position, player.position, LOOSE_CLAIM_DISTANCE)
     }
 
@@ -148,15 +162,21 @@ impl PlayerReach {
     /// refuses; the same ball half a second later, on the deck, is his.
     #[inline]
     pub fn can_strike(ball: &Ball, player: &MatchPlayer, aerial: bool) -> bool {
-        Self::can_strike_at(ball.position, player, aerial)
+        let minute = sc::minute_from_ticks(ball.current_tick_cached);
+        Self::can_strike_at(ball.position, player, aerial, minute)
     }
 
     /// [`Self::can_strike`] for a ball at `position` — what a state reads
     /// off the tick's snapshot.
     #[inline]
-    pub fn can_strike_at(position: Vector3<f32>, player: &MatchPlayer, aerial: bool) -> bool {
+    pub fn can_strike_at(
+        position: Vector3<f32>,
+        player: &MatchPlayer,
+        aerial: bool,
+        minute: u32,
+    ) -> bool {
         player.can_play_ball()
-            && position.z <= Self::strike_ceiling(player, aerial)
+            && position.z <= Self::strike_ceiling(player, aerial, minute)
             && Self::within(position, player.position, KICKABLE_DISTANCE)
     }
 
@@ -165,11 +185,12 @@ impl PlayerReach {
     /// head's reach measured across the grass — the ball's height is not a
     /// distance from him.
     #[inline]
-    pub fn can_head(position: Vector3<f32>, player: &MatchPlayer) -> bool {
+    pub fn can_head(ball: &Ball, player: &MatchPlayer) -> bool {
+        let minute = sc::minute_from_ticks(ball.current_tick_cached);
         player.can_play_ball()
-            && position.z > AerialReach::VOLLEY
-            && position.z <= Self::ceiling(player)
-            && Self::within(position, player.position, Self::HEAD_REACH)
+            && ball.position.z > AerialReach::VOLLEY
+            && ball.position.z <= Self::ceiling(player, minute)
+            && Self::within(ball.position, player.position, Self::HEAD_REACH)
     }
 
     /// **May he get a body to this ball, right now?** — the block

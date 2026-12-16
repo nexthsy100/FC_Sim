@@ -466,7 +466,10 @@ impl Ball {
         // crossing was his moment too.
         self.intercept_rolled |= bit;
         let height_factor =
-            AerialReach::reach_difficulty(self.position.z, player.skills.physical.jumping);
+            AerialReach::reach_difficulty(
+                self.position.z,
+                PlayerReach::effective_jumping(player, window.minute),
+            );
         if height_factor <= 0.0 {
             return false;
         }
@@ -536,18 +539,26 @@ impl Ball {
                 self.current_tick_cached,
             );
         }
-        self.take_intercepted(player, events);
+        self.take_intercepted(player, window.minute, events);
         true
     }
 
     /// The ball is his, under his touch where he met it: it leaves the
     /// contact at his pace rather than lying dead or running on along the
     /// pass — see [`Ball::touch`].
-    fn take_intercepted(&mut self, interceptor: &MatchPlayer, events: &mut EventCollection) {
+    fn take_intercepted(
+        &mut self,
+        interceptor: &MatchPlayer,
+        minute: u32,
+        events: &mut EventCollection,
+    ) {
         // A ball taken above standing reach is taken in the air. The ball
         // code holds the squad immutably, so it asks for the jump rather
         // than performing it — see `PlayerEvent::Leap`.
-        let leap = AerialReach::leap_for(self.position.z, interceptor.skills.physical.jumping);
+        let leap = AerialReach::leap_for(
+            self.position.z,
+            PlayerReach::effective_jumping(interceptor, minute),
+        );
         if leap > 0.0 {
             events.add_player_event(PlayerEvent::Leap(interceptor.id, leap));
         }

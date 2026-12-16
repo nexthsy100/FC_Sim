@@ -2538,7 +2538,13 @@ impl Ball {
         // and changing its ceiling would move numbers this fix has
         // no business moving. This adds the jump that the outcome
         // already implies.
-        let leap = AerialReach::leap_for(self.position.z, player.skills.physical.jumping);
+        let leap = AerialReach::leap_for(
+            self.position.z,
+            PlayerReach::effective_jumping(
+                player,
+                sc::minute_from_ticks(self.current_tick_cached),
+            ),
+        );
         if leap > 0.0 {
             events.add_player_event(PlayerEvent::Leap(player.id, leap));
         }
