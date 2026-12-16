@@ -463,17 +463,23 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
             if player.get(field) in (None, ""):
                 missing_player_meta[field] += 1
         source_attributes = player.get("source_attributes", {})
-        expected_source_groups = {"technical": 14, "mental": 14, "physical": 8}
-        for group, expected_count in expected_source_groups.items():
-            if not isinstance(source_attributes.get(group), dict) or len(source_attributes[group]) != expected_count:
-                errors.append(f"원본 능력치 그룹 불완전: {player_id}/{group}")
-        goalkeeper_attributes = source_attributes.get("goalkeeping")
-        if not isinstance(goalkeeper_attributes, dict):
-            errors.append(f"원본 골키퍼 능력치 그룹 형식 오류: {player_id}")
-        elif position == "GK" and len(goalkeeper_attributes) != 11:
-            errors.append(f"골키퍼 원본 능력치 11개 누락: {player_id}")
-        elif position != "GK" and len(goalkeeper_attributes) != 0:
-            errors.append(f"필드 플레이어 골키퍼 능력치 오염: {player_id}")
+        expected_source_keys = {
+            "technical": {"corners", "crossing", "dribbling", "finishing", "first_touch", "free_kick_taking", "heading", "long_shots", "long_throws", "marking", "passing", "penalty_taking", "tackling", "technique"},
+            "mental": {"aggression", "anticipation", "bravery", "composure", "concentration", "decisions", "determination", "flair", "leadership", "off_the_ball", "positioning", "teamwork", "vision", "work_rate"},
+            "physical": {"acceleration", "agility", "balance", "jumping_reach", "natural_fitness", "pace", "stamina", "strength"},
+            "goalkeeping": {"aerial_reach", "command_of_area", "communication", "eccentricity", "handling", "kicking", "one_on_ones", "reflexes", "rushing_out", "punching", "throwing"},
+        }
+        for group, expected_keys in expected_source_keys.items():
+            values = source_attributes.get(group)
+            if not isinstance(values, dict):
+                errors.append(f"원본 능력치 그룹 형식 오류: {player_id}/{group}")
+                continue
+            expected = expected_keys if group != "goalkeeping" or position == "GK" else set()
+            if set(values) != expected:
+                errors.append(f"원본 능력치 키 불일치: {player_id}/{group} expected={len(expected)} actual={len(values)}")
+            for key, value in values.items():
+                if not isinstance(value, (int, float)) or isinstance(value, bool) or not 1 <= value <= 99:
+                    errors.append(f"원본 능력치 값 범위 오류: {player_id}/{group}.{key}={value!r}")
         stats = player.get("stats", {})
         if not required_stats.issubset(stats):
             invalid_stats += 1
