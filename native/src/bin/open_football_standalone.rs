@@ -2,7 +2,7 @@ use chrono::NaiveDate;
 use fc_sim_native::build_kleague_squad;
 use open_football_core::r#match::{CompetitionKind, FixtureContext, FootballEngine, MatchEngineConfig};
 use open_football_core::{defender_census::DefenderCensus, forward_census::ForwardCensus, helper_diag, MatchRuntime};
-use open_football_core::r#match::player::diagnostics::keeper_census::{KeeperCensus, SaveSettlement};
+use open_football_core::r#match::engine::player::diagnostics::keeper_census::{KeeperCensus, SaveSettlement};
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
