@@ -2,8 +2,12 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 
+if not exist "..\Log" mkdir "..\Log"
+powershell -NoProfile -ExecutionPolicy Bypass -File "verify_home_advantage_decomposition_logs.ps1" -Prepare
+if errorlevel 1 goto :verify_failed
+
 powershell -NoProfile -ExecutionPolicy Bypass -File "apply_open_football_diagnostics.ps1"
-if errorlevel 1 exit /b 1
+if errorlevel 1 goto :verify_failed
 powershell -NoProfile -ExecutionPolicy Bypass -File "apply_shot_hold_diagnostics.ps1"
 if errorlevel 1 exit /b 1
 powershell -NoProfile -ExecutionPolicy Bypass -File "apply_goal_sight_diagnostics.ps1"
@@ -13,7 +17,6 @@ if errorlevel 1 exit /b 1
 powershell -NoProfile -ExecutionPolicy Bypass -File "apply_shot_hold_factor_diagnostics.ps1"
 if errorlevel 1 exit /b 1
 
-if not exist "..\Log" mkdir "..\Log"
 set "OF_SHOT_SETTLE_MS="
 set "OF_SHOT_BAR=0.80"
 set "OF_HOME_FLAT="
@@ -88,8 +91,16 @@ if errorlevel 1 exit /b 1
 set "OF_HOME_FLAT="
 echo.
 echo All 21 home-advantage decomposition matches completed.
-echo Logs are in Log\home_advantage_decomp_*.txt
+echo Verifying all individual match logs...
+powershell -NoProfile -ExecutionPolicy Bypass -File "verify_home_advantage_decomposition_logs.ps1"
+if errorlevel 1 exit /b 1
 exit /b 0
+
+:verify_failed
+echo.
+echo Runner stopped before all 21 matches completed. Checking partial logs...
+powershell -NoProfile -ExecutionPolicy Bypass -File "verify_home_advantage_decomposition_logs.ps1"
+exit /b 1
 
 :run3
 set "ARM=%~1"
