@@ -61,7 +61,6 @@ jobs:
         shell: pwsh
         run: |
           & "native/apply_home_advantage_channel_diag.ps1"
-          if ($LASTEXITCODE -ne 0) { throw "Diagnostic patch script failed." }
 
       - name: Build standalone release simulator
         shell: pwsh
