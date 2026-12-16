@@ -395,6 +395,14 @@ pub struct SkillBands {
 }
 
 impl SkillBands {
+    /// The crowd-arousal multiplier captured when these bands were priced.
+    /// Exposed read-only so diagnostics can verify the cached value without
+    /// making the underlying pricing fields public.
+    #[inline]
+    pub fn crowd_multiplier(&self) -> f32 {
+        self.crowd
+    }
+
     /// The bands for this `(player, minute)`: the player's memoized set
     /// while it is current (see `MatchPlayer::refresh_skill_reads`),
     /// priced afresh otherwise.
