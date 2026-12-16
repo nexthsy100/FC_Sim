@@ -322,7 +322,7 @@ def build() -> tuple[dict, dict]:
         }},
     }
     player_doc = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "data_type": "WORLD_STRIKER_FM27_RUNTIME_PLAYERS",
         "season": int(staging.get("season", 2027)),
         "players": players,
