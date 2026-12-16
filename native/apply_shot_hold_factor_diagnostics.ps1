@@ -133,12 +133,17 @@ foreach ($requiredField in @('angle_clarity_raw={:.4}', 'visible_opening_rad={:.
     if (-not $traceFormat.Contains($requiredField)) { throw "Final Hold trace format is missing $requiredField; source was not written." }
 }
 
-$oldArgumentBlock = @'
-                    self.sight_pressure_clarity, self.sight_cover, self.poise,
-                    self.sight_corridor_candidates,
-'@
-$newArgumentBlock = @'
-                    self.sight_pressure_clarity, self.sight_cover, self.poise,
+# Patch the live argument sequence by its stable, unique field anchors.
+# The current upstream trace already supplies angle_clarity earlier in the list;
+# repeat it after poise for the newly appended angle_clarity_raw format field.
+$argumentAnchor = 'self.sight_pressure_clarity, self.sight_cover, self.poise,'
+$argumentAnchorCount = [regex]::Matches($shot, [regex]::Escape($argumentAnchor)).Count
+if ($argumentAnchorCount -ne 1) {
+    throw "Hold trace argument anchor count was $argumentAnchorCount; expected exactly 1. No source was written."
+}
+
+$argumentTail = @'
+self.sight_pressure_clarity, self.sight_cover, self.poise,
                     diag_sprinting, diag_body_control, diag_stretched, diag_stretch_factor,
                     diag_poise_reconstructed, diag_poise_delta, diag_strength_norm, diag_agility_norm,
                     diag_first_touch_skill, diag_composure_skill, diag_physical_balance, diag_balance_factor,
@@ -147,32 +152,26 @@ $newArgumentBlock = @'
                     self.sight_corridor_candidates,
 '@
 
-# Detect an already-complete argument block by its boundaries and contents,
-# not by an exact whitespace-sensitive multi-line match.
-$argumentStart = $shot.IndexOf('diag_target_size, diag_angle_term, self.sight_angle_clarity,')
-$argumentEnd = if ($argumentStart -ge 0) {
-    $shot.IndexOf('diag_first_time, diag_first_time_factor,', $argumentStart)
-} else { -1 }
-
-if ($argumentStart -ge 0 -and $argumentEnd -ge 0) {
-    $argumentBlock = $shot.Substring($argumentStart, $argumentEnd - $argumentStart + 'diag_first_time, diag_first_time_factor,'.Length)
-    foreach ($requiredArgument in @('diag_visible_opening_rad', 'diag_goal_distance', 'diag_goal_lateral_offset', 'diag_sprinting', 'diag_body_control', 'diag_stretched', 'diag_stretch_factor', 'diag_poise_reconstructed', 'diag_poise_delta', 'diag_strength_norm', 'diag_agility_norm', 'diag_first_touch_skill', 'diag_composure_skill', 'diag_physical_balance', 'diag_balance_factor')) {
-        if (-not $argumentBlock.Contains($requiredArgument)) { throw "Existing Hold trace argument block is incomplete: missing $requiredArgument. No source was written." }
+if (-not $shot.Contains('diag_sprinting, diag_body_control')) {
+    $oldTail = @'
+self.sight_pressure_clarity, self.sight_cover, self.poise,
+                    self.sight_corridor_candidates,
+'@
+    $oldTailCount = [regex]::Matches($shot, [regex]::Escape($oldTail)).Count
+    if ($oldTailCount -ne 1) {
+        throw "Live Hold trace argument tail count was $oldTailCount; expected exactly 1. No source was written."
     }
-} else {
-    $argumentAnchorCount = [regex]::Matches($shot, [regex]::Escape($oldArgumentBlock)).Count
-    if ($argumentAnchorCount -ne 1) {
-        throw "Hold trace argument block is neither complete nor safely patchable (legacy anchor count $argumentAnchorCount). No source was written."
-    }
-    $shot = $shot.Replace($oldArgumentBlock, $newArgumentBlock)
+    $shot = $shot.Replace($oldTail, $argumentTail)
 }
 
-$argumentStart = $shot.IndexOf('diag_target_size, diag_angle_term, self.sight_angle_clarity,')
-if ($argumentStart -lt 0) { throw "Hold trace argument validation failed: geometry argument block was not inserted." }
-$argumentEnd = $shot.IndexOf('diag_first_time, diag_first_time_factor,', $argumentStart)
-if ($argumentEnd -lt 0) { throw "Hold trace argument validation failed: Poise argument block was not inserted." }
-$argumentBlock = $shot.Substring($argumentStart, $argumentEnd - $argumentStart + 'diag_first_time, diag_first_time_factor,'.Length)
-foreach ($requiredArgument in @('diag_visible_opening_rad', 'diag_goal_distance', 'diag_goal_lateral_offset', 'diag_sprinting', 'diag_body_control', 'diag_stretched', 'diag_stretch_factor', 'diag_poise_reconstructed', 'diag_poise_delta', 'diag_strength_norm', 'diag_agility_norm', 'diag_first_touch_skill', 'diag_composure_skill', 'diag_physical_balance', 'diag_balance_factor')) {
+$argumentAnchor = 'self.sight_pressure_clarity, self.sight_cover, self.poise,'
+$argumentStart = $shot.IndexOf($argumentAnchor)
+$argumentEnd = $shot.IndexOf('self.sight_corridor_candidates,', $argumentStart)
+if ($argumentStart -lt 0 -or $argumentEnd -lt 0) {
+    throw "Hold trace argument validation failed: could not find the complete live argument tail."
+}
+$argumentBlock = $shot.Substring($argumentStart, $argumentEnd - $argumentStart)
+foreach ($requiredArgument in @('diag_sprinting', 'diag_body_control', 'diag_stretched', 'diag_stretch_factor', 'diag_poise_reconstructed', 'diag_poise_delta', 'diag_strength_norm', 'diag_agility_norm', 'diag_first_touch_skill', 'diag_composure_skill', 'diag_physical_balance', 'diag_balance_factor', 'diag_first_time', 'diag_first_time_factor', 'self.sight_angle_clarity', 'diag_visible_opening_rad', 'diag_goal_distance', 'diag_goal_lateral_offset')) {
     if (-not $argumentBlock.Contains($requiredArgument)) { throw "Hold trace argument block is missing $requiredArgument; source was not written." }
 }
 
