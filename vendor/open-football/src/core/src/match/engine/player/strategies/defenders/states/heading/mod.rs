@@ -50,7 +50,11 @@ impl StateProcessingHandler for DefenderHeadingState {
         let position = ctx.tick_context.positions.ball.position;
         if !MatchContext::cross_head_arrival_off()
             && ball.aerial_contest_winner == Some(me)
-            && PlayerReach::can_head(ball, ctx.player)
+            && PlayerReach::can_head_at(
+                position,
+                ctx.player,
+                sc::minute_from_ms(ctx.context.total_match_time),
+            )
         {
             return Some(self.strike(ctx));
         }
