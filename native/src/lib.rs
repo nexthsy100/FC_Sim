@@ -871,4 +871,106 @@ mod fc_sim_source_attribute_tests {
         let mut p=sample_player(); p["source_attributes"]["mental"]["decisions"]=json!("65");
         assert!(validate_fm_source_attributes(&p).unwrap_err().contains("mental.decisions"));
     }
+    #[test]
+    fn all_runtime_database_players_pass_source_attribute_validation() {
+        let document: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON).unwrap();
+        let players = document["players"].as_array().unwrap();
+        assert_eq!(players.len(), 698, "runtime player count changed; update this assertion intentionally");
+        for player in players {
+            validate_fm_source_attributes(player).unwrap_or_else(|error| {
+                panic!("Runtime DB source attribute validation failed: {error}")
+            });
+        }
+    }
+
+    #[test]
+    fn source_attributes_map_to_every_open_football_skill_field() {
+        let mut player = sample_player();
+        player["position"] = json!("GK");
+
+        // Distinct values make swapped or accidentally reused source keys detectable.
+        let groups = [
+            ("technical", &FM_TECHNICAL_KEYS[..], 10_u32),
+            ("mental", &FM_MENTAL_KEYS[..], 30_u32),
+            ("physical", &FM_PHYSICAL_KEYS[..], 50_u32),
+            ("goalkeeping", &FM_GOALKEEPING_KEYS[..], 70_u32),
+        ];
+        for (group, keys, base) in groups {
+            for (index, key) in keys.iter().enumerate() {
+                player["source_attributes"][group][*key] = json!(base + index as u32);
+            }
+        }
+
+        let skills = build_fm_skills(&player);
+        let expected = |raw: f64| fm_skill_from_raw(raw);
+
+        macro_rules! check {
+            ($actual:expr, $raw:expr, $label:literal) => {
+                assert!((($actual) - expected($raw as f64)).abs() < 0.0001, "mapping mismatch: {}", $label);
+            };
+        }
+
+        let t = &skills.technical;
+        for (actual, index, label) in [
+            (t.corners, 0, "technical.corners"), (t.crossing, 1, "technical.crossing"),
+            (t.dribbling, 2, "technical.dribbling"), (t.finishing, 3, "technical.finishing"),
+            (t.first_touch, 4, "technical.first_touch"), (t.free_kicks, 5, "technical.free_kick_taking"),
+            (t.heading, 6, "technical.heading"), (t.long_shots, 7, "technical.long_shots"),
+            (t.long_throws, 8, "technical.long_throws"), (t.marking, 9, "technical.marking"),
+            (t.passing, 10, "technical.passing"), (t.penalty_taking, 11, "technical.penalty_taking"),
+            (t.tackling, 12, "technical.tackling"), (t.technique, 13, "technical.technique"),
+        ] {
+            check!(actual, 10 + index, label);
+        }
+
+        let m = &skills.mental;
+        for (actual, index, label) in [
+            (m.aggression, 0, "mental.aggression"), (m.anticipation, 1, "mental.anticipation"),
+            (m.bravery, 2, "mental.bravery"), (m.composure, 3, "mental.composure"),
+            (m.concentration, 4, "mental.concentration"), (m.decisions, 5, "mental.decisions"),
+            (m.determination, 6, "mental.determination"), (m.flair, 7, "mental.flair"),
+            (m.leadership, 8, "mental.leadership"), (m.off_the_ball, 9, "mental.off_the_ball"),
+            (m.positioning, 10, "mental.positioning"), (m.teamwork, 11, "mental.teamwork"),
+            (m.vision, 12, "mental.vision"), (m.work_rate, 13, "mental.work_rate"),
+        ] {
+            check!(actual, 30 + index, label);
+        }
+
+        let p = &skills.physical;
+        for (actual, index, label) in [
+            (p.acceleration, 0, "physical.acceleration"), (p.agility, 1, "physical.agility"),
+            (p.balance, 2, "physical.balance"), (p.jumping, 3, "physical.jumping_reach"),
+            (p.natural_fitness, 4, "physical.natural_fitness"), (p.pace, 5, "physical.pace"),
+            (p.stamina, 6, "physical.stamina"), (p.strength, 7, "physical.strength"),
+        ] {
+            check!(actual, 50 + index, label);
+        }
+
+        let g = &skills.goalkeeping;
+        for (actual, index, label) in [
+            (g.aerial_reach, 0, "goalkeeping.aerial_reach"),
+            (g.command_of_area, 1, "goalkeeping.command_of_area"),
+            (g.communication, 2, "goalkeeping.communication"),
+            (g.eccentricity, 3, "goalkeeping.eccentricity"),
+            (g.handling, 4, "goalkeeping.handling"), (g.kicking, 5, "goalkeeping.kicking"),
+            (g.one_on_ones, 6, "goalkeeping.one_on_ones"), (g.reflexes, 7, "goalkeeping.reflexes"),
+            (g.rushing_out, 8, "goalkeeping.rushing_out"), (g.punching, 9, "goalkeeping.punching"),
+            (g.throwing, 10, "goalkeeping.throwing"),
+        ] {
+            check!(actual, 70 + index, label);
+        }
+        check!(g.first_touch, 14, "goalkeeping.first_touch <- technical.first_touch");
+        check!(g.passing, 20, "goalkeeping.passing <- technical.passing");
+    }
+
+    #[test]
+    fn field_player_skills_do_not_receive_goalkeeper_source_values() {
+        let mut player = sample_player();
+        player["position"] = json!("CB");
+        player["source_attributes"]["goalkeeping"] = json!({});
+        assert!(validate_fm_source_attributes(&player).is_ok());
+        let skills = build_fm_skills(&player);
+        assert_eq!(skills.goalkeeping, PlayerSkills::default().goalkeeping);
+    }
+
 }
