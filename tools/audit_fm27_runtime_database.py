@@ -14,6 +14,7 @@ import csv
 import json
 import re
 import sys
+from urllib.parse import parse_qs, urlparse
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
@@ -620,8 +621,22 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     if official_metadata_count:
         for player in runtime_players:
             official_id = str(player.get("official_player_id") or "")
-            if official_id and f"playerId={official_id}" not in str(player.get("official_profile_url") or ""):
-                errors.append(f"공식 프로필 URL/ID 불일치: {player.get('player_id')}")
+            if official_id:
+                official_url = str(player.get("official_profile_url") or "")
+                parsed_url = urlparse(official_url)
+                query = parse_qs(parsed_url.query)
+                profile_ids = {
+                    value
+                    for key in ("playerId", "playerDetailInfo")
+                    for value in query.get(key, [])
+                }
+                # Club-hosted profile pages use their own ID namespace (for
+                # example, pro_view.php?p_idx=...). Compare only when the URL
+                # exposes a K League player ID; still require a valid URL.
+                if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
+                    errors.append(f"공식 프로필 URL 형식 오류: {player.get('player_id')}")
+                elif profile_ids and official_id not in profile_ids:
+                    errors.append(f"공식 프로필 URL/ID 불일치: {player.get('player_id')}")
             if official_id:
                 profile_source = str(player.get("official_metadata_source") or "").strip()
                 if not profile_source:
