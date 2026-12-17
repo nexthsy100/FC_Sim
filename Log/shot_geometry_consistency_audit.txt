@@ -1,0 +1,19 @@
+FC_Sim Open Football Shot Geometry Consistency Audit
+Read-only audit. No engine source, attributes, appetite, or thresholds are changed.
+Expected: opening=abs(atan2(lateral+29,distance)-atan2(lateral-29,distance)); clarity=clamp(opening/1.31); target_size=pow(angle_clarity,0.33).
+
+shot_hold_components_seed01.txt: hold_samples=466 opening_mean_abs_error=0.000076 opening_max_abs_error=0.000855 clarity_mean_abs_error=0.000061 clarity_max_abs_error=0.000613 clarity_over_tolerance=0 opportunity_samples=64 target_mean_abs_error=0.000338 target_max_abs_error=0.000823 target_over_tolerance=0
+shot_hold_components_seed02.txt: hold_samples=351 opening_mean_abs_error=0.000080 opening_max_abs_error=0.001522 clarity_mean_abs_error=0.000064 clarity_max_abs_error=0.000761 clarity_over_tolerance=0 opportunity_samples=64 target_mean_abs_error=0.000320 target_max_abs_error=0.000790 target_over_tolerance=0
+shot_hold_components_seed03.txt: hold_samples=429 opening_mean_abs_error=0.000091 opening_max_abs_error=0.000811 clarity_mean_abs_error=0.000073 clarity_max_abs_error=0.000557 clarity_over_tolerance=0 opportunity_samples=64 target_mean_abs_error=0.000289 target_max_abs_error=0.000685 target_over_tolerance=0
+
+TOTAL_HOLD_GEOMETRY_SAMPLES=1246
+OPENING_MEAN_ABS_ERROR=0.000082
+OPENING_MAX_ABS_ERROR=0.001522
+ANGLE_CLARITY_MEAN_ABS_ERROR=0.000066
+ANGLE_CLARITY_MAX_ABS_ERROR=0.000761
+ANGLE_CLARITY_OVER_TOLERANCE=0
+TOTAL_OPPORTUNITY_TARGET_SAMPLES=192
+TARGET_SIZE_MEAN_ABS_ERROR=0.000316
+TARGET_SIZE_MAX_ABS_ERROR=0.000823
+TARGET_SIZE_OVER_TOLERANCE=0
+AUDIT=PASS
