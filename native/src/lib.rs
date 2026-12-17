@@ -1391,6 +1391,7 @@ mod fc_sim_kleague_match_simulation_pilot {
             let fixture = FixtureContext::new(fixture_id, date, CompetitionKind::Friendly, false);
             let mut config = MatchEngineConfig::for_fixture(&fixture, false);
             config.seed = Some(fixture.seed);
+            let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
 
             let score = result.score.as_ref()
                 .unwrap_or_else(|| panic!("MATCH_SCORE_MISSING fixture={fixture_id}"));
