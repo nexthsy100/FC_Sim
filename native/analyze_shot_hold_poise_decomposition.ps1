@@ -132,7 +132,7 @@ foreach ($group in $playerGroups) {
     $items = @($group.Group)
     $roles = @($items | Select-Object -ExpandProperty role -Unique)
     $first = $items[0]
-    $report.Add(("{0},{1},{2},{3},{4},{5},{6},{7},{8},{9},{10},{11},{12},{13},{14},{15},{16}" -f
+    $report.Add(("{0},{1},{2},{3},{4},{5},{6},{7},{8},{9},{10},{11},{12},{13},{14},{15}" -f
         $group.Name, $first.player_name, ($roles -join "+"), $items.Count,
         $first.source_finishing, $first.source_long_shots, $first.source_dribbling,
         $first.source_positioning, $first.source_decisions, $first.source_composure, $first.source_pace,
