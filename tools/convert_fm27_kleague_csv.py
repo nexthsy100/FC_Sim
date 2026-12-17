@@ -201,8 +201,16 @@ def main() -> None:
                 for key in ("playerId", "playerDetailInfo")
                 for value in query.get(key, [])
             }
-            if str(player["official_player_id"]) not in profile_ids:
+            if profile_ids and str(player["official_player_id"]) not in profile_ids:
                 raise SystemExit(f"CSV row {row_num}: official profile URL/ID mismatch")
+            # Some clubs publish the player's birth-date profile on their own
+            # site (for example, pro_view.php?p_idx=...), while the K League
+            # player ID is recorded separately in official_player_id. In that
+            # case the club-profile URL has a different ID namespace, so only
+            # compare IDs when the URL actually carries a K League player ID.
+            parsed_url = urlparse(official_url)
+            if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
+                raise SystemExit(f"CSV row {row_num}: official profile URL is invalid")
             if not player.get("official_metadata_source") or not player.get("official_metadata_checked_at"):
                 raise SystemExit(f"CSV row {row_num}: official metadata source/date missing")
 
