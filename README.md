@@ -37,6 +37,12 @@ native\build_windows.bat
 
 Then open the project in Godot 4.7.1. The native extension is loaded by the Godot client; no server process is started.
 
+## Versioning
+
+- FC_Sim project version: see [`VERSION`](VERSION).
+- Component versions, pinned upstream revision, and data baseline: see [version policy](docs/VERSION.md).
+- Release history: see [CHANGELOG.md](CHANGELOG.md).
+
 ## Upstream source and license
 
 Open Football is pinned as a Git submodule at
