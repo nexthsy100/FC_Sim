@@ -116,7 +116,8 @@ func load_database() -> bool:
 			return false
 		if bool(player.get("is_real_player", true)):
 			real_player_count += 1
-			if str(player.get("birth_date", "")).strip_edges().is_empty():
+			var birth_date: Variant = player.get("birth_date", null)
+			if birth_date == null or str(birth_date).strip_edges().is_empty():
 				real_missing_birth_date_count += 1
 		else:
 			placeholder_player_count += 1
