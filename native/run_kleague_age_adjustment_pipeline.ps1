@@ -24,7 +24,7 @@ try {
         throw "build_fm27_runtime_database.py failed with exit code $LASTEXITCODE"
     }
 
-    Write-Host "[3/3] Audit the 344 age-adjusted estimated players"
+    Write-Host "[3/3] Audit the 347 age-adjusted/mean-estimated players"
     & $Python "tools/audit_kleague_age_adjustments.py"
     if ($LASTEXITCODE -ne 0) {
         throw "audit_kleague_age_adjustments.py failed with exit code $LASTEXITCODE"
