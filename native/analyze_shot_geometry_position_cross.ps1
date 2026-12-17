@@ -49,9 +49,9 @@ foreach($file in $seedFiles) {
         }
         foreach($field in $fields) { if(-not $v.ContainsKey($field)) { throw "$file missing $field." } }
         $tag=[regex]::Match($match.Value,'\btag=([A-Z0-9_]+)')
-        $pid=[regex]::Match($match.Value,'\bplayer_id=(\d+)')
-        if(-not $tag.Success -or -not $pid.Success) { throw "$file missing tag or player_id." }
-        $row=[ordered]@{seed=$file; tag=$tag.Groups[1].Value; player_id=$pid.Groups[1].Value; distance=$v.distance}
+        $playerIdMatch=[regex]::Match($match.Value,'\bplayer_id=(\d+)')
+        if(-not $tag.Success -or -not $playerIdMatch.Success) { throw "$file missing tag or player_id." }
+        $row=[ordered]@{seed=$file; tag=$tag.Groups[1].Value; player_id=$playerIdMatch.Groups[1].Value; distance=$v.distance}
         foreach($field in $fields) { $row[$field]=$v[$field] }
         $rows.Add([pscustomobject]$row)
     }
