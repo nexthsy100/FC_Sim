@@ -21,7 +21,7 @@ $csvPath = Join-Path $DataDir "fm27_korea_league_players.csv"
 $stagingPath = Join-Path $DataDir "fm27_korea_league_squad_staging.json"
 $runtimePath = Join-Path $DataDir "runtime_players.json"
 $tempPath = Join-Path $DataDir "paju_temporary_players.json"
-$archivePath = Join-Path $DataDir "retired_players_archive.json"
+$archivePath = Join-Path $DataDir "retired_players_archive_ANSAN_GREENERS.json"
 
 foreach ($path in @($csvPath, $stagingPath, $runtimePath, $tempPath, $archivePath)) {
     if (-not (Test-Path -LiteralPath $path)) { throw "Required data file missing: $path" }
@@ -56,15 +56,15 @@ $archivePlayers = @($archive.players)
 $tempIds = @($tempPlayers | ForEach-Object { [string]$_.player_id })
 $archiveIds = @($archivePlayers | ForEach-Object { [string]$_.player_id })
 
-Add-Check "Master CSV active rows" ($csv.Count -eq 693) "rows=$($csv.Count), expected=693"
-Add-Check "Staging active rows" ($stagingPlayers.Count -eq 693 -and $staging.summary.player_rows -eq 693) "players=$($stagingPlayers.Count), summary=$($staging.summary.player_rows), expected=693"
-Add-Check "Runtime total rows" ($runtimePlayers.Count -eq 715 -and $runtime.summary.player_rows -eq 715) "players=$($runtimePlayers.Count), summary=$($runtime.summary.player_rows), expected=715"
-Add-Check "Runtime real player rows" ($realPlayers.Count -eq 693 -and $runtime.summary.real_player_rows -eq 693) "real=$($realPlayers.Count), summary=$($runtime.summary.real_player_rows), expected=693"
-Add-Check "Runtime synthetic placeholders" ($syntheticPlayers.Count -eq 22 -and $runtime.summary.synthetic_placeholder_rows -eq 22) "synthetic=$($syntheticPlayers.Count), summary=$($runtime.summary.synthetic_placeholder_rows), expected=22"
-Add-Check "Paju staging active roster" ($pajuStaging.Count -eq 13) "players=$($pajuStaging.Count), expected=13"
-Add-Check "Paju runtime real roster" ($pajuReal.Count -eq 13) "players=$($pajuReal.Count), expected=13"
-Add-Check "Paju runtime temporary slots" ($pajuSynthetic.Count -eq 22) "players=$($pajuSynthetic.Count), expected=22"
-Add-Check "Temporary file rows" ($tempPlayers.Count -eq 22 -and $temp.summary.player_rows -eq 22) "players=$($tempPlayers.Count), summary=$($temp.summary.player_rows), expected=22"
+Add-Check "Master CSV active rows" ($csv.Count -eq 669) "rows=$($csv.Count), expected=669"
+Add-Check "Staging active rows" ($stagingPlayers.Count -eq 669 -and $staging.summary.player_rows -eq 669) "players=$($stagingPlayers.Count), summary=$($staging.summary.player_rows), expected=669"
+Add-Check "Runtime total rows" ($runtimePlayers.Count -eq 687 -and $runtime.summary.player_rows -eq 687) "players=$($runtimePlayers.Count), summary=$($runtime.summary.player_rows), expected=687"
+Add-Check "Runtime real player rows" ($realPlayers.Count -eq 669 -and $runtime.summary.real_player_rows -eq 669) "real=$($realPlayers.Count), summary=$($runtime.summary.real_player_rows), expected=669"
+Add-Check "Runtime synthetic placeholders" ($syntheticPlayers.Count -eq 18 -and $runtime.summary.synthetic_placeholder_rows -eq 18) "synthetic=$($syntheticPlayers.Count), summary=$($runtime.summary.synthetic_placeholder_rows), expected=18"
+Add-Check "Paju staging active roster" ($pajuStaging.Count -eq 17) "players=$($pajuStaging.Count), expected=17"
+Add-Check "Paju runtime real roster" ($pajuReal.Count -eq 17) "players=$($pajuReal.Count), expected=17"
+Add-Check "Paju runtime temporary slots" ($pajuSynthetic.Count -eq 18) "players=$($pajuSynthetic.Count), expected=18"
+Add-Check "Temporary file rows" ($tempPlayers.Count -eq 18 -and $temp.summary.player_rows -eq 18) "players=$($tempPlayers.Count), summary=$($temp.summary.player_rows), expected=18"
 Add-Check "Retired archive rows" ($archivePlayers.Count -eq 5) "players=$($archivePlayers.Count), expected=5"
 
 $missingRetiredFromArchive = @($retiredIds | Where-Object { $_ -notin $archiveIds })
