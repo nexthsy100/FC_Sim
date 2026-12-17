@@ -64,8 +64,8 @@ foreach ($p in $todo) {
     $status = "FETCH_ERROR"; $birthDate = ""; $httpStatus = ""; $note = ""
     try {
         $uri = [uri]$url
-        $query = [System.Web.HttpUtility]::ParseQueryString($uri.Query)
-        $urlPlayerId = [string]$query["playerId"]
+        $queryMatch = [regex]::Match($uri.Query, "(?:^\?|&)playerId=([^&]*)")
+        $urlPlayerId = if ($queryMatch.Success) { [uri]::UnescapeDataString($queryMatch.Groups[1].Value.Replace("+", " ")) } else { "" }
         if ($uri.Host -ne "www.kleague.com" -or $uri.AbsolutePath -ne "/record/playerDetail.do" -or $urlPlayerId -ne $playerId) {
             $status = "PROFILE_ID_URL_MISMATCH"; $note = "URL host/path/playerId did not match official player ID."
         } else {
