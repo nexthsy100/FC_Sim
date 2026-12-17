@@ -70,6 +70,11 @@ python tools/audit_fm27_runtime_database.py
 | 경남FC | 한용수 | 공식 한글명 및 4번 | [K리그 공식 선수 프로필](https://www.kleague.com/record/playerDetail.do?playerId=20120007) |
 | 경남FC | 박민서 | 71번 | [K리그 공식 선수 프로필](https://www.kleague.com/record/playerDetail.do?playerId=20190077) |
 | 충남아산FC | 이은범 | 47번 | [K리그 공식 선수 프로필](https://www.kleague.com/record/playerDetail.do?playerId=20170043) |
+| 경남FC | 한석종 | 63번 | [K리그 공식 선수 프로필](https://www.kleague.com/record/playerDetail.do?playerId=20140127) |
+| 경남FC | 정충근 | 19번 | [K리그 공식 선수 프로필](https://www.kleague.com/record/playerDetail.do?playerId=20210103) |
+| 경남FC | 최성진 | 4번 | [K리그 공식 선수 프로필](https://www.kleague.com/record/playerDetail.do?playerId=20210120) |
+| 충남아산FC | 나임 | 84번 | [K리그 공식 선수 프로필](https://www.kleague.com/record/playerDetail.do?playerId=20260282) |
+| 전남 드래곤즈 | 코리누스 | 공식 등록명 확인(등번호 미확인) | [K리그 공식 영입 발표](https://www.kleague.com/news_view.do?orderBy=seq&page=3&seq=94276&viewOption=album) |
 | 김포FC | 김현훈 | 공식 한글명 및 28번 | [K리그 공식 선수 프로필](https://www.kleague.com/record/playerDetail.do?playerId=20180132) |
 | 김포FC | 허동호 | 공식 한글명 및 14번 | [K리그 공식 선수 프로필](https://www.kleague.com/record/playerDetail.do?playerId=20220182) |
 | 김포FC | 김채운 | 16번 | [K리그 공식 선수 프로필](https://www.kleague.com/record/playerDetail.do?playerId=20190066) |
@@ -80,7 +85,7 @@ python tools/audit_fm27_runtime_database.py
 | 충남아산FC | 두두 나르디니 | 공식 한글명 및 4번 | [K리그 공식 선수단](https://www.kleague.com/club/club.do?teamId=K34) |
 | 충남아산FC | 비티뇨 | 공식 한글명 및 39번 | [K리그 공식 선수단](https://www.kleague.com/club/club.do?teamId=K34) |
 
-추가로 기존 공식 한글 등록명과 게임 표시명이 달랐던 5명(한석종, 정충근, 나임, 김채운, 이현일)의 표시명을 공식 한글명으로 바로잡았습니다. 이어서 한용수·박민서(경남), 이은범(충남아산)의 공식 프로필 등번호 3건을 추가 확인했습니다. 따라서 이번 변경은 등번호·공식명 보완 15건과 표시명 정정 5건, 총 20건의 CSV 교정입니다.\n\n위 번호는 공식 프로필/2026 선수단에서 확인한 과거 시즌 근거이며 2027 시즌 등록번호로 확정한 것이 아닙니다. 따라서 2027 미확정 선수의 `runtime_shirt_number` 및 임시 배정 상태는 이 변경만으로 덮어쓰지 않았습니다. 이 12건은 기존 305명 구단별 교차검증 완료 집계에 추가하지 않으며, 12개 잔여 구단 전체 감사가 완료되었다는 뜻도 아닙니다. 확인 근거가 충분하지 않은 다른 공란은 추정으로 채우지 않고 유지했습니다.
+추가로 기존 공식 한글 등록명과 게임 표시명이 달랐던 5명(한석종, 정충근, 나임, 김채운, 이현일)의 표시명을 공식 한글명으로 바로잡았습니다. 이어서 한용수·박민서(경남), 이은범(충남아산)의 공식 프로필 등번호 3건을 추가 확인했습니다. 따라서 이번 변경은 등번호·공식명 보완 15건과 표시명 정정 5건, 총 25건의 CSV 교정입니다.\n\n위 번호는 공식 프로필/2026 선수단에서 확인한 과거 시즌 근거이며 2027 시즌 등록번호로 확정한 것이 아닙니다. 따라서 2027 미확정 선수의 `runtime_shirt_number` 및 임시 배정 상태는 이 변경만으로 덮어쓰지 않았습니다. 이 12건은 기존 305명 구단별 교차검증 완료 집계에 추가하지 않으며, 12개 잔여 구단 전체 감사가 완료되었다는 뜻도 아닙니다. 확인 근거가 충분하지 않은 다른 공란은 추정으로 채우지 않고 유지했습니다.
 
 ## 선수 이름 표시 규칙
 
