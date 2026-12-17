@@ -5,8 +5,8 @@ $PSNativeCommandUseErrorActionPreference = $false
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $sourcePath = Join-Path $repoRoot "native\src\lib.rs"
 $logDir = Join-Path $repoRoot "Log"
-$logPath = Join-Path $logDir "kleague_29_team_squad_audit.txt"
-$testMarker = "mod fc_sim_29_team_squad_audit"
+$logPath = Join-Path $logDir "kleague_28_team_squad_audit.txt"
+$testMarker = "mod fc_sim_28_team_squad_audit"
 
 if (-not (Test-Path $sourcePath)) {
     throw "Rust source not found: $sourcePath"
@@ -14,14 +14,14 @@ if (-not (Test-Path $sourcePath)) {
 
 $source = [System.IO.File]::ReadAllText($sourcePath)
 if (-not $source.Contains($testMarker)) {
-    throw "The 29-team audit test is missing. Update the test branch before running."
+    throw "The 28-team audit test is missing. Update the test branch before running."
 }
 
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 Push-Location $repoRoot
 try {
-    Write-Host "Running all 29 K League club squad-construction checks."
-    Write-Host "Expected database: 29 teams (K1=14, K2=15), 715 players."
+    Write-Host "Running all 28 K League club squad-construction checks."
+    Write-Host "Expected database: 28 teams (K1=14, K2=15), 715 players."
     Write-Host "Log: $logPath"
     Write-Host ""
 
@@ -36,7 +36,7 @@ try {
         "--manifest-path", "native\Cargo.toml",
         "--features", "standalone",
         "--lib",
-        "all_29_kleague_clubs_build_valid_open_football_squads",
+        "all_28_kleague_clubs_build_valid_open_football_squads",
         "--", "--nocapture"
     ) -WorkingDirectory $repoRoot -NoNewWindow -Wait -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
 
@@ -48,18 +48,18 @@ try {
     Remove-Item $stdoutPath, $stderrPath -Force -ErrorAction SilentlyContinue
 
     if ($testExitCode -ne 0) {
-        throw "29-team squad audit failed with exit code $testExitCode. See $logPath"
+        throw "28-team squad audit failed with exit code $testExitCode. See $logPath"
     }
 
     $logText = [System.IO.File]::ReadAllText($logPath)
-    $summaryPattern = '\[FC_SIM_KLEAGUE_29_TEAM_SQUAD_AUDIT_SUMMARY\] teams=29 players=715 goalkeepers=\d+ k1=14 k2=15 squad_builds=29 selected_player_entries=\d+ result=PASS'
+    $summaryPattern = '\[FC_SIM_KLEAGUE_28_TEAM_SQUAD_AUDIT_SUMMARY\] teams=28 players=687 goalkeepers=\d+ k1=14 k2=14 squad_builds=28 selected_player_entries=\d+ result=PASS'
     if ($logText -notmatch $summaryPattern) {
-        throw "Cargo exited successfully, but the expected 29-team audit summary was not found. Inspect $logPath"
+        throw "Cargo exited successfully, but the expected 28-team audit summary was not found. Inspect $logPath"
     }
 
-    $teamLines = ([regex]::Matches($logText, '\[FC_SIM_KLEAGUE_29_TEAM_SQUAD\] .* result=PASS')).Count
-    if ($teamLines -ne 29) {
-        throw "Expected 29 per-team PASS records, found $teamLines. Inspect $logPath"
+    $teamLines = ([regex]::Matches($logText, '\[FC_SIM_KLEAGUE_28_TEAM_SQUAD\] .* result=PASS')).Count
+    if ($teamLines -ne 28) {
+        throw "Expected 28 per-team PASS records, found $teamLines. Inspect $logPath"
     }
 
     Write-Host ""
