@@ -1,0 +1,271 @@
+{
+  "schema_version": "1.0",
+  "season_scope": {
+    "official_roster": 2026,
+    "target_game_season": 2027
+  },
+  "club_id": "CHEONAN_CITY",
+  "club_name": "천안시티FC",
+  "checked_at": "2026-12-17",
+  "source_url": "https://www.kleague.com/club/club.do?teamId=K38",
+  "summary": {
+    "database_players_checked": 25,
+    "name_number_pairs_confirmed": 25,
+    "not_found_in_official_roster": 0,
+    "official_roster_players_not_in_master": 12,
+    "number_mismatches": 0
+  },
+  "matched_players": [
+    {
+      "player_id": "CHEONAN_CITY_DAE_HAN_PARK",
+      "fm_player_id": null,
+      "official_name_ko": "박대한",
+      "shirt_number_2026_official": 21,
+      "db_shirt_number": 21,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_JU_PARK_WON",
+      "fm_player_id": null,
+      "official_name_ko": "박주원",
+      "shirt_number_2026_official": 1,
+      "db_shirt_number": 1,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_BAEK_CHOI_KYU",
+      "fm_player_id": null,
+      "official_name_ko": "최규백",
+      "shirt_number_2026_official": 6,
+      "db_shirt_number": 6,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_AHN_CHANG_MIN",
+      "fm_player_id": null,
+      "official_name_ko": "안창민",
+      "shirt_number_2026_official": 18,
+      "db_shirt_number": 18,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_GO_TAE_WON",
+      "fm_player_id": null,
+      "official_name_ko": "고태원",
+      "shirt_number_2026_official": 5,
+      "db_shirt_number": 5,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_JOO_KIM_SUNG",
+      "fm_player_id": null,
+      "official_name_ko": "김성주",
+      "shirt_number_2026_official": 16,
+      "db_shirt_number": 16,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_KWON_SEUNG_YONG",
+      "fm_player_id": null,
+      "official_name_ko": "권용승",
+      "shirt_number_2026_official": 24,
+      "db_shirt_number": 24,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_LEE_SANG_YONG",
+      "fm_player_id": null,
+      "official_name_ko": "이상용",
+      "shirt_number_2026_official": 20,
+      "db_shirt_number": 20,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_JOON_KWANG_LEE",
+      "fm_player_id": null,
+      "official_name_ko": "이광준",
+      "shirt_number_2026_official": 3,
+      "db_shirt_number": 3,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_DONG_HYEOP_LEE",
+      "fm_player_id": null,
+      "official_name_ko": "이동협",
+      "shirt_number_2026_official": 23,
+      "db_shirt_number": 23,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_CHANG_PARK_WOO",
+      "fm_player_id": null,
+      "official_name_ko": "박창우",
+      "shirt_number_2026_official": 27,
+      "db_shirt_number": 27,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_JUN_LEE_SANG",
+      "fm_player_id": null,
+      "official_name_ko": "이상준",
+      "shirt_number_2026_official": 7,
+      "db_shirt_number": 7,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_CHOI_HYEOK_JUN",
+      "fm_player_id": null,
+      "official_name_ko": "최준혁",
+      "shirt_number_2026_official": 4,
+      "db_shirt_number": 4,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_DONG_HEO_MIN",
+      "fm_player_id": null,
+      "official_name_ko": "허동민",
+      "shirt_number_2026_official": 8,
+      "db_shirt_number": 8,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_BRUNO_LAMAS",
+      "fm_player_id": null,
+      "official_name_ko": "라마스",
+      "shirt_number_2026_official": 99,
+      "db_shirt_number": 99,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_JI_LEE_SEUNG",
+      "fm_player_id": null,
+      "official_name_ko": "이지승",
+      "shirt_number_2026_official": 17,
+      "db_shirt_number": 17,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_HOON_KANG_KYO",
+      "fm_player_id": null,
+      "official_name_ko": "강교훈",
+      "shirt_number_2026_official": 29,
+      "db_shirt_number": 29,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_JIN_JUN_UI",
+      "fm_player_id": null,
+      "official_name_ko": "진의준",
+      "shirt_number_2026_official": 19,
+      "db_shirt_number": 19,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_ABOUBACAR_TOUNGARA",
+      "fm_player_id": null,
+      "official_name_ko": "툰가라",
+      "shirt_number_2026_official": 10,
+      "db_shirt_number": 10,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_WILLYAN",
+      "fm_player_id": null,
+      "official_name_ko": "윌리안",
+      "shirt_number_2026_official": 94,
+      "db_shirt_number": 94,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_HOON_JI_LEE",
+      "fm_player_id": null,
+      "official_name_ko": "이지훈",
+      "shirt_number_2026_official": 11,
+      "db_shirt_number": 11,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_KYU_LEE_MIN",
+      "fm_player_id": null,
+      "official_name_ko": "이규민",
+      "shirt_number_2026_official": 77,
+      "db_shirt_number": 77,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_IVANILDO_NHAGA",
+      "fm_player_id": null,
+      "official_name_ko": "이바닐도",
+      "shirt_number_2026_official": 97,
+      "db_shirt_number": 97,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_HO_JUN_LEE",
+      "fm_player_id": null,
+      "official_name_ko": "이준호",
+      "shirt_number_2026_official": 9,
+      "db_shirt_number": 9,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHEONAN_CITY_JONG_KU_UK",
+      "fm_player_id": null,
+      "official_name_ko": "구종욱",
+      "shirt_number_2026_official": 14,
+      "db_shirt_number": 14,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    }
+  ],
+  "unmatched_database_players": [],
+  "official_roster_players_not_in_master": [
+    {
+      "official_name_ko": "김동하",
+      "shirt_number_2026_official": 31
+    },
+    {
+      "official_name_ko": "사르자니",
+      "shirt_number_2026_official": 70
+    },
+    {
+      "official_name_ko": "어은결",
+      "shirt_number_2026_official": 22
+    },
+    {
+      "official_name_ko": "오성민",
+      "shirt_number_2026_official": 55
+    },
+    {
+      "official_name_ko": "우정연",
+      "shirt_number_2026_official": 47
+    },
+    {
+      "official_name_ko": "윤용호",
+      "shirt_number_2026_official": 88
+    },
+    {
+      "official_name_ko": "이승규",
+      "shirt_number_2026_official": 33
+    },
+    {
+      "official_name_ko": "장현도",
+      "shirt_number_2026_official": 13
+    },
+    {
+      "official_name_ko": "정유찬",
+      "shirt_number_2026_official": 77
+    },
+    {
+      "official_name_ko": "정지황",
+      "shirt_number_2026_official": 66
+    },
+    {
+      "official_name_ko": "차승현",
+      "shirt_number_2026_official": 72
+    },
+    {
+      "official_name_ko": "하재민",
+      "shirt_number_2026_official": 42
+    }
+  ]
+}
