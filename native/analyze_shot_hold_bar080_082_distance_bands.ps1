@@ -29,7 +29,7 @@ $report.Add("Only appetite-vs-threshold records with gap= are included; no_clear
 $report.Add("")
 foreach ($bar in $bars) {
     $rows = New-Object System.Collections.Generic.List[object]
-    $matches = New-Object System.Collections.Generic.List[object]
+    $matchList = New-Object System.Collections.Generic.List[object]
     $heads = New-Object System.Collections.Generic.List[string]
     foreach ($seed in $seeds) {
         $file = "shot_hold_bar$($bar)_source_matched_seed$($seed).txt"
@@ -47,7 +47,7 @@ foreach ($bar in $bars) {
         foreach ($required in @("score", "goals", "home_shots", "away_shots", "home_on_target", "away_on_target", "home_xg", "away_xg")) {
             if (-not $mv.ContainsKey($required)) { throw "$file summary missing $required." }
         }
-        $matches.Add([pscustomobject]@{
+        $matchList.Add([pscustomobject]@{
             seed = $seed; score = $mv["score"]; goals = [int]$mv["goals"]
             shots = ([int]$mv["home_shots"] + [int]$mv["away_shots"])
             on_target = ([int]$mv["home_on_target"] + [int]$mv["away_on_target"])
@@ -68,14 +68,14 @@ foreach ($bar in $bars) {
     $uniqueHeads = @($heads | Select-Object -Unique)
     if ($uniqueHeads.Count -ne 1) { throw "Bar $bar logs do not share one source revision: $($uniqueHeads -join ', ')" }
     $all[$bar] = $rows.ToArray()
-    $matchRows[$bar] = $matches.ToArray()
-    $totalShots = ($matches | Measure-Object -Property shots -Sum).Sum
-    $totalOnTarget = ($matches | Measure-Object -Property on_target -Sum).Sum
-    $totalGoals = ($matches | Measure-Object -Property goals -Sum).Sum
-    $totalXg = ($matches | Measure-Object -Property xg -Sum).Sum
+    $matchRows[$bar] = $matchList.ToArray()
+    $totalShots = ($matchList | Measure-Object -Property shots -Sum).Sum
+    $totalOnTarget = ($matchList | Measure-Object -Property on_target -Sum).Sum
+    $totalGoals = ($matchList | Measure-Object -Property goals -Sum).Sum
+    $totalXg = ($matchList | Measure-Object -Property xg -Sum).Sum
     $report.Add(("BAR_0.{0} source_head={1} hold_trace_rows={2}" -f $bar, $uniqueHeads[0], $rows.Count))
     $report.Add(("BAR_0.{0} MATCH_TOTAL shots={1} on_target={2} goals={3} xg={4} on_target_pct={5} goals_per_shot_pct={6}" -f $bar, $totalShots, $totalOnTarget, $totalGoals, (F $totalXg), (F (100.0 * $totalOnTarget / [math]::Max(1, $totalShots))), (F (100.0 * $totalGoals / [math]::Max(1, $totalShots)))))
-    foreach ($m in $matches) {
+    foreach ($m in $matchList) {
         $report.Add(("BAR_0.{0} SEED_{1} score={2} shots={3} on_target={4} goals={5} xg={6} duration_ms={7}" -f $bar, $m.seed, $m.score, $m.shots, $m.on_target, $m.goals, (F $m.xg), $m.duration_ms))
     }
     $report.Add("")
