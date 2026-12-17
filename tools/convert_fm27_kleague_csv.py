@@ -178,7 +178,6 @@ def main() -> None:
         player["club_name"] = club_leagues[club_id]["club_name"]
         player["league"] = club_leagues[club_id]["league"]
         player["positions"] = [value.strip() for value in (row.get("positions") or "").split("|") if value.strip()]
-        for key in ("shirt_number", "runtime_shirt_number", "age", "ca", "pa", "height_cm", "weight_kg"):
             value = player.get(key)
             player[key] = int(value) if value not in (None, "") else None
         for number_key in ("shirt_number", "runtime_shirt_number"):
