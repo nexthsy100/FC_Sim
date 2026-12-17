@@ -956,7 +956,7 @@ mod fc_sim_source_attribute_tests {
     fn all_runtime_database_players_pass_source_attribute_validation() {
         let document: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON).unwrap();
         let players = document["players"].as_array().unwrap();
-        assert_eq!(players.len(), 715, "runtime player count changed; update this assertion intentionally");
+        assert_eq!(players.len(), 688, "runtime player count changed; update this assertion intentionally");
         for player in players {
             validate_fm_source_attributes(player).unwrap_or_else(|error| {
                 panic!("Runtime DB source attribute validation failed: {error}")
@@ -1101,7 +1101,7 @@ mod fc_sim_full_player_mapping_audit {
     }
 
     #[test]
-    fn all_715_runtime_players_match_production_open_football_skill_mapping() {
+    fn all_688_runtime_players_match_production_open_football_skill_mapping() {
         let document: serde_json::Value =
             serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime_players.json must parse");
         let players = document["players"]
@@ -1110,7 +1110,7 @@ mod fc_sim_full_player_mapping_audit {
 
         assert_eq!(
             players.len(),
-            715,
+            688,
             "runtime player count changed; update this assertion intentionally"
         );
 
@@ -1250,13 +1250,13 @@ mod fc_sim_full_player_mapping_audit {
             total_fields_checked += checked;
 
             println!(
-                "[FC_Sim][PlayerMapping715] player_id={} name={} position={} fields_checked={} result=PASS",
+                "[FC_Sim][PlayerMapping688] player_id={} name={} position={} fields_checked={} result=PASS",
                 player_id, name, position, checked
             );
         }
 
-        assert_eq!(goalkeeper_players + field_players, 715);
-        assert_eq!(total_fields_checked, 715 * 49);
+        assert_eq!(goalkeeper_players + field_players, 688);
+        assert_eq!(total_fields_checked, 688 * 49);
 
         println!(
             "[FC_SIM_PLAYER_MAPPING_AUDIT_SUMMARY] players={} fields_checked={} goalkeepers={} field_players={} mismatches=0 result=PASS",
@@ -1272,12 +1272,12 @@ mod fc_sim_full_player_mapping_audit {
 // Integration audit: build every registered 2027 K League club squad through
 // the same production path used by live Open Football match creation.
 #[cfg(test)]
-mod fc_sim_29_team_squad_audit {
+mod fc_sim_28_team_squad_audit {
     use super::*;
     use std::collections::{HashMap, HashSet};
 
     #[test]
-    fn all_29_kleague_clubs_build_valid_open_football_squads() {
+    fn all_28_kleague_clubs_build_valid_open_football_squads() {
         let players_doc: serde_json::Value =
             serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime_players.json must parse");
         let teams_doc: serde_json::Value =
@@ -1285,8 +1285,8 @@ mod fc_sim_29_team_squad_audit {
         let players = players_doc["players"].as_array().expect("players array missing");
         let teams = teams_doc["teams"].as_array().expect("teams array missing");
 
-        assert_eq!(teams.len(), 29, "expected 29 registered K League clubs");
-        assert_eq!(players.len(), 715, "expected 715 registered runtime players");
+        assert_eq!(teams.len(), 28, "expected 28 registered K League clubs");
+        assert_eq!(players.len(), 688, "expected 688 registered runtime players");
 
         let mut team_ids = HashSet::new();
         let mut roster_counts: HashMap<String, usize> = HashMap::new();
@@ -1332,19 +1332,19 @@ mod fc_sim_29_team_squad_audit {
             *clubs_by_league.entry(league.to_string()).or_default() += 1;
 
             println!(
-                "[FC_SIM_KLEAGUE_29_TEAM_SQUAD] club_id={} team={} league={} registered={} starters={} substitutes={} selected={} result=PASS",
+                "[FC_SIM_KLEAGUE_28_TEAM_SQUAD] club_id={} team={} league={} registered={} starters={} substitutes={} selected={} result=PASS",
                 club_id, team_name, league, registered, squad.main_squad.len(),
                 squad.substitutes.len(), ids.len()
             );
         }
 
-        assert_eq!(team_ids.len(), 29);
-        assert_eq!(roster_counts.values().sum::<usize>(), 715);
+        assert_eq!(team_ids.len(), 28);
+        assert_eq!(roster_counts.values().sum::<usize>(), 688);
         assert_eq!(clubs_by_league.get("K1").copied().unwrap_or(0), 14);
-        assert_eq!(clubs_by_league.get("K2").copied().unwrap_or(0), 15);
+        assert_eq!(clubs_by_league.get("K2").copied().unwrap_or(0), 14);
 
         println!(
-            "[FC_SIM_KLEAGUE_29_TEAM_SQUAD_AUDIT_SUMMARY] teams={} players={} goalkeepers={} k1={} k2={} squad_builds={} selected_player_entries={} result=PASS",
+            "[FC_SIM_KLEAGUE_28_TEAM_SQUAD_AUDIT_SUMMARY] teams={} players={} goalkeepers={} k1={} k2={} squad_builds={} selected_player_entries={} result=PASS",
             team_ids.len(), players.len(), goalkeeper_count,
             clubs_by_league.get("K1").copied().unwrap_or(0),
             clubs_by_league.get("K2").copied().unwrap_or(0),
