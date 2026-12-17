@@ -41,6 +41,9 @@ foreach($file in $seedFiles){
             gap=Get-Field $line "gap"
             appetite=Get-Field $line "appetite"
             threshold=Get-Field $line "threshold"
+            urge=Get-Field $line "urge"
+            range_ease=Get-Field $line "range_ease"
+            spread=Get-Field $line "spread"
             corridor=Get-Field $line "corridor"
             pressure_clarity=Get-Field $line "pressure_clarity"
             corridor_inside=Get-Field $line "corridor_inside"
@@ -56,6 +59,8 @@ $groups=@(
     @{Name="DIST_062_110";Filter={ $args[0].distance -ge 62 -and $args[0].distance -lt 110 }},
     @{Name="DIST_110_176";Filter={ $args[0].distance -ge 110 -and $args[0].distance -lt 176 }},
     @{Name="DIST_176_PLUS";Filter={ $args[0].distance -ge 176 }},
+    @{Name="DIST_176_184";Filter={ $args[0].distance -ge 176 -and $args[0].distance -le 184 }},
+    @{Name="DIST_184_PLUS";Filter={ $args[0].distance -gt 184 }},
     @{Name="CORRIDOR_LT_040";Filter={ $args[0].corridor -lt 0.4 }},
     @{Name="CORRIDOR_040_070";Filter={ $args[0].corridor -ge 0.4 -and $args[0].corridor -lt 0.7 }},
     @{Name="CORRIDOR_GE_070";Filter={ $args[0].corridor -ge 0.7 }},
@@ -76,13 +81,14 @@ $distancePartition=if($distanceGroupTotal -eq $rows.Count){"PASS"}else{"FAIL"}
 $report.Add(("DISTANCE_GROUP_TOTAL={0}" -f $distanceGroupTotal))
 $report.Add(("DISTANCE_GROUP_PARTITION_CHECK={0}" -f $distancePartition))
 $report.Add("DISTANCE_REFERENCE=distance is ball-to-opponent-goal (engine decision input); player_goal_distance is player-position diagnostic.")
+$report.Add("BOUNDARY_CHECK=184u: BOX_RELIEF applies at distance <=184; above 184 only speculative_ease remains.")
 $report.Add(("SKIPPED_TRACE_ROWS_WITHOUT_GOAL_DISTANCE={0}" -f $skippedNoGoalDistance))
-$report.Add("group,n,mean_gap,mean_appetite,mean_threshold,mean_corridor,mean_pressure_clarity,mean_inside,mean_strongest_block,mean_nearest_perp,mean_nearest_projection,mean_candidates,mean_player_goal_distance,mean_player_ball_distance_delta")
+$report.Add("group,n,mean_gap,mean_appetite,mean_threshold,mean_corridor,mean_pressure_clarity,mean_inside,mean_strongest_block,mean_nearest_perp,mean_nearest_projection,mean_candidates,mean_player_goal_distance,mean_player_ball_distance_delta,mean_urge,mean_range_ease,mean_spread")
 foreach($group in $groups){
     $items=New-Object System.Collections.Generic.List[object]
     foreach($row in $rows){ if([bool](& $group.Filter $row)){ $items.Add($row) } }
     $n=$items.Count
-    $values=@($group.Name,$n,(F (Mean $items "gap")),(F (Mean $items "appetite")),(F (Mean $items "threshold")),(F (Mean $items "corridor")),(F (Mean $items "pressure_clarity")),(F (Mean $items "corridor_inside")),(F (Mean $items "strongest_block")),(F (Mean $items "nearest_perp")),(F (Mean $items "nearest_projection")),(F (Mean $items "candidates")),(F (Mean $items "player_goal_distance")),(F (Mean $items "distance_reference_delta")))
+    $values=@($group.Name,$n,(F (Mean $items "gap")),(F (Mean $items "appetite")),(F (Mean $items "threshold")),(F (Mean $items "corridor")),(F (Mean $items "pressure_clarity")),(F (Mean $items "corridor_inside")),(F (Mean $items "strongest_block")),(F (Mean $items "nearest_perp")),(F (Mean $items "nearest_projection")),(F (Mean $items "candidates")),(F (Mean $items "player_goal_distance")),(F (Mean $items "distance_reference_delta")),(F (Mean $items "urge")),(F (Mean $items "range_ease")),(F (Mean $items "spread")))
     $report.Add(($values -join ","))
 }
 $report.Add("")
