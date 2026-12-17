@@ -34,6 +34,7 @@ $stdout = ""
 $stderr = ""
 $timer = [System.Diagnostics.Stopwatch]::StartNew()
 $process = $null
+$sourceFingerprint = @()
 try {
     Remove-Item -LiteralPath $stdoutPath, $stderrPath -Force -ErrorAction SilentlyContinue
     Write-Host ""
@@ -76,6 +77,33 @@ try {
     } else {
         Write-Host "[1/2] 홈 어드밴티지 진단 패치 생략 (슈팅 바 민감도 실험)"
     }
+
+    # Fingerprint the exact vendored engine sources after all diagnostic patch
+    # scripts have run and immediately before Cargo compiles this match.
+    $fingerprintFiles = @(
+        "vendor/open-football/src/core/src/match/engine/flow/context/score_reaction.rs",
+        "vendor/open-football/src/core/src/match/engine/engine/tick/shape.rs",
+        "vendor/open-football/src/core/src/match/engine/teamplay/coach/stance.rs",
+        "vendor/open-football/src/core/src/match/engine/officiating/referee.rs",
+        "vendor/open-football/src/core/src/match/engine/engine/run/lifecycle.rs",
+        "vendor/open-football/src/core/src/match/engine/player/strategies/shared/players/ops/skill/effective_skill.rs",
+        "vendor/open-football/src/core/src/match/engine/player/events/players.rs"
+    )
+    $repoHead = (& git -C $repoRoot rev-parse HEAD).Trim()
+    if ($LASTEXITCODE -ne 0) { throw "Could not capture repository HEAD for run fingerprint." }
+    $sourceFingerprint += "[FC_Sim][SourceFingerprint] repo_head=$repoHead"
+    $sourceFingerprint += "[FC_Sim][SourceFingerprint] shot_bar=$ShotBar seed=$Seed"
+    foreach ($relativePath in $fingerprintFiles) {
+        $fullPath = Join-Path $repoRoot ($relativePath -replace "/", "\\")
+        if (-not (Test-Path -LiteralPath $fullPath)) { throw "Fingerprint source file missing: $relativePath" }
+        $sourceHash = (Get-FileHash -LiteralPath $fullPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        $sourceFingerprint += "[FC_Sim][SourceFingerprint] file=$relativePath sha256=$sourceHash"
+    }
+    $sourceStatus = (& git -C $repoRoot status --short -- $fingerprintFiles 2>&1) -join "; "
+    if ([string]::IsNullOrWhiteSpace($sourceStatus)) { $sourceStatus = "CLEAN" }
+    $sourceFingerprint += "[FC_Sim][SourceFingerprint] target_worktree_status=$sourceStatus"
+    $sourceFingerprint | ForEach-Object { Write-Host $_ }
+
     $arguments = @("run", "--release", "--features", "standalone", "--bin", "open_football_standalone", "--", $HomeTeamId, $AwayTeamId, $FixtureId)
     if ($Seed) { $arguments += $Seed }
     $quotedArguments = foreach ($arg in $arguments) {
@@ -123,6 +151,10 @@ finally {
     [System.IO.File]::WriteAllText($stderrPath, $stderr, $utf8NoBom)
     $nl = [Environment]::NewLine
     $combined = "[MONITOR] $Label" + $nl + "[MONITOR] elapsed_seconds=$([math]::Round($timer.Elapsed.TotalSeconds, 3))" + $nl
+    if ($sourceFingerprint.Count -gt 0) {
+        $combined += $nl + "========== SOURCE FINGERPRINT (PRE-BUILD) ==========" + $nl
+        $combined += ($sourceFingerprint -join $nl) + $nl
+    }
     $combined += $nl + "========== STDOUT ==========" + $nl + $stdout
     $combined += $nl + "========== STDERR ==========" + $nl + $stderr
     $combined += $nl + "[FC_Sim][RunResult] exit_code=$exitCode" + $nl
