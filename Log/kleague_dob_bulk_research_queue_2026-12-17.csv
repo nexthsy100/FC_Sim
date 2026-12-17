@@ -197,19 +197,19 @@ CHUNGNAM_ASAN_LIO_MARC_WILLIAN,,Willian Marcílio,윌리안 모레이라 마르�
 2000530006,2000530006,Oh Hyeong-Jun,오형준,FC Anyang,K1,ST,,,,KLEAGUE_OFFICIAL_CLUB_ROSTER_2026,오형준 Oh Hyeong-Jun FC Anyang,NAME_SEARCH_REQUIRED
 2000584715,2000584715,Park Jeong-Hun,박정훈,FC Anyang,K1,AML,,,,KLEAGUE_OFFICIAL_CLUB_ROSTER_2026,박정훈 Park Jeong-Hun FC Anyang,NAME_SEARCH_REQUIRED
 19319454,19319454,Anderson Oliveira,안데르손,FC Seoul,K1,AML|AMC,,,,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,안데르손 Anderson Oliveira FC Seoul,NAME_SEARCH_REQUIRED
-91190758,91190758,Cheon Seong-Hoon,천성훈,FC Seoul,K1,ST,,,,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,천성훈 Cheon Seong-Hoon FC Seoul,NAME_SEARCH_REQUIRED
-66040958,66040958,Cho Young-Wook,조영욱,FC Seoul,K1,ST|AML|AMR,,,,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,조영욱 Cho Young-Wook FC Seoul,NAME_SEARCH_REQUIRED
-66047065,66047065,Choi Jun,최준,FC Seoul,K1,DR,,,,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,최준 Choi Jun FC Seoul,NAME_SEARCH_REQUIRED
-2000240488,2000240488,Hwang Do-Yoon,황도윤,FC Seoul,K1,DM|MC,,,,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,황도윤 Hwang Do-Yoon FC Seoul,NAME_SEARCH_REQUIRED
-66037084,66037084,Jeong Seung-Won,정승원,FC Seoul,K1,MC,,,,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,정승원 Jeong Seung-Won FC Seoul,NAME_SEARCH_REQUIRED
-45052601,45052601,Kim Jin-Su,김진수,FC Seoul,K1,DL|WBL,,,,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,김진수 Kim Jin-Su FC Seoul,NAME_SEARCH_REQUIRED
-66037315,66037315,Lee Han-Do,이한도,FC Seoul,K1,DC,,,,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,이한도 Lee Han-Do FC Seoul,NAME_SEARCH_REQUIRED
+91190758,91190758,Cheon Seong-Hoon,천성훈,FC Seoul,K1,ST,2000-09-21,20230034,https://www.kleague.com/record/playerDetail.do?playerId=20230034,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,천성훈 Cheon Seong-Hoon FC Seoul,VERIFIED_OFFICIAL_PROFILE
+66040958,66040958,Cho Young-Wook,조영욱,FC Seoul,K1,ST|AML|AMR,1999-02-05,20180073,https://www.kleague.com/record/playerDetail.do?playerId=20180073,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,조영욱 Cho Young-Wook FC Seoul,VERIFIED_OFFICIAL_PROFILE
+66047065,66047065,Choi Jun,최준,FC Seoul,K1,DR,1999-04-17,20200041,https://www.kleague.com/record/playerDetail.do?playerId=20200041,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,최준 Choi Jun FC Seoul,VERIFIED_OFFICIAL_PROFILE
+2000240488,2000240488,Hwang Do-Yoon,황도윤,FC Seoul,K1,DM|MC,2003-04-09,20230093,https://www.kleague.com/record/playerDetail.do?playerId=20230093,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,황도윤 Hwang Do-Yoon FC Seoul,VERIFIED_OFFICIAL_PROFILE
+66037084,66037084,Jeong Seung-Won,정승원,FC Seoul,K1,MC,1997-02-27,20160099,https://portal.kleague.com/common/search/popUpPlayerDetail.do?playerDetailInfo=20160099,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,정승원 Jeong Seung-Won FC Seoul,VERIFIED_OFFICIAL_PROFILE
+45052601,45052601,Kim Jin-Su,김진수,FC Seoul,K1,DL|WBL,1992-06-13,20170185,https://www.kleague.com/record/playerDetail.do?playerId=20170185,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,김진수 Kim Jin-Su FC Seoul,VERIFIED_OFFICIAL_PROFILE
+66037315,66037315,Lee Han-Do,이한도,FC Seoul,K1,DC,1994-03-16,20160107,https://www.kleague.com/record/playerDetail.do?playerId=20160107,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,이한도 Lee Han-Do FC Seoul,VERIFIED_OFFICIAL_PROFILE
 66040807,66040807,Lee Sang-Min,이상민,FC Seoul,K1,DC,2004-06-29,20220340,https://www.kleague.com/record/playerDetail.do?playerId=20220340,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,이상민 Lee Sang-Min FC Seoul,VERIFIED_OFFICIAL_PROFILE
-66039786,66039786,Lee Seung-Mo,이승모,FC Seoul,K1,MC,,,,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,이승모 Lee Seung-Mo FC Seoul,NAME_SEARCH_REQUIRED
+66039786,66039786,Lee Seung-Mo,이승모,FC Seoul,K1,MC,1998-03-30,20170052,https://www.kleague.com/record/playerDetail.do?playerId=20170052,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,이승모 Lee Seung-Mo FC Seoul,VERIFIED_OFFICIAL_PROFILE
 76040641,76040641,Leonardo Ruiz,후이즈,FC Seoul,K1,ST,,,,,후이즈 Leonardo Ruiz FC Seoul,NAME_SEARCH_REQUIRED
 2000160982,2000160982,Park Janghangyeol,박장한결,FC Seoul,K1,MC,,,,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,박장한결 Park Janghangyeol FC Seoul,NAME_SEARCH_REQUIRED
-2000205545,2000205545,Park Seong-Hoon,박성훈,FC Seoul,K1,DC,,,,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,박성훈 Park Seong-Hoon FC Seoul,NAME_SEARCH_REQUIRED
-66042550,66042550,Park Soo-Il,박수일,FC Seoul,K1,DL|DR|AML|WBL|WBR,,,,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,박수일 Park Soo-Il FC Seoul,NAME_SEARCH_REQUIRED
+2000205545,2000205545,Park Seong-Hoon,박성훈,FC Seoul,K1,DC,2003-01-27,20220163,https://www.kleague.com/record/playerDetail.do?playerId=20220163,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,박성훈 Park Seong-Hoon FC Seoul,VERIFIED_OFFICIAL_PROFILE
+66042550,66042550,Park Soo-Il,박수일,FC Seoul,K1,DL|DR|AML|WBL|WBR,1996-02-22,20180233,https://www.kleague.com/record/playerDetail.do?playerId=20180233,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,박수일 Park Soo-Il FC Seoul,VERIFIED_OFFICIAL_PROFILE
 2000524084,2000524084,Son Jeong-Beom,손정범,FC Seoul,K1,AMC,,,,KLEAGUE_OFFICIAL_CLUB_PAGE_2026,손정범 Son Jeong-Beom FC Seoul,NAME_SEARCH_REQUIRED
 93108733,93108733,Abdelkarim Mammar Chaouche,카림,Gangwon FC,K1,DL|DC,,20260356,https://www.kleague.com/record/playerDetail.do?playerId=20260356,K League official Gangwon roster profile image ID + club announcement,카림 Abdelkarim Mammar Chaouche Gangwon FC,DETAIL_PAGE_LOOKUP
 62191428,62191428,Jesse Sekidika,제시,Gangwon FC,K1,AMR|AML,,20260348,https://www.kleague.com/record/playerDetail.do?playerId=20260348,K League official Gangwon roster profile image ID + club announcement,제시 Jesse Sekidika Gangwon FC,DETAIL_PAGE_LOOKUP
@@ -398,7 +398,7 @@ HWASEONG_FC_HOO_SI_YANG,,Yang Si-Hoo,양시후,Hwaseong,K2,DC,2000-04-04,2022017
 19409003,19409003,Dodô,도도,Jeonbuk Hyundai Motors,K1,AMC,,,,KLEAGUE_OFFICIAL_ACTIVE_DIRECTORY_AND_2026_MATCH_SHEETS,도도 Dodô Jeonbuk Hyundai Motors,NAME_SEARCH_REQUIRED
 55041777,55041777,João Gamboa,감보아,Jeonbuk Hyundai Motors,K1,DM|MC,,,,KLEAGUE_OFFICIAL_ACTIVE_DIRECTORY_AND_2026_MATCH_SHEETS,감보아 João Gamboa Jeonbuk Hyundai Motors,NAME_SEARCH_REQUIRED
 JEONNAM_DRAGONS_CHO_KWANG_YOUNG,,Cho Young-Kwang,조영광,Jeonnam Dragons,K2,DR,2004-03-11,20230087,https://www.kleague.com/record/playerDetail.do?playerId=20230087,KLEAGUE_OFFICIAL_PLAYER_PROFILE_2026,조영광 Cho Young-Kwang Jeonnam Dragons,VERIFIED_OFFICIAL_PROFILE
-JEONNAM_DRAGONS_BONG_CHOI_JIN,,Choi Bong-Jin,최봉진,Jeonnam Dragons,K2,GK,,,,KLEAGUE_OFFICIAL_ROSTER_2026,최봉진 Choi Bong-Jin Jeonnam Dragons,NAME_SEARCH_REQUIRED
+JEONNAM_DRAGONS_BONG_CHOI_JIN,,Choi Bong-Jin,최봉진,Jeonnam Dragons,K2,GK,1992-04-06,20150015,https://www.kleague.com/record/playerDetail.do?playerId=20150015,KLEAGUE_OFFICIAL_ROSTER_2026,최봉진 Choi Bong-Jin Jeonnam Dragons,VERIFIED_OFFICIAL_PROFILE
 JEONNAM_DRAGONS_CHOI_HAN_SOL,,Choi Han-Sol,최한솔,Jeonnam Dragons,K2,DM|DC|MC,,,,KLEAGUE_OFFICIAL_ROSTER_2026,최한솔 Choi Han-Sol Jeonnam Dragons,NAME_SEARCH_REQUIRED
 JEONNAM_DRAGONS_CHOO_HUN_SANG,,Choo Sang-Hun,추상훈,Jeonnam Dragons,K2,AMR,,,,KLEAGUE_OFFICIAL_ROSTER_2026,추상훈 Choo Sang-Hun Jeonnam Dragons,NAME_SEARCH_REQUIRED
 JEONNAM_DRAGONS_BUGHRIDZE_IRAKLI,,Irakli Bughridze,이라클리,Jeonnam Dragons,K2,AMR|MR,,,,KLEAGUE_OFFICIAL_ROSTER_2026,이라클리 Irakli Bughridze Jeonnam Dragons,NAME_SEARCH_REQUIRED
@@ -409,7 +409,7 @@ JEONNAM_DRAGONS_JI_JUNG_YONG,,Jung Ji-Yong,정지용,Jeonnam Dragons,K2,AML,1998
 JEONNAM_DRAGONS_JUNG_KANG_MIN,,Jung Kang-Min,정강민,Jeonnam Dragons,K2,DM,2004-12-18,20230017,https://www.kleague.com/record/playerDetail.do?playerId=20230017,KLEAGUE_OFFICIAL_PLAYER_PROFILE_2026,정강민 Jung Kang-Min Jeonnam Dragons,VERIFIED_OFFICIAL_PROFILE
 JEONNAM_DRAGONS_IN_JUNG_TAE,,Jung Tae-In,정태인,Jeonnam Dragons,K2,AMC,2005-05-02,20250187,https://www.kleague.com/record/playerDetail.do?playerId=20250187,KLEAGUE_OFFICIAL_PLAYER_PROFILE_2026,정태인 Jung Tae-In Jeonnam Dragons,VERIFIED_OFFICIAL_PROFILE
 JEONNAM_DRAGONS_BEOM_KIM_SOO,,Kim Beom-Soo,김범수,Jeonnam Dragons,K2,AML,,20220324,https://www.kleague.com/record/playerDetail.do?playerId=20220324,KLEAGUE_OFFICIAL_PLAYER_PROFILE_2026,김범수 Kim Beom-Soo Jeonnam Dragons,DETAIL_PAGE_LOOKUP
-JEONNAM_DRAGONS_GYEONG_JAE_KIM,,Kim Gyeong-Jae,김경재,Jeonnam Dragons,K2,DC,,,,KLEAGUE_OFFICIAL_ROSTER_2026,김경재 Kim Gyeong-Jae Jeonnam Dragons,NAME_SEARCH_REQUIRED
+JEONNAM_DRAGONS_GYEONG_JAE_KIM,,Kim Gyeong-Jae,김경재,Jeonnam Dragons,K2,DC,1993-07-24,20160068,https://www.kleague.com/record/playerDetail.do?playerId=20160068,KLEAGUE_OFFICIAL_ROSTER_2026,김경재 Kim Gyeong-Jae Jeonnam Dragons,VERIFIED_OFFICIAL_PROFILE
 JEONNAM_DRAGONS_HEON_JOO_KIM,,Kim Joo-Heon,김주헌,Jeonnam Dragons,K2,DC|DL,,,,KLEAGUE_OFFICIAL_ROSTER_2026,김주헌 Kim Joo-Heon Jeonnam Dragons,NAME_SEARCH_REQUIRED
 JEONNAM_DRAGONS_HWAN_KIM_YONG,,Kim Yong-Hwan,김용환,Jeonnam Dragons,K2,DR,1993-05-25,20140096,https://www.kleague.com/record/playerDetail.do?playerId=20140096,KLEAGUE_OFFICIAL_PLAYER_PROFILE_2026,김용환 Kim Yong-Hwan Jeonnam Dragons,VERIFIED_OFFICIAL_PROFILE
 JEONNAM_DRAGONS_HYUN_JUN_KU,,Ku Hyun-Jun,구현준,Jeonnam Dragons,K2,DC|DL,1993-12-13,20120149,https://www.kleague.com/record/playerDetail.do?playerId=20120149,KLEAGUE_OFFICIAL_PLAYER_PROFILE_2026,구현준 Ku Hyun-Jun Jeonnam Dragons,VERIFIED_OFFICIAL_PROFILE
