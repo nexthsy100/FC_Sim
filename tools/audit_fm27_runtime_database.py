@@ -525,9 +525,12 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
             historical_or_confirmed_shirts += 1
         else:
             errors.append(f"등번호 출처 상태 누락: {player_id} ({status})")
-        for field in ("name", "age", "birth_date", "nationality", "height_cm", "weight_kg", "official_player_id", "official_name_ko", "official_nationality_ko", "official_profile_url"):
-            if player.get(field) in (None, ""):
-                missing_player_meta[field] += 1
+        # Synthetic Paju roster slots intentionally have no personal
+        # identity data. Count metadata gaps only for the 666 real players.
+        if not is_synthetic:
+            for field in ("name", "age", "birth_date", "nationality", "height_cm", "weight_kg", "official_player_id", "official_name_ko", "official_nationality_ko", "official_profile_url"):
+                if player.get(field) in (None, ""):
+                    missing_player_meta[field] += 1
         source_attributes = player.get("source_attributes", {})
         expected_source_keys = {
             "technical": {"corners", "crossing", "dribbling", "finishing", "first_touch", "free_kick_taking", "heading", "long_shots", "long_throws", "marking", "passing", "penalty_taking", "tackling", "technique"},
