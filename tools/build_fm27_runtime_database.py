@@ -23,6 +23,7 @@ STAGING_PATH = FM27_DIR / "fm27_korea_league_squad_staging.json"
 OFFICIAL_TEAMS_PATH = DATA / "k_league_2026/teams.json"
 OUTPUT_TEAMS_PATH = FM27_DIR / "runtime_teams.json"
 OUTPUT_PLAYERS_PATH = FM27_DIR / "runtime_players.json"
+TEMP_PLACEHOLDERS_PATH = FM27_DIR / "paju_temporary_players.json"
 BACKUP_DIR = FM27_DIR / "backups"
 BACKUP_SUFFIX = "pre_native_mapping_20261216"
 EXPECTED_RUNTIME_CLUB_COUNT = 29
@@ -304,7 +305,31 @@ def build() -> tuple[dict, dict]:
             })
 
     if len(players) != int(staging.get("summary", {}).get("player_rows", -1)):
-        raise ValueError("런타임 선수 수가 FM27 staging summary와 일치하지 않습니다.")
+        raise ValueError("런타임 실제 선수 수가 FM27 staging summary와 일치하지 않습니다.")
+    real_player_count = len(players)
+
+    # Paju unfilled roster slots live separately from the real-player master CSV.
+    temporary_doc = json.loads(TEMP_PLACEHOLDERS_PATH.read_text(encoding="utf-8")) if TEMP_PLACEHOLDERS_PATH.exists() else {"players": [], "summary": {"player_rows": 0}}
+    temporary_players = [dict(player) for player in temporary_doc.get("players", [])]
+    expected_temporary_count = int(temporary_doc.get("summary", {}).get("player_rows", len(temporary_players)))
+    if len(temporary_players) != expected_temporary_count:
+        raise ValueError("임시 선수 파일 summary와 실제 선수 수가 일치하지 않습니다.")
+    known_player_ids = {str(player["player_id"]) for player in players}
+    runtime_club_ids = set(team_id_map.values())
+    for temporary_player in temporary_players:
+        player_id = str(temporary_player.get("player_id", ""))
+        if not player_id or player_id in known_player_ids:
+            raise ValueError(f"임시 선수 player_id 누락 또는 중복: {player_id!r}")
+        if temporary_player.get("club_id") != "PAJU_FRONTIER" or temporary_player.get("club_id") not in runtime_club_ids:
+            raise ValueError(f"임시 선수 구단이 올바르지 않습니다: {player_id}")
+        if temporary_player.get("is_real_player") is not False:
+            raise ValueError(f"임시 선수에 is_real_player=false가 설정되지 않았습니다: {player_id}")
+        if temporary_player.get("data_source") != "SYNTHETIC_POSITION_AVERAGE_PLACEHOLDER":
+            raise ValueError(f"임시 선수 data_source가 올바르지 않습니다: {player_id}")
+        if temporary_player.get("placeholder_status") != "AWAITING_INDIVIDUAL_PLAYER_DATA":
+            raise ValueError(f"임시 선수 상태가 올바르지 않습니다: {player_id}")
+        known_player_ids.add(player_id)
+    players.extend(temporary_players)
     if len({player["player_id"] for player in players}) != len(players):
         raise ValueError("FM27 player_id 중복")
 
@@ -329,6 +354,8 @@ def build() -> tuple[dict, dict]:
         "players": players,
         "summary": {
             "player_rows": len(players),
+            "real_player_rows": real_player_count,
+            "synthetic_placeholder_rows": len(temporary_players),
             "source_attribute_groups_preserved": ["technical", "mental", "physical", "goalkeeping"],
             "players_with_source_attributes": len(players),
             "source_attribute_mapping_ready": True,
