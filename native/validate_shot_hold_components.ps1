@@ -1,0 +1,85 @@
+$ErrorActionPreference = "Stop"
+$culture = [Globalization.CultureInfo]::InvariantCulture
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$logRoot = Join-Path $repoRoot "Log"
+$seedFiles = @(
+    "shot_hold_components_seed01.txt",
+    "shot_hold_components_seed02.txt",
+    "shot_hold_components_seed03.txt"
+)
+$expectedFactors = 31
+$expectedBands = 6
+$expectedFactorRows = $expectedFactors * $expectedBands
+$runRows = New-Object System.Collections.Generic.List[object]
+$factorTotals = @{}
+
+foreach ($file in $seedFiles) {
+    $path = Join-Path $logRoot $file
+    if (-not (Test-Path -LiteralPath $path)) { throw "Missing diagnostic log: $path" }
+    $raw = [System.IO.File]::ReadAllText($path)
+    if ($raw -notmatch '(?m)^\[FC_Sim\]\[RunResult\] exit_code=0\s*$') {
+        throw "$file did not finish successfully. Check its .stderr.txt file."
+    }
+    $decision = [regex]::Match($raw, '(?m)^\[FC_Sim\]\[ForwardShotDecisionDiag\] calls=(\d+) hardgate=(\d+) beyond_range=(\d+) no_clear_lane_or_angle=(\d+) reached_appetite_roll=(\d+) roll_approved=(\d+) pass_deferral=(\d+) hold_after_roll=(\d+) mean_xg=([0-9.]+) mean_willingness=([0-9.]+)')
+    if (-not $decision.Success) { throw "$file is missing ForwardShotDecisionDiag." }
+    $hold = [regex]::Match($raw, '(?m)^\[FC_Sim\]\[ForwardShotHoldSummary\] final_hold=(\d+) team_gate=(\d+) player_gate=(\d+) beyond_range=(\d+) no_lane=(\d+) no_angle=(\d+) sampled_trace=(\d+)')
+    if (-not $hold.Success) { throw "$file is missing ForwardShotHoldSummary." }
+    $match = [regex]::Match($raw, '(?m)^\[FC_Sim\]\[StandaloneMatchSummary\].*$')
+    if (-not $match.Success) { throw "$file is missing StandaloneMatchSummary." }
+    $factorMatches = [regex]::Matches($raw, '(?m)^\[FC_Sim\]\[ForwardShotFactor\] factor=([a-z_]+) band=([a-z_]+) samples=(\d+) mean=([0-9.]+)\s*$')
+    if ($factorMatches.Count -ne $expectedFactorRows) {
+        throw "$file has $($factorMatches.Count) factor rows; expected $expectedFactorRows."
+    }
+    $traceCount = [regex]::Matches($raw, '(?m)^\[FC_Sim\]\[ForwardShotHoldTrace\] ').Count
+    $reportedTrace = [int64]$hold.Groups[7].Value
+    if ($traceCount -ne $reportedTrace) { throw "$file reports $reportedTrace Hold traces but contains $traceCount." }
+    foreach ($m in $factorMatches) {
+        $factor = $m.Groups[1].Value
+        $band = $m.Groups[2].Value
+        $samples = [int64]$m.Groups[3].Value
+        $mean = [double]::Parse($m.Groups[4].Value, $culture)
+        $key = "$factor|$band"
+        if (-not $factorTotals.ContainsKey($key)) {
+            $factorTotals[$key] = @{ factor = $factor; band = $band; samples = [int64]0; weighted = [double]0.0 }
+        }
+        $factorTotals[$key].samples += $samples
+        $factorTotals[$key].weighted += ($mean * $samples)
+    }
+    $runRows.Add([pscustomobject]@{
+        Log = $file
+        Calls = [int64]$decision.Groups[1].Value
+        ReachedRoll = [int64]$decision.Groups[5].Value
+        Approved = [int64]$decision.Groups[6].Value
+        PassDeferral = [int64]$decision.Groups[7].Value
+        HoldAfterRoll = [int64]$decision.Groups[8].Value
+        MeanXg = $decision.Groups[9].Value
+        MeanWillingness = $decision.Groups[10].Value
+        FinalHold = [int64]$hold.Groups[1].Value
+        SampledTrace = $traceCount
+        Match = $match.Value
+    })
+}
+$report = New-Object System.Collections.Generic.List[string]
+$report.Add("FC_Sim Shot Hold Component Diagnostic Validation")
+$report.Add("Gameplay shot probabilities and thresholds were not changed.")
+$report.Add("")
+$report.Add("PER-SEED RESULTS")
+foreach ($row in $runRows) {
+    $report.Add(("{0}: calls={1} reached_roll={2} approved={3} pass={4} hold={5} final_hold={6} trace={7} mean_xg={8} mean_willingness={9}" -f $row.Log, $row.Calls, $row.ReachedRoll, $row.Approved, $row.PassDeferral, $row.HoldAfterRoll, $row.FinalHold, $row.SampledTrace, $row.MeanXg, $row.MeanWillingness))
+    $report.Add($row.Match)
+}
+$report.Add("")
+$report.Add("WEIGHTED FACTOR MEANS ACROSS THREE SEEDS")
+$report.Add("factor,band,samples,weighted_mean")
+foreach ($key in ($factorTotals.Keys | Sort-Object)) {
+    $v = $factorTotals[$key]
+    $mean = if ($v.samples -gt 0) { $v.weighted / $v.samples } else { 0.0 }
+    $report.Add(("{0},{1},{2},{3}" -f $v.factor, $v.band, $v.samples, $mean.ToString("0.000000", $culture)))
+}
+$report.Add("")
+$report.Add("VALIDATION=PASS")
+$outPath = Join-Path $logRoot "shot_hold_components_validation.txt"
+[System.IO.File]::WriteAllLines($outPath, $report, (New-Object System.Text.UTF8Encoding($false)))
+$report | ForEach-Object { Write-Host $_ }
+Write-Host ""
+Write-Host "Validation report: $outPath"
