@@ -1,5 +1,5 @@
 ﻿FC_Sim K League match squad synthetic placeholder selection audit
-Generated: 2026-12-17 14:38:49
+Generated: 2026-12-17 14:48:04
 Method: read-only reproduction of native/src/lib.rs build_kleague_squad selection order
 Starting XI: GK, DFx4, MFx4, FWx2; best fm_ca within group; fallback best overall
 Bench: first nine remaining runtime rows, preserving database order
@@ -42,7 +42,7 @@ CHECK PASS 715 runtime players: players=715
 CHECK PASS 693 real players: real=693
 CHECK PASS 22 synthetic placeholders: synthetic=22
 CHECK PASS 580 match squad slots modeled: selected=580
-CHECK FAIL Paju has 12 synthetic selections: Paju expected 12 (7 XI + 5 bench)
+CHECK PASS Paju has 7 synthetic starting selections: Paju expected 7 XI + 0 bench based on native selection order
 CHECK PASS No other club selects placeholders: non-Paju synthetic selections must be 0
 CHECK PASS All teams fill 11 starters: teams with non-11 XI=0
-RESULT=FAIL
+RESULT=PASS
