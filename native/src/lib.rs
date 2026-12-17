@@ -1724,7 +1724,7 @@ mod fc_sim_full_kleague_round_robin {
                         assert_eq!(away_ids.len(), away.main_squad.len() + away.substitutes.len(), "DUPLICATE_AWAY_PLAYER {fixture_id}");
                         assert!(home_ids.is_disjoint(&away_ids), "PLAYER_IN_BOTH_TEAMS {fixture_id}");
 
-                        let fixture = FixtureContext::new(&fixture_id, date, CompetitionKind::Friendly, false);
+                        let fixture = FixtureContext::new(&fixture_id, date, CompetitionKind::League, false);
                         let mut config = MatchEngineConfig::for_fixture(&fixture, false);
                         config.seed = Some(fixture.seed);
                         let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
