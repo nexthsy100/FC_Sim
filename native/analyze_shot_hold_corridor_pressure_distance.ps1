@@ -16,6 +16,7 @@ function Mean($Items,[string]$Field) {
 }
 function F([double]$Value){return $Value.ToString("0.000",$culture)}
 $rows=New-Object System.Collections.Generic.List[object]
+$skippedNoGoalDistance=0
 foreach($file in $seedFiles){
     $path=Join-Path $logRoot $file
     if(-not(Test-Path -LiteralPath $path)){throw "Missing diagnostic log: $path"}
@@ -25,6 +26,12 @@ foreach($file in $seedFiles){
     if($matches.Count -eq 0){throw "$file has no ForwardShotHoldTrace records."}
     foreach($match in $matches){
         $line=$match.Value
+        # The same trace tag also emits reason=beyond_range records without goal_distance.
+        # Keep the appetite-vs-threshold Hold population and count excluded records.
+        if($line -notmatch 'goal_distance=-?(?:\d+(?:\.\d*)?|\.\d+)(?:\s|$)'){
+            $skippedNoGoalDistance++
+            continue
+        }
         $rows.Add([pscustomobject]@{
             seed=$file
             distance=Get-Field $line "goal_distance"
@@ -60,6 +67,7 @@ $report.Add("FC_Sim HoldTrace Corridor / Pressure / Distance Cross Analysis")
 $report.Add("Read-only descriptive analysis of existing HoldTrace records; not a causal estimate.")
 $report.Add("Low-factor cuts are descriptive only, not engine decision thresholds.")
 $report.Add(("TOTAL_HOLD_TRACE_ROWS={0}" -f $rows.Count))
+$report.Add(("SKIPPED_TRACE_ROWS_WITHOUT_GOAL_DISTANCE={0}" -f $skippedNoGoalDistance))
 $report.Add("group,n,mean_gap,mean_appetite,mean_threshold,mean_corridor,mean_pressure_clarity,mean_inside,mean_strongest_block,mean_nearest_perp,mean_nearest_projection,mean_candidates")
 foreach($group in $groups){
     $items=@($rows | Where-Object $group.Filter)
