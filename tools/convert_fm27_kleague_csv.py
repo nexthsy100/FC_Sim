@@ -198,7 +198,7 @@ def main() -> None:
                 raise SystemExit(f"CSV row {row_num}: official metadata source/date missing")
 
         estimated: list[str] = []
-        recalculate_estimated_profile = (
+        is_position_average_profile = (
             row.get("verification_status", "") == "ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES"
         )
         for group, keys in GROUPS.items():
@@ -207,10 +207,8 @@ def main() -> None:
                 continue
             values: dict[str, int] = {}
             for key in keys:
-                value = None if recalculate_estimated_profile else number(
-                    row.get(f"{group}_{key}"), f"{group}_{key}", row_num
-                )
-                if recalculate_estimated_profile or value is None:
+                value = number(row.get(f"{group}_{key}"), f"{group}_{key}", row_num)
+                if value is None:
                     position = position_group(row.get("positions", ""))
                     if position == "GENERAL":
                         value = 55
@@ -219,6 +217,9 @@ def main() -> None:
                         if count == 0:
                             raise SystemExit(f"CSV row {row_num}: missing verified mean for {position}.{group}.{key}")
                         value = round(total / count)
+                    estimated.append(f"{group}.{key}")
+                elif is_position_average_profile:
+                    # Keep the explicitly age-adjusted positional-average value from the editable master CSV.
                     estimated.append(f"{group}.{key}")
                 values[key] = value
             player[group] = values
@@ -231,8 +232,8 @@ def main() -> None:
             else:
                 player["verification_status"] = "PARTIAL_PROFILE_WITH_POSITION_AVERAGE_FALLBACK"
             note_prefix = (
-                "Estimated profile attributes recalculated from source-verified positional-group means: "
-                if recalculate_estimated_profile
+                "Age-adjusted positional-average values loaded from the master CSV: "
+                if is_position_average_profile
                 else "Missing CSV attributes filled from source-verified positional-group means: "
             )
             note = note_prefix + ", ".join(estimated)
