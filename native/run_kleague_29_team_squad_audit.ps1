@@ -23,7 +23,7 @@ try {
     Write-Host "Log: $logPath"
     Write-Host ""
 
-    & cargo test --manifest-path "native\Cargo.toml" --lib all_29_kleague_clubs_build_valid_open_football_squads -- --nocapture 2>&1 |
+    & cargo test --manifest-path "native\Cargo.toml" --features standalone --lib all_29_kleague_clubs_build_valid_open_football_squads -- --nocapture 2>&1 |
         Tee-Object -FilePath $logPath
     $testExitCode = $LASTEXITCODE
 
