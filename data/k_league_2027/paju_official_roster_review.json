@@ -3,7 +3,7 @@
   "season": 2027,
   "club_id": "PAJU_FRONTIER",
   "club_name": "파주 프런티어 FC",
-  "status": "REVIEW_ONLY_NOT_APPLIED_TO_RUNTIME_DATABASE",
+  "status": "APPLIED_TO_RUNTIME_DATABASE",
   "official_source_url": "https://www.pajufrontier.com/pro/player.php",
   "official_source_checked_at": "2026-12-17",
   "official_roster_count": 35,
@@ -3171,5 +3171,40 @@
       "reason": "NOT_LISTED_ON_CURRENT_OFFICIAL_CLUB_ROSTER_PAGE",
       "attribute_verification_status": "ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES"
     }
-  ]
+  ],
+  "application": {
+    "applied_at": "2026-12-17",
+    "runtime_file": "data/k_league_2027/runtime_players.json",
+    "official_roster_players": 35,
+    "existing_runtime_players_retained": 13,
+    "synthetic_position_average_placeholders_added": 22,
+    "official_position_overrides": {
+      "최원록": {
+        "from": "FW",
+        "to": "MF"
+      },
+      "이동열": {
+        "from": "FW",
+        "to": "MF"
+      },
+      "김현태": {
+        "from": "MF",
+        "to": "DF"
+      },
+      "전유상": {
+        "from": "MF",
+        "to": "DF"
+      }
+    },
+    "retired_players_archived_and_removed_from_active_runtime": [
+      "김호준",
+      "박종성",
+      "이상혜오브",
+      "주종대",
+      "윤철현"
+    ],
+    "synthetic_player_display_policy": "test_N",
+    "synthetic_player_attributes": "POSITION_GROUP_RUNTIME_DATABASE_MEAN",
+    "detailed_fm_positions_for_synthetic_players": "UNASSIGNED_OFFICIAL_SOURCE_ONLY_PROVIDES_GK_DF_MF_FW"
+  }
 }
