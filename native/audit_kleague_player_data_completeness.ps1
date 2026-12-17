@@ -81,7 +81,7 @@ $lines += "Generated: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
 $lines += "Read-only: runtime database and match behavior are not modified."
 $lines += "Synthetic placeholders are counted separately and excluded from real-player completeness rates."
 $lines += ""
-$lines += "TOTALS all=$($allPlayers.Count) real=$($realPlayers.Count) synthetic=$($syntheticPlayers.Count) clubs=$(@($realPlayers.ClubId | Sort-Object -Unique).Count)"
+$lines += "TOTALS all=$($allPlayers.Count) real=$($realPlayers.Count) synthetic=$($syntheticPlayers.Count) clubs=$(@($rows.ClubId | Sort-Object -Unique).Count)"
 $lines += ""
 $lines += "FIELD_COMPLETENESS"
 foreach ($f in $fields) {
