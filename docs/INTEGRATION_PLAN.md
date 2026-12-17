@@ -1,24 +1,26 @@
 # FC_Sim integration plan
 
-The project is transitioning to an in-process Rust GDExtension. The HTTP/Axum
-server is no longer the target runtime architecture.
-
-- Godot 4.7.1 owns UI, input, and rendering.
-- The upstream Open Football `core` crate remains authoritative for simulation.
-- A Rust GDExtension adapter exposes simulation operations directly to Godot.
-- The upstream `web` crate is not embedded because it is an HTTP application.
+FC_Sim uses an in-process Rust GDExtension. Godot owns presentation and input; the pinned Open Football `core` crate remains authoritative for match simulation. The target runtime does not require a separately launched HTTP server.
 
 Pinned upstream source: `3e0766d26cab3bf959e1e5d5b5c2307ba545ed14`.
 Preserve its Apache-2.0 license and notices.
 
-See [NATIVE_INTEGRATION.md](NATIVE_INTEGRATION.md) for build instructions,
-current limitations, and staged implementation gates.
+## Implemented baseline
 
-## Completion gates
+- Native Rust GDExtension links Open Football core.
+- Runtime K League data includes 29 clubs and 698 players.
+- The adapter maps selected club rosters into Open Football player and squad types.
+- The adapter calls `FootballEngine::play_with_config()` for complete matches.
+- Match results, events, player metadata/state, and sampled positions can be exported for Godot file-backed playback.
+- The 698-player attribute mapping audit is recorded as 34,202 fields checked with zero mismatches; 10 Rust tests passed.
 
-1. Build and load the GDExtension on Windows/Godot 4.7.1.
-2. Map upstream database and world initialization APIs.
-3. Expose create/load/advance/query operations through a native session object.
-4. Add deterministic smoke tests for world creation and match stepping.
-5. Render Rust-produced match snapshots in editable Godot scenes.
-6. Remove obsolete HTTP bridge scaffolding after native parity is demonstrated.
+See [NATIVE_INTEGRATION.md](NATIVE_INTEGRATION.md), [KLEAGUE_PLAYER_DATABASE_INTEGRATION.md](KLEAGUE_PLAYER_DATABASE_INTEGRATION.md), and [ATTACK_INTEGRATION_AUDIT.md](ATTACK_INTEGRATION_AUDIT.md).
+
+## Remaining integration gates
+
+1. Map each club's actual formation, tactical instructions, and detailed player roles; the current squad adapter uses a fixed 4-4-2 template.
+2. Add persistent native match-session operations for incremental advance/query if live simulation control is required.
+3. Validate full-match behavior across multiple clubs, seeds, and match conditions.
+4. Define authoritative integration for substitutions, injuries, condition, development, and career persistence without duplicating Open Football rules.
+5. Expand Godot presentation and playback while keeping simulation decisions in Open Football core.
+6. Retire remaining obsolete HTTP bridge code only after checking that no supported workflow still depends on it.
