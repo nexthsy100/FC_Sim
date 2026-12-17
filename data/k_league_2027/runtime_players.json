@@ -78827,7 +78827,7 @@
       "shirt_number": 1,
       "shirt_number_status": "KLEAGUE_OFFICIAL_PROFILE_MATCHED_2026_NOT_2027_CONFIRMED",
       "source_shirt_number": 1,
-      "shirt_number_source_status": "PAJU_OFFICIAL_ROSTER_SLOT_2026_SNAPSHOT",
+      "shirt_number_source_status": "KLEAGUE_OFFICIAL_PROFILE_MATCHED_2026_NOT_2027_CONFIRMED",
       "position": "GK",
       "fm_positions": [
         "GK"
@@ -78940,8 +78940,7 @@
       "fm_profile_url": null,
       "data_source": "KLEAGUE_OFFICIAL_PLAYER_PROFILE_WITH_GOALKEEPER_GROUP_MEAN_ATTRIBUTES",
       "is_real_player": true,
-      "native_id": 539333044,
-      "source_shirt_number_status": "KLEAGUE_OFFICIAL_PROFILE_MATCHED_2026_NOT_2027_CONFIRMED"
+      "native_id": 539333044
     },
     {
       "player_id": "20230255",
@@ -78954,7 +78953,7 @@
       "shirt_number": 13,
       "shirt_number_status": "KLEAGUE_OFFICIAL_PROFILE_MATCHED_2026_NOT_2027_CONFIRMED",
       "source_shirt_number": 13,
-      "shirt_number_source_status": "PAJU_OFFICIAL_ROSTER_SLOT_2026_SNAPSHOT",
+      "shirt_number_source_status": "KLEAGUE_OFFICIAL_PROFILE_MATCHED_2026_NOT_2027_CONFIRMED",
       "position": "GK",
       "fm_positions": [
         "GK"
@@ -79067,8 +79066,7 @@
       "fm_profile_url": null,
       "data_source": "KLEAGUE_OFFICIAL_PLAYER_PROFILE_WITH_GOALKEEPER_GROUP_MEAN_ATTRIBUTES",
       "is_real_player": true,
-      "native_id": 589665901,
-      "source_shirt_number_status": "KLEAGUE_OFFICIAL_PROFILE_MATCHED_2026_NOT_2027_CONFIRMED"
+      "native_id": 589665901
     },
     {
       "player_id": "20260116",
@@ -79081,7 +79079,7 @@
       "shirt_number": 21,
       "shirt_number_status": "KLEAGUE_OFFICIAL_PROFILE_MATCHED_2026_NOT_2027_CONFIRMED",
       "source_shirt_number": 21,
-      "shirt_number_source_status": "PAJU_OFFICIAL_ROSTER_SLOT_2026_SNAPSHOT",
+      "shirt_number_source_status": "KLEAGUE_OFFICIAL_PROFILE_MATCHED_2026_NOT_2027_CONFIRMED",
       "position": "GK",
       "fm_positions": [
         "GK"
@@ -79194,8 +79192,7 @@
       "fm_profile_url": null,
       "data_source": "KLEAGUE_OFFICIAL_PLAYER_PROFILE_WITH_GOALKEEPER_GROUP_MEAN_ATTRIBUTES",
       "is_real_player": true,
-      "native_id": 505777806,
-      "source_shirt_number_status": "KLEAGUE_OFFICIAL_PROFILE_MATCHED_2026_NOT_2027_CONFIRMED"
+      "native_id": 505777806
     },
     {
       "player_id": "20260124",
@@ -79208,7 +79205,7 @@
       "shirt_number": 91,
       "shirt_number_status": "KLEAGUE_OFFICIAL_PROFILE_MATCHED_2026_NOT_2027_CONFIRMED",
       "source_shirt_number": 91,
-      "shirt_number_source_status": "PAJU_OFFICIAL_ROSTER_SLOT_2026_SNAPSHOT",
+      "shirt_number_source_status": "KLEAGUE_OFFICIAL_PROFILE_MATCHED_2026_NOT_2027_CONFIRMED",
       "position": "GK",
       "fm_positions": [
         "GK"
@@ -79321,8 +79318,7 @@
       "fm_profile_url": null,
       "data_source": "KLEAGUE_OFFICIAL_PLAYER_PROFILE_WITH_GOALKEEPER_GROUP_MEAN_ATTRIBUTES",
       "is_real_player": true,
-      "native_id": 556110663,
-      "source_shirt_number_status": "KLEAGUE_OFFICIAL_PROFILE_MATCHED_2026_NOT_2027_CONFIRMED"
+      "native_id": 556110663
     }
   ],
   "summary": {
