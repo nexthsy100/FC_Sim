@@ -1,0 +1,243 @@
+{
+  "schema_version": "1.0",
+  "season_scope": {
+    "official_roster": 2026,
+    "target_game_season": 2027
+  },
+  "club_id": "SUWON_BLUEWINGS",
+  "club_name": "수원삼성블루윙즈",
+  "checked_at": "2026-12-17",
+  "source_url": "https://www.kleague.com/club/club.do?teamId=K02",
+  "summary": {
+    "database_players_checked": 27,
+    "name_number_pairs_confirmed": 27,
+    "not_found_in_official_roster": 0,
+    "official_roster_players_not_in_master": null,
+    "number_mismatches": 0
+  },
+  "matched_players": [
+    {
+      "player_id": "2000105042",
+      "fm_player_id": "2000105042",
+      "official_name_ko": "김준홍",
+      "shirt_number_2026_official": 30,
+      "db_shirt_number": 30,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "66031974",
+      "fm_player_id": "66031974",
+      "official_name_ko": "양형모",
+      "shirt_number_2026_official": 21,
+      "db_shirt_number": 21,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "66010145",
+      "fm_player_id": "66010145",
+      "official_name_ko": "홍정호",
+      "shirt_number_2026_official": 20,
+      "db_shirt_number": 20,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "2000545166",
+      "fm_player_id": "2000545166",
+      "official_name_ko": "한현서",
+      "shirt_number_2026_official": 66,
+      "db_shirt_number": 66,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "45085972",
+      "fm_player_id": "45085972",
+      "official_name_ko": "송주훈",
+      "shirt_number_2026_official": 4,
+      "db_shirt_number": 4,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "2000276954",
+      "fm_player_id": "2000276954",
+      "official_name_ko": "고종현",
+      "shirt_number_2026_official": 5,
+      "db_shirt_number": 5,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "2000381238",
+      "fm_player_id": "2000381238",
+      "official_name_ko": "이건희",
+      "shirt_number_2026_official": 27,
+      "db_shirt_number": 27,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "66037325",
+      "fm_player_id": "66037325",
+      "official_name_ko": "정동윤",
+      "shirt_number_2026_official": 32,
+      "db_shirt_number": 32,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "66044473",
+      "fm_player_id": "66044473",
+      "official_name_ko": "박대원",
+      "shirt_number_2026_official": 33,
+      "db_shirt_number": 33,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "66047051",
+      "fm_player_id": "66047051",
+      "official_name_ko": "최지묵",
+      "shirt_number_2026_official": 18,
+      "db_shirt_number": 18,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "2000381237",
+      "fm_player_id": "2000381237",
+      "official_name_ko": "임지훈",
+      "shirt_number_2026_official": 6,
+      "db_shirt_number": 6,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "2000161280",
+      "fm_player_id": "2000161280",
+      "official_name_ko": "정호연",
+      "shirt_number_2026_official": 14,
+      "db_shirt_number": 14,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "66037126",
+      "fm_player_id": "66037126",
+      "official_name_ko": "고승범",
+      "shirt_number_2026_official": 24,
+      "db_shirt_number": 24,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "2000229799",
+      "fm_player_id": "2000229799",
+      "official_name_ko": "박현빈",
+      "shirt_number_2026_official": 16,
+      "db_shirt_number": 16,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "2000205621",
+      "fm_player_id": "2000205621",
+      "official_name_ko": "이상민",
+      "shirt_number_2026_official": 92,
+      "db_shirt_number": 92,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "19183260",
+      "fm_player_id": "19183260",
+      "official_name_ko": "헤이스",
+      "shirt_number_2026_official": 10,
+      "db_shirt_number": 10,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "66047055",
+      "fm_player_id": "66047055",
+      "official_name_ko": "강현묵",
+      "shirt_number_2026_official": 17,
+      "db_shirt_number": 17,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "2000116673",
+      "fm_player_id": "2000116673",
+      "official_name_ko": "김민우",
+      "shirt_number_2026_official": 23,
+      "db_shirt_number": 23,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "2000105052",
+      "fm_player_id": "2000105052",
+      "official_name_ko": "강성진",
+      "shirt_number_2026_official": 22,
+      "db_shirt_number": 22,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "2000240474",
+      "fm_player_id": "2000240474",
+      "official_name_ko": "김주찬",
+      "shirt_number_2026_official": 37,
+      "db_shirt_number": 37,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "19340030",
+      "fm_player_id": "19340030",
+      "official_name_ko": "브루노 실바",
+      "shirt_number_2026_official": 58,
+      "db_shirt_number": 58,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "19325373",
+      "fm_player_id": "19325373",
+      "official_name_ko": "페신",
+      "shirt_number_2026_official": 7,
+      "db_shirt_number": 7,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "48045791",
+      "fm_player_id": "48045791",
+      "official_name_ko": "르본",
+      "shirt_number_2026_official": 8,
+      "db_shirt_number": 8,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "2000529001",
+      "fm_player_id": "2000529001",
+      "official_name_ko": "김도연",
+      "shirt_number_2026_official": 99,
+      "db_shirt_number": 99,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "76050688",
+      "fm_player_id": "76050688",
+      "official_name_ko": "루이스",
+      "shirt_number_2026_official": 70,
+      "db_shirt_number": 70,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "66040932",
+      "fm_player_id": "66040932",
+      "official_name_ko": "김지현",
+      "shirt_number_2026_official": 77,
+      "db_shirt_number": 77,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "43215544",
+      "fm_player_id": "43215544",
+      "official_name_ko": "두비츠카스",
+      "shirt_number_2026_official": 98,
+      "db_shirt_number": 98,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    }
+  ],
+  "unmatched_database_players": [],
+  "official_roster_players_not_in_master": [],
+  "notes": [
+    "FM27 마스터 DB의 해당 구단 선수 전원을 2026 K리그 공식 선수단 페이지와 대조했습니다.",
+    "공식 명단 전체 중 마스터에 없는 선수 목록은 별도 수집하지 않아 null로 기록했습니다.",
+    "shirt_number와 runtime_shirt_number는 대조 대상 전원 동일하며 2026 공식 등번호와 일치합니다. 2027 등번호 확정으로 간주하지 않습니다."
+  ]
+}
