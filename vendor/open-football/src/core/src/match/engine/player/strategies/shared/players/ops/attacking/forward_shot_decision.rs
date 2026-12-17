@@ -7620,7 +7620,6 @@ impl<'a> ForwardShot<'a> {
                 bar.threshold, bar.better_placed, outlet_id, margin, 0,
             );
             let diag_range_ease = if bar.better_placed { 0.0 } else { self.speculative_ease().max(self.close_ease()) };
-            let discernment = (1.0 + (self.selection - 0.5) * 0.9).clamp(0.55, 1.45);
             let desire = self.desire();
             let shots_so_far = self.ctx.memory().shots_taken;
             let shot_history = if shots_so_far > 14 {
