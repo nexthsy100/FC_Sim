@@ -100,3 +100,21 @@ FM Blog 데이터에는 공식 등번호가 포함되지 않습니다. CSV의 `s
 - 김천상무의 K리그 공식 구단 ID는 K35이며, 2027 런타임 구단 ID는 `GIMCHEON_SANGMU`로 고정합니다. 공식 구단 페이지: https://www.kleague.com/club/club.do?teamId=K35
 - 김천상무는 K2 순위표에는 포함하지만 승격 후보에서는 제외합니다. 승격 슬롯은 순위가 높은 다음 승격 가능 구단이 순서대로 승계합니다.
 - 2027 구단 수는 K1 14 / K2 15, 총 29개이며 선수 수는 698명입니다.
+
+## Paju roster data policy
+
+The five Paju players not listed on the official club roster are retained only in
+`retired_players_archive.json` and are excluded from the active master CSV,
+staging roster, and runtime player database.
+
+The 22 unfilled Paju roster slots are intentionally preserved separately in
+`paju_temporary_players.json`. They are synthetic position-group placeholders,
+not verified individual players. The runtime builder merges them into the game
+database while keeping `is_real_player=false` and reporting them separately in
+the runtime summary. Replace each placeholder with verified individual data
+when that player's information becomes available.
+
+Rebuild order:
+
+1. `python tools/convert_fm27_kleague_csv.py`
+2. `python tools/build_fm27_runtime_database.py`
