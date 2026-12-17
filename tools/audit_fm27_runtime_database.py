@@ -276,6 +276,18 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     for player in staging_players:
         if player.get("attribute_values_final") is not True:
             errors.append(f"staging 선수 능력치 최종 고정 표기 누락: {player.get('player_id')}")
+    master_rows_by_id = {str(row.get("player_id", "")): row for row in player_rows}
+    for player in staging_players:
+        player_id = str(player.get("player_id", ""))
+        master_row = master_rows_by_id.get(player_id)
+        if master_row is None:
+            errors.append(f"staging 선수 CSV 원본 누락: {player_id}")
+            continue
+        is_gk = converter.position_group(master_row.get("positions", "")) == "GK"
+        for group, keys in converter.GROUPS.items():
+            expected = {} if group == "goalkeeping" and not is_gk else {key: int(master_row[f"{group}_{key}"]) for key in keys}
+            if player.get(group) != expected:
+                errors.append(f"CSV/staging 최종 능력치 불일치: {player_id}/{group}")
 
     estimated_profiles = int(staging_summary.get("attribute_estimated_profiles", 0))
     source_verified_profiles = int(staging_summary.get("attribute_source_verified_profiles", 0))
@@ -373,6 +385,10 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
 
     # 3, 6, 7, 10) Runtime player identity, shirt-number integrity and game-facing fields.
     runtime_players = runtime_players_doc.get("players", [])
+    if runtime_players_doc.get("attribute_values_final") is not True:
+        errors.append("runtime 선수 능력치가 최종 고정 상태로 표시되지 않음")
+    if runtime_players_doc.get("attribute_values_policy") != "FINAL_FROZEN_MASTER_CSV_NO_RECALCULATION":
+        errors.append("runtime 능력치 고정 정책 표기 불일치")
     runtime_player_ids = [str(player.get("player_id", "")) for player in runtime_players]
     native_player_ids = [int(player.get("native_id", 0) or 0) for player in runtime_players]
     master_players_by_id = {str(row.get("player_id", "")): row for row in player_rows}
@@ -483,6 +499,17 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
                 if player.get(field) in (None, ""):
                     missing_player_meta[field] += 1
         source_attributes = player.get("source_attributes", {})
+        if not is_synthetic:
+            if player.get("attribute_values_final") is not True:
+                errors.append(f"runtime 선수 능력치 최종 고정 표기 누락: {player_id}")
+            if player.get("attribute_values_status") != "FINAL_FROZEN_MASTER_CSV":
+                errors.append(f"runtime 선수 능력치 상태 표기 오류: {player_id}")
+            if master_row is not None:
+                is_gk = converter.position_group(master_row.get("positions", "")) == "GK"
+                for group, keys in converter.GROUPS.items():
+                    expected = {} if group == "goalkeeping" and not is_gk else {key: int(master_row[f"{group}_{key}"]) for key in keys}
+                    if source_attributes.get(group) != expected:
+                        errors.append(f"CSV/runtime 최종 능력치 불일치: {player_id}/{group}")
         expected_source_keys = {
             "technical": {"corners", "crossing", "dribbling", "finishing", "first_touch", "free_kick_taking", "heading", "long_shots", "long_throws", "marking", "passing", "penalty_taking", "tackling", "technique"},
             "mental": {"aggression", "anticipation", "bravery", "composure", "concentration", "decisions", "determination", "flair", "leadership", "off_the_ball", "positioning", "teamwork", "vision", "work_rate"},
