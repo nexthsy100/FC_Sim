@@ -76,8 +76,8 @@ $report.Add("field,samples,mean,p50,p90,min,max")
 foreach ($field in $fields) {
     $values = [double[]]@($rows | ForEach-Object { [double]$_.$field })
     $measure = $values | Measure-Object -Average -Minimum -Maximum
-    $p50 = Get-Percentile ([double[]]$values.Clone()) 0.50
-    $p90 = Get-Percentile ([double[]]$values.Clone()) 0.90
+    $p50 = Get-Percentile $values 0.50
+    $p90 = Get-Percentile $values 0.90
     $report.Add(("{0},{1},{2},{3},{4},{5},{6}" -f $field, $values.Count,
         $measure.Average.ToString("0.0000", $culture),
         $p50.ToString("0.0000", $culture), $p90.ToString("0.0000", $culture),
