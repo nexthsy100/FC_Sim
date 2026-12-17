@@ -34,7 +34,10 @@ foreach($file in $seedFiles){
         }
         $rows.Add([pscustomobject]@{
             seed=$file
-            distance=Get-Field $line "goal_distance"
+            # Match the engine decision input: ForwardShot::distance uses ball-to-opponent-goal distance.
+            distance=Get-Field $line "distance"
+            player_goal_distance=Get-Field $line "goal_distance"
+            distance_reference_delta=(Get-Field $line "goal_distance")-(Get-Field $line "distance")
             gap=Get-Field $line "gap"
             appetite=Get-Field $line "appetite"
             threshold=Get-Field $line "threshold"
@@ -67,18 +70,24 @@ $report.Add("FC_Sim HoldTrace Corridor / Pressure / Distance Cross Analysis")
 $report.Add("Read-only descriptive analysis of existing HoldTrace records; not a causal estimate.")
 $report.Add("Low-factor cuts are descriptive only, not engine decision thresholds.")
 $report.Add(("TOTAL_HOLD_TRACE_ROWS={0}" -f $rows.Count))
-$report.Add(("GROUPED_ROW_TOTAL_CHECK={0}" -f (($groups | ForEach-Object { $count=0; foreach($row in $rows){ if([bool](& $_.Filter $row)){$count++} }; $count } | Measure-Object -Sum).Sum)))
+$distanceGroupTotal=0
+foreach($group in $groups[0..3]){ foreach($row in $rows){ if([bool](& $group.Filter $row)){$distanceGroupTotal++} } }
+$distancePartition=if($distanceGroupTotal -eq $rows.Count){"PASS"}else{"FAIL"}
+$report.Add(("DISTANCE_GROUP_TOTAL={0}" -f $distanceGroupTotal))
+$report.Add(("DISTANCE_GROUP_PARTITION_CHECK={0}" -f $distancePartition))
+$report.Add("DISTANCE_REFERENCE=distance is ball-to-opponent-goal (engine decision input); player_goal_distance is player-position diagnostic.")
 $report.Add(("SKIPPED_TRACE_ROWS_WITHOUT_GOAL_DISTANCE={0}" -f $skippedNoGoalDistance))
-$report.Add("group,n,mean_gap,mean_appetite,mean_threshold,mean_corridor,mean_pressure_clarity,mean_inside,mean_strongest_block,mean_nearest_perp,mean_nearest_projection,mean_candidates")
+$report.Add("group,n,mean_gap,mean_appetite,mean_threshold,mean_corridor,mean_pressure_clarity,mean_inside,mean_strongest_block,mean_nearest_perp,mean_nearest_projection,mean_candidates,mean_player_goal_distance,mean_player_ball_distance_delta")
 foreach($group in $groups){
     $items=New-Object System.Collections.Generic.List[object]
     foreach($row in $rows){ if([bool](& $group.Filter $row)){ $items.Add($row) } }
     $n=$items.Count
-    $values=@($group.Name,$n,(F (Mean $items "gap")),(F (Mean $items "appetite")),(F (Mean $items "threshold")),(F (Mean $items "corridor")),(F (Mean $items "pressure_clarity")),(F (Mean $items "corridor_inside")),(F (Mean $items "strongest_block")),(F (Mean $items "nearest_perp")),(F (Mean $items "nearest_projection")),(F (Mean $items "candidates")))
+    $values=@($group.Name,$n,(F (Mean $items "gap")),(F (Mean $items "appetite")),(F (Mean $items "threshold")),(F (Mean $items "corridor")),(F (Mean $items "pressure_clarity")),(F (Mean $items "corridor_inside")),(F (Mean $items "strongest_block")),(F (Mean $items "nearest_perp")),(F (Mean $items "nearest_projection")),(F (Mean $items "candidates")),(F (Mean $items "player_goal_distance")),(F (Mean $items "distance_reference_delta")))
     $report.Add(($values -join ","))
 }
 $report.Add("")
-$report.Add("INTERPRETATION=Descriptive group differences only; do not infer that a single factor caused a Hold.")
+$report.Add("INTERPRETATION=Distance bands now use the exact ball-to-goal distance consumed by the engine; player-to-goal distance is retained only as a comparison.")
+$report.Add("CAUSALITY=Descriptive group differences only; do not infer that a single factor caused a Hold.")
 $report.Add("NEXT_CHECK=Compare shot-distance bands against threshold and corridor geometry before any gameplay change.")
 $outPath=Join-Path $logRoot "shot_hold_corridor_pressure_distance_analysis.txt"
 [IO.File]::WriteAllLines($outPath,$report,(New-Object Text.UTF8Encoding($false)))
