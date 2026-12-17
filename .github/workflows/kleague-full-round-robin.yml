@@ -1,0 +1,71 @@
+name: K League Full Round-Robin Simulation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "native/**"
+      - "data/k_league_2027/runtime_*.json"
+      - "vendor/open-football"
+      - ".github/workflows/kleague-full-round-robin.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kleague-full-round-robin-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  full-season:
+    name: Simulate 364 K League fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout project and pinned engine
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            native -> native/target
+
+      - name: Verify frozen runtime database counts
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          players = json.loads(Path("data/k_league_2027/runtime_players.json").read_text(encoding="utf-8"))
+          teams = json.loads(Path("data/k_league_2027/runtime_teams.json").read_text(encoding="utf-8"))
+          p = players.get("players", players) if isinstance(players, dict) else players
+          t = teams.get("teams", teams)
+          assert len(p) == 684, f"expected 684 runtime records (666 actual + 18 placeholders), got {len(p)}"
+          assert len(t) == 28, f"expected 28 clubs, got {len(t)}"
+          assert sum(x.get("league") == "K1" for x in t) == 14
+          assert sum(x.get("league") == "K2" for x in t) == 14
+          print(f"[FC_SIM_CI_DATABASE] runtime_players={len(p)} clubs={len(t)} K1=14 K2=14")
+          PY
+
+      - name: Run complete double round-robin simulation
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --manifest-path native/Cargo.toml --features standalone --lib full_kleague_double_round_robin -- --nocapture 2>&1 | tee kleague_full_round_robin.log
+
+      - name: Upload match logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kleague-full-round-robin-logs-${{ github.run_number }}
+          path: |
+            kleague_full_round_robin.log
+          if-no-files-found: warn
+          retention-days: 30
