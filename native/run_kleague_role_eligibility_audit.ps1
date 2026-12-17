@@ -5,9 +5,9 @@ param(
 )
 $ErrorActionPreference = "Stop"
 if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
-    $scriptPath = $MyInvocation.MyCommand.Path
-    if ([string]::IsNullOrWhiteSpace($scriptPath)) { throw "Unable to resolve the audit script path. Pass -RepoRoot explicitly." }
-    $RepoRoot = Split-Path -Parent (Split-Path -Parent $scriptPath)
+    $scriptDirectory = $PSScriptRoot
+    if ([string]::IsNullOrWhiteSpace($scriptDirectory)) { $RepoRoot = (Get-Location).Path }
+    else { $RepoRoot = Split-Path -Parent $scriptDirectory }
 }
 $RepoRoot = [System.IO.Path]::GetFullPath($RepoRoot)
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { $OutputDirectory = Join-Path $RepoRoot "Log" }
@@ -19,7 +19,7 @@ $playerDoc = Get-Content -LiteralPath $playerPath -Raw -Encoding UTF8 | ConvertF
 $teamDoc = Get-Content -LiteralPath $teamPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $players = @($playerDoc.players)
 $teams = @($teamDoc.teams)
-if ($players.Count -ne 698) { throw "Expected 698 runtime players, found $($players.Count)" }
+if ($players.Count -ne 715) { throw "Expected 715 runtime players, found $($players.Count)" }
 if ($teams.Count -ne 29) { throw "Expected 29 runtime clubs, found $($teams.Count)" }
 
 # Audit only: 4-4-2 is the current adapter fallback, not a claim about real club tactics.
