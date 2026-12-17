@@ -79,3 +79,19 @@ Those results verify the historical 698-player snapshot only. The Rust source no
 3. Replace fixed 4-4-2 slots with club-specific formations and detailed roles.
 4. Validate full match behavior across multiple clubs and seeds.
 5. Define how FC_Sim condition, injury, development, and career persistence interact with the Open Football player/match lifecycle.
+
+## Age-adjusted average-estimated attributes (2026-12-17)
+
+The editable master CSV now contains age-adjusted attribute values for exactly the 344 players listed in `fm27_korea_league_estimated_players.csv`. The 322 profile-read players are not age-adjusted by this pass. CA/PA and identity/roster fields are unchanged.
+
+The CSV converter must preserve these explicitly adjusted values. For estimated profiles it loads populated attribute cells from the master CSV and only falls back to verified positional means for genuinely blank cells; it must not recalculate and overwrite populated age-adjusted values.
+
+Regenerate the nested staging and runtime documents after pulling the update:
+
+```powershell
+python tools/convert_fm27_kleague_csv.py
+python tools/build_fm27_runtime_database.py
+python tools/audit_kleague_age_adjustments.py
+```
+
+The age-adjustment audit is separate from the general runtime database audit. It checks that the 344-player target list matches the master CSV and that each recorded changed value matches its original value plus its delta. Game/runtime behavior still requires a Godot-side load and match verification.
