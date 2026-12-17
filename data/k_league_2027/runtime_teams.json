@@ -876,36 +876,13 @@
       "fm27_source_club_id": "YONGIN",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/66045527-yongin",
       "season": 2027
-    },
-    {
-      "club_id": "GIMCHEON_SANGMU",
-      "name": "김천상무",
-      "short_name": "김천",
-      "city": "김천",
-      "official_team_id": "K35",
-      "official_profile_url": "https://www.kleague.com/club/club.do?teamId=K35",
-      "official_player_directory_url": "https://www.kleague.com/player.do?teamId=K35&type=active",
-      "primary_color": null,
-      "secondary_color": null,
-      "accent_color": null,
-      "emblem_key": "kleague_K35",
-      "team_type": "BALANCED",
-      "team_type_status": "WAITING_FOR_PLAYER_ATTRIBUTES",
-      "roster_verification_status": "FM27_FIRST_TEAM_SQUAD_LISTED_ATTRIBUTES_FALLBACK_APPLIED",
-      "official_roster_snapshot_status": "OFFICIAL_CLUB_DIRECTORY_AVAILABLE_2026_NOT_2027_CROSSCHECKED",
-      "is_test_data": false,
-      "league": "K2",
-      "fm27_source_club_id": "GIMCHEON_SANGMU",
-      "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/106809-gimcheon-sangmu",
-      "data_source": "FM_BLOG_FM27_TEAM_ROSTER",
-      "season": 2027
     }
   ],
   "summary": {
-    "team_count": 29,
+    "team_count": 28,
     "league_counts": {
       "K1": 14,
-      "K2": 15
+      "K2": 14
     }
   }
 }
