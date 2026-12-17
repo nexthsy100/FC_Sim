@@ -1294,7 +1294,7 @@ mod fc_sim_28_team_squad_audit {
         assert_eq!(players.iter().filter(|player| {
             player["is_real_player"].as_bool() == Some(true)
                 && player["birth_date"].as_str().is_some_and(|date| !date.is_empty())
-        }).count(), 613, "all 613 known birth dates must reach the native runtime");
+        }).count(), 630, "all 630 known birth dates must reach the native runtime");
 
         let mut team_ids = HashSet::new();
         let mut roster_counts: HashMap<String, usize> = HashMap::new();
