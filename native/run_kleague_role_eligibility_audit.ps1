@@ -1,9 +1,15 @@
 [CmdletBinding()]
 param(
-    [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
+    [string]$RepoRoot = "",
     [string]$OutputDirectory = ""
 )
 $ErrorActionPreference = "Stop"
+if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
+    $scriptPath = $MyInvocation.MyCommand.Path
+    if ([string]::IsNullOrWhiteSpace($scriptPath)) { throw "Unable to resolve the audit script path. Pass -RepoRoot explicitly." }
+    $RepoRoot = Split-Path -Parent (Split-Path -Parent $scriptPath)
+}
+$RepoRoot = [System.IO.Path]::GetFullPath($RepoRoot)
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { $OutputDirectory = Join-Path $RepoRoot "Log" }
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $playerPath = Join-Path $RepoRoot "data\k_league_2027\runtime_players.json"
