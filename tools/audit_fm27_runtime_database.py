@@ -86,8 +86,8 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     if 'TestDatabase="*res://scripts/systems/test_database.gd"' not in project_config:
         errors.append("project.godot에서 TestDatabase 런타임 오토로드 경로가 일치하지 않음")
     expected_runtime_documents = (
-        (runtime_teams_doc, "WORLD_STRIKER_FM27_RUNTIME_TEAMS", "teams", 29),
-        (runtime_players_doc, "WORLD_STRIKER_FM27_RUNTIME_PLAYERS", "players", 698),
+        (runtime_teams_doc, "WORLD_STRIKER_FM27_RUNTIME_TEAMS", "teams", 28),
+        (runtime_players_doc, "WORLD_STRIKER_FM27_RUNTIME_PLAYERS", "players", 687),
     )
     for document, expected_type, collection_key, expected_count in expected_runtime_documents:
         expected_schema = "1.1" if collection_key == "players" else "1.0"
@@ -116,10 +116,10 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         club_map[club_id] = row
 
     league_counts = Counter(row.get("league", "").upper() for row in league_rows)
-    if len(club_map) != 29 or league_counts != Counter({"K1": 14, "K2": 15}):
+    if len(club_map) != 28 or league_counts != Counter({"K1": 14, "K2": 14}):
         errors.append(f"구단 수/리그 수 불일치: total={len(club_map)}, leagues={dict(league_counts)}")
-    if "GIMCHEON_SANGMU" not in club_map or club_map["GIMCHEON_SANGMU"].get("league") != "K2":
-        errors.append("김천상무가 K2 고정 구단으로 편성되지 않음")
+    if "GIMCHEON_SANGMU" in club_map:
+        errors.append("삭제 대상 김천상무가 구단 편성표에 남아 있음")
 
     # Validate registry rows before building a dictionary so duplicate IDs cannot be hidden.
     registry_rows = [
@@ -135,13 +135,13 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         errors.append("2027 팀 레지스트리에 중복 club_id가 있음")
     registry_leagues = {str(team.get("club_id", "")): league for league, team in registry_rows}
     registry_counts = Counter(league for league, _ in registry_rows)
-    if registry_counts != Counter({"K1": 14, "K2": 15}):
+    if registry_counts != Counter({"K1": 14, "K2": 14}):
         errors.append(f"레지스트리 프로젝트 편성 수 불일치: {dict(registry_counts)}")
     declared_counts = {
         str(league.get("league", "")).upper(): int(league.get("project_team_count", -1))
         for league in registry.get("leagues", [])
     }
-    if declared_counts != {"K1": 14, "K2": 15}:
+    if declared_counts != {"K1": 14, "K2": 14}:
         errors.append(f"레지스트리 project_team_count 불일치: {declared_counts}")
     scope_counts = registry.get("project_scope", {}).get("included_team_count_by_league", {})
     if scope_counts != {"K1": 14, "K2": 15}:
@@ -209,12 +209,12 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
                     raise ValueError
             except (KeyError, ValueError):
                 errors.append(f"선수 CSV {line_no}행: {field} 값이 없거나 범위 오류")
-    if len(player_rows) != 698:
-        errors.append(f"선수 CSV 행 수가 698명이 아님: {len(player_rows)}")
+    if len(player_rows) != 665:
+        errors.append(f"선수 CSV 행 수가 665명이 아님: {len(player_rows)}")
     if len(fm_ids) != len(set(fm_ids)):
         errors.append("FM Blog player ID 중복")
-    if len(master_player_ids) != 698 or len(set(master_player_ids)) != len(master_player_ids):
-        errors.append("마스터 CSV player_id 698개 누락/중복")
+    if len(master_player_ids) != 665 or len(set(master_player_ids)) != len(master_player_ids):
+        errors.append("마스터 CSV player_id 665개 누락/중복")
     if duplicate_names:
         errors.append(f"동일 구단 내 중복 선수명: {duplicate_names[:20]}")
 
@@ -263,13 +263,13 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         player for team in staging_teams for player in team.get("players", [])
     ]
     staging_player_ids = [str(player.get("player_id", "")) for player in staging_players]
-    if len(staging_teams) != 29 or len(staging_players) != 698:
+    if len(staging_teams) != 28 or len(staging_players) != 665:
         errors.append(
             f"중첩형 staging 행 수 불일치: teams={len(staging_teams)}, players={len(staging_players)}"
         )
-    if len(set(staging_player_ids)) != 698 or set(staging_player_ids) != set(master_player_ids):
+    if len(set(staging_player_ids)) != 665 or set(staging_player_ids) != set(master_player_ids):
         errors.append("staging player_id가 마스터 CSV 698개 ID와 일치하지 않음")
-    if int(staging.get("summary", {}).get("player_ids_persisted", -1)) != 698:
+    if int(staging.get("summary", {}).get("player_ids_persisted", -1)) != 665:
         errors.append("staging summary player_ids_persisted 불일치")
     staging_official_count = sum(bool(player.get("official_player_id")) for player in staging_players)
     if int(staging.get("summary", {}).get("official_profile_metadata_matches", -1)) != staging_official_count:
@@ -311,13 +311,13 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     expected_runtime_ids = {
         runtime_builder.runtime_club_id(club_id) for club_id in club_map
     }
-    if len(runtime_teams) != 29 or set(runtime_team_by_id) != expected_runtime_ids:
+    if len(runtime_teams) != 28 or set(runtime_team_by_id) != expected_runtime_ids:
         errors.append("런타임 구단 ID가 2027 편성표와 일치하지 않음")
     official_team_ids = [str(team.get("official_team_id", "")) for team in runtime_teams]
     if not all(official_team_ids) or len(set(official_team_ids)) != len(official_team_ids):
         errors.append("런타임 공식 구단 ID 누락 또는 중복")
-    if "GIMCHEON_SANGMU" not in runtime_team_by_id or runtime_team_by_id["GIMCHEON_SANGMU"].get("league") != "K2":
-        errors.append("김천상무가 K2 런타임 구단으로 등록되지 않음")
+    if "GIMCHEON_SANGMU" in runtime_team_by_id:
+        errors.append("삭제 대상 김천상무가 런타임 구단에 남아 있음")
 
     runtime_leagues = Counter(str(team.get("league", "")).upper() for team in runtime_teams)
     if runtime_leagues != Counter({"K1": 14, "K2": 15}):
@@ -376,8 +376,8 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     runtime_player_ids = [str(player.get("player_id", "")) for player in runtime_players]
     native_player_ids = [int(player.get("native_id", 0) or 0) for player in runtime_players]
     master_players_by_id = {str(row.get("player_id", "")): row for row in player_rows}
-    if len(runtime_players) != 698:
-        errors.append(f"런타임 선수 수가 698명이 아님: {len(runtime_players)}")
+    if len(runtime_players) != 687:
+        errors.append(f"런타임 선수 수가 687명이 아님: {len(runtime_players)}")
     if not all(runtime_player_ids) or len(set(runtime_player_ids)) != len(runtime_player_ids):
         errors.append("런타임 player_id 누락 또는 중복")
     if not all(0 < value <= 0xFFFFFFFF for value in native_player_ids) or len(set(native_player_ids)) != len(native_player_ids):
