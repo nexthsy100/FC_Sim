@@ -87,7 +87,9 @@ try {
         "vendor/open-football/src/core/src/match/engine/officiating/referee.rs",
         "vendor/open-football/src/core/src/match/engine/engine/run/lifecycle.rs",
         "vendor/open-football/src/core/src/match/engine/player/strategies/shared/players/ops/skill/effective_skill.rs",
-        "vendor/open-football/src/core/src/match/engine/player/events/players.rs"
+        "vendor/open-football/src/core/src/match/engine/player/events/players.rs",
+        "vendor/open-football/src/core/src/match/engine/player/strategies/shared/players/ops/attacking/forward_shot_decision.rs",
+        "vendor/open-football/src/core/src/match/engine/player/strategies/goalkeepers/states/takeball/mod.rs"
     )
     $repoHead = (& git -C $repoRoot rev-parse HEAD).Trim()
     if ($LASTEXITCODE -ne 0) { throw "Could not capture repository HEAD for run fingerprint." }
