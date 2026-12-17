@@ -228,7 +228,7 @@ try {
     }
 
     Write-Host "Running all Rust library tests; output: $logPath"
-    & cargo test --manifest-path "native\Cargo.toml" --lib -- --nocapture 2>&1 |
+    & cargo test --manifest-path "native\Cargo.toml" --features standalone --lib -- --nocapture 2>&1 |
         Tee-Object -FilePath $logPath
     $testExitCode = $LASTEXITCODE
 
