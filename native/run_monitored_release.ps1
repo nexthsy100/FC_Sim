@@ -9,7 +9,8 @@ param(
     [string]$FixtureId = "fc-sim-home-advantage-decomp-2027",
     [int]$ProgressIndex = 0,
     [int]$TotalMatches = 0,
-    [string]$ArmName = ""
+    [string]$ArmName = "",
+    [switch]$SkipHomeAdvantageDiagPatch
 )
 $ErrorActionPreference = "Stop"
 $nativeDir = $PSScriptRoot
@@ -66,11 +67,15 @@ try {
         if (-not (Test-Path -LiteralPath $candidate)) { throw "cargo.exe를 찾을 수 없습니다. PATH 또는 $candidate 를 확인하세요." }
         $cargoPath = $candidate
     }
-    $patchScript = Join-Path $nativeDir "apply_home_advantage_channel_diag.ps1"
-    if (-not (Test-Path -LiteralPath $patchScript)) { throw "진단 패치 스크립트가 없습니다: $patchScript" }
-    Write-Host "[1/2] 홈 어드밴티지 채널 진단 패치 확인..."
-    & $patchScript
-    if (-not $?) { throw "apply_home_advantage_channel_diag.ps1 실행 실패" }
+    if (-not $SkipHomeAdvantageDiagPatch) {
+        $patchScript = Join-Path $nativeDir "apply_home_advantage_channel_diag.ps1"
+        if (-not (Test-Path -LiteralPath $patchScript)) { throw "진단 패치 스크립트가 없습니다: $patchScript" }
+        Write-Host "[1/2] 홈 어드밴티지 채널 진단 패치 확인..."
+        & $patchScript
+        if (-not $?) { throw "apply_home_advantage_channel_diag.ps1 실행 실패" }
+    } else {
+        Write-Host "[1/2] 홈 어드밴티지 진단 패치 생략 (슈팅 바 민감도 실험)"
+    }
     $arguments = @("run", "--release", "--features", "standalone", "--bin", "open_football_standalone", "--", $HomeTeamId, $AwayTeamId, $FixtureId)
     if ($Seed) { $arguments += $Seed }
     $quotedArguments = foreach ($arg in $arguments) {
