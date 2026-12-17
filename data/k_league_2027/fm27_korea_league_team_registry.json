@@ -3,7 +3,7 @@
   "season": 2027,
   "data_type": "FM27_KOREAN_LEAGUE_TEAM_REGISTRY",
   "source": "FM Blog FM27 competition and team rankings",
-  "source_note": "FM Blog FM27 K1/K2 source registry. 2027 project divisions are overridden by the user's confirmed season setup: Daegu FC, Suwon FC and Suwon Bluewings are in K1; Gimcheon Sangmu is fixed in K2 and cannot be promoted.",
+  "source_note": "FM Blog FM27 K1/K2 source registry. 2027 project divisions follow the user's confirmed season setup: Daegu FC, Suwon FC and Suwon Bluewings are in K1. Gimcheon Sangmu is excluded from the project database.",
   "project_scope": {
     "included_league_levels": [
       "K1",
@@ -11,7 +11,9 @@
     ],
     "source_team_count": 28,
     "project_team_count": 28,
-    "excluded_teams": [],
+    "excluded_teams": [
+      "GIMCHEON_SANGMU"
+    ],
     "included_team_count_by_league": {
       "K1": 14,
       "K2": 14
@@ -351,14 +353,14 @@
           "project_league": "K2"
         }
       ],
-      "project_team_count": 15
+      "project_team_count": 14
     }
   ],
   "counts": {
     "source_teams": 28,
     "source_players": 665,
     "project_teams": 28,
-    "excluded_teams": 0
+    "excluded_teams": 1
   },
   "next_steps": [
     "Fetch full FM27 squad/player lists for every club in K1-K4.",
