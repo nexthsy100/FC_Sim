@@ -43,6 +43,6 @@ set "SEEDNO=%~2"
 set "SEED=%~3"
 echo.
 echo [RUN] OF_SHOT_BAR=%BAR% seed=%SEEDNO%
-powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\shot_bar_%BAR%_seed%SEEDNO%.txt" -ShotBar "%BAR%" -Label "Shot Bar sensitivity %BAR% Seed %SEEDNO%" -Seed "%SEED%"
+powershell -NoProfile -ExecutionPolicy Bypass -File "run_monitored_release.ps1" -LogPath "Log\shot_bar_%BAR%_seed%SEEDNO%.txt" -ShotBar "%BAR%" -Label "Shot Bar sensitivity %BAR% Seed %SEEDNO%" -Seed "%SEED%" -SkipHomeAdvantageDiagPatch
 if errorlevel 1 exit /b 1
 exit /b 0
