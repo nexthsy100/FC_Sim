@@ -14,6 +14,7 @@ import argparse
 import csv
 import json
 import re
+from urllib.parse import parse_qs, urlparse
 from collections import defaultdict
 from pathlib import Path
 
@@ -191,8 +192,16 @@ def main() -> None:
             except ValueError as exc:
                 raise SystemExit(f"CSV row {row_num}: birth_date must use YYYY-MM-DD") from exc
         if player.get("official_player_id"):
-            expected_profile_fragment = f"playerId={player['official_player_id']}"
-            if expected_profile_fragment not in str(player.get("official_profile_url") or ""):
+            official_url = str(player.get("official_profile_url") or "")
+            query = parse_qs(urlparse(official_url).query)
+            # K League portal profiles use playerDetailInfo; older/imported
+            # sources may use playerId. Compare the parsed value exactly.
+            profile_ids = {
+                value
+                for key in ("playerId", "playerDetailInfo")
+                for value in query.get(key, [])
+            }
+            if str(player["official_player_id"]) not in profile_ids:
                 raise SystemExit(f"CSV row {row_num}: official profile URL/ID mismatch")
             if not player.get("official_metadata_source") or not player.get("official_metadata_checked_at"):
                 raise SystemExit(f"CSV row {row_num}: official metadata source/date missing")
