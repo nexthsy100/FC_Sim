@@ -7743,6 +7743,19 @@ impl<'a> ForwardShot<'a> {
             helper_diag::PASS_DEFERRAL.fetch_add(1, Ordering::Relaxed);
             #[cfg(feature = "match-logs")]
             TimeBandDiag::record_reject(4, self.distance);
+            #[cfg(feature = "match-logs")]
+            {
+                let possession_start = self.ctx.current_tick()
+                    .saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64);
+                let opportunity_key = possession_start.wrapping_mul(0x9E37_79B9_7F4A_7C15)
+                    ^ (self.ctx.player.id as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+                helper_diag::HelperDiag::note_opportunity(
+                    opportunity_key, self.ctx.context.total_match_time,
+                    self.ctx.player.id, self.tag, self.distance, appetite.value,
+                    bar.threshold, false,
+                    bar.outlet.as_ref().map(|target| target.id).unwrap_or(0), 0.0, 2,
+                );
+            }
             return ShotDecision::Pass;
         }
 
