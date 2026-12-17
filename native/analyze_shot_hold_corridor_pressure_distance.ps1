@@ -1,0 +1,77 @@
+$ErrorActionPreference = "Stop"
+$culture = [Globalization.CultureInfo]::InvariantCulture
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$logRoot = Join-Path $repoRoot "Log"
+$seedFiles = @("shot_hold_components_seed01.txt","shot_hold_components_seed02.txt","shot_hold_components_seed03.txt")
+function Get-Field([string]$Line,[string]$Name) {
+    $m=[regex]::Match($Line,"(?:^|\s)$([regex]::Escape($Name))=(-?(?:\d+(?:\.\d*)?|\.\d+))(?=\s|$)")
+    if(-not $m.Success){throw "Missing numeric field '$Name' in HoldTrace."}
+    return [double]::Parse($m.Groups[1].Value,$culture)
+}
+function Mean($Items,[string]$Field) {
+    if($Items.Count -eq 0){return 0.0}
+    $sum=0.0
+    foreach($item in $Items){$sum += [double]$item.$Field}
+    return $sum / $Items.Count
+}
+function F([double]$Value){return $Value.ToString("0.000",$culture)}
+$rows=New-Object System.Collections.Generic.List[object]
+foreach($file in $seedFiles){
+    $path=Join-Path $logRoot $file
+    if(-not(Test-Path -LiteralPath $path)){throw "Missing diagnostic log: $path"}
+    $raw=[IO.File]::ReadAllText($path)
+    if($raw -notmatch '(?m)^\[FC_Sim\]\[RunResult\] exit_code=0\s*$'){throw "$file did not finish successfully."}
+    $matches=[regex]::Matches($raw,'(?m)^\[FC_Sim\]\[ForwardShotHoldTrace\].*$')
+    if($matches.Count -eq 0){throw "$file has no ForwardShotHoldTrace records."}
+    foreach($match in $matches){
+        $line=$match.Value
+        $rows.Add([pscustomobject]@{
+            seed=$file
+            distance=Get-Field $line "goal_distance"
+            gap=Get-Field $line "gap"
+            appetite=Get-Field $line "appetite"
+            threshold=Get-Field $line "threshold"
+            corridor=Get-Field $line "corridor"
+            pressure_clarity=Get-Field $line "pressure_clarity"
+            corridor_inside=Get-Field $line "corridor_inside"
+            strongest_block=Get-Field $line "corridor_strongest_block"
+            nearest_perp=Get-Field $line "corridor_nearest_perp"
+            nearest_projection=Get-Field $line "corridor_nearest_projection"
+            candidates=Get-Field $line "corridor_candidates"
+        })
+    }
+}
+$groups=@(
+    @{Name="DIST_000_062";Filter={param($r)$r.distance -lt 62}},
+    @{Name="DIST_062_110";Filter={param($r)$r.distance -ge 62 -and $r.distance -lt 110}},
+    @{Name="DIST_110_176";Filter={param($r)$r.distance -ge 110 -and $r.distance -lt 176}},
+    @{Name="DIST_176_PLUS";Filter={param($r)$r.distance -ge 176}},
+    @{Name="CORRIDOR_LT_040";Filter={param($r)$r.corridor -lt 0.4}},
+    @{Name="CORRIDOR_040_070";Filter={param($r)$r.corridor -ge 0.4 -and $r.corridor -lt 0.7}},
+    @{Name="CORRIDOR_GE_070";Filter={param($r)$r.corridor -ge 0.7}},
+    @{Name="PRESSURE_CLARITY_LT_050";Filter={param($r)$r.pressure_clarity -lt 0.5}},
+    @{Name="PRESSURE_CLARITY_GE_050";Filter={param($r)$r.pressure_clarity -ge 0.5}},
+    @{Name="BOTH_LOW";Filter={param($r)$r.corridor -lt 0.5 -and $r.pressure_clarity -lt 0.5}},
+    @{Name="CORRIDOR_LOW_PRESSURE_CLEAR";Filter={param($r)$r.corridor -lt 0.5 -and $r.pressure_clarity -ge 0.5}},
+    @{Name="CORRIDOR_CLEAR_PRESSURE_LOW";Filter={param($r)$r.corridor -ge 0.5 -and $r.pressure_clarity -lt 0.5}}
+)
+$report=New-Object System.Collections.Generic.List[string]
+$report.Add("FC_Sim HoldTrace Corridor / Pressure / Distance Cross Analysis")
+$report.Add("Read-only descriptive analysis of existing HoldTrace records; not a causal estimate.")
+$report.Add("Low-factor cuts are descriptive only, not engine decision thresholds.")
+$report.Add(("TOTAL_HOLD_TRACE_ROWS={0}" -f $rows.Count))
+$report.Add("group,n,mean_gap,mean_appetite,mean_threshold,mean_corridor,mean_pressure_clarity,mean_inside,mean_strongest_block,mean_nearest_perp,mean_nearest_projection,mean_candidates")
+foreach($group in $groups){
+    $items=@($rows | Where-Object $group.Filter)
+    $n=$items.Count
+    $values=@($group.Name,$n,(F (Mean $items "gap")),(F (Mean $items "appetite")),(F (Mean $items "threshold")),(F (Mean $items "corridor")),(F (Mean $items "pressure_clarity")),(F (Mean $items "corridor_inside")),(F (Mean $items "strongest_block")),(F (Mean $items "nearest_perp")),(F (Mean $items "nearest_projection")),(F (Mean $items "candidates")))
+    $report.Add(($values -join ","))
+}
+$report.Add("")
+$report.Add("INTERPRETATION=Descriptive group differences only; do not infer that a single factor caused a Hold.")
+$report.Add("NEXT_CHECK=Compare shot-distance bands against threshold and corridor geometry before any gameplay change.")
+$outPath=Join-Path $logRoot "shot_hold_corridor_pressure_distance_analysis.txt"
+[IO.File]::WriteAllLines($outPath,$report,(New-Object Text.UTF8Encoding($false)))
+$report | ForEach-Object {Write-Host $_}
+Write-Host ""
+Write-Host "Analysis report: $outPath"
