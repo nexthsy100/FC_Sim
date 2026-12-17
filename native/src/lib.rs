@@ -1399,6 +1399,9 @@ mod fc_sim_kleague_match_simulation_pilot {
 
             let mut fixture_shots = 0u32;
             let mut fixture_goals = 0u32;
+            let mut fixture_shots_on_target = 0u32;
+            let mut fixture_passes_into_box = 0u32;
+            let mut fixture_xg = 0.0f32;
             for (player_id, stats) in result.player_stats.iter() {
                 assert!(
                     home_ids.contains(player_id) || away_ids.contains(player_id),
@@ -1407,8 +1410,13 @@ mod fc_sim_kleague_match_simulation_pilot {
                 );
                 fixture_shots += u32::from(stats.shots_total);
                 fixture_goals += u32::from(stats.goals);
+                fixture_shots_on_target += u32::from(stats.shots_on_target);
+                fixture_passes_into_box += u32::from(stats.passes_into_box);
+                fixture_xg += stats.xg;
             }
 
+            assert!(fixture_shots_on_target <= fixture_shots,
+                "shots on target exceed total shots fixture={fixture_id}");
             assert!(fixture_shots > 0 || fixture_goals == 0,
                 "invalid shot/goal relationship fixture={fixture_id}");
             total_player_records += result.player_stats.len();
@@ -1416,10 +1424,10 @@ mod fc_sim_kleague_match_simulation_pilot {
             total_goals += fixture_goals;
 
             println!(
-                "[FC_SIM_KLEAGUE_MATCH_PILOT] fixture={} home={} away={} score={}-{} duration_ms={} player_stat_records={} shots={} goals={} selected_home={} selected_away={} result=PASS",
+                "[FC_SIM_KLEAGUE_MATCH_PILOT] fixture={} home={} away={} score={}-{} duration_ms={} player_stat_records={} shots={} shots_on_target={} passes_into_box={} xg={:.3} goals={} selected_home={} selected_away={} result=PASS",
                 fixture_id, home_name, away_name, score.home_team.get(), score.away_team.get(),
-                result.match_time_ms, result.player_stats.len(), fixture_shots, fixture_goals,
-                home_ids.len(), away_ids.len()
+                result.match_time_ms, result.player_stats.len(), fixture_shots, fixture_shots_on_target,
+                fixture_passes_into_box, fixture_xg, fixture_goals, home_ids.len(), away_ids.len()
             );
         }
 
