@@ -783,7 +783,7 @@
           "ca": 59,
           "pa": 62,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1996-08-31",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "감보아",
@@ -843,7 +843,8 @@
             "stamina": 60,
             "strength": 60
           },
-          "goalkeeping": null
+          "goalkeeping": null,
+          "birth_date_source": "KLEAGUE_OFFICIAL_ACTIVE_DIRECTORY_AND_2026_MATCH_SHEETS"
         },
         {
           "club_id": "JEONBUK_MOTORS",
@@ -1266,7 +1267,7 @@
           "ca": 61,
           "pa": 67,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2001-06-15",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "도도",
@@ -1326,7 +1327,8 @@
             "stamina": 55,
             "strength": 35
           },
-          "goalkeeping": null
+          "goalkeeping": null,
+          "birth_date_source": "KLEAGUE_OFFICIAL_ACTIVE_DIRECTORY_AND_2026_MATCH_SHEETS"
         },
         {
           "club_id": "JEONBUK_MOTORS",
@@ -4735,20 +4737,20 @@
           "runtime_shirt_number": 4,
           "runtime_shirt_number_status": "OFFICIAL_ROSTER_2026",
           "shirt_number_source_status": "OFFICIAL_ROSTER_2026",
-          "age": 28,
+          "age": 29,
           "nationality": "South Korea",
           "positions": [
             "DC"
           ],
           "ca": 56,
           "pa": 60,
-          "height_cm": null,
-          "birth_date": "2004-06-29",
-          "weight_kg": null,
-          "official_player_id": "20220340",
+          "height_cm": 188,
+          "birth_date": "1998-01-01",
+          "weight_kg": 77,
+          "official_player_id": "20180008",
           "official_name_ko": "이상민",
-          "official_nationality_ko": null,
-          "official_profile_url": "https://www.kleague.com/record/playerDetail.do?playerId=20220340",
+          "official_nationality_ko": "한국",
+          "official_profile_url": "https://www.kleague.com/record/playerDetail.do?playerId=20180008",
           "official_metadata_source": "KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE",
           "official_metadata_checked_at": "2026-12-17",
           "official_roster_url": "https://www.kleague.com/club/club.do?teamId=K09",
@@ -4803,7 +4805,8 @@
             "stamina": 50,
             "strength": 60
           },
-          "goalkeeping": null
+          "goalkeeping": null,
+          "birth_date_source": "KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE"
         },
         {
           "club_id": "FC_SEOUL",
@@ -8459,7 +8462,7 @@
           "ca": 53,
           "pa": 57,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1996-10-21",
           "weight_kg": null,
           "official_player_id": "20260356",
           "official_name_ko": "카림",
@@ -8519,7 +8522,8 @@
             "stamina": 65,
             "strength": 60
           },
-          "goalkeeping": null
+          "goalkeeping": null,
+          "birth_date_source": "K League official Gangwon roster profile image ID + club announcement"
         },
         {
           "club_id": "GANGWON_FC",
@@ -9103,7 +9107,7 @@
           "ca": 55,
           "pa": 62,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1996-07-14",
           "weight_kg": null,
           "official_player_id": "20260348",
           "official_name_ko": "제시",
@@ -9163,7 +9167,8 @@
             "stamina": 65,
             "strength": 40
           },
-          "goalkeeping": null
+          "goalkeeping": null,
+          "birth_date_source": "K League official Gangwon roster profile image ID + club announcement"
         },
         {
           "club_id": "GANGWON_FC",
@@ -11876,7 +11881,7 @@
           "ca": 51,
           "pa": 56,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2004-09-03",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "안혁주",
@@ -11936,7 +11941,8 @@
             "stamina": 70,
             "strength": 45
           },
-          "goalkeeping": null
+          "goalkeeping": null,
+          "birth_date_source": "KLEAGUE_OFFICIAL_ROSTER_2026"
         },
         {
           "club_id": "GWANGJU_FC",
@@ -16667,7 +16673,7 @@
           "ca": 63,
           "pa": 63,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1997-07-24",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "세레스틴",
@@ -16727,7 +16733,8 @@
             "stamina": 60,
             "strength": 65
           },
-          "goalkeeping": null
+          "goalkeeping": null,
+          "birth_date_source": "KLEAGUE_OFFICIAL_ROSTER_2026"
         },
         {
           "club_id": "JEJU_SK",
@@ -17831,7 +17838,7 @@
           "ca": 60,
           "pa": 63,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2000-03-25",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "김태환",
@@ -17891,7 +17898,8 @@
             "stamina": 75,
             "strength": 60
           },
-          "goalkeeping": null
+          "goalkeeping": null,
+          "birth_date_source": "KLEAGUE_OFFICIAL_ACTIVE_DIRECTORY_2026"
         },
         {
           "club_id": "JEJU_SK",
@@ -17992,7 +18000,7 @@
           "ca": 57,
           "pa": 60,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1996-10-11",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "치나리",
@@ -18052,7 +18060,8 @@
             "stamina": 60,
             "strength": 60
           },
-          "goalkeeping": null
+          "goalkeeping": null,
+          "birth_date_source": "KLEAGUE_OFFICIAL_ACTIVE_DIRECTORY_2026"
         },
         {
           "club_id": "JEJU_SK",
@@ -18271,7 +18280,7 @@
           "ca": 61,
           "pa": 64,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1996-12-30",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "아이아스",
@@ -18331,7 +18340,8 @@
             "stamina": 50,
             "strength": 55
           },
-          "goalkeeping": null
+          "goalkeeping": null,
+          "birth_date_source": "KLEAGUE_OFFICIAL_ACTIVE_DIRECTORY_2026"
         },
         {
           "club_id": "JEJU_SK",
@@ -20369,10 +20379,10 @@
           "height_cm": null,
           "birth_date": "1990-09-12",
           "weight_kg": null,
-          "official_player_id": "20150050",
+          "official_player_id": "20150026",
           "official_name_ko": "주현우",
           "official_nationality_ko": null,
-          "official_profile_url": "https://www.kleague.com/record/playerDetail.do?playerId=20150050",
+          "official_profile_url": "https://www.kleague.com/record/playerDetail.do?playerId=20150026",
           "official_metadata_source": "KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE",
           "official_metadata_checked_at": "2026-12-17",
           "official_roster_url": "https://www.fc-anyang.com/player/player.asp",
@@ -22922,7 +22932,7 @@
           "ca": 50,
           "pa": 55,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2003-07-03",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "홍재석",
@@ -22982,7 +22992,8 @@
             "stamina": 55,
             "strength": 65
           },
-          "goalkeeping": null
+          "goalkeeping": null,
+          "birth_date_source": "KLEAGUE_OFFICIAL_ROSTER_2026"
         },
         {
           "club_id": "DAEGU_FC",
@@ -23728,7 +23739,7 @@
           "ca": 54,
           "pa": 59,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2004-03-19",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "박세진",
@@ -23788,7 +23799,8 @@
             "stamina": 55,
             "strength": 50
           },
-          "goalkeeping": null
+          "goalkeeping": null,
+          "birth_date_source": "KLEAGUE_OFFICIAL_ROSTER_2026"
         },
         {
           "club_id": "DAEGU_FC",
@@ -24331,7 +24343,7 @@
           "ca": 55,
           "pa": 62,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2003-01-09",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "데커스",
@@ -24391,7 +24403,8 @@
             "stamina": 55,
             "strength": 75
           },
-          "goalkeeping": null
+          "goalkeeping": null,
+          "birth_date_source": "KLEAGUE_OFFICIAL_ROSTER_2026"
         },
         {
           "club_id": "DAEGU_FC",
@@ -29113,7 +29126,7 @@
           "ca": 58,
           "pa": 64,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1997-07-18",
           "weight_kg": null,
           "official_player_id": "20260097",
           "official_name_ko": "마테우스 바비",
@@ -29211,7 +29224,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "KLEAGUE_OFFICIAL_PLAYER_PROFILE_2026"
         },
         {
           "club_id": "SUWON_FC",
@@ -30479,7 +30493,7 @@
           "ca": 50,
           "pa": 55,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1997-05-23",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "엘리오나이",
@@ -30577,7 +30591,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "KLEAGUE_OFFICIAL_ROSTER_2026_CHECKED_NOT_FOUND"
         },
         {
           "club_id": "SEONGNAM_FC",
@@ -32555,7 +32570,7 @@
           "ca": 39,
           "pa": 48,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2004-11-21",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "최동렬",
@@ -32653,7 +32668,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "BUSAN_OFFICIAL_CLUB_ROSTER_2026"
         },
         {
           "club_id": "BUSAN_IPARK",
@@ -34213,7 +34229,7 @@
           "ca": 45,
           "pa": 60,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2000-09-01",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "구템베르그",
@@ -34311,7 +34327,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "BUSAN_OFFICIAL_CLUB_ROSTER_2026"
         },
         {
           "club_id": "BUSAN_IPARK",
@@ -34803,7 +34820,7 @@
           "ca": 38,
           "pa": 50,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2005-06-19",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": null,
@@ -34901,7 +34918,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "BUSAN_OFFICIAL_ROSTER_2026_CHECKED_NOT_FOUND"
         }
       ],
       "profile_note": "FM Blog FM27 구단 1군 명단 전원을 등록. CA·PA·포지션·나이·국적은 구단 페이지 기준이며 개별 프로필 및 세부 능력치 검증은 후속 작업 대상.",
@@ -68540,9 +68558,9 @@
     "position_average_profiles_recomputed": 347,
     "position_average_attribute_cells_recomputed": 12789,
     "players_with_nationality": 600,
-    "players_with_birth_date": 652,
-    "players_with_height": 53,
-    "players_with_weight": 50
+    "players_with_birth_date": 669,
+    "players_with_height": 54,
+    "players_with_weight": 51
   },
   "collection_status": "K1_COMPLETE_K2_IN_PROGRESS"
 }
