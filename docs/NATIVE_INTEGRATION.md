@@ -16,6 +16,8 @@ The Rust crate under `native/`:
 - runs the complete fixture through Open Football's `FootballEngine::play_with_config()`;
 - exports score/statistics, events, player-state data, player metadata, and sampled player/ball positions for Godot playback.
 
+The current runtime database snapshot has 715 players across 29 clubs (K1 14, K2 15). The current data contains 322 profile-read attribute records and 393 records whose attributes are position-average or position-group mean estimates. The native adapter does not yet treat those provenance classes differently.
+
 The current default data fixture is Suwon Samsung Bluewings (`SUWON_BLUEWINGS`) against FC Seoul (`FC_SEOUL`), dated 2027-03-01. The K League squad adapter currently uses a fixed 4-4-2 template for both sides. A club-specific formation/tactics bridge is not yet implemented.
 
 ## What is not implemented
@@ -29,9 +31,9 @@ This is beyond a load-only scaffold, but it is not yet a complete career/world i
 
 ## Validation evidence and limits
 
-The repository's `Log/player_mapping_cargo_diagnostic.txt` records 698 players, 34,202 mapped fields, zero mismatches, and 10 passing Rust tests. `Log/db_load_validation.txt` records 29 clubs and 698 players loaded in Godot and successful GDExtension registration. These are specific recorded checks, not proof of every match behavior or release configuration.
+Older `Log/player_mapping_cargo_diagnostic.txt` and `Log/db_load_validation.txt` logs refer to 698 players and must be treated as historical. They do not validate the current 715-player snapshot or its attribute provenance. The current Rust source asserts 715 player records; current Godot loading and full-match behavior still require separate runtime logs.
 
-The project requirements currently name Godot 4.7.1; the checked-in database/GDExtension diagnostic log identifies its runtime as Godot 4.7.2. Keep those versions distinct when reproducing validation.
+A successful Rust build alone does not validate Godot loading; a successful load alone does not validate match simulation or the exported playback data.
 
 ## Build on Windows
 
@@ -41,12 +43,10 @@ The project requirements currently name Godot 4.7.1; the checked-in database/GDE
 4. Open the project in the supported Godot version and verify that the extension loads.
 5. Run the K League match-data path and inspect the generated log and `user://match_data_latest.json`.
 
-A successful Rust build alone does not validate Godot loading; a successful load alone does not validate match simulation or the exported playback data.
-
 ## Next engineering gates
 
-1. Import each club's actual formation and tactical instructions, mapping detailed player roles rather than relying on the fixed 4-4-2 adapter.
-2. Add a persistent native match-session API if live/incremental simulation control is required.
+1. Improve the provenance and quality of estimated player attributes; do not treat estimated values as verified.
+2. Import each club's actual formation and tactical instructions, mapping detailed player roles rather than relying on the fixed 4-4-2 adapter.
 3. Validate match data and gameplay over multiple clubs, seeds, and full-duration fixtures.
 4. Bridge authoritative substitutions, player condition/development, and career state without duplicating Open Football rules.
 5. Expand editable Godot presentation while keeping match rules in Open Football core.
