@@ -2,21 +2,24 @@ FC_Sim HoldTrace Corridor / Pressure / Distance Cross Analysis
 Read-only descriptive analysis of existing HoldTrace records; not a causal estimate.
 Low-factor cuts are descriptive only, not engine decision thresholds.
 TOTAL_HOLD_TRACE_ROWS=1246
-GROUPED_ROW_TOTAL_CHECK=4299
+DISTANCE_GROUP_TOTAL=1246
+DISTANCE_GROUP_PARTITION_CHECK=PASS
+DISTANCE_REFERENCE=distance is ball-to-opponent-goal (engine decision input); player_goal_distance is player-position diagnostic.
 SKIPPED_TRACE_ROWS_WITHOUT_GOAL_DISTANCE=172
-group,n,mean_gap,mean_appetite,mean_threshold,mean_corridor,mean_pressure_clarity,mean_inside,mean_strongest_block,mean_nearest_perp,mean_nearest_projection,mean_candidates
-DIST_000_062,57,-0.231,0.456,0.686,0.424,0.705,2.000,0.439,6.558,16.993,3.140
-DIST_062_110,238,-0.239,0.442,0.681,0.509,0.651,1.424,0.429,10.484,18.923,3.118
-DIST_110_176,473,-0.285,0.388,0.674,0.620,0.746,1.300,0.333,12.478,56.643,4.040
-DIST_176_PLUS,478,-0.547,0.279,0.826,0.742,0.923,0.891,0.236,17.938,95.536,4.841
-CORRIDOR_LT_040,326,-0.414,0.283,0.698,0.250,0.672,2.141,0.622,2.929,23.476,4.442
-CORRIDOR_040_070,356,-0.414,0.318,0.732,0.545,0.804,1.360,0.423,6.418,58.725,4.166
-CORRIDOR_GE_070,564,-0.326,0.430,0.756,0.919,0.858,0.553,0.078,25.011,87.538,3.927
-PRESSURE_CLARITY_LT_050,248,-0.289,0.416,0.705,0.534,0.340,1.306,0.417,12.616,39.429,3.480
-PRESSURE_CLARITY_GE_050,998,-0.396,0.346,0.741,0.663,0.907,1.172,0.294,14.245,68.289,4.292
-BOTH_LOW,131,-0.356,0.335,0.691,0.281,0.350,1.847,0.630,2.885,18.154,3.802
-CORRIDOR_LOW_PRESSURE_CLEAR,313,-0.441,0.267,0.709,0.311,0.836,2.016,0.574,3.600,33.212,4.540
-CORRIDOR_CLEAR_PRESSURE_LOW,117,-0.214,0.506,0.720,0.817,0.328,0.701,0.178,23.511,63.250,3.120
+group,n,mean_gap,mean_appetite,mean_threshold,mean_corridor,mean_pressure_clarity,mean_inside,mean_strongest_block,mean_nearest_perp,mean_nearest_projection,mean_candidates,mean_player_goal_distance,mean_player_ball_distance_delta
+DIST_000_062,58,-0.232,0.456,0.688,0.425,0.710,1.983,0.440,6.534,16.984,3.155,56.036,0.086
+DIST_062_110,238,-0.236,0.445,0.681,0.514,0.645,1.416,0.424,10.628,19.164,3.101,89.059,0.023
+DIST_110_176,474,-0.286,0.387,0.673,0.620,0.750,1.302,0.333,12.443,56.736,4.040,142.186,0.125
+DIST_176_PLUS,476,-0.548,0.278,0.826,0.741,0.923,0.893,0.237,17.939,95.570,4.853,241.459,-0.205
+CORRIDOR_LT_040,326,-0.414,0.283,0.698,0.250,0.672,2.141,0.622,2.929,23.476,4.442,132.022,0.025
+CORRIDOR_040_070,356,-0.414,0.318,0.732,0.545,0.804,1.360,0.423,6.418,58.725,4.166,164.648,-0.021
+CORRIDOR_GE_070,564,-0.326,0.430,0.756,0.919,0.858,0.553,0.078,25.011,87.538,3.927,186.388,-0.052
+PRESSURE_CLARITY_LT_050,248,-0.289,0.416,0.705,0.534,0.340,1.306,0.417,12.616,39.429,3.480,128.363,0.161
+PRESSURE_CLARITY_GE_050,998,-0.396,0.346,0.741,0.663,0.907,1.172,0.294,14.245,68.289,4.292,175.293,-0.068
+BOTH_LOW,131,-0.356,0.335,0.691,0.281,0.350,1.847,0.630,2.885,18.154,3.802,120.634,0.220
+CORRIDOR_LOW_PRESSURE_CLEAR,313,-0.441,0.267,0.709,0.311,0.836,2.016,0.574,3.600,33.212,4.540,145.640,-0.036
+CORRIDOR_CLEAR_PRESSURE_LOW,117,-0.214,0.506,0.720,0.817,0.328,0.701,0.178,23.511,63.250,3.120,137.018,0.096
 
-INTERPRETATION=Descriptive group differences only; do not infer that a single factor caused a Hold.
+INTERPRETATION=Distance bands now use the exact ball-to-goal distance consumed by the engine; player-to-goal distance is retained only as a comparison.
+CAUSALITY=Descriptive group differences only; do not infer that a single factor caused a Hold.
 NEXT_CHECK=Compare shot-distance bands against threshold and corridor geometry before any gameplay change.
