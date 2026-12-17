@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $LogDir = Join-Path $RepoRoot "Log"
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
-$LogPath = Join-Path $LogDir ("kleague_age_adjustment_pipeline_{0}.log" -f (Get-Date -Format "yyyyMMdd_HHmmss"))
+$LogPath = Join-Path $LogDir ("kleague_final_attribute_pipeline_{0}.log" -f (Get-Date -Format "yyyyMMdd_HHmmss"))
 
 Push-Location $RepoRoot
 try {
