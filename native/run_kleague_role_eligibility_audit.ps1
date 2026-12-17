@@ -9,8 +9,10 @@ New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $playerPath = Join-Path $RepoRoot "data\k_league_2027\runtime_players.json"
 $teamPath = Join-Path $RepoRoot "data\k_league_2027\runtime_teams.json"
 foreach ($path in @($playerPath, $teamPath)) { if (-not (Test-Path -LiteralPath $path)) { throw "Required database file not found: $path" } }
-$players = @(Get-Content -LiteralPath $playerPath -Raw -Encoding UTF8 | ConvertFrom-Json).players
-$teams = @(Get-Content -LiteralPath $teamPath -Raw -Encoding UTF8 | ConvertFrom-Json).teams
+$playerDoc = Get-Content -LiteralPath $playerPath -Raw -Encoding UTF8 | ConvertFrom-Json
+$teamDoc = Get-Content -LiteralPath $teamPath -Raw -Encoding UTF8 | ConvertFrom-Json
+$players = @($playerDoc.players)
+$teams = @($teamDoc.teams)
 if ($players.Count -ne 698) { throw "Expected 698 runtime players, found $($players.Count)" }
 if ($teams.Count -ne 29) { throw "Expected 29 runtime clubs, found $($teams.Count)" }
 
