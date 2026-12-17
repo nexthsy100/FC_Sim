@@ -1,0 +1,21 @@
+FC_Sim HoldTrace Corridor / Pressure / Distance Cross Analysis
+Read-only descriptive analysis of existing HoldTrace records; not a causal estimate.
+Low-factor cuts are descriptive only, not engine decision thresholds.
+TOTAL_HOLD_TRACE_ROWS=1246
+SKIPPED_TRACE_ROWS_WITHOUT_GOAL_DISTANCE=172
+group,n,mean_gap,mean_appetite,mean_threshold,mean_corridor,mean_pressure_clarity,mean_inside,mean_strongest_block,mean_nearest_perp,mean_nearest_projection,mean_candidates
+DIST_000_062,1246,-0.374,0.360,0.734,0.637,0.794,1.199,0.319,13.921,62.545,4.130
+DIST_062_110,0,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000
+DIST_110_176,0,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000
+DIST_176_PLUS,0,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000
+CORRIDOR_LT_040,1246,-0.374,0.360,0.734,0.637,0.794,1.199,0.319,13.921,62.545,4.130
+CORRIDOR_040_070,0,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000
+CORRIDOR_GE_070,0,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000
+PRESSURE_CLARITY_LT_050,1246,-0.374,0.360,0.734,0.637,0.794,1.199,0.319,13.921,62.545,4.130
+PRESSURE_CLARITY_GE_050,0,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000
+BOTH_LOW,1246,-0.374,0.360,0.734,0.637,0.794,1.199,0.319,13.921,62.545,4.130
+CORRIDOR_LOW_PRESSURE_CLEAR,0,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000
+CORRIDOR_CLEAR_PRESSURE_LOW,0,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000
+
+INTERPRETATION=Descriptive group differences only; do not infer that a single factor caused a Hold.
+NEXT_CHECK=Compare shot-distance bands against threshold and corridor geometry before any gameplay change.
