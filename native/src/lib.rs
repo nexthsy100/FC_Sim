@@ -1287,6 +1287,14 @@ mod fc_sim_28_team_squad_audit {
 
         assert_eq!(teams.len(), 28, "expected 28 registered K League clubs");
         assert_eq!(players.len(), 688, "expected 688 registered runtime players");
+        assert!(!teams.iter().any(|team| team["club_id"] == "GIMCHEON_SANGMU"));
+        assert!(!players.iter().any(|player| player["club_id"] == "GIMCHEON_SANGMU"));
+        assert_eq!(players.iter().filter(|player| player["is_real_player"].as_bool() == Some(true)).count(), 666);
+        assert_eq!(players.iter().filter(|player| player["is_real_player"].as_bool() == Some(false)).count(), 22);
+        assert_eq!(players.iter().filter(|player| {
+            player["is_real_player"].as_bool() == Some(true)
+                && player["birth_date"].as_str().is_some_and(|date| !date.is_empty())
+        }).count(), 613, "all 613 known birth dates must reach the native runtime");
 
         let mut team_ids = HashSet::new();
         let mut roster_counts: HashMap<String, usize> = HashMap::new();
@@ -1339,6 +1347,7 @@ mod fc_sim_28_team_squad_audit {
         }
 
         assert_eq!(team_ids.len(), 28);
+        assert!(roster_counts.keys().all(|club_id| team_ids.contains(club_id)), "runtime contains players without a registered club");
         assert_eq!(roster_counts.values().sum::<usize>(), 688);
         assert_eq!(clubs_by_league.get("K1").copied().unwrap_or(0), 14);
         assert_eq!(clubs_by_league.get("K2").copied().unwrap_or(0), 14);
