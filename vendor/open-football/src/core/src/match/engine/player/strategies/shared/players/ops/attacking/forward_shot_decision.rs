@@ -287,11 +287,12 @@ pub mod helper_diag {
             });
             rows.into_iter().take(64)
                 .map(|r| {
-                    let without_urge = if r.urge > 0.0001 { r.appetite_at_components / r.urge.powf(r.discernment) } else { 0.0 };
-                    let without_boldness = if r.boldness.abs() > 0.0001 { r.appetite_at_components / r.boldness } else { 0.0 };
-                    let without_situational = if r.situational.abs() > 0.0001 { r.appetite_at_components / r.situational } else { 0.0 };
-                    let without_desire = if r.desire.abs() > 0.0001 { r.appetite_at_components / r.desire } else { 0.0 };
-                    let without_shot_history = if r.shot_history.abs() > 0.0001 { r.appetite_at_components / r.shot_history } else { 0.0 };
+                    let urge_power = r.urge.powf(r.discernment);
+                    let without_urge = r.boldness * r.situational * r.desire * r.shot_history;
+                    let without_boldness = urge_power * r.situational * r.desire * r.shot_history;
+                    let without_situational = urge_power * r.boldness * r.desire * r.shot_history;
+                    let without_desire = urge_power * r.boldness * r.situational * r.shot_history;
+                    let without_shot_history = urge_power * r.boldness * r.situational * r.desire;
                     format!(
                     "player_id={} tag={} distance={:.1} first_ms={} last_ms={} samples={} better_samples={} outlet_id={} margin={:.1} max_appetite={:.3} min_threshold={:.3} max_gap={:.3} urge={:.3} reach={:.3} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} poise={:.3} pressure={:.3} boldness={:.3} situational={:.3} selection={:.3} range_ease={:.3} spread={:.3} xg={:.4} appetite_at_peak_gap={:.4} threshold_at_peak_gap={:.4} discernment={:.3} desire={:.3} shot_history={:.3} without_urge={:.4} without_boldness={:.4} without_situational={:.4} without_desire={:.4} without_shot_history={:.4} bar_shape={:.4} bar_level={:.4} bar_population={:.4} bar_unfloored={:.4} threshold_floor={:.4} outcome={}",
                     r.player_id, r.tag, r.distance, r.first_ms, r.last_ms, r.samples,
