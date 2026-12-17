@@ -5625,6 +5625,7 @@ pub mod time_band_diag {
                 .iter()
                 .chain(EMITTED_MID_BAND.iter())
                 .chain(EMITTED_CLOSE_BAND.iter())
+                .chain(EMITTED_EDGE_BAND.iter())
             {
                 a.store(0, Ordering::Relaxed);
             }
