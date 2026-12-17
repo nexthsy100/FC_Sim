@@ -29,7 +29,7 @@ $db = Get-Content -LiteralPath $dbPath -Raw | ConvertFrom-Json
 $allPlayers = @($db.players)
 $realPlayers = @($allPlayers | Where-Object { $_.is_real_player -ne $false })
 $syntheticPlayers = @($allPlayers | Where-Object { $_.is_real_player -eq $false })
-if ($realPlayers.Count -ne 693) { throw "Expected 693 real players; found $($realPlayers.Count)." }
+if ($realPlayers.Count -ne 665) { throw "Expected 665 real players; found $($realPlayers.Count)." }
 if ($syntheticPlayers.Count -ne 22) { throw "Expected 22 synthetic placeholders; found $($syntheticPlayers.Count)." }
 if (@($realPlayers.player_id | Sort-Object -Unique).Count -ne $realPlayers.Count) { throw "Duplicate real player IDs detected." }
 
