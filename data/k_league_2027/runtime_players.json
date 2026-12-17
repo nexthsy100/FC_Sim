@@ -6610,8 +6610,8 @@
       "role": "",
       "age": 29,
       "birth_date": "1998-01-01",
-      "height_cm": null,
-      "weight_kg": null,
+      "height_cm": 188,
+      "weight_kg": 77,
       "nationality": "South Korea",
       "official_roster_url": "https://www.kleague.com/club/club.do?teamId=K09",
       "overall": null,
@@ -6697,7 +6697,13 @@
       "fm_profile_url": "https://www.footballmanagerblog.org/database/fm27/players/66040807-lee-sang-min",
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 2827659380
+      "native_id": 2827659380,
+      "official_player_id": "20180008",
+      "official_name_ko": "이상민",
+      "official_nationality_ko": "한국",
+      "official_profile_url": "https://www.kleague.com/record/playerDetail.do?playerId=20180008",
+      "official_metadata_source": "KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE",
+      "official_metadata_checked_at": "2026-12-17"
     },
     {
       "player_id": "2000205545",
