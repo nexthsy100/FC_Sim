@@ -1528,6 +1528,12 @@ mod fc_sim_kleague_14_match_expansion {
                 pass_deferral, hold_after_roll, mean_roll_xg, mean_willingness
             );
             println!(
+                "[FC_SIM_SHOT_CALLSITE_DIAG] fixture={} callers={:?} outcomes_shoot_pass_hold={:?}",
+                fixture_id,
+                helper_diag::CALLER_LABELS,
+                helper_diag::HelperDiag::caller_outcome_snapshot()
+            );
+            println!(
                 "[FC_SIM_SHOT_DISTANCE_DIAG] fixture={} shots={:?} xg_x1000={:?} rolls={:?} calls={:?} approved={:?} queued_lost={:?} on_target={:?} goals={:?} rejects_far_minxg_sixxg_noclear_pass={:?}",
                 fixture_id, distance_diag[0], distance_diag[1], distance_diag[2],
                 distance_diag[3], distance_diag[5], distance_diag[6], distance_diag[7],
