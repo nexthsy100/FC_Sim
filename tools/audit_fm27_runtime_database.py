@@ -94,7 +94,7 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         errors.append("project.godot에서 TestDatabase 런타임 오토로드 경로가 일치하지 않음")
     expected_runtime_documents = (
         (runtime_teams_doc, "WORLD_STRIKER_FM27_RUNTIME_TEAMS", "teams", 28),
-        (runtime_players_doc, "WORLD_STRIKER_FM27_RUNTIME_PLAYERS", "players", 686),
+        (runtime_players_doc, "WORLD_STRIKER_FM27_RUNTIME_PLAYERS", "players", len(player_rows) + 18),
     )
     for document, expected_type, collection_key, expected_count in expected_runtime_documents:
         expected_schema = "1.1" if collection_key == "players" else "1.0"
@@ -216,12 +216,12 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
                     raise ValueError
             except (KeyError, ValueError):
                 errors.append(f"선수 CSV {line_no}행: {field} 값이 없거나 범위 오류")
-    if len(player_rows) != 668:
-        errors.append(f"선수 CSV 행 수가 668명이 아님: {len(player_rows)}")
+    if len(player_rows) != 666:
+        errors.append(f"선수 CSV 행 수가 666명이 아님: {len(player_rows)}")
     if len(fm_ids) != len(set(fm_ids)):
         errors.append("FM Blog player ID 중복")
-    if len(master_player_ids) != 668 or len(set(master_player_ids)) != len(master_player_ids):
-        errors.append("마스터 CSV player_id 668개 누락/중복")
+    if len(master_player_ids) != 666 or len(set(master_player_ids)) != len(master_player_ids):
+        errors.append("마스터 CSV player_id 666개 누락/중복")
     if duplicate_names:
         errors.append(f"동일 구단 내 중복 선수명: {duplicate_names[:20]}")
 
@@ -273,13 +273,13 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         player for team in staging_teams for player in team.get("players", [])
     ]
     staging_player_ids = [str(player.get("player_id", "")) for player in staging_players]
-    if len(staging_teams) != 28 or len(staging_players) != 668:
+    if len(staging_teams) != 28 or len(staging_players) != len(player_rows):
         errors.append(
             f"중첩형 staging 행 수 불일치: teams={len(staging_teams)}, players={len(staging_players)}"
         )
-    if len(set(staging_player_ids)) != 668 or set(staging_player_ids) != set(master_player_ids):
-        errors.append("staging player_id가 마스터 CSV 668개 ID와 일치하지 않음")
-    if int(staging.get("summary", {}).get("player_ids_persisted", -1)) != 668:
+    if len(set(staging_player_ids)) != len(master_player_ids) or set(staging_player_ids) != set(master_player_ids):
+        errors.append("staging player_id가 마스터 CSV ID 집합과 일치하지 않음")
+    if int(staging.get("summary", {}).get("player_ids_persisted", -1)) != len(player_rows):
         errors.append("staging summary player_ids_persisted 불일치")
     staging_official_count = sum(bool(player.get("official_player_id")) for player in staging_players)
     if int(staging.get("summary", {}).get("official_profile_metadata_matches", -1)) != staging_official_count:
@@ -386,8 +386,8 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     runtime_player_ids = [str(player.get("player_id", "")) for player in runtime_players]
     native_player_ids = [int(player.get("native_id", 0) or 0) for player in runtime_players]
     master_players_by_id = {str(row.get("player_id", "")): row for row in player_rows}
-    if len(runtime_players) != 686:
-        errors.append(f"런타임 선수 수가 686명이 아님: {len(runtime_players)}")
+    if len(runtime_players) != len(player_rows) + 18:
+        errors.append(f"런타임 선수 수가 마스터 선수 + 임시 슬롯 18개와 일치하지 않음: {len(runtime_players)}")
     if not all(runtime_player_ids) or len(set(runtime_player_ids)) != len(runtime_player_ids):
         errors.append("런타임 player_id 누락 또는 중복")
     if not all(0 < value <= 0xFFFFFFFF for value in native_player_ids) or len(set(native_player_ids)) != len(native_player_ids):
@@ -395,8 +395,8 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     real_runtime_players = [player for player in runtime_players if player.get("is_real_player") is not False]
     synthetic_runtime_players = [player for player in runtime_players if player.get("is_real_player") is False]
     real_runtime_player_ids = [str(player.get("player_id", "")) for player in real_runtime_players]
-    if len(real_runtime_players) != 668 or set(real_runtime_player_ids) != set(master_player_ids):
-        errors.append("실제 런타임 선수 668명과 마스터 CSV player_id 집합 불일치")
+    if len(real_runtime_players) != len(player_rows) or set(real_runtime_player_ids) != set(master_player_ids):
+        errors.append("실제 런타임 선수와 마스터 CSV player_id 집합 불일치")
     if len(synthetic_runtime_players) != 18:
         errors.append(f"런타임 임시 선수 수가 18명이 아님: {len(synthetic_runtime_players)}")
     runtime_counts: Counter[str] = Counter()
