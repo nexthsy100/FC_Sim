@@ -78,7 +78,7 @@ func _load_native_engine() -> void:
 	var integration_status := str(_runtime.call("integration_status"))
 	print("[FC_Sim][Native] integration_status: ", integration_status)
 	status_label.text = integration_status
-	info_label.text = "Open Football 경기 엔진과 2027 K리그 FM27 선수 DB 연결이 준비됐습니다.\n\n기본 테스트 대진: 수원삼성블루윙즈 vs FC서울\n선수 698명 / K리그 29개 구단 / 선수 능력치·나이·신장·포지션 적용"
+	info_label.text = "Open Football 경기 엔진과 2027 K리그 FM27 선수 DB 연결이 준비됐습니다.\n\n기본 테스트 대진: 수원삼성블루윙즈 vs FC서울\n실제 선수 666명 + 파주 임시 슬롯 22명 / K리그 28개 구단 / 선수 능력치·나이·신장·포지션 적용"
 	simulate_button.disabled = false
 	data_button.disabled = false
 	playback_button.disabled = not FileAccess.file_exists("user://match_data_latest.json")
