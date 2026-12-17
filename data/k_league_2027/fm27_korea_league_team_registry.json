@@ -9,19 +9,17 @@
       "K1",
       "K2"
     ],
-    "source_team_count": 29,
-    "project_team_count": 29,
+    "source_team_count": 28,
+    "project_team_count": 28,
     "excluded_teams": [],
     "included_team_count_by_league": {
       "K1": 14,
-      "K2": 15
+      "K2": 14
     },
     "promotion_rules": {
-      "fixed_k2_club_ids": [
-        "GIMCHEON_SANGMU"
-      ],
-      "promotion_eligible": false,
-      "if_fixed_club_finishes_first": "second_place_inherits_first_place_automatic_promotion_slot"
+      "fixed_k2_club_ids": [],
+      "promotion_eligible": true,
+      "if_fixed_club_finishes_first": null
     }
   },
   "leagues": [
@@ -254,18 +252,6 @@
           "project_league": "K2"
         },
         {
-          "club_id": "GIMCHEON_SANGMU",
-          "name": "Gimcheon Sangmu",
-          "ca": 55,
-          "pa": 59,
-          "reputation": 58,
-          "indexed_squad": "27/27",
-          "project_status": "IN_SCOPE",
-          "source_league": "K1",
-          "project_league": "K2",
-          "fm_club_uid": "106809"
-        },
-        {
           "club_id": "GIMHAE_FC2008",
           "name": "Gimhae",
           "ca": 45,
@@ -369,9 +355,9 @@
     }
   ],
   "counts": {
-    "source_teams": 29,
-    "source_players": 698,
-    "project_teams": 29,
+    "source_teams": 28,
+    "source_players": 665,
+    "project_teams": 28,
     "excluded_teams": 0
   },
   "next_steps": [

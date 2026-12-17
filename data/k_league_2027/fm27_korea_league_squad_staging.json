@@ -35576,7 +35576,7 @@
           "ca": 49,
           "pa": 56,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2003-05-26",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": null,
@@ -35674,7 +35674,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "GYEONGNAM_FC",
@@ -37235,7 +37236,7 @@
           "ca": 51,
           "pa": 59,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2003-05-24",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "펠리페",
@@ -37333,7 +37334,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "GYEONGNAM_FC",
@@ -37354,7 +37356,7 @@
           "ca": 46,
           "pa": 52,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1998-05-04",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": null,
@@ -37452,7 +37454,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "GYEONGNAM_FC",
@@ -38127,7 +38130,7 @@
           "ca": 53,
           "pa": 53,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1997-03-16",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": null,
@@ -38225,7 +38228,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "JEONNAM_DRAGONS",
@@ -38363,7 +38367,7 @@
           "ca": 46,
           "pa": 48,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2003-11-18",
           "weight_kg": null,
           "official_player_id": "20230335",
           "official_name_ko": "류광현",
@@ -38461,7 +38465,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "JEONNAM_DRAGONS",
@@ -39903,7 +39908,7 @@
           "ca": 48,
           "pa": 57,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1998-01-03",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "이라클리",
@@ -40001,7 +40006,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "JEONNAM_DRAGONS",
@@ -41394,7 +41400,7 @@
           "ca": 55,
           "pa": 60,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2002-05-13",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": null,
@@ -41492,7 +41498,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "SEOUL_E",
@@ -45249,7 +45256,7 @@
           "ca": 52,
           "pa": 54,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1997-07-21",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": null,
@@ -45347,7 +45354,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "CHUNGNAM_ASAN",
@@ -45723,7 +45731,7 @@
           "ca": 52,
           "pa": 61,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2001-02-14",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": null,
@@ -45821,7 +45829,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "CHUNGNAM_ASAN",
@@ -45841,7 +45850,7 @@
           "ca": 48,
           "pa": 51,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1996-08-31",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "윌리안 모레이라 마르실리오",
@@ -45939,7 +45948,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "CHUNGNAM_ASAN",
@@ -48869,7 +48879,7 @@
           "ca": 48,
           "pa": 57,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1990-11-15",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": null,
@@ -48967,7 +48977,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "GIMPO_FC",
@@ -48987,7 +48998,7 @@
           "ca": 48,
           "pa": 49,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2002-09-14",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": null,
@@ -49085,7 +49096,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "GIMPO_FC",
@@ -50676,124 +50688,6 @@
           "club_name": "Ansan",
           "league": "K2",
           "fm_player_id": null,
-          "name": "홍영기",
-          "shirt_number": null,
-          "runtime_shirt_number": 99,
-          "runtime_shirt_number_status": "TEMPORARY_AUTO_ASSIGNED",
-          "shirt_number_source_status": "TEMPORARY_AUTO_ASSIGNED",
-          "age": 30,
-          "nationality": "South Korea",
-          "positions": [
-            "DR"
-          ],
-          "ca": 35,
-          "pa": 53,
-          "height_cm": null,
-          "birth_date": null,
-          "weight_kg": null,
-          "official_player_id": null,
-          "official_name_ko": null,
-          "official_nationality_ko": null,
-          "official_profile_url": null,
-          "official_metadata_source": "ANSAN_OFFICIAL_CLUB_ROSTER_2026_CHECKED_NOT_FOUND",
-          "official_metadata_checked_at": "2026-12-10",
-          "official_roster_url": "https://www.greenersfc.com/player/player_list.php",
-          "player_id": "ANSAN_GREENERS_HONG_KI_YOUNG",
-          "english_name": "Hong Young-Ki",
-          "display_name_ko": "홍영기",
-          "name_status_ko": "NOT_FOUND_IN_2026_OFFICIAL_ROSTER_2027_STATUS_PENDING",
-          "profile_url": null,
-          "source": "FM Blog FM27 verified profiles; positional-group mean fallback",
-          "verification_status": "ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES",
-          "profile_notes": "Individual profile attributes were not verified for this player. Missing values are estimated from DEF positional-group averages calculated only from source-verified FM Blog FM27 player profiles; rounded to nearest 5. Replace with individual profile values when verified.",
-          "attribute_scale": "FM Blog 1-99",
-          "technical": {
-            "crossing": 44,
-            "dribbling": 49,
-            "finishing": 38,
-            "first_touch": 52,
-            "heading": 54,
-            "long_shots": 40,
-            "marking": 58,
-            "passing": 54,
-            "tackling": 58,
-            "technique": 50,
-            "corners": 35,
-            "free_kick_taking": 37,
-            "long_throws": 39,
-            "penalty_taking": 37
-          },
-          "mental": {
-            "aggression": 57,
-            "anticipation": 56,
-            "bravery": 59,
-            "composure": 52,
-            "concentration": 54,
-            "decisions": 54,
-            "determination": 58,
-            "flair": 43,
-            "leadership": 53,
-            "off_the_ball": 50,
-            "positioning": 61,
-            "teamwork": 58,
-            "vision": 53,
-            "work_rate": 60
-          },
-          "physical": {
-            "acceleration": 56,
-            "agility": 55,
-            "balance": 57,
-            "jumping_reach": 55,
-            "natural_fitness": 60,
-            "pace": 57,
-            "stamina": 59,
-            "strength": 57
-          },
-          "goalkeeping": null,
-          "attribute_estimated_fields": [
-            "technical.crossing",
-            "technical.dribbling",
-            "technical.finishing",
-            "technical.first_touch",
-            "technical.heading",
-            "technical.long_shots",
-            "technical.marking",
-            "technical.passing",
-            "technical.tackling",
-            "technical.technique",
-            "technical.corners",
-            "technical.free_kick_taking",
-            "technical.long_throws",
-            "technical.penalty_taking",
-            "mental.aggression",
-            "mental.anticipation",
-            "mental.bravery",
-            "mental.composure",
-            "mental.concentration",
-            "mental.decisions",
-            "mental.determination",
-            "mental.flair",
-            "mental.leadership",
-            "mental.off_the_ball",
-            "mental.positioning",
-            "mental.teamwork",
-            "mental.vision",
-            "mental.work_rate",
-            "physical.acceleration",
-            "physical.agility",
-            "physical.balance",
-            "physical.jumping_reach",
-            "physical.natural_fitness",
-            "physical.pace",
-            "physical.stamina",
-            "physical.strength"
-          ]
-        },
-        {
-          "club_id": "ANSAN",
-          "club_name": "Ansan",
-          "league": "K2",
-          "fm_player_id": null,
           "name": "김승현",
           "shirt_number": 32,
           "runtime_shirt_number": 32,
@@ -52107,7 +52001,7 @@
           "ca": 49,
           "pa": 57,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2002-08-07",
           "weight_kg": null,
           "official_player_id": "20260187",
           "official_name_ko": "말론",
@@ -52205,7 +52099,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "ANSAN",
@@ -52461,7 +52356,7 @@
           "ca": 21,
           "pa": 50,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2005-02-21",
           "weight_kg": null,
           "official_player_id": "20260172",
           "official_name_ko": "정건욱",
@@ -52559,7 +52454,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         }
       ],
       "profile_note": "FM Blog FM27 구단 1군 명단에서 CA·PA·나이·국적·포지션을 확인해 등록. 개별 프로필 ID와 세부 능력치 수집은 미완료.",
@@ -53834,7 +53730,7 @@
           "ca": 45,
           "pa": 54,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2003-03-26",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "허승찬",
@@ -53932,7 +53828,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "CHEONGJU",
@@ -54071,7 +53968,7 @@
           "ca": 55,
           "pa": 69,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1995-04-18",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "제랄데스",
@@ -54169,7 +54066,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "CHEONGJU",
@@ -54664,7 +54562,7 @@
           "ca": 40,
           "pa": 44,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2006-02-07",
           "weight_kg": null,
           "official_player_id": "20250211",
           "official_name_ko": "양영빈",
@@ -54762,7 +54660,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "CHEONGJU",
@@ -58564,7 +58463,7 @@
           "ca": 48,
           "pa": 56,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2005-01-28",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "함선우",
@@ -58662,7 +58561,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "HWASEONG",
@@ -59273,7 +59173,7 @@
           "ca": 44,
           "pa": 51,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2003-02-28",
           "weight_kg": null,
           "official_player_id": "20250045",
           "official_name_ko": "박재성",
@@ -59371,7 +59271,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "HWASEONG",
@@ -59863,7 +59764,7 @@
           "ca": 47,
           "pa": 56,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2003-09-20",
           "weight_kg": null,
           "official_player_id": "20250169",
           "official_name_ko": "전성진",
@@ -59961,7 +59862,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "HWASEONG",
@@ -60101,7 +60003,7 @@
           "ca": 52,
           "pa": 60,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1999-04-05",
           "weight_kg": null,
           "official_player_id": "20250358",
           "official_name_ko": "데메트리우스",
@@ -60199,7 +60101,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "HWASEONG",
@@ -60219,7 +60122,7 @@
           "ca": 45,
           "pa": 60,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2003-01-08",
           "weight_kg": null,
           "official_player_id": "20250180",
           "official_name_ko": "이지한",
@@ -60317,7 +60220,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "HWASEONG",
@@ -60693,7 +60597,7 @@
           "ca": 48,
           "pa": 53,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2000-08-12",
           "weight_kg": null,
           "official_player_id": "20210131",
           "official_name_ko": "제갈재민",
@@ -60791,7 +60695,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "HWASEONG",
@@ -61212,7 +61117,7 @@
           "ca": 46,
           "pa": 58,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2005-07-15",
           "weight_kg": null,
           "official_player_id": "20240150",
           "official_name_ko": "최준영",
@@ -61310,7 +61215,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "GIMHAE",
@@ -62042,7 +61948,7 @@
           "ca": 43,
           "pa": 49,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1999-09-11",
           "weight_kg": null,
           "official_player_id": "20260108",
           "official_name_ko": "미겔 바지오",
@@ -62140,7 +62046,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "GIMHAE",
@@ -62633,7 +62540,7 @@
           "ca": 43,
           "pa": 48,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2003-11-19",
           "weight_kg": null,
           "official_player_id": "20240068",
           "official_name_ko": "박상준",
@@ -62731,7 +62638,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "GIMHAE",
@@ -62988,7 +62896,7 @@
           "ca": 44,
           "pa": 53,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2003-03-28",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "조영광",
@@ -63086,7 +62994,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "GIMHAE",
@@ -63226,7 +63135,7 @@
           "ca": 55,
           "pa": 61,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1996-03-09",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "후벵 마세도",
@@ -63324,7 +63233,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "GIMHAE",
@@ -64788,7 +64698,7 @@
           "ca": 45,
           "pa": 51,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2005-08-27",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "박수빈",
@@ -64886,7 +64796,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "PAJU",
@@ -65142,7 +65053,7 @@
           "ca": 47,
           "pa": 55,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1995-06-16",
           "weight_kg": null,
           "official_player_id": "20260114",
           "official_name_ko": "아리아스",
@@ -65240,7 +65151,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "PAJU",
@@ -65263,7 +65175,7 @@
           "ca": 38,
           "pa": 40,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2006-01-04",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "최원록",
@@ -65361,7 +65273,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "PAJU",
@@ -66042,7 +65955,7 @@
           "ca": 48,
           "pa": 55,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2002-07-15",
           "weight_kg": null,
           "official_player_id": "20240056",
           "official_name_ko": "김현준",
@@ -66140,7 +66053,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "YONGIN",
@@ -66751,7 +66665,7 @@
           "ca": 53,
           "pa": 57,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "2006-01-20",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "진태호",
@@ -66849,7 +66763,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "YONGIN",
@@ -67344,7 +67259,7 @@
           "ca": 48,
           "pa": 53,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1998-09-08",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "비티뉴",
@@ -67442,7 +67357,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "YONGIN",
@@ -67817,7 +67733,7 @@
           "ca": 50,
           "pa": 56,
           "height_cm": null,
-          "birth_date": null,
+          "birth_date": "1997-09-22",
           "weight_kg": null,
           "official_player_id": null,
           "official_name_ko": "자르델",
@@ -67915,7 +67831,8 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ]
+          ],
+          "birth_date_source": "USER_CONFIRMED_2026-12-17"
         },
         {
           "club_id": "YONGIN",
