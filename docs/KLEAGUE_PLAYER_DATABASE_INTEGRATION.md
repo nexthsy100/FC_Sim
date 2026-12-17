@@ -7,12 +7,17 @@ FC_Sim includes the runtime player and club documents:
 - `data/k_league_2027/runtime_players.json`
 - `data/k_league_2027/runtime_teams.json`
 
-The checked-in snapshot contains:
+The current checked-in player snapshot contains:
 
-- 698 players with unique player IDs
+- 715 players with unique player IDs
 - 29 clubs (14 K1, 15 K2)
-- 322 profiles with individually read FM27 attributes
-- 376 profiles with attributes estimated from position averages
+- 322 players marked `PROFILE_OPENED_ATTRIBUTES_READ`
+- 371 players marked `ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES`
+- 22 players marked `ESTIMATED_FROM_POSITION_GROUP_MEAN`
+
+The 393 estimated records (54.96%) must not be described as individually verified attributes. A profile URL or squad-list mention does not prove that the three shooting-range attributes were read from that player's profile. The provenance field `attribute_verification_status` is the classification used by the current audit.
+
+Older validation logs in the repository refer to a 698-player snapshot. They are historical and do not validate the current 715-player snapshot.
 
 The source records retain player identity, club, shirt number, age, height, nationality, CA/PA, source metadata, and the original stats. Schema 1.1 also retains the canonical `source_attributes` groups.
 
@@ -40,31 +45,37 @@ The canonical source groups are technical (14), mental (14), physical (8), and g
 
 Open Football current/potential ability uses a 1-200 scale. FM CA/PA (1-99) are retained in the data and mapped separately; their semantic equivalence and competitive calibration are not yet validated. Do not interpret a simple scale conversion as proof of CA/PA parity.
 
+## Shooting-range input provenance
+
+The native adapter maps `source_attributes.technical.long_shots`, `source_attributes.technical.technique`, and `source_attributes.physical.strength` into Open Football skills. It does not currently branch on `attribute_verification_status`; estimated values therefore enter the engine through the same mapping path as profile-read values.
+
+The Open Football striking-range formula uses effective `long_shots` and `technique`, plus the direct mapped `strength` value. The baseline range audit is descriptive and does not reproduce match-time effective-skill modifiers. Do not change the source formula or tune shot thresholds until the estimated-versus-profile-read input effect is separated from other shot-decision factors.
+
 ## Verification evidence
 
-The checked-in `Log/player_mapping_cargo_diagnostic.txt` records:
+Older `Log/player_mapping_cargo_diagnostic.txt` and `Log/db_load_validation.txt` artifacts record:
 
 - 698 player records audited
 - 49 fields checked per player (34,202 total)
-- 47 goalkeepers and 651 field players
 - zero mismatches
 - 10 Rust unit tests passed, zero failed
+- 29 clubs and 698 players loaded in the historical Godot diagnostic
 
-The checked-in `Log/db_load_validation.txt` records 29 clubs (K1 14, K2 15), 698 players loaded, and successful `OpenFootballRuntime` registration in Godot 4.7.2.
-
-These results verify the recorded mapping and loading checks. They do not establish that every club's tactics are imported, that match outcomes are calibrated, or that all career/gameplay systems are integrated.
+Those results verify the historical 698-player snapshot only. The Rust source now contains a 715-player count assertion, but current provenance and runtime loading evidence must be generated and inspected separately.
 
 ## Canonical data policy
 
 - `runtime_players.json` schema 1.1 is the canonical runtime player database.
 - `source_attributes` is the authoritative FM source-attribute record.
+- `attribute_verification_status` describes the provenance confidence of those values; it is not currently enforced by the native builder.
 - The original `stats` object remains temporarily for compatibility; it is not a competing canonical source.
 - Open Football player/match objects are derived from the canonical database at runtime rather than stored as a second player database.
 - Previous runtime player/team files are retained under `data/k_league_2027/backups/` with the `pre_native_mapping_20261216` suffix.
 
 ## Pending work
 
-1. Validate CA/PA meaning and calibration against Open Football's ability model.
-2. Replace fixed 4-4-2 slots with club-specific formations and detailed roles.
-3. Validate full match behavior across multiple clubs and seeds.
-4. Define how FC_Sim condition, injury, development, and career persistence interact with the Open Football player/match lifecycle.
+1. Audit and improve the 393 estimated player records, starting with the 3 shot-range attributes and then the full attribute set.
+2. Validate CA/PA meaning and calibration against Open Football's ability model.
+3. Replace fixed 4-4-2 slots with club-specific formations and detailed roles.
+4. Validate full match behavior across multiple clubs and seeds.
+5. Define how FC_Sim condition, injury, development, and career persistence interact with the Open Football player/match lifecycle.
