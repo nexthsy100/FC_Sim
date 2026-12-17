@@ -124,9 +124,9 @@ foreach ($team in $teams) {
 $realCount = @($players | Where-Object { $_.is_real_player -ne $false }).Count
 $syntheticCount = @($players | Where-Object { $_.is_real_player -eq $false }).Count
 $checks = @(
-    [pscustomobject]@{ Name = "29 clubs present"; Passed = ($teams.Count -eq 28); Detail = "teams=$($teams.Count)" },
-    [pscustomobject]@{ Name = "715 runtime players"; Passed = ($players.Count -eq 687); Detail = "players=$($players.Count)" },
-    [pscustomobject]@{ Name = "693 real players"; Passed = ($realCount -eq 669); Detail = "real=$realCount" },
+    [pscustomobject]@{ Name = "28 clubs present"; Passed = ($teams.Count -eq 28); Detail = "teams=$($teams.Count)" },
+    [pscustomobject]@{ Name = "687 runtime players"; Passed = ($players.Count -eq 687); Detail = "players=$($players.Count)" },
+    [pscustomobject]@{ Name = "669 real players"; Passed = ($realCount -eq 669); Detail = "real=$realCount" },
     [pscustomobject]@{ Name = "22 synthetic placeholders"; Passed = ($syntheticCount -eq 18); Detail = "synthetic=$syntheticCount" },
     [pscustomobject]@{ Name = "580 match squad slots modeled"; Passed = ($totalSelected -eq 560); Detail = "selected=$totalSelected" },
     [pscustomobject]@{ Name = "Paju has 6 synthetic starting selections"; Passed = (($results | Where-Object { $_.ClubId -eq "PAJU_FRONTIER" }).SyntheticSelected -eq 7 -and ($results | Where-Object { $_.ClubId -eq "PAJU_FRONTIER" }).SyntheticXI -eq 6 -and ($results | Where-Object { $_.ClubId -eq "PAJU_FRONTIER" }).SyntheticBench -eq 0); Detail = "Paju expected 6 XI + 0 bench based on native selection order" },
