@@ -144,7 +144,7 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     if declared_counts != {"K1": 14, "K2": 14}:
         errors.append(f"레지스트리 project_team_count 불일치: {declared_counts}")
     scope_counts = registry.get("project_scope", {}).get("included_team_count_by_league", {})
-    if scope_counts != {"K1": 14, "K2": 15}:
+    if scope_counts != {"K1": 14, "K2": 14}:
         errors.append(f"레지스트리 project_scope 리그별 구단 수 불일치: {scope_counts}")
     registry_ids = set(registry_leagues)
     expected_registry_ids = {
@@ -268,7 +268,7 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
             f"중첩형 staging 행 수 불일치: teams={len(staging_teams)}, players={len(staging_players)}"
         )
     if len(set(staging_player_ids)) != 665 or set(staging_player_ids) != set(master_player_ids):
-        errors.append("staging player_id가 마스터 CSV 698개 ID와 일치하지 않음")
+        errors.append("staging player_id가 마스터 CSV 665개 ID와 일치하지 않음")
     if int(staging.get("summary", {}).get("player_ids_persisted", -1)) != 665:
         errors.append("staging summary player_ids_persisted 불일치")
     staging_official_count = sum(bool(player.get("official_player_id")) for player in staging_players)
@@ -320,7 +320,7 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         errors.append("삭제 대상 김천상무가 런타임 구단에 남아 있음")
 
     runtime_leagues = Counter(str(team.get("league", "")).upper() for team in runtime_teams)
-    if runtime_leagues != Counter({"K1": 14, "K2": 15}):
+    if runtime_leagues != Counter({"K1": 14, "K2": 14}):
         errors.append(f"런타임 K1/K2 편성 불일치: {dict(runtime_leagues)}")
     for team in runtime_teams:
         runtime_id = str(team.get("club_id", ""))
