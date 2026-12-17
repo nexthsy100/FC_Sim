@@ -106,7 +106,7 @@ fn take_best_for_group(roster: &mut Vec<serde_json::Value>, group: &str) -> Opti
     let index = roster.iter().enumerate()
         .filter(|(_, player)| fm_group_matches(player, group))
         .max_by_key(|(_, player)| {
-            player.get("fm_ca").and_then(|v| v.as_i64()).unwrap_or(0)
+            player.get("fm_ca").and_then(|v| v.as_f64()).map(|v| (v * 100.0).round() as i64).unwrap_or(0)
         }).map(|(index, _)| index)?;
     Some(roster.remove(index))
 }
@@ -481,7 +481,7 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
             .or_else(|| {
                 if roster.is_empty() { None } else {
                     let best = roster.iter().enumerate()
-                        .max_by_key(|(_, player)| player.get("fm_ca").and_then(|v| v.as_i64()).unwrap_or(0))
+                        .max_by_key(|(_, player)| player.get("fm_ca").and_then(|v| v.as_f64()).map(|v| (v * 100.0).round() as i64).unwrap_or(0))
                         .map(|(index, _)| index)?;
                     Some(roster.remove(best))
                 }
@@ -492,7 +492,7 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
             row.get("name").and_then(|v| v.as_str()).unwrap_or("Unknown"),
             row.get("player_id").and_then(|v| v.as_str()).unwrap_or(""),
             group,
-            row.get("fm_ca").and_then(|v| v.as_i64()).unwrap_or(0),
+            row.get("fm_ca").and_then(|v| v.as_f64()).unwrap_or(0.0),
             row.get("fm_pa").and_then(|v| v.as_i64()).unwrap_or(0),
             row.get("fm_verification_status").and_then(|v| v.as_str()).unwrap_or("UNKNOWN"));
         main_squad.push(build_fm_match_player(&row, team_id, slot_positions[index], false, match_date)?);
@@ -594,7 +594,7 @@ fn build_player_metadata_json(player_ids: &[u32]) -> Result<String, String> {
         let position = row.get("position").and_then(|value| value.as_str()).unwrap_or("");
         let shirt_number = row.get("shirt_number").and_then(|value| value.as_i64())
             .map(|value| value.to_string()).unwrap_or_else(|| String::from("null"));
-        let fm_ca = row.get("fm_ca").and_then(|value| value.as_i64())
+        let fm_ca = row.get("fm_ca").and_then(|value| value.as_f64())
             .map(|value| value.to_string()).unwrap_or_else(|| String::from("null"));
         let fm_pa = row.get("fm_pa").and_then(|value| value.as_i64())
             .map(|value| value.to_string()).unwrap_or_else(|| String::from("null"));
@@ -956,7 +956,7 @@ mod fc_sim_source_attribute_tests {
     fn all_runtime_database_players_pass_source_attribute_validation() {
         let document: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON).unwrap();
         let players = document["players"].as_array().unwrap();
-        assert_eq!(players.len(), 698, "runtime player count changed; update this assertion intentionally");
+        assert_eq!(players.len(), 715, "runtime player count changed; update this assertion intentionally");
         for player in players {
             validate_fm_source_attributes(player).unwrap_or_else(|error| {
                 panic!("Runtime DB source attribute validation failed: {error}")
@@ -1101,7 +1101,7 @@ mod fc_sim_full_player_mapping_audit {
     }
 
     #[test]
-    fn all_698_runtime_players_match_production_open_football_skill_mapping() {
+    fn all_715_runtime_players_match_production_open_football_skill_mapping() {
         let document: serde_json::Value =
             serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime_players.json must parse");
         let players = document["players"]
@@ -1110,7 +1110,7 @@ mod fc_sim_full_player_mapping_audit {
 
         assert_eq!(
             players.len(),
-            698,
+            715,
             "runtime player count changed; update this assertion intentionally"
         );
 
@@ -1250,13 +1250,13 @@ mod fc_sim_full_player_mapping_audit {
             total_fields_checked += checked;
 
             println!(
-                "[FC_Sim][PlayerMapping698] player_id={} name={} position={} fields_checked={} result=PASS",
+                "[FC_Sim][PlayerMapping715] player_id={} name={} position={} fields_checked={} result=PASS",
                 player_id, name, position, checked
             );
         }
 
-        assert_eq!(goalkeeper_players + field_players, 698);
-        assert_eq!(total_fields_checked, 698 * 49);
+        assert_eq!(goalkeeper_players + field_players, 715);
+        assert_eq!(total_fields_checked, 715 * 49);
 
         println!(
             "[FC_SIM_PLAYER_MAPPING_AUDIT_SUMMARY] players={} fields_checked={} goalkeepers={} field_players={} mismatches=0 result=PASS",
@@ -1286,7 +1286,7 @@ mod fc_sim_29_team_squad_audit {
         let teams = teams_doc["teams"].as_array().expect("teams array missing");
 
         assert_eq!(teams.len(), 29, "expected 29 registered K League clubs");
-        assert_eq!(players.len(), 698, "expected 698 registered runtime players");
+        assert_eq!(players.len(), 715, "expected 715 registered runtime players");
 
         let mut team_ids = HashSet::new();
         let mut roster_counts: HashMap<String, usize> = HashMap::new();
@@ -1339,7 +1339,7 @@ mod fc_sim_29_team_squad_audit {
         }
 
         assert_eq!(team_ids.len(), 29);
-        assert_eq!(roster_counts.values().sum::<usize>(), 698);
+        assert_eq!(roster_counts.values().sum::<usize>(), 715);
         assert_eq!(clubs_by_league.get("K1").copied().unwrap_or(0), 14);
         assert_eq!(clubs_by_league.get("K2").copied().unwrap_or(0), 15);
 
