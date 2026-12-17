@@ -34,7 +34,7 @@ foreach ($file in $seedFiles) {
     $path = Join-Path $logRoot $file
     if (-not (Test-Path -LiteralPath $path)) { throw "Missing diagnostic log: $path" }
     $raw = [System.IO.File]::ReadAllText($path)
-    foreach ($profileLine in [regex]::Matches($raw, '(?m)^\\[FC_Sim\\]\\[PlayerSkillMap\\] player=(.*?) id=(\\d+) fm_position_group=(\\S+) source_finishing=([\\d.]+) source_long_shots=([\\d.]+) source_dribbling=([\\d.]+) source_positioning=([\\d.]+) source_decisions=([\\d.]+) source_composure=([\\d.]+) source_pace=([\\d.]+)')) {
+    foreach ($profileLine in [regex]::Matches($raw, '(?m)^\[FC_Sim\]\[PlayerSkillMap\] player=(.*?) id=(\d+) fm_position_group=(\S+) source_finishing=([\d.]+) source_long_shots=([\d.]+) source_dribbling=([\d.]+) source_positioning=([\d.]+) source_decisions=([\d.]+) source_composure=([\d.]+) source_pace=([\d.]+)')) {
         $profile = $profileLine
         $playerProfiles[$profile.Groups[2].Value] = [pscustomobject]@{
             name=$profile.Groups[1].Value; group=$profile.Groups[3].Value
