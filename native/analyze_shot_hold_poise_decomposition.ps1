@@ -47,7 +47,10 @@ foreach ($file in $seedFiles) {
         foreach ($field in (@("distance") + $fields)) {
             if (-not $values.ContainsKey($field)) { throw "$file has a Poise trace missing $field." }
         }
-        $row = [ordered]@{ seed = $file; distance = $values["distance"] }
+        $roleMatch = [regex]::Match($match.Value, '\brole=([A-Za-z]+)')
+        $playerMatch = [regex]::Match($match.Value, '\bplayer_id=(\d+)')
+        if (-not $roleMatch.Success -or -not $playerMatch.Success) { throw "$file has a Hold trace missing role or player_id." }
+        $row = [ordered]@{ seed = $file; role = $roleMatch.Groups[1].Value; player_id = $playerMatch.Groups[1].Value; distance = $values["distance"] }
         foreach ($field in $fields) { $row[$field] = $values[$field] }
         $rows.Add([pscustomobject]$row)
         $fileRows++
@@ -82,6 +85,38 @@ foreach ($field in $fields) {
         $measure.Average.ToString("0.0000", $culture),
         $p50.ToString("0.0000", $culture), $p90.ToString("0.0000", $culture),
         $measure.Minimum.ToString("0.0000", $culture), $measure.Maximum.ToString("0.0000", $culture)))
+}
+
+$report.Add("")
+$report.Add("ROLE_POISE_SUMMARY")
+$report.Add("role,samples,unique_players,mean_poise,mean_sprinting,mean_stretched,mean_stretch_factor,mean_physical_balance,mean_first_time_factor")
+$roleGroups = @($rows | Group-Object role | Sort-Object Name)
+foreach ($group in $roleGroups) {
+    $items = @($group.Group)
+    $players = @($items | Select-Object -ExpandProperty player_id -Unique)
+    $report.Add(("{0},{1},{2},{3},{4},{5},{6},{7},{8}" -f
+        $group.Name, $items.Count, $players.Count,
+        (Get-Mean $items "poise").ToString("0.0000", $culture),
+        (Get-Mean $items "poise_sprinting").ToString("0.0000", $culture),
+        (Get-Mean $items "poise_stretched").ToString("0.0000", $culture),
+        (Get-Mean $items "poise_stretch_factor").ToString("0.0000", $culture),
+        (Get-Mean $items "physical_balance").ToString("0.0000", $culture),
+        (Get-Mean $items "first_time_factor").ToString("0.0000", $culture)))
+}
+$report.Add("")
+$report.Add("PLAYER_POISE_SAMPLE_LEADERS")
+$report.Add("player_id,role,samples,mean_poise,mean_sprinting,mean_stretched,mean_physical_balance,mean_first_time_factor")
+$playerGroups = @($rows | Group-Object player_id | Sort-Object @{Expression={$_.Count};Descending=$true}, Name | Select-Object -First 25)
+foreach ($group in $playerGroups) {
+    $items = @($group.Group)
+    $roles = @($items | Select-Object -ExpandProperty role -Unique)
+    $report.Add(("{0},{1},{2},{3},{4},{5},{6},{7}" -f
+        $group.Name, ($roles -join "+"), $items.Count,
+        (Get-Mean $items "poise").ToString("0.0000", $culture),
+        (Get-Mean $items "poise_sprinting").ToString("0.0000", $culture),
+        (Get-Mean $items "poise_stretched").ToString("0.0000", $culture),
+        (Get-Mean $items "physical_balance").ToString("0.0000", $culture),
+        (Get-Mean $items "first_time_factor").ToString("0.0000", $culture)))
 }
 
 $report.Add("")
