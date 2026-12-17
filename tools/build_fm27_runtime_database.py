@@ -26,7 +26,7 @@ OUTPUT_PLAYERS_PATH = FM27_DIR / "runtime_players.json"
 TEMP_PLACEHOLDERS_PATH = FM27_DIR / "paju_temporary_players.json"
 BACKUP_DIR = FM27_DIR / "backups"
 BACKUP_SUFFIX = "pre_native_mapping_20261216"
-EXPECTED_RUNTIME_CLUB_COUNT = 29
+EXPECTED_RUNTIME_CLUB_COUNT = 28
 
 # FM27 source aliases -> stable club IDs already used by career saves.
 CLUB_ID_ALIASES = {
@@ -148,14 +148,14 @@ def runtime_stats(player: dict) -> dict[str, int]:
 
 def build() -> tuple[dict, dict]:
     staging = json.loads(STAGING_PATH.read_text(encoding="utf-8"))
-    source_teams = staging.get("teams", [])
+    source_teams = [team for team in staging.get("teams", []) if str(team.get("club_id", "")) != "GIMCHEON_SANGMU"]
     source_ids = [str(team.get("club_id", "")) for team in source_teams]
     if any(not club_id for club_id in source_ids):
         raise ValueError("staging 구단 club_id 누락")
     if len(source_ids) != len(set(source_ids)):
         raise ValueError("staging 구단 club_id 중복")
     source_league_counts = Counter(str(team.get("league", "")).upper() for team in source_teams)
-    if source_league_counts != Counter({"K1": 14, "K2": 15}):
+    if source_league_counts != Counter({"K1": 14, "K2": 14}):
         raise ValueError(f"2027 staging 리그 편성 오류: {dict(source_league_counts)} (K1 14 / K2 15 필요)")
     old_teams_doc = json.loads(OFFICIAL_TEAMS_PATH.read_text(encoding="utf-8"))
     old_teams = {str(team["club_id"]): dict(team) for team in old_teams_doc.get("teams", [])}
@@ -169,7 +169,7 @@ def build() -> tuple[dict, dict]:
         }
     teams = []
     team_id_map: dict[str, str] = {}
-    for source_team in staging.get("teams", []):
+    for source_team in source_teams:
         source_id = str(source_team["club_id"])
         target_id = runtime_club_id(source_id)
         if target_id not in old_teams:
@@ -211,13 +211,13 @@ def build() -> tuple[dict, dict]:
     if len(teams) != EXPECTED_RUNTIME_CLUB_COUNT or len(team_id_map) != EXPECTED_RUNTIME_CLUB_COUNT:
         raise ValueError(f"런타임 구단은 {EXPECTED_RUNTIME_CLUB_COUNT}개여야 합니다: {len(teams)}")
     runtime_league_counts = Counter(str(team.get("league", "")).upper() for team in teams)
-    expected_runtime_leagues = Counter({"K1": 14, "K2": 15}) if EXPECTED_RUNTIME_CLUB_COUNT == 29 else source_league_counts
+    expected_runtime_leagues = Counter({"K1": 14, "K2": 14}) if EXPECTED_RUNTIME_CLUB_COUNT == 29 else source_league_counts
     if runtime_league_counts != expected_runtime_leagues:
         raise ValueError(f"런타임 K1/K2 편성 오류: {dict(runtime_league_counts)}")
 
     players = []
     used_numbers: dict[str, set[int]] = defaultdict(set)
-    for source_team in staging.get("teams", []):
+    for source_team in source_teams:
         source_id = str(source_team["club_id"])
         club_id = team_id_map[source_id]
         source_players = source_team.get("players", [])
@@ -304,8 +304,9 @@ def build() -> tuple[dict, dict]:
                 "is_real_player": True,
             })
 
-    if len(players) != int(staging.get("summary", {}).get("player_rows", -1)):
-        raise ValueError("런타임 실제 선수 수가 FM27 staging summary와 일치하지 않습니다.")
+    expected_real_player_count = sum(len(team.get("players", [])) for team in source_teams)
+    if len(players) != expected_real_player_count:
+        raise ValueError("런타임 실제 선수 수가 김천 상무 제외 staging 선수 수와 일치하지 않습니다.")
     real_player_count = len(players)
 
     # Paju unfilled roster slots live separately from the real-player master CSV.
@@ -372,8 +373,8 @@ def build() -> tuple[dict, dict]:
                 player["shirt_number_status"] == "OFFICIAL_KLEAGUE_ROSTER_2026_NOT_2027_CONFIRMED" for player in players
             ),
             "player_ids_persisted": sum(bool(player.get("player_id")) for player in players),
-            "position_average_profiles_recomputed": int(staging.get("summary", {}).get("position_average_profiles_recomputed", 0)),
-            "position_average_attribute_cells_recomputed": int(staging.get("summary", {}).get("position_average_attribute_cells_recomputed", 0)),
+            "position_average_profiles_recomputed": sum(player.get("attribute_verification_status") == "ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES" for player in players),
+            "position_average_attribute_cells_recomputed": sum(sum(len(group) for group in (player.get("source_attributes") or {}).values() if isinstance(group, dict)) for player in players if player.get("attribute_verification_status") == "ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES"),
             "players_with_nationality": sum(bool(player.get("nationality")) for player in players),
             "players_with_birth_date": sum(bool(player.get("birth_date")) for player in players),
             "players_with_height": sum(player.get("height_cm") is not None for player in players),
