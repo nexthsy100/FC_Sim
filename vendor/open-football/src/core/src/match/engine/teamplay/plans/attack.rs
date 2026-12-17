@@ -47,6 +47,12 @@
 use crate::r#match::engine::ball::ball::OffsideLine;
 use crate::r#match::engine::teamplay::plans::wide::{Flank, WideBuilder, WidePlan};
 use crate::r#match::player::strategies::players::ops::box_movement::BoxMovement;
+use crate::r#match::player::strategies::players::ops::midfielder_skill::{
+    MidfielderSkillInputs, MidfielderSkillProfile,
+};
+use crate::r#match::player::strategies::midfielders::states::shared::role::{
+    MidfieldRole, MidfieldSkillView,
+};
 use crate::r#match::{MatchField, MatchPlayer, PlayerSide};
 #[cfg(feature = "match-logs")]
 use crate::mid_run_diag::PlanDiag;
@@ -394,6 +400,7 @@ impl AttackPlan {
             let ours = owner_team.is_none_or(|t| t == team_id);
             let builder = PlanBuilder {
                 field,
+                minute: inputs.minute,
                 team_id,
                 ball_pos,
                 rest_target,
@@ -432,6 +439,8 @@ impl AttackPlan {
 /// readable — the same shape as `TacticalRefreshInputs`.
 pub struct AttackRefreshInputs<'a> {
     pub field: &'a MatchField,
+    /// Match minute used by the shared fatigue-aware skill profiles.
+    pub minute: u32,
     pub home_team_id: u32,
     pub away_team_id: u32,
     /// True when that side is in a phase where committing bodies forward
@@ -453,6 +462,7 @@ pub struct AttackRefreshInputs<'a> {
 /// so the geometry is resolved once and every scorer reads the same view.
 struct PlanBuilder<'a> {
     field: &'a MatchField,
+    minute: u32,
     team_id: u32,
     ball_pos: Vector3<f32>,
     rest_target: u8,
@@ -951,7 +961,7 @@ impl PlanBuilder<'_> {
     /// is made by whoever is placed to make it), attributes decide how
     /// good the occupancy is, and position group keeps defenders out of
     /// the box in open play.
-    fn box_role_weight(pos: crate::club::player::ability::position::PlayerPositionType, slot: BoxSlot) -> f32 {
+    fn box_role_weight(pos: crate::club::player::ability::position::PlayerPositionType, slot: BoxSlot, arrival: f32) -> f32 {
         if pos.is_forward() {
             1.0
         } else if pos.is_defensive_midfielder() {
@@ -971,7 +981,49 @@ impl PlanBuilder<'_> {
             }
         } else {
             0.12
+        };
+        // Arrival is the shared MidfieldRole licence: it combines the
+        // fatigue-aware skill profile with the player's formation station.
+        if pos.is_midfielder() {
+            role * (0.35 + arrival.clamp(0.0, 1.0) * 0.65)
+        } else {
+            role
         }
+    }
+
+    fn midfield_arrival(&self, player: &MatchPlayer) -> f32 {
+        let mut pressure_count_5u = 0;
+        let mut pressure_count_10u = 0;
+        for opponent in self.field.players.iter().filter(|p| p.team_id != player.team_id && !p.off_pitch) {
+            let distance = (opponent.position - player.position).magnitude();
+            if distance <= 10.0 {
+                pressure_count_10u += 1;
+                if distance <= 5.0 {
+                    pressure_count_5u += 1;
+                }
+            }
+        }
+        let inputs = MidfielderSkillInputs {
+            minute: self.minute,
+            condition_pct: (player.player_attributes.condition as f32 / 10_000.0).clamp(0.0, 1.0),
+            pressure_count_5u,
+            pressure_count_10u,
+            // These four fields are currently intentionally unused by
+            // MidfielderSkillProfile::from_player; keep explicit neutral
+            // values until that profile begins consuming them.
+            distance_to_opponent_goal: 0.0,
+            distance_to_own_goal: 0.0,
+            ownership_ticks: 0,
+            recent_sprint_or_high_intensity: false,
+        };
+        let profile = MidfielderSkillProfile::from_player(player, &inputs);
+        let skill_view = MidfieldSkillView::from_player(player, &profile);
+        MidfieldRole::of_player(
+            player,
+            self.field.size.width as f32,
+            self.field.size.height as f32,
+            &skill_view,
+        ).arrival
     }
 
     fn slot_fit(&self, player: &MatchPlayer, slot: BoxSlot, target: Vector3<f32>) -> f32 {
@@ -996,7 +1048,8 @@ impl PlanBuilder<'_> {
         // deliberately less eager to abandon the screen, but is not a
         // centre-back and must not inherit the defender-only penalty.
         let pos = player.tactical_position.current_position;
-        let role = Self::box_role_weight(pos, slot);
+        let arrival = if pos.is_midfielder() { self.midfield_arrival(player) } else { 1.0 };
+        let role = Self::box_role_weight(pos, slot, arrival);
 
         (reach * 0.42 + quality * 0.28 + timing * 0.30) * role
     }
@@ -1099,21 +1152,21 @@ mod box_slot_tests {
         let cutback = BoxSlot::CutbackEdge;
         let far_post = BoxSlot::FarPost;
 
-        assert!(PlanBuilder::box_role_weight(dm, cutback) < PlanBuilder::box_role_weight(cm, cutback));
-        assert_eq!(PlanBuilder::box_role_weight(cm, cutback), PlanBuilder::box_role_weight(am, cutback));
-        assert!(PlanBuilder::box_role_weight(cm, cutback) > PlanBuilder::box_role_weight(wide, cutback));
-        assert!(PlanBuilder::box_role_weight(dm, far_post) < PlanBuilder::box_role_weight(wide, far_post));
+        assert!(PlanBuilder::box_role_weight(dm, cutback, 0.5) < PlanBuilder::box_role_weight(cm, cutback, 0.5));
+        assert_eq!(PlanBuilder::box_role_weight(cm, cutback), PlanBuilder::box_role_weight(am, cutback, 0.5));
+        assert!(PlanBuilder::box_role_weight(cm, cutback) > PlanBuilder::box_role_weight(wide, cutback, 0.5));
+        assert!(PlanBuilder::box_role_weight(dm, far_post, 0.5) < PlanBuilder::box_role_weight(wide, far_post));
         assert_eq!(PlanBuilder::box_role_weight(dm, cutback), 0.35);
     }
 
     #[test]
     fn forward_and_defender_box_appetite_remains_unchanged() {
         assert_eq!(
-            PlanBuilder::box_role_weight(PlayerPositionType::Striker, BoxSlot::CutbackEdge),
+            PlanBuilder::box_role_weight(PlayerPositionType::Striker, BoxSlot::CutbackEdge, 1.0),
             1.0
         );
         assert_eq!(
-            PlanBuilder::box_role_weight(PlayerPositionType::DefenderCenter, BoxSlot::CutbackEdge),
+            PlanBuilder::box_role_weight(PlayerPositionType::DefenderCenter, BoxSlot::CutbackEdge, 1.0),
             0.12
         );
     }
