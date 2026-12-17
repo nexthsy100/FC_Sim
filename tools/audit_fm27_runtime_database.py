@@ -285,7 +285,7 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
             continue
         is_gk = converter.position_group(master_row.get("positions", "")) == "GK"
         for group, keys in converter.GROUPS.items():
-            expected = {} if group == "goalkeeping" and not is_gk else {key: int(master_row[f"{group}_{key}"]) for key in keys}
+            expected = None if group == "goalkeeping" and not is_gk else {key: int(master_row[f"{group}_{key}"]) for key in keys}
             if player.get(group) != expected:
                 errors.append(f"CSV/staging 최종 능력치 불일치: {player_id}/{group}")
 
