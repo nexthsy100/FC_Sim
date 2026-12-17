@@ -21,7 +21,7 @@ $csvPath = Join-Path $DataDir "fm27_korea_league_players.csv"
 $stagingPath = Join-Path $DataDir "fm27_korea_league_squad_staging.json"
 $runtimePath = Join-Path $DataDir "runtime_players.json"
 $tempPath = Join-Path $DataDir "paju_temporary_players.json"
-$archivePath = Join-Path $DataDir "retired_players_archive_ANSAN_GREENERS.json"
+$archivePath = Join-Path $DataDir "retired_players_archive.json"
 
 foreach ($path in @($csvPath, $stagingPath, $runtimePath, $tempPath, $archivePath)) {
     if (-not (Test-Path -LiteralPath $path)) { throw "Required data file missing: $path" }
