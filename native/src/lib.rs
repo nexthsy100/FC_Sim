@@ -1290,6 +1290,7 @@ mod fc_sim_29_team_squad_audit {
 
         let mut team_ids = HashSet::new();
         let mut roster_counts: HashMap<String, usize> = HashMap::new();
+        let mut goalkeeper_rosters = HashSet::new();
         let mut goalkeeper_count = 0usize;
         for player in players {
             validate_fm_source_attributes(player)
@@ -1300,6 +1301,7 @@ mod fc_sim_29_team_squad_audit {
             *roster_counts.entry(club_id.to_string()).or_default() += 1;
             if player["position"].as_str() == Some("GK") {
                 goalkeeper_count += 1;
+                goalkeeper_rosters.insert(club_id.to_string());
             }
         }
 
@@ -1314,6 +1316,7 @@ mod fc_sim_29_team_squad_audit {
             assert!(team_ids.insert(club_id.to_string()), "duplicate club_id={club_id}");
             let registered = *roster_counts.get(club_id).unwrap_or(&0);
             assert!(registered >= 11, "{team_name} has only {registered} registered players");
+            assert!(goalkeeper_rosters.contains(club_id), "{team_name} has no registered goalkeeper");
 
             let squad = build_kleague_squad(club_id, (index + 1) as u32, date)
                 .unwrap_or_else(|error| panic!("SQUAD_BUILD_FAILED club={club_id}: {error}"));
