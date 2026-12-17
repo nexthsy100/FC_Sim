@@ -58,14 +58,13 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     staging_json = data_dir / "fm27_korea_league_squad_staging.json"
     runtime_teams_json = data_dir / "runtime_teams.json"
     runtime_players_json = data_dir / "runtime_players.json"
-    age_adjustment_audit_csv = data_dir / "fm27_korea_league_age_adjustment_audit.csv"
     loader_script = root / "scripts" / "systems" / "test_database.gd"
 
     errors: list[str] = []
     warnings: list[str] = []
 
     for path in (player_csv, league_csv, registry_json, staging_json,
-                 runtime_teams_json, runtime_players_json, age_adjustment_audit_csv, loader_script):
+                 runtime_teams_json, runtime_players_json, loader_script):
         if not path.exists():
             errors.append(f"필수 파일 누락: {path.relative_to(root)}")
     if errors:
@@ -75,26 +74,6 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     league_rows = read_csv(league_csv)
     registry = read_json(registry_json)
     staging = read_json(staging_json)
-    age_adjustment_rows = read_csv(age_adjustment_audit_csv)
-    age_adjustments = {
-        (str(row.get("club_id", "")), str(row.get("name", "")), str(row.get("attribute", ""))): int(row["adjusted_value"])
-        for row in age_adjustment_rows
-    }
-    # Player transfers can change club_id after the age-adjustment audit was
-    # generated. Keep exact club/name matching first, then allow a name+attribute
-    # fallback only when the audit resolves to one unambiguous adjusted value.
-    age_adjustments_by_name_attribute: dict[tuple[str, str], set[int]] = defaultdict(set)
-    for row in age_adjustment_rows:
-        age_adjustments_by_name_attribute[
-            (str(row.get("name", "")).strip(), str(row.get("attribute", "")).strip())
-        ].add(int(row["adjusted_value"]))
-    # A name-only fallback is unsafe when two different master-roster players
-    # share the same English name (for example, Jeon Seong-Jin or Yoon Min-Ho).
-    # Permit transfer recovery only when the name identifies exactly one
-    # player in the current master CSV.
-    master_name_counts = Counter(
-        normalized_key(str(row.get("name", ""))) for row in player_rows
-    )
     runtime_teams_doc = read_json(runtime_teams_json)
     runtime_players_doc = read_json(runtime_players_json)
     loader_text = loader_script.read_text(encoding="utf-8")
@@ -240,33 +219,21 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     if duplicate_names:
         errors.append(f"동일 구단 내 중복 선수명: {duplicate_names[:20]}")
 
-    # 4-5) Attribute coverage and fallback provenance.
+    # 4-5) Final frozen attribute values: validate completeness and range only.
+    # No age adjustment or positional-average recalculation is performed by this audit.
     missing_attribute_cells = 0
-    verified_means: dict[tuple[str, str, str], list[int]] = defaultdict(lambda: [0, 0])
-    for row in player_rows:
-        if row.get("verification_status", "") != "PROFILE_OPENED_ATTRIBUTES_READ":
-            continue
-        position_group = converter.position_group(row.get("positions", ""))
-        for group, keys in converter.GROUPS.items():
-            if group == "goalkeeping" and position_group != "GK":
-                continue
-            for key in keys:
-                raw_value = row.get(f"{group}_{key}", "")
-                if not raw_value:
-                    continue
-                value = int(raw_value)
-                bucket = verified_means[(position_group, group, key)]
-                bucket[0] += value
-                bucket[1] += 1
-
-    average_mismatches = 0
-    average_mismatch_details: list[dict[str, Any]] = []
+    estimated_profiles = 0
+    estimated_attribute_cells = 0
+    source_verified_profiles = sum(
+        row.get("verification_status", "") == "PROFILE_OPENED_ATTRIBUTES_READ"
+        for row in player_rows
+    )
     for row in player_rows:
         position_group = converter.position_group(row.get("positions", ""))
         is_gk = position_group == "GK"
-        is_estimated = row.get("verification_status", "") == "ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES"
-        if not is_estimated:
-            continue
+        is_estimated = row.get("verification_status") == "ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES"
+        if is_estimated:
+            estimated_profiles += 1
         for group, keys in converter.GROUPS.items():
             if group == "goalkeeping" and not is_gk:
                 continue
@@ -274,39 +241,17 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
                 raw_value = row.get(f"{group}_{key}", "")
                 if not raw_value:
                     missing_attribute_cells += 1
-                total, count = verified_means.get((position_group, group, key), (0, 0))
-                audit_key = (str(row.get("club_id", "")), str(row.get("name", "")), f"{group}_{key}")
-                expected = age_adjustments.get(audit_key)
-                expected_source = "age_adjustment_audit"
-                if expected is None:
-                    audit_values = age_adjustments_by_name_attribute.get(
-                        (str(row.get("name", "")).strip(), f"{group}_{key}"), set()
-                    )
-                    if (
-                        len(audit_values) == 1
-                        and master_name_counts.get(normalized_key(str(row.get("name", ""))), 0) == 1
-                    ):
-                        expected = next(iter(audit_values))
-                        expected_source = "age_adjustment_audit_name_fallback"
-                if expected is None:
-                    expected = 55 if position_group == "GENERAL" else (round(total / count) if count else None)
-                    expected_source = "verified_position_mean"
-                if expected is None or raw_value == "" or int(raw_value) != expected:
-                    average_mismatches += 1
-                    if len(average_mismatch_details) < 50:
-                        average_mismatch_details.append({
-                            "player_id": row.get("player_id", ""),
-                            "fm_player_id": row.get("fm_player_id", ""),
-                            "club_id": row.get("club_id", ""),
-                            "name": row.get("name", ""),
-                            "attribute": f"{group}_{key}",
-                            "actual": raw_value,
-                            "expected": expected,
-                            "expected_source": expected_source,
-                        })
-    if average_mismatches:
-        errors.append(f"연령 조정 감사 내역/원본 포지션 평균과 불일치: {average_mismatches}칸")
-
+                    errors.append(f"최종 능력치 누락: {row.get('player_id', row.get('name', ''))}/{group}.{key}")
+                    continue
+                try:
+                    value = int(raw_value)
+                except ValueError:
+                    errors.append(f"최종 능력치 숫자 형식 오류: {row.get('player_id', row.get('name', ''))}/{group}.{key}={raw_value!r}")
+                    continue
+                if not 1 <= value <= 99:
+                    errors.append(f"최종 능력치 범위 오류: {row.get('player_id', row.get('name', ''))}/{group}.{key}={value}")
+                if is_estimated:
+                    estimated_attribute_cells += 1
     staging_teams = staging.get("teams", [])
     staging_players = [
         player for team in staging_teams for player in team.get("players", [])
@@ -324,23 +269,31 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     if int(staging.get("summary", {}).get("official_profile_metadata_matches", -1)) != staging_official_count:
         errors.append("staging summary 공식 프로필 매칭 수 불일치")
     staging_summary = staging.get("summary", {})
+    if staging_summary.get("attribute_values_final") is not True:
+        errors.append("staging 선수 능력치가 최종 고정 상태로 표시되지 않음")
+    if staging_summary.get("attribute_values_policy") != "FINAL_FROZEN_MASTER_CSV_NO_RECALCULATION":
+        errors.append("staging 능력치 고정 정책 표기 불일치")
+    for player in staging_players:
+        if player.get("attribute_values_final") is not True:
+            errors.append(f"staging 선수 능력치 최종 고정 표기 누락: {player.get('player_id')}")
+
     estimated_profiles = int(staging_summary.get("attribute_estimated_profiles", 0))
     source_verified_profiles = int(staging_summary.get("attribute_source_verified_profiles", 0))
     if estimated_profiles + source_verified_profiles != len(staging_players):
         errors.append("staging 속성 검증/평균 보완 선수 수가 전체 선수 수와 일치하지 않음")
-    recomputed_profile_count = sum(
+    preserved_profile_count = sum(
         player.get("verification_status") == "ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES"
         for player in staging_players
     )
-    if int(staging_summary.get("position_average_profiles_recomputed", -1)) != recomputed_profile_count:
-        errors.append("staging 포지션 평균 재계산 선수 수 불일치")
-    estimated_attribute_cells = sum(
+    if int(staging_summary.get("position_average_profiles_preserved", -1)) != preserved_profile_count:
+        errors.append("staging 포지션 평균 최종값 보존 선수 수 불일치")
+    staging_estimated_attribute_cells = sum(
         len(player.get("attribute_estimated_fields", []))
         for player in staging_players
         if player.get("verification_status") == "ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES"
     )
-    if int(staging_summary.get("position_average_attribute_cells_recomputed", -1)) != estimated_attribute_cells:
-        errors.append("staging 포지션 평균 재계산 능력치 칸 수 불일치")
+    if int(staging_summary.get("position_average_attribute_cells_preserved", -1)) != staging_estimated_attribute_cells:
+        errors.append("staging 포지션 평균 최종값 보존 능력치 칸 수 불일치")
     if "players_with_nationality" in staging_summary and int(staging_summary["players_with_nationality"]) != sum(bool(player.get("nationality")) for player in staging_players):
         errors.append("staging summary players_with_nationality 불일치")
     for field, predicate in (
@@ -701,10 +654,10 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
             "fm_player_ids_present": len(fm_ids),
             "fm_player_ids_missing": len(player_rows) - len(fm_ids),
             "source_verified_profiles": source_verified_profiles,
-            "position_average_profiles": estimated_profiles,
+            "position_average_profiles_preserved": estimated_profiles,
             "position_average_value_mismatches": average_mismatches,
         "position_average_mismatch_details": average_mismatch_details,
-            "position_average_attribute_cells_recomputed": estimated_attribute_cells,
+            "position_average_attribute_cells_preserved": estimated_attribute_cells,
             "runtime_players": len(runtime_players),
             "runtime_unique_player_ids": len(set(runtime_player_ids)),
             "players_with_korean_display_name": sum(bool(re.search(r"[가-힣]", str(player.get("name", "")))) and not bool(re.search(r"[A-Za-z]", str(player.get("name", "")))) for player in runtime_players),
