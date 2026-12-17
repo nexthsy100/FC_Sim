@@ -61,6 +61,13 @@ try {
         throw "Expected 14 fixture PASS records, found $($fixtureLines.Count). See $logPath"
     }
 
+    foreach ($marker in @("FC_SIM_SHOT_DECISION_DIAG", "FC_SIM_SHOT_DISTANCE_DIAG", "FC_SIM_SHOT_FACTOR_DIAG")) {
+        $diagnosticLines = [regex]::Matches($combined, "(?m)^\[$marker\] fixture=")
+        if ($diagnosticLines.Count -ne 14) {
+            throw "Expected 14 per-fixture $marker records, found $($diagnosticLines.Count). See $logPath"
+        }
+    }
+
     $durations = @()
     foreach ($match in $fixtureLines) {
         if ($match.Value -notmatch 'duration_ms=(\d+)') {
