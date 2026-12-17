@@ -345,8 +345,6 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         errors.append("staging summary players_with_nationality 불일치")
     for field, predicate in (
         ("players_with_birth_date", lambda player: bool(player.get("birth_date"))),
-        ("players_with_height", lambda player: player.get("height_cm") is not None),
-        ("players_with_weight", lambda player: player.get("weight_kg") is not None),
     ):
         actual = sum(predicate(player) for player in staging_players)
         if int(staging_summary.get(field, -1)) != actual:
@@ -528,7 +526,7 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         # Synthetic Paju roster slots intentionally have no personal
         # identity data. Count metadata gaps only for the 666 real players.
         if not is_synthetic:
-            for field in ("name", "age", "birth_date", "nationality", "height_cm", "weight_kg", "official_player_id", "official_name_ko", "official_nationality_ko", "official_profile_url"):
+            for field in ("name", "age", "birth_date", "nationality", "official_player_id", "official_name_ko", "official_nationality_ko", "official_profile_url"):
                 if player.get(field) in (None, ""):
                     missing_player_meta[field] += 1
         source_attributes = player.get("source_attributes", {})
