@@ -8,6 +8,21 @@ $seedFiles = @(
     "shot_hold_components_seed03.txt"
 )
 $components = @("urge_target_size", "urge_angle_quality", "urge_corridor", "urge_reach", "urge_poise", "urge_clear_run", "urge_pressure")
+$bands = @(
+    @{ name = "under_48"; min = 0.0; max = 48.0 },
+    @{ name = "48_88"; min = 48.0; max = 88.0 },
+    @{ name = "88_132"; min = 88.0; max = 132.0 },
+    @{ name = "132_176"; min = 132.0; max = 176.0 },
+    @{ name = "176_240"; min = 176.0; max = 240.0 },
+    @{ name = "240_plus"; min = 240.0; max = [double]::PositiveInfinity }
+)
+$bandStats = @{}
+foreach ($band in $bands) {
+    $bandStats[$band.name] = @{}
+    foreach ($component in $components) {
+        $bandStats[$band.name][$component] = [ordered]@{ samples = [int64]0; factor_sum = [double]0; appetite_delta_sum = [double]0; newly_cleared = [int64]0 }
+    }
+}
 $stats = @{}
 foreach ($component in $components) {
     $stats[$component] = [ordered]@{
@@ -49,7 +64,7 @@ foreach ($file in $seedFiles) {
         foreach ($m in [regex]::Matches($trace.Value, '([a-z_]+)=(-?(?:\d+(?:\.\d*)?|\.\d+))')) {
             $fields[$m.Groups[1].Value] = [double]::Parse($m.Groups[2].Value, $culture)
         }
-        foreach ($required in (@("appetite_at_peak_gap", "threshold_at_peak_gap", "discernment", "urge") + $components)) {
+        foreach ($required in (@("appetite_at_peak_gap", "threshold_at_peak_gap", "discernment", "urge", "distance") + $components)) {
             if (-not $fields.ContainsKey($required)) { throw "$file has a trace missing $required." }
         }
 
@@ -75,6 +90,14 @@ foreach ($file in $seedFiles) {
             $counterfactualCleared = $counterfactual -ge $threshold
             $s = $stats[$component]
             $s.samples++
+            $band = $bands | Where-Object { $fields["distance"] -ge $_.min -and $fields["distance"] -lt $_.max } | Select-Object -First 1
+            if ($null -ne $band) {
+                $bs = $bandStats[$band.name][$component]
+                $bs.samples++
+                $bs.factor_sum += $factor
+                $bs.appetite_delta_sum += $delta
+                if (-not $baselineCleared -and $counterfactualCleared) { $bs.newly_cleared++ }
+            }
             $s.factor_sum += $factor
             $s.appetite_delta_sum += $delta
             if ($baselineCleared) { $s.baseline_cleared++ }
@@ -100,6 +123,19 @@ foreach ($component in $components) {
     $meanFactor = $s.factor_sum / $s.samples
     $meanDelta = $s.appetite_delta_sum / $s.samples
     $report.Add(("{0},{1},{2},{3},{4},{5},{6},{7},{8},{9}" -f $component, $s.samples, $meanFactor.ToString("0.000000", $culture), $meanDelta.ToString("0.000000", $culture), $s.baseline_cleared, $s.counterfactual_cleared, $s.newly_cleared, $s.no_longer_cleared, $s.delta_positive, $s.delta_negative))
+}
+$report.Add("")
+$report.Add("DISTANCE-BAND COUNTERFACTUAL SUMMARY")
+$report.Add("band,component,samples,mean_factor,mean_appetite_delta,newly_cleared")
+foreach ($band in $bands) {
+    foreach ($component in $components) {
+        $bs = $bandStats[$band.name][$component]
+        if ($bs.samples -gt 0) {
+            $meanFactor = $bs.factor_sum / $bs.samples
+            $meanDelta = $bs.appetite_delta_sum / $bs.samples
+            $report.Add(("{0},{1},{2},{3},{4},{5}" -f $band.name, $component, $bs.samples, $meanFactor.ToString("0.000000", $culture), $meanDelta.ToString("0.000000", $culture), $bs.newly_cleared))
+        }
+    }
 }
 $report.Add("")
 $report.Add("INTERPRETATION")
