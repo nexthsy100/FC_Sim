@@ -39,3 +39,8 @@ echo.
 echo Validating and aggregating all three diagnostic runs...
 powershell -NoProfile -ExecutionPolicy Bypass -File "validate_shot_hold_components.ps1"
 if errorlevel 1 exit /b 1
+
+ echo.
+ echo Running read-only per-component counterfactual analysis...
+powershell -NoProfile -ExecutionPolicy Bypass -File "analyze_shot_hold_component_counterfactual.ps1"
+if errorlevel 1 exit /b 1
