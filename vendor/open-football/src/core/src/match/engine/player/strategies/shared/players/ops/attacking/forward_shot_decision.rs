@@ -253,6 +253,48 @@ pub mod helper_diag {
                     r.max_appetite, r.min_threshold, r.max_gap, r.outcome
                 )).collect()
         }
+
+        /// One row per final distance band, aggregated by unique possession opportunity.
+        /// outcome: 1=Shoot, 2=Pass, 3=Hold. max_gap >= 0 means the appetite
+        /// cleared the fixed threshold at least once during that opportunity.
+        pub fn opportunity_band_summary() -> Vec<String> {
+            let Ok(records) = OPPORTUNITIES.lock() else { return Vec::new(); };
+            let bands = [
+                ("under_48", 0.0_f32, 48.0_f32),
+                ("48_88", 48.0, 88.0),
+                ("88_132", 88.0, 132.0),
+                ("132_176", 132.0, 176.0),
+                ("176_240", 176.0, 240.0),
+                ("240_plus", 240.0, f32::INFINITY),
+            ];
+            bands.iter().map(|(name, low, high)| {
+                let rows: Vec<&OpportunityRecord> = records.iter()
+                    .filter(|r| r.distance >= *low && r.distance < *high)
+                    .collect();
+                let count = rows.len() as f32;
+                let shoot = rows.iter().filter(|r| r.outcome == 1).count();
+                let pass = rows.iter().filter(|r| r.outcome == 2).count();
+                let hold = rows.iter().filter(|r| r.outcome == 3).count();
+                let cleared = rows.iter().filter(|r| r.max_gap >= 0.0).count();
+                let mean_appetite = if count > 0.0 {
+                    rows.iter().map(|r| r.max_appetite).sum::<f32>() / count
+                } else { 0.0 };
+                let mean_threshold = if count > 0.0 {
+                    rows.iter().map(|r| r.min_threshold).sum::<f32>() / count
+                } else { 0.0 };
+                let mean_gap = if count > 0.0 {
+                    rows.iter().map(|r| r.max_gap).sum::<f32>() / count
+                } else { 0.0 };
+                let mean_samples = if count > 0.0 {
+                    rows.iter().map(|r| r.samples as f32).sum::<f32>() / count
+                } else { 0.0 };
+                format!(
+                    "band={} opportunities={} shoot={} pass={} hold={} appetite_cleared={} mean_max_appetite={:.4} mean_threshold={:.4} mean_max_gap={:.4} mean_samples={:.2}",
+                    name, rows.len(), shoot, pass, hold, cleared,
+                    mean_appetite, mean_threshold, mean_gap, mean_samples
+                )
+            }).collect()
+        }
     }
 }
 
@@ -7707,6 +7749,15 @@ impl<'a> ForwardShot<'a> {
         #[cfg(feature = "match-logs")]
         {
             helper_diag::FINAL_HOLD.fetch_add(1, Ordering::Relaxed);
+            let possession_start = self.ctx.current_tick()
+                .saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64);
+            let opportunity_key = possession_start.wrapping_mul(0x9E37_79B9_7F4A_7C15)
+                ^ (self.ctx.player.id as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            helper_diag::HelperDiag::note_opportunity(
+                opportunity_key, self.ctx.context.total_match_time,
+                self.ctx.player.id, self.tag, self.distance, appetite.value,
+                bar.threshold, false, 0, 0.0, 3,
+            );
             helper_diag::HelperDiag::note_hold_trace(|| {
                 let outlet_id = bar.outlet.as_ref().map(|target| target.id).unwrap_or(0);
                 let outlet_goal_distance = bar.outlet.as_ref()
