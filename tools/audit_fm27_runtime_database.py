@@ -57,13 +57,14 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     staging_json = data_dir / "fm27_korea_league_squad_staging.json"
     runtime_teams_json = data_dir / "runtime_teams.json"
     runtime_players_json = data_dir / "runtime_players.json"
+    age_adjustment_audit_csv = data_dir / "fm27_korea_league_age_adjustment_audit.csv"
     loader_script = root / "scripts" / "systems" / "test_database.gd"
 
     errors: list[str] = []
     warnings: list[str] = []
 
     for path in (player_csv, league_csv, registry_json, staging_json,
-                 runtime_teams_json, runtime_players_json, loader_script):
+                 runtime_teams_json, runtime_players_json, age_adjustment_audit_csv, loader_script):
         if not path.exists():
             errors.append(f"필수 파일 누락: {path.relative_to(root)}")
     if errors:
@@ -73,6 +74,11 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     league_rows = read_csv(league_csv)
     registry = read_json(registry_json)
     staging = read_json(staging_json)
+    age_adjustment_rows = read_csv(age_adjustment_audit_csv)
+    age_adjustments = {
+        (str(row.get("club_id", "")), str(row.get("name", "")), str(row.get("attribute", ""))): int(row["adjusted_value"])
+        for row in age_adjustment_rows
+    }
     runtime_teams_doc = read_json(runtime_teams_json)
     runtime_players_doc = read_json(runtime_players_json)
     loader_text = loader_script.read_text(encoding="utf-8")
@@ -135,16 +141,16 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         errors.append("2027 팀 레지스트리에 중복 club_id가 있음")
     registry_leagues = {str(team.get("club_id", "")): league for league, team in registry_rows}
     registry_counts = Counter(league for league, _ in registry_rows)
-    if registry_counts != Counter({"K1": 14, "K2": 15}):
+    if registry_counts != Counter({"K1": 14, "K2": 14}):
         errors.append(f"레지스트리 프로젝트 편성 수 불일치: {dict(registry_counts)}")
     declared_counts = {
         str(league.get("league", "")).upper(): int(league.get("project_team_count", -1))
         for league in registry.get("leagues", [])
     }
-    if declared_counts != {"K1": 14, "K2": 15}:
+    if declared_counts != {"K1": 14, "K2": 14}:
         errors.append(f"레지스트리 project_team_count 불일치: {declared_counts}")
     scope_counts = registry.get("project_scope", {}).get("included_team_count_by_league", {})
-    if scope_counts != {"K1": 14, "K2": 15}:
+    if scope_counts != {"K1": 14, "K2": 14}:
         errors.append(f"레지스트리 project_scope 리그별 구단 수 불일치: {scope_counts}")
     registry_ids = set(registry_leagues)
     expected_registry_ids = {
@@ -252,11 +258,14 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
                 if not is_estimated:
                     continue
                 total, count = verified_means.get((position_group, group, key), (0, 0))
-                expected = 55 if position_group == "GENERAL" else (round(total / count) if count else None)
+                audit_key = (str(row.get("club_id", "")), str(row.get("name", "")), f"{group}_{key}")
+                expected = age_adjustments.get(audit_key)
+                if expected is None:
+                    expected = 55 if position_group == "GENERAL" else (round(total / count) if count else None)
                 if expected is None or raw_value == "" or int(raw_value) != expected:
                     average_mismatches += 1
     if average_mismatches:
-        errors.append(f"포지션 평균 보완 능력치가 322명 개별 확인 평균과 불일치: {average_mismatches}칸")
+        errors.append(f"연령 조정 감사 내역/원본 포지션 평균과 불일치: {average_mismatches}칸")
 
     staging_teams = staging.get("teams", [])
     staging_players = [
@@ -320,7 +329,7 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         errors.append("김천상무가 K2 런타임 구단으로 등록되지 않음")
 
     runtime_leagues = Counter(str(team.get("league", "")).upper() for team in runtime_teams)
-    if runtime_leagues != Counter({"K1": 14, "K2": 15}):
+    if runtime_leagues != Counter({"K1": 14, "K2": 14}):
         errors.append(f"런타임 K1/K2 편성 불일치: {dict(runtime_leagues)}")
     for team in runtime_teams:
         runtime_id = str(team.get("club_id", ""))
