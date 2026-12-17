@@ -57,9 +57,9 @@ function Convert-FmSkillToOpenFootball([double]$raw) {
     return 1.0 + ([Math]::Max(1.0, [Math]::Min(99.0, $raw)) - 1.0) * (19.0 / 98.0)
 }
 
-$records = New-Object System.Collections.Generic.List[object]
-$missing = New-Object System.Collections.Generic.List[string]
-$invalid = New-Object System.Collections.Generic.List[string]
+$records = New-Object System.Collections.ArrayList
+$missing = New-Object System.Collections.ArrayList
+$invalid = New-Object System.Collections.ArrayList
 
 foreach ($player in $players) {
     $name = [string]$player.name
@@ -105,7 +105,7 @@ foreach ($player in $players) {
     $range = 200.0 + $power * 190.0
     $comfortable = $range * 0.45
 
-    $records.Add([pscustomobject]@{
+    [void]$records.Add([pscustomobject]@{
         Player = $name
         PlayerId = $id
         Position = $position
@@ -134,7 +134,7 @@ function Get-Percentile([double[]]$values, [double]$percentile) {
     return [double]$sorted[$index]
 }
 
-function Add-SummaryLine([System.Collections.Generic.List[string]]$target, [string]$label, [object[]]$items) {
+function Add-SummaryLine([System.Collections.ArrayList]$target, [string]$label, [object[]]$items) {
     $rangeValues = @($items | ForEach-Object { [double]$_.BaselineRangeUnits })
     $comfortableValues = @($items | ForEach-Object { [double]$_.BaselineComfortableUnits })
     $lsValues = @($items | ForEach-Object { [double]$_.LongShotsRaw })
@@ -142,7 +142,7 @@ function Add-SummaryLine([System.Collections.Generic.List[string]]$target, [stri
     $strengthValues = @($items | ForEach-Object { [double]$_.StrengthRaw })
 
     if ($items.Count -eq 0) { return }
-    $target.Add(("{0},n={1},range_min={2:N2},range_p25={3:N2},range_median={4:N2},range_p75={5:N2},range_max={6:N2},comfortable_mean={7:N2},long_shots_raw_mean={8:N2},technique_raw_mean={9:N2},strength_raw_mean={10:N2}" -f
+    [void]$target.Add(("{0},n={1},range_min={2:N2},range_p25={3:N2},range_median={4:N2},range_p75={5:N2},range_max={6:N2},comfortable_mean={7:N2},long_shots_raw_mean={8:N2},technique_raw_mean={9:N2},strength_raw_mean={10:N2}" -f
         $label, $items.Count,
         (Get-Percentile $rangeValues 0.0),
         (Get-Percentile $rangeValues 0.25),
@@ -155,24 +155,24 @@ function Add-SummaryLine([System.Collections.Generic.List[string]]$target, [stri
         (($strengthValues | Measure-Object -Average).Average)))
 }
 
-$report = New-Object System.Collections.Generic.List[string]
-$report.Add("FC_Sim K League Player Shot-Range Input Mapping Audit")
-$report.Add("Read-only audit of runtime_players.json, native FM-to-Open-Football mapping, and Open Football StrikingRange source.")
-$report.Add("Baseline range is descriptive only: effective-skill match modifiers are not applied to the runtime DB values.")
-$report.Add("Formula: mapped_skill=1+(FM_raw-1)*(19/98); power=(long_shots/20*0.45)+(technique/20*0.30)+(strength/20*0.25); range=200+power*190; comfortable=range*0.45.")
-$report.Add("Important source distinction: long_shots and technique use EffectiveSkill(technical); strength is read directly from MatchPlayer.skills.physical.strength / 20.")
-$report.Add("")
-$report.Add(("PLAYER_COUNTS total={0} complete_range_inputs={1} missing={2} invalid={3}" -f $players.Count, $records.Count, $missing.Count, $invalid.Count))
-$report.Add("")
-$report.Add("SOURCE_CHECKS")
+$report = New-Object System.Collections.ArrayList
+[void]$report.Add("FC_Sim K League Player Shot-Range Input Mapping Audit")
+[void]$report.Add("Read-only audit of runtime_players.json, native FM-to-Open-Football mapping, and Open Football StrikingRange source.")
+[void]$report.Add("Baseline range is descriptive only: effective-skill match modifiers are not applied to the runtime DB values.")
+[void]$report.Add("Formula: mapped_skill=1+(FM_raw-1)*(19/98); power=(long_shots/20*0.45)+(technique/20*0.30)+(strength/20*0.25); range=200+power*190; comfortable=range*0.45.")
+[void]$report.Add("Important source distinction: long_shots and technique use EffectiveSkill(technical); strength is read directly from MatchPlayer.skills.physical.strength / 20.")
+[void]$report.Add("")
+[void]$report.Add(("PLAYER_COUNTS total={0} complete_range_inputs={1} missing={2} invalid={3}" -f $players.Count, $records.Count, $missing.Count, $invalid.Count))
+[void]$report.Add("")
+[void]$report.Add("SOURCE_CHECKS")
 foreach ($check in $sourceChecks.GetEnumerator()) {
-    $report.Add(("{0}={1}" -f $check.Key, $(if ($check.Value) { "PASS" } else { "FAIL" })))
+    [void]$report.Add(("{0}={1}" -f $check.Key, $(if ($check.Value) { "PASS" } else { "FAIL" })))
 }
-$report.Add("")
-$report.Add("OVERALL_BASELINE")
+[void]$report.Add("")
+[void]$report.Add("OVERALL_BASELINE")
 Add-SummaryLine $report "ALL" @($records)
-$report.Add("")
-$report.Add("POSITION_BASELINE")
+[void]$report.Add("")
+[void]$report.Add("POSITION_BASELINE")
 foreach ($position in @("GK", "DF", "MF", "FW", "OTHER")) {
     $subset = @($records | Where-Object {
         if ($position -eq "OTHER") { $_.Position -notin @("GK", "DF", "MF", "FW") }
@@ -180,24 +180,24 @@ foreach ($position in @("GK", "DF", "MF", "FW", "OTHER")) {
     })
     Add-SummaryLine $report $position $subset
 }
-$report.Add("")
-$report.Add("PLAYER_DETAIL")
-$report.Add("player_id,player,position,long_shots_raw,long_shots_mapped,technique_raw,technique_mapped,strength_raw,strength_mapped,baseline_range_u,baseline_comfortable_u")
+[void]$report.Add("")
+[void]$report.Add("PLAYER_DETAIL")
+[void]$report.Add("player_id,player,position,long_shots_raw,long_shots_mapped,technique_raw,technique_mapped,strength_raw,strength_mapped,baseline_range_u,baseline_comfortable_u")
 foreach ($item in $records | Sort-Object Position, Player) {
-    $report.Add(("{0},{1},{2},{3:N2},{4:N4},{5:N2},{6:N4},{7:N2},{8:N4},{9:N2},{10:N2}" -f
+    [void]$report.Add(("{0},{1},{2},{3:N2},{4:N4},{5:N2},{6:N4},{7:N2},{8:N4},{9:N2},{10:N2}" -f
         $item.PlayerId, $item.Player, $item.Position,
         $item.LongShotsRaw, $item.LongShotsMapped,
         $item.TechniqueRaw, $item.TechniqueMapped,
         $item.StrengthRaw, $item.StrengthMapped,
         $item.BaselineRangeUnits, $item.BaselineComfortableUnits))
 }
-$report.Add("")
-$report.Add("INTERPRETATION_GUARDRAILS")
-$report.Add("This report validates the source mapping and baseline range implied by the static K League database; it does not prove which players appeared in a given match.")
-$report.Add("The baseline does not reproduce live EffectiveSkill modifiers (condition, minute/category, crowd arousal, settling, form, or injury handicap) applied to long_shots and technique.")
-$report.Add("Strength is intentionally not routed through EffectiveSkill in the inspected StrikingRange source; do not infer a mapping defect from this difference alone.")
-$report.Add("No player data, attributes, shot logic, or thresholds are changed.")
-$report.Add("AUDIT=PASS")
+[void]$report.Add("")
+[void]$report.Add("INTERPRETATION_GUARDRAILS")
+[void]$report.Add("This report validates the source mapping and baseline range implied by the static K League database; it does not prove which players appeared in a given match.")
+[void]$report.Add("The baseline does not reproduce live EffectiveSkill modifiers (condition, minute/category, crowd arousal, settling, form, or injury handicap) applied to long_shots and technique.")
+[void]$report.Add("Strength is intentionally not routed through EffectiveSkill in the inspected StrikingRange source; do not infer a mapping defect from this difference alone.")
+[void]$report.Add("No player data, attributes, shot logic, or thresholds are changed.")
+[void]$report.Add("AUDIT=PASS")
 
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $outputPath) | Out-Null
 Set-Content -LiteralPath $outputPath -Value $report -Encoding UTF8
