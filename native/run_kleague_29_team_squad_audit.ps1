@@ -25,9 +25,27 @@ try {
     Write-Host "Log: $logPath"
     Write-Host ""
 
-    & cargo test --manifest-path "native\Cargo.toml" --features standalone --lib all_29_kleague_clubs_build_valid_open_football_squads -- --nocapture 2>&1 |
-        Tee-Object -FilePath $logPath
-    $testExitCode = $LASTEXITCODE
+    # Capture native stdout/stderr separately; Windows PowerShell 5.1 treats native stderr as terminating errors.
+    $stdoutPath = "$logPath.stdout.tmp"
+    $stderrPath = "$logPath.stderr.tmp"
+    Remove-Item $stdoutPath, $stderrPath, $logPath -Force -ErrorAction SilentlyContinue
+
+    $cargo = (Get-Command cargo -ErrorAction Stop).Source
+    $process = Start-Process -FilePath $cargo -ArgumentList @(
+        "test",
+        "--manifest-path", "native\Cargo.toml",
+        "--features", "standalone",
+        "--lib",
+        "all_29_kleague_clubs_build_valid_open_football_squads",
+        "--", "--nocapture"
+    ) -WorkingDirectory $repoRoot -NoNewWindow -Wait -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+
+    $testExitCode = $process.ExitCode
+    $stdoutText = if (Test-Path $stdoutPath) { [System.IO.File]::ReadAllText($stdoutPath) } else { "" }
+    $stderrText = if (Test-Path $stderrPath) { [System.IO.File]::ReadAllText($stderrPath) } else { "" }
+    [System.IO.File]::WriteAllText($logPath, $stdoutText + [Environment]::NewLine + $stderrText)
+    Get-Content $logPath | ForEach-Object { Write-Host $_ }
+    Remove-Item $stdoutPath, $stderrPath -Force -ErrorAction SilentlyContinue
 
     if ($testExitCode -ne 0) {
         throw "29-team squad audit failed with exit code $testExitCode. See $logPath"
