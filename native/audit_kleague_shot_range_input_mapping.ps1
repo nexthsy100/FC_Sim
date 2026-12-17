@@ -1,10 +1,21 @@
 [CmdletBinding()]
 param(
-    [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot)
+    [string]$RepoRoot = ""
 )
 
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
+
+if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
+    $scriptFile = $MyInvocation.MyCommand.Path
+    if (-not [string]::IsNullOrWhiteSpace($scriptFile)) {
+        $scriptDirectory = Split-Path -Parent $scriptFile
+        $RepoRoot = Split-Path -Parent $scriptDirectory
+    } else {
+        $RepoRoot = (Get-Location).Path
+    }
+}
+$RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
 
 $databasePath = Join-Path $RepoRoot "data\k_league_2027\runtime_players.json"
 $nativePath = Join-Path $RepoRoot "native\src\lib.rs"
