@@ -1724,6 +1724,10 @@ mod fc_sim_full_kleague_round_robin {
                         let mut shots = 0u64;
                         let mut sot = 0u64;
                         let mut goals = 0u64;
+                        let mut home_regular_goals = 0u64;
+                        let mut away_regular_goals = 0u64;
+                        let mut home_own_goals = 0u64;
+                        let mut away_own_goals = 0u64;
                         let mut xg = 0.0f64;
                         for (player_id, stats) in result.player_stats.iter() {
                             assert!(home_ids.contains(player_id) || away_ids.contains(player_id),
@@ -1731,10 +1735,48 @@ mod fc_sim_full_kleague_round_robin {
                             shots += u64::from(stats.shots_total);
                             sot += u64::from(stats.shots_on_target);
                             goals += u64::from(stats.goals);
+                            if home_ids.contains(player_id) {
+                                home_regular_goals += u64::from(stats.goals);
+                                home_own_goals += u64::from(stats.own_goals);
+                            } else {
+                                away_regular_goals += u64::from(stats.goals);
+                                away_own_goals += u64::from(stats.own_goals);
+                            }
                             xg += f64::from(stats.xg);
                         }
                         assert!(sot <= shots, "SOT_EXCEEDS_SHOTS {fixture_id}");
                         assert!(shots > 0 || goals == 0, "GOAL_WITHOUT_SHOT {fixture_id}");
+
+                        // A player's own goal is credited to the opposing team.
+                        // Compare the score against both regular and own-goal stat lines.
+                        let stats_home_score = home_regular_goals + away_own_goals;
+                        let stats_away_score = away_regular_goals + home_own_goals;
+                        let score_home = u64::from(score.home_team.get());
+                        let score_away = u64::from(score.away_team.get());
+                        let goal_audit_ok = stats_home_score == score_home && stats_away_score == score_away;
+
+                        if !goal_audit_ok || home_own_goals + away_own_goals > 0 {
+                            println!(
+                                "[FC_SIM_KLEAGUE_GOAL_AUDIT] fixture={} home={} away={} score={}-{} home_regular={} away_regular={} home_own={} away_own={} reconstructed_score={}-{} status={}",
+                                fixture_id, home_name, away_name, score_home, score_away,
+                                home_regular_goals, away_regular_goals, home_own_goals, away_own_goals,
+                                stats_home_score, stats_away_score,
+                                if goal_audit_ok { "PASS" } else { "MISMATCH" }
+                            );
+                            for goal in score.detail().iter().filter(|g| g.stat_type == MatchStatisticType::Goal) {
+                                let scorer_side = if home_ids.contains(&goal.player_id) {
+                                    "HOME"
+                                } else if away_ids.contains(&goal.player_id) {
+                                    "AWAY"
+                                } else {
+                                    "UNKNOWN"
+                                };
+                                println!(
+                                    "[FC_SIM_KLEAGUE_GOAL_EVENT] fixture={} time_ms={} player_id={} scorer_side={} own_goal={} origin={:?}",
+                                    fixture_id, goal.time, goal.player_id, scorer_side, goal.is_auto_goal, goal.origin
+                                );
+                            }
+                        }
 
                         total_shots += shots;
                         total_sot += sot;
@@ -1743,10 +1785,12 @@ mod fc_sim_full_kleague_round_robin {
                         total_player_stat_records += result.player_stats.len() as u64;
                         league_fixtures[league_index] += 1;
                         println!(
-                            "[FC_SIM_KLEAGUE_FULL_FIXTURE] index={} league={} fixture={} home={} away={} score={}-{} duration_ms={} stat_players={} shots={} sot={} xg={:.3} goals={} status=PASS",
+                            "[FC_SIM_KLEAGUE_FULL_FIXTURE] index={} league={} fixture={} home={} away={} score={}-{} duration_ms={} stat_players={} shots={} sot={} xg={:.3} goals={} own_goals={} score_audit={} status=PASS",
                             fixture_index + 1, league_name, fixture_id, home_name, away_name,
                             score.home_team.get(), score.away_team.get(), result.match_time_ms,
-                            result.player_stats.len(), shots, sot, xg, goals
+                            result.player_stats.len(), shots, sot, xg, goals,
+                            home_own_goals + away_own_goals,
+                            if goal_audit_ok { "PASS" } else { "MISMATCH" }
                         );
                         fixture_index += 1;
                     }
