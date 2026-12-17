@@ -41,7 +41,9 @@ pub mod helper_diag {
         outlet_id: u32,
         outcome: u8,
         caller_samples: [u64; 6],
-        urge: f32, reach: f32, angle_quality: f32, angle_clarity: f32,
+        urge: f32, urge_target_size: f32, urge_angle_quality: f32, urge_corridor: f32,
+        urge_reach: f32, urge_poise: f32, urge_clear_run: f32, urge_pressure: f32,
+        reach: f32, angle_quality: f32, angle_clarity: f32,
         lane: f32, corridor: f32, poise: f32, pressure: f32,
         boldness: f32, situational: f32, selection: f32,
         range_ease: f32, spread: f32, xg: f32,
@@ -228,7 +230,9 @@ pub mod helper_diag {
                         if outcome == 0 { counts[Self::caller_index(tag)] = 1; }
                         counts
                     },
-                    urge: 0.0, reach: 0.0, angle_quality: 0.0, angle_clarity: 0.0,
+                    urge: 0.0, urge_target_size: 0.0, urge_angle_quality: 0.0, urge_corridor: 0.0,
+                    urge_reach: 0.0, urge_poise: 0.0, urge_clear_run: 0.0, urge_pressure: 0.0,
+                    reach: 0.0, angle_quality: 0.0, angle_clarity: 0.0,
                     lane: 0.0, corridor: 0.0, poise: 0.0, pressure: 0.0,
                     boldness: 0.0, situational: 0.0, selection: 0.0,
                     range_ease: 0.0, spread: 0.0, xg: 0.0,
@@ -240,7 +244,7 @@ pub mod helper_diag {
             }
         }
 
-        pub fn note_opportunity_components(key: u64, appetite: f32, threshold: f32, urge: f32, reach: f32, angle_quality: f32, angle_clarity: f32, lane: f32, corridor: f32, poise: f32, pressure: f32, boldness: f32, situational: f32, selection: f32, desire: f32, shot_history: f32, range_ease: f32, spread: f32, xg: f32, bar_shape: f32, bar_level: f32, bar_population: f32, bar_unfloored: f32, threshold_floor: f32) {
+        pub fn note_opportunity_components(key: u64, appetite: f32, threshold: f32, urge: f32, urge_target_size: f32, urge_angle_quality: f32, urge_corridor: f32, urge_reach: f32, urge_poise: f32, urge_clear_run: f32, urge_pressure: f32, reach: f32, angle_quality: f32, angle_clarity: f32, lane: f32, corridor: f32, poise: f32, pressure: f32, boldness: f32, situational: f32, selection: f32, desire: f32, shot_history: f32, range_ease: f32, spread: f32, xg: f32, bar_shape: f32, bar_level: f32, bar_population: f32, bar_unfloored: f32, threshold_floor: f32) {
             let Ok(mut records) = OPPORTUNITIES.lock() else { return; };
             if let Some(r) = records.iter_mut().find(|r| r.key == key) {
                 // Keep the components from the same tick that produced the
@@ -252,7 +256,10 @@ pub mod helper_diag {
                     r.component_gap = gap;
                     r.appetite_at_components = appetite;
                     r.threshold_at_components = threshold;
-                    r.urge=urge; r.reach=reach; r.angle_quality=angle_quality; r.angle_clarity=angle_clarity;
+                    r.urge=urge; r.urge_target_size=urge_target_size; r.urge_angle_quality=urge_angle_quality;
+                    r.urge_corridor=urge_corridor; r.urge_reach=urge_reach; r.urge_poise=urge_poise;
+                    r.urge_clear_run=urge_clear_run; r.urge_pressure=urge_pressure;
+                    r.reach=reach; r.angle_quality=angle_quality; r.angle_clarity=angle_clarity;
                     r.lane=lane; r.corridor=corridor; r.poise=poise; r.pressure=pressure;
                     r.boldness=boldness; r.situational=situational; r.selection=selection;
                     r.discernment=(1.0 + (selection - 0.5) * 0.9).clamp(0.55, 1.45);
@@ -294,10 +301,12 @@ pub mod helper_diag {
                     let without_desire = urge_power * r.boldness * r.situational * r.shot_history;
                     let without_shot_history = urge_power * r.boldness * r.situational * r.desire;
                     format!(
-                    "player_id={} tag={} distance={:.1} first_ms={} last_ms={} samples={} better_samples={} outlet_id={} margin={:.1} max_appetite={:.3} min_threshold={:.3} max_gap={:.3} urge={:.3} reach={:.3} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} poise={:.3} pressure={:.3} boldness={:.3} situational={:.3} selection={:.3} range_ease={:.3} spread={:.3} xg={:.4} appetite_at_peak_gap={:.4} threshold_at_peak_gap={:.4} discernment={:.3} desire={:.3} shot_history={:.3} without_urge={:.4} without_boldness={:.4} without_situational={:.4} without_desire={:.4} without_shot_history={:.4} bar_shape={:.4} bar_level={:.4} bar_population={:.4} bar_unfloored={:.4} threshold_floor={:.4} outcome={}",
+                    "player_id={} tag={} distance={:.1} first_ms={} last_ms={} samples={} better_samples={} outlet_id={} margin={:.1} max_appetite={:.3} min_threshold={:.3} max_gap={:.3} urge={:.3} urge_target_size={:.3} urge_angle_quality={:.3} urge_corridor={:.3} urge_reach={:.3} urge_poise={:.3} urge_clear_run={:.3} urge_pressure={:.3} reach={:.3} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} poise={:.3} pressure={:.3} boldness={:.3} situational={:.3} selection={:.3} range_ease={:.3} spread={:.3} xg={:.4} appetite_at_peak_gap={:.4} threshold_at_peak_gap={:.4} discernment={:.3} desire={:.3} shot_history={:.3} without_urge={:.4} without_boldness={:.4} without_situational={:.4} without_desire={:.4} without_shot_history={:.4} bar_shape={:.4} bar_level={:.4} bar_population={:.4} bar_unfloored={:.4} threshold_floor={:.4} outcome={}",
                     r.player_id, r.tag, r.distance, r.first_ms, r.last_ms, r.samples,
                     r.better_placed_samples, r.outlet_id, r.max_margin,
-                    r.max_appetite, r.min_threshold, r.max_gap, r.urge, r.reach,
+                    r.max_appetite, r.min_threshold, r.max_gap, r.urge, r.urge_target_size,
+                    r.urge_angle_quality, r.urge_corridor, r.urge_reach, r.urge_poise,
+                    r.urge_clear_run, r.urge_pressure, r.reach,
                     r.angle_quality, r.angle_clarity, r.lane, r.corridor, r.poise,
                     r.pressure, r.boldness, r.situational, r.selection, r.range_ease,
                     r.spread, r.xg, r.appetite_at_components, r.threshold_at_components,
@@ -7631,8 +7640,21 @@ impl<'a> ForwardShot<'a> {
             let bar_population = ShotBarPopulation::scale(self.ctx);
             let bar_unfloored = bar_shape * bar_level * bar_population;
             let threshold_floor = LONG_RANGE_FLOOR * bar_level * bar_population;
+            let diag_urge_target_size = self.sight_angle_clarity.clamp(0.0, 1.0).powf(TARGET_SIZE_WEIGHT);
+            let diag_urge_angle_quality = self.sight_angle_quality.powf(0.45);
+            let diag_urge_corridor_floor = {
+                let near = 1.0 - (self.distance / CORRIDOR_FLOOR_SPAN).clamp(0.0, 1.0);
+                CORRIDOR_FLOOR_FAR + (CORRIDOR_FLOOR_NEAR - CORRIDOR_FLOOR_FAR) * near
+            };
+            let diag_urge_corridor = diag_urge_corridor_floor
+                + (1.0 - diag_urge_corridor_floor) * self.sight_corridor_clarity;
+            let diag_urge_clear_run = 1.0
+                + (1.0 - self.sight_cover).clamp(0.0, 1.0) * THROUGH_ON_GOAL_LIFT;
+            let diag_urge_pressure = 1.0 + self.pressure * 0.30;
             helper_diag::HelperDiag::note_opportunity_components(
-                opportunity_key, appetite.value, bar.threshold, appetite.urge, self.reach,
+                opportunity_key, appetite.value, bar.threshold, appetite.urge,
+                diag_urge_target_size, diag_urge_angle_quality, diag_urge_corridor,
+                self.reach, self.poise, diag_urge_clear_run, diag_urge_pressure, self.reach,
                 self.sight_angle_quality, self.sight_angle_clarity, self.sight_lane,
                 self.sight_corridor_clarity, self.poise, self.pressure, appetite.boldness,
                 appetite.situational, self.selection, desire, shot_history, diag_range_ease,
