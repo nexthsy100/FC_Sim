@@ -76,6 +76,10 @@ pub mod helper_diag {
     pub static CALLER_PASS: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
     pub static CALLER_HOLD: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
 
+    static HOLD_TRACE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+    static HOLD_TRACE: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+    impl HelperDiag {
     pub fn note_caller_outcome(tag: &'static str, outcome: usize) {
         let caller = Self::caller_index(tag);
         let counter = match outcome {
@@ -93,10 +97,7 @@ pub mod helper_diag {
             CALLER_HOLD[i].load(Ordering::Relaxed),
         ])
     }
-    static HOLD_TRACE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
-    static HOLD_TRACE: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-    impl HelperDiag {
         pub fn note_hold_trace<F>(build: F)
         where
             F: FnOnce() -> String,
