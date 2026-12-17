@@ -79249,27 +79249,27 @@
     }
   ],
   "summary": {
-    "player_rows": 688,
-    "real_player_rows": 666,
-    "synthetic_placeholder_rows": 22,
+    "player_rows": 687,
+    "real_player_rows": 669,
+    "synthetic_placeholder_rows": 18,
     "source_attribute_groups_preserved": [
       "technical",
       "mental",
       "physical",
       "goalkeeping"
     ],
-    "players_with_source_attributes": 688,
+    "players_with_source_attributes": 687,
     "source_attribute_mapping_ready": true,
-    "shirt_number_temporary": 51,
+    "shirt_number_temporary": 50,
     "shirt_number_from_master_csv": 0,
-    "official_profile_metadata_matches": 596,
+    "official_profile_metadata_matches": 600,
     "official_roster_metadata_matches": 307,
-    "player_ids_persisted": 688,
-    "position_average_profiles_recomputed": 344,
-    "position_average_attribute_cells_recomputed": 12637,
-    "players_with_nationality": 619,
-    "players_with_birth_date": 630,
-    "players_with_height": 53,
-    "players_with_weight": 50
+    "player_ids_persisted": 687,
+    "position_average_profiles_recomputed": 343,
+    "position_average_attribute_cells_recomputed": 12601,
+    "players_with_nationality": 618,
+    "players_with_birth_date": 669,
+    "players_with_height": 54,
+    "players_with_weight": 51
   }
 }
