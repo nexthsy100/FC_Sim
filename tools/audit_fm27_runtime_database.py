@@ -88,6 +88,13 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         age_adjustments_by_name_attribute[
             (str(row.get("name", "")).strip(), str(row.get("attribute", "")).strip())
         ].add(int(row["adjusted_value"]))
+    # A name-only fallback is unsafe when two different master-roster players
+    # share the same English name (for example, Jeon Seong-Jin or Yoon Min-Ho).
+    # Permit transfer recovery only when the name identifies exactly one
+    # player in the current master CSV.
+    master_name_counts = Counter(
+        normalized_key(str(row.get("name", ""))) for row in player_rows
+    )
     runtime_teams_doc = read_json(runtime_teams_json)
     runtime_players_doc = read_json(runtime_players_json)
     loader_text = loader_script.read_text(encoding="utf-8")
@@ -275,7 +282,10 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
                     audit_values = age_adjustments_by_name_attribute.get(
                         (str(row.get("name", "")).strip(), f"{group}_{key}"), set()
                     )
-                    if len(audit_values) == 1:
+                    if (
+                        len(audit_values) == 1
+                        and master_name_counts.get(normalized_key(str(row.get("name", ""))), 0) == 1
+                    ):
                         expected = next(iter(audit_values))
                         expected_source = "age_adjustment_audit_name_fallback"
                 if expected is None:
