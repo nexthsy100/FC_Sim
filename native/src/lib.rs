@@ -1537,6 +1537,34 @@ mod fc_sim_kleague_14_match_expansion {
                 "[FC_SIM_SHOT_FACTOR_DIAG] fixture={} appetite_by_distance_rolls={:?} factor_sums_x1e6={:?}",
                 fixture_id, distance_diag[2], factor_diag
             );
+
+            // Native Open Football source attribution: actual shot emitters,
+            // position groups, long-range approval callers, and possession geography.
+            let position_distance = time_band_diag::TimeBandDiag::pos_dist_snapshot();
+            let emit_mid = time_band_diag::TimeBandDiag::emit_tag_snapshot();
+            let emit_close = time_band_diag::TimeBandDiag::close_tag_snapshot();
+            let emit_edge = time_band_diag::TimeBandDiag::edge_tag_snapshot();
+            let approval_tags = time_band_diag::TimeBandDiag::tag_snapshot();
+            let possession_by_distance: [u64; 6] = std::array::from_fn(|i| {
+                time_band_diag::POSSESSION_TICKS_BY_DIST[i]
+                    .load(std::sync::atomic::Ordering::Relaxed)
+            });
+            println!(
+                "[FC_SIM_SHOT_POSITION_DIAG] fixture={} groups_gk_def_mid_fwd_by_distance={:?}",
+                fixture_id, position_distance
+            );
+            println!(
+                "[FC_SIM_SHOT_POSSESSION_DIAG] fixture={} owned_ticks_by_distance={:?}",
+                fixture_id, possession_by_distance
+            );
+            println!(
+                "[FC_SIM_SHOT_EMIT_TAG_DIAG] fixture={} tags={:?} mid_6_11m={:?} close_under_6m={:?} edge_11_16_5m={:?}",
+                fixture_id, time_band_diag::ETAG_NAMES, emit_mid, emit_close, emit_edge
+            );
+            println!(
+                "[FC_SIM_SHOT_APPROVAL_TAG_DIAG] fixture={} tags={:?} long_range_approval_by_caller={:?}",
+                fixture_id, time_band_diag::TAG_NAMES, approval_tags
+            );
             let opportunity_summary = helper_diag::HelperDiag::opportunity_summary();
             let opportunity_count = opportunity_summary[0];
             let opportunity_samples = opportunity_summary[4];
