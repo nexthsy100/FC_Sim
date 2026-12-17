@@ -209,12 +209,12 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
                     raise ValueError
             except (KeyError, ValueError):
                 errors.append(f"선수 CSV {line_no}행: {field} 값이 없거나 범위 오류")
-    if len(player_rows) != 665:
-        errors.append(f"선수 CSV 행 수가 665명이 아님: {len(player_rows)}")
+    if len(player_rows) != 669:
+        errors.append(f"선수 CSV 행 수가 669명이 아님: {len(player_rows)}")
     if len(fm_ids) != len(set(fm_ids)):
         errors.append("FM Blog player ID 중복")
-    if len(master_player_ids) != 665 or len(set(master_player_ids)) != len(master_player_ids):
-        errors.append("마스터 CSV player_id 665개 누락/중복")
+    if len(master_player_ids) != 669 or len(set(master_player_ids)) != len(master_player_ids):
+        errors.append("마스터 CSV player_id 669개 누락/중복")
     if duplicate_names:
         errors.append(f"동일 구단 내 중복 선수명: {duplicate_names[:20]}")
 
@@ -263,13 +263,13 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         player for team in staging_teams for player in team.get("players", [])
     ]
     staging_player_ids = [str(player.get("player_id", "")) for player in staging_players]
-    if len(staging_teams) != 28 or len(staging_players) != 665:
+    if len(staging_teams) != 28 or len(staging_players) != 669:
         errors.append(
             f"중첩형 staging 행 수 불일치: teams={len(staging_teams)}, players={len(staging_players)}"
         )
     if len(set(staging_player_ids)) != 665 or set(staging_player_ids) != set(master_player_ids):
-        errors.append("staging player_id가 마스터 CSV 665개 ID와 일치하지 않음")
-    if int(staging.get("summary", {}).get("player_ids_persisted", -1)) != 665:
+        errors.append("staging player_id가 마스터 CSV 669개 ID와 일치하지 않음")
+    if int(staging.get("summary", {}).get("player_ids_persisted", -1)) != 669:
         errors.append("staging summary player_ids_persisted 불일치")
     staging_official_count = sum(bool(player.get("official_player_id")) for player in staging_players)
     if int(staging.get("summary", {}).get("official_profile_metadata_matches", -1)) != staging_official_count:
