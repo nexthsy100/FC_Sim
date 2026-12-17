@@ -23,6 +23,7 @@ $bands = @(
     @{ name = "240_plus"; min = 240.0; max = [double]::PositiveInfinity }
 )
 $rows = New-Object System.Collections.Generic.List[object]
+$playerProfiles = @{}
 $report = New-Object System.Collections.Generic.List[string]
 $report.Add("FC_Sim Shot Hold Poise Decomposition Analysis")
 $report.Add("Read-only analysis of existing sampled final-Hold traces. No match or decision logic is changed.")
@@ -33,6 +34,16 @@ foreach ($file in $seedFiles) {
     $path = Join-Path $logRoot $file
     if (-not (Test-Path -LiteralPath $path)) { throw "Missing diagnostic log: $path" }
     $raw = [System.IO.File]::ReadAllText($path)
+    foreach ($profileLine in [regex]::Matches($raw, '(?m)^\\[FC_Sim\\]\\[PlayerSkillMap\\] player=(.*?) id=(\\d+) fm_position_group=(\\S+) source_finishing=([\\d.]+) source_long_shots=([\\d.]+) source_dribbling=([\\d.]+) source_positioning=([\\d.]+) source_decisions=([\\d.]+) source_composure=([\\d.]+) source_pace=([\\d.]+)')) {
+        $profile = $profileLine
+        $playerProfiles[$profile.Groups[2].Value] = [pscustomobject]@{
+            name=$profile.Groups[1].Value; group=$profile.Groups[3].Value
+            finishing=[double]$profile.Groups[4].Value; long_shots=[double]$profile.Groups[5].Value
+            dribbling=[double]$profile.Groups[6].Value; positioning=[double]$profile.Groups[7].Value
+            decisions=[double]$profile.Groups[8].Value; composure=[double]$profile.Groups[9].Value
+            pace=[double]$profile.Groups[10].Value
+        }
+    }
     if ($raw -notmatch '(?m)^\[FC_Sim\]\[RunResult\] exit_code=0\s*$') {
         throw "$file did not finish successfully."
     }
@@ -50,7 +61,17 @@ foreach ($file in $seedFiles) {
         $roleMatch = [regex]::Match($match.Value, '\brole=([A-Za-z]+)')
         $playerMatch = [regex]::Match($match.Value, '\bplayer_id=(\d+)')
         if (-not $roleMatch.Success -or -not $playerMatch.Success) { throw "$file has a Hold trace missing role or player_id." }
-        $row = [ordered]@{ seed = $file; role = $roleMatch.Groups[1].Value; player_id = $playerMatch.Groups[1].Value; distance = $values["distance"] }
+        $playerId = $playerMatch.Groups[1].Value
+        $profile = $playerProfiles[$playerId]
+        if ($null -eq $profile) { throw "$file has no PlayerSkillMap profile for player_id=$playerId." }
+        $row = [ordered]@{
+            seed = $file; role = $roleMatch.Groups[1].Value; player_id = $playerId
+            player_name = $profile.name; source_finishing = $profile.finishing
+            source_long_shots = $profile.long_shots; source_dribbling = $profile.dribbling
+            source_positioning = $profile.positioning; source_decisions = $profile.decisions
+            source_composure = $profile.composure; source_pace = $profile.pace
+            distance = $values["distance"]
+        }
         foreach ($field in $fields) { $row[$field] = $values[$field] }
         $rows.Add([pscustomobject]$row)
         $fileRows++
@@ -105,13 +126,16 @@ foreach ($group in $roleGroups) {
 }
 $report.Add("")
 $report.Add("PLAYER_POISE_SAMPLE_LEADERS")
-$report.Add("player_id,role,samples,mean_poise,mean_sprinting,mean_stretched,mean_physical_balance,mean_first_time_factor")
+$report.Add("player_id,player_name,role,samples,finishing,long_shots,dribbling,positioning,decisions,composure,pace,mean_poise,mean_sprinting,mean_stretched,mean_physical_balance,mean_first_time_factor")
 $playerGroups = @($rows | Group-Object player_id | Sort-Object @{Expression={$_.Count};Descending=$true}, Name | Select-Object -First 25)
 foreach ($group in $playerGroups) {
     $items = @($group.Group)
     $roles = @($items | Select-Object -ExpandProperty role -Unique)
-    $report.Add(("{0},{1},{2},{3},{4},{5},{6},{7}" -f
-        $group.Name, ($roles -join "+"), $items.Count,
+    $first = $items[0]
+    $report.Add(("{0},{1},{2},{3},{4},{5},{6},{7},{8},{9},{10},{11},{12},{13},{14},{15},{16}" -f
+        $group.Name, $first.player_name, ($roles -join "+"), $items.Count,
+        $first.source_finishing, $first.source_long_shots, $first.source_dribbling,
+        $first.source_positioning, $first.source_decisions, $first.source_composure, $first.source_pace,
         (Get-Mean $items "poise").ToString("0.0000", $culture),
         (Get-Mean $items "poise_sprinting").ToString("0.0000", $culture),
         (Get-Mean $items "poise_stretched").ToString("0.0000", $culture),
