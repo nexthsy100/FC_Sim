@@ -1267,3 +1267,85 @@ mod fc_sim_full_player_mapping_audit {
         );
     }
 }
+
+
+// Integration audit: build every registered 2027 K League club squad through
+// the same production path used by live Open Football match creation.
+#[cfg(test)]
+mod fc_sim_29_team_squad_audit {
+    use super::*;
+    use std::collections::{HashMap, HashSet};
+
+    #[test]
+    fn all_29_kleague_clubs_build_valid_open_football_squads() {
+        let players_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime_players.json must parse");
+        let teams_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_TEAMS_JSON).expect("runtime_teams.json must parse");
+        let players = players_doc["players"].as_array().expect("players array missing");
+        let teams = teams_doc["teams"].as_array().expect("teams array missing");
+
+        assert_eq!(teams.len(), 29, "expected 29 registered K League clubs");
+        assert_eq!(players.len(), 698, "expected 698 registered runtime players");
+
+        let mut team_ids = HashSet::new();
+        let mut roster_counts: HashMap<String, usize> = HashMap::new();
+        let mut goalkeeper_count = 0usize;
+        for player in players {
+            validate_fm_source_attributes(player)
+                .unwrap_or_else(|error| panic!("SOURCE_ATTRIBUTE_INVALID: {error}"));
+            let player_id = player["player_id"].as_str().expect("player_id missing");
+            let club_id = player["club_id"].as_str().expect("club_id missing");
+            assert!(!player_id.is_empty(), "empty player_id");
+            *roster_counts.entry(club_id.to_string()).or_default() += 1;
+            if player["position"].as_str() == Some("GK") {
+                goalkeeper_count += 1;
+            }
+        }
+
+        let date = NaiveDate::from_ymd_opt(2027, 3, 1).expect("valid fixture date");
+        let mut selected_players_total = 0usize;
+        let mut clubs_by_league: HashMap<String, usize> = HashMap::new();
+
+        for (index, team) in teams.iter().enumerate() {
+            let club_id = team["club_id"].as_str().expect("club_id missing");
+            let team_name = team["name"].as_str().unwrap_or(club_id);
+            let league = team["league"].as_str().unwrap_or("UNKNOWN");
+            assert!(team_ids.insert(club_id.to_string()), "duplicate club_id={club_id}");
+            let registered = *roster_counts.get(club_id).unwrap_or(&0);
+            assert!(registered >= 11, "{team_name} has only {registered} registered players");
+
+            let squad = build_kleague_squad(club_id, (index + 1) as u32, date)
+                .unwrap_or_else(|error| panic!("SQUAD_BUILD_FAILED club={club_id}: {error}"));
+            assert_eq!(squad.main_squad.len(), 11, "{team_name} starting XI size");
+            assert!(squad.substitutes.len() <= 9, "{team_name} substitute count exceeds 9");
+
+            let mut ids = HashSet::new();
+            for player in squad.main_squad.iter().chain(squad.substitutes.iter()) {
+                assert!(ids.insert(player.id), "duplicate selected player id={} club={club_id}", player.id);
+            }
+            assert_eq!(ids.len(), squad.main_squad.len() + squad.substitutes.len());
+            selected_players_total += ids.len();
+            *clubs_by_league.entry(league.to_string()).or_default() += 1;
+
+            println!(
+                "[FC_SIM_KLEAGUE_29_TEAM_SQUAD] club_id={} team={} league={} registered={} starters={} substitutes={} selected={} result=PASS",
+                club_id, team_name, league, registered, squad.main_squad.len(),
+                squad.substitutes.len(), ids.len()
+            );
+        }
+
+        assert_eq!(team_ids.len(), 29);
+        assert_eq!(roster_counts.values().sum::<usize>(), 698);
+        assert_eq!(clubs_by_league.get("K1").copied().unwrap_or(0), 14);
+        assert_eq!(clubs_by_league.get("K2").copied().unwrap_or(0), 15);
+
+        println!(
+            "[FC_SIM_KLEAGUE_29_TEAM_SQUAD_AUDIT_SUMMARY] teams={} players={} goalkeepers={} k1={} k2={} squad_builds={} selected_player_entries={} result=PASS",
+            team_ids.len(), players.len(), goalkeeper_count,
+            clubs_by_league.get("K1").copied().unwrap_or(0),
+            clubs_by_league.get("K2").copied().unwrap_or(0),
+            team_ids.len(), selected_players_total
+        );
+    }
+}
