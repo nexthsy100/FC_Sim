@@ -1,0 +1,47 @@
+{
+  "teams": {
+    "team_count": 28,
+    "league_counts": {
+      "K1": 14,
+      "K2": 14
+    }
+  },
+  "players": {
+    "player_rows": 684,
+    "real_player_rows": 666,
+    "synthetic_placeholder_rows": 18,
+    "source_attribute_groups_preserved": [
+      "technical",
+      "mental",
+      "physical",
+      "goalkeeping"
+    ],
+    "players_with_source_attributes": 684,
+    "source_attribute_mapping_ready": true,
+    "shirt_number_temporary": 19,
+    "shirt_number_from_master_csv": 0,
+    "official_profile_metadata_matches": 600,
+    "official_roster_metadata_matches": 312,
+    "player_ids_persisted": 684,
+    "position_average_profiles_recomputed": 344,
+    "position_average_attribute_cells_recomputed": 12681,
+    "players_with_nationality": 615,
+    "players_with_birth_date": 666,
+    "players_with_height": 54,
+    "players_with_weight": 51
+  },
+  "outputs": [
+    "data\\k_league_2027\\runtime_teams.json",
+    "data\\k_league_2027\\runtime_players.json"
+  ],
+  "backups": [
+    "data\\k_league_2027\\backups\\runtime_players_pre_native_mapping_20261216.json",
+    "data\\k_league_2027\\backups\\runtime_teams_pre_native_mapping_20261216.json"
+  ],
+  "source_attribute_groups_preserved": [
+    "technical",
+    "mental",
+    "physical",
+    "goalkeeping"
+  ]
+}

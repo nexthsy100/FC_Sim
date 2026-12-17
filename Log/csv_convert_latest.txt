@@ -1,0 +1,22 @@
+Converted 666 players across 28 clubs -> D:\FC\FC_Sim\data\k_league_2027\fm27_korea_league_squad_staging.json
+{
+  "teams_started": 28,
+  "teams_complete": 28,
+  "player_rows": 666,
+  "individual_profiles_opened": 327,
+  "attribute_complete_profiles": 666,
+  "teams_completed": 28,
+  "teams_in_progress": 0,
+  "players_in_completed_teams": 666,
+  "attribute_source_verified_profiles": 322,
+  "attribute_estimated_profiles": 344,
+  "teams_in_progress_count": 0,
+  "official_profile_metadata_matches": 600,
+  "player_ids_persisted": 666,
+  "position_average_profiles_recomputed": 344,
+  "position_average_attribute_cells_recomputed": 12681,
+  "players_with_nationality": 597,
+  "players_with_birth_date": 666,
+  "players_with_height": 54,
+  "players_with_weight": 51
+}
