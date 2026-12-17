@@ -1661,7 +1661,7 @@ mod fc_sim_kleague_14_match_expansion {
 mod fc_sim_full_kleague_round_robin {
     use super::*;
     use chrono::Duration;
-    use open_football_core::r#match::player::statistics::MatchStatisticType;
+    use open_football_core::r#match::MatchStatisticType;
     use std::collections::HashSet;
 
     const K1: [&str; 14] = [
@@ -1800,7 +1800,7 @@ mod fc_sim_full_kleague_round_robin {
                             score.home_team.get(), score.away_team.get(), result.match_time_ms,
                             result.player_stats.len(), shots, sot, xg, goals,
                             home_own_goals + away_own_goals,
-                            if goal_audit_ok { "PASS" } else { "MISMATCH" }
+                            if goal_audit_ok { "PASS" } else { "GOAL_MISMATCH" }
                         );
                         fixture_index += 1;
                     }
@@ -1811,10 +1811,12 @@ mod fc_sim_full_kleague_round_robin {
         assert_eq!(fixture_index, 364, "FULL_SEASON_FIXTURE_COUNT");
         assert_eq!(league_fixtures, [182, 182], "DIVISION_FIXTURE_COUNT");
         println!(
-            "[FC_SIM_KLEAGUE_FULL_SEASON_SUMMARY] fixtures={} k1={} k2={} player_stat_records={} shots={} shots_on_target={} goals={} own_goals={} score_goals={} goal_audit_mismatches={} xg={:.3} result=PASS",
+            "[FC_SIM_KLEAGUE_FULL_SEASON_SUMMARY] fixtures={} k1={} k2={} player_stat_records={} shots={} shots_on_target={} goals={} own_goals={} score_goals={} goal_audit_mismatches={} xg={:.3} result={}",
             fixture_index, league_fixtures[0], league_fixtures[1],
             total_player_stat_records, total_shots, total_sot, total_goals, total_own_goals,
-            total_score_goals, goal_audit_mismatches, total_xg
+            total_score_goals, goal_audit_mismatches, total_xg,
+            if goal_audit_mismatches == 0 { "PASS" } else { "GOAL_MISMATCH" }
         );
+        assert_eq!(goal_audit_mismatches, 0, "FULL_SEASON_GOAL_SCORE_RECONCILIATION");
     }
 }
