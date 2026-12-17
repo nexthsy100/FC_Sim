@@ -1661,6 +1661,7 @@ mod fc_sim_kleague_14_match_expansion {
 mod fc_sim_full_kleague_round_robin {
     use super::*;
     use chrono::Duration;
+    use open_football_core::r#match::player::statistics::MatchStatisticType;
     use std::collections::HashSet;
 
     const K1: [&str; 14] = [
@@ -1683,6 +1684,9 @@ mod fc_sim_full_kleague_round_robin {
         let mut total_shots = 0u64;
         let mut total_sot = 0u64;
         let mut total_goals = 0u64;
+        let mut total_own_goals = 0u64;
+        let mut total_score_goals = 0u64;
+        let mut goal_audit_mismatches = 0u64;
         let mut total_xg = 0.0f64;
         let mut total_player_stat_records = 0u64;
         let mut league_fixtures = [0usize; 2];
@@ -1772,7 +1776,7 @@ mod fc_sim_full_kleague_round_robin {
                                     "UNKNOWN"
                                 };
                                 println!(
-                                    "[FC_SIM_KLEAGUE_GOAL_EVENT] fixture={} time_ms={} player_id={} scorer_side={} own_goal={} origin={:?}",
+                                    "[FC_SIM_KLEAGUE_GOAL_EVENT] fixture={} time={} player_id={} scorer_side={} own_goal={} origin={:?}",
                                     fixture_id, goal.time, goal.player_id, scorer_side, goal.is_auto_goal, goal.origin
                                 );
                             }
@@ -1780,7 +1784,13 @@ mod fc_sim_full_kleague_round_robin {
 
                         total_shots += shots;
                         total_sot += sot;
-                        total_goals += goals;
+                        let fixture_own_goals = home_own_goals + away_own_goals;
+                        total_goals += goals + fixture_own_goals;
+                        total_own_goals += fixture_own_goals;
+                        total_score_goals += score_home + score_away;
+                        if !goal_audit_ok {
+                            goal_audit_mismatches += 1;
+                        }
                         total_xg += xg;
                         total_player_stat_records += result.player_stats.len() as u64;
                         league_fixtures[league_index] += 1;
@@ -1801,9 +1811,10 @@ mod fc_sim_full_kleague_round_robin {
         assert_eq!(fixture_index, 364, "FULL_SEASON_FIXTURE_COUNT");
         assert_eq!(league_fixtures, [182, 182], "DIVISION_FIXTURE_COUNT");
         println!(
-            "[FC_SIM_KLEAGUE_FULL_SEASON_SUMMARY] fixtures={} k1={} k2={} player_stat_records={} shots={} shots_on_target={} goals={} xg={:.3} result=PASS",
+            "[FC_SIM_KLEAGUE_FULL_SEASON_SUMMARY] fixtures={} k1={} k2={} player_stat_records={} shots={} shots_on_target={} goals={} own_goals={} score_goals={} goal_audit_mismatches={} xg={:.3} result=PASS",
             fixture_index, league_fixtures[0], league_fixtures[1],
-            total_player_stat_records, total_shots, total_sot, total_goals, total_xg
+            total_player_stat_records, total_shots, total_sot, total_goals, total_own_goals,
+            total_score_goals, goal_audit_mismatches, total_xg
         );
     }
 }
