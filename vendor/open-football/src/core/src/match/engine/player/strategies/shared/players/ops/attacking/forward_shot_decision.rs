@@ -60,6 +60,45 @@ pub mod helper_diag {
     pub static HOLD_PLAYER_GATE: AtomicU64 = AtomicU64::new(0);
     pub static HOLD_NO_LANE: AtomicU64 = AtomicU64::new(0);
     pub static HOLD_NO_ANGLE: AtomicU64 = AtomicU64::new(0);
+
+    /// Per-call-site ShotDecision::evaluate outcomes: [Shoot, Pass, Hold].
+    /// This observes every helper entry, including paths not covered by ForwardCensus.
+    pub const CALLER_LABELS: [&str; 6] = [
+        "FWD_RUN_POINT_BLANK",
+        "FWD_RUN_PRIO05_CLEAR",
+        "FWD_RUN_PRIO06_BOX",
+        "FWD_SHOOTING_LASTMILE",
+        "FWD_FINISHING",
+        "OTHER",
+    ];
+    pub static CALLER_SHOOT: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
+    pub static CALLER_PASS: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
+    pub static CALLER_HOLD: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
+
+    pub fn note_caller_outcome(tag: &'static str, outcome: usize) {
+        let caller = match tag {
+            "FWD_RUN_POINT_BLANK" => 0,
+            "FWD_RUN_PRIO05_CLEAR" => 1,
+            "FWD_RUN_PRIO06_BOX" => 2,
+            "FWD_SHOOTING_LASTMILE" => 3,
+            "FWD_FINISHING" => 4,
+            _ => 5,
+        };
+        let counter = match outcome {
+            0 => &CALLER_SHOOT[caller],
+            1 => &CALLER_PASS[caller],
+            _ => &CALLER_HOLD[caller],
+        };
+        counter.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn caller_outcome_snapshot() -> [[u64; 3]; 6] {
+        std::array::from_fn(|i| [
+            CALLER_SHOOT[i].load(Ordering::Relaxed),
+            CALLER_PASS[i].load(Ordering::Relaxed),
+            CALLER_HOLD[i].load(Ordering::Relaxed),
+        ])
+    }
     static HOLD_TRACE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
     static HOLD_TRACE: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
@@ -101,9 +140,13 @@ pub mod helper_diag {
                 &HOLD_PLAYER_GATE,
                 &HOLD_NO_LANE,
                 &HOLD_NO_ANGLE,
-            ] {
+            ].into_iter()
+                .chain(CALLER_SHOOT.iter())
+                .chain(CALLER_PASS.iter())
+                .chain(CALLER_HOLD.iter()) {
                 c.store(0, Ordering::Relaxed);
             }
+            /* RESET_LOOP_REPLACED */
             HOLD_TRACE_SEQUENCE.store(0, Ordering::Relaxed);
             if let Ok(mut rows) = HOLD_TRACE.lock() {
                 rows.clear();
@@ -7719,10 +7762,20 @@ impl ShotDecision {
     /// drawn once per possession. `tag` is the reason string attached to the
     /// resulting Shoot event.
     pub fn evaluate(ctx: &StateProcessingContext, tag: &'static str) -> Self {
-        let Some(shot) = ForwardShot::read(ctx, tag) else {
-            return Self::Hold;
+        let decision = match ForwardShot::read(ctx, tag) {
+            Some(shot) => shot.decide(),
+            None => Self::Hold,
         };
-        shot.decide()
+        #[cfg(feature = "match-logs")]
+        helper_diag::HelperDiag::note_caller_outcome(
+            tag,
+            match decision {
+                Self::Shoot { .. } => 0,
+                Self::Pass => 1,
+                Self::Hold => 2,
+            },
+        );
+        decision
     }
 }
 
