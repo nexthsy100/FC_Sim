@@ -257,6 +257,7 @@ def build() -> tuple[dict, dict]:
                 "role": "",
                 "age": source_player.get("age"),
                 "birth_date": source_player.get("birth_date"),
+                "birth_date_source": source_player.get("birth_date_source"),
                 "height_cm": source_player.get("height_cm"),
                 "weight_kg": source_player.get("weight_kg"),
                 "nationality": source_player.get("nationality"),
