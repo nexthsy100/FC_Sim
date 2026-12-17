@@ -245,10 +245,13 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
                 bucket[1] += 1
 
     average_mismatches = 0
+    average_mismatch_details: list[dict[str, Any]] = []
     for row in player_rows:
         position_group = converter.position_group(row.get("positions", ""))
         is_gk = position_group == "GK"
         is_estimated = row.get("verification_status", "") == "ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES"
+        if not is_estimated:
+            continue
         for group, keys in converter.GROUPS.items():
             if group == "goalkeeping" and not is_gk:
                 continue
@@ -256,15 +259,26 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
                 raw_value = row.get(f"{group}_{key}", "")
                 if not raw_value:
                     missing_attribute_cells += 1
-                if not is_estimated:
-                    continue
                 total, count = verified_means.get((position_group, group, key), (0, 0))
                 audit_key = (str(row.get("club_id", "")), str(row.get("name", "")), f"{group}_{key}")
                 expected = age_adjustments.get(audit_key)
+                expected_source = "age_adjustment_audit"
                 if expected is None:
                     expected = 55 if position_group == "GENERAL" else (round(total / count) if count else None)
+                    expected_source = "verified_position_mean"
                 if expected is None or raw_value == "" or int(raw_value) != expected:
                     average_mismatches += 1
+                    if len(average_mismatch_details) < 50:
+                        average_mismatch_details.append({
+                            "player_id": row.get("player_id", ""),
+                            "fm_player_id": row.get("fm_player_id", ""),
+                            "club_id": row.get("club_id", ""),
+                            "name": row.get("name", ""),
+                            "attribute": f"{group}_{key}",
+                            "actual": raw_value,
+                            "expected": expected,
+                            "expected_source": expected_source,
+                        })
     if average_mismatches:
         errors.append(f"연령 조정 감사 내역/원본 포지션 평균과 불일치: {average_mismatches}칸")
 
@@ -665,6 +679,7 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
             "source_verified_profiles": source_verified_profiles,
             "position_average_profiles": estimated_profiles,
             "position_average_value_mismatches": average_mismatches,
+        "position_average_mismatch_details": average_mismatch_details,
             "position_average_attribute_cells_recomputed": estimated_attribute_cells,
             "runtime_players": len(runtime_players),
             "runtime_unique_player_ids": len(set(runtime_player_ids)),
