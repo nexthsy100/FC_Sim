@@ -1,0 +1,544 @@
+﻿
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:25 =====
+#[derive(Debug, Clone, Copy)]
+pub struct GoalSight {
+    /// Visible opening measured against an absolute 75° reference, so it
+    /// falls away with distance. This is the CHANCE-QUALITY reading — how
+    /// big a target he is aiming at.
+    pub angle_clarity: f32,
+    /// Visible opening measured against the widest one available at this
+    /// distance. This is the POSITION reading — whether he is central or
+    /// squeezed toward the byline — and it does not decay with range.
+    pub angle_quality: f32,
+    /// How clear the path is: immediate pressure and bodies in the
+    /// corridor, 1.0 for an unobstructed lane, 0.0 for a blocked one.
+    ///
+    /// The PRODUCT of [`Self::pressure_clarity`] and
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:112 =====
+    /// `cover` is 1.0 by construction — this is only returned when
+    /// somebody is stood in front of the ball, or when the goal is not
+    /// visible at all, and callers treat either as "no shot" anyway.
+    pub fn blind() -> Self {
+        GoalSight {
+            angle_clarity: 0.0,
+            angle_quality: 0.0,
+            lane: 0.0,
+            pressure_clarity: 0.0,
+            corridor_clarity: 0.0,
+            cover: 1.0,
+            #[cfg(feature = "match-logs")]
+            corridor_candidates: 0,
+            #[cfg(feature = "match-logs")]
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:140 =====
+    }
+
+    /// On the goal line with the ball — no meaningful geometry left.
+    pub fn wide_open() -> Self {
+        GoalSight {
+            angle_clarity: 1.0,
+            angle_quality: 1.0,
+            lane: 1.0,
+            pressure_clarity: 1.0,
+            corridor_clarity: 1.0,
+            cover: 0.0,
+            #[cfg(feature = "match-logs")]
+            corridor_candidates: 0,
+            #[cfg(feature = "match-logs")]
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:646 =====
+        let far_post_offset = lateral_offset + GOAL_HALF_WIDTH;
+        let visible_opening =
+            (far_post_offset.atan2(x_offset) - near_post_offset.atan2(x_offset)).abs();
+        // Cap at ~75° (1.31 rad) — ratio above that doesn't add quality.
+        const ANGLE_REFERENCE_RAD: f32 = 1.31;
+        let angle_clarity = (visible_opening / ANGLE_REFERENCE_RAD).clamp(0.0, 1.0);
+        // ANGLE QUALITY, as distinct from angle clarity: the opening the
+        // player has relative to the widest one available at HIS distance
+        // (dead centre). This is the part a shooter reads as "am I in a
+        // good position", and unlike `angle_clarity` it does not decay
+        // just because he is further out — a central 25-yarder scores ~1.0
+        // here and a tight angle from the byline scores ~0.2, which is the
+        // real distinction between the two looks.
+        let central_opening = 2.0 * (GOAL_HALF_WIDTH / x_offset).atan();
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:650 =====
+        const ANGLE_REFERENCE_RAD: f32 = 1.31;
+        let angle_clarity = (visible_opening / ANGLE_REFERENCE_RAD).clamp(0.0, 1.0);
+        // ANGLE QUALITY, as distinct from angle clarity: the opening the
+        // player has relative to the widest one available at HIS distance
+        // (dead centre). This is the part a shooter reads as "am I in a
+        // good position", and unlike `angle_clarity` it does not decay
+        // just because he is further out — a central 25-yarder scores ~1.0
+        // here and a tight angle from the byline scores ~0.2, which is the
+        // real distinction between the two looks.
+        let central_opening = 2.0 * (GOAL_HALF_WIDTH / x_offset).atan();
+        let angle_quality = if central_opening > 1e-4 {
+            (visible_opening / central_opening).clamp(0.0, 1.0)
+        } else {
+            0.0
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:824 =====
+                    corridor_perp_sum / corridor_candidates as f32
+                } else {
+                    0.0
+                };
+                println!(
+                    "[FC_Sim][GoalSightCorridorDiag] t_ms={} sample={} player_id={} distance={:.1} lateral={:.1} angle_clarity={:.3} angle_quality={:.3} pressure_clarity={:.3} corridor_clarity={:.3} lane={:.3} cover={:.3} candidates={} inside={} mean_perp={:.1} nearest_perp={:.1} nearest_projection={:.1} nearest_defender_id={} strongest_block={:.3} strongest_defender_id={}",
+                    self.ctx.context.total_match_time,
+                    sequence,
+                    self.ctx.player.id,
+                    distance_to_goal,
+                    lateral_offset,
+                    angle_clarity,
+                    angle_quality,
+                    pressure_clarity,
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:830 =====
+                    self.ctx.context.total_match_time,
+                    sequence,
+                    self.ctx.player.id,
+                    distance_to_goal,
+                    lateral_offset,
+                    angle_clarity,
+                    angle_quality,
+                    pressure_clarity,
+                    corridor_clarity,
+                    (pressure_clarity * corridor_clarity).clamp(0.0, 1.0),
+                    cover.clamp(0.0, 1.0),
+                    corridor_candidates,
+                    corridor_inside,
+                    mean_perp,
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:857 =====
+        // forward should be aware of in the moment. The keeper's
+        // positioning influences the *result* (save success in
+        // try_save_shot / catching state), not the *decision to shoot*.
+
+        GoalSight {
+            angle_clarity,
+            angle_quality,
+            lane: (pressure_clarity * corridor_clarity).clamp(0.0, 1.0),
+            pressure_clarity,
+            corridor_clarity,
+            cover: cover.clamp(0.0, 1.0),
+            #[cfg(feature = "match-logs")]
+            corridor_candidates,
+            #[cfg(feature = "match-logs")]
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:890 =====
+    /// visible opening in absolute terms, damped by whatever is in the
+    /// way. Correct for scaling how good a chance IS; see `goal_sight`
+    /// for why it is the wrong input to the decision to take it.
+    pub fn shot_clarity(&self) -> f32 {
+        let sight = self.goal_sight();
+        (sight.angle_clarity * sight.lane).clamp(0.0, 1.0)
+    }
+
+    /// Boolean gate for shooting decisions. Built on top of
+    /// `shot_clarity()` so the "is this a shot?" answer is consistent
+    /// with the continuous clarity value used downstream.
+    ///
+    /// Threshold is skill-modulated and intentionally lenient: a real
+    /// match has many speculative shots that miss the target. The
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:46 =====
+        outlet_id: u32,
+        outcome: u8,
+        caller_samples: [u64; 6],
+        urge: f32, urge_target_size: f32, urge_angle_quality: f32, urge_corridor: f32,
+        urge_reach: f32, urge_poise: f32, urge_clear_run: f32, urge_pressure: f32,
+        reach: f32, angle_quality: f32, angle_clarity: f32,
+        lane: f32, corridor: f32, poise: f32, pressure: f32,
+        boldness: f32, situational: f32, selection: f32,
+        range_ease: f32, spread: f32, xg: f32,
+        component_gap: f32, appetite_at_components: f32, threshold_at_components: f32,
+        discernment: f32, desire: f32, shot_history: f32,
+        bar_shape: f32, bar_level: f32, bar_population: f32, bar_unfloored: f32, threshold_floor: f32,
+    }
+
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:235 =====
+                        if outcome == 0 { counts[Self::caller_index(tag)] = 1; }
+                        counts
+                    },
+                    urge: 0.0, urge_target_size: 0.0, urge_angle_quality: 0.0, urge_corridor: 0.0,
+                    urge_reach: 0.0, urge_poise: 0.0, urge_clear_run: 0.0, urge_pressure: 0.0,
+                    reach: 0.0, angle_quality: 0.0, angle_clarity: 0.0,
+                    lane: 0.0, corridor: 0.0, poise: 0.0, pressure: 0.0,
+                    boldness: 0.0, situational: 0.0, selection: 0.0,
+                    range_ease: 0.0, spread: 0.0, xg: 0.0,
+                    component_gap: f32::NEG_INFINITY, appetite_at_components: 0.0,
+                    threshold_at_components: 0.0, discernment: 1.0, desire: 1.0,
+                    shot_history: 1.0, bar_shape: 0.0, bar_level: 0.0,
+                    bar_population: 0.0, bar_unfloored: 0.0, threshold_floor: 0.0,
+                });
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:247 =====
+                    bar_population: 0.0, bar_unfloored: 0.0, threshold_floor: 0.0,
+                });
+            }
+        }
+
+        pub fn note_opportunity_components(key: u64, appetite: f32, threshold: f32, urge: f32, urge_target_size: f32, urge_angle_quality: f32, urge_corridor: f32, urge_reach: f32, urge_poise: f32, urge_clear_run: f32, urge_pressure: f32, reach: f32, angle_quality: f32, angle_clarity: f32, lane: f32, corridor: f32, poise: f32, pressure: f32, boldness: f32, situational: f32, selection: f32, desire: f32, shot_history: f32, range_ease: f32, spread: f32, xg: f32, bar_shape: f32, bar_level: f32, bar_population: f32, bar_unfloored: f32, threshold_floor: f32) {
+            let Ok(mut records) = OPPORTUNITIES.lock() else { return; };
+            if let Some(r) = records.iter_mut().find(|r| r.key == key) {
+                // Keep the components from the same tick that produced the
+                // opportunity's best appetite-vs-threshold gap. The previous
+                // implementation overwrote them every tick, mixing the peak
+                // appetite with unrelated last-tick component values.
+                let gap = appetite - threshold;
+                if gap >= r.component_gap {
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:262 =====
+                    r.appetite_at_components = appetite;
+                    r.threshold_at_components = threshold;
+                    r.urge=urge; r.urge_target_size=urge_target_size; r.urge_angle_quality=urge_angle_quality;
+                    r.urge_corridor=urge_corridor; r.urge_reach=urge_reach; r.urge_poise=urge_poise;
+                    r.urge_clear_run=urge_clear_run; r.urge_pressure=urge_pressure;
+                    r.reach=reach; r.angle_quality=angle_quality; r.angle_clarity=angle_clarity;
+                    r.lane=lane; r.corridor=corridor; r.poise=poise; r.pressure=pressure;
+                    r.boldness=boldness; r.situational=situational; r.selection=selection;
+                    r.discernment=(1.0 + (selection - 0.5) * 0.9).clamp(0.55, 1.45);
+                    r.desire=desire; r.shot_history=shot_history;
+                    r.range_ease=range_ease; r.spread=spread; r.xg=xg;
+                    r.bar_shape=bar_shape; r.bar_level=bar_level; r.bar_population=bar_population;
+                    r.bar_unfloored=bar_unfloored; r.threshold_floor=threshold_floor;
+                }
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:304 =====
+                    let without_boldness = urge_power * r.situational * r.desire * r.shot_history;
+                    let without_situational = urge_power * r.boldness * r.desire * r.shot_history;
+                    let without_desire = urge_power * r.boldness * r.situational * r.shot_history;
+                    let without_shot_history = urge_power * r.boldness * r.situational * r.desire;
+                    format!(
+                    "player_id={} tag={} distance={:.1} first_ms={} last_ms={} samples={} better_samples={} outlet_id={} margin={:.1} max_appetite={:.3} min_threshold={:.3} max_gap={:.3} urge={:.3} urge_target_size={:.3} urge_angle_quality={:.3} urge_corridor={:.3} urge_reach={:.3} urge_poise={:.3} urge_clear_run={:.3} urge_pressure={:.3} reach={:.3} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} poise={:.3} pressure={:.3} boldness={:.3} situational={:.3} selection={:.3} range_ease={:.3} spread={:.3} xg={:.4} appetite_at_peak_gap={:.4} threshold_at_peak_gap={:.4} discernment={:.3} desire={:.3} shot_history={:.3} without_urge={:.4} without_boldness={:.4} without_situational={:.4} without_desire={:.4} without_shot_history={:.4} bar_shape={:.4} bar_level={:.4} bar_population={:.4} bar_unfloored={:.4} threshold_floor={:.4} outcome={}",
+                    r.player_id, r.tag, r.distance, r.first_ms, r.last_ms, r.samples,
+                    r.better_placed_samples, r.outlet_id, r.max_margin,
+                    r.max_appetite, r.min_threshold, r.max_gap, r.urge, r.urge_target_size,
+                    r.urge_angle_quality, r.urge_corridor, r.urge_reach, r.urge_poise,
+                    r.urge_clear_run, r.urge_pressure, r.reach,
+                    r.angle_quality, r.angle_clarity, r.lane, r.corridor, r.poise,
+                    r.pressure, r.boldness, r.situational, r.selection, r.range_ease,
+                    r.spread, r.xg, r.appetite_at_components, r.threshold_at_components,
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:310 =====
+                    r.player_id, r.tag, r.distance, r.first_ms, r.last_ms, r.samples,
+                    r.better_placed_samples, r.outlet_id, r.max_margin,
+                    r.max_appetite, r.min_threshold, r.max_gap, r.urge, r.urge_target_size,
+                    r.urge_angle_quality, r.urge_corridor, r.urge_reach, r.urge_poise,
+                    r.urge_clear_run, r.urge_pressure, r.reach,
+                    r.angle_quality, r.angle_clarity, r.lane, r.corridor, r.poise,
+                    r.pressure, r.boldness, r.situational, r.selection, r.range_ease,
+                    r.spread, r.xg, r.appetite_at_components, r.threshold_at_components,
+                    r.discernment, r.desire, r.shot_history, without_urge, without_boldness,
+                    without_situational, without_desire, without_shot_history,
+                    r.bar_shape, r.bar_level, r.bar_population, r.bar_unfloored,
+                    r.threshold_floor, r.outcome
+                )}).collect()
+        }
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:6456 =====
+const DESIRE_FAR: f32 = 0.70;
+/// Range over which the floor falls from its point-blank value to its
+/// long-range one: 22 m, the far edge of the band where shots are
+/// actually worked.
+const CORRIDOR_FLOOR_SPAN: f32 = 176.0;
+/// Exponent on `angle_clarity` — how strongly the SIZE of the visible
+/// goal drives the urge, as against merely being central
+/// (`angle_quality`). This is the decision's distance spine; there is no
+/// other one inside the player's comfortable range, where `reach` is
+/// flat at 1.0.
+///
+/// Shallow on purpose. `angle_clarity` spans 0.93 at the six-yard box
+/// down to 0.15 beyond 30 m — raw, it would flatten long shots out of
+/// the game altogether, which is the failure this whole term exists to
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:6462 =====
+/// goal drives the urge, as against merely being central
+/// (`angle_quality`). This is the decision's distance spine; there is no
+/// other one inside the player's comfortable range, where `reach` is
+/// flat at 1.0.
+///
+/// Shallow on purpose. `angle_clarity` spans 0.93 at the six-yard box
+/// down to 0.15 beyond 30 m — raw, it would flatten long shots out of
+/// the game altogether, which is the failure this whole term exists to
+/// undo. At 0.30 the same span becomes 0.98 → 0.58: a real preference
+/// for the closer look, not a veto on the far one.
+///
+/// ⚠ IT WAS 0.22, AND AT 0.22 THERE IS ESSENTIALLY NO DISTANCE SPINE.
+/// The prose above describes 0.30; the constant said 0.22, so the two had
+/// drifted. Worked through for a central shooter:
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:6472 =====
+///
+/// ⚠ IT WAS 0.22, AND AT 0.22 THERE IS ESSENTIALLY NO DISTANCE SPINE.
+/// The prose above describes 0.30; the constant said 0.22, so the two had
+/// drifted. Worked through for a central shooter:
+///
+/// | from | `angle_clarity` | `^0.22` | `^0.55` |
+/// |------|-----------------|---------|---------|
+/// |  6 m |           0.830 |   0.960 |   0.902 |
+/// | 16.5 m |         0.330 |   0.784 |   0.544 |
+/// | 30 m |           0.184 |   0.689 |   0.394 |
+/// | 40 m |           0.138 |   0.647 |   0.336 |
+///
+/// At 0.22 the whole pitch spans **1.48×**. This is the ONLY term that
+/// carries distance inside the comfortable range — `reach` is flat at 1.0
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7038 =====
+    execution_skill: f32,
+    composure_skill: f32,
+    low_condition_penalty: f32,
+    decisions: f32,
+    sight_angle_quality: f32,
+    sight_angle_clarity: f32,
+    #[cfg(feature = "match-logs")]
+    sight_lane: f32,
+    sight_corridor_clarity: f32,
+    #[cfg(feature = "match-logs")]
+    sight_pressure_clarity: f32,
+    sight_cover: f32,
+    #[cfg(feature = "match-logs")]
+    sight_corridor_candidates: u32,
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7136 =====
+                }
+                if sight.angle_quality <= 0.0 {
+                    helper_diag::HOLD_NO_ANGLE.fetch_add(1, Ordering::Relaxed);
+                }
+                helper_diag::HelperDiag::note_hold_trace(|| format!(
+                    "t_ms={} player_id={} reason=no_clear_sight distance={:.1} lane={:.3} angle_quality={:.3} angle_clarity={:.3} cover={:.3} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                    ctx.context.total_match_time, ctx.player.id, distance,
+                    sight.lane, sight.angle_quality, sight.angle_clarity, sight.cover,
+                    ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
+                    ctx.tick_context.positions.ball.position.x,
+                    ctx.tick_context.positions.ball.position.y,
+                    ctx.tick_context.positions.ball.position.z
+                ));
+            }
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7138 =====
+                    helper_diag::HOLD_NO_ANGLE.fetch_add(1, Ordering::Relaxed);
+                }
+                helper_diag::HelperDiag::note_hold_trace(|| format!(
+                    "t_ms={} player_id={} reason=no_clear_sight distance={:.1} lane={:.3} angle_quality={:.3} angle_clarity={:.3} cover={:.3} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                    ctx.context.total_match_time, ctx.player.id, distance,
+                    sight.lane, sight.angle_quality, sight.angle_clarity, sight.cover,
+                    ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
+                    ctx.tick_context.positions.ball.position.x,
+                    ctx.tick_context.positions.ball.position.y,
+                    ctx.tick_context.positions.ball.position.z
+                ));
+            }
+            return None;
+        }
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7180 =====
+            execution_skill: profile.execution_skill,
+            composure_skill: profile.composure_skill,
+            low_condition_penalty: profile.low_condition_penalty,
+            decisions,
+            sight_angle_quality: sight.angle_quality,
+            sight_angle_clarity: sight.angle_clarity,
+            #[cfg(feature = "match-logs")]
+            sight_lane: sight.lane,
+            sight_corridor_clarity: sight.corridor_clarity,
+            #[cfg(feature = "match-logs")]
+            sight_pressure_clarity: sight.pressure_clarity,
+            sight_cover: sight.cover,
+            #[cfg(feature = "match-logs")]
+            sight_corridor_candidates: sight.corridor_candidates,
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7352 =====
+        // ── The urge ──────────────────────────────────────────────────────
+        //
+        // How big the goal looks, how central he is, what is in the way, can
+        // he reach it, is he balanced, and is he about to be tackled.
+        //
+        // `angle_clarity` — the size of the opening in ABSOLUTE terms — was
+        // deliberately excluded here, on the grounds that distance is
+        // "handled by `reach` below". But `reach` is flat at 1.0 everywhere
+        // inside the player's comfortable range, so distance was handled
+        // NOWHERE inside it, and the only term left with any range in it was
+        // the corridor, which gets WORSE the closer you are to goal.
+        let target_size = self
+            .sight_angle_clarity
+            .clamp(0.0, 1.0)
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7359 =====
+        // "handled by `reach` below". But `reach` is flat at 1.0 everywhere
+        // inside the player's comfortable range, so distance was handled
+        // NOWHERE inside it, and the only term left with any range in it was
+        // the corridor, which gets WORSE the closer you are to goal.
+        let target_size = self
+            .sight_angle_clarity
+            .clamp(0.0, 1.0)
+            .powf(TARGET_SIZE_WEIGHT);
+        // Bodies in the corridor are a DISCOUNT, not a veto.
+        //
+        // A shot through traffic is a worse choice than a shot at an open
+        // net, and the model should say so — but as `lane^0.55` it said far
+        // more than that: corridor clarity measures 0.380 at <6 m against
+        // 0.935 beyond 30 m, so the term swung the appetite by 2.5× in the
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7643 =====
+            let bar_shape = RELIEF_REFERENCE_BASE + spread * 0.24 - diag_range_ease;
+            let bar_level = ShotBarPopulation::base() / RELIEF_REFERENCE_BASE;
+            let bar_population = ShotBarPopulation::scale(self.ctx);
+            let bar_unfloored = bar_shape * bar_level * bar_population;
+            let threshold_floor = LONG_RANGE_FLOOR * bar_level * bar_population;
+            let diag_urge_target_size = self.sight_angle_clarity.clamp(0.0, 1.0).powf(TARGET_SIZE_WEIGHT);
+            let diag_urge_angle_quality = self.sight_angle_quality.powf(0.45);
+            let diag_urge_corridor_floor = {
+                let near = 1.0 - (self.distance / CORRIDOR_FLOOR_SPAN).clamp(0.0, 1.0);
+                CORRIDOR_FLOOR_FAR + (CORRIDOR_FLOOR_NEAR - CORRIDOR_FLOOR_FAR) * near
+            };
+            let diag_urge_corridor = diag_urge_corridor_floor
+                + (1.0 - diag_urge_corridor_floor) * self.sight_corridor_clarity;
+            let diag_urge_clear_run = 1.0
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7658 =====
+            let diag_urge_pressure = 1.0 + self.pressure * 0.30;
+            helper_diag::HelperDiag::note_opportunity_components(
+                opportunity_key, appetite.value, bar.threshold, appetite.urge,
+                diag_urge_target_size, diag_urge_angle_quality, diag_urge_corridor,
+                self.reach, self.poise, diag_urge_clear_run, diag_urge_pressure, self.reach,
+                self.sight_angle_quality, self.sight_angle_clarity, self.sight_lane,
+                self.sight_corridor_clarity, self.poise, self.pressure, appetite.boldness,
+                appetite.situational, self.selection, desire, shot_history, diag_range_ease,
+                spread, self.profile.expected_xg(self.distance, self.ctx.player().has_clear_shot()),
+                bar_shape, bar_level, bar_population, bar_unfloored, threshold_floor,
+            );
+        }
+
+        // Sampled HERE rather than at the top of the roll so the table can
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7693 =====
+            let bar_shape = RELIEF_REFERENCE_BASE + spread * 0.24 - range_ease;
+            let bar_level = ShotBarPopulation::base() / RELIEF_REFERENCE_BASE;
+            let bar_population = ShotBarPopulation::scale(self.ctx);
+            let bar_unfloored = bar_shape * bar_level * bar_population;
+            let threshold_floor = LONG_RANGE_FLOOR * bar_level * bar_population;
+            let target_size = self.sight_angle_clarity.clamp(0.0, 1.0).powf(TARGET_SIZE_WEIGHT);
+            let angle_term = self.sight_angle_quality.powf(0.45);
+            let corridor_floor = {
+                let near = 1.0 - (self.distance / CORRIDOR_FLOOR_SPAN).clamp(0.0, 1.0);
+                CORRIDOR_FLOOR_FAR + (CORRIDOR_FLOOR_NEAR - CORRIDOR_FLOOR_FAR) * near
+            };
+            let corridor = corridor_floor + (1.0 - corridor_floor) * self.sight_corridor_clarity;
+            let clear_run = 1.0 + (1.0 - self.sight_cover).clamp(0.0, 1.0) * THROUGH_ON_GOAL_LIFT;
+            let pressure_lift = 1.0 + self.pressure * 0.30;
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7903 =====
+                let diag_first_time = Poise::first_time(self.ctx);
+                let diag_first_time_factor = 1.0 - diag_first_time * FIRST_TIME_COST;
+                let diag_poise_reconstructed = (diag_stretch_factor * diag_balance_factor * diag_first_time_factor).clamp(0.0, 1.0);
+                let diag_poise_delta = diag_poise_reconstructed - self.poise;
+                let diag_goal_position = self.ctx.player().opponent_goal_position();
+                let diag_goal_lateral_offset = (self.ctx.player.position.y - diag_goal_position.y).abs();
+                let diag_goal_distance = (diag_goal_position - self.ctx.player.position).norm();
+                let diag_visible_opening_rad = (
+                    (diag_goal_lateral_offset + 29.0).atan2(diag_goal_distance.max(1.0))
+                    - (diag_goal_lateral_offset - 29.0).atan2(diag_goal_distance.max(1.0))
+                ).abs();
+                let outlet_margin_ok = outlet_goal_distance < self.distance - 96.0;
+                format!(
+                    "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} role={:?} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} corridor_candidates={} corridor_inside={} corridor_mean_perp={:.1} corridor_nearest_perp={:.1} corridor_nearest_projection={:.1} corridor_nearest_id={} corridor_strongest_block={:.3} corridor_strongest_id={} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} releasable={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7905 =====
+                let diag_poise_reconstructed = (diag_stretch_factor * diag_balance_factor * diag_first_time_factor).clamp(0.0, 1.0);
+                let diag_poise_delta = diag_poise_reconstructed - self.poise;
+                let diag_goal_position = self.ctx.player().opponent_goal_position();
+                let diag_goal_lateral_offset = (self.ctx.player.position.y - diag_goal_position.y).abs();
+                let diag_goal_distance = (diag_goal_position - self.ctx.player.position).norm();
+                let diag_visible_opening_rad = (
+                    (diag_goal_lateral_offset + 29.0).atan2(diag_goal_distance.max(1.0))
+                    - (diag_goal_lateral_offset - 29.0).atan2(diag_goal_distance.max(1.0))
+                ).abs();
+                let outlet_margin_ok = outlet_goal_distance < self.distance - 96.0;
+                format!(
+                    "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} role={:?} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} corridor_candidates={} corridor_inside={} corridor_mean_perp={:.1} corridor_nearest_perp={:.1} corridor_nearest_projection={:.1} corridor_nearest_id={} corridor_strongest_block={:.3} corridor_strongest_id={} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} releasable={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                    self.ctx.context.total_match_time, self.ctx.player.id,
+                    self.ctx.current_tick().saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64),
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7906 =====
+                let diag_poise_delta = diag_poise_reconstructed - self.poise;
+                let diag_goal_position = self.ctx.player().opponent_goal_position();
+                let diag_goal_lateral_offset = (self.ctx.player.position.y - diag_goal_position.y).abs();
+                let diag_goal_distance = (diag_goal_position - self.ctx.player.position).norm();
+                let diag_visible_opening_rad = (
+                    (diag_goal_lateral_offset + 29.0).atan2(diag_goal_distance.max(1.0))
+                    - (diag_goal_lateral_offset - 29.0).atan2(diag_goal_distance.max(1.0))
+                ).abs();
+                let outlet_margin_ok = outlet_goal_distance < self.distance - 96.0;
+                format!(
+                    "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} role={:?} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} corridor_candidates={} corridor_inside={} corridor_mean_perp={:.1} corridor_nearest_perp={:.1} corridor_nearest_projection={:.1} corridor_nearest_id={} corridor_strongest_block={:.3} corridor_strongest_id={} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} releasable={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                    self.ctx.context.total_match_time, self.ctx.player.id,
+                    self.ctx.current_tick().saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64),
+                    self.ctx.tick_context.ball.ownership_duration, self.tag,
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7907 =====
+                let diag_goal_position = self.ctx.player().opponent_goal_position();
+                let diag_goal_lateral_offset = (self.ctx.player.position.y - diag_goal_position.y).abs();
+                let diag_goal_distance = (diag_goal_position - self.ctx.player.position).norm();
+                let diag_visible_opening_rad = (
+                    (diag_goal_lateral_offset + 29.0).atan2(diag_goal_distance.max(1.0))
+                    - (diag_goal_lateral_offset - 29.0).atan2(diag_goal_distance.max(1.0))
+                ).abs();
+                let outlet_margin_ok = outlet_goal_distance < self.distance - 96.0;
+                format!(
+                    "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} role={:?} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} corridor_candidates={} corridor_inside={} corridor_mean_perp={:.1} corridor_nearest_perp={:.1} corridor_nearest_projection={:.1} corridor_nearest_id={} corridor_strongest_block={:.3} corridor_strongest_id={} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} releasable={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                    self.ctx.context.total_match_time, self.ctx.player.id,
+                    self.ctx.current_tick().saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64),
+                    self.ctx.tick_context.ball.ownership_duration, self.tag,
+                    self.ctx.player.tactical_position.current_position,
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7911 =====
+                    (diag_goal_lateral_offset + 29.0).atan2(diag_goal_distance.max(1.0))
+                    - (diag_goal_lateral_offset - 29.0).atan2(diag_goal_distance.max(1.0))
+                ).abs();
+                let outlet_margin_ok = outlet_goal_distance < self.distance - 96.0;
+                format!(
+                    "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} role={:?} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} corridor_candidates={} corridor_inside={} corridor_mean_perp={:.1} corridor_nearest_perp={:.1} corridor_nearest_projection={:.1} corridor_nearest_id={} corridor_strongest_block={:.3} corridor_strongest_id={} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} releasable={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                    self.ctx.context.total_match_time, self.ctx.player.id,
+                    self.ctx.current_tick().saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64),
+                    self.ctx.tick_context.ball.ownership_duration, self.tag,
+                    self.ctx.player.tactical_position.current_position,
+                    self.distance, self.comfortable, self.reach, appetite.value,
+                    appetite.urge, self.selection,
+                    (1.0 + (self.selection - 0.5) * 0.9).clamp(0.55, 1.45),
+                    appetite.boldness, appetite.situational, self.desire(),
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7929 =====
+                    self.spread(),
+                    if bar.better_placed { 0.0 } else { self.speculative_ease().max(self.close_ease()) },
+                    bar.threshold, appetite.value - bar.threshold,
+                    self.profile.expected_xg(self.distance, self.ctx.player().has_clear_shot()),
+                    self.pressure, immediate_pressure, self.sight_angle_quality,
+                    self.sight_angle_clarity, self.sight_lane, self.sight_corridor_clarity,
+                    self.sight_pressure_clarity, self.sight_cover, self.poise,
+                    diag_sprinting, diag_body_control, diag_stretched, diag_stretch_factor,
+                    diag_poise_reconstructed, diag_poise_delta, diag_strength_norm, diag_agility_norm,
+                    diag_first_touch_skill, diag_composure_skill, diag_physical_balance, diag_balance_factor,
+                    diag_first_time, diag_first_time_factor,
+                    self.sight_angle_clarity, diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset,
+                    self.sight_corridor_candidates, self.sight_corridor_inside,
+                    self.sight_corridor_mean_perp, self.sight_corridor_nearest_perp,
+
+===== E:\01\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7935 =====
+                    self.sight_pressure_clarity, self.sight_cover, self.poise,
+                    diag_sprinting, diag_body_control, diag_stretched, diag_stretch_factor,
+                    diag_poise_reconstructed, diag_poise_delta, diag_strength_norm, diag_agility_norm,
+                    diag_first_touch_skill, diag_composure_skill, diag_physical_balance, diag_balance_factor,
+                    diag_first_time, diag_first_time_factor,
+                    self.sight_angle_clarity, diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset,
+                    self.sight_corridor_candidates, self.sight_corridor_inside,
+                    self.sight_corridor_mean_perp, self.sight_corridor_nearest_perp,
+                    self.sight_corridor_nearest_projection, self.sight_corridor_nearest_id,
+                    self.sight_corridor_strongest_block, self.sight_corridor_strongest_id,
+                    bar.better_placed, outlet_id, outlet_goal_distance, outlet_goal_margin,
+                    outlet_ratio_ok, outlet_margin_ok, outlet_unmarked, releasable,
+                    self.ctx.player.position.x, self.ctx.player.position.y, self.ctx.player.position.z,
+                    self.ctx.tick_context.positions.ball.position.x,
