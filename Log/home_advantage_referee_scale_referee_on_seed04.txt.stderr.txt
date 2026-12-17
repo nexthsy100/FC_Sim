@@ -1,0 +1,5 @@
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+   Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
+    Finished `release` profile [optimized] target(s) in 3m 00s
+     Running `target\release\open_football_standalone.exe SUWON_BLUEWINGS FC_SEOUL fc-sim-referee-scale-2027 7045471627906345735`
+MARKCENSUS refreshes=20000 prev_pairs=74691 retained=87.3% steal_same_def=8.29% (reachable 7.64%) to_press_cover=2.06% man_left_threatset=1.12% out_of_reach=0.09% dropped_idle=1.11% man_to_other_def=7.38%

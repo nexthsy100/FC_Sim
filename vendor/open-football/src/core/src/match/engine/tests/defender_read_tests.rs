@@ -850,7 +850,7 @@ fn challenges_made(arriving: Vector3<f32>, set_ticks: u16, rolls: u64) -> (usize
         let challenger = pitch.field.get_player(DCL).unwrap();
         let carrier = pitch.field.get_player(AWAY_FL).unwrap();
         match BlockChallenge::between(challenger, carrier, &pitch.context)
-            .resolve(&pitch.context.rng, None)
+            .resolve(&pitch.context.rng, None, "defender_read_tests", DCL, AWAY_FL, HOME, AWAY)
         {
             TackleOutcome::Won => won += 1,
             TackleOutcome::Foul(_) => fouls += 1,

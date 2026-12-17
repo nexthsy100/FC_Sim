@@ -41,37 +41,17 @@ if ($holdStart -ge 0 -and $holdEnd -gt $holdStart) {
     }
 }
 
+# Remove the earlier unused Appetite mirror variables. The existing Hold trace
+# already prints appetite, threshold, spread, range ease, discernment, desire,
+# temperament, situational value, and shot-history factor directly.
+$unusedAppetiteBlock = '(?ms)^[ \t]*let diag_spread = self\.spread\(\);\r?\n.*?^[ \t]*\} else \{ 1\.0 \};\r?\n'
+$shot = [regex]::Replace($shot, $unusedAppetiteBlock, '', 1)
+
+# Add only the Poise and goal-geometry snapshots that are not already present.
 $shot = Replace-Once $shot @'
                 let outlet_ratio_ok = outlet_goal_distance < self.distance * outlet_generosity;
 '@ @'
                 let outlet_ratio_ok = outlet_goal_distance < self.distance * outlet_generosity;
-                let diag_spread = self.spread();
-                let diag_range_ease = if bar.better_placed {
-                    0.0
-                } else {
-                    self.speculative_ease().max(self.close_ease())
-                };
-                let diag_bar_shape = RELIEF_REFERENCE_BASE + diag_spread * 0.24 - diag_range_ease;
-                let diag_bar_level = ShotBarPopulation::base() / RELIEF_REFERENCE_BASE;
-                let diag_bar_population = ShotBarPopulation::scale(self.ctx);
-                let diag_target_size = self.sight_angle_clarity.clamp(0.0, 1.0).powf(TARGET_SIZE_WEIGHT);
-                let diag_angle_term = self.sight_angle_quality.powf(0.45);
-                let diag_corridor_floor = {
-                    let near = 1.0 - (self.distance / CORRIDOR_FLOOR_SPAN).clamp(0.0, 1.0);
-                    CORRIDOR_FLOOR_FAR + (CORRIDOR_FLOOR_NEAR - CORRIDOR_FLOOR_FAR) * near
-                };
-                let diag_corridor = diag_corridor_floor
-                    + (1.0 - diag_corridor_floor) * self.sight_corridor_clarity;
-                let diag_clear_run = 1.0
-                    + (1.0 - self.sight_cover).clamp(0.0, 1.0) * THROUGH_ON_GOAL_LIFT;
-                let diag_pressure_lift = 1.0 + self.pressure * 0.30;
-                let diag_discernment = (1.0 + (self.selection - 0.5) * 0.9).clamp(0.55, 1.45);
-                let diag_desire = self.desire();
-                let diag_boldness = self.temperament();
-                let diag_situational = self.situational();
-                let diag_shot_history_factor = if self.ctx.memory().shots_taken > 14 {
-                    (1.0 - (self.ctx.memory().shots_taken - 14) as f32 * 0.04).clamp(0.35, 1.0)
-                } else { 1.0 };
                 // Exact Poise decomposition: diagnostic-only mirrors of the original formula.
                 let diag_minute = sc::minute_from_ms(self.ctx.context.total_match_time);
                 let diag_first_touch_skill = sc::n(sc::eff(self.ctx.player, ActionContext::technical(diag_minute), |p| {
@@ -100,8 +80,7 @@ $shot = Replace-Once $shot @'
                     (diag_goal_lateral_offset + 29.0).atan2(diag_goal_distance.max(1.0))
                     - (diag_goal_lateral_offset - 29.0).atan2(diag_goal_distance.max(1.0))
                 ).abs();
-'@ 'let diag_target_size =' "Compute Appetite factors and Poise/goal-geometry component snapshot"
-
+'@ 'let diag_minute =' "Compute Poise and goal-geometry component snapshot"
 function Ensure-HoldTraceFormatFragment([string]$Text, [string]$Old, [string]$New, [string]$Marker, [string]$Label) {
     $start = $Text.IndexOf('reason=appetite_below_threshold_no_pass')
     if ($start -lt 0) { throw "${Label}: Hold trace format string was not found." }
@@ -116,14 +95,14 @@ function Ensure-HoldTraceFormatFragment([string]$Text, [string]$Old, [string]$Ne
 }
 
 $shot = Ensure-HoldTraceFormatFragment $shot `
-    'angle_term={:.4} corridor_floor={:.4}' `
-    'angle_term={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} corridor_floor={:.4}' `
-    'angle_clarity_raw={:.4}' "Add goal-geometry values to the same Hold trace"
+    'poise={:.3} corridor_candidates={}' `
+    'poise={:.3} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} corridor_candidates={}' `
+    'angle_clarity_raw={:.4}' "Add goal-geometry values to the current Hold trace format"
 
 $shot = Ensure-HoldTraceFormatFragment $shot `
-    'shot_history_factor_exact={:.4} bar_shape={:.4}' `
-    'shot_history_factor_exact={:.4} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} bar_shape={:.4}' `
-    'poise_sprinting={:.4}' "Add Poise values to the same Hold trace"
+    'poise={:.3} angle_clarity_raw={:.4}' `
+    'poise={:.3} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} angle_clarity_raw={:.4}' `
+    'poise_sprinting={:.4}' "Add Poise values to the current Hold trace format"
 
 $traceStart = $shot.IndexOf('reason=appetite_below_threshold_no_pass')
 $traceEnd = if ($traceStart -ge 0) { $shot.IndexOf([char]34, $traceStart) } else { -1 }
@@ -133,49 +112,52 @@ foreach ($requiredField in @('angle_clarity_raw={:.4}', 'visible_opening_rad={:.
     if (-not $traceFormat.Contains($requiredField)) { throw "Final Hold trace format is missing $requiredField; source was not written." }
 }
 
-$oldArgumentBlock = @'
-                    diag_target_size, diag_angle_term, diag_corridor_floor, diag_corridor,
-                    diag_clear_run, diag_pressure_lift, diag_discernment, diag_boldness,
-                    diag_situational, diag_desire, diag_shot_history_factor,
-'@
-$newArgumentBlock = @'
-                    diag_target_size, diag_angle_term, self.sight_angle_clarity,
-                    diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset,
-                    diag_corridor_floor, diag_corridor,
-                    diag_clear_run, diag_pressure_lift, diag_discernment, diag_boldness,
-                    diag_situational, diag_desire, diag_shot_history_factor,
+# Patch the live argument sequence by its stable, unique field anchors.
+# The current upstream trace already supplies angle_clarity earlier in the list;
+# repeat it after poise for the newly appended angle_clarity_raw format field.
+$argumentAnchor = 'self.sight_pressure_clarity, self.sight_cover, self.poise,'
+$argumentAnchorCount = [regex]::Matches($shot, [regex]::Escape($argumentAnchor)).Count
+if ($argumentAnchorCount -ne 1) {
+    throw "Hold trace argument anchor count was $argumentAnchorCount; expected exactly 1. No source was written."
+}
+
+$argumentTail = @'
+self.sight_pressure_clarity, self.sight_cover, self.poise,
                     diag_sprinting, diag_body_control, diag_stretched, diag_stretch_factor,
                     diag_poise_reconstructed, diag_poise_delta, diag_strength_norm, diag_agility_norm,
                     diag_first_touch_skill, diag_composure_skill, diag_physical_balance, diag_balance_factor,
                     diag_first_time, diag_first_time_factor,
+                    self.sight_angle_clarity, diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset,
+                    self.sight_corridor_candidates,
 '@
 
-# Detect an already-complete argument block by its boundaries and contents,
-# not by an exact whitespace-sensitive multi-line match.
-$argumentStart = $shot.IndexOf('diag_target_size, diag_angle_term, self.sight_angle_clarity,')
-$argumentEnd = if ($argumentStart -ge 0) {
-    $shot.IndexOf('diag_first_time, diag_first_time_factor,', $argumentStart)
-} else { -1 }
-
-if ($argumentStart -ge 0 -and $argumentEnd -ge 0) {
-    $argumentBlock = $shot.Substring($argumentStart, $argumentEnd - $argumentStart + 'diag_first_time, diag_first_time_factor,'.Length)
-    foreach ($requiredArgument in @('diag_visible_opening_rad', 'diag_goal_distance', 'diag_goal_lateral_offset', 'diag_sprinting', 'diag_body_control', 'diag_stretched', 'diag_stretch_factor', 'diag_poise_reconstructed', 'diag_poise_delta', 'diag_strength_norm', 'diag_agility_norm', 'diag_first_touch_skill', 'diag_composure_skill', 'diag_physical_balance', 'diag_balance_factor')) {
-        if (-not $argumentBlock.Contains($requiredArgument)) { throw "Existing Hold trace argument block is incomplete: missing $requiredArgument. No source was written." }
+if (-not $shot.Contains('diag_sprinting, diag_body_control')) {
+    $oldTailPattern = '(?m)^([ \t]*)self\.sight_pressure_clarity, self\.sight_cover, self\.poise,\n[ \t]*self\.sight_corridor_candidates,'
+    $matches = [regex]::Matches($shot, $oldTailPattern)
+    if ($matches.Count -ne 1) {
+        throw "Live Hold trace argument tail regex count was $($matches.Count); expected exactly 1. No source was written."
     }
-} else {
-    $argumentAnchorCount = [regex]::Matches($shot, [regex]::Escape($oldArgumentBlock)).Count
-    if ($argumentAnchorCount -ne 1) {
-        throw "Hold trace argument block is neither complete nor safely patchable (legacy anchor count $argumentAnchorCount). No source was written."
-    }
-    $shot = $shot.Replace($oldArgumentBlock, $newArgumentBlock)
+    $indent = $matches[0].Groups[1].Value
+    $replacementTail = @"
+${indent}self.sight_pressure_clarity, self.sight_cover, self.poise,
+${indent}diag_sprinting, diag_body_control, diag_stretched, diag_stretch_factor,
+${indent}diag_poise_reconstructed, diag_poise_delta, diag_strength_norm, diag_agility_norm,
+${indent}diag_first_touch_skill, diag_composure_skill, diag_physical_balance, diag_balance_factor,
+${indent}diag_first_time, diag_first_time_factor,
+${indent}self.sight_angle_clarity, diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset,
+${indent}self.sight_corridor_candidates,
+"@
+    $shot = [regex]::Replace($shot, $oldTailPattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $replacementTail }, 1)
 }
 
-$argumentStart = $shot.IndexOf('diag_target_size, diag_angle_term, self.sight_angle_clarity,')
-if ($argumentStart -lt 0) { throw "Hold trace argument validation failed: geometry argument block was not inserted." }
-$argumentEnd = $shot.IndexOf('diag_first_time, diag_first_time_factor,', $argumentStart)
-if ($argumentEnd -lt 0) { throw "Hold trace argument validation failed: Poise argument block was not inserted." }
-$argumentBlock = $shot.Substring($argumentStart, $argumentEnd - $argumentStart + 'diag_first_time, diag_first_time_factor,'.Length)
-foreach ($requiredArgument in @('diag_visible_opening_rad', 'diag_goal_distance', 'diag_goal_lateral_offset', 'diag_sprinting', 'diag_body_control', 'diag_stretched', 'diag_stretch_factor', 'diag_poise_reconstructed', 'diag_poise_delta', 'diag_strength_norm', 'diag_agility_norm', 'diag_first_touch_skill', 'diag_composure_skill', 'diag_physical_balance', 'diag_balance_factor')) {
+$argumentAnchor = 'self.sight_pressure_clarity, self.sight_cover, self.poise,'
+$argumentStart = $shot.IndexOf($argumentAnchor)
+$argumentEnd = $shot.IndexOf('self.sight_corridor_candidates,', $argumentStart)
+if ($argumentStart -lt 0 -or $argumentEnd -lt 0) {
+    throw "Hold trace argument validation failed: could not find the complete live argument tail."
+}
+$argumentBlock = $shot.Substring($argumentStart, $argumentEnd - $argumentStart)
+foreach ($requiredArgument in @('diag_sprinting', 'diag_body_control', 'diag_stretched', 'diag_stretch_factor', 'diag_poise_reconstructed', 'diag_poise_delta', 'diag_strength_norm', 'diag_agility_norm', 'diag_first_touch_skill', 'diag_composure_skill', 'diag_physical_balance', 'diag_balance_factor', 'diag_first_time', 'diag_first_time_factor', 'self.sight_angle_clarity', 'diag_visible_opening_rad', 'diag_goal_distance', 'diag_goal_lateral_offset')) {
     if (-not $argumentBlock.Contains($requiredArgument)) { throw "Hold trace argument block is missing $requiredArgument; source was not written." }
 }
 

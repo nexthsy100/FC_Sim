@@ -1,0 +1,141 @@
+name: FC_Sim Referee Channel Simulation
+
+on:
+  push:
+    branches:
+      - fix/home-advantage-jumping-reach
+    paths:
+      - ".github/workflows/referee-channel-simulation.yml"
+  workflow_dispatch:
+    inputs:
+      seed_pairs:
+        description: "Number of paired seeds (1-100; each pair runs ON and FLAT)"
+        required: true
+        default: "100"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: referee-channel-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  simulate:
+    runs-on: windows-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout FC_Sim and Open Football submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            native/target
+          key: ${{ runner.os }}-cargo-referee-${{ hashFiles('native/Cargo.lock', '.gitmodules') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-referee-
+
+      - name: Verify submodule and patch source
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "vendor/open-football/src/core/Cargo.toml")) {
+            throw "Open Football submodule is missing or incomplete."
+          }
+          if (-not (Test-Path "native/apply_home_advantage_channel_diag.ps1")) {
+            throw "Home-advantage diagnostic patch script is missing."
+          }
+          git submodule status
+
+      - name: Apply diagnostic instrumentation
+        shell: pwsh
+        run: |
+          & "native/apply_home_advantage_channel_diag.ps1"
+
+      - name: Build standalone release simulator
+        shell: pwsh
+        run: |
+          cargo build --manifest-path native/Cargo.toml --release --features standalone --bin open_football_standalone
+          if ($LASTEXITCODE -ne 0) { throw "Cargo release build failed." }
+          if (-not (Test-Path "native/target/release/open_football_standalone.exe")) {
+            throw "Standalone executable was not produced."
+          }
+
+      - name: Run paired referee simulations
+        shell: pwsh
+        env:
+          INPUT_SEED_PAIRS: ${{ github.event.inputs.seed_pairs || '100' }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $pairs = 0
+          if (-not [int]::TryParse($env:INPUT_SEED_PAIRS, [ref]$pairs)) { throw "seed_pairs must be an integer." }
+          if ($pairs -lt 1 -or $pairs -gt 100) { throw "seed_pairs must be between 1 and 100." }
+
+          $logDir = Join-Path $PWD "Log/referee-actions"
+          New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+          $exe = Join-Path $PWD "native/target/release/open_football_standalone.exe"
+          $baseSeed = [uint64]7045471627906345742
+          $total = $pairs * 2
+          $completed = 0
+          $manifest = [System.Collections.Generic.List[object]]::new()
+
+          foreach ($arm in @("referee_on", "referee_flat")) {
+            for ($i = 0; $i -lt $pairs; $i++) {
+              $seed = $baseSeed + [uint64]$i
+              $label = "{0}_seed{1:D3}" -f $arm, ($i + 1)
+              $main = Join-Path $logDir "$label.txt"
+              $stdout = Join-Path $logDir "$label.stdout.txt"
+              $stderr = Join-Path $logDir "$label.stderr.txt"
+
+              $env:OF_SHOT_SETTLE_MS = ""
+              $env:OF_SHOT_BAR = "0.80"
+              Remove-Item Env:OF_HOME_FLAT -ErrorAction SilentlyContinue
+              $env:OF_HOME_AROUSAL = "0,0"
+              $env:OF_HOME_TACTICS_FLAT = "1"
+              if ($arm -eq "referee_flat") { $env:OF_HOME_REFEREE_FLAT = "1" }
+              else { Remove-Item Env:OF_HOME_REFEREE_FLAT -ErrorAction SilentlyContinue }
+
+              & $exe "SUWON_BLUEWINGS" "FC_SEOUL" "fc-sim-referee-actions-2027" "$seed" 1> $stdout 2> $stderr
+              $exit = $LASTEXITCODE
+              $out = if (Test-Path $stdout) { Get-Content -Raw $stdout } else { "" }
+              $err = if (Test-Path $stderr) { Get-Content -Raw $stderr } else { "" }
+              $summary = [regex]::Match($out, '(?m)^\[FC_Sim\]\[StandaloneMatchSummary\].*$').Value
+              $diag = [regex]::Match($out, '(?m)^\[FC_Sim\]\[StandaloneHomeAdvantageDiag\].*$').Value
+              $combined = "[FC_Sim][RunResult] exit_code=$exit" + [Environment]::NewLine + $diag + [Environment]::NewLine + $summary + [Environment]::NewLine + "========== STDOUT ==========" + [Environment]::NewLine + $out + [Environment]::NewLine + "========== STDERR ==========" + [Environment]::NewLine + $err
+              [System.IO.File]::WriteAllText($main, $combined, [System.Text.UTF8Encoding]::new($false))
+
+              $ok = ($exit -eq 0 -and $summary.Length -gt 0 -and $diag.Length -gt 0)
+              $manifest.Add([pscustomobject]@{
+                arm = $arm; seed = "$seed"; exit_code = $exit
+                summary_found = ($summary.Length -gt 0)
+                referee_diag_found = ($diag.Length -gt 0)
+                main_log = "$label.txt"
+              })
+              $completed++
+              Write-Host ("[{0}/{1}] {2} seed={3} exit={4} {5}" -f $completed, $total, $arm, $seed, $exit, $(if ($ok) { "OK" } else { "FAILED" }))
+              if (-not $ok) { throw "Simulation failed or required summary/diagnostic tag missing: $label" }
+            }
+          }
+
+          $manifest | Export-Csv -NoTypeInformation -Encoding utf8 (Join-Path $logDir "manifest.csv")
+          if ($completed -ne $total) { throw "Only $completed of $total simulations completed." }
+          Write-Host "Completed $completed/$total simulations successfully."
+
+      - name: Upload simulation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: referee-channel-simulation-${{ github.run_id }}
+          path: Log/referee-actions/
+          if-no-files-found: warn
+          retention-days: 30

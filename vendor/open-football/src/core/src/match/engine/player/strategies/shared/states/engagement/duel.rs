@@ -777,6 +777,8 @@ impl BlockChallenge {
         attacker_score: f32,
         discipline: f32,
     ) {
+        #[cfg(not(feature = "match-logs"))]
+        let _ = (ctx, kind, origin, carrier_id, carrier_team_id, defender_score, attacker_score, discipline);
         #[cfg(feature = "match-logs")]
         {
             use std::sync::atomic::{AtomicU64, Ordering};
@@ -976,6 +978,8 @@ impl BlockChallenge {
     }
 
     pub fn resolve(&self, rng: &MatchRng, psychology: Option<&PsychState>, origin: &'static str, defender_id: u32, carrier_id: u32, defender_team_id: u32, carrier_team_id: u32) -> TackleOutcome {
+        #[cfg(not(feature = "match-logs"))]
+        let _ = (origin, defender_id, carrier_id, defender_team_id, carrier_team_id);
         let aggression01 = (self.aggression / 20.0).clamp(0.0, 1.0);
 
         // ⚠ BOTH SIDES OF THE DUEL MUST BE ON ONE SCALE.

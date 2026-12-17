@@ -361,9 +361,7 @@ $standalone = [System.IO.File]::ReadAllText($standalonePath).Replace("`r`n", "`n
 $standalone = $standalone.Replace("helper_diag::hold_trace_snapshot()", "helper_diag::HelperDiag::hold_trace_snapshot()")
 
 $standalone = Replace-Once $standalone @'
-    for trace in helper_diag::HelperDiag::opportunity_trace() {
-        println!("[FC_Sim][ForwardShotBetterPlacedTrace] {}", trace);
-    }
+    println!("[FC_Sim][StandaloneMatchTactics] home=442 away=442 source=build_kleague_squad_fixed_default");
 '@ @'
     for trace in helper_diag::HelperDiag::opportunity_trace() {
         println!("[FC_Sim][ForwardShotBetterPlacedTrace] {}", trace);
@@ -379,6 +377,7 @@ $standalone = Replace-Once $standalone @'
     for trace in helper_diag::HelperDiag::hold_trace_snapshot() {
         println!("[FC_Sim][ForwardShotHoldTrace] {}", trace);
     }
+    println!("[FC_Sim][StandaloneMatchTactics] home=442 away=442 source=build_kleague_squad_fixed_default");
 '@ '[FC_Sim][ForwardShotHoldTrace]' "Export Hold summary and sampled player/time traces"
 
 # The core already accumulates these factors at the exact appetite-roll site.

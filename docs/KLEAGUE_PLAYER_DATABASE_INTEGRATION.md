@@ -38,7 +38,7 @@ FM Blog attributes use a 1-99 scale. Open Football skills use 1-20, so numeric c
 
 `1 + (FM attribute - 1) * 19 / 98`
 
-Open Football current/potential ability uses 1-200, so FM CA/PA are linearly converted to that range.
+Open Football current/potential ability uses 1-200, but FM CA/PA (1-99) are **not yet converted into authoritative Open Football ability values**. Their semantic equivalence and calibration have not been validated, so the adapter must not treat a simple linear rescale as a verified mapping. CA/PA compatibility is a separate pending validation task.
 
 The FM source has fewer attributes than Open Football's full skill model. Direct equivalents are used where available; missing Open Football attributes are populated from the nearest available FM attribute (for example, first touch/technique from ball control, off-the-ball from positioning, and natural fitness from stamina). This is an explicit approximation, not a claim that every Open Football skill has a direct FM27 source field.
 
@@ -55,3 +55,13 @@ The native log emits:
 The database documents were parsed and checked through the repository integration workflow: 698 player rows, 29 club rows, 698 unique player IDs, and the default Suwon/Seoul squads each have enough players in every required broad position group.
 
 A local Rust build, Godot launch, and match-log run have **not** yet been executed in this environment. Run `cargo build --manifest-path native\\Cargo.toml`, copy the rebuilt DLL into `bin/windows/debug`, then launch FC_Sim and use the match/data buttons to validate the real-player match.
+
+
+## Canonical source-attribute database migration (2026-12-16)
+
+- `data/k_league_2027/runtime_players.json` is now schema 1.1 and is the canonical FC_Sim player runtime database.
+- All 698 players retain the complete source attribute groups in `source_attributes`: technical 14, mental 14, physical 8, and goalkeeper 11 for goalkeeper records. The original `stats` object remains temporarily for compatibility only.
+- The Rust adapter maps those source groups directly to Open Football `PlayerSkills`; the match payload is derived at runtime and is not stored as a competing canonical player record.
+- Previous runtime player/team files are retained in `data/k_league_2027/backups/` with the `pre_native_mapping_20261216` suffix.
+- The runtime data, generator, Rust adapter, Godot loader validation, and audit script have been updated on the integration branch. Local Python generation/audit, `cargo test`/build, and Godot runtime loading are still required before behavior is considered verified.
+- CA/PA scale compatibility and persisted FC_Sim development/condition flow remain separate pending tasks.

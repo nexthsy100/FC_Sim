@@ -21,7 +21,7 @@ func _ready() -> void:
 
 
 func _validate_runtime_document(document: Dictionary, expected_type: String, collection_key: String, expected_count: int) -> bool:
-	if str(document.get("schema_version", "")) != "1.0":
+	if str(document.get("schema_version", "")) not in ["1.0", "1.1"]:
 		return false
 	if str(document.get("data_type", "")) != expected_type:
 		return false
@@ -110,6 +110,25 @@ func load_database() -> bool:
 			load_error = "Open Football native_id가 유효하지 않거나 중복되었습니다: %s / %d" % [player_id, native_id]
 			return false
 		native_ids[native_id] = true
+		var source_attributes: Variant = player.get("source_attributes", null)
+		if not source_attributes is Dictionary:
+			load_error = "원본 능력치 그룹이 없습니다: " + player_id
+			return false
+		for group_spec in [{"name": "technical", "count": 14}, {"name": "mental", "count": 14}, {"name": "physical", "count": 8}]:
+			var group_data: Variant = source_attributes.get(group_spec["name"], null)
+			if not group_data is Dictionary or group_data.size() != group_spec["count"]:
+				load_error = "원본 능력치 그룹/항목 수가 잘못되었습니다: %s / %s" % [player_id, group_spec["name"]]
+				return false
+		var goalkeeper_data: Variant = source_attributes.get("goalkeeping", null)
+		if not goalkeeper_data is Dictionary:
+			load_error = "골키퍼 능력치 그룹 형식이 잘못되었습니다: " + player_id
+			return false
+		if str(player.get("position", "")) == "GK" and goalkeeper_data.size() != 11:
+			load_error = "골키퍼 원본 능력치 11개가 완전하지 않습니다: " + player_id
+			return false
+		if str(player.get("position", "")) != "GK" and not goalkeeper_data.is_empty():
+			load_error = "필드 플레이어에 골키퍼 능력치가 들어 있습니다: " + player_id
+			return false
 		var korean_name := str(player.get("display_name_ko", player.get("name", ""))).strip_edges()
 		if korean_name.is_empty():
 			load_error = "선수 한글 표시명이 비어 있습니다: " + player_id

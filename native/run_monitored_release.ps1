@@ -1,122 +1,146 @@
+[CmdletBinding()]
 param(
-    [Parameter(Mandatory=$true)][string]$LogPath,
-    [Parameter(Mandatory=$true)][string]$ShotBar,
-    [Parameter(Mandatory=$true)][string]$Label,
+    [Parameter(Mandatory = $true)][string]$LogPath,
+    [Parameter(Mandatory = $true)][string]$ShotBar,
+    [Parameter(Mandatory = $true)][string]$Label,
     [string]$Seed = "",
     [string]$HomeTeamId = "SUWON_BLUEWINGS",
     [string]$AwayTeamId = "FC_SEOUL",
-    [string]$FixtureId = "fc-sim-home-advantage-2027",
+    [string]$FixtureId = "fc-sim-home-advantage-decomp-2027",
     [int]$ProgressIndex = 0,
     [int]$TotalMatches = 0,
     [string]$ArmName = ""
 )
-
 $ErrorActionPreference = "Stop"
 $nativeDir = $PSScriptRoot
 $repoRoot = Split-Path -Parent $nativeDir
-$logFull = Join-Path $repoRoot $LogPath
+$logFull = [System.IO.Path]::GetFullPath((Join-Path $repoRoot $LogPath))
+$logDir = Split-Path -Parent $logFull
+[System.IO.Directory]::CreateDirectory($logDir) | Out-Null
 $stdoutPath = "$logFull.stdout.txt"
 $stderrPath = "$logFull.stderr.txt"
-$started = Get-Date
-$watch = [System.Diagnostics.Stopwatch]::StartNew()
-
-Write-Host ""
-Write-Host "============================================================"
-Write-Host "[ShotCalibration] $Label"
-Write-Host "[ShotCalibration] Start: $($started.ToString('yyyy-MM-dd HH:mm:ss'))"
-Write-Host "[ShotCalibration] OF_SHOT_BAR=$ShotBar"
-Write-Host "[ShotCalibration] Match: Release, 90 minutes, home=$HomeTeamId away=$AwayTeamId fixture=$FixtureId seed=$Seed"
-if ($TotalMatches -gt 0 -and $ProgressIndex -gt 0) {
-    Write-Host ("[전체 진행률] {0}/{1}경기 시작 ({2:N1}%) | 조건={3}" -f $ProgressIndex, $TotalMatches, (($ProgressIndex - 1) / $TotalMatches * 100), $ArmName)
-    $progressStatePath = Join-Path (Split-Path -Parent $logFull) "home_advantage_decomp_progress_state.txt"
-    $priorDurations = @()
-    if (Test-Path $progressStatePath) {
-        $priorDurations = @(Get-Content $progressStatePath -ErrorAction SilentlyContinue | ForEach-Object { $v = 0.0; if ([double]::TryParse($_, [ref]$v)) { $v } })
-    }
-    if ($priorDurations.Count -gt 0) {
-        $avgSeconds = ($priorDurations | Measure-Object -Average).Average
-        $remainingSeconds = ($TotalMatches - $ProgressIndex + 1) * $avgSeconds
-        Write-Host ("[예상 완료] 이전 {0}경기 평균 기준 약 {1}" -f $priorDurations.Count, ([TimeSpan]::FromSeconds($remainingSeconds).ToString("d\\:hh\\:mm\\:ss")))
-    } else {
-        Write-Host "[예상 완료] 첫 경기 실행 중: 소요 시간 표본을 수집한 뒤 예상 시간을 표시합니다."
-    }
+$progressState = Join-Path $repoRoot "Log\home_advantage_decomp_progress_state.txt"
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+function Set-Or-RestoreEnvironmentValue {
+    param([string]$Name, [string]$Value)
+    if ($null -eq $Value) { [Environment]::SetEnvironmentVariable($Name, $null, "Process") }
+    else { [Environment]::SetEnvironmentVariable($Name, $Value, "Process") }
 }
-Write-Host "[ShotCalibration] Status updates every 10 seconds; engine-level percentage is unavailable."
-Write-Host "============================================================"
-
-$env:OF_SHOT_SETTLE_MS = $null
-if ($ShotBar -eq "default") { $env:OF_SHOT_BAR = $null } else { $env:OF_SHOT_BAR = $ShotBar }
-
-$cargoCommand = Get-Command "cargo.exe" -ErrorAction SilentlyContinue
-if (-not $cargoCommand) { $cargoCommand = Get-Command "cargo" -ErrorAction SilentlyContinue }
-$cargoPath = $null
-if ($cargoCommand) { $cargoPath = $cargoCommand.Source }
-if (-not $cargoPath) {
-    $fallbackCandidates = @(
-        (Join-Path $env:USERPROFILE ".cargo\\bin\\cargo.exe"),
-        "C:\\Users\\nexthsyHOME\\.cargo\\bin\\cargo.exe"
-    )
-    foreach ($candidate in $fallbackCandidates) {
-        if (Test-Path $candidate) { $cargoPath = $candidate; break }
-    }
-}
-if (-not $cargoPath -or -not (Test-Path $cargoPath)) {
-    throw "cargo.exe를 찾을 수 없습니다. Rust 설치 및 PATH를 확인하세요. 현재 USERPROFILE=$env:USERPROFILE"
-}
-Write-Host "[ShotCalibration] Cargo: $cargoPath"
-
-# Apply idempotent, diagnostic-only patches to the pinned Open Football submodule.
-& (Join-Path $nativeDir "apply_home_advantage_channel_diag.ps1")
-if (-not $?) { throw "Home-advantage channel diagnostic patch failed." }
-
-Write-Host "[ShotCalibration] Home controls: global_flat=$env:OF_HOME_FLAT skill_override=$env:OF_HOME_AROUSAL tactics_flat=$env:OF_HOME_TACTICS_FLAT referee_flat=$env:OF_HOME_REFEREE_FLAT"
-$arguments = @("run", "--release", "--features", "standalone", "--bin", "open_football_standalone", "--", $HomeTeamId, $AwayTeamId, $FixtureId)
-    if ($Seed -ne "") { $arguments += $Seed }
-
+$oldShotBar = $env:OF_SHOT_BAR
+$oldSettle = $env:OF_SHOT_SETTLE_MS
+$exitCode = 1
+$stdout = ""
+$stderr = ""
+$timer = [System.Diagnostics.Stopwatch]::StartNew()
+$process = $null
 try {
-    $process = Start-Process -FilePath $cargoPath -ArgumentList $arguments -WorkingDirectory $nativeDir -PassThru -NoNewWindow -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
-    $lastShown = ""
-    while (-not $process.HasExited) {
-        Start-Sleep -Seconds 10
-        $process.Refresh()
-        $elapsedTime = [TimeSpan]::FromSeconds($watch.Elapsed.TotalSeconds)
-        $latest = ""
-        if (Test-Path $stdoutPath) { $latest = Get-Content $stdoutPath -Tail 1 -ErrorAction SilentlyContinue }
-        if (-not $latest -and (Test-Path $stderrPath)) { $latest = Get-Content $stderrPath -Tail 1 -ErrorAction SilentlyContinue }
-        if ($latest -and $latest -ne $lastShown) { Write-Host "[최근 출력] $latest"; $lastShown = $latest }
-        $elapsedText = $elapsedTime.ToString("hh\:mm\:ss")
-        if ($TotalMatches -gt 0 -and $ProgressIndex -gt 0 -and $priorDurations.Count -gt 0) {
-            $avgSeconds = ($priorDurations | Measure-Object -Average).Average
-            $remainingSeconds = [Math]::Max(0, ($TotalMatches - $ProgressIndex) * $avgSeconds + ($avgSeconds - $watch.Elapsed.TotalSeconds))
-            $etaText = ([TimeSpan]::FromSeconds($remainingSeconds).ToString("d\\:hh\\:mm\\:ss"))
-            Write-Host ("[전체 진행률] {0}/{1}경기 ({2:N1}%) | {3} 실행 중 | 경과 {4} | 예상 남은 시간 약 {5}" -f $ProgressIndex, $TotalMatches, (($ProgressIndex - 1) / $TotalMatches * 100), $Label, $elapsedText, $etaText)
+    Remove-Item -LiteralPath $stdoutPath, $stderrPath -Force -ErrorAction SilentlyContinue
+    Write-Host ""
+    Write-Host "============================================================"
+    Write-Host "[$Label] 시작"
+    if ($ArmName) { Write-Host "Arm: $ArmName" }
+    if ($Seed) { Write-Host "Seed: $Seed" }
+    if ($ProgressIndex -gt 0 -and $TotalMatches -gt 0) {
+        $completedBefore = [math]::Max(0, $ProgressIndex - 1)
+        $pctBefore = [math]::Round(($completedBefore / [double]$TotalMatches) * 100, 1)
+        Write-Host ("전체 진행률: {0}/{1} 완료 ({2}%)" -f $completedBefore, $TotalMatches, $pctBefore)
+        Write-Host ("현재 작업: {0}/{1} 실행 준비 중" -f $ProgressIndex, $TotalMatches)
+        if (Test-Path -LiteralPath $progressState) {
+            $samples = @(Get-Content -LiteralPath $progressState -ErrorAction SilentlyContinue | ForEach-Object {
+                $v = 0.0
+                if ([double]::TryParse($_, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$v)) { $v }
+            })
+            if ($samples.Count -gt 0) {
+                $avg = ($samples | Measure-Object -Average).Average
+                $remaining = [math]::Max(0, $TotalMatches - $ProgressIndex)
+                Write-Host ("예상 남은 시간: {0}" -f [TimeSpan]::FromSeconds($avg * $remaining).ToString("d\.hh\:mm\:ss"))
+            } else { Write-Host "예상 남은 시간: 첫 경기 완료 후 계산" }
+        } else { Write-Host "예상 남은 시간: 첫 경기 완료 후 계산" }
+    }
+    $env:OF_SHOT_BAR = $ShotBar
+    Remove-Item Env:OF_SHOT_SETTLE_MS -ErrorAction SilentlyContinue
+    $cargo = Get-Command cargo -ErrorAction SilentlyContinue
+    if ($cargo) { $cargoPath = $cargo.Source }
+    else {
+        $candidate = Join-Path $env:USERPROFILE ".cargo\bin\cargo.exe"
+        if (-not (Test-Path -LiteralPath $candidate)) { throw "cargo.exe를 찾을 수 없습니다. PATH 또는 $candidate 를 확인하세요." }
+        $cargoPath = $candidate
+    }
+    $patchScript = Join-Path $nativeDir "apply_home_advantage_channel_diag.ps1"
+    if (-not (Test-Path -LiteralPath $patchScript)) { throw "진단 패치 스크립트가 없습니다: $patchScript" }
+    Write-Host "[1/2] 홈 어드밴티지 채널 진단 패치 확인..."
+    & $patchScript
+    if (-not $?) { throw "apply_home_advantage_channel_diag.ps1 실행 실패" }
+    $arguments = @("run", "--release", "--features", "standalone", "--bin", "open_football_standalone", "--", $HomeTeamId, $AwayTeamId, $FixtureId)
+    if ($Seed) { $arguments += $Seed }
+    $quotedArguments = foreach ($arg in $arguments) {
+        if ($arg -match '[\s"]') { '"' + ($arg -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"' }
+        else { $arg }
+    }
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $cargoPath
+    $psi.WorkingDirectory = $nativeDir
+    $psi.Arguments = $quotedArguments -join " "
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.CreateNoWindow = $true
+    Write-Host "[2/2] Cargo release 실행..."
+    Write-Host ("명령: cargo {0}" -f ($arguments -join " "))
+    $process = New-Object System.Diagnostics.Process
+    $process.StartInfo = $psi
+    if (-not $process.Start()) { throw "Cargo 프로세스를 시작하지 못했습니다." }
+    $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+    $stderrTask = $process.StandardError.ReadToEndAsync()
+    while (-not $process.WaitForExit(10000)) {
+        if ($ProgressIndex -gt 0 -and $TotalMatches -gt 0) {
+            $donePct = [math]::Round((([math]::Max(0, $ProgressIndex - 1)) / [double]$TotalMatches) * 100, 1)
+            Write-Host ("[진행 중] 전체 {0}/{1} 완료 ({2}%) | 현재 {3}/{1} 실행 중 | 경과 {4}" -f ([math]::Max(0, $ProgressIndex - 1)), $TotalMatches, $donePct, $ProgressIndex, $timer.Elapsed.ToString("hh\:mm\:ss"))
         } else {
-            Write-Host ("[{0}] 실행 중... 경과 시간 {1}" -f $Label, $elapsedText)
+            Write-Host ("실행 중... 경과 {0}" -f $timer.Elapsed.ToString("hh\:mm\:ss"))
         }
     }
     $process.WaitForExit()
+    $stdout = $stdoutTask.GetAwaiter().GetResult()
+    $stderr = $stderrTask.GetAwaiter().GetResult()
     $exitCode = $process.ExitCode
-    $outLines = if (Test-Path $stdoutPath) { Get-Content $stdoutPath } else { @() }
-    $errLines = if (Test-Path $stderrPath) { Get-Content $stderrPath } else { @() }
-    @($outLines) + @($errLines) | Set-Content -Path $logFull -Encoding UTF8
-    # Keep raw stdout/stderr files beside the combined log for post-run diagnosis.
-    $watch.Stop()
-    if ($TotalMatches -gt 0 -and $ProgressIndex -gt 0 -and $exitCode -eq 0) {
-        $progressStatePath = Join-Path (Split-Path -Parent $logFull) "home_advantage_decomp_progress_state.txt"
-        [System.IO.File]::AppendAllText($progressStatePath, ([string]$watch.Elapsed.TotalSeconds + [Environment]::NewLine))
-    }
-    $finished = Get-Date
-    Write-Host "[ShotCalibration] $Label finished: $($finished.ToString('yyyy-MM-dd HH:mm:ss'))"
-    $totalElapsed = [TimeSpan]::FromSeconds($watch.Elapsed.TotalSeconds)
-    Write-Host ("[ShotCalibration] Elapsed: {0}" -f $totalElapsed.ToString("hh\:mm\:ss"))
-    Write-Host "[ShotCalibration] Exit code: $exitCode"
-    if ($exitCode -ne 0) { Write-Host "[ShotCalibration] FAILED. Log: $logFull"; exit $exitCode }
-    Write-Host "[ShotCalibration] Log saved: $logFull"
-    if ($TotalMatches -gt 0 -and $ProgressIndex -gt 0) {
-        Write-Host ("[전체 진행률] {0}/{1}경기 완료 ({2:N1}%)" -f $ProgressIndex, $TotalMatches, ($ProgressIndex / $TotalMatches * 100))
-        if ($ProgressIndex -eq $TotalMatches) { Write-Host "[전체 완료] 21경기 로그 생성 작업이 모두 끝났습니다." }
-    }
-} finally {
-    $env:OF_SHOT_BAR = $null
-    $env:OF_SHOT_SETTLE_MS = $null
 }
+catch {
+    $stderr += [Environment]::NewLine + "[MONITOR ERROR] " + $_.Exception.Message + [Environment]::NewLine
+    Write-Host ("[ERROR] {0}" -f $_.Exception.Message) -ForegroundColor Red
+    if ($process -and -not $process.HasExited) { try { $process.Kill(); $process.WaitForExit() } catch {} }
+    $exitCode = 1
+}
+finally {
+    $timer.Stop()
+    if ($process) { $process.Dispose() }
+    [System.IO.File]::WriteAllText($stdoutPath, $stdout, $utf8NoBom)
+    [System.IO.File]::WriteAllText($stderrPath, $stderr, $utf8NoBom)
+    $nl = [Environment]::NewLine
+    $combined = "[MONITOR] $Label" + $nl + "[MONITOR] elapsed_seconds=$([math]::Round($timer.Elapsed.TotalSeconds, 3))" + $nl
+    $combined += $nl + "========== STDOUT ==========" + $nl + $stdout
+    $combined += $nl + "========== STDERR ==========" + $nl + $stderr
+    $combined += $nl + "[FC_Sim][RunResult] exit_code=$exitCode" + $nl
+    [System.IO.File]::WriteAllText($logFull, $combined, $utf8NoBom)
+    if ($exitCode -eq 0) {
+        $seconds = $timer.Elapsed.TotalSeconds.ToString("0.###", [Globalization.CultureInfo]::InvariantCulture)
+        [System.IO.Directory]::CreateDirectory((Split-Path -Parent $progressState)) | Out-Null
+        [System.IO.File]::AppendAllText($progressState, $seconds + $nl, $utf8NoBom)
+    }
+    Set-Or-RestoreEnvironmentValue "OF_SHOT_BAR" $oldShotBar
+    Set-Or-RestoreEnvironmentValue "OF_SHOT_SETTLE_MS" $oldSettle
+    Write-Host ("완료: {0}초 / exit_code={1}" -f [math]::Round($timer.Elapsed.TotalSeconds, 2), $exitCode)
+    if ($ProgressIndex -gt 0 -and $TotalMatches -gt 0 -and $exitCode -eq 0) {
+        $completedNow = [math]::Min($ProgressIndex, $TotalMatches)
+        $pctNow = [math]::Round(($completedNow / [double]$TotalMatches) * 100, 1)
+        Write-Host ("[완료 진행률] {0}/{1} 경기 ({2}%)" -f $completedNow, $TotalMatches, $pctNow)
+    } elseif ($ProgressIndex -gt 0 -and $TotalMatches -gt 0) {
+        $completedNow = [math]::Max(0, $ProgressIndex - 1)
+        $pctNow = [math]::Round(($completedNow / [double]$TotalMatches) * 100, 1)
+        Write-Host ("[중단 진행률] {0}/{1} 경기 완료 ({2}%) - 현재 경기 실패" -f $completedNow, $TotalMatches, $pctNow)
+    }
+    Write-Host "로그: $logFull"
+    Write-Host "STDOUT: $stdoutPath"
+    Write-Host "STDERR: $stderrPath"
+}
+exit $exitCode

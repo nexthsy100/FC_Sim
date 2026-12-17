@@ -28,6 +28,7 @@ mod goal_celebration_tests;
 mod goal_clip_recording_tests;
 mod goal_distance_tests;
 mod goal_kick_tests;
+mod home_advantage_aerial_reach_tests;
 mod injury_tests;
 mod intelligence_tests;
 mod interception_tests;

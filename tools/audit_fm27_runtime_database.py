@@ -90,8 +90,9 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         (runtime_players_doc, "WORLD_STRIKER_FM27_RUNTIME_PLAYERS", "players", 698),
     )
     for document, expected_type, collection_key, expected_count in expected_runtime_documents:
-        if str(document.get("schema_version", "")) != "1.0":
-            errors.append(f"{collection_key} 런타임 데이터 schema_version이 1.0이 아님")
+        expected_schema = "1.1" if collection_key == "players" else "1.0"
+        if str(document.get("schema_version", "")) != expected_schema:
+            errors.append(f"{collection_key} 런타임 데이터 schema_version이 {expected_schema}이 아님")
         if document.get("data_type") != expected_type:
             errors.append(f"{collection_key} 런타임 데이터 data_type 불일치")
         if int(document.get("season", 0)) != 2027:
@@ -454,13 +455,37 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
             unverified_temporary_shirts += 1
             if not 70 <= number <= 99:
                 warnings.append(f"미확정 임시 등번호가 70~99 범위 밖: {player_id} #{number}")
-        elif "2026" in status or status == "OFFICIAL_KLEAGUE_ROSTER_2027_CONFIRMED":
+        elif (
+            "2026" in status
+            or status in {
+                "OFFICIAL_KLEAGUE_ROSTER_2027_CONFIRMED",
+                "OFFICIAL_CLUB_ROSTER_2027_CONFIRMED",
+            }
+        ):
             historical_or_confirmed_shirts += 1
         else:
             errors.append(f"등번호 출처 상태 누락: {player_id} ({status})")
         for field in ("name", "age", "birth_date", "nationality", "height_cm", "weight_kg", "official_player_id", "official_name_ko", "official_nationality_ko", "official_profile_url"):
             if player.get(field) in (None, ""):
                 missing_player_meta[field] += 1
+        source_attributes = player.get("source_attributes", {})
+        expected_source_keys = {
+            "technical": {"corners", "crossing", "dribbling", "finishing", "first_touch", "free_kick_taking", "heading", "long_shots", "long_throws", "marking", "passing", "penalty_taking", "tackling", "technique"},
+            "mental": {"aggression", "anticipation", "bravery", "composure", "concentration", "decisions", "determination", "flair", "leadership", "off_the_ball", "positioning", "teamwork", "vision", "work_rate"},
+            "physical": {"acceleration", "agility", "balance", "jumping_reach", "natural_fitness", "pace", "stamina", "strength"},
+            "goalkeeping": {"aerial_reach", "command_of_area", "communication", "eccentricity", "handling", "kicking", "one_on_ones", "reflexes", "rushing_out", "punching", "throwing"},
+        }
+        for group, expected_keys in expected_source_keys.items():
+            values = source_attributes.get(group)
+            if not isinstance(values, dict):
+                errors.append(f"원본 능력치 그룹 형식 오류: {player_id}/{group}")
+                continue
+            expected = expected_keys if group != "goalkeeping" or position == "GK" else set()
+            if set(values) != expected:
+                errors.append(f"원본 능력치 키 불일치: {player_id}/{group} expected={len(expected)} actual={len(values)}")
+            for key, value in values.items():
+                if not isinstance(value, (int, float)) or isinstance(value, bool) or not 1 <= value <= 99:
+                    errors.append(f"원본 능력치 값 범위 오류: {player_id}/{group}.{key}={value!r}")
         stats = player.get("stats", {})
         if not required_stats.issubset(stats):
             invalid_stats += 1
@@ -551,6 +576,15 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     )
     if nationality_source_conflicts:
         warnings.append(f"FM Blog/2026 공식 프로필 국적 상이 {nationality_source_conflicts}명 (원본 국적은 자동 덮어쓰지 않음)")
+    missing_official_korean_nationality = sum(
+        bool(player.get("official_player_id")) and not player.get("official_nationality_ko")
+        for player in runtime_players
+    )
+    if missing_official_korean_nationality:
+        warnings.append(
+            f"공식 선수 ID 보유자 중 공식 한국어 국적 미수집 "
+            f"{missing_official_korean_nationality}명 (원본 국적은 유지)"
+        )
     if "official_profile_metadata_matches" in summary and int(summary["official_profile_metadata_matches"]) != official_metadata_count:
         errors.append("runtime_players summary 공식 프로필 매칭 수 불일치")
     if len(official_ids) != len(set(official_ids)):
@@ -560,13 +594,18 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
             official_id = str(player.get("official_player_id") or "")
             if official_id and f"playerId={official_id}" not in str(player.get("official_profile_url") or ""):
                 errors.append(f"공식 프로필 URL/ID 불일치: {player.get('player_id')}")
-            if official_id and (
-                player.get("official_metadata_source") != "KLEAGUE_OFFICIAL_PLAYER_PROFILE_2026"
-                or not player.get("official_metadata_checked_at")
-                or not player.get("official_name_ko")
-                or not player.get("official_nationality_ko")
-            ):
-                errors.append(f"공식 프로필 출처/한국어 이름 누락: {player.get('player_id')}")
+            if official_id:
+                profile_source = str(player.get("official_metadata_source") or "").strip()
+                if not profile_source:
+                    errors.append(f"공식 프로필 출처 근거 누락: {player.get('player_id')}")
+                if not player.get("official_metadata_checked_at"):
+                    errors.append(f"공식 프로필 확인일 누락: {player.get('player_id')}")
+                if not player.get("official_name_ko"):
+                    errors.append(f"공식 한국어 이름 누락: {player.get('player_id')}")
+                # Nationality is optional in the K League profile payload. Keep
+                # missing Korean nationality visible as a quality warning; do
+                # not reject an otherwise URL/ID/name-verified player profile.
+
 
     return {
         "ok": not errors,

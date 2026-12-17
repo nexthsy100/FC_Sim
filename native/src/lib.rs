@@ -121,7 +121,129 @@ fn native_position_for_group(group: &str) -> PlayerPositionType {
     }
 }
 
-fn build_fm_skills(stats: &serde_json::Value) -> PlayerSkills {
+const FM_TECHNICAL_KEYS: [&str; 14] = ["corners","crossing","dribbling","finishing","first_touch","free_kick_taking","heading","long_shots","long_throws","marking","passing","penalty_taking","tackling","technique"];
+const FM_MENTAL_KEYS: [&str; 14] = ["aggression","anticipation","bravery","composure","concentration","decisions","determination","flair","leadership","off_the_ball","positioning","teamwork","vision","work_rate"];
+const FM_PHYSICAL_KEYS: [&str; 8] = ["acceleration","agility","balance","jumping_reach","natural_fitness","pace","stamina","strength"];
+const FM_GOALKEEPING_KEYS: [&str; 11] = ["aerial_reach","command_of_area","communication","eccentricity","handling","kicking","one_on_ones","reflexes","rushing_out","punching","throwing"];
+
+fn validate_fm_source_attributes(player: &serde_json::Value) -> Result<(), String> {
+    let player_id = player.get("player_id").and_then(|v| v.as_str()).unwrap_or("UNKNOWN");
+    let groups = player.get("source_attributes").and_then(|v| v.as_object())
+        .ok_or_else(|| format!("Player {player_id}: source_attributes missing or not an object"))?;
+    for (group_name, keys) in [("technical", &FM_TECHNICAL_KEYS[..]), ("mental", &FM_MENTAL_KEYS[..]), ("physical", &FM_PHYSICAL_KEYS[..])] {
+        let values = groups.get(group_name).and_then(|v| v.as_object())
+            .ok_or_else(|| format!("Player {player_id}: source_attributes.{group_name} missing"))?;
+        for key in keys {
+            let value = values.get(*key).and_then(|v| v.as_f64())
+                .ok_or_else(|| format!("Player {player_id}: {group_name}.{key} missing or non-numeric"))?;
+            if !(1.0..=99.0).contains(&value) {
+                return Err(format!("Player {player_id}: {group_name}.{key}={value} outside FM 1..99"));
+            }
+        }
+    }
+    let goalkeeper = groups.get("goalkeeping").and_then(|v| v.as_object())
+        .ok_or_else(|| format!("Player {player_id}: source_attributes.goalkeeping missing"))?;
+    if player.get("position").and_then(|v| v.as_str()) == Some("GK") {
+        for key in FM_GOALKEEPING_KEYS {
+            let value = goalkeeper.get(key).and_then(|v| v.as_f64())
+                .ok_or_else(|| format!("Player {player_id}: goalkeeping.{key} missing or non-numeric"))?;
+            if !(1.0..=99.0).contains(&value) {
+                return Err(format!("Player {player_id}: goalkeeping.{key}={value} outside FM 1..99"));
+            }
+        }
+    } else if !goalkeeper.is_empty() {
+        return Err(format!("Player {player_id}: non-goalkeeper has goalkeeper source attributes"));
+    }
+    Ok(())
+}
+
+fn fm_source_value(player: &serde_json::Value, group: &str, key: &str) -> f32 {
+    player.get("source_attributes")
+        .and_then(|attributes| attributes.get(group))
+        .and_then(|values| values.get(key))
+        .and_then(|value| value.as_f64())
+        .unwrap_or(0.0) as f32
+}
+
+fn fm_skill_from_raw(raw: f64) -> f32 {
+    1.0 + (raw.clamp(1.0, 99.0) as f32 - 1.0) * (19.0 / 98.0)
+}
+
+fn fm_skill_from_group(player: &serde_json::Value, group: &str, key: &str) -> f32 {
+    let raw = player.get("source_attributes")
+        .and_then(|attributes| attributes.get(group))
+        .and_then(|values| values.get(key))
+        .and_then(|value| value.as_f64())
+        .unwrap_or(50.0) as f32;
+    fm_skill_from_raw(raw as f64)
+}
+
+fn build_fm_skills(player: &serde_json::Value) -> PlayerSkills {
+    let mut skills = PlayerSkills::default();
+    let t = &mut skills.technical;
+    t.corners = fm_skill_from_group(player, "technical", "corners");
+    t.crossing = fm_skill_from_group(player, "technical", "crossing");
+    t.dribbling = fm_skill_from_group(player, "technical", "dribbling");
+    t.finishing = fm_skill_from_group(player, "technical", "finishing");
+    t.first_touch = fm_skill_from_group(player, "technical", "first_touch");
+    t.free_kicks = fm_skill_from_group(player, "technical", "free_kick_taking");
+    t.heading = fm_skill_from_group(player, "technical", "heading");
+    t.long_shots = fm_skill_from_group(player, "technical", "long_shots");
+    t.long_throws = fm_skill_from_group(player, "technical", "long_throws");
+    t.marking = fm_skill_from_group(player, "technical", "marking");
+    t.passing = fm_skill_from_group(player, "technical", "passing");
+    t.penalty_taking = fm_skill_from_group(player, "technical", "penalty_taking");
+    t.tackling = fm_skill_from_group(player, "technical", "tackling");
+    t.technique = fm_skill_from_group(player, "technical", "technique");
+
+    let m = &mut skills.mental;
+    m.aggression = fm_skill_from_group(player, "mental", "aggression");
+    m.anticipation = fm_skill_from_group(player, "mental", "anticipation");
+    m.bravery = fm_skill_from_group(player, "mental", "bravery");
+    m.composure = fm_skill_from_group(player, "mental", "composure");
+    m.concentration = fm_skill_from_group(player, "mental", "concentration");
+    m.decisions = fm_skill_from_group(player, "mental", "decisions");
+    m.determination = fm_skill_from_group(player, "mental", "determination");
+    m.flair = fm_skill_from_group(player, "mental", "flair");
+    m.leadership = fm_skill_from_group(player, "mental", "leadership");
+    m.off_the_ball = fm_skill_from_group(player, "mental", "off_the_ball");
+    m.positioning = fm_skill_from_group(player, "mental", "positioning");
+    m.teamwork = fm_skill_from_group(player, "mental", "teamwork");
+    m.vision = fm_skill_from_group(player, "mental", "vision");
+    m.work_rate = fm_skill_from_group(player, "mental", "work_rate");
+
+    let p = &mut skills.physical;
+    p.acceleration = fm_skill_from_group(player, "physical", "acceleration");
+    p.agility = fm_skill_from_group(player, "physical", "agility");
+    p.balance = fm_skill_from_group(player, "physical", "balance");
+    p.jumping = fm_skill_from_group(player, "physical", "jumping_reach");
+    p.natural_fitness = fm_skill_from_group(player, "physical", "natural_fitness");
+    p.pace = fm_skill_from_group(player, "physical", "pace");
+    p.stamina = fm_skill_from_group(player, "physical", "stamina");
+    p.strength = fm_skill_from_group(player, "physical", "strength");
+
+    // FM supplies 11 native goalkeeper attributes. The engine's two additional
+    // goalkeeper touch/distribution fields use the semantically matching technical source.
+    if player.get("source_attributes").and_then(|v| v.get("goalkeeping")).and_then(|v| v.as_object()).map(|v| !v.is_empty()).unwrap_or(false) {
+        let g = &mut skills.goalkeeping;
+        g.aerial_reach = fm_skill_from_group(player, "goalkeeping", "aerial_reach");
+        g.command_of_area = fm_skill_from_group(player, "goalkeeping", "command_of_area");
+        g.communication = fm_skill_from_group(player, "goalkeeping", "communication");
+        g.eccentricity = fm_skill_from_group(player, "goalkeeping", "eccentricity");
+        g.first_touch = fm_skill_from_group(player, "technical", "first_touch");
+        g.handling = fm_skill_from_group(player, "goalkeeping", "handling");
+        g.kicking = fm_skill_from_group(player, "goalkeeping", "kicking");
+        g.one_on_ones = fm_skill_from_group(player, "goalkeeping", "one_on_ones");
+        g.passing = fm_skill_from_group(player, "technical", "passing");
+        g.punching = fm_skill_from_group(player, "goalkeeping", "punching");
+        g.reflexes = fm_skill_from_group(player, "goalkeeping", "reflexes");
+        g.rushing_out = fm_skill_from_group(player, "goalkeeping", "rushing_out");
+        g.throwing = fm_skill_from_group(player, "goalkeeping", "throwing");
+    }
+    skills
+}
+
+fn build_fm_skills_from_legacy_stats(stats: &serde_json::Value) -> PlayerSkills {
     let mut skills = PlayerSkills::default();
     let t = &mut skills.technical;
     t.corners = fm_skill(stats, "crossing", "passing");
@@ -182,6 +304,7 @@ fn build_fm_skills(stats: &serde_json::Value) -> PlayerSkills {
     skills
 }
 
+
 fn build_fm_match_player(
     row: &serde_json::Value,
     team_id: u32,
@@ -202,16 +325,95 @@ fn build_fm_match_player(
         .ok_or_else(|| format!("Invalid birth date for {name}"))?;
     let empty_stats = serde_json::Value::Null;
     let stats = row.get("stats").unwrap_or(&empty_stats);
-    let skills = build_fm_skills(stats);
+    let skills = if row.get("source_attributes").is_some() {
+        validate_fm_source_attributes(row)?;
+        build_fm_skills(row)
+    } else {
+        // Transitional fallback for older runtime DB files.
+        build_fm_skills_from_legacy_stats(stats)
+    };
     let current_ability = fm_ability(row, "fm_ca", 50);
     let potential_ability = fm_ability(row, "fm_pa", current_ability);
-    fc_print!("[FC_Sim][PlayerSkillMap] player={} id={} fm_position_group={} fm_finishing={:.1} fm_shooting={:.1} fm_ball_control={:.1} fm_positioning={:.1} mapped_finishing={:.2} mapped_long_shots={:.2} mapped_technique={:.2} mapped_off_the_ball={:.2} mapped_decisions={:.2} mapped_composure={:.2} mapped_pace={:.2} ca={} pa={}",
+    fc_print!("[FC_Sim][PlayerSkillMap] player={} id={} fm_position_group={} source_finishing={:.1} source_long_shots={:.1} source_dribbling={:.1} source_positioning={:.1} source_decisions={:.1} source_composure={:.1} source_pace={:.1} mapped_finishing={:.2} mapped_long_shots={:.2} mapped_technique={:.2} mapped_off_the_ball={:.2} mapped_decisions={:.2} mapped_composure={:.2} mapped_pace={:.2} ca={} pa={}",
         name, player_id, row.get("position").and_then(|v| v.as_str()).unwrap_or("UNKNOWN"),
-        fm_value(stats, "finishing", "shooting"), fm_value(stats, "shooting", "finishing"),
-        fm_value(stats, "ball_control", "dribbling"), fm_value(stats, "positioning", "vision"),
+        fm_source_value(row, "technical", "finishing"),
+        fm_source_value(row, "technical", "long_shots"),
+        fm_source_value(row, "technical", "dribbling"),
+        fm_source_value(row, "mental", "positioning"),
+        fm_source_value(row, "mental", "decisions"),
+        fm_source_value(row, "mental", "composure"),
+        fm_source_value(row, "physical", "pace"),
         skills.technical.finishing, skills.technical.long_shots, skills.technical.technique,
         skills.mental.off_the_ball, skills.mental.decisions, skills.mental.composure,
         skills.physical.pace, current_ability, potential_ability);
+
+    // Full-fidelity audit record: preserve the complete authoritative FM source groups
+    // beside every Open Football skill field produced from them.
+    let mapped_skills = serde_json::json!({
+        "technical": {
+            "corners": skills.technical.corners,
+            "crossing": skills.technical.crossing,
+            "dribbling": skills.technical.dribbling,
+            "finishing": skills.technical.finishing,
+            "first_touch": skills.technical.first_touch,
+            "free_kicks": skills.technical.free_kicks,
+            "heading": skills.technical.heading,
+            "long_shots": skills.technical.long_shots,
+            "long_throws": skills.technical.long_throws,
+            "marking": skills.technical.marking,
+            "passing": skills.technical.passing,
+            "penalty_taking": skills.technical.penalty_taking,
+            "tackling": skills.technical.tackling,
+            "technique": skills.technical.technique
+        },
+        "mental": {
+            "aggression": skills.mental.aggression,
+            "anticipation": skills.mental.anticipation,
+            "bravery": skills.mental.bravery,
+            "composure": skills.mental.composure,
+            "concentration": skills.mental.concentration,
+            "decisions": skills.mental.decisions,
+            "determination": skills.mental.determination,
+            "flair": skills.mental.flair,
+            "leadership": skills.mental.leadership,
+            "off_the_ball": skills.mental.off_the_ball,
+            "positioning": skills.mental.positioning,
+            "teamwork": skills.mental.teamwork,
+            "vision": skills.mental.vision,
+            "work_rate": skills.mental.work_rate
+        },
+        "physical": {
+            "acceleration": skills.physical.acceleration,
+            "agility": skills.physical.agility,
+            "balance": skills.physical.balance,
+            "jumping": skills.physical.jumping,
+            "natural_fitness": skills.physical.natural_fitness,
+            "pace": skills.physical.pace,
+            "stamina": skills.physical.stamina,
+            "strength": skills.physical.strength
+        },
+        "goalkeeping": {
+            "aerial_reach": skills.goalkeeping.aerial_reach,
+            "command_of_area": skills.goalkeeping.command_of_area,
+            "communication": skills.goalkeeping.communication,
+            "eccentricity": skills.goalkeeping.eccentricity,
+            "first_touch": skills.goalkeeping.first_touch,
+            "handling": skills.goalkeeping.handling,
+            "kicking": skills.goalkeeping.kicking,
+            "one_on_ones": skills.goalkeeping.one_on_ones,
+            "passing": skills.goalkeeping.passing,
+            "punching": skills.goalkeeping.punching,
+            "reflexes": skills.goalkeeping.reflexes,
+            "rushing_out": skills.goalkeeping.rushing_out,
+            "throwing": skills.goalkeeping.throwing
+        }
+    });
+    let source_attributes = row.get("source_attributes")
+        .map(|value| value.to_string())
+        .unwrap_or_else(|| "{}".to_string());
+    fc_print!("[FC_Sim][PlayerSkillMapFull] player={} id={} source_attributes={} mapped_skills={}",
+        name, player_id, source_attributes, mapped_skills);
+
     let height = row.get("height_cm").and_then(|v| v.as_u64()).unwrap_or(180).clamp(130, 220) as u8;
     let weight = row.get("weight_kg").and_then(|v| v.as_u64()).unwrap_or(75).clamp(35, 150) as u8;
 
@@ -702,4 +904,451 @@ fn escape_json_string(value: &str) -> String {
         }
     }
     escaped
+}
+
+
+#[cfg(test)]
+mod fc_sim_source_attribute_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn sample_player() -> serde_json::Value {
+        json!({
+            "player_id":"test-1","position":"GK",
+            "source_attributes":{
+                "technical":{"corners":50,"crossing":50,"dribbling":50,"finishing":50,"first_touch":50,"free_kick_taking":50,"heading":50,"long_shots":50,"long_throws":50,"marking":50,"passing":50,"penalty_taking":50,"tackling":50,"technique":50},
+                "mental":{"aggression":50,"anticipation":50,"bravery":50,"composure":50,"concentration":50,"decisions":50,"determination":50,"flair":50,"leadership":50,"off_the_ball":50,"positioning":50,"teamwork":50,"vision":50,"work_rate":50},
+                "physical":{"acceleration":50,"agility":50,"balance":50,"jumping_reach":50,"natural_fitness":50,"pace":50,"stamina":50,"strength":50},
+                "goalkeeping":{"aerial_reach":50,"command_of_area":50,"communication":50,"eccentricity":50,"handling":50,"kicking":50,"one_on_ones":50,"reflexes":50,"rushing_out":50,"punching":50,"throwing":50}
+            }
+        })
+    }
+
+    #[test]
+    fn fm_scale_endpoints_and_midpoint_are_mapped() {
+        assert!((fm_skill_from_raw(1.0)-1.0).abs()<0.0001);
+        assert!((fm_skill_from_raw(99.0)-20.0).abs()<0.0001);
+        assert!((fm_skill_from_raw(50.0)-(1.0+49.0*19.0/98.0)).abs()<0.0001);
+    }
+    #[test]
+    fn complete_goalkeeper_profile_is_accepted() { assert!(validate_fm_source_attributes(&sample_player()).is_ok()); }
+    #[test]
+    fn missing_attribute_is_rejected() {
+        let mut p=sample_player(); p["source_attributes"]["technical"].as_object_mut().unwrap().remove("finishing");
+        assert!(validate_fm_source_attributes(&p).unwrap_err().contains("technical.finishing"));
+    }
+    #[test]
+    fn out_of_range_attribute_is_rejected() {
+        let mut p=sample_player(); p["source_attributes"]["physical"]["pace"]=json!(100);
+        assert!(validate_fm_source_attributes(&p).unwrap_err().contains("outside FM 1..99"));
+    }
+    #[test]
+    fn non_goalkeeper_cannot_have_goalkeeper_attributes() {
+        let mut p=sample_player(); p["position"]=json!("CB");
+        assert!(validate_fm_source_attributes(&p).unwrap_err().contains("non-goalkeeper"));
+    }
+    #[test]
+    fn non_numeric_attribute_is_rejected() {
+        let mut p=sample_player(); p["source_attributes"]["mental"]["decisions"]=json!("65");
+        assert!(validate_fm_source_attributes(&p).unwrap_err().contains("mental.decisions"));
+    }
+    #[test]
+    fn all_runtime_database_players_pass_source_attribute_validation() {
+        let document: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON).unwrap();
+        let players = document["players"].as_array().unwrap();
+        assert_eq!(players.len(), 698, "runtime player count changed; update this assertion intentionally");
+        for player in players {
+            validate_fm_source_attributes(player).unwrap_or_else(|error| {
+                panic!("Runtime DB source attribute validation failed: {error}")
+            });
+        }
+    }
+
+    #[test]
+    fn source_attributes_map_to_every_open_football_skill_field() {
+        let mut player = sample_player();
+        player["position"] = json!("GK");
+
+        // Distinct values make swapped or accidentally reused source keys detectable.
+        let groups = [
+            ("technical", &FM_TECHNICAL_KEYS[..], 10_u32),
+            ("mental", &FM_MENTAL_KEYS[..], 30_u32),
+            ("physical", &FM_PHYSICAL_KEYS[..], 50_u32),
+            ("goalkeeping", &FM_GOALKEEPING_KEYS[..], 70_u32),
+        ];
+        for (group, keys, base) in groups {
+            for (index, key) in keys.iter().enumerate() {
+                player["source_attributes"][group][*key] = json!(base + index as u32);
+            }
+        }
+
+        let skills = build_fm_skills(&player);
+        let expected = |raw: f64| fm_skill_from_raw(raw);
+
+        macro_rules! check {
+            ($actual:expr, $raw:expr, $label:expr) => {
+                assert!((($actual) - expected($raw as f64)).abs() < 0.0001, "mapping mismatch: {}", $label);
+            };
+        }
+
+        let t = &skills.technical;
+        for (actual, index, label) in [
+            (t.corners, 0, "technical.corners"), (t.crossing, 1, "technical.crossing"),
+            (t.dribbling, 2, "technical.dribbling"), (t.finishing, 3, "technical.finishing"),
+            (t.first_touch, 4, "technical.first_touch"), (t.free_kicks, 5, "technical.free_kick_taking"),
+            (t.heading, 6, "technical.heading"), (t.long_shots, 7, "technical.long_shots"),
+            (t.long_throws, 8, "technical.long_throws"), (t.marking, 9, "technical.marking"),
+            (t.passing, 10, "technical.passing"), (t.penalty_taking, 11, "technical.penalty_taking"),
+            (t.tackling, 12, "technical.tackling"), (t.technique, 13, "technical.technique"),
+        ] {
+            check!(actual, 10 + index, label);
+        }
+
+        let m = &skills.mental;
+        for (actual, index, label) in [
+            (m.aggression, 0, "mental.aggression"), (m.anticipation, 1, "mental.anticipation"),
+            (m.bravery, 2, "mental.bravery"), (m.composure, 3, "mental.composure"),
+            (m.concentration, 4, "mental.concentration"), (m.decisions, 5, "mental.decisions"),
+            (m.determination, 6, "mental.determination"), (m.flair, 7, "mental.flair"),
+            (m.leadership, 8, "mental.leadership"), (m.off_the_ball, 9, "mental.off_the_ball"),
+            (m.positioning, 10, "mental.positioning"), (m.teamwork, 11, "mental.teamwork"),
+            (m.vision, 12, "mental.vision"), (m.work_rate, 13, "mental.work_rate"),
+        ] {
+            check!(actual, 30 + index, label);
+        }
+
+        let p = &skills.physical;
+        for (actual, index, label) in [
+            (p.acceleration, 0, "physical.acceleration"), (p.agility, 1, "physical.agility"),
+            (p.balance, 2, "physical.balance"), (p.jumping, 3, "physical.jumping_reach"),
+            (p.natural_fitness, 4, "physical.natural_fitness"), (p.pace, 5, "physical.pace"),
+            (p.stamina, 6, "physical.stamina"), (p.strength, 7, "physical.strength"),
+        ] {
+            check!(actual, 50 + index, label);
+        }
+
+        let g = &skills.goalkeeping;
+        for (actual, index, label) in [
+            (g.aerial_reach, 0, "goalkeeping.aerial_reach"),
+            (g.command_of_area, 1, "goalkeeping.command_of_area"),
+            (g.communication, 2, "goalkeeping.communication"),
+            (g.eccentricity, 3, "goalkeeping.eccentricity"),
+            (g.handling, 4, "goalkeeping.handling"), (g.kicking, 5, "goalkeeping.kicking"),
+            (g.one_on_ones, 6, "goalkeeping.one_on_ones"), (g.reflexes, 7, "goalkeeping.reflexes"),
+            (g.rushing_out, 8, "goalkeeping.rushing_out"), (g.punching, 9, "goalkeeping.punching"),
+            (g.throwing, 10, "goalkeeping.throwing"),
+        ] {
+            check!(actual, 70 + index, label);
+        }
+        check!(g.first_touch, 14, "goalkeeping.first_touch <- technical.first_touch");
+        check!(g.passing, 20, "goalkeeping.passing <- technical.passing");
+    }
+
+    #[test]
+    fn field_player_skills_do_not_receive_goalkeeper_source_values() {
+        let mut player = sample_player();
+        player["position"] = json!("CB");
+        player["source_attributes"]["goalkeeping"] = json!({});
+        assert!(validate_fm_source_attributes(&player).is_ok());
+        let skills = build_fm_skills(&player);
+        let defaults = PlayerSkills::default();
+        let g = &skills.goalkeeping;
+        let d = &defaults.goalkeeping;
+        for (actual, default_value, label) in [
+            (g.aerial_reach, d.aerial_reach, "aerial_reach"),
+            (g.command_of_area, d.command_of_area, "command_of_area"),
+            (g.communication, d.communication, "communication"),
+            (g.eccentricity, d.eccentricity, "eccentricity"),
+            (g.first_touch, d.first_touch, "first_touch"),
+            (g.handling, d.handling, "handling"),
+            (g.kicking, d.kicking, "kicking"),
+            (g.one_on_ones, d.one_on_ones, "one_on_ones"),
+            (g.passing, d.passing, "passing"),
+            (g.punching, d.punching, "punching"),
+            (g.reflexes, d.reflexes, "reflexes"),
+            (g.rushing_out, d.rushing_out, "rushing_out"),
+            (g.throwing, d.throwing, "throwing"),
+        ] {
+            assert!((actual - default_value).abs() < 0.0001, "field player unexpectedly received goalkeeper value: {label}");
+        }
+    }
+
+}
+
+
+// Local full-database regression audit. This deliberately calls the production
+// build_fm_skills() function rather than maintaining a second mapping implementation.
+#[cfg(test)]
+mod fc_sim_full_player_mapping_audit {
+    use super::*;
+
+    fn assert_player_skill(
+        player: &serde_json::Value,
+        player_id: &str,
+        actual: f32,
+        group: &str,
+        key: &str,
+        checked: &mut usize,
+    ) {
+        let expected = fm_skill_from_group(player, group, key);
+        let error = (actual - expected).abs();
+        assert!(
+            error <= 0.0001,
+            "PLAYER_SKILL_MAPPING_MISMATCH player_id={} group={} key={} actual={:.6} expected={:.6} error={:.6}",
+            player_id, group, key, actual, expected, error
+        );
+        *checked += 1;
+    }
+
+    #[test]
+    fn all_698_runtime_players_match_production_open_football_skill_mapping() {
+        let document: serde_json::Value =
+            serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime_players.json must parse");
+        let players = document["players"]
+            .as_array()
+            .expect("runtime_players.json must contain players array");
+
+        assert_eq!(
+            players.len(),
+            698,
+            "runtime player count changed; update this assertion intentionally"
+        );
+
+        let defaults = PlayerSkills::default();
+        let mut total_fields_checked = 0usize;
+        let mut goalkeeper_players = 0usize;
+        let mut field_players = 0usize;
+
+        for player in players {
+            validate_fm_source_attributes(player)
+                .unwrap_or_else(|error| panic!("SOURCE_ATTRIBUTE_INVALID: {error}"));
+
+            let player_id = player
+                .get("player_id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("UNKNOWN");
+            let name = player
+                .get("name")
+                .and_then(|v| v.as_str())
+                .unwrap_or("UNKNOWN");
+            let position = player
+                .get("position")
+                .and_then(|v| v.as_str())
+                .unwrap_or("UNKNOWN");
+
+            // This is the exact production mapping function used to build match players.
+            let mapped = build_fm_skills(player);
+            let mut checked = 0usize;
+
+            macro_rules! check {
+                ($actual:expr, $group:expr, $key:expr) => {
+                    assert_player_skill(
+                        player,
+                        player_id,
+                        $actual,
+                        $group,
+                        $key,
+                        &mut checked,
+                    );
+                };
+            }
+
+            // Technical: 14 fields.
+            check!(mapped.technical.corners, "technical", "corners");
+            check!(mapped.technical.crossing, "technical", "crossing");
+            check!(mapped.technical.dribbling, "technical", "dribbling");
+            check!(mapped.technical.finishing, "technical", "finishing");
+            check!(mapped.technical.first_touch, "technical", "first_touch");
+            check!(mapped.technical.free_kicks, "technical", "free_kick_taking");
+            check!(mapped.technical.heading, "technical", "heading");
+            check!(mapped.technical.long_shots, "technical", "long_shots");
+            check!(mapped.technical.long_throws, "technical", "long_throws");
+            check!(mapped.technical.marking, "technical", "marking");
+            check!(mapped.technical.passing, "technical", "passing");
+            check!(mapped.technical.penalty_taking, "technical", "penalty_taking");
+            check!(mapped.technical.tackling, "technical", "tackling");
+            check!(mapped.technical.technique, "technical", "technique");
+
+            // Mental: 14 fields.
+            check!(mapped.mental.aggression, "mental", "aggression");
+            check!(mapped.mental.anticipation, "mental", "anticipation");
+            check!(mapped.mental.bravery, "mental", "bravery");
+            check!(mapped.mental.composure, "mental", "composure");
+            check!(mapped.mental.concentration, "mental", "concentration");
+            check!(mapped.mental.decisions, "mental", "decisions");
+            check!(mapped.mental.determination, "mental", "determination");
+            check!(mapped.mental.flair, "mental", "flair");
+            check!(mapped.mental.leadership, "mental", "leadership");
+            check!(mapped.mental.off_the_ball, "mental", "off_the_ball");
+            check!(mapped.mental.positioning, "mental", "positioning");
+            check!(mapped.mental.teamwork, "mental", "teamwork");
+            check!(mapped.mental.vision, "mental", "vision");
+            check!(mapped.mental.work_rate, "mental", "work_rate");
+
+            // Physical: 8 fields.
+            check!(mapped.physical.acceleration, "physical", "acceleration");
+            check!(mapped.physical.agility, "physical", "agility");
+            check!(mapped.physical.balance, "physical", "balance");
+            check!(mapped.physical.jumping, "physical", "jumping_reach");
+            check!(mapped.physical.natural_fitness, "physical", "natural_fitness");
+            check!(mapped.physical.pace, "physical", "pace");
+            check!(mapped.physical.stamina, "physical", "stamina");
+            check!(mapped.physical.strength, "physical", "strength");
+
+            // Goalkeeper: 11 FM fields + two documented technical-source aliases.
+            // Outfield players must retain all 13 Open Football goalkeeper defaults.
+            let goalkeeper_values = [
+                ("aerial_reach", mapped.goalkeeping.aerial_reach, defaults.goalkeeping.aerial_reach),
+                ("command_of_area", mapped.goalkeeping.command_of_area, defaults.goalkeeping.command_of_area),
+                ("communication", mapped.goalkeeping.communication, defaults.goalkeeping.communication),
+                ("eccentricity", mapped.goalkeeping.eccentricity, defaults.goalkeeping.eccentricity),
+                ("first_touch", mapped.goalkeeping.first_touch, defaults.goalkeeping.first_touch),
+                ("handling", mapped.goalkeeping.handling, defaults.goalkeeping.handling),
+                ("kicking", mapped.goalkeeping.kicking, defaults.goalkeeping.kicking),
+                ("one_on_ones", mapped.goalkeeping.one_on_ones, defaults.goalkeeping.one_on_ones),
+                ("passing", mapped.goalkeeping.passing, defaults.goalkeeping.passing),
+                ("punching", mapped.goalkeeping.punching, defaults.goalkeeping.punching),
+                ("reflexes", mapped.goalkeeping.reflexes, defaults.goalkeeping.reflexes),
+                ("rushing_out", mapped.goalkeeping.rushing_out, defaults.goalkeeping.rushing_out),
+                ("throwing", mapped.goalkeeping.throwing, defaults.goalkeeping.throwing),
+            ];
+
+            if position == "GK" {
+                goalkeeper_players += 1;
+                check!(mapped.goalkeeping.aerial_reach, "goalkeeping", "aerial_reach");
+                check!(mapped.goalkeeping.command_of_area, "goalkeeping", "command_of_area");
+                check!(mapped.goalkeeping.communication, "goalkeeping", "communication");
+                check!(mapped.goalkeeping.eccentricity, "goalkeeping", "eccentricity");
+                check!(mapped.goalkeeping.first_touch, "technical", "first_touch");
+                check!(mapped.goalkeeping.handling, "goalkeeping", "handling");
+                check!(mapped.goalkeeping.kicking, "goalkeeping", "kicking");
+                check!(mapped.goalkeeping.one_on_ones, "goalkeeping", "one_on_ones");
+                check!(mapped.goalkeeping.passing, "technical", "passing");
+                check!(mapped.goalkeeping.punching, "goalkeeping", "punching");
+                check!(mapped.goalkeeping.reflexes, "goalkeeping", "reflexes");
+                check!(mapped.goalkeeping.rushing_out, "goalkeeping", "rushing_out");
+                check!(mapped.goalkeeping.throwing, "goalkeeping", "throwing");
+            } else {
+                field_players += 1;
+                for (field, actual, default_value) in goalkeeper_values {
+                    let error = (actual - default_value).abs();
+                    assert!(
+                        error <= 0.0001,
+                        "UNEXPECTED_OUTFIELD_GOALKEEPER_SKILL player_id={} field={} actual={:.6} default={:.6}",
+                        player_id, field, actual, default_value
+                    );
+                    checked += 1;
+                }
+            }
+
+            assert_eq!(
+                checked,
+                49,
+                "unexpected mapped skill field count for player_id={}",
+                player_id
+            );
+            total_fields_checked += checked;
+
+            println!(
+                "[FC_Sim][PlayerMapping698] player_id={} name={} position={} fields_checked={} result=PASS",
+                player_id, name, position, checked
+            );
+        }
+
+        assert_eq!(goalkeeper_players + field_players, 698);
+        assert_eq!(total_fields_checked, 698 * 49);
+
+        println!(
+            "[FC_SIM_PLAYER_MAPPING_AUDIT_SUMMARY] players={} fields_checked={} goalkeepers={} field_players={} mismatches=0 result=PASS",
+            players.len(),
+            total_fields_checked,
+            goalkeeper_players,
+            field_players
+        );
+    }
+}
+
+
+// Integration audit: build every registered 2027 K League club squad through
+// the same production path used by live Open Football match creation.
+#[cfg(test)]
+mod fc_sim_29_team_squad_audit {
+    use super::*;
+    use std::collections::{HashMap, HashSet};
+
+    #[test]
+    fn all_29_kleague_clubs_build_valid_open_football_squads() {
+        let players_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime_players.json must parse");
+        let teams_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_TEAMS_JSON).expect("runtime_teams.json must parse");
+        let players = players_doc["players"].as_array().expect("players array missing");
+        let teams = teams_doc["teams"].as_array().expect("teams array missing");
+
+        assert_eq!(teams.len(), 29, "expected 29 registered K League clubs");
+        assert_eq!(players.len(), 698, "expected 698 registered runtime players");
+
+        let mut team_ids = HashSet::new();
+        let mut roster_counts: HashMap<String, usize> = HashMap::new();
+        let mut goalkeeper_rosters = HashSet::new();
+        let mut goalkeeper_count = 0usize;
+        for player in players {
+            validate_fm_source_attributes(player)
+                .unwrap_or_else(|error| panic!("SOURCE_ATTRIBUTE_INVALID: {error}"));
+            let player_id = player["player_id"].as_str().expect("player_id missing");
+            let club_id = player["club_id"].as_str().expect("club_id missing");
+            assert!(!player_id.is_empty(), "empty player_id");
+            *roster_counts.entry(club_id.to_string()).or_default() += 1;
+            if player["position"].as_str() == Some("GK") {
+                goalkeeper_count += 1;
+                goalkeeper_rosters.insert(club_id.to_string());
+            }
+        }
+
+        let date = NaiveDate::from_ymd_opt(2027, 3, 1).expect("valid fixture date");
+        let mut selected_players_total = 0usize;
+        let mut clubs_by_league: HashMap<String, usize> = HashMap::new();
+
+        for (index, team) in teams.iter().enumerate() {
+            let club_id = team["club_id"].as_str().expect("club_id missing");
+            let team_name = team["name"].as_str().unwrap_or(club_id);
+            let league = team["league"].as_str().unwrap_or("UNKNOWN");
+            assert!(team_ids.insert(club_id.to_string()), "duplicate club_id={club_id}");
+            let registered = *roster_counts.get(club_id).unwrap_or(&0);
+            assert!(registered >= 11, "{team_name} has only {registered} registered players");
+            assert!(goalkeeper_rosters.contains(club_id), "{team_name} has no registered goalkeeper");
+
+            let squad = build_kleague_squad(club_id, (index + 1) as u32, date)
+                .unwrap_or_else(|error| panic!("SQUAD_BUILD_FAILED club={club_id}: {error}"));
+            assert_eq!(squad.main_squad.len(), 11, "{team_name} starting XI size");
+            assert!(squad.substitutes.len() <= 9, "{team_name} substitute count exceeds 9");
+
+            let mut ids = HashSet::new();
+            for player in squad.main_squad.iter().chain(squad.substitutes.iter()) {
+                assert!(ids.insert(player.id), "duplicate selected player id={} club={club_id}", player.id);
+            }
+            assert_eq!(ids.len(), squad.main_squad.len() + squad.substitutes.len());
+            selected_players_total += ids.len();
+            *clubs_by_league.entry(league.to_string()).or_default() += 1;
+
+            println!(
+                "[FC_SIM_KLEAGUE_29_TEAM_SQUAD] club_id={} team={} league={} registered={} starters={} substitutes={} selected={} result=PASS",
+                club_id, team_name, league, registered, squad.main_squad.len(),
+                squad.substitutes.len(), ids.len()
+            );
+        }
+
+        assert_eq!(team_ids.len(), 29);
+        assert_eq!(roster_counts.values().sum::<usize>(), 698);
+        assert_eq!(clubs_by_league.get("K1").copied().unwrap_or(0), 14);
+        assert_eq!(clubs_by_league.get("K2").copied().unwrap_or(0), 15);
+
+        println!(
+            "[FC_SIM_KLEAGUE_29_TEAM_SQUAD_AUDIT_SUMMARY] teams={} players={} goalkeepers={} k1={} k2={} squad_builds={} selected_player_entries={} result=PASS",
+            team_ids.len(), players.len(), goalkeeper_count,
+            clubs_by_league.get("K1").copied().unwrap_or(0),
+            clubs_by_league.get("K2").copied().unwrap_or(0),
+            team_ids.len(), selected_players_total
+        );
+    }
 }

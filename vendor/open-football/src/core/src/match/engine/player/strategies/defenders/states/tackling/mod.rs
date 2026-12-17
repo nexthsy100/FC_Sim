@@ -66,6 +66,8 @@ impl StateProcessingHandler for DefenderTacklingState {
                 ])
             }
         };
+        #[cfg(not(feature = "match-logs"))]
+        let _ = diag;
         #[cfg(feature = "match-logs")]
         DefenderCensus::note_challenge(
             ctx, carrier.id, carrier.position, kind, ChallengeOutcome::of(&outcome), diag,
