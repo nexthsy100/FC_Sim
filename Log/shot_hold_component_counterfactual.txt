@@ -1,0 +1,29 @@
+FC_Sim Shot Hold Component Counterfactual Analysis
+Read-only analysis. No gameplay code, shot probabilities, or thresholds are changed.
+Method: for each sampled Hold opportunity, set one urge multiplier to 1.0 while keeping every other recorded value fixed.
+Counterfactual appetite = observed appetite * (1 / component_value) ^ discernment.
+Caution: each match emits at most 64 Hold traces, ranked by best appetite-threshold gap; this is a near-threshold-biased sample, not all Holds.
+
+shot_hold_components_seed01.txt: hold_traces=64
+shot_hold_components_seed02.txt: hold_traces=64
+shot_hold_components_seed03.txt: hold_traces=64
+
+TOTAL_HOLD_TRACES_READ=192
+SKIPPED_URGE_CLAMPED_TRACES=1
+ANALYZABLE_TRACES=191
+
+COMPONENT COUNTERFACTUAL SUMMARY
+component,samples,mean_factor,mean_appetite_delta,baseline_cleared,counterfactual_cleared,newly_cleared,no_longer_cleared,delta_positive,delta_negative
+urge_target_size,191,0.679382,0.240081,0,133,133,0,190,0
+urge_angle_quality,191,0.933529,0.035390,0,21,21,0,179,0
+urge_corridor,191,0.825340,0.115119,0,74,74,0,140,5
+urge_reach,191,0.977435,0.013887,0,3,3,0,85,14
+urge_poise,191,0.800304,0.126754,0,74,74,0,191,0
+urge_clear_run,191,1.077607,-0.033817,0,0,0,0,0,178
+urge_pressure,191,1.090969,-0.039598,0,0,0,0,8,125
+
+INTERPRETATION
+newly_cleared counts sampled Holds that would cross the recorded threshold if that one multiplier were neutralized.
+no_longer_cleared counts sampled opportunities where removing a beneficial multiplier lowers appetite below threshold.
+These are local, one-factor-at-a-time counterfactuals; they are not a prediction of match shot totals and must not be added together.
+ANALYSIS=PASS
