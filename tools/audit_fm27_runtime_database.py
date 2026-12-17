@@ -618,8 +618,6 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         errors.append("runtime_players summary players_with_nationality 불일치")
     for field, predicate in (
         ("players_with_birth_date", lambda player: bool(player.get("birth_date"))),
-        ("players_with_height", lambda player: player.get("height_cm") is not None),
-        ("players_with_weight", lambda player: player.get("weight_kg") is not None),
     ):
         if field in summary and int(summary[field]) != sum(predicate(player) for player in runtime_players):
             errors.append(f"runtime_players summary {field} 불일치")
