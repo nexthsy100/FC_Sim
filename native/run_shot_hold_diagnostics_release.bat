@@ -34,3 +34,8 @@ echo Logs:
 echo   Log\shot_hold_components_seed01.txt
 echo   Log\shot_hold_components_seed02.txt
 echo   Log\shot_hold_components_seed03.txt
+
+echo.
+echo Validating and aggregating all three diagnostic runs...
+powershell -NoProfile -ExecutionPolicy Bypass -File "validate_shot_hold_components.ps1"
+if errorlevel 1 exit /b 1
