@@ -44,3 +44,8 @@ if errorlevel 1 exit /b 1
  echo Running read-only per-component counterfactual analysis...
 powershell -NoProfile -ExecutionPolicy Bypass -File "analyze_shot_hold_component_counterfactual.ps1"
 if errorlevel 1 exit /b 1
+
+echo.
+echo Running read-only Poise decomposition analysis...
+powershell -NoProfile -ExecutionPolicy Bypass -File "analyze_shot_hold_poise_decomposition.ps1"
+if errorlevel 1 exit /b 1
