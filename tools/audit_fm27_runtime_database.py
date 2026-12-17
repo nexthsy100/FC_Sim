@@ -267,7 +267,7 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         errors.append(
             f"중첩형 staging 행 수 불일치: teams={len(staging_teams)}, players={len(staging_players)}"
         )
-    if len(set(staging_player_ids)) != 665 or set(staging_player_ids) != set(master_player_ids):
+    if len(set(staging_player_ids)) != 669 or set(staging_player_ids) != set(master_player_ids):
         errors.append("staging player_id가 마스터 CSV 669개 ID와 일치하지 않음")
     if int(staging.get("summary", {}).get("player_ids_persisted", -1)) != 669:
         errors.append("staging summary player_ids_persisted 불일치")
@@ -382,9 +382,15 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         errors.append("런타임 player_id 누락 또는 중복")
     if not all(0 < value <= 0xFFFFFFFF for value in native_player_ids) or len(set(native_player_ids)) != len(native_player_ids):
         errors.append("런타임 native_id 누락/범위 초과/u32 중복")
-    if set(runtime_player_ids) != set(master_player_ids):
-        errors.append("마스터 CSV와 런타임 player_id 집합 불일치")
+    real_runtime_players = [player for player in runtime_players if player.get("is_real_player") is not False]
+    synthetic_runtime_players = [player for player in runtime_players if player.get("is_real_player") is False]
+    real_runtime_player_ids = [str(player.get("player_id", "")) for player in real_runtime_players]
+    if len(real_runtime_players) != 669 or set(real_runtime_player_ids) != set(master_player_ids):
+        errors.append("실제 런타임 선수 669명과 마스터 CSV player_id 집합 불일치")
+    if len(synthetic_runtime_players) != 18:
+        errors.append(f"런타임 임시 선수 수가 18명이 아님: {len(synthetic_runtime_players)}")
     runtime_counts: Counter[str] = Counter()
+    synthetic_counts: Counter[str] = Counter()
     runtime_position_counts: dict[str, Counter[str]] = defaultdict(Counter)
     shirt_numbers: dict[str, set[int]] = defaultdict(set)
     invalid_shirts = 0
@@ -407,9 +413,10 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         club_id = str(player.get("club_id", ""))
         display_name = str(player.get("name", ""))
         master_row = master_players_by_id.get(player_id)
-        if master_row is None:
-            errors.append(f"마스터 CSV에 런타임 선수가 없음: {player_id}")
-        else:
+        is_synthetic = player.get("is_real_player") is False
+        if master_row is None and not is_synthetic:
+            errors.append(f"마스터 CSV에 실제 런타임 선수가 없음: {player_id}")
+        elif master_row is not None:
             csv_runtime_number = str(master_row.get("runtime_shirt_number", "")).strip()
             csv_runtime_status = str(master_row.get("runtime_shirt_number_status", "")).strip()
             csv_source_number = str(master_row.get("shirt_number", "")).strip()
@@ -421,13 +428,16 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
                 errors.append(f"마스터/런타임 원본 등번호 불일치: {player_id}")
             if str(master_row.get("shirt_number_source_status", "")) != str(player.get("shirt_number_source_status", "")):
                 errors.append(f"마스터/런타임 원본 등번호 출처 불일치: {player_id}")
-        if not re.search(r"[가-힣]", display_name) or re.search(r"[A-Za-z]", display_name):
-            errors.append(f"런타임 선수 한글 표시명 누락/영문 혼입: {player_id}/{display_name}")
-        if display_name != str(player.get("display_name_ko", "")):
-            errors.append(f"런타임 name/display_name_ko 불일치: {player_id}")
-        if not str(player.get("english_name", "")).strip():
-            errors.append(f"런타임 영어 원본 english_name 누락: {player_id}")
-        runtime_counts[club_id] += 1
+        if not is_synthetic:
+            if not re.search(r"[가-힣]", display_name) or re.search(r"[A-Za-z]", display_name):
+                errors.append(f"런타임 선수 한글 표시명 누락/영문 혼입: {player_id}/{display_name}")
+            if display_name != str(player.get("display_name_ko", "")):
+                errors.append(f"런타임 name/display_name_ko 불일치: {player_id}")
+            if not str(player.get("english_name", "")).strip():
+                errors.append(f"런타임 영어 원본 english_name 누락: {player_id}")
+            runtime_counts[club_id] += 1
+        else:
+            synthetic_counts[club_id] += 1
         if club_id not in runtime_team_by_id:
             errors.append(f"런타임 선수가 미등록 구단에 소속됨: {player_id}/{club_id}")
         position = str(player.get("position", ""))
@@ -506,7 +516,7 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         if not 18 <= count <= 30:
             errors.append(f"구단 선수단 수가 18~30명 범위 밖: {club_id}={count}")
         if count != master_roster_counts.get(club_id, 0):
-            errors.append(f"마스터/런타임 구단별 선수 수 불일치: {club_id} master={master_roster_counts.get(club_id, 0)} runtime={count}")
+            errors.append(f"마스터/런타임 실제 선수 수 불일치: {club_id} master={master_roster_counts.get(club_id, 0)} runtime={count}")
         positions = runtime_position_counts.get(club_id, Counter())
         if positions.get("GK", 0) < 1:
             if club_id == "PAJU_FRONTIER":
