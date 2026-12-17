@@ -240,7 +240,10 @@ pub mod helper_diag {
 
         pub fn opportunity_trace() -> Vec<String> {
             let Ok(records) = OPPORTUNITIES.lock() else { return Vec::new(); };
-            let mut rows = records.clone();
+            let mut rows: Vec<OpportunityRecord> = records.iter()
+                .filter(|r| r.outcome == 3)
+                .cloned()
+                .collect();
             rows.sort_by(|a, b| {
                 b.max_gap.partial_cmp(&a.max_gap)
                     .unwrap_or(std::cmp::Ordering::Equal)
