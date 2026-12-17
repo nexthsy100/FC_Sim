@@ -375,8 +375,13 @@ pub struct MidfieldSkillView {
 
 impl MidfieldSkillView {
     pub fn from_profile(ctx: &StateProcessingContext, profile: &MidfielderSkillProfile) -> Self {
+        Self::from_player(ctx.player, profile)
+    }
+
+    /// Reuse the exact skill-view mapping outside a state-processing context.
+    pub fn from_player(player: &MatchPlayer, profile: &MidfielderSkillProfile) -> Self {
         let read = |raw: f32| (raw / 20.0).clamp(0.0, 1.0);
-        let s = &ctx.player.skills;
+        let s = &player.skills;
 
         // `progressive_selection` already blends vision / decisions /
         // passing on the profile's own curve; flair is what turns a
