@@ -1352,3 +1352,82 @@ mod fc_sim_29_team_squad_audit {
         );
     }
 }
+
+
+// Deterministic, standalone pilot: execute real Open Football matches using
+// the production 2027 K League roster builder. No Godot API is called here.
+#[cfg(test)]
+mod fc_sim_kleague_match_simulation_pilot {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn two_real_kleague_fixtures_complete_and_emit_player_statistics() {
+        let date = NaiveDate::from_ymd_opt(2027, 3, 1).expect("valid fixture date");
+        let fixtures = [
+            ("SUWON_BLUEWINGS", "FC_SEOUL", "fc-sim-pilot-k1-suwon-seoul"),
+            ("PAJU_FRONTIER", "GIMPO_FC", "fc-sim-pilot-k2-paju-gimpo"),
+        ];
+        let mut total_player_records = 0usize;
+        let mut total_shots = 0u32;
+        let mut total_goals = 0u32;
+
+        for (home_id, away_id, fixture_id) in fixtures {
+            let home = build_kleague_squad(home_id, 1, date)
+                .unwrap_or_else(|error| panic!("HOME_SQUAD_FAILED club={home_id}: {error}"));
+            let away = build_kleague_squad(away_id, 2, date)
+                .unwrap_or_else(|error| panic!("AWAY_SQUAD_FAILED club={away_id}: {error}"));
+
+            let home_name = home.team_name.clone();
+            let away_name = away.team_name.clone();
+            let home_ids: HashSet<u32> = home.main_squad.iter()
+                .chain(home.substitutes.iter()).map(|player| player.id).collect();
+            let away_ids: HashSet<u32> = away.main_squad.iter()
+                .chain(away.substitutes.iter()).map(|player| player.id).collect();
+            assert_eq!(home_ids.len(), home.main_squad.len() + home.substitutes.len());
+            assert_eq!(away_ids.len(), away.main_squad.len() + away.substitutes.len());
+            assert!(home_ids.is_disjoint(&away_ids), "same player selected for both teams");
+
+            let fixture = FixtureContext::new(fixture_id, date, CompetitionKind::Friendly, false);
+            let mut config = MatchEngineConfig::for_fixture(&fixture, false);
+            config.seed = Some(fixture.seed);
+            let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
+            let score = result.score.as_ref()
+                .unwrap_or_else(|| panic!("MATCH_SCORE_MISSING fixture={fixture_id}"));
+            assert!(result.match_time_ms > 0, "MATCH_DURATION_ZERO fixture={fixture_id}");
+            assert!(!result.player_stats.is_empty(), "PLAYER_STATS_EMPTY fixture={fixture_id}");
+
+            let mut fixture_shots = 0u32;
+            let mut fixture_goals = 0u32;
+            for (player_id, stats) in result.player_stats.iter() {
+                assert!(
+                    home_ids.contains(player_id) || away_ids.contains(player_id),
+                    "UNKNOWN_MATCH_STAT_PLAYER fixture={} player_id={}",
+                    fixture_id, player_id
+                );
+                fixture_shots += u32::from(stats.shots_total);
+                fixture_goals += u32::from(stats.goals);
+            }
+
+            assert!(fixture_shots > 0 || fixture_goals == 0,
+                "invalid shot/goal relationship fixture={fixture_id}");
+            total_player_records += result.player_stats.len();
+            total_shots += fixture_shots;
+            total_goals += fixture_goals;
+
+            println!(
+                "[FC_SIM_KLEAGUE_MATCH_PILOT] fixture={} home={} away={} score={}-{} duration_ms={} player_stat_records={} shots={} goals={} selected_home={} selected_away={} result=PASS",
+                fixture_id, home_name, away_name, score.home_team.get(), score.away_team.get(),
+                result.match_time_ms, result.player_stats.len(), fixture_shots, fixture_goals,
+                home_ids.len(), away_ids.len()
+            );
+        }
+
+        assert_eq!(fixtures.len(), 2);
+        assert!(total_player_records > 0);
+        println!(
+            "[FC_SIM_KLEAGUE_MATCH_PILOT_SUMMARY] fixtures={} player_stat_records={} shots={} player_goals={} result=PASS",
+            fixtures.len(), total_player_records, total_shots, total_goals
+        );
+    }
+}
