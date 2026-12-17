@@ -114,10 +114,12 @@ foreach ($band in $bands) {
 $report.Add("")
 $report.Add("FACTOR_GAP_CORRELATION")
 $report.Add("factor,n,pearson_r_with_max_gap,mean_factor")
+$allRows = $rows.ToArray()
 foreach ($field in $componentFields) {
-    $report.Add(("{0},{1},{2},{3}" -f $field, $rows.Count,
-        (F (Get-Correlation @($rows) $field "gap")),
-        (F (Get-Mean @($rows) $field))))
+    $correlation = Get-Correlation -Items $allRows -FieldX $field -FieldY "gap"
+    $factorMean = Get-Mean -Items $allRows -Field $field
+    $report.Add(("{0},{1},{2},{3}" -f $field, $allRows.Count,
+        (F $correlation), (F $factorMean)))
 }
 $report.Add("")
 $report.Add("INTERPRETATION_GUIDE")
