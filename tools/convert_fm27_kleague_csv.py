@@ -235,9 +235,9 @@ def main() -> None:
             else:
                 player["verification_status"] = "PARTIAL_PROFILE_WITH_POSITION_AVERAGE_FALLBACK"
             note_prefix = (
-                 "Age-adjusted positional-average values preserved from the final master CSV: "
+                "Final master CSV attribute values preserved without recalculation: "
                 if is_position_average_profile
-                else "Missing CSV attributes filled from source-verified positional-group means: "
+                else "Final master CSV attribute values preserved without recalculation: "
             )
             note = note_prefix + ", ".join(estimated)
             player["profile_notes"] = ((player.get("profile_notes") or "") + " " + note).strip()
