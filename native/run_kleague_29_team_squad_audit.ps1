@@ -21,7 +21,7 @@ New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 Push-Location $repoRoot
 try {
     Write-Host "Running all 29 K League club squad-construction checks."
-    Write-Host "Expected database: 29 teams (K1=14, K2=15), 698 players."
+    Write-Host "Expected database: 29 teams (K1=14, K2=15), 715 players."
     Write-Host "Log: $logPath"
     Write-Host ""
 
@@ -52,7 +52,7 @@ try {
     }
 
     $logText = [System.IO.File]::ReadAllText($logPath)
-    $summaryPattern = '\[FC_SIM_KLEAGUE_29_TEAM_SQUAD_AUDIT_SUMMARY\] teams=29 players=698 goalkeepers=\d+ k1=14 k2=15 squad_builds=29 selected_player_entries=\d+ result=PASS'
+    $summaryPattern = '\[FC_SIM_KLEAGUE_29_TEAM_SQUAD_AUDIT_SUMMARY\] teams=29 players=715 goalkeepers=\d+ k1=14 k2=15 squad_builds=29 selected_player_entries=\d+ result=PASS'
     if ($logText -notmatch $summaryPattern) {
         throw "Cargo exited successfully, but the expected 29-team audit summary was not found. Inspect $logPath"
     }
