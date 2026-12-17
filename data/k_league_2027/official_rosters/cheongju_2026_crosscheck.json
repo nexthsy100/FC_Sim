@@ -1,0 +1,239 @@
+{
+  "schema_version": "1.0",
+  "season_scope": {
+    "official_roster": 2026,
+    "target_game_season": 2027
+  },
+  "club_id": "CHUNGBUK_CHEONGJU",
+  "club_name": "충북청주FC",
+  "checked_at": "2026-12-17",
+  "source_url": "https://www.kleague.com/club/club.do?teamId=K37",
+  "summary": {
+    "database_players_checked": 21,
+    "name_number_pairs_confirmed": 21,
+    "not_found_in_official_roster": 0,
+    "official_roster_players_not_in_master": 12,
+    "number_mismatches": 0
+  },
+  "matched_players": [
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_HWAN_LEE_SEUNG",
+      "fm_player_id": null,
+      "official_name_ko": "이승환",
+      "shirt_number_2026_official": 32,
+      "db_shirt_number": 32,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_DONG_GEON_NO",
+      "fm_player_id": null,
+      "official_name_ko": "노동건",
+      "shirt_number_2026_official": 1,
+      "db_shirt_number": 1,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_CHO_SEONG_YUN",
+      "fm_player_id": null,
+      "official_name_ko": "조윤성",
+      "shirt_number_2026_official": 4,
+      "db_shirt_number": 4,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_CHANG_HOON_LEE",
+      "fm_player_id": null,
+      "official_name_ko": "이창훈",
+      "shirt_number_2026_official": 99,
+      "db_shirt_number": 99,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_BANDEIRA_RAFAEL",
+      "fm_player_id": null,
+      "official_name_ko": "반데이라",
+      "shirt_number_2026_official": 25,
+      "db_shirt_number": 25,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_BAK_KEON_WOO",
+      "fm_player_id": null,
+      "official_name_ko": "박건우",
+      "shirt_number_2026_official": 8,
+      "db_shirt_number": 8,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_HAN_KANG_LEE",
+      "fm_player_id": null,
+      "official_name_ko": "이강한",
+      "shirt_number_2026_official": 66,
+      "db_shirt_number": 66,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_SUK_YOUNG_YUN",
+      "fm_player_id": null,
+      "official_name_ko": "윤석영",
+      "shirt_number_2026_official": 20,
+      "db_shirt_number": 20,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_JIN_JUNG_WOO",
+      "fm_player_id": null,
+      "official_name_ko": "정진우",
+      "shirt_number_2026_official": 42,
+      "db_shirt_number": 42,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_KIM_MIN_SEON",
+      "fm_player_id": null,
+      "official_name_ko": "김선민",
+      "shirt_number_2026_official": 5,
+      "db_shirt_number": 5,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_CHAN_HEO_SEUNG",
+      "fm_player_id": null,
+      "official_name_ko": "허승찬",
+      "shirt_number_2026_official": 16,
+      "db_shirt_number": 16,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_HOON_JI_MIN",
+      "fm_player_id": null,
+      "official_name_ko": "민지훈",
+      "shirt_number_2026_official": 27,
+      "db_shirt_number": 27,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_CHICO_GERALDES",
+      "fm_player_id": null,
+      "official_name_ko": "제랄데스",
+      "shirt_number_2026_official": 80,
+      "db_shirt_number": 80,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_JU_MU_NA",
+      "fm_player_id": null,
+      "official_name_ko": "주나무",
+      "shirt_number_2026_official": 47,
+      "db_shirt_number": 47,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_BAEK_DONG_SUNG",
+      "fm_player_id": null,
+      "official_name_ko": "백성동",
+      "shirt_number_2026_official": 7,
+      "db_shirt_number": 7,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_DONG_LEE_WON",
+      "fm_player_id": null,
+      "official_name_ko": "이동원",
+      "shirt_number_2026_official": 17,
+      "db_shirt_number": 17,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_A_GARC_MENDER",
+      "fm_player_id": null,
+      "official_name_ko": "가르시아",
+      "shirt_number_2026_official": 11,
+      "db_shirt_number": 11,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_BEEN_YANG_YOUNG",
+      "fm_player_id": null,
+      "official_name_ko": "양영빈",
+      "shirt_number_2026_official": 22,
+      "db_shirt_number": 22,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_EON_JONG_LEE",
+      "fm_player_id": null,
+      "official_name_ko": "이종언",
+      "shirt_number_2026_official": 13,
+      "db_shirt_number": 13,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_JAE_SEO_WON",
+      "fm_player_id": null,
+      "official_name_ko": "서재원",
+      "shirt_number_2026_official": 14,
+      "db_shirt_number": 14,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    },
+    {
+      "player_id": "CHUNGBUK_CHEONGJU_JO_JOO_YUNG",
+      "fm_player_id": null,
+      "official_name_ko": "조주영",
+      "shirt_number_2026_official": 18,
+      "db_shirt_number": 18,
+      "match_status": "CONFIRMED_2026_OFFICIAL"
+    }
+  ],
+  "unmatched_database_players": [],
+  "official_roster_players_not_in_master": [
+    {
+      "official_name_ko": "강의빈",
+      "shirt_number_2026_official": 41
+    },
+    {
+      "official_name_ko": "공태윤",
+      "shirt_number_2026_official": 31
+    },
+    {
+      "official_name_ko": "김두현",
+      "shirt_number_2026_official": 10
+    },
+    {
+      "official_name_ko": "박진영",
+      "shirt_number_2026_official": 40
+    },
+    {
+      "official_name_ko": "송창석",
+      "shirt_number_2026_official": 19
+    },
+    {
+      "official_name_ko": "엔조",
+      "shirt_number_2026_official": 9
+    },
+    {
+      "official_name_ko": "이동진",
+      "shirt_number_2026_official": 70
+    },
+    {
+      "official_name_ko": "이민형",
+      "shirt_number_2026_official": 15
+    },
+    {
+      "official_name_ko": "이윤환",
+      "shirt_number_2026_official": 37
+    },
+    {
+      "official_name_ko": "조성빈",
+      "shirt_number_2026_official": 23
+    },
+    {
+      "official_name_ko": "조성훈",
+      "shirt_number_2026_official": 21
+    },
+    {
+      "official_name_ko": "홍해성",
+      "shirt_number_2026_official": 78
+    }
+  ]
+}
