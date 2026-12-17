@@ -1,7 +1,6 @@
-[attr]rust text eol=lf whitespace=tab-in-indent,trailing-space
 
 * text=auto eol=lf
-*.rs rust
+*.rs text eol=lf whitespace=tab-in-indent,trailing-space
 *.htm linguist-language=Rust
 *.html linguist-language=Rust
 *.fixed linguist-language=Rust
