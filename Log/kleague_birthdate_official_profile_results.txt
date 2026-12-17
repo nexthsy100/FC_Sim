@@ -1,0 +1,15 @@
+﻿FC_Sim K League Official Birth-Date Collection
+Generated: 2026-12-17 15:03:18
+Source: data/k_league_2027/fm27_korea_league_players.csv
+Authority: https://www.kleague.com/record/playerDetail.do?playerId={official_player_id}
+Mode: read-only; master CSV/runtime database/attributes/match logic were not modified.
+Request delay milliseconds: 600
+Requests attempted: 5
+OFFICIAL_PROFILE_BIRTH_DATE_FOUND=0
+DATE_LABEL_OR_VALUE_NOT_UNAMBIGUOUS=0
+HTTP_ERROR=0
+FETCH_ERROR=5
+PROFILE_ID_URL_MISMATCH=0
+RESULT_CSV=E:\01\FC_Sim\Log\kleague_birthdate_official_profile_results.csv
+AUDIT=
+PASS
