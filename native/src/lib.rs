@@ -1439,3 +1439,113 @@ mod fc_sim_kleague_match_simulation_pilot {
         );
     }
 }
+
+
+// Expanded competition sample: 7 K1 + 7 K2 fixtures, using the same
+// production squad builder and Open Football match engine as live matches.
+#[cfg(test)]
+mod fc_sim_kleague_14_match_expansion {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn fourteen_kleague_fixtures_run_with_player_statistics() {
+        let date = NaiveDate::from_ymd_opt(2027, 3, 1).expect("valid fixture date");
+        let fixtures = [
+            ("JEONBUK_MOTORS", "ULSAN_HD", "k1-jeonbuk-ulsan"),
+            ("FC_SEOUL", "POHANG_STEELERS", "k1-seoul-pohang"),
+            ("GANGWON_FC", "GWANGJU_FC", "k1-gangwon-gwangju"),
+            ("DAEJEON_HANA", "INCHEON_UNITED", "k1-daejeon-incheon"),
+            ("JEJU_SK", "FC_ANYANG", "k1-jeju-anyang"),
+            ("BUCHEON_FC", "DAEGU_FC", "k1-bucheon-daegu"),
+            ("SUWON_BLUEWINGS", "SUWON_FC", "k1-suwon-suwonfc"),
+            ("SEONGNAM_FC", "BUSAN_IPARK", "k2-seongnam-busan"),
+            ("GYEONGNAM_FC", "JEONNAM_DRAGONS", "k2-gyeongnam-jeonnam"),
+            ("SEOUL_ELAND", "CHUNGNAM_ASAN", "k2-eland-asan"),
+            ("GIMPO_FC", "ANSAN_GREENERS", "k2-gimpo-ansan"),
+            ("CHUNGBUK_CHEONGJU", "CHEONAN_CITY", "k2-cheongju-cheonan"),
+            ("HWASEONG_FC", "GIMHAE_FC2008", "k2-hwaseong-gimhae"),
+            ("PAJU_FRONTIER", "YONGIN_FC", "k2-paju-yongin"),
+        ];
+
+        let mut total_player_records = 0usize;
+        let mut total_shots = 0u32;
+        let mut total_shots_on_target = 0u32;
+        let mut total_goals = 0u32;
+        let mut total_box_passes = 0u32;
+        let mut total_xg = 0.0f32;
+        let mut k1_fixtures = 0usize;
+        let mut k2_fixtures = 0usize;
+
+        for (index, (home_id, away_id, fixture_id)) in fixtures.iter().enumerate() {
+            let home = build_kleague_squad(home_id, (index * 2 + 1) as u32, date)
+                .unwrap_or_else(|error| panic!("HOME_SQUAD_FAILED club={home_id}: {error}"));
+            let away = build_kleague_squad(away_id, (index * 2 + 2) as u32, date)
+                .unwrap_or_else(|error| panic!("AWAY_SQUAD_FAILED club={away_id}: {error}"));
+
+            let home_name = home.team_name.clone();
+            let away_name = away.team_name.clone();
+            let home_ids: HashSet<u32> = home.main_squad.iter()
+                .chain(home.substitutes.iter()).map(|player| player.id).collect();
+            let away_ids: HashSet<u32> = away.main_squad.iter()
+                .chain(away.substitutes.iter()).map(|player| player.id).collect();
+            assert_eq!(home_ids.len(), home.main_squad.len() + home.substitutes.len());
+            assert_eq!(away_ids.len(), away.main_squad.len() + away.substitutes.len());
+            assert!(home_ids.is_disjoint(&away_ids), "same player selected for both teams");
+
+            let fixture = FixtureContext::new(fixture_id, date, CompetitionKind::Friendly, false);
+            let mut config = MatchEngineConfig::for_fixture(&fixture, false);
+            config.seed = Some(fixture.seed);
+            let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
+            let score = result.score.as_ref()
+                .unwrap_or_else(|| panic!("MATCH_SCORE_MISSING fixture={fixture_id}"));
+            assert!(result.match_time_ms > 0, "MATCH_DURATION_ZERO fixture={fixture_id}");
+            assert!(!result.player_stats.is_empty(), "PLAYER_STATS_EMPTY fixture={fixture_id}");
+
+            let mut shots = 0u32;
+            let mut shots_on_target = 0u32;
+            let mut goals = 0u32;
+            let mut box_passes = 0u32;
+            let mut xg = 0.0f32;
+            for (player_id, stats) in result.player_stats.iter() {
+                assert!(home_ids.contains(player_id) || away_ids.contains(player_id),
+                    "UNKNOWN_MATCH_STAT_PLAYER fixture={} player_id={}", fixture_id, player_id);
+                shots += u32::from(stats.shots_total);
+                shots_on_target += u32::from(stats.shots_on_target);
+                goals += u32::from(stats.goals);
+                box_passes += u32::from(stats.passes_into_box);
+                xg += stats.xg;
+            }
+            assert!(shots_on_target <= shots,
+                "SHOTS_ON_TARGET_EXCEED_TOTAL fixture={fixture_id}");
+            assert!(shots > 0 || goals == 0,
+                "GOAL_WITHOUT_SHOT fixture={fixture_id}");
+
+            if fixture_id.starts_with("k1-") { k1_fixtures += 1; }
+            if fixture_id.starts_with("k2-") { k2_fixtures += 1; }
+            total_player_records += result.player_stats.len();
+            total_shots += shots;
+            total_shots_on_target += shots_on_target;
+            total_goals += goals;
+            total_box_passes += box_passes;
+            total_xg += xg;
+
+            println!(
+                "[FC_SIM_KLEAGUE_14_MATCH] fixture={} home={} away={} score={}-{} duration_ms={} player_stat_records={} shots={} shots_on_target={} passes_into_box={} xg={:.3} goals={} selected_home={} selected_away={} result=PASS",
+                fixture_id, home_name, away_name, score.home_team.get(), score.away_team.get(),
+                result.match_time_ms, result.player_stats.len(), shots, shots_on_target,
+                box_passes, xg, goals, home_ids.len(), away_ids.len()
+            );
+        }
+
+        assert_eq!(fixtures.len(), 14);
+        assert_eq!(k1_fixtures, 7);
+        assert_eq!(k2_fixtures, 7);
+        assert!(total_player_records > 0);
+        println!(
+            "[FC_SIM_KLEAGUE_14_MATCH_SUMMARY] fixtures={} k1={} k2={} player_stat_records={} shots={} shots_on_target={} passes_into_box={} xg={:.3} goals={} result=PASS",
+            fixtures.len(), k1_fixtures, k2_fixtures, total_player_records,
+            total_shots, total_shots_on_target, total_box_passes, total_xg, total_goals
+        );
+    }
+}
