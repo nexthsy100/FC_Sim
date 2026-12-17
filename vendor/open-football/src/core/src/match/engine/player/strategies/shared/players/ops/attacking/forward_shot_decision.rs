@@ -146,7 +146,6 @@ pub mod helper_diag {
                 .chain(CALLER_HOLD.iter()) {
                 c.store(0, Ordering::Relaxed);
             }
-            /* RESET_LOOP_REPLACED */
             HOLD_TRACE_SEQUENCE.store(0, Ordering::Relaxed);
             if let Ok(mut rows) = HOLD_TRACE.lock() {
                 rows.clear();
