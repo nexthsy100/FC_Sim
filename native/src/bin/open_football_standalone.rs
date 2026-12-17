@@ -153,8 +153,11 @@ fn main() -> Result<(), String> {
     println!("[FC_Sim][ForwardShotDecisionDiag] calls={} hardgate={} beyond_range={} no_clear_lane_or_angle={} reached_appetite_roll={} roll_approved={} pass_deferral={} hold_after_roll={} mean_xg={:.3} mean_willingness={:.3}",
         calls, hardgate, beyond_range, no_clear, reached_roll, approved, pass_deferral, holds,
         mean_xg, mean_willingness);
+    for row in helper_diag::HelperDiag::opportunity_band_summary() {
+        println!("[FC_Sim][ForwardShotOpportunityBand] {}", row);
+    }
     for trace in helper_diag::HelperDiag::opportunity_trace() {
-        println!("[FC_Sim][ForwardShotBetterPlacedTrace] {}", trace);
+        println!("[FC_Sim][ForwardShotOpportunityTrace] {}", trace);
     }
     const SHOT_FACTOR_NAMES: [&str; 31] = [
         "urge", "reach", "angle_quality", "lane", "poise", "boldness",
