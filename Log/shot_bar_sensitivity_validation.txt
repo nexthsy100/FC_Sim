@@ -1,0 +1,40 @@
+FC_Sim Shot Bar Sensitivity Validation
+Gameplay decision code unchanged; only OF_SHOT_BAR varied.
+
+PER-RUN RESULTS
+0.80 seed01: score=3-1 goals=4 shots=38 on_target=16 duration_ms=5695620
+0.80 seed02: score=4-4 goals=8 shots=40 on_target=10 duration_ms=5881770
+0.80 seed03: score=0-5 goals=5 shots=37 on_target=9 duration_ms=5779300
+0.82 seed01: score=2-7 goals=9 shots=40 on_target=15 duration_ms=5926460
+0.82 seed02: score=0-1 goals=1 shots=37 on_target=5 duration_ms=5529300
+0.82 seed03: score=5-3 goals=8 shots=45 on_target=13 duration_ms=5964110
+0.84 seed01: score=3-3 goals=6 shots=40 on_target=9 duration_ms=5783510
+0.84 seed02: score=2-3 goals=5 shots=41 on_target=9 duration_ms=5849700
+0.84 seed03: score=2-3 goals=5 shots=48 on_target=11 duration_ms=5765230
+
+ARM TOTALS (3 matched seeds)
+0.80: matches=3 goals=17 shots=115 on_target=35 opportunities=1096 shoot=107 pass=16 hold=973 hold_rate=88.8%
+0.82: matches=3 goals=18 shots=122 on_target=33 opportunities=1271 shoot=116 pass=14 hold=1141 hold_rate=89.8%
+0.84: matches=3 goals=16 shots=129 on_target=29 opportunities=1322 shoot=122 pass=20 hold=1180 hold_rate=89.3%
+
+DISTANCE-BAND WEIGHTED MEANS
+0.80,under_48,opportunities=5,appetite=0.6808,threshold=0.6522,gap=0.0012
+0.80,48_88,opportunities=112,appetite=0.4904,threshold=0.6548,gap=-0.1645
+0.80,88_132,opportunities=163,appetite=0.4313,threshold=0.6515,gap=-0.2206
+0.80,132_176,opportunities=267,appetite=0.3727,threshold=0.6511,gap=-0.2813
+0.80,176_240,opportunities=198,appetite=0.2904,threshold=0.8183,gap=-0.5302
+0.80,240_plus,opportunities=351,appetite=0.2539,threshold=0.7897,gap=-0.5368
+0.82,under_48,opportunities=2,appetite=0.5683,threshold=0.5389,gap=-0.0040
+0.82,48_88,opportunities=123,appetite=0.5112,threshold=0.6639,gap=-0.1526
+0.82,88_132,opportunities=251,appetite=0.4072,threshold=0.6614,gap=-0.2543
+0.82,132_176,opportunities=357,appetite=0.3385,threshold=0.6627,gap=-0.3269
+0.82,176_240,opportunities=209,appetite=0.3104,threshold=0.8377,gap=-0.5321
+0.82,240_plus,opportunities=329,appetite=0.2491,threshold=0.8247,gap=-0.5765
+0.84,under_48,opportunities=6,appetite=0.6251,threshold=0.6684,gap=-0.0549
+0.84,48_88,opportunities=162,appetite=0.4510,threshold=0.6724,gap=-0.2214
+0.84,88_132,opportunities=340,appetite=0.4050,threshold=0.6756,gap=-0.2707
+0.84,132_176,opportunities=288,appetite=0.3658,threshold=0.6731,gap=-0.3085
+0.84,176_240,opportunities=178,appetite=0.3095,threshold=0.8719,gap=-0.5678
+0.84,240_plus,opportunities=348,appetite=0.2375,threshold=0.8211,gap=-0.5844
+
+VALIDATION=PASS
