@@ -156,7 +156,7 @@ def build() -> tuple[dict, dict]:
         raise ValueError("staging 구단 club_id 중복")
     source_league_counts = Counter(str(team.get("league", "")).upper() for team in source_teams)
     if source_league_counts != Counter({"K1": 14, "K2": 14}):
-        raise ValueError(f"2027 staging 리그 편성 오류: {dict(source_league_counts)} (K1 14 / K2 15 필요)")
+        raise ValueError(f"2027 staging 리그 편성 오류: {dict(source_league_counts)} (K1 14 / K2 14 필요)")
     old_teams_doc = json.loads(OFFICIAL_TEAMS_PATH.read_text(encoding="utf-8"))
     old_teams = {str(team["club_id"]): dict(team) for team in old_teams_doc.get("teams", [])}
     existing_runtime_teams: dict[str, dict] = {}
@@ -173,21 +173,7 @@ def build() -> tuple[dict, dict]:
         source_id = str(source_team["club_id"])
         target_id = runtime_club_id(source_id)
         if target_id not in old_teams:
-            if source_id == "GIMCHEON_SANGMU":
-                old_teams[target_id] = {
-                    "club_id": "GIMCHEON_SANGMU", "name": "김천상무", "short_name": "김천",
-                    "city": "김천", "official_team_id": "K35",
-                    "official_profile_url": "https://www.kleague.com/club/club.do?teamId=K35",
-                    "official_player_directory_url": "https://www.kleague.com/player.do?teamId=K35&type=active",
-                    "primary_color": None, "secondary_color": None, "accent_color": None,
-                    "emblem_key": "kleague_K35", "team_type": "BALANCED",
-                    "team_type_status": "WAITING_FOR_PLAYER_ATTRIBUTES",
-                    "roster_verification_status": "FM27_FIRST_TEAM_SQUAD_LISTED_ATTRIBUTES_FALLBACK_APPLIED",
-                    "official_roster_snapshot_status": "OFFICIAL_CLUB_DIRECTORY_AVAILABLE_2026_NOT_2027_CROSSCHECKED",
-                    "is_test_data": False,
-                }
-            else:
-                raise ValueError(f"기존 게임 구단 마스터에 없는 club_id: {source_id} -> {target_id}")
+            raise ValueError(f"기존 게임 구단 마스터에 없는 club_id: {source_id} -> {target_id}")
         if target_id in team_id_map.values():
             raise ValueError(f"구단 ID alias 충돌: {target_id}")
         team_id_map[source_id] = target_id
@@ -211,7 +197,7 @@ def build() -> tuple[dict, dict]:
     if len(teams) != EXPECTED_RUNTIME_CLUB_COUNT or len(team_id_map) != EXPECTED_RUNTIME_CLUB_COUNT:
         raise ValueError(f"런타임 구단은 {EXPECTED_RUNTIME_CLUB_COUNT}개여야 합니다: {len(teams)}")
     runtime_league_counts = Counter(str(team.get("league", "")).upper() for team in teams)
-    expected_runtime_leagues = Counter({"K1": 14, "K2": 14}) if EXPECTED_RUNTIME_CLUB_COUNT == 29 else source_league_counts
+    expected_runtime_leagues = Counter({"K1": 14, "K2": 14})
     if runtime_league_counts != expected_runtime_leagues:
         raise ValueError(f"런타임 K1/K2 편성 오류: {dict(runtime_league_counts)}")
 
