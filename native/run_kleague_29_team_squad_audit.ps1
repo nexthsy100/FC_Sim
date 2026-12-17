@@ -21,7 +21,7 @@ New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 Push-Location $repoRoot
 try {
     Write-Host "Running all 28 K League club squad-construction checks."
-    Write-Host "Expected database: 28 teams (K1=14, K2=15), 715 players."
+    Write-Host "Expected database: 28 teams (K1=14, K2=14), 687 players."
     Write-Host "Log: $logPath"
     Write-Host ""
 
@@ -63,7 +63,7 @@ try {
     }
 
     Write-Host ""
-    Write-Host "LOCAL 29-TEAM OPEN FOOTBALL SQUAD AUDIT: PASS"
+    Write-Host "LOCAL 28-TEAM OPEN FOOTBALL SQUAD AUDIT: PASS"
     Write-Host "Verified team records: $teamLines"
     Write-Host "Log: $logPath"
 }
