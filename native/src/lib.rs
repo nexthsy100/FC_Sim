@@ -1537,6 +1537,20 @@ mod fc_sim_kleague_14_match_expansion {
                 "[FC_SIM_SHOT_FACTOR_DIAG] fixture={} appetite_by_distance_rolls={:?} factor_sums_x1e6={:?}",
                 fixture_id, distance_diag[2], factor_diag
             );
+            let opportunity_summary = helper_diag::HelperDiag::opportunity_summary();
+            let opportunity_count = opportunity_summary[0];
+            let opportunity_samples = opportunity_summary[4];
+            let mean_samples_per_opportunity = if opportunity_count > 0 {
+                opportunity_samples as f64 / opportunity_count as f64
+            } else { 0.0 };
+            println!(
+                "[FC_SIM_SHOT_OPPORTUNITY_DIAG] fixture={} unique={} better_placed={} shoot_outcomes={} pass_outcomes={} samples={} mean_samples_per_opportunity={:.2}",
+                fixture_id, opportunity_count, opportunity_summary[1], opportunity_summary[2],
+                opportunity_summary[3], opportunity_samples, mean_samples_per_opportunity
+            );
+            for trace in helper_diag::HelperDiag::opportunity_trace().into_iter().take(8) {
+                println!("[FC_SIM_SHOT_OPPORTUNITY_TRACE] fixture={} {}", fixture_id, trace);
+            }
             let score = result.score.as_ref()
                 .unwrap_or_else(|| panic!("MATCH_SCORE_MISSING fixture={fixture_id}"));
             assert!(result.match_time_ms > 0, "MATCH_DURATION_ZERO fixture={fixture_id}");
