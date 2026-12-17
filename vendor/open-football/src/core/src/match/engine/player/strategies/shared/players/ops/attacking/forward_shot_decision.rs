@@ -77,14 +77,7 @@ pub mod helper_diag {
     pub static CALLER_HOLD: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
 
     pub fn note_caller_outcome(tag: &'static str, outcome: usize) {
-        let caller = match tag {
-            "FWD_RUN_POINT_BLANK" => 0,
-            "FWD_RUN_PRIO05_CLEAR" => 1,
-            "FWD_RUN_PRIO06_BOX" => 2,
-            "FWD_SHOOTING_LASTMILE" => 3,
-            "FWD_FINISHING" => 4,
-            _ => 5,
-        };
+        let caller = Self::caller_index(tag);
         let counter = match outcome {
             0 => &CALLER_SHOOT[caller],
             1 => &CALLER_PASS[caller],
