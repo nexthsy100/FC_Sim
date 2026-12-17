@@ -30,7 +30,7 @@ GROUPS = {
     "physical": ["acceleration", "agility", "balance", "jumping_reach", "natural_fitness", "pace", "stamina", "strength"],
     "goalkeeping": ["aerial_reach", "command_of_area", "communication", "eccentricity", "handling", "kicking", "one_on_ones", "reflexes", "rushing_out", "punching", "throwing"],
 }
-META = ["club_id", "club_name", "league", "fm_player_id", "name", "shirt_number", "runtime_shirt_number", "runtime_shirt_number_status", "shirt_number_source_status", "age", "nationality", "positions", "ca", "pa", "height_cm", "birth_date", "weight_kg", "official_player_id", "official_name_ko", "official_nationality_ko", "official_profile_url", "official_metadata_source", "official_metadata_checked_at", "official_roster_url", "player_id", "english_name", "display_name_ko", "name_status_ko", "profile_url", "source", "verification_status", "profile_notes", "birth_date_source"]
+META = ["club_id", "club_name", "league", "fm_player_id", "name", "shirt_number", "runtime_shirt_number", "runtime_shirt_number_status", "shirt_number_source_status", "age", "nationality", "positions", "ca", "pa", "birth_date", "official_player_id", "official_name_ko", "official_nationality_ko", "official_profile_url", "official_metadata_source", "official_metadata_checked_at", "official_roster_url", "player_id", "english_name", "display_name_ko", "name_status_ko", "profile_url", "source", "verification_status", "profile_notes", "birth_date_source"]
 ALL_ATTRS = [(group, key) for group, keys in GROUPS.items() for key in keys]
 
 CLUB_ID_ALIASES = {
@@ -284,8 +284,6 @@ def main() -> None:
         "position_average_attribute_cells_recomputed": sum(len(p.get("attribute_estimated_fields", [])) for p in all_players),
         "players_with_nationality": sum(bool(p.get("nationality")) for p in all_players),
         "players_with_birth_date": sum(bool(p.get("birth_date")) for p in all_players),
-        "players_with_height": sum(p.get("height_cm") is not None for p in all_players),
-        "players_with_weight": sum(p.get("weight_kg") is not None for p in all_players),
         "player_ids_persisted": sum(bool(p.get("player_id")) for p in all_players),
         "official_profile_metadata_matches": sum(bool(p.get("official_player_id")) for p in all_players),
         "teams_in_progress_count": 0,
