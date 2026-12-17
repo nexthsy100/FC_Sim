@@ -93,3 +93,23 @@ The native `MatchSquad` already accepts a `Tactics` value. Therefore, the primar
 - The native log prints club ID, selected formation, source/verification status, each starter's FM role eligibility, assigned Open Football slot, and selection reason.
 - No club is silently assigned a supposedly real formation based only on `BALANCED` or a broad player group.
 - Existing Open Football attack, defence, and tactical logic remains authoritative.
+
+## Local role-eligibility audit runner
+
+A read-only PowerShell audit runner is available at `native/run_kleague_role_eligibility_audit.ps1`. It reads the committed 29-club / 698-player runtime JSON and writes timestamped detail CSV, club summary CSV, and TXT log files under `Log/`.
+
+Run from the repository root:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\native\run_kleague_role_eligibility_audit.ps1
+```
+
+The runner evaluates the current 4-4-2 adapter shape only. It ranks preferred FM roles above related roles and broad GK/DF/MF/FW fallbacks, records the selected player's FM roles and fit class for every slot, and rejects duplicate player assignments. It deliberately does not edit the database, select a real-world club formation, or call the match engine.
+
+Interpretation:
+- `PREFERRED_ROLE`: the player's FM role list directly contains a role accepted for that slot.
+- `RELATED_ROLE`: the player's FM role list contains a documented adjacent role accepted by this audit's mapping.
+- `GROUP_FALLBACK`: only the broad GK/DF/MF/FW group supports the assignment; this is not detailed-role eligibility.
+- `MISSING`: no unselected player remains even at broad-group fallback.
+
+This is a pre-integration data audit, not a runtime match test. Its compatibility map is a proposal that must be reviewed before the same rules are moved into the Rust adapter.
