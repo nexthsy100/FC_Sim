@@ -951,6 +951,29 @@ impl PlanBuilder<'_> {
     /// is made by whoever is placed to make it), attributes decide how
     /// good the occupancy is, and position group keeps defenders out of
     /// the box in open play.
+    fn box_role_weight(pos: crate::club::player::ability::position::PlayerPositionType, slot: BoxSlot) -> f32 {
+        if pos.is_forward() {
+            1.0
+        } else if pos.is_defensive_midfielder() {
+            match slot {
+                BoxSlot::CutbackEdge => 0.35,
+                _ => 0.20,
+            }
+        } else if pos.is_central_midfielder() {
+            match slot {
+                BoxSlot::CutbackEdge => 1.0,
+                _ => 0.6,
+            }
+        } else if pos.is_midfielder() {
+            match slot {
+                BoxSlot::CutbackEdge => 0.55,
+                _ => 0.45,
+            }
+        } else {
+            0.12
+        }
+    }
+
     fn slot_fit(&self, player: &MatchPlayer, slot: BoxSlot, target: Vector3<f32>) -> f32 {
         let gap = (player.position - target).magnitude();
         // A run of ~25 m is the outer limit of "he can make it in time".
@@ -968,20 +991,12 @@ impl PlanBuilder<'_> {
 
         let timing = s.mental.off_the_ball / 20.0;
 
-        // Role appetite: forwards live in the box, midfielders arrive in
-        // it, defenders belong in it only at a set piece.
+        // Role appetite: forwards live in the box; central midfielders
+        // arrive late; wide midfielders support the far side. A DM is
+        // deliberately less eager to abandon the screen, but is not a
+        // centre-back and must not inherit the defender-only penalty.
         let pos = player.tactical_position.current_position;
-        let role = if pos.is_forward() {
-            1.0
-        } else if pos.is_midfielder() {
-            match slot {
-                // The arriving midfielder's slot.
-                BoxSlot::CutbackEdge => 1.0,
-                _ => 0.6,
-            }
-        } else {
-            0.12
-        };
+        let role = Self::box_role_weight(pos, slot);
 
         (reach * 0.42 + quality * 0.28 + timing * 0.30) * role
     }
@@ -1072,7 +1087,36 @@ mod rest_defence_tests {
 
 #[cfg(test)]
 mod box_slot_tests {
-    use super::BoxSlot;
+    use super::{BoxSlot, PlanBuilder};
+    use crate::club::player::ability::position::PlayerPositionType;
+
+    #[test]
+    fn midfield_roles_have_distinct_box_arrival_appetite() {
+        let dm = PlayerPositionType::DefensiveMidfielder;
+        let cm = PlayerPositionType::MidfielderCenter;
+        let am = PlayerPositionType::AttackingMidfielderCenter;
+        let wide = PlayerPositionType::MidfielderLeft;
+        let cutback = BoxSlot::CutbackEdge;
+        let far_post = BoxSlot::FarPost;
+
+        assert!(PlanBuilder::box_role_weight(dm, cutback) < PlanBuilder::box_role_weight(cm, cutback));
+        assert_eq!(PlanBuilder::box_role_weight(cm, cutback), PlanBuilder::box_role_weight(am, cutback));
+        assert!(PlanBuilder::box_role_weight(cm, cutback) > PlanBuilder::box_role_weight(wide, cutback));
+        assert!(PlanBuilder::box_role_weight(dm, far_post) < PlanBuilder::box_role_weight(wide, far_post));
+        assert_eq!(PlanBuilder::box_role_weight(dm, cutback), 0.35);
+    }
+
+    #[test]
+    fn forward_and_defender_box_appetite_remains_unchanged() {
+        assert_eq!(
+            PlanBuilder::box_role_weight(PlayerPositionType::Striker, BoxSlot::CutbackEdge),
+            1.0
+        );
+        assert_eq!(
+            PlanBuilder::box_role_weight(PlayerPositionType::DefenderCenter, BoxSlot::CutbackEdge),
+            0.12
+        );
+    }
 
     /// **Every slot is a pair of points, and the run between them is a
     /// real one.** The waiting point has to be genuinely further from
