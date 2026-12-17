@@ -58,6 +58,27 @@ python tools/audit_fm27_runtime_database.py
 
 현재 2027 프로젝트 범위는 K1 14개 구단, K2 15개 구단(총 29개)이며 선수 698명입니다. 대구FC·수원FC·수원삼성블루윙즈는 K1, 김천상무는 K2 고정입니다. 승격·강등 후에는 이 구단별 리그 편성표만 수정하면 됩니다.
 
+## 2026 공식 K리그 자료 기반 추가 교정 (2026-12-17)
+
+공식 K리그 구단 선수단 페이지와 선수 프로필을 다시 대조해 선수 마스터의 누락된 공식 한글명·등번호 12건을 보완했습니다.
+
+| 구단 | 선수 | 보완 내용 | 공식 근거 |
+|---|---|---|---|
+| 부산 아이파크 | 손석용 | 표시명 교정(손숙용 → 손석용), 99번 | [K리그 공식 선수 프로필](https://www.kleague.com/record/playerDetail.do?playerId=20170111) |
+| 경남FC | 박한빈 | 6번 | [K리그 공식 선수 프로필](https://www.kleague.com/record/playerDetail.do?playerId=20160097) |
+| 경남FC | 송시우 | 7번 | [K리그 공식 선수 프로필](https://www.kleague.com/record/playerDetail.do?playerId=20160058) |
+| 김포FC | 김현훈 | 공식 한글명 및 28번 | [K리그 공식 선수 프로필](https://www.kleague.com/record/playerDetail.do?playerId=20180132) |
+| 김포FC | 허동호 | 공식 한글명 및 14번 | [K리그 공식 선수 프로필](https://www.kleague.com/record/playerDetail.do?playerId=20220182) |
+| 김포FC | 김채운 | 16번 | [K리그 공식 선수 프로필](https://www.kleague.com/record/playerDetail.do?playerId=20190066) |
+| 김포FC | 이현일 | 9번 | [K리그 공식 선수 프로필](https://www.kleague.com/record/playerDetail.do?playerId=20170145) |
+| 김포FC | 김영준 | 18번 | [K리그 공식 선수 프로필](https://portal.kleague.com/common/search/popUpPlayerDetail.do?playerDetailInfo=20230050) |
+| 충남아산FC | 최희원 | 6번 및 공식 선수단 매칭 상태 | [K리그 공식 선수단](https://www.kleague.com/club/club.do?teamId=K34) |
+| 충남아산FC | 정우재 | 66번 및 공식 선수단 매칭 상태 | [K리그 공식 선수단](https://www.kleague.com/club/club.do?teamId=K34) |
+| 충남아산FC | 두두 나르디니 | 공식 한글명 및 4번 | [K리그 공식 선수단](https://www.kleague.com/club/club.do?teamId=K34) |
+| 충남아산FC | 비티뇨 | 공식 한글명 및 39번 | [K리그 공식 선수단](https://www.kleague.com/club/club.do?teamId=K34) |
+
+위 번호는 공식 프로필/2026 선수단에서 확인한 과거 시즌 근거이며 2027 시즌 등록번호로 확정한 것이 아닙니다. 따라서 2027 미확정 선수의 `runtime_shirt_number` 및 임시 배정 상태는 이 변경만으로 덮어쓰지 않았습니다. 이 12건은 기존 305명 구단별 교차검증 완료 집계에 추가하지 않으며, 12개 잔여 구단 전체 감사가 완료되었다는 뜻도 아닙니다. 확인 근거가 충분하지 않은 다른 공란은 추정으로 채우지 않고 유지했습니다.
+
 ## 선수 이름 표시 규칙
 
 - 게임 화면에 표시하는 선수 이름은 `name` 및 `display_name_ko`의 한글 값을 사용합니다. 영어 원본은 `english_name`에 보존해 향후 로컬라이즈에서 사용합니다.
