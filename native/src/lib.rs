@@ -956,7 +956,7 @@ mod fc_sim_source_attribute_tests {
     fn all_runtime_database_players_pass_source_attribute_validation() {
         let document: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON).unwrap();
         let players = document["players"].as_array().unwrap();
-        assert_eq!(players.len(), 688, "runtime player count changed; update this assertion intentionally");
+        assert_eq!(players.len(), 687, "runtime player count changed; update this assertion intentionally");
         for player in players {
             validate_fm_source_attributes(player).unwrap_or_else(|error| {
                 panic!("Runtime DB source attribute validation failed: {error}")
@@ -1101,7 +1101,7 @@ mod fc_sim_full_player_mapping_audit {
     }
 
     #[test]
-    fn all_688_runtime_players_match_production_open_football_skill_mapping() {
+    fn all_687_runtime_players_match_production_open_football_skill_mapping() {
         let document: serde_json::Value =
             serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime_players.json must parse");
         let players = document["players"]
@@ -1110,7 +1110,7 @@ mod fc_sim_full_player_mapping_audit {
 
         assert_eq!(
             players.len(),
-            688,
+            687,
             "runtime player count changed; update this assertion intentionally"
         );
 
@@ -1250,13 +1250,13 @@ mod fc_sim_full_player_mapping_audit {
             total_fields_checked += checked;
 
             println!(
-                "[FC_Sim][PlayerMapping688] player_id={} name={} position={} fields_checked={} result=PASS",
+                "[FC_Sim][PlayerMapping687] player_id={} name={} position={} fields_checked={} result=PASS",
                 player_id, name, position, checked
             );
         }
 
-        assert_eq!(goalkeeper_players + field_players, 688);
-        assert_eq!(total_fields_checked, 688 * 49);
+        assert_eq!(goalkeeper_players + field_players, 687);
+        assert_eq!(total_fields_checked, 687 * 49);
 
         println!(
             "[FC_SIM_PLAYER_MAPPING_AUDIT_SUMMARY] players={} fields_checked={} goalkeepers={} field_players={} mismatches=0 result=PASS",
@@ -1286,15 +1286,15 @@ mod fc_sim_28_team_squad_audit {
         let teams = teams_doc["teams"].as_array().expect("teams array missing");
 
         assert_eq!(teams.len(), 28, "expected 28 registered K League clubs");
-        assert_eq!(players.len(), 688, "expected 688 registered runtime players");
+        assert_eq!(players.len(), 687, "expected 687 registered runtime players");
         assert!(!teams.iter().any(|team| team["club_id"] == "GIMCHEON_SANGMU"));
         assert!(!players.iter().any(|player| player["club_id"] == "GIMCHEON_SANGMU"));
-        assert_eq!(players.iter().filter(|player| player["is_real_player"].as_bool() == Some(true)).count(), 666);
-        assert_eq!(players.iter().filter(|player| player["is_real_player"].as_bool() == Some(false)).count(), 22);
+        assert_eq!(players.iter().filter(|player| player["is_real_player"].as_bool() == Some(true)).count(), 669);
+        assert_eq!(players.iter().filter(|player| player["is_real_player"].as_bool() == Some(false)).count(), 18);
         assert_eq!(players.iter().filter(|player| {
             player["is_real_player"].as_bool() == Some(true)
                 && player["birth_date"].as_str().is_some_and(|date| !date.is_empty())
-        }).count(), 630, "all 630 known birth dates must reach the native runtime");
+        }).count(), 669, "all 669 real player birth dates must reach the native runtime");
 
         let mut team_ids = HashSet::new();
         let mut roster_counts: HashMap<String, usize> = HashMap::new();
@@ -1348,7 +1348,7 @@ mod fc_sim_28_team_squad_audit {
 
         assert_eq!(team_ids.len(), 28);
         assert!(roster_counts.keys().all(|club_id| team_ids.contains(club_id)), "runtime contains players without a registered club");
-        assert_eq!(roster_counts.values().sum::<usize>(), 688);
+        assert_eq!(roster_counts.values().sum::<usize>(), 687);
         assert_eq!(clubs_by_league.get("K1").copied().unwrap_or(0), 14);
         assert_eq!(clubs_by_league.get("K2").copied().unwrap_or(0), 14);
 
