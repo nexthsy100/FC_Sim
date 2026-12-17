@@ -1,0 +1,4364 @@
+{
+  "schema_version": "1.0",
+  "season": 2027,
+  "data_type": "FC_SIM_PROVISIONAL_TEAM_LINEUPS_FOR_REVIEW",
+  "status": "REVIEW_ONLY_NOT_APPLIED_TO_RUNTIME_DATABASE",
+  "source_runtime_player_count": 698,
+  "source_club_count": 29,
+  "note": "This file is a review draft only. Existing real-player data is not modified. test_1 is a synthetic Paju GK placeholder. Its numeric attributes are arithmetic means of the current runtime GK position group. Do not treat it as a real player. The 4-4-2 slots are provisional roster-completeness slots, not verified real club tactics.",
+  "synthetic_players": [
+    {
+      "player_id": "test_1",
+      "fm_player_id": "test_1",
+      "club_id": "PAJU_FRONTIER",
+      "name": "test_1",
+      "display_name_ko": "test_1",
+      "english_name": "test_1",
+      "name_status_ko": "SYNTHETIC_PLACEHOLDER_NOT_REAL_PLAYER",
+      "shirt_number": null,
+      "shirt_number_status": "NOT_APPLICABLE_PLACEHOLDER",
+      "position": "GK",
+      "fm_positions": [
+        "GK"
+      ],
+      "role": "GK",
+      "age": null,
+      "birth_date": null,
+      "height_cm": null,
+      "weight_kg": null,
+      "nationality": "Not specified",
+      "official_player_id": null,
+      "official_name_ko": null,
+      "official_nationality_ko": null,
+      "official_profile_url": null,
+      "official_roster_url": null,
+      "official_metadata_source": "SYNTHETIC_PLACEHOLDER",
+      "official_metadata_checked_at": null,
+      "overall": null,
+      "potential": 57.77,
+      "fm_ca": 52.15,
+      "fm_pa": 57.77,
+      "source_attributes": {
+        "technical": {},
+        "mental": {},
+        "physical": {},
+        "goalkeeping": {}
+      },
+      "attribute_source": "POSITION_GROUP_MEAN_FROM_RUNTIME_GK_PLAYERS",
+      "attribute_source_url": null,
+      "attribute_verification_status": "SYNTHETIC_POSITION_AVERAGE",
+      "attribute_scale": "FM Blog 1-99; mean of current runtime GK profiles",
+      "stats": {
+        "acceleration": 47.77,
+        "agility": 55.96,
+        "ball_control": 39.74,
+        "composure": 52.87,
+        "crossing": 16.06,
+        "defending": 15.94,
+        "dribbling": 18.19,
+        "finishing": 14.79,
+        "goalkeeping": 57.98,
+        "handling": 56.91,
+        "marking": 15,
+        "pace": 48.09,
+        "passing": 53.09,
+        "physical": 53.96,
+        "positioning": 57.02,
+        "reflexes": 61.17,
+        "shooting": 15.21,
+        "sprint_speed": 48.09,
+        "stamina": 46.81,
+        "strength": 51.81,
+        "tackling": 16.91,
+        "vision": 51.06,
+        "work_rate": 48.94
+      },
+      "fm_attribute_scale": "FM Blog 1-99",
+      "fm_verification_status": "SYNTHETIC_POSITION_AVERAGE",
+      "data_source": "FC_SIM_SYNTHETIC_PLACEHOLDER",
+      "is_real_player": false,
+      "native_id": null
+    }
+  ],
+  "teams": [
+    {
+      "club_id": "ANSAN_GREENERS",
+      "club_name": "안산그리너스",
+      "league": "K2",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "ANSAN_GREENERS_BIN_LEE_SEUNG",
+          "name": "이승빈",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 50,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "ANSAN_GREENERS_MILAN_OBRADOVI",
+          "name": "오브라도비치",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "GROUP_FALLBACK",
+          "fm_ca": 53,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "ANSAN_GREENERS_HARTZELL_TIM",
+          "name": "하츠젤",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 50,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "ANSAN_GREENERS_JE_MIN_YEON",
+          "name": "연제민",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 46,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "ANSAN_GREENERS_HONG_KI_YOUNG",
+          "name": "홍영기",
+          "position": "DF",
+          "fm_positions": [
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 35,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "ANSAN_GREENERS_IN_KIM_SUNG",
+          "name": "김인성",
+          "position": "MF",
+          "fm_positions": [
+            "AMR",
+            "AML"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "ANSAN_GREENERS_HYUN_KIM_SEUNG",
+          "name": "김승현",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 57,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "ANSAN_GREENERS_CHO_HUN_JI",
+          "name": "조지훈",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 51,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "ANSAN_GREENERS_GABRIEL_LIMA",
+          "name": "리마",
+          "position": "MF",
+          "fm_positions": [
+            "AMR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 51,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "ANSAN_GREENERS_KYU_MIN_PARK",
+          "name": "박규민",
+          "position": "MF",
+          "fm_positions": [
+            "AML"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "ANSAN_GREENERS_MARANH_MARLON_O",
+          "name": "말론",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 49,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "BUCHEON_FC",
+      "club_name": "부천FC1995",
+      "league": "K1",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "66038055",
+          "name": "김형근",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 42,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "66038070",
+          "name": "안태현",
+          "position": "DF",
+          "fm_positions": [
+            "AMR",
+            "DL",
+            "DR",
+            "AML"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "19261528",
+          "name": "패트릭",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 61,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "66032262",
+          "name": "백동규",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 51,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "66044542",
+          "name": "신재원",
+          "position": "DF",
+          "fm_positions": [
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "2000054111",
+          "name": "김승빈",
+          "position": "MF",
+          "fm_positions": [
+            "AML",
+            "AMC"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 56,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "66001252",
+          "name": "윤빛가람",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "AMC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 56,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "66034875",
+          "name": "김종우",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "AMC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "19364092",
+          "name": "갈레고",
+          "position": "MF",
+          "fm_positions": [
+            "AML",
+            "AMR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "19348887",
+          "name": "비토르 가브리엘",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 59,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "2000037692",
+          "name": "구스타보 네스카우",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "BUSAN_IPARK",
+      "club_name": "부산아이파크",
+      "league": "K2",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "BUSAN_IPARK_KOO_MIN_SANG",
+          "name": "구상민",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "BUSAN_IPARK_JEON_JIN_SEONG",
+          "name": "전성진",
+          "position": "DF",
+          "fm_positions": [
+            "DL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 48,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "BUSAN_IPARK_HYUK_JIN_KIM",
+          "name": "김진혁",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 59,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "BUSAN_IPARK_AHADOV_OTABEK",
+          "name": "아하도프",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "BUSAN_IPARK_HO_IK_JANG",
+          "name": "장호익",
+          "position": "DF",
+          "fm_positions": [
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "BUSAN_IPARK_CHO_DONG_JAE",
+          "name": "조동재",
+          "position": "DF",
+          "fm_positions": [
+            "ML",
+            "WBL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 49,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "BUSAN_IPARK_HYEOK_KIM_MIN",
+          "name": "김민혁",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "AMC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 49,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "BUSAN_IPARK_HYE_PARK_SEONG",
+          "name": "박혜성",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 48,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "BUSAN_IPARK_HWI_SON",
+          "name": "손휘",
+          "position": "MF",
+          "fm_positions": [
+            "MR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 56,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "BUSAN_IPARK_CRISTIAN_RENATO",
+          "name": "크리스찬",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 61,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "BUSAN_IPARK_BAEK_GA_ON",
+          "name": "백가온",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "CHEONAN_CITY",
+      "club_name": "천안시티FC",
+      "league": "K2",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "CHEONAN_CITY_DAE_HAN_PARK",
+          "name": "박대한",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "CHEONAN_CITY_DONG_HYEOP_LEE",
+          "name": "이동협",
+          "position": "DF",
+          "fm_positions": [
+            "DL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 43,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "CHEONAN_CITY_BAEK_CHOI_KYU",
+          "name": "최규백",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "CHEONAN_CITY_AHN_CHANG_MIN",
+          "name": "안창민",
+          "position": "FW",
+          "fm_positions": [
+            "DC",
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 46,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "CHEONAN_CITY_JOON_KWANG_LEE",
+          "name": "이광준",
+          "position": "DF",
+          "fm_positions": [
+            "DC",
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 42,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "CHEONAN_CITY_WILLYAN",
+          "name": "윌리안",
+          "position": "MF",
+          "fm_positions": [
+            "AMR",
+            "AML"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 59,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "CHEONAN_CITY_BRUNO_LAMAS",
+          "name": "라마스",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "AMC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 57,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "CHEONAN_CITY_CHOI_HYEOK_JUN",
+          "name": "최준혁",
+          "position": "MF",
+          "fm_positions": [
+            "DM",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 47,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "CHEONAN_CITY_CHANG_PARK_WOO",
+          "name": "박창우",
+          "position": "DF",
+          "fm_positions": [
+            "WBR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 48,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "CHEONAN_CITY_IVANILDO_NHAGA",
+          "name": "이바닐도",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 52,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "CHEONAN_CITY_HO_JUN_LEE",
+          "name": "이준호",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 43,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "CHUNGBUK_CHEONGJU",
+      "club_name": "충북청주FC",
+      "league": "K2",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "CHUNGBUK_CHEONGJU_HWAN_LEE_SEUNG",
+          "name": "이승환",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 49,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "CHUNGBUK_CHEONGJU_HAN_KANG_LEE",
+          "name": "이강한",
+          "position": "DF",
+          "fm_positions": [
+            "DL",
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 43,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "CHUNGBUK_CHEONGJU_CHO_SEONG_YUN",
+          "name": "조윤성",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 50,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "CHUNGBUK_CHEONGJU_CHANG_HOON_LEE",
+          "name": "이창훈",
+          "position": "FW",
+          "fm_positions": [
+            "DC",
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 43,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "CHUNGBUK_CHEONGJU_BANDEIRA_RAFAEL",
+          "name": "반데이라",
+          "position": "DF",
+          "fm_positions": [
+            "DR",
+            "WBR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 56,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "CHUNGBUK_CHEONGJU_A_GARC_MENDER",
+          "name": "가르시아",
+          "position": "MF",
+          "fm_positions": [
+            "AML"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "CHUNGBUK_CHEONGJU_KIM_MIN_SEON",
+          "name": "김선민",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "DM"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "CHUNGBUK_CHEONGJU_CHAN_HEO_SEUNG",
+          "name": "허승찬",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "DM"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 45,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "CHUNGBUK_CHEONGJU_BAEK_DONG_SUNG",
+          "name": "백성동",
+          "position": "MF",
+          "fm_positions": [
+            "AMR",
+            "AMC"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "CHUNGBUK_CHEONGJU_EON_JONG_LEE",
+          "name": "이종언",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 50,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "CHUNGBUK_CHEONGJU_JAE_SEO_WON",
+          "name": "서재원",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 46,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "CHUNGNAM_ASAN",
+      "club_name": "충남아산FC",
+      "league": "K2",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "CHUNGNAM_ASAN_JIN_KIM_YOUNG",
+          "name": "김진영",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 52,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "CHUNGNAM_ASAN_JIN_PARK_SE",
+          "name": "박세진",
+          "position": "DF",
+          "fm_positions": [
+            "DL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 47,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "CHUNGNAM_ASAN_BYUN_JUN_YOUNG",
+          "name": "변준영",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "CHUNGNAM_ASAN_BO_CHOI_KYUNG",
+          "name": "최보경",
+          "position": "DF",
+          "fm_positions": [
+            "DC",
+            "DM"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 49,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "CHUNGNAM_ASAN_HO_IN_LEE",
+          "name": "이호인",
+          "position": "DF",
+          "fm_positions": [
+            "DC",
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 49,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "CHUNGNAM_ASAN_JAE_JEONG_WOO",
+          "name": "정우재",
+          "position": "DF",
+          "fm_positions": [
+            "WBL"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "CHUNGNAM_ASAN_HO_JUN_SON",
+          "name": "손준호",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "DM"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 64,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "CHUNGNAM_ASAN_JIK_PARK_SE",
+          "name": "박세직",
+          "position": "MF",
+          "fm_positions": [
+            "AML",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 49,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "CHUNGNAM_ASAN_HAN_KYO_WON",
+          "name": "한교원",
+          "position": "MF",
+          "fm_positions": [
+            "AMR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 50,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "CHUNGNAM_ASAN_MOHAMMED_NAEEM",
+          "name": "느아에에므 모하므므에드",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "CHUNGNAM_ASAN_BUM_EUN_LEE",
+          "name": "이은범",
+          "position": "MF",
+          "fm_positions": [
+            "AMR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 46,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "DAEGU_FC",
+      "club_name": "대구FC",
+      "league": "K1",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "2000240482",
+          "name": "한태희",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 52,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "2000331492",
+          "name": "최강민",
+          "position": "DF",
+          "fm_positions": [
+            "WBL",
+            "DL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 52,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "66045863",
+          "name": "김강산",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "2000331497",
+          "name": "홍재석",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 50,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "2000161287",
+          "name": "황재원",
+          "position": "DF",
+          "fm_positions": [
+            "WBR",
+            "DM"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 58,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "66034926",
+          "name": "류재문",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "ML"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "2000240484",
+          "name": "박세진",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "45030932",
+          "name": "한국영",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "DM"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "2000161509",
+          "name": "한종무",
+          "position": "MF",
+          "fm_positions": [
+            "AMR",
+            "MR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "19052304",
+          "name": "세징야",
+          "position": "MF",
+          "fm_positions": [
+            "AMC",
+            "AML"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 66,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "66040823",
+          "name": "고재현",
+          "position": "MF",
+          "fm_positions": [
+            "AMR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "DAEJEON_HANA",
+      "club_name": "대전하나시티즌",
+      "league": "K1",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "66014317",
+          "name": "이창근",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 61,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "66032045",
+          "name": "이명재",
+          "position": "DF",
+          "fm_positions": [
+            "DL",
+            "WBL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 65,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "66006740",
+          "name": "임종은",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 57,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "66039844",
+          "name": "하창래",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 57,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "66010100",
+          "name": "오재석",
+          "position": "DF",
+          "fm_positions": [
+            "DR",
+            "DL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 61,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "93067261",
+          "name": "루빅손",
+          "position": "FW",
+          "fm_positions": [
+            "AMR",
+            "MR",
+            "AML",
+            "ST"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 63,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "19302918",
+          "name": "밥신",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "DM"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 63,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "66040268",
+          "name": "이순민",
+          "position": "MF",
+          "fm_positions": [
+            "DM",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "66044551",
+          "name": "엄원상",
+          "position": "MF",
+          "fm_positions": [
+            "AMR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 61,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "66029696",
+          "name": "주민규",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "45087257",
+          "name": "마사",
+          "position": "FW",
+          "fm_positions": [
+            "ST",
+            "AMR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 59,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "FC_ANYANG",
+      "club_name": "FC안양",
+      "league": "K1",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "66044510",
+          "name": "김정훈",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 58,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "66032069",
+          "name": "김동진",
+          "position": "DF",
+          "fm_positions": [
+            "WBL"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 47,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "66029295",
+          "name": "권경원",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "37044625",
+          "name": "대니 바커",
+          "position": "DF",
+          "fm_positions": [
+            "DM",
+            "DC",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 57,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "66034878",
+          "name": "이태희",
+          "position": "DF",
+          "fm_positions": [
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "66035941",
+          "name": "주현우",
+          "position": "MF",
+          "fm_positions": [
+            "AML",
+            "ML"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 50,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "2000019617",
+          "name": "크네제비치",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "2000294859",
+          "name": "문성우",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 43,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "19312836",
+          "name": "아일톤",
+          "position": "FW",
+          "fm_positions": [
+            "AMR",
+            "ST"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "66047029",
+          "name": "최건주",
+          "position": "MF",
+          "fm_positions": [
+            "AML",
+            "AMR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "19354889",
+          "name": "엘쿠라노",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "FC_SEOUL",
+      "club_name": "FC서울",
+      "league": "K1",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "45061593",
+          "name": "구성윤",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "45052601",
+          "name": "김진수",
+          "position": "DF",
+          "fm_positions": [
+            "DL",
+            "WBL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 63,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "23238345",
+          "name": "야잔",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 64,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "67200243",
+          "name": "로스",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 61,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "66047065",
+          "name": "최준",
+          "position": "DF",
+          "fm_positions": [
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 59,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "19319454",
+          "name": "안데르손",
+          "position": "MF",
+          "fm_positions": [
+            "AML",
+            "AMC"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 66,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "48043956",
+          "name": "바베츠",
+          "position": "MF",
+          "fm_positions": [
+            "DM",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 63,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "66037084",
+          "name": "정승원",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "93038577",
+          "name": "문선민",
+          "position": "MF",
+          "fm_positions": [
+            "AMR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 59,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "96079921",
+          "name": "클리말라",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "66040958",
+          "name": "조영욱",
+          "position": "FW",
+          "fm_positions": [
+            "ST",
+            "AML",
+            "AMR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 58,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "GANGWON_FC",
+      "club_name": "강원FC",
+      "league": "K1",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "66027946",
+          "name": "박청효",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "66010018",
+          "name": "홍철",
+          "position": "DF",
+          "fm_positions": [
+            "DL",
+            "WBL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 56,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "2000083282",
+          "name": "이기혁",
+          "position": "DF",
+          "fm_positions": [
+            "DC",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 65,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "62181861",
+          "name": "강투지",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "66042583",
+          "name": "이유현",
+          "position": "DF",
+          "fm_positions": [
+            "DR",
+            "DM"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 61,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "66041051",
+          "name": "최병찬",
+          "position": "MF",
+          "fm_positions": [
+            "AML",
+            "ML"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 51,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "66040885",
+          "name": "김동현",
+          "position": "MF",
+          "fm_positions": [
+            "DM",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 61,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "84127678",
+          "name": "황문기",
+          "position": "MF",
+          "fm_positions": [
+            "AMC",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 61,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "66039817",
+          "name": "모재현",
+          "position": "FW",
+          "fm_positions": [
+            "ST",
+            "AMR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "66037076",
+          "name": "김대원",
+          "position": "MF",
+          "fm_positions": [
+            "AML"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 63,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "66037380",
+          "name": "김건희",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 56,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "GIMCHEON_SANGMU",
+      "club_name": "김천상무",
+      "league": "K2",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "2000010877",
+          "name": "안찬기",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 57,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "2000091117",
+          "name": "송준석",
+          "position": "DF",
+          "fm_positions": [
+            "DL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "2000026967",
+          "name": "변준수",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 57,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "2000294835",
+          "name": "서명관",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "2000083289",
+          "name": "에오 정 원",
+          "position": "DF",
+          "fm_positions": [
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "66047015",
+          "name": "김인균",
+          "position": "DF",
+          "fm_positions": [
+            "AML",
+            "ML",
+            "AMC",
+            "WBL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 57,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "66039855",
+          "name": "이상헌",
+          "position": "MF",
+          "fm_positions": [
+            "AMC",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 58,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "66040862",
+          "name": "박태준",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "AMC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 56,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "2000331503",
+          "name": "윤재석",
+          "position": "MF",
+          "fm_positions": [
+            "MR",
+            "MC",
+            "AMR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "2000079007",
+          "name": "홍윤상",
+          "position": "MF",
+          "fm_positions": [
+            "AML"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "66045856",
+          "name": "허율",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "GIMHAE_FC2008",
+      "club_name": "김해FC2008",
+      "league": "K2",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "GIMHAE_FC2008_CHOE_PIL_SOO",
+          "name": "최필수",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 52,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "GIMHAE_FC2008_CHAN_LEE_SEUL",
+          "name": "이슬찬",
+          "position": "DF",
+          "fm_positions": [
+            "DL",
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 52,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "GIMHAE_FC2008_DEOK_HYEON_KIM",
+          "name": "김현덕",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 47,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "GIMHAE_FC2008_CHOI_JUN_YOUNG",
+          "name": "최준영",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 46,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "GIMHAE_FC2008_HAN_PARK_YO",
+          "name": "박요한",
+          "position": "DF",
+          "fm_positions": [
+            "DR",
+            "DM"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 43,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "GIMHAE_FC2008_BEN_MACEDO_R",
+          "name": "후벵 마세도",
+          "position": "MF",
+          "fm_positions": [
+            "AML",
+            "AMR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "GIMHAE_FC2008_FALL_MAISSA",
+          "name": "마이사 폴",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "AMC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "GIMHAE_FC2008_GYU_JUN_LEE",
+          "name": "이준규",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 50,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "GIMHAE_FC2008_JAE_LEE_SEUNG",
+          "name": "이승재",
+          "position": "MF",
+          "fm_positions": [
+            "AMR",
+            "AML"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 46,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "GIMHAE_FC2008_BEKA_MIKELTADZE",
+          "name": "베카",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "GIMHAE_FC2008_JE_WOO_WOOK",
+          "name": "우제욱",
+          "position": "FW",
+          "fm_positions": [
+            "ST",
+            "AMR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 44,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "GIMPO_FC",
+      "club_name": "김포FC",
+      "league": "K2",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "GIMPO_FC_HYEON_JEONG_SON",
+          "name": "손정현",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 57,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "GIMPO_FC_DONG_KIM_MIN",
+          "name": "김동민",
+          "position": "DF",
+          "fm_positions": [
+            "DC",
+            "DL",
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "GIMPO_FC_HAN_KIM_TAE",
+          "name": "김태한",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "GIMPO_FC_DONG_JIN_PARK",
+          "name": "박동진",
+          "position": "FW",
+          "fm_positions": [
+            "ST",
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 52,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "GIMPO_FC_HAK_LEE_MIN",
+          "name": "이학민",
+          "position": "DF",
+          "fm_positions": [
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 46,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "GIMPO_FC_JU_KIM_SUNG",
+          "name": "김성주",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "ML"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 48,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "GIMPO_FC_DO_HYEOK_KIM",
+          "name": "김도혁",
+          "position": "MF",
+          "fm_positions": [
+            "DM",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "GIMPO_FC_HEE_HWAN_LEE",
+          "name": "이환희",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 48,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "GIMPO_FC_HYUN_IL_LEE",
+          "name": "이현이르",
+          "position": "MF",
+          "fm_positions": [
+            "AMR",
+            "AMC"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 49,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "GIMPO_FC_DIAS_LUAN",
+          "name": "루안",
+          "position": "MF",
+          "fm_positions": [
+            "AML"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 63,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "GIMPO_FC_AMAR_MUHSIN",
+          "name": "무신",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "GWANGJU_FC",
+      "club_name": "광주FC",
+      "league": "K1",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "66032251",
+          "name": "김경민",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "2000072949",
+          "name": "주앙 페드로",
+          "position": "DF",
+          "fm_positions": [
+            "DC",
+            "DL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "37079465",
+          "name": "반 흐룬스벤",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 57,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "2000436566",
+          "name": "배진우",
+          "position": "DF",
+          "fm_positions": [
+            "DR",
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 52,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "66037324",
+          "name": "이민기",
+          "position": "DF",
+          "fm_positions": [
+            "DL",
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 49,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "2000332574",
+          "name": "문민서",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "AML",
+            "AMC"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 57,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "66014321",
+          "name": "주세종",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "DM"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "2000161298",
+          "name": "유제호",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "DM"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 52,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "13129886",
+          "name": "바 루아",
+          "position": "MF",
+          "fm_positions": [
+            "AML",
+            "AMR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "39016521",
+          "name": "프리드욘슨",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "15080282",
+          "name": "아이데일",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "GYEONGNAM_FC",
+      "club_name": "경남FC",
+      "league": "K2",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "GYEONGNAM_FC_BUM_LEE_SOO",
+          "name": "이범수",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "GYEONGNAM_FC_MIN_SEUNG_SHIN",
+          "name": "신승민",
+          "position": "DF",
+          "fm_positions": [
+            "DL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 49,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "GYEONGNAM_FC_CHAN_LEE_WOOK",
+          "name": "이찬욱",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "GYEONGNAM_FC_HAN_SU_YONG",
+          "name": "한용수",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 48,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "GYEONGNAM_FC_IL_LOK_YUN",
+          "name": "윤일록",
+          "position": "DF",
+          "fm_positions": [
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 51,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "GYEONGNAM_FC_SI_SONG_WOO",
+          "name": "송시우",
+          "position": "MF",
+          "fm_positions": [
+            "AMR",
+            "AML"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "GYEONGNAM_FC_HONG_MIN_SONG",
+          "name": "송홍민",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 52,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "GYEONGNAM_FC_EUN_LIM_SU",
+          "name": "임은수",
+          "position": "MF",
+          "fm_positions": [
+            "DM",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 51,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "GYEONGNAM_FC_CHUNG_GEUN_JEONG",
+          "name": "정크훈그근",
+          "position": "FW",
+          "fm_positions": [
+            "AMR",
+            "AML",
+            "ST"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 48,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "GYEONGNAM_FC_FELIPE_FONSECA",
+          "name": "펠리페",
+          "position": "MF",
+          "fm_positions": [
+            "AML"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 51,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "GYEONGNAM_FC_JUNG_LEE_MIN",
+          "name": "이중민",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 51,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "HWASEONG_FC",
+      "club_name": "화성FC",
+      "league": "K2",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "HWASEONG_FC_GUN_KIM_SEUNG",
+          "name": "김승건",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 50,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "HWASEONG_FC_CHOI_HOON_YE",
+          "name": "최예훈",
+          "position": "DF",
+          "fm_positions": [
+            "DL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 48,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "HWASEONG_FC_ALEKSANDAR_VOJNOVI",
+          "name": "보이노비치",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 57,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "HWASEONG_FC_JANG_JUN_MIN",
+          "name": "장민준",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 49,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "HWASEONG_FC_DAE_HWAN_KIM",
+          "name": "김대환",
+          "position": "DF",
+          "fm_positions": [
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 50,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "HWASEONG_FC_DEMETHRYUS",
+          "name": "데메트리우스",
+          "position": "MF",
+          "fm_positions": [
+            "AML",
+            "AMC"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 52,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "HWASEONG_FC_JUNG_KIM_MIN",
+          "name": "김정민",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 48,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "HWASEONG_FC_CHOI_HEE_MYEONG",
+          "name": "최명희",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 46,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "HWASEONG_FC_PETROV_SAVA",
+          "name": "페트로프",
+          "position": "FW",
+          "fm_positions": [
+            "ST",
+            "AMR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "HWASEONG_FC_ILJUTCENKO_STANISLAV",
+          "name": "일류첸코",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 56,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "HWASEONG_FC_LEONARD_PLLANA",
+          "name": "플라나",
+          "position": "FW",
+          "fm_positions": [
+            "ST",
+            "AMR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "INCHEON_UNITED",
+      "club_name": "인천유나이티드",
+      "league": "K1",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "66044486",
+          "name": "김동헌",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 58,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "66032160",
+          "name": "이주용",
+          "position": "DF",
+          "fm_positions": [
+            "DL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 51,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "67216775",
+          "name": "후안 이비자",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 58,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "2000439344",
+          "name": "박경섭",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "66039785",
+          "name": "이상기",
+          "position": "DF",
+          "fm_positions": [
+            "DR",
+            "WBR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 51,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "55024975",
+          "name": "제르소",
+          "position": "MF",
+          "fm_positions": [
+            "AML",
+            "AMR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "66014497",
+          "name": "이명주",
+          "position": "MF",
+          "fm_positions": [
+            "AMC",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "66039835",
+          "name": "문지환",
+          "position": "MF",
+          "fm_positions": [
+            "DM",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 56,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "2000110133",
+          "name": "김명순",
+          "position": "DF",
+          "fm_positions": [
+            "WBR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "62061319",
+          "name": "무고사",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "29087994",
+          "name": "페리어",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "JEJU_SK",
+      "club_name": "제주SK FC",
+      "league": "K1",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "66037117",
+          "name": "김동준",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 61,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "2000076070",
+          "name": "김륜성",
+          "position": "DF",
+          "fm_positions": [
+            "DL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 59,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "48037015",
+          "name": "세레스틴",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 63,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "55022465",
+          "name": "토비아스",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "66043042",
+          "name": "김태환",
+          "position": "DF",
+          "fm_positions": [
+            "MR",
+            "DR",
+            "WBR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "19366604",
+          "name": "네게바",
+          "position": "MF",
+          "fm_positions": [
+            "AMR",
+            "AML"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 59,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "2000136155",
+          "name": "이탈로",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "DM"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 63,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "66034941",
+          "name": "이창민",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "AMC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "11024646",
+          "name": "치나리",
+          "position": "MF",
+          "fm_positions": [
+            "AMR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 57,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "19220141",
+          "name": "아이아스",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 61,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "2000160980",
+          "name": "김신진",
+          "position": "FW",
+          "fm_positions": [
+            "ST",
+            "AMC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "JEONBUK_MOTORS",
+      "club_name": "전북현대모터스",
+      "league": "K1",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "66040782",
+          "name": "송범근",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 63,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "66032272",
+          "name": "김영빈",
+          "position": "DF",
+          "fm_positions": [
+            "DC",
+            "DL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "66029657",
+          "name": "박지수",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 63,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "2000161798",
+          "name": "조위제",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "66040976",
+          "name": "김태현",
+          "position": "DF",
+          "fm_positions": [
+            "DR",
+            "DM",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "66042110",
+          "name": "김승섭",
+          "position": "MF",
+          "fm_positions": [
+            "AML"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 63,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "2000205553",
+          "name": "강상윤",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "AMC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 64,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "66035358",
+          "name": "김진규",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 64,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "66040716",
+          "name": "이동준",
+          "position": "FW",
+          "fm_positions": [
+            "AMR",
+            "ST"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 64,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "43108998",
+          "name": "콤파뇨",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 69,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "67207191",
+          "name": "이승우",
+          "position": "FW",
+          "fm_positions": [
+            "ST",
+            "AML",
+            "AMC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "JEONNAM_DRAGONS",
+      "club_name": "전남드래곤즈",
+      "league": "K2",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "JEONNAM_DRAGONS_BONG_CHOI_JIN",
+          "name": "최봉진",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 49,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "JEONNAM_DRAGONS_HEON_JOO_KIM",
+          "name": "김주헌",
+          "position": "DF",
+          "fm_positions": [
+            "DC",
+            "DL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 45,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "JEONNAM_DRAGONS_CORINUS_J_MY_R",
+          "name": "즈르므이 크오르인우스",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "JEONNAM_DRAGONS_CHOI_HAN_SOL",
+          "name": "최한솔",
+          "position": "DF",
+          "fm_positions": [
+            "DM",
+            "DC",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 52,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "JEONNAM_DRAGONS_HWAN_KIM_YONG",
+          "name": "김용환",
+          "position": "DF",
+          "fm_positions": [
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "JEONNAM_DRAGONS_VALD_VIA",
+          "name": "발디비아",
+          "position": "MF",
+          "fm_positions": [
+            "AML",
+            "ML",
+            "AMC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "JEONNAM_DRAGONS_HO_JANG_YUN",
+          "name": "장윤호",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "AMC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 50,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "JEONNAM_DRAGONS_HO_MIN_YOON",
+          "name": "윤민호",
+          "position": "MF",
+          "fm_positions": [
+            "AMC"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 48,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "JEONNAM_DRAGONS_BUGHRIDZE_IRAKLI",
+          "name": "이라클리",
+          "position": "MF",
+          "fm_positions": [
+            "AMR",
+            "MR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 48,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "JEONNAM_DRAGONS_RONAN",
+          "name": "호난",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "JEONNAM_DRAGONS_JUN_KIM_KYUNG",
+          "name": "김경준",
+          "position": "FW",
+          "fm_positions": [
+            "ST",
+            "AMR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 50,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "PAJU_FRONTIER",
+      "club_name": "파주프런티어FC",
+      "league": "K2",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 1,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "test_1",
+          "name": "test_1",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "SYNTHETIC_PLACEHOLDER",
+          "fm_ca": 52.15,
+          "is_real_player": false
+        },
+        {
+          "slot": "DL",
+          "player_id": "PAJU_FRONTIER_KYUN_LEE_TACK",
+          "name": "이택근",
+          "position": "DF",
+          "fm_positions": [
+            "DL",
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 45,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "PAJU_FRONTIER_HONG_JEONG_UN",
+          "name": "홍정운",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 52,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "PAJU_FRONTIER_BYUNG_CHEON_HYEON",
+          "name": "전현병",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 41,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "PAJU_FRONTIER_HO_JUN_KIM",
+          "name": "김호준",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "GROUP_FALLBACK",
+          "fm_ca": 40,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "PAJU_FRONTIER_CHOI_WONROCK",
+          "name": "최원록",
+          "position": "FW",
+          "fm_positions": [
+            "ST",
+            "AML",
+            "AMC",
+            "AMR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 38,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "PAJU_FRONTIER_AMOS_LUKE",
+          "name": "루크",
+          "position": "MF",
+          "fm_positions": [
+            "DM",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 52,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "PAJU_FRONTIER_HYEOB_LEE_SANG",
+          "name": "이상혜오브",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 47,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "PAJU_FRONTIER_JOON_LEE_SUK",
+          "name": "이준석",
+          "position": "MF",
+          "fm_positions": [
+            "AMR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "PAJU_FRONTIER_BAST_BORJA_N",
+          "name": "보르하 바스톤",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "PAJU_FRONTIER_DONG_HAN_SEO",
+          "name": "서동한",
+          "position": "MF",
+          "fm_positions": [
+            "AMR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 48,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "POHANG_STEELERS",
+      "club_name": "포항스틸러스",
+      "league": "K1",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "66037331",
+          "name": "황인재",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "19146082",
+          "name": "완델손",
+          "position": "DF",
+          "fm_positions": [
+            "AML",
+            "DL",
+            "WBL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "66036037",
+          "name": "전민광",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "45096417",
+          "name": "박찬용",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "66000889",
+          "name": "신광훈",
+          "position": "DF",
+          "fm_positions": [
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "2000439335",
+          "name": "김승호",
+          "position": "MF",
+          "fm_positions": [
+            "AML"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 47,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "66000674",
+          "name": "기성용",
+          "position": "MF",
+          "fm_positions": [
+            "DM",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 63,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "2000332540",
+          "name": "김동진",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "78087721",
+          "name": "주닝요",
+          "position": "FW",
+          "fm_positions": [
+            "AMR",
+            "ST"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 58,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "2000020012",
+          "name": "조르지",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 64,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "2000023067",
+          "name": "안재준",
+          "position": "FW",
+          "fm_positions": [
+            "ST",
+            "AMR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 57,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "SEONGNAM_FC",
+      "club_name": "성남FC",
+      "league": "K2",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "SEONGNAM_FC_GWANG_LEE_YEON",
+          "name": "이광연",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 59,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "SEONGNAM_FC_JUNG_SEUNG_YONG",
+          "name": "정승용",
+          "position": "DF",
+          "fm_positions": [
+            "DL",
+            "WBL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 45,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "SEONGNAM_FC_CIO_VEN",
+          "name": "베니시오",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 51,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "SEONGNAM_FC_LEE_MIN_SANG",
+          "name": "이상민",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 49,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "SEONGNAM_FC_HUN_JI_LEE",
+          "name": "이지훈",
+          "position": "DF",
+          "fm_positions": [
+            "DR",
+            "WBR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 44,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "SEONGNAM_FC_JUN_LEE_SANG",
+          "name": "이준상",
+          "position": "MF",
+          "fm_positions": [
+            "AML",
+            "ML"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 47,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "SEONGNAM_FC_BIN_JEONG_LEE",
+          "name": "이정빈",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "AMC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 51,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "SEONGNAM_FC_ELIONAY",
+          "name": "엘리오나이",
+          "position": "MF",
+          "fm_positions": [
+            "DM",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 50,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "SEONGNAM_FC_FUJIMORI_RYOJI",
+          "name": "료지",
+          "position": "MF",
+          "fm_positions": [
+            "MR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 44,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "SEONGNAM_FC_ANGELOTTI",
+          "name": "안젤로티",
+          "position": "FW",
+          "fm_positions": [
+            "ST",
+            "AML"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 52,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "SEONGNAM_FC_HO_MIN_YOON",
+          "name": "윤민호",
+          "position": "FW",
+          "fm_positions": [
+            "MC",
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 48,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "SEOUL_ELAND",
+      "club_name": "서울이랜드FC",
+      "league": "K2",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "SEOUL_ELAND_HWANG_JAE_YUN",
+          "name": "황재윤",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 50,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "SEOUL_ELAND_CHAN_HYEOK_SON",
+          "name": "손혁찬",
+          "position": "DF",
+          "fm_positions": [
+            "DL",
+            "WBL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 47,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "SEOUL_ELAND_OSMAR",
+          "name": "오스마르",
+          "position": "DF",
+          "fm_positions": [
+            "DC",
+            "DM"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 61,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "SEOUL_ELAND_CAIO_MARCELO",
+          "name": "카이오",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 59,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "SEOUL_ELAND_JIN_PARK_YOUNG",
+          "name": "박진영",
+          "position": "DF",
+          "fm_positions": [
+            "DC",
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "SEOUL_ELAND_EULLER",
+          "name": "에울레르",
+          "position": "DF",
+          "fm_positions": [
+            "AML",
+            "ML",
+            "AMR",
+            "WBL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "SEOUL_ELAND_CHANG_HWAN_PARK",
+          "name": "박창환",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 51,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "SEOUL_ELAND_CHO_HYEON_JOON",
+          "name": "조준현",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 47,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "SEOUL_ELAND_ANN_JOO_WAN",
+          "name": "안주완",
+          "position": "MF",
+          "fm_positions": [
+            "AMR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 43,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "SEOUL_ELAND_JAE_PARK_YONG",
+          "name": "박재용",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 57,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "SEOUL_ELAND_GABRIEL_SANTOS",
+          "name": "가브리엘",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 52,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "SUWON_BLUEWINGS",
+      "club_name": "수원삼성블루윙즈",
+      "league": "K1",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "2000105042",
+          "name": "김준홍",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "66044473",
+          "name": "박대원",
+          "position": "DF",
+          "fm_positions": [
+            "DL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 56,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "66010145",
+          "name": "홍정호",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "2000545166",
+          "name": "한현서",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "2000381238",
+          "name": "이건희",
+          "position": "DF",
+          "fm_positions": [
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 57,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "2000205621",
+          "name": "이상민",
+          "position": "MF",
+          "fm_positions": [
+            "ML"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "2000161280",
+          "name": "정호연",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 64,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "66037126",
+          "name": "고승범",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "2000105052",
+          "name": "강성진",
+          "position": "MF",
+          "fm_positions": [
+            "AMR",
+            "AMC"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "76050688",
+          "name": "루이스",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "66040932",
+          "name": "김지현",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 56,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "SUWON_FC",
+      "club_name": "수원FC",
+      "league": "K1",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "66010107",
+          "name": "양한빈",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 49,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "SUWON_FC_CHEOL_PARK_WOO",
+          "name": "박철우",
+          "position": "DF",
+          "fm_positions": [
+            "DL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 57,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "19189512",
+          "name": "델란",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "45112224",
+          "name": "조진우",
+          "position": "DF",
+          "fm_positions": [
+            "DC",
+            "DL",
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "SUWON_FC_JANG_WOO_YEONG",
+          "name": "장영우",
+          "position": "DF",
+          "fm_positions": [
+            "DR",
+            "WBR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "SUWON_FC_JAE_MIN_SEO",
+          "name": "서재민",
+          "position": "MF",
+          "fm_positions": [
+            "ML"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 53,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "SUWON_FC_FRIZZO_MATHEUS",
+          "name": "프리조",
+          "position": "MF",
+          "fm_positions": [
+            "MC",
+            "DM"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 61,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "SUWON_FC_KOKI_TSUKAGAWA",
+          "name": "코키",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 59,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "SUWON_FC_LEE_SI_YOUNG",
+          "name": "이시영",
+          "position": "DF",
+          "fm_positions": [
+            "DR",
+            "WBR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 55,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "SUWON_FC_BABI_MATHEUS",
+          "name": "마테우스 바비",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 58,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "SUWON_FC_HA_JEONG_WOO",
+          "name": "하정우",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "ULSAN_HD",
+      "club_name": "울산HD",
+      "league": "K1",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "66029214",
+          "name": "조현우",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 64,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "66047071",
+          "name": "조현택",
+          "position": "DF",
+          "fm_positions": [
+            "DL",
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 58,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "37046478",
+          "name": "토마스",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "66034916",
+          "name": "정승현",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 59,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "66031995",
+          "name": "강상우",
+          "position": "DF",
+          "fm_positions": [
+            "DL",
+            "DR",
+            "AML"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 56,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "19250487",
+          "name": "에릭",
+          "position": "MF",
+          "fm_positions": [
+            "AMR",
+            "AML"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "66034933",
+          "name": "박용우",
+          "position": "MF",
+          "fm_positions": [
+            "DM",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "93031463",
+          "name": "보야니치",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 60,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "66040809",
+          "name": "이동경",
+          "position": "MF",
+          "fm_positions": [
+            "AMC",
+            "AMR"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 63,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "19355429",
+          "name": "야고",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "19200869",
+          "name": "말컹",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 59,
+          "is_real_player": true
+        }
+      ]
+    },
+    {
+      "club_id": "YONGIN_FC",
+      "club_name": "용인FC",
+      "league": "K2",
+      "formation": "4-4-2 (provisional audit layout only)",
+      "selected_count": 11,
+      "placeholder_count": 0,
+      "players": [
+        {
+          "slot": "GK",
+          "player_id": "YONGIN_FC_EMANUEL_NOVO",
+          "name": "노보",
+          "position": "GK",
+          "fm_positions": [
+            "GK"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 49,
+          "is_real_player": true
+        },
+        {
+          "slot": "DL",
+          "player_id": "YONGIN_FC_KANG_MYEONG_SIN",
+          "name": "강신명",
+          "position": "DF",
+          "fm_positions": [
+            "DL"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 45,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCL",
+          "player_id": "YONGIN_FC_CHAI_LIM_MIN",
+          "name": "임채민",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        },
+        {
+          "slot": "DCR",
+          "player_id": "YONGIN_FC_HO_KWAK_YUN",
+          "name": "곽윤호",
+          "position": "DF",
+          "fm_positions": [
+            "DC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 50,
+          "is_real_player": true
+        },
+        {
+          "slot": "DR",
+          "player_id": "YONGIN_FC_HYEON_JUN_KIM",
+          "name": "김현준",
+          "position": "DF",
+          "fm_positions": [
+            "DC",
+            "DR"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 48,
+          "is_real_player": true
+        },
+        {
+          "slot": "ML",
+          "player_id": "YONGIN_FC_GABRIEL_O_TIGR",
+          "name": "가브리엘",
+          "position": "FW",
+          "fm_positions": [
+            "AMR",
+            "AML",
+            "ST"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCL",
+          "player_id": "YONGIN_FC_HO_JIN_SHIN",
+          "name": "신진호",
+          "position": "MF",
+          "fm_positions": [
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 56,
+          "is_real_player": true
+        },
+        {
+          "slot": "MCR",
+          "player_id": "YONGIN_FC_CHOI_JUN_YOUNG",
+          "name": "최영준",
+          "position": "MF",
+          "fm_positions": [
+            "DM",
+            "MC"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 54,
+          "is_real_player": true
+        },
+        {
+          "slot": "MR",
+          "player_id": "YONGIN_FC_BO_KIM_SUB",
+          "name": "김보섭",
+          "position": "MF",
+          "fm_positions": [
+            "AMR",
+            "AML"
+          ],
+          "fit": "RELATED_ROLE",
+          "fm_ca": 51,
+          "is_real_player": true
+        },
+        {
+          "slot": "FL",
+          "player_id": "YONGIN_FC_HYUN_JUN_SUK",
+          "name": "석현준",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 62,
+          "is_real_player": true
+        },
+        {
+          "slot": "FR",
+          "player_id": "YONGIN_FC_DONG_KYU_LEE",
+          "name": "이규동",
+          "position": "FW",
+          "fm_positions": [
+            "ST"
+          ],
+          "fit": "PREFERRED_ROLE",
+          "fm_ca": 52,
+          "is_real_player": true
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "clubs": 29,
+    "players_selected": 319,
+    "synthetic_players": 1,
+    "clubs_with_complete_xi": 29
+  }
+}
