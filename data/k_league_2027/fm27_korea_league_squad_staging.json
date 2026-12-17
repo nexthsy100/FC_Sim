@@ -32909,7 +32909,7 @@
           "ca": 48,
           "pa": 56,
           "height_cm": null,
-          "birth_date": "2003-09-20",
+          "birth_date": "2001-07-19",
           "weight_kg": null,
           "official_player_id": "20230094",
           "official_name_ko": "전성진",
@@ -32925,7 +32925,7 @@
           "profile_url": null,
           "source": "FM Blog FM27 verified profiles; positional-group mean fallback",
           "verification_status": "ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES",
-          "profile_notes": "Individual profile attributes were not verified for this player in this batch. Missing values are estimated from the mean of source-verified FM Blog FM27 profiles in the same broad positional group (GK/DEF/MID/ATT/ST), rounded to the nearest 5. Replace with individual profile values when verified. | 2026-12-10 부산아이파크 공식 구단/K리그 선수단 대조: 전성진 #17. 2026 시즌 자료이며 2027 등록 미확정. K리그 공식 프로필 ID 확인. | 2026-12-10 부산아이파크 공식 선수단 대조: 전성진 #17. 2026 시즌 자료이며 2027 등록 미확정. K리그 공식 프로필 ID 확인. DOB confirmed directly by user on 2026-12-17.",
+          "profile_notes": "Individual profile attributes were not verified for this player in this batch. Missing values are estimated from the mean of source-verified FM Blog FM27 profiles in the same broad positional group (GK/DEF/MID/ATT/ST), rounded to the nearest 5. Replace with individual profile values when verified. | 2026-12-10 부산아이파크 공식 구단/K리그 선수단 대조: 전성진 #17. 2026 시즌 자료이며 2027 등록 미확정. K리그 공식 프로필 ID 확인. | 2026-12-10 부산아이파크 공식 선수단 대조: 전성진 #17. 2026 시즌 자료이며 2027 등록 미확정. K리그 공식 프로필 ID 확인.",
           "attribute_scale": "FM Blog 1-99",
           "technical": {
             "crossing": 44,
@@ -33007,8 +33007,7 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ],
-          "birth_date_source": "USER_CONFIRMED_2026-12-17"
+          ]
         },
         {
           "club_id": "BUSAN_IPARK",
@@ -39079,7 +39078,7 @@
           "ca": 44,
           "pa": 59,
           "height_cm": null,
-          "birth_date": "2003-03-28",
+          "birth_date": "2004-03-11",
           "weight_kg": null,
           "official_player_id": "20230087",
           "official_name_ko": "조영광",
@@ -39095,7 +39094,7 @@
           "profile_url": null,
           "source": "FM Blog FM27 verified profiles; positional-group mean fallback",
           "verification_status": "ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES",
-          "profile_notes": "Individual profile attributes were not verified for this player in this batch. Missing values are estimated from the mean of source-verified FM Blog FM27 profiles in the same broad positional group (GK/DEF/MID/ATT/ST), rounded to the nearest 5. Replace with individual profile values when verified. DOB confirmed directly by user on 2026-12-17.",
+          "profile_notes": "Individual profile attributes were not verified for this player in this batch. Missing values are estimated from the mean of source-verified FM Blog FM27 profiles in the same broad positional group (GK/DEF/MID/ATT/ST), rounded to the nearest 5. Replace with individual profile values when verified.",
           "attribute_scale": "FM Blog 1-99",
           "technical": {
             "crossing": 44,
@@ -39177,8 +39176,7 @@
             "physical.pace",
             "physical.stamina",
             "physical.strength"
-          ],
-          "birth_date_source": "USER_CONFIRMED_2026-12-17"
+          ]
         },
         {
           "club_id": "JEONNAM_DRAGONS",
