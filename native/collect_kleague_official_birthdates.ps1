@@ -76,8 +76,16 @@ foreach ($p in $todo) {
             if ($birthDate) { $status = "OFFICIAL_PROFILE_BIRTH_DATE_FOUND" } else { $status = "DATE_LABEL_OR_VALUE_NOT_UNAMBIGUOUS"; $note = "Official profile responded, but one unambiguous labeled birth date was not parsed." }
         }
     } catch {
-        if ($_.Exception.Response -and $_.Exception.Response.StatusCode) { $httpStatus = [string][int]$_.Exception.Response.StatusCode; $status = "HTTP_ERROR" } else { $status = "FETCH_ERROR" }
-        $note = $_.Exception.Message
+        $exception = $_.Exception
+        $responseProperty = $exception.PSObject.Properties["Response"]
+        if ($null -ne $responseProperty -and $null -ne $responseProperty.Value) {
+            $statusCodeProperty = $responseProperty.Value.PSObject.Properties["StatusCode"]
+            if ($null -ne $statusCodeProperty -and $null -ne $statusCodeProperty.Value) {
+                try { $httpStatus = [string][int]$statusCodeProperty.Value; $status = "HTTP_ERROR" }
+                catch { $status = "FETCH_ERROR" }
+            } else { $status = "FETCH_ERROR" }
+        } else { $status = "FETCH_ERROR" }
+        $note = $exception.Message
     }
     $results.Add([pscustomobject]@{
         player_id = [string]$p.player_id; player_name = [string]$p.name; korean_name = [string]$p.display_name_ko
