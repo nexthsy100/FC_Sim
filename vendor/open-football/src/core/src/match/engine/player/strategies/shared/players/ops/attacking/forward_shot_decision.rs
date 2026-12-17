@@ -187,7 +187,11 @@ pub mod helper_diag {
                 record.tag = tag;
                 record.distance = distance;
                 record.samples += 1;
-                record.caller_samples[Self::caller_index(tag)] += 1;
+                // The first note (outcome 0) marks one evaluate() call.
+                // Later outcome updates for Shoot/Pass must not double-count it.
+                if outcome == 0 {
+                    record.caller_samples[Self::caller_index(tag)] += 1;
+                }
                 record.max_appetite = record.max_appetite.max(appetite);
                 record.min_threshold = record.min_threshold.min(threshold);
                 record.max_gap = record.max_gap.max(appetite - threshold);
@@ -213,7 +217,9 @@ pub mod helper_diag {
                     outcome,
                     caller_samples: {
                         let mut counts = [0u64; 6];
-                        counts[Self::caller_index(tag)] = 1;
+                        if outcome == 0 {
+                            counts[Self::caller_index(tag)] = 1;
+                        }
                         counts
                     },
                 });
