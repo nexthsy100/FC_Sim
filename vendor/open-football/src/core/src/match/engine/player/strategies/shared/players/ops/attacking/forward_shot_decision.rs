@@ -5429,8 +5429,8 @@ pub mod time_band_diag {
         "distance-shoot",
         "mid-shooting-*",
         "fwd-shooting-*",
-        "helper FWD",
-        "helper MID",
+        "FWD_* reason",
+        "MID_/AM_* reason",
         "other",
     ];
     impl TimeBandDiag {
