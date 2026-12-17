@@ -40,6 +40,7 @@ pub mod helper_diag {
         max_margin: f32,
         outlet_id: u32,
         outcome: u8,
+        caller_samples: [u64; 6],
     }
 
     static OPPORTUNITIES: Mutex<Vec<OpportunityRecord>> = Mutex::new(Vec::new());
@@ -155,6 +156,33 @@ pub mod helper_diag {
             }
         }
 
+        fn caller_index(tag: &'static str) -> usize {
+            match tag {
+                "FWD_RUN_POINT_BLANK" => 0,
+                "FWD_RUN_PRIO05_CLEAR" => 1,
+                "FWD_RUN_PRIO06_BOX" => 2,
+                "FWD_SHOOTING_LASTMILE" => 3,
+                "FWD_FINISHING" => 4,
+                _ => 5,
+            }
+        }
+
+        pub fn opportunity_caller_snapshot() -> [[u64; 4]; 6] {
+            let Ok(records) = OPPORTUNITIES.lock() else { return [[0; 4]; 6]; };
+            let mut summary = [[0u64; 4]; 6];
+            for record in records.iter() {
+                for caller in 0..6 {
+                    let samples = record.caller_samples[caller];
+                    if samples == 0 { continue; }
+                    summary[caller][0] += samples;
+                    summary[caller][1] += 1;
+                    if samples > 1 { summary[caller][2] += 1; }
+                    summary[caller][3] = summary[caller][3].max(samples);
+                }
+            }
+            summary
+        }
+
         pub fn note_opportunity(
             key: u64, time_ms: u64, player_id: u32, tag: &'static str,
             distance: f32, appetite: f32, threshold: f32,
@@ -166,6 +194,7 @@ pub mod helper_diag {
                 record.tag = tag;
                 record.distance = distance;
                 record.samples += 1;
+                record.caller_samples[Self::caller_index(tag)] += 1;
                 record.max_appetite = record.max_appetite.max(appetite);
                 record.min_threshold = record.min_threshold.min(threshold);
                 record.max_gap = record.max_gap.max(appetite - threshold);
@@ -189,6 +218,11 @@ pub mod helper_diag {
                     max_margin: if better_placed { margin } else { 0.0 },
                     outlet_id: if better_placed { outlet_id } else { 0 },
                     outcome,
+                    caller_samples: {
+                        let mut counts = [0u64; 6];
+                        counts[Self::caller_index(tag)] = 1;
+                        counts
+                    },
                 });
             }
         }
