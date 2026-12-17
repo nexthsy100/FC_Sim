@@ -3,7 +3,7 @@ $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $libPath = Join-Path $repoRoot "native\src\lib.rs"
 $logDir = Join-Path $repoRoot "Log"
-$logPath = Join-Path $logDir "player_mapping_698_test.txt"
+$logPath = Join-Path $logDir "player_mapping_715_test.txt"
 $marker = "mod fc_sim_full_player_mapping_audit"
 
 if (-not (Test-Path $libPath)) {
@@ -40,7 +40,7 @@ mod fc_sim_full_player_mapping_audit {
     }
 
     #[test]
-    fn all_698_runtime_players_match_production_open_football_skill_mapping() {
+    fn all_715_runtime_players_match_production_open_football_skill_mapping() {
         let document: serde_json::Value =
             serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime_players.json must parse");
         let players = document["players"]
@@ -49,7 +49,7 @@ mod fc_sim_full_player_mapping_audit {
 
         assert_eq!(
             players.len(),
-            698,
+            715,
             "runtime player count changed; update this assertion intentionally"
         );
 
@@ -189,13 +189,13 @@ mod fc_sim_full_player_mapping_audit {
             total_fields_checked += checked;
 
             println!(
-                "[FC_Sim][PlayerMapping698] player_id={} name={} position={} fields_checked={} result=PASS",
+                "[FC_Sim][PlayerMapping715] player_id={} name={} position={} fields_checked={} result=PASS",
                 player_id, name, position, checked
             );
         }
 
-        assert_eq!(goalkeeper_players + field_players, 698);
-        assert_eq!(total_fields_checked, 698 * 49);
+        assert_eq!(goalkeeper_players + field_players, 715);
+        assert_eq!(total_fields_checked, 715 * 49);
 
         println!(
             "[FC_SIM_PLAYER_MAPPING_AUDIT_SUMMARY] players={} fields_checked={} goalkeepers={} field_players={} mismatches=0 result=PASS",
@@ -214,10 +214,10 @@ mod fc_sim_full_player_mapping_audit {
         [Environment]::NewLine + $rustModule + [Environment]::NewLine,
         [System.Text.Encoding]::UTF8
     )
-    Write-Host "Added full 698-player production-mapping regression test."
+    Write-Host "Added full 715-player production-mapping regression test."
 }
 else {
-    Write-Host "Full 698-player regression test already exists; no source change made."
+    Write-Host "Full 715-player regression test already exists; no source change made."
 }
 
 Push-Location $repoRoot
@@ -237,12 +237,12 @@ try {
     }
 
     $logText = [System.IO.File]::ReadAllText($logPath)
-    if ($logText -notmatch '\[FC_SIM_PLAYER_MAPPING_AUDIT_SUMMARY\] players=698 fields_checked=34202 .*mismatches=0 result=PASS') {
-        throw "Cargo tests exited successfully, but the expected 698-player audit summary was not found. Inspect $logPath"
+    if ($logText -notmatch '\[FC_SIM_PLAYER_MAPPING_AUDIT_SUMMARY\] players=715 fields_checked=34202 .*mismatches=0 result=PASS') {
+        throw "Cargo tests exited successfully, but the expected 715-player audit summary was not found. Inspect $logPath"
     }
 
     Write-Host ""
-    Write-Host "LOCAL 698-PLAYER MAPPING AUDIT: PASS"
+    Write-Host "LOCAL 715-PLAYER MAPPING AUDIT: PASS"
     Write-Host "Log: $logPath"
 }
 finally {
