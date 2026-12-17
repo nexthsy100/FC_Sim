@@ -40,8 +40,14 @@ foreach ($file in $seedFiles) {
     $reportedTrace = [int64]$hold.Groups[7].Value
     if ($traceCount -ne $reportedTrace) { throw "$file reports $reportedTrace Hold traces but contains $traceCount." }
 
-    $opportunityTrace = [regex]::Matches($raw, '(?m)^\[FC_Sim\]\[ForwardShotOpportunityTrace\].* urge=[-0-9.]+ reach=[-0-9.]+ angle_quality=[-0-9.]+ angle_clarity=[-0-9.]+ lane=[-0-9.]+ corridor=[-0-9.]+ poise=[-0-9.]+ pressure=[-0-9.]+ boldness=[-0-9.]+ situational=[-0-9.]+ selection=[-0-9.]+ range_ease=[-0-9.]+ spread=[-0-9.]+ xg=[-0-9.]+ appetite_at_peak_gap=[-0-9.]+ threshold_at_peak_gap=[-0-9.]+ discernment=[-0-9.]+ desire=[-0-9.]+ shot_history=[-0-9.]+ without_urge=[-0-9.]+ without_boldness=[-0-9.]+ without_situational=[-0-9.]+ without_desire=[-0-9.]+ without_shot_history=[-0-9.]+ bar_shape=[-0-9.]+ bar_level=[-0-9.]+ bar_population=[-0-9.]+ bar_unfloored=[-0-9.]+ threshold_floor=[-0-9.]+ outcome=3\s*$')
+    $opportunityTrace = [regex]::Matches($raw, '(?m)^\[FC_Sim\]\[ForwardShotOpportunityTrace\].* urge=[-0-9.]+(?: urge_[a-z_]+=[-0-9.]+)* reach=[-0-9.]+ angle_quality=[-0-9.]+ angle_clarity=[-0-9.]+ lane=[-0-9.]+ corridor=[-0-9.]+ poise=[-0-9.]+ pressure=[-0-9.]+ boldness=[-0-9.]+ situational=[-0-9.]+ selection=[-0-9.]+ range_ease=[-0-9.]+ spread=[-0-9.]+ xg=[-0-9.]+ appetite_at_peak_gap=[-0-9.]+ threshold_at_peak_gap=[-0-9.]+ discernment=[-0-9.]+ desire=[-0-9.]+ shot_history=[-0-9.]+ without_urge=[-0-9.]+ without_boldness=[-0-9.]+ without_situational=[-0-9.]+ without_desire=[-0-9.]+ without_shot_history=[-0-9.]+ bar_shape=[-0-9.]+ bar_level=[-0-9.]+ bar_population=[-0-9.]+ bar_unfloored=[-0-9.]+ threshold_floor=[-0-9.]+ outcome=3\s*$')
     if ($opportunityTrace.Count -eq 0) { throw "$file is missing component-enriched Hold opportunity traces." }
+    $requiredUrgeParts = @("urge_target_size=", "urge_angle_quality=", "urge_corridor=", "urge_reach=", "urge_poise=", "urge_clear_run=", "urge_pressure=")
+    foreach ($trace in $opportunityTrace) {
+        foreach ($part in $requiredUrgeParts) {
+            if (-not $trace.Value.Contains($part)) { throw "$file has an opportunity trace missing $part. Rebuild with the latest urge decomposition diagnostics." }
+        }
+    }
 
     $opportunityMatches = [regex]::Matches($raw, '(?m)^\[FC_Sim\]\[ForwardShotOpportunityBand\] band=([a-z0-9_]+) opportunities=(\d+) shoot=(\d+) pass=(\d+) hold=(\d+) appetite_cleared=(\d+) mean_max_appetite=(-?[0-9.]+) mean_threshold=(-?[0-9.]+) mean_max_gap=(-?[0-9.]+) mean_samples=([0-9.]+)\s*$')
     if ($opportunityMatches.Count -ne $expectedBands) {
