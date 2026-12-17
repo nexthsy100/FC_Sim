@@ -58,7 +58,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          cargo test --manifest-path native/Cargo.toml --features standalone --lib full_kleague_double_round_robin -- --nocapture 2>&1 | tee kleague_full_round_robin.log
+          cargo test --release --manifest-path native/Cargo.toml --features standalone --lib full_kleague_double_round_robin -- --nocapture 2>&1 | tee kleague_full_round_robin.log
 
       - name: Upload match logs
         if: always()
