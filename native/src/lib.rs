@@ -1652,3 +1652,114 @@ mod fc_sim_kleague_14_match_expansion {
         );
     }
 }
+
+
+// Full K League regular-season validation: 14 clubs per division, double
+// round-robin (home/away) = 182 fixtures per division, 364 total.
+// Uses the production runtime DB, squad builder, and upstream Open Football engine.
+#[cfg(test)]
+mod fc_sim_full_kleague_round_robin {
+    use super::*;
+    use chrono::Duration;
+    use std::collections::HashSet;
+
+    const K1: [&str; 14] = [
+        "JEONBUK_MOTORS", "ULSAN_HD", "FC_SEOUL", "POHANG_STEELERS",
+        "GANGWON_FC", "GWANGJU_FC", "DAEJEON_HANA", "INCHEON_UNITED",
+        "JEJU_SK", "FC_ANYANG", "BUCHEON_FC", "DAEGU_FC",
+        "SUWON_BLUEWINGS", "SUWON_FC",
+    ];
+    const K2: [&str; 14] = [
+        "SEONGNAM_FC", "BUSAN_IPARK", "GYEONGNAM_FC", "JEONNAM_DRAGONS",
+        "SEOUL_ELAND", "CHUNGNAM_ASAN", "GIMPO_FC", "ANSAN_GREENERS",
+        "CHUNGBUK_CHEONGJU", "CHEONAN_CITY", "HWASEONG_FC", "GIMHAE_FC2008",
+        "PAJU_FRONTIER", "YONGIN_FC",
+    ];
+
+    #[test]
+    fn full_kleague_double_round_robin_364_matches() {
+        let start = NaiveDate::from_ymd_opt(2027, 3, 1).expect("valid season date");
+        let mut fixture_index = 0usize;
+        let mut total_shots = 0u64;
+        let mut total_sot = 0u64;
+        let mut total_goals = 0u64;
+        let mut total_xg = 0.0f64;
+        let mut total_player_stat_records = 0u64;
+        let mut league_fixtures = [0usize; 2];
+
+        for (league_index, clubs) in [(&K1[..], "K1"), (&K2[..], "K2")].iter().enumerate() {
+            let (club_ids, league_name) = *clubs;
+            assert_eq!(club_ids.len(), 14);
+            for home_index in 0..club_ids.len() {
+                for away_index in (home_index + 1)..club_ids.len() {
+                    for reverse in [false, true] {
+                        let (home_id, away_id) = if reverse {
+                            (club_ids[away_index], club_ids[home_index])
+                        } else {
+                            (club_ids[home_index], club_ids[away_index])
+                        };
+                        let date = start + Duration::days(fixture_index as i64);
+                        let fixture_id = format!("{}-RR-{:03}-{}-{}", league_name, fixture_index + 1, home_id, away_id);
+                        let home = build_kleague_squad(home_id, (fixture_index * 2 + 1) as u32, date)
+                            .unwrap_or_else(|e| panic!("HOME_SQUAD_FAILED {fixture_id}: {e}"));
+                        let away = build_kleague_squad(away_id, (fixture_index * 2 + 2) as u32, date)
+                            .unwrap_or_else(|e| panic!("AWAY_SQUAD_FAILED {fixture_id}: {e}"));
+
+                        let home_name = home.team_name.clone();
+                        let away_name = away.team_name.clone();
+                        let home_ids: HashSet<u32> = home.main_squad.iter().chain(home.substitutes.iter()).map(|p| p.id).collect();
+                        let away_ids: HashSet<u32> = away.main_squad.iter().chain(away.substitutes.iter()).map(|p| p.id).collect();
+                        assert_eq!(home_ids.len(), home.main_squad.len() + home.substitutes.len(), "DUPLICATE_HOME_PLAYER {fixture_id}");
+                        assert_eq!(away_ids.len(), away.main_squad.len() + away.substitutes.len(), "DUPLICATE_AWAY_PLAYER {fixture_id}");
+                        assert!(home_ids.is_disjoint(&away_ids), "PLAYER_IN_BOTH_TEAMS {fixture_id}");
+
+                        let fixture = FixtureContext::new(&fixture_id, date, CompetitionKind::Friendly, false);
+                        let mut config = MatchEngineConfig::for_fixture(&fixture, false);
+                        config.seed = Some(fixture.seed);
+                        let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
+                        let score = result.score.as_ref().unwrap_or_else(|| panic!("MATCH_SCORE_MISSING {fixture_id}"));
+                        assert!(result.match_time_ms > 0, "MATCH_DURATION_ZERO {fixture_id}");
+                        assert!(!result.player_stats.is_empty(), "PLAYER_STATS_EMPTY {fixture_id}");
+
+                        let mut shots = 0u64;
+                        let mut sot = 0u64;
+                        let mut goals = 0u64;
+                        let mut xg = 0.0f64;
+                        for (player_id, stats) in result.player_stats.iter() {
+                            assert!(home_ids.contains(player_id) || away_ids.contains(player_id),
+                                "UNKNOWN_STAT_PLAYER {fixture_id} player={player_id}");
+                            shots += u64::from(stats.shots_total);
+                            sot += u64::from(stats.shots_on_target);
+                            goals += u64::from(stats.goals);
+                            xg += f64::from(stats.xg);
+                        }
+                        assert!(sot <= shots, "SOT_EXCEEDS_SHOTS {fixture_id}");
+                        assert!(shots > 0 || goals == 0, "GOAL_WITHOUT_SHOT {fixture_id}");
+
+                        total_shots += shots;
+                        total_sot += sot;
+                        total_goals += goals;
+                        total_xg += xg;
+                        total_player_stat_records += result.player_stats.len() as u64;
+                        league_fixtures[league_index] += 1;
+                        println!(
+                            "[FC_SIM_KLEAGUE_FULL_FIXTURE] index={} league={} fixture={} home={} away={} score={}-{} duration_ms={} stat_players={} shots={} sot={} xg={:.3} goals={} status=PASS",
+                            fixture_index + 1, league_name, fixture_id, home_name, away_name,
+                            score.home_team.get(), score.away_team.get(), result.match_time_ms,
+                            result.player_stats.len(), shots, sot, xg, goals
+                        );
+                        fixture_index += 1;
+                    }
+                }
+            }
+        }
+
+        assert_eq!(fixture_index, 364, "FULL_SEASON_FIXTURE_COUNT");
+        assert_eq!(league_fixtures, [182, 182], "DIVISION_FIXTURE_COUNT");
+        println!(
+            "[FC_SIM_KLEAGUE_FULL_SEASON_SUMMARY] fixtures={} k1={} k2={} player_stat_records={} shots={} shots_on_target={} goals={} xg={:.3} result=PASS",
+            fixture_index, league_fixtures[0], league_fixtures[1],
+            total_player_stat_records, total_shots, total_sot, total_goals, total_xg
+        );
+    }
+}
