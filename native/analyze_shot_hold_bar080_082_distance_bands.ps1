@@ -37,7 +37,7 @@ foreach ($bar in $bars) {
         if (-not (Test-Path -LiteralPath $path)) { throw "Missing log: $path" }
         $raw = [IO.File]::ReadAllText($path)
         if ($raw -notmatch '(?m)^\[FC_Sim\]\[RunResult\] exit_code=0\s*$') { throw "$file did not finish successfully." }
-        $head = [regex]::Match($raw, '(?m)^\[FC_Sim\]\[SourceFingerprint\] repo_head=([0-9a-f]+)$')
+        $head = [regex]::Match($raw, '(?m)^\[FC_Sim\]\[SourceFingerprint\] repo_head=([0-9a-f]+)\r?$')
         if (-not $head.Success) { throw "$file is missing its source fingerprint." }
         $heads.Add($head.Groups[1].Value)
         $summary = [regex]::Match($raw, '(?m)^\[FC_Sim\]\[StandaloneMatchSummary\] (.+)$')
