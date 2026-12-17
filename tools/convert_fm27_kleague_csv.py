@@ -151,18 +151,7 @@ def main() -> None:
             raise SystemExit(f"선수 CSV {row_num}행: player_id 중복 {persistent_id}")
         seen_player_ids.add(persistent_id)
 
-    # Position-group means use only attributes read from individual FM Blog profiles.
-    totals: dict[tuple[str, str, str], list[int]] = defaultdict(lambda: [0, 0])
-    for row in rows:
-        if row.get("verification_status", "") != "PROFILE_OPENED_ATTRIBUTES_READ":
-            continue
-        group = position_group(row.get("positions", ""))
-        for attribute_group, key in ALL_ATTRS:
-            value = number(row.get(f"{attribute_group}_{key}"), f"{attribute_group}_{key}", 0)
-            if value is not None:
-                totals[(group, attribute_group, key)][0] += value
-                totals[(group, attribute_group, key)][1] += 1
-
+    # Final attribute values are authoritative in the master CSV. Never recalculate them here.
     players_by_club: dict[str, list[dict]] = defaultdict(list)
     for row_num, row in enumerate(rows, 2):
         club_id = row["club_id"]
@@ -185,6 +174,8 @@ def main() -> None:
             if player[number_key] is not None and not 1 <= player[number_key] <= 99:
                 raise SystemExit(f"CSV row {row_num}: {number_key} must be within 1..99")
         player["attribute_scale"] = "FM Blog 1-99"
+        player["attribute_values_final"] = True
+        player["attribute_values_status"] = "FINAL_FROZEN_MASTER_CSV"
         if player.get("birth_date"):
             try:
                 from datetime import date
@@ -226,17 +217,12 @@ def main() -> None:
             for key in keys:
                 value = number(row.get(f"{group}_{key}"), f"{group}_{key}", row_num)
                 if value is None:
-                    position = position_group(row.get("positions", ""))
-                    if position == "GENERAL":
-                        value = 55
-                    else:
-                        total, count = totals.get((position, group, key), (0, 0))
-                        if count == 0:
-                            raise SystemExit(f"CSV row {row_num}: missing verified mean for {position}.{group}.{key}")
-                        value = round(total / count)
-                    estimated.append(f"{group}.{key}")
-                elif is_position_average_profile:
-                    # Keep the explicitly age-adjusted positional-average value from the editable master CSV.
+                    raise SystemExit(
+                        f"CSV row {row_num}: final attribute {group}.{key} is missing; "
+                        "refusing to recalculate or substitute a value"
+                    )
+                if is_position_average_profile:
+                    # Preserve the already finalized age-adjusted positional-average value verbatim.
                     estimated.append(f"{group}.{key}")
                 values[key] = value
             player[group] = values
@@ -249,7 +235,7 @@ def main() -> None:
             else:
                 player["verification_status"] = "PARTIAL_PROFILE_WITH_POSITION_AVERAGE_FALLBACK"
             note_prefix = (
-                "Age-adjusted positional-average values loaded from the master CSV: "
+                 "Age-adjusted positional-average values preserved from the final master CSV: "
                 if is_position_average_profile
                 else "Missing CSV attributes filled from source-verified positional-group means: "
             )
@@ -280,8 +266,10 @@ def main() -> None:
         "players_in_completed_teams": len(all_players),
         "attribute_source_verified_profiles": sum(p.get("verification_status") == "PROFILE_OPENED_ATTRIBUTES_READ" for p in all_players),
         "attribute_estimated_profiles": sum(p.get("verification_status") in {"ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES", "PARTIAL_PROFILE_WITH_POSITION_AVERAGE_FALLBACK"} for p in all_players),
-        "position_average_profiles_recomputed": sum(p.get("verification_status") == "ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES" for p in all_players),
-        "position_average_attribute_cells_recomputed": sum(len(p.get("attribute_estimated_fields", [])) for p in all_players),
+        "position_average_profiles_preserved": sum(p.get("verification_status") == "ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES" for p in all_players),
+        "position_average_attribute_cells_preserved": sum(len(p.get("attribute_estimated_fields", [])) for p in all_players),
+        "attribute_values_final": True,
+        "attribute_values_policy": "FINAL_FROZEN_MASTER_CSV_NO_RECALCULATION",
         "players_with_nationality": sum(bool(p.get("nationality")) for p in all_players),
         "players_with_birth_date": sum(bool(p.get("birth_date")) for p in all_players),
         "player_ids_persisted": sum(bool(p.get("player_id")) for p in all_players),
