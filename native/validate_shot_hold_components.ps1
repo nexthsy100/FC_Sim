@@ -26,7 +26,7 @@ foreach ($file in $seedFiles) {
     if (-not $hold.Success) { throw "$file is missing ForwardShotHoldSummary." }
     $match = [regex]::Match($raw, '(?m)^\[FC_Sim\]\[StandaloneMatchSummary\].*$')
     if (-not $match.Success) { throw "$file is missing StandaloneMatchSummary." }
-    $factorMatches = [regex]::Matches($raw, '(?m)^\[FC_Sim\]\[ForwardShotFactor\] factor=([a-z_]+) band=([a-z_]+) samples=(\d+) mean=([0-9.]+)\s*$')
+    $factorMatches = [regex]::Matches($raw, '(?m)^\[FC_Sim\]\[ForwardShotFactor\] factor=([a-z_]+) band=([a-z0-9_]+) samples=(\d+) mean=([0-9.]+)\s*$')
     if ($factorMatches.Count -ne $expectedFactorRows) {
         throw "$file has $($factorMatches.Count) factor rows; expected $expectedFactorRows."
     }
