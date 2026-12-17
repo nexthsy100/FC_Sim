@@ -1536,7 +1536,6 @@ mod fc_sim_kleague_14_match_expansion {
                 "[FC_SIM_SHOT_FACTOR_DIAG] fixture={} appetite_by_distance_rolls={:?} factor_sums_x1e6={:?}",
                 fixture_id, distance_diag[2], factor_diag
             );
-            let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
             let score = result.score.as_ref()
                 .unwrap_or_else(|| panic!("MATCH_SCORE_MISSING fixture={fixture_id}"));
             assert!(result.match_time_ms > 0, "MATCH_DURATION_ZERO fixture={fixture_id}");
