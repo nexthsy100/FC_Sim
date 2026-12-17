@@ -258,8 +258,6 @@ def build() -> tuple[dict, dict]:
                 "age": source_player.get("age"),
                 "birth_date": source_player.get("birth_date"),
                 "birth_date_source": source_player.get("birth_date_source"),
-                "height_cm": source_player.get("height_cm"),
-                "weight_kg": source_player.get("weight_kg"),
                 "nationality": source_player.get("nationality"),
                 "official_player_id": source_player.get("official_player_id"),
                 "official_name_ko": source_player.get("official_name_ko"),
@@ -364,8 +362,6 @@ def build() -> tuple[dict, dict]:
             "position_average_attribute_cells_recomputed": sum(sum(len(group) for group in (player.get("source_attributes") or {}).values() if isinstance(group, dict)) for player in players if player.get("attribute_verification_status") == "ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES"),
             "players_with_nationality": sum(bool(player.get("nationality")) for player in players),
             "players_with_birth_date": sum(bool(player.get("birth_date")) for player in players),
-            "players_with_height": sum(player.get("height_cm") is not None for player in players),
-            "players_with_weight": sum(player.get("weight_kg") is not None for player in players),
         },
     }
     return team_doc, player_doc
