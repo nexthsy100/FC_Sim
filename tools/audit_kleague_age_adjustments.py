@@ -44,9 +44,9 @@ def main() -> None:
     ]
     target_keys = {(row["club_id"], row["name"]) for row in target_rows}
 
-    if len(master) != 666:
-        fail(f"마스터 선수 수가 예상과 다름: {len(master)} (expected 666)")
-    if len(estimated) != 344 or len(target_rows) != 344:
+    if len(master) != 669:
+        fail(f"마스터 선수 수가 예상과 다름: {len(master)} (expected 669)")
+    if len(estimated) != 347 or len(target_rows) != 347:
         fail(f"평균 능력치 대상 수 불일치: list={len(estimated)}, master={len(target_rows)}")
     if target_keys != estimated_keys:
         fail("별도 평균 능력치 선수 목록과 마스터 CSV 대상이 일치하지 않음")
