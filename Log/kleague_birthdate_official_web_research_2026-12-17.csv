@@ -178,7 +178,7 @@ SUWON_FC_HYUN_LEE_YONG,Lee Hyun-Yong,이현용,Suwon FC,20240173,2003-12-29,http
 SUWON_FC_FRIZZO_MATHEUS,Matheus Frizzo,프리조,Suwon FC,20260098,1998-07-24,https://www.kleague.com/record/playerDetail.do?playerId=20260098,KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE,2026-12-17,MATHEUS HENRIQUE FRIZZO
 SUWON_FC_CHOI_GI_YUN,Choi Gi-Yun,최기윤,Suwon FC,20220191,2002-04-09,https://www.kleague.com/record/playerDetail.do?playerId=20220191,KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE,2026-12-17,CHOIGiyun CHOI
 SUWON_FC_JANG_WOO_YEONG,Jang Yeong-Woo,장영우,Suwon FC,20240117,2002-08-21,https://www.kleague.com/record/playerDetail.do?playerId=20240117,KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE,2026-12-17,Young woo JANG
-2000205549,Seo Jae-Min,서재민,Incheon United,20160096,1997-12-04,https://www.kleague.com/record/playerDetail.do?playerId=20160096,KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE,2026-12-17,Jaemin SEO
+2000205549,Seo Jae-Min,서재민,Incheon United,,2003-09-16,https://www.incheonutd.com/player/pro_view.php?p_idx=948,KLEAGUE_OFFICIAL_CLUB_PLAYER_PROFILE_BIRTH_DATE,2026-12-17,Jaemin SEO
 66010107,Yang Han-Been,양한빈,Suwon FC,20100156,1991-08-30,https://www.kleague.com/record/playerDetail.do?playerId=20100156,KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE,2026-12-17,hanbeen yang
 45112224,Jo Jin-Woo,조진우,Suwon FC,20200089,1999-11-17,https://www.kleague.com/record/playerDetail.do?playerId=20200089,KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE,2026-12-17,JINWOO JO
 SUWON_FC_LEE_SI_YOUNG,Lee Si-Young,이시영,Suwon FC,20180093,1997-04-21,https://www.kleague.com/record/playerDetail.do?playerId=20180093,KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE,2026-12-17,Siyoung LEE
@@ -433,3 +433,18 @@ YONGIN_FC_GABRIEL_O_TIGR,Gabriel Tigrão,가브리엘,Yongin,20240208,2001-10-13
 2000015331,Blaise Loïc Tsagué,블레이즈,FC Anyang,20260018,2000-05-07,https://www.kleague.com/record/playerDetail.do?playerId=20260018,KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
 66040927,Kang Ji-Hoon,강지훈,FC Anyang,20180070,1997-01-06,https://www.kleague.com/record/playerDetail.do?playerId=20180070,KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
 2000584715,Park Jeong-Hun,박정훈,FC Anyang,20240081,2004-08-21,https://www.kleague.com/record/playerDetail.do?playerId=20240081,KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
+GIMHAE_FC2008_HO_SUNG_YEONG,Sung Ho-Yeong,성호영,Gimhae,20200181,1999-01-08,https://www.kleague.com/record/playerDetail.do?playerId=20200181,KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
+GIMHAE_FC2008_DONG_GUK_KIM,Kim Dong-Guk,김동국,Gimhae,20220173,2003-12-10,https://www.kleague.com/record/playerDetail.do?playerId=20220173,KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
+GIMHAE_FC2008_HYEON_JIN_SEOL,Seol Hyeon-Jin,설현진,Gimhae,20210289,2000-03-10,https://www.kleague.com/record/playerDetail.do?playerId=20210289,KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
+GIMHAE_FC2008_KANG_LEE_UK,Lee Kang-Uk,이강욱,Gimhae,20260106,1994-03-19,https://www.kleague.com/record/playerDetail.do?playerId=20260106,KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
+67216775,Juan Ibiza,후안 이비자,Incheon United,20260160,1995-08-17,https://www.incheonutd.com/player/pro_view.php?p_idx=930,KLEAGUE_OFFICIAL_CLUB_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
+2000439344,Park Gyeong-Seop,박경섭,Incheon United,20250189,2004-07-02,https://www.kleague.com/record/playerDetail.do?playerId=20250189,KLEAGUE_OFFICIAL_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
+2000291999,Kim Geon-Hee,김건희,Incheon United,,2002-09-16,https://www.incheonutd.com/player/pro_view.php?p_idx=932,KLEAGUE_OFFICIAL_CLUB_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
+2000335384,Choi Seung-Gu,최승구,Incheon United,,2005-09-28,https://www.incheonutd.com/player/pro_view.php?p_idx=933,KLEAGUE_OFFICIAL_CLUB_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
+2000110133,Kim Myung-Sun,김명순,Incheon United,,2000-07-17,https://www.incheonutd.com/player/pro_view.php?p_idx=941,KLEAGUE_OFFICIAL_CLUB_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
+67142068,Iker Undabarrena,이케르,Incheon United,,1995-05-18,https://www.incheonutd.com/player/pro_view.php?p_idx=945,KLEAGUE_OFFICIAL_CLUB_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
+66040822,Oh Hu-Seong,오후성,Incheon United,,1999-08-25,https://www.incheonutd.com/player/pro_view.php?p_idx=944,KLEAGUE_OFFICIAL_CLUB_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
+5708979,Lee Chung-Yong,이청용,Incheon United,,1988-07-02,https://www.incheonutd.com/player/pro_view.php?p_idx=952,KLEAGUE_OFFICIAL_CLUB_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
+55024975,Gerso Fernandes,제르소,Incheon United,,1991-02-23,https://www.incheonutd.com/player/pro_view.php?p_idx=946,KLEAGUE_OFFICIAL_CLUB_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
+66037082,Jeong Chi-In,정치인,Incheon United,,1997-08-21,https://www.incheonutd.com/player/pro_view.php?p_idx=950,KLEAGUE_OFFICIAL_CLUB_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
+2000335379,Baek Min-Gyu,백민규,Incheon United,20240102,2005-11-20,https://www.incheonutd.com/player/pro_view.php?p_idx=947,KLEAGUE_OFFICIAL_CLUB_PLAYER_PROFILE_BIRTH_DATE,2026-12-17
