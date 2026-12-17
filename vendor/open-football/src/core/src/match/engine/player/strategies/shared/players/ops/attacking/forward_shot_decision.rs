@@ -41,6 +41,10 @@ pub mod helper_diag {
         outlet_id: u32,
         outcome: u8,
         caller_samples: [u64; 6],
+        urge: f32, reach: f32, angle_quality: f32, angle_clarity: f32,
+        lane: f32, corridor: f32, poise: f32, pressure: f32,
+        boldness: f32, situational: f32, selection: f32,
+        range_ease: f32, spread: f32, xg: f32,
     }
 
     static OPPORTUNITIES: Mutex<Vec<OpportunityRecord>> = Mutex::new(Vec::new());
@@ -218,12 +222,24 @@ pub mod helper_diag {
                     outcome,
                     caller_samples: {
                         let mut counts = [0u64; 6];
-                        if outcome == 0 {
-                            counts[Self::caller_index(tag)] = 1;
-                        }
+                        if outcome == 0 { counts[Self::caller_index(tag)] = 1; }
                         counts
                     },
+                    urge: 0.0, reach: 0.0, angle_quality: 0.0, angle_clarity: 0.0,
+                    lane: 0.0, corridor: 0.0, poise: 0.0, pressure: 0.0,
+                    boldness: 0.0, situational: 0.0, selection: 0.0,
+                    range_ease: 0.0, spread: 0.0, xg: 0.0,
                 });
+            }
+        }
+
+        pub fn note_opportunity_components(key: u64, urge: f32, reach: f32, angle_quality: f32, angle_clarity: f32, lane: f32, corridor: f32, poise: f32, pressure: f32, boldness: f32, situational: f32, selection: f32, range_ease: f32, spread: f32, xg: f32) {
+            let Ok(mut records) = OPPORTUNITIES.lock() else { return; };
+            if let Some(r) = records.iter_mut().find(|r| r.key == key) {
+                r.urge=urge; r.reach=reach; r.angle_quality=angle_quality; r.angle_clarity=angle_clarity;
+                r.lane=lane; r.corridor=corridor; r.poise=poise; r.pressure=pressure;
+                r.boldness=boldness; r.situational=situational; r.selection=selection;
+                r.range_ease=range_ease; r.spread=spread; r.xg=xg;
             }
         }
 
@@ -250,10 +266,13 @@ pub mod helper_diag {
             });
             rows.into_iter().take(64)
                 .map(|r| format!(
-                    "player_id={} tag={} distance={:.1} first_ms={} last_ms={} samples={} better_samples={} outlet_id={} margin={:.1} max_appetite={:.3} min_threshold={:.3} max_gap={:.3} outcome={}",
+                    "player_id={} tag={} distance={:.1} first_ms={} last_ms={} samples={} better_samples={} outlet_id={} margin={:.1} max_appetite={:.3} min_threshold={:.3} max_gap={:.3} urge={:.3} reach={:.3} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} poise={:.3} pressure={:.3} boldness={:.3} situational={:.3} selection={:.3} range_ease={:.3} spread={:.3} xg={:.4} outcome={}",
                     r.player_id, r.tag, r.distance, r.first_ms, r.last_ms, r.samples,
                     r.better_placed_samples, r.outlet_id, r.max_margin,
-                    r.max_appetite, r.min_threshold, r.max_gap, r.outcome
+                    r.max_appetite, r.min_threshold, r.max_gap, r.urge, r.reach,
+                    r.angle_quality, r.angle_clarity, r.lane, r.corridor, r.poise,
+                    r.pressure, r.boldness, r.situational, r.selection, r.range_ease,
+                    r.spread, r.xg, r.outcome
                 )).collect()
         }
 
@@ -7567,6 +7586,14 @@ impl<'a> ForwardShot<'a> {
                 opportunity_key, self.ctx.context.total_match_time,
                 self.ctx.player.id, self.tag, self.distance, appetite.value,
                 bar.threshold, bar.better_placed, outlet_id, margin, 0,
+            );
+            let diag_range_ease = if bar.better_placed { 0.0 } else { self.speculative_ease().max(self.close_ease()) };
+            helper_diag::HelperDiag::note_opportunity_components(
+                opportunity_key, appetite.urge, self.reach, self.sight_angle_quality,
+                self.sight_angle_clarity, self.sight_lane, self.sight_corridor_clarity,
+                self.poise, self.pressure, appetite.boldness, appetite.situational,
+                self.selection, diag_range_ease, self.spread(),
+                self.profile.expected_xg(self.distance, self.ctx.player().has_clear_shot()),
             );
         }
 
