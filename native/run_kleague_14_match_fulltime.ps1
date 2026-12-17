@@ -6,6 +6,7 @@ $logDir = Join-Path $repoRoot "Log"
 $logPath = Join-Path $logDir "kleague_14_match_fulltime.txt"
 $testMarker = "fn fourteen_kleague_fixtures_run_with_player_statistics"
 $minimumDurationMs = 5400000
+$baselineShotBar = "0.80"
 
 if (-not (Test-Path -LiteralPath $sourcePath)) {
     throw "Rust source not found: $sourcePath"
@@ -17,11 +18,17 @@ if (-not $source.Contains($testMarker)) {
 
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 Push-Location $repoRoot
+$oldShotBar = $env:OF_SHOT_BAR
+$oldSettle = $env:OF_SHOT_SETTLE_MS
 try {
+    $env:OF_SHOT_BAR = $baselineShotBar
+    Remove-Item Env:OF_SHOT_SETTLE_MS -ErrorAction SilentlyContinue
+
     Write-Host "FC_Sim K League 14-match FULL-TIME validation"
     Write-Host "Fixtures: K1 7 + K2 7"
     Write-Host "Build: Cargo RELEASE (Open Football 45 + 45 minute match clock)"
     Write-Host "Minimum verified duration per fixture: $minimumDurationMs ms"
+    Write-Host "Shot bar: $baselineShotBar (same as earlier release baseline)"
     Write-Host "No shot probability, goalkeeper, or match decision tuning is applied."
     Write-Host "Log: $logPath"
     Write-Host ""
@@ -74,5 +81,7 @@ try {
     Write-Host "Log: $logPath"
 }
 finally {
+    if ($null -eq $oldShotBar) { Remove-Item Env:OF_SHOT_BAR -ErrorAction SilentlyContinue } else { $env:OF_SHOT_BAR = $oldShotBar }
+    if ($null -eq $oldSettle) { Remove-Item Env:OF_SHOT_SETTLE_MS -ErrorAction SilentlyContinue } else { $env:OF_SHOT_SETTLE_MS = $oldSettle }
     Pop-Location
 }
