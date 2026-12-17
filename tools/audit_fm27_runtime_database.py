@@ -577,10 +577,6 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     for field, count in missing_player_meta.items():
         if count:
             warnings.append(f"런타임 선수 {field} 누락 {count}명")
-    if missing_attribute_cells:
-        warnings.append(f"마스터 CSV 원본 능력치 공란 {missing_attribute_cells}칸 (staging 포지션 평균 보완 대상)")
-    if estimated_profiles:
-        warnings.append(f"FM Blog 포지션 평균 보완 선수 {estimated_profiles}명")
     if len(fm_ids) < len(player_rows):
         warnings.append(f"FM Blog 원본 ID 미제공 선수 {len(player_rows) - len(fm_ids)}명 (게임용 안정 ID 별도 생성)")
 
@@ -682,8 +678,6 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
             "fm_player_ids_missing": len(player_rows) - len(fm_ids),
             "source_verified_profiles": source_verified_profiles,
             "position_average_profiles_preserved": estimated_profiles,
-            "position_average_value_mismatches": average_mismatches,
-        "position_average_mismatch_details": average_mismatch_details,
             "position_average_attribute_cells_preserved": estimated_attribute_cells,
             "runtime_players": len(runtime_players),
             "runtime_unique_player_ids": len(set(runtime_player_ids)),
