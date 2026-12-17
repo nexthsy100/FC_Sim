@@ -16,11 +16,22 @@ Preserve its Apache-2.0 license and notices.
 
 See [NATIVE_INTEGRATION.md](NATIVE_INTEGRATION.md), [KLEAGUE_PLAYER_DATABASE_INTEGRATION.md](KLEAGUE_PLAYER_DATABASE_INTEGRATION.md), and [ATTACK_INTEGRATION_AUDIT.md](ATTACK_INTEGRATION_AUDIT.md).
 
+## Current formation/tactics integration gate
+
+The runtime player DB contains detailed FM role eligibility for all 698 players, but the 29 club records do not yet contain verified club formations or tactical instructions. All club `team_type` values are currently `BALANCED` with `WAITING_FOR_PLAYER_ATTRIBUTES` status; these are not tactical source data.
+
+The current native adapter therefore uses a fixed 4-4-2 and broad GK/DF/MF/FW selection. Do not label this as each club's actual formation.
+
+See [K League formation and tactics data audit](FORMATION_TACTICS_DATA_AUDIT.md) for the field inventory, role coverage, Open Football formation contract, and acceptance criteria.
+
 ## Remaining integration gates
 
-1. Map each club's actual formation, tactical instructions, and detailed player roles; the current squad adapter uses a fixed 4-4-2 template.
-2. Add persistent native match-session operations for incremental advance/query if live simulation control is required.
-3. Validate full-match behavior across multiple clubs, seeds, and match conditions.
-4. Define authoritative integration for substitutions, injuries, condition, development, and career persistence without duplicating Open Football rules.
-5. Expand Godot presentation and playback while keeping simulation decisions in Open Football core.
-6. Retire remaining obsolete HTTP bridge code only after checking that no supported workflow still depends on it.
+1. Acquire and verify each club's formation/tactical source data with season and source metadata.
+2. Map FM detailed role eligibility to Open Football slots and select players by role fit rather than broad group/CA alone.
+3. Pass verified club formation through `MatchSquad.tactics`; keep Open Football tactical decisions authoritative.
+4. Add a 29-club local squad audit for role eligibility, duplicate IDs, XI completeness, and explicit fallbacks.
+5. Validate full-match behavior across multiple clubs, seeds, and match conditions.
+6. Add persistent native match-session operations for incremental advance/query if live simulation control is required.
+7. Define authoritative integration for substitutions, injuries, condition, development, and career persistence without duplicating Open Football rules.
+8. Expand Godot presentation and playback while keeping simulation decisions in Open Football core.
+9. Retire remaining obsolete HTTP bridge code only after checking that no supported workflow still depends on it.
