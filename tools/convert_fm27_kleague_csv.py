@@ -123,6 +123,15 @@ def main() -> None:
 
     with DEFAULT_JSON.open(encoding="utf-8") as handle:
         base = json.load(handle)
+    # Drop obsolete inherited summary metrics from the pre-freeze staging JSON.
+    # Player height/weight were removed, and final attributes are never recomputed.
+    for obsolete_key in (
+        "players_with_height",
+        "players_with_weight",
+        "position_average_profiles_recomputed",
+        "position_average_attribute_cells_recomputed",
+    ):
+        base.get("summary", {}).pop(obsolete_key, None)
     club_leagues = load_club_leagues(args.leagues, base)
     rows = read_csv(args.input)
     if not rows:
