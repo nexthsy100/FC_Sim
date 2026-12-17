@@ -1,4 +1,6 @@
 $ErrorActionPreference = "Stop"
+# Cargo writes normal build progress to stderr; do not let PowerShell 7 treat it as a terminating error.
+$PSNativeCommandUseErrorActionPreference = $false
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $sourcePath = Join-Path $repoRoot "native\src\lib.rs"
