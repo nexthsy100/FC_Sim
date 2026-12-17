@@ -493,7 +493,7 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
             row.get("player_id").and_then(|v| v.as_str()).unwrap_or(""),
             group,
             row.get("fm_ca").and_then(|v| v.as_f64()).unwrap_or(0.0),
-            row.get("fm_pa").and_then(|v| v.as_i64()).unwrap_or(0),
+            row.get("fm_pa").and_then(|v| v.as_f64()).unwrap_or(0.0),
             row.get("fm_verification_status").and_then(|v| v.as_str()).unwrap_or("UNKNOWN"));
         main_squad.push(build_fm_match_player(&row, team_id, slot_positions[index], false, match_date)?);
     }
@@ -596,7 +596,7 @@ fn build_player_metadata_json(player_ids: &[u32]) -> Result<String, String> {
             .map(|value| value.to_string()).unwrap_or_else(|| String::from("null"));
         let fm_ca = row.get("fm_ca").and_then(|value| value.as_f64())
             .map(|value| value.to_string()).unwrap_or_else(|| String::from("null"));
-        let fm_pa = row.get("fm_pa").and_then(|value| value.as_i64())
+        let fm_pa = row.get("fm_pa").and_then(|value| value.as_f64())
             .map(|value| value.to_string()).unwrap_or_else(|| String::from("null"));
         let fm_positions = row.get("fm_positions").and_then(|value| serde_json::to_string(value).ok())
             .unwrap_or_else(|| String::from("[]"));
