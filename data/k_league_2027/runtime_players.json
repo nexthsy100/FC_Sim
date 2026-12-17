@@ -43241,7 +43241,7 @@
       ],
       "role": "",
       "age": 24,
-      "birth_date": "2001-07-19",
+      "birth_date": "2003-09-20",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -43335,7 +43335,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 2789242092
+      "native_id": 2789242092,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "BUSAN_IPARK_HOON_KIM_SE",
@@ -45779,7 +45780,7 @@
       ],
       "role": "",
       "age": 23,
-      "birth_date": null,
+      "birth_date": "2003-05-26",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -45873,7 +45874,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 2553947789
+      "native_id": 2553947789,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "GYEONGNAM_FC_BAE_HYUN_SEO",
@@ -47382,7 +47384,7 @@
       ],
       "role": "",
       "age": 23,
-      "birth_date": null,
+      "birth_date": "2003-05-24",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "Brazil",
@@ -47476,7 +47478,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 3791709704
+      "native_id": 3791709704,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "GYEONGNAM_FC_HEON_LEE_SI",
@@ -47497,7 +47500,7 @@
       ],
       "role": "",
       "age": 28,
-      "birth_date": null,
+      "birth_date": "1998-05-04",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -47591,7 +47594,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 2002756571
+      "native_id": 2002756571,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "GYEONGNAM_FC_JUNG_LEE_MIN",
@@ -48205,7 +48209,7 @@
       ],
       "role": "",
       "age": 29,
-      "birth_date": null,
+      "birth_date": "1997-03-16",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "Martinique",
@@ -48299,7 +48303,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 105110793
+      "native_id": 105110793,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "JEONNAM_DRAGONS_GYEONG_JAE_KIM",
@@ -48433,7 +48438,7 @@
       ],
       "role": "",
       "age": 22,
-      "birth_date": null,
+      "birth_date": "2003-11-18",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -48527,7 +48532,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 3707305099
+      "native_id": 3707305099,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "JEONNAM_DRAGONS_HYUK_JANG_SOON",
@@ -49119,7 +49125,7 @@
       ],
       "role": "",
       "age": 22,
-      "birth_date": "2004-03-11",
+      "birth_date": "2003-03-28",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -49213,7 +49219,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 1079006393
+      "native_id": 1079006393,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "JEONNAM_DRAGONS_CHOI_HAN_SOL",
@@ -49921,7 +49928,7 @@
       ],
       "role": "",
       "age": 28,
-      "birth_date": null,
+      "birth_date": "1998-01-03",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "Georgia",
@@ -50015,7 +50022,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 2006602748
+      "native_id": 2006602748,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "JEONNAM_DRAGONS_VALD_VIA",
@@ -51318,7 +51326,7 @@
       ],
       "role": "",
       "age": 24,
-      "birth_date": null,
+      "birth_date": "2002-05-13",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -51412,7 +51420,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 3541589406
+      "native_id": 3541589406,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "SEOUL_ELAND_KIM_KYU_OH",
@@ -54999,7 +55008,7 @@
       ],
       "role": "",
       "age": 28,
-      "birth_date": null,
+      "birth_date": "1997-07-21",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "Brazil",
@@ -55093,7 +55102,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 829117149
+      "native_id": 829117149,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "CHUNGNAM_ASAN_HYE_KIM_SEONG",
@@ -55457,7 +55467,7 @@
       ],
       "role": "",
       "age": 25,
-      "birth_date": null,
+      "birth_date": "2001-02-14",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "Brazil",
@@ -55551,7 +55561,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 1357496906
+      "native_id": 1357496906,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "CHUNGNAM_ASAN_LIO_MARC_WILLIAN",
@@ -55571,7 +55582,7 @@
       ],
       "role": "",
       "age": 29,
-      "birth_date": null,
+      "birth_date": "1996-08-31",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "Brazil",
@@ -55665,7 +55676,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 1677490302
+      "native_id": 1677490302,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "CHUNGNAM_ASAN_DENISSON_SILVA",
@@ -58453,7 +58465,7 @@
       ],
       "role": "",
       "age": 35,
-      "birth_date": null,
+      "birth_date": "1990-11-15",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -58547,7 +58559,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 1723101891
+      "native_id": 1723101891,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "GIMPO_FC_HEE_HWAN_LEE",
@@ -58567,7 +58580,7 @@
       ],
       "role": "",
       "age": 23,
-      "birth_date": null,
+      "birth_date": "2002-09-14",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -58661,7 +58674,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 2985445022
+      "native_id": 2985445022,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "GIMPO_FC_HENRIQUE_PAULO",
@@ -60161,120 +60175,6 @@
       "native_id": 1631499709
     },
     {
-      "player_id": "ANSAN_GREENERS_HONG_KI_YOUNG",
-      "fm_player_id": null,
-      "club_id": "ANSAN_GREENERS",
-      "name": "홍영기",
-      "display_name_ko": "홍영기",
-      "english_name": "Hong Young-Ki",
-      "name_status_ko": "NOT_FOUND_IN_2026_OFFICIAL_ROSTER_2027_STATUS_PENDING",
-      "shirt_number": 99,
-      "shirt_number_status": "TEMPORARY_AUTO_ASSIGNED",
-      "source_shirt_number": null,
-      "shirt_number_source_status": "TEMPORARY_AUTO_ASSIGNED",
-      "position": "DF",
-      "fm_positions": [
-        "DR"
-      ],
-      "role": "",
-      "age": 30,
-      "birth_date": null,
-      "height_cm": null,
-      "weight_kg": null,
-      "nationality": "South Korea",
-      "official_player_id": null,
-      "official_name_ko": null,
-      "official_nationality_ko": null,
-      "official_profile_url": null,
-      "official_roster_url": "https://www.greenersfc.com/player/player_list.php",
-      "official_metadata_source": "ANSAN_OFFICIAL_CLUB_ROSTER_2026_CHECKED_NOT_FOUND",
-      "official_metadata_checked_at": "2026-12-10",
-      "overall": null,
-      "potential": 53,
-      "fm_ca": 35,
-      "fm_pa": 53,
-      "source_attributes": {
-        "technical": {
-          "crossing": 44,
-          "dribbling": 49,
-          "finishing": 38,
-          "first_touch": 52,
-          "heading": 54,
-          "long_shots": 40,
-          "marking": 58,
-          "passing": 54,
-          "tackling": 58,
-          "technique": 50,
-          "corners": 35,
-          "free_kick_taking": 37,
-          "long_throws": 39,
-          "penalty_taking": 37
-        },
-        "mental": {
-          "aggression": 57,
-          "anticipation": 56,
-          "bravery": 59,
-          "composure": 52,
-          "concentration": 54,
-          "decisions": 54,
-          "determination": 58,
-          "flair": 43,
-          "leadership": 53,
-          "off_the_ball": 50,
-          "positioning": 61,
-          "teamwork": 58,
-          "vision": 53,
-          "work_rate": 60
-        },
-        "physical": {
-          "acceleration": 56,
-          "agility": 55,
-          "balance": 57,
-          "jumping_reach": 55,
-          "natural_fitness": 60,
-          "pace": 57,
-          "stamina": 59,
-          "strength": 57
-        },
-        "goalkeeping": {}
-      },
-      "attribute_source": "FM Blog FM27 verified profiles; positional-group mean fallback",
-      "attribute_source_url": null,
-      "attribute_verification_status": "ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES",
-      "attribute_scale": "FM Blog 1-99",
-      "stats": {
-        "pace": 57,
-        "acceleration": 56,
-        "sprint_speed": 57,
-        "shooting": 40,
-        "finishing": 38,
-        "passing": 54,
-        "vision": 53,
-        "crossing": 44,
-        "dribbling": 49,
-        "ball_control": 51,
-        "defending": 58,
-        "tackling": 58,
-        "marking": 58,
-        "positioning": 61,
-        "physical": 57,
-        "strength": 57,
-        "stamina": 59,
-        "agility": 55,
-        "composure": 52,
-        "work_rate": 60,
-        "goalkeeping": 8,
-        "reflexes": 8,
-        "handling": 8
-      },
-      "fm_attribute_scale": "FM Blog 1-99",
-      "fm_verification_status": "ATTRIBUTES_ESTIMATED_FROM_POSITION_AVERAGES",
-      "fm_profile_url": null,
-      "data_source": "FM_BLOG_FM27",
-      "is_real_player": true,
-      "native_id": 3795853823
-    },
-    {
       "player_id": "ANSAN_GREENERS_HYUN_KIM_SEUNG",
       "fm_player_id": null,
       "club_id": "ANSAN_GREENERS",
@@ -61548,7 +61448,7 @@
       ],
       "role": "",
       "age": 23,
-      "birth_date": null,
+      "birth_date": "2002-08-07",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "Brazil",
@@ -61642,7 +61542,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 2227322834
+      "native_id": 2227322834,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "ANSAN_GREENERS_CHOL_MACHOP",
@@ -61890,7 +61791,7 @@
       ],
       "role": "",
       "age": 21,
-      "birth_date": null,
+      "birth_date": "2005-02-21",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -61984,7 +61885,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 2306615096
+      "native_id": 2306615096,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "CHUNGBUK_CHEONGJU_HWAN_LEE_SEUNG",
@@ -63173,7 +63075,7 @@
       ],
       "role": "",
       "age": 23,
-      "birth_date": null,
+      "birth_date": "2003-03-26",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -63267,7 +63169,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 4177197941
+      "native_id": 4177197941,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "CHUNGBUK_CHEONGJU_HOON_JI_MIN",
@@ -63402,7 +63305,7 @@
       ],
       "role": "",
       "age": 31,
-      "birth_date": null,
+      "birth_date": "1995-04-18",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "Portugal",
@@ -63496,7 +63399,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 3355653445
+      "native_id": 3355653445,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "CHUNGBUK_CHEONGJU_JU_MU_NA",
@@ -63975,7 +63879,7 @@
       ],
       "role": "",
       "age": 20,
-      "birth_date": null,
+      "birth_date": "2006-02-07",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -64069,7 +63973,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 4045856158
+      "native_id": 4045856158,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "CHUNGBUK_CHEONGJU_EON_JONG_LEE",
@@ -67666,7 +67571,7 @@
       ],
       "role": "",
       "age": 21,
-      "birth_date": null,
+      "birth_date": "2005-01-28",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -67760,7 +67665,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 1258670503
+      "native_id": 1258670503,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "HWASEONG_FC_HOO_SI_YANG",
@@ -68351,7 +68257,7 @@
       ],
       "role": "",
       "age": 23,
-      "birth_date": null,
+      "birth_date": "2003-02-28",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -68445,7 +68351,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 79018568
+      "native_id": 79018568,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "HWASEONG_FC_JUNG_KIM_MIN",
@@ -68921,7 +68828,7 @@
       ],
       "role": "",
       "age": 22,
-      "birth_date": null,
+      "birth_date": "2003-09-20",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -69015,7 +68922,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 3890803063
+      "native_id": 3890803063,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "HWASEONG_FC_BYUNG_KIM_OH",
@@ -69151,7 +69059,7 @@
       ],
       "role": "",
       "age": 27,
-      "birth_date": null,
+      "birth_date": "1999-04-05",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "Brazil",
@@ -69245,7 +69153,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 619040160
+      "native_id": 619040160,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "HWASEONG_FC_HAN_JI_LEE",
@@ -69265,7 +69174,7 @@
       ],
       "role": "",
       "age": 23,
-      "birth_date": null,
+      "birth_date": "2003-01-08",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -69359,7 +69268,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 3603745872
+      "native_id": 3603745872,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "HWASEONG_FC_ILJUTCENKO_STANISLAV",
@@ -69723,7 +69633,7 @@
       ],
       "role": "",
       "age": 25,
-      "birth_date": null,
+      "birth_date": "2000-08-12",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -69817,7 +69727,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 3105321758
+      "native_id": 3105321758,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "HWASEONG_FC_BEOM_HWAN_KIM",
@@ -70191,7 +70102,7 @@
       ],
       "role": "",
       "age": 20,
-      "birth_date": null,
+      "birth_date": "2005-07-15",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -70285,7 +70196,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 1987894285
+      "native_id": 1987894285,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "GIMHAE_FC2008_HONG_HYEON_UK",
@@ -70993,7 +70905,7 @@
       ],
       "role": "",
       "age": 27,
-      "birth_date": null,
+      "birth_date": "1999-09-11",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "Brazil",
@@ -71087,7 +70999,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 3827448958
+      "native_id": 3827448958,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "GIMHAE_FC2008_FALL_MAISSA",
@@ -71564,7 +71477,7 @@
       ],
       "role": "",
       "age": 22,
-      "birth_date": null,
+      "birth_date": "2003-11-19",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -71658,7 +71571,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 210826973
+      "native_id": 210826973,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "GIMHAE_FC2008_GEON_HEE_PYO",
@@ -71907,7 +71821,7 @@
       ],
       "role": "",
       "age": 23,
-      "birth_date": null,
+      "birth_date": "2003-03-28",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -72001,7 +71915,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 631144527
+      "native_id": 631144527,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "GIMHAE_FC2008_JAE_LEE_SEUNG",
@@ -72137,7 +72052,7 @@
       ],
       "role": "",
       "age": 30,
-      "birth_date": null,
+      "birth_date": "1996-03-09",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "Portugal",
@@ -72231,7 +72146,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 3341068567
+      "native_id": 3341068567,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "GIMHAE_FC2008_DONG_GUK_KIM",
@@ -73623,7 +73539,7 @@
       ],
       "role": "",
       "age": 20,
-      "birth_date": null,
+      "birth_date": "2005-08-27",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -73717,7 +73633,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 3477251118
+      "native_id": 3477251118,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "PAJU_FRONTIER_JEON_SANG_YU",
@@ -73965,7 +73882,7 @@
       ],
       "role": "",
       "age": 31,
-      "birth_date": null,
+      "birth_date": "1995-06-16",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "Curaçao",
@@ -74059,7 +73976,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 1871319697
+      "native_id": 1871319697,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "PAJU_FRONTIER_CHOI_WONROCK",
@@ -74082,7 +74000,7 @@
       ],
       "role": "",
       "age": 20,
-      "birth_date": null,
+      "birth_date": "2006-01-04",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -74176,7 +74094,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 757925007
+      "native_id": 757925007,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "PAJU_FRONTIER_DONG_LEE_YEOL",
@@ -74791,7 +74710,7 @@
       ],
       "role": "",
       "age": 23,
-      "birth_date": null,
+      "birth_date": "2002-07-15",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -74885,7 +74804,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 1778477775
+      "native_id": 1778477775,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "YONGIN_FC_HYEONG_JIN_LIM",
@@ -75476,7 +75396,7 @@
       ],
       "role": "",
       "age": 20,
-      "birth_date": null,
+      "birth_date": "2006-01-20",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -75570,7 +75490,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 508628500
+      "native_id": 508628500,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "YONGIN_FC_HO_JIN_KIM",
@@ -76049,7 +75970,7 @@
       ],
       "role": "",
       "age": 27,
-      "birth_date": null,
+      "birth_date": "1998-09-08",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "Brazil",
@@ -76143,7 +76064,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 4140099959
+      "native_id": 4140099959,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "YONGIN_FC_GIL_HAN_KIM",
@@ -76506,7 +76428,7 @@
       ],
       "role": "",
       "age": 28,
-      "birth_date": null,
+      "birth_date": "1997-09-22",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "Guinea-Bissau",
@@ -76600,7 +76522,8 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 327575104
+      "native_id": 327575104,
+      "birth_date_source": "USER_CONFIRMED_2026-12-17"
     },
     {
       "player_id": "YONGIN_FC_DONG_GYU_YU",
@@ -79340,8 +79263,8 @@
     }
   ],
   "summary": {
-    "player_rows": 688,
-    "real_player_rows": 666,
+    "player_rows": 687,
+    "real_player_rows": 665,
     "synthetic_placeholder_rows": 22,
     "source_attribute_groups_preserved": [
       "technical",
@@ -79349,17 +79272,17 @@
       "physical",
       "goalkeeping"
     ],
-    "players_with_source_attributes": 688,
+    "players_with_source_attributes": 687,
     "source_attribute_mapping_ready": true,
     "shirt_number_temporary": 51,
     "shirt_number_from_master_csv": 0,
     "official_profile_metadata_matches": 596,
     "official_roster_metadata_matches": 307,
-    "player_ids_persisted": 688,
-    "position_average_profiles_recomputed": 344,
-    "position_average_attribute_cells_recomputed": 12637,
-    "players_with_nationality": 619,
-    "players_with_birth_date": 613,
+    "player_ids_persisted": 687,
+    "position_average_profiles_recomputed": 343,
+    "position_average_attribute_cells_recomputed": 12601,
+    "players_with_nationality": 618,
+    "players_with_birth_date": 648,
     "players_with_height": 53,
     "players_with_weight": 50
   }
