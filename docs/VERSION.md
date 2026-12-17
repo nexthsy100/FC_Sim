@@ -20,8 +20,10 @@ Initial project baseline: **0.1.0** (2026-12-17).
 ## Data baseline
 
 - K League clubs: **29** (K1: 14, K2: 15).
-- Player records: **698**.
-- The repository contains an automated squad-construction audit that builds a valid squad for each club. This is a roster/squad audit, not a claim that 29 full match simulations have been run.
+- Current runtime player records: **715**.
+- Current provenance breakdown: **322** profile-read (45.0%), **371** position-average estimates (51.9%), **22** position-group mean estimates (3.1%).
+- Earlier 698-player validation logs and the 322/376 provenance summary refer to a previous data snapshot. They are historical artifacts and must not be presented as current 715-player validation.
+- The native source now asserts 715 player records. The current provenance audit script is `native/audit_kleague_shot_attribute_provenance.ps1`; its generated report must be reviewed before claiming runtime provenance validation is complete.
 - Player-data changes should update the data audit evidence and this inventory when the team/player baseline changes.
 
 ## Updating versions
