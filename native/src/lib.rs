@@ -1392,46 +1392,6 @@ mod fc_sim_kleague_match_simulation_pilot {
             let mut config = MatchEngineConfig::for_fixture(&fixture, false);
             config.seed = Some(fixture.seed);
 
-            // Isolate the existing Open Football shot-decision diagnostics per fixture.
-            // This observes the engine's native decision path; it does not alter gameplay.
-            helper_diag::HelperDiag::reset();
-            time_band_diag::TimeBandDiag::reset();
-            let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
-
-            let calls = helper_diag::CALLS.load(std::sync::atomic::Ordering::Relaxed);
-            let hardgate = helper_diag::HOLD_HARDGATE.load(std::sync::atomic::Ordering::Relaxed);
-            let far = helper_diag::HOLD_FAR.load(std::sync::atomic::Ordering::Relaxed);
-            let no_clear = helper_diag::HOLD_NO_CLEAR.load(std::sync::atomic::Ordering::Relaxed);
-            let reached_roll = helper_diag::REACHED_ROLL.load(std::sync::atomic::Ordering::Relaxed);
-            let approved = helper_diag::ROLL_PASSED.load(std::sync::atomic::Ordering::Relaxed);
-            let pass_deferral = helper_diag::PASS_DEFERRAL.load(std::sync::atomic::Ordering::Relaxed);
-            let hold_after_roll = reached_roll.saturating_sub(approved + pass_deferral);
-            let mean_roll_xg = if reached_roll > 0 {
-                helper_diag::SUM_XG_X1000.load(std::sync::atomic::Ordering::Relaxed) as f64
-                    / 1000.0 / reached_roll as f64
-            } else { 0.0 };
-            let mean_willingness = if reached_roll > 0 {
-                helper_diag::SUM_WILLINGNESS_X1000.load(std::sync::atomic::Ordering::Relaxed) as f64
-                    / 1000.0 / reached_roll as f64
-            } else { 0.0 };
-            let distance_diag = time_band_diag::TimeBandDiag::distance_snapshot();
-            let reject_diag = time_band_diag::TimeBandDiag::reject_snapshot();
-            let factor_diag = time_band_diag::TimeBandDiag::will_factor_snapshot();
-            println!(
-                "[FC_SIM_SHOT_DECISION_DIAG] fixture={} calls={} hardgate={} beyond_range={} no_clear={} reached_roll={} approved={} pass_deferral={} hold_after_roll={} mean_roll_xg={:.4} mean_willingness={:.4}",
-                fixture_id, calls, hardgate, far, no_clear, reached_roll, approved,
-                pass_deferral, hold_after_roll, mean_roll_xg, mean_willingness
-            );
-            println!(
-                "[FC_SIM_SHOT_DISTANCE_DIAG] fixture={} shots={:?} xg_x1000={:?} rolls={:?} calls={:?} approved={:?} queued_lost={:?} on_target={:?} goals={:?} rejects_far_minxg_sixxg_noclear_pass={:?}",
-                fixture_id, distance_diag[0], distance_diag[1], distance_diag[2],
-                distance_diag[3], distance_diag[5], distance_diag[6], distance_diag[7],
-                distance_diag[8], reject_diag
-            );
-            println!(
-                "[FC_SIM_SHOT_FACTOR_DIAG] fixture={} appetite_by_distance_rolls={:?} factor_sums_x1e6={:?}",
-                fixture_id, distance_diag[2], factor_diag
-            );
             let score = result.score.as_ref()
                 .unwrap_or_else(|| panic!("MATCH_SCORE_MISSING fixture={fixture_id}"));
             assert!(result.match_time_ms > 0, "MATCH_DURATION_ZERO fixture={fixture_id}");
@@ -1536,7 +1496,46 @@ mod fc_sim_kleague_14_match_expansion {
             let fixture = FixtureContext::new(fixture_id, date, CompetitionKind::Friendly, false);
             let mut config = MatchEngineConfig::for_fixture(&fixture, false);
             config.seed = Some(fixture.seed);
+            // Isolate the existing Open Football shot-decision diagnostics per fixture.
+            // This observes the engine's native decision path; it does not alter gameplay.
+            helper_diag::HelperDiag::reset();
+            time_band_diag::TimeBandDiag::reset();
             let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
+
+            let calls = helper_diag::CALLS.load(std::sync::atomic::Ordering::Relaxed);
+            let hardgate = helper_diag::HOLD_HARDGATE.load(std::sync::atomic::Ordering::Relaxed);
+            let far = helper_diag::HOLD_FAR.load(std::sync::atomic::Ordering::Relaxed);
+            let no_clear = helper_diag::HOLD_NO_CLEAR.load(std::sync::atomic::Ordering::Relaxed);
+            let reached_roll = helper_diag::REACHED_ROLL.load(std::sync::atomic::Ordering::Relaxed);
+            let approved = helper_diag::ROLL_PASSED.load(std::sync::atomic::Ordering::Relaxed);
+            let pass_deferral = helper_diag::PASS_DEFERRAL.load(std::sync::atomic::Ordering::Relaxed);
+            let hold_after_roll = reached_roll.saturating_sub(approved + pass_deferral);
+            let mean_roll_xg = if reached_roll > 0 {
+                helper_diag::SUM_XG_X1000.load(std::sync::atomic::Ordering::Relaxed) as f64
+                    / 1000.0 / reached_roll as f64
+            } else { 0.0 };
+            let mean_willingness = if reached_roll > 0 {
+                helper_diag::SUM_WILLINGNESS_X1000.load(std::sync::atomic::Ordering::Relaxed) as f64
+                    / 1000.0 / reached_roll as f64
+            } else { 0.0 };
+            let distance_diag = time_band_diag::TimeBandDiag::distance_snapshot();
+            let reject_diag = time_band_diag::TimeBandDiag::reject_snapshot();
+            let factor_diag = time_band_diag::TimeBandDiag::will_factor_snapshot();
+            println!(
+                "[FC_SIM_SHOT_DECISION_DIAG] fixture={} calls={} hardgate={} beyond_range={} no_clear={} reached_roll={} approved={} pass_deferral={} hold_after_roll={} mean_roll_xg={:.4} mean_willingness={:.4}",
+                fixture_id, calls, hardgate, far, no_clear, reached_roll, approved,
+                pass_deferral, hold_after_roll, mean_roll_xg, mean_willingness
+            );
+            println!(
+                "[FC_SIM_SHOT_DISTANCE_DIAG] fixture={} shots={:?} xg_x1000={:?} rolls={:?} calls={:?} approved={:?} queued_lost={:?} on_target={:?} goals={:?} rejects_far_minxg_sixxg_noclear_pass={:?}",
+                fixture_id, distance_diag[0], distance_diag[1], distance_diag[2],
+                distance_diag[3], distance_diag[5], distance_diag[6], distance_diag[7],
+                distance_diag[8], reject_diag
+            );
+            println!(
+                "[FC_SIM_SHOT_FACTOR_DIAG] fixture={} appetite_by_distance_rolls={:?} factor_sums_x1e6={:?}",
+                fixture_id, distance_diag[2], factor_diag
+            );
             let score = result.score.as_ref()
                 .unwrap_or_else(|| panic!("MATCH_SCORE_MISSING fixture={fixture_id}"));
             assert!(result.match_time_ms > 0, "MATCH_DURATION_ZERO fixture={fixture_id}");
