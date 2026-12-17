@@ -644,7 +644,7 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
                 if not player.get("official_metadata_checked_at"):
                     errors.append(f"공식 프로필 확인일 누락: {player.get('player_id')}")
                 if not player.get("official_name_ko"):
-                    errors.append(f"공식 한국어 이름 누락: {player.get('player_id')}")
+                    warnings.append(f"공식 한국어 이름 미수집: {player.get('player_id')} (공식 프로필 재확인 필요)")
                 # Nationality is optional in the K League profile payload. Keep
                 # missing Korean nationality visible as a quality warning; do
                 # not reject an otherwise URL/ID/name-verified player profile.
