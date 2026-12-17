@@ -1,0 +1,224 @@
+FC_Sim Shot Hold Component Diagnostic Validation
+Gameplay shot probabilities and thresholds were not changed.
+
+PER-SEED RESULTS
+shot_hold_components_seed01.txt: calls=8802 reached_roll=7884 approved=40 pass=22 hold=7822 final_hold=7822 trace=512 mean_xg=0.051 mean_willingness=0.344
+[FC_Sim][StandaloneMatchSummary] home=SUWON_BLUEWINGS score=2-7 away=FC_SEOUL duration_ms=5926460 goals=9 home_shots=21 home_on_target=6 home_goals=2 home_player_goals=2 home_xg=1.824 away_shots=19 away_on_target=9 away_goals=7 away_player_goals=7 away_xg=1.969
+shot_hold_components_seed02.txt: calls=6801 reached_roll=5771 approved=36 pass=65 hold=5670 final_hold=5670 trace=419 mean_xg=0.057 mean_willingness=0.345
+[FC_Sim][StandaloneMatchSummary] home=SUWON_BLUEWINGS score=0-1 away=FC_SEOUL duration_ms=5529300 goals=1 home_shots=22 home_on_target=4 home_goals=0 home_player_goals=0 home_xg=2.092 away_shots=15 away_on_target=1 away_goals=1 away_player_goals=1 away_xg=1.356
+shot_hold_components_seed03.txt: calls=7843 reached_roll=6947 approved=42 pass=15 hold=6890 final_hold=6890 trace=487 mean_xg=0.068 mean_willingness=0.385
+[FC_Sim][StandaloneMatchSummary] home=SUWON_BLUEWINGS score=5-3 away=FC_SEOUL duration_ms=5964110 goals=8 home_shots=27 home_on_target=7 home_goals=5 home_player_goals=5 home_xg=2.140 away_shots=18 away_on_target=6 away_goals=3 away_player_goals=3 away_xg=2.452
+
+UNIQUE POSSESSION OPPORTUNITIES BY FINAL DISTANCE BAND
+shot_hold_components_seed01.txt
+[FC_Sim][ForwardShotOpportunityBand] band=under_48 opportunities=1 shoot=1 pass=0 hold=0 appetite_cleared=1 mean_max_appetite=0.6342 mean_threshold=0.5486 mean_max_gap=0.0288 mean_samples=360.00
+[FC_Sim][ForwardShotOpportunityBand] band=48_88 opportunities=31 shoot=12 pass=0 hold=19 appetite_cleared=12 mean_max_appetite=0.5493 mean_threshold=0.6574 mean_max_gap=-0.1080 mean_samples=125.29
+[FC_Sim][ForwardShotOpportunityBand] band=88_132 opportunities=108 shoot=11 pass=0 hold=97 appetite_cleared=11 mean_max_appetite=0.4157 mean_threshold=0.6637 mean_max_gap=-0.2481 mean_samples=27.02
+[FC_Sim][ForwardShotOpportunityBand] band=132_176 opportunities=160 shoot=12 pass=0 hold=148 appetite_cleared=12 mean_max_appetite=0.3081 mean_threshold=0.6635 mean_max_gap=-0.3592 mean_samples=29.59
+[FC_Sim][ForwardShotOpportunityBand] band=176_240 opportunities=68 shoot=2 pass=0 hold=66 appetite_cleared=2 mean_max_appetite=0.2501 mean_threshold=0.8071 mean_max_gap=-0.5625 mean_samples=33.74
+[FC_Sim][ForwardShotOpportunityBand] band=240_plus opportunities=116 shoot=0 pass=4 hold=112 appetite_cleared=0 mean_max_appetite=0.2110 mean_threshold=0.8272 mean_max_gap=-0.6167 mean_samples=13.60
+shot_hold_components_seed02.txt
+[FC_Sim][ForwardShotOpportunityBand] band=under_48 opportunities=1 shoot=0 pass=0 hold=1 appetite_cleared=0 mean_max_appetite=0.5023 mean_threshold=0.5291 mean_max_gap=-0.0367 mean_samples=124.00
+[FC_Sim][ForwardShotOpportunityBand] band=48_88 opportunities=58 shoot=7 pass=0 hold=51 appetite_cleared=7 mean_max_appetite=0.4276 mean_threshold=0.6571 mean_max_gap=-0.2294 mean_samples=48.10
+[FC_Sim][ForwardShotOpportunityBand] band=88_132 opportunities=77 shoot=12 pass=0 hold=65 appetite_cleared=12 mean_max_appetite=0.3795 mean_threshold=0.6613 mean_max_gap=-0.2818 mean_samples=36.03
+[FC_Sim][ForwardShotOpportunityBand] band=132_176 opportunities=85 shoot=13 pass=0 hold=72 appetite_cleared=13 mean_max_appetite=0.4298 mean_threshold=0.6501 mean_max_gap=-0.2212 mean_samples=30.80
+[FC_Sim][ForwardShotOpportunityBand] band=176_240 opportunities=48 shoot=4 pass=1 hold=43 appetite_cleared=4 mean_max_appetite=0.2904 mean_threshold=0.8324 mean_max_gap=-0.5465 mean_samples=29.25
+[FC_Sim][ForwardShotOpportunityBand] band=240_plus opportunities=101 shoot=0 pass=5 hold=96 appetite_cleared=0 mean_max_appetite=0.2748 mean_threshold=0.8315 mean_max_gap=-0.5573 mean_samples=18.14
+shot_hold_components_seed03.txt
+[FC_Sim][ForwardShotOpportunityBand] band=under_48 opportunities=0 shoot=0 pass=0 hold=0 appetite_cleared=0 mean_max_appetite=0.0000 mean_threshold=0.0000 mean_max_gap=0.0000 mean_samples=0.00
+[FC_Sim][ForwardShotOpportunityBand] band=48_88 opportunities=34 shoot=18 pass=0 hold=16 appetite_cleared=18 mean_max_appetite=0.6191 mean_threshold=0.6814 mean_max_gap=-0.0623 mean_samples=163.35
+[FC_Sim][ForwardShotOpportunityBand] band=88_132 opportunities=66 shoot=13 pass=0 hold=53 appetite_cleared=13 mean_max_appetite=0.4257 mean_threshold=0.6579 mean_max_gap=-0.2322 mean_samples=36.94
+[FC_Sim][ForwardShotOpportunityBand] band=132_176 opportunities=112 shoot=9 pass=0 hold=103 appetite_cleared=9 mean_max_appetite=0.3125 mean_threshold=0.6710 mean_max_gap=-0.3610 mean_samples=17.52
+[FC_Sim][ForwardShotOpportunityBand] band=176_240 opportunities=93 shoot=2 pass=0 hold=91 appetite_cleared=2 mean_max_appetite=0.3648 mean_threshold=0.8628 mean_max_gap=-0.5024 mean_samples=16.47
+[FC_Sim][ForwardShotOpportunityBand] band=240_plus opportunities=112 shoot=0 pass=4 hold=108 appetite_cleared=0 mean_max_appetite=0.2653 mean_threshold=0.8159 mean_max_gap=-0.5522 mean_samples=21.50
+
+WEIGHTED FACTOR MEANS ACROSS THREE SEEDS
+factor,band,samples,weighted_mean
+angle_quality,132_176,4980,0.887302
+angle_quality,176_240,3797,0.850252
+angle_quality,240_plus,4047,0.894303
+angle_quality,48_88,2654,0.819939
+angle_quality,88_132,5034,0.855186
+angle_quality,under_48,90,0.763270
+angle_term,132_176,4980,0.944968
+angle_term,176_240,3797,0.924048
+angle_term,240_plus,4047,0.948702
+angle_term,48_88,2654,0.911462
+angle_term,88_132,5034,0.929737
+angle_term,under_48,90,0.884253
+bar_level,132_176,4980,1.576923
+bar_level,176_240,3797,1.576923
+bar_level,240_plus,4047,1.576923
+bar_level,48_88,2654,1.576923
+bar_level,88_132,5034,1.576923
+bar_level,under_48,90,1.576923
+bar_population,132_176,4980,1.000000
+bar_population,176_240,3797,1.000000
+bar_population,240_plus,4047,1.000000
+bar_population,48_88,2654,1.000000
+bar_population,88_132,5034,1.000000
+bar_population,under_48,90,1.000000
+bar_shape,132_176,4980,0.427610
+bar_shape,176_240,3797,0.525688
+bar_shape,240_plus,4047,0.519597
+bar_shape,48_88,2654,0.435840
+bar_shape,88_132,5034,0.428822
+bar_shape,under_48,90,0.383692
+bar_unfloored,132_176,4980,0.674308
+bar_unfloored,176_240,3797,0.828970
+bar_unfloored,240_plus,4047,0.819364
+bar_unfloored,48_88,2654,0.687286
+bar_unfloored,88_132,5034,0.676219
+bar_unfloored,under_48,90,0.605052
+boldness,132_176,4980,1.036175
+boldness,176_240,3797,1.044029
+boldness,240_plus,4047,1.028553
+boldness,48_88,2654,1.018343
+boldness,88_132,5034,1.036731
+boldness,under_48,90,0.977383
+clear_run,132_176,4980,1.051427
+clear_run,176_240,3797,1.056856
+clear_run,240_plus,4047,1.078857
+clear_run,48_88,2654,1.048516
+clear_run,88_132,5034,1.055863
+clear_run,under_48,90,1.006079
+corridor_clarity,132_176,4980,0.655537
+corridor_clarity,176_240,3797,0.707468
+corridor_clarity,240_plus,4047,0.763132
+corridor_clarity,48_88,2654,0.469420
+corridor_clarity,88_132,5034,0.551143
+corridor_clarity,under_48,90,0.682798
+corridor,132_176,4980,0.736227
+corridor,176_240,3797,0.751348
+corridor,240_plus,4047,0.798663
+corridor,48_88,2654,0.773206
+corridor,88_132,5034,0.734440
+corridor,under_48,90,0.901288
+defensive_quality,132_176,4980,0.647628
+defensive_quality,176_240,3797,0.649542
+defensive_quality,240_plus,4047,0.648805
+defensive_quality,48_88,2654,0.651249
+defensive_quality,88_132,5034,0.646538
+defensive_quality,under_48,90,0.657083
+desire,132_176,4980,1.035311
+desire,176_240,3797,1.043347
+desire,240_plus,4047,1.057810
+desire,48_88,2654,1.021457
+desire,88_132,5034,1.027346
+desire,under_48,90,1.016933
+discernment,132_176,4980,1.034361
+discernment,176_240,3797,1.033368
+discernment,240_plus,4047,1.027168
+discernment,48_88,2654,1.016880
+discernment,88_132,5034,1.037866
+discernment,under_48,90,0.991989
+final_appetite,132_176,4980,0.376749
+final_appetite,176_240,3797,0.297217
+final_appetite,240_plus,4047,0.253494
+final_appetite,48_88,2654,0.465122
+final_appetite,88_132,5034,0.414665
+final_appetite,under_48,90,0.441546
+keeper_standard,132_176,4980,0.624676
+keeper_standard,176_240,3797,0.624676
+keeper_standard,240_plus,4047,0.624676
+keeper_standard,48_88,2654,0.624676
+keeper_standard,88_132,5034,0.624676
+keeper_standard,under_48,90,0.624676
+lane,132_176,4980,0.520907
+lane,176_240,3797,0.644538
+lane,240_plus,4047,0.728038
+lane,48_88,2654,0.309053
+lane,88_132,5034,0.397782
+lane,under_48,90,0.372820
+match_standard,132_176,4980,0.648365
+match_standard,176_240,3797,0.650860
+match_standard,240_plus,4047,0.650308
+match_standard,48_88,2654,0.655227
+match_standard,88_132,5034,0.647116
+match_standard,under_48,90,0.664984
+poise,132_176,4980,0.771739
+poise,176_240,3797,0.788184
+poise,240_plus,4047,0.793515
+poise,48_88,2654,0.787752
+poise,88_132,5034,0.776814
+poise,under_48,90,0.796677
+population_quality,132_176,4980,0.595971
+population_quality,176_240,3797,0.597766
+population_quality,240_plus,4047,0.597652
+population_quality,48_88,2654,0.602143
+population_quality,88_132,5034,0.594852
+population_quality,under_48,90,0.610465
+pressure_clarity,132_176,4980,0.773978
+pressure_clarity,176_240,3797,0.893079
+pressure_clarity,240_plus,4047,0.949581
+pressure_clarity,48_88,2654,0.655712
+pressure_clarity,88_132,5034,0.687606
+pressure_clarity,under_48,90,0.552723
+pressure_lift,132_176,4980,1.067806
+pressure_lift,176_240,3797,1.032076
+pressure_lift,240_plus,4047,1.015125
+pressure_lift,48_88,2654,1.103294
+pressure_lift,88_132,5034,1.094022
+pressure_lift,under_48,90,1.137690
+psychology,132_176,4980,1.005108
+psychology,176_240,3797,1.005389
+psychology,240_plus,4047,1.004885
+psychology,48_88,2654,1.002940
+psychology,88_132,5034,1.004323
+psychology,under_48,90,0.999270
+range_ease,132_176,4980,0.220000
+range_ease,176_240,3797,0.108216
+range_ease,240_plus,4047,0.122667
+range_ease,48_88,2654,0.220096
+range_ease,88_132,5034,0.220000
+range_ease,under_48,90,0.290664
+reach,132_176,4980,0.979596
+reach,176_240,3797,0.827667
+reach,240_plus,4047,0.700048
+reach,48_88,2654,1.000000
+reach,88_132,5034,0.999982
+reach,under_48,90,1.000000
+shot_history,132_176,4980,1.000000
+shot_history,176_240,3797,1.000000
+shot_history,240_plus,4047,1.000000
+shot_history,48_88,2654,1.000000
+shot_history,88_132,5034,1.000000
+shot_history,under_48,90,1.000000
+situational,132_176,4980,0.963281
+situational,176_240,3797,0.963861
+situational,240_plus,4047,0.974070
+situational,48_88,2654,0.896176
+situational,88_132,5034,0.948443
+situational,under_48,90,0.661479
+spread,132_176,4980,0.531710
+spread,176_240,3797,0.474604
+spread,240_plus,4047,0.509435
+spread,48_88,2654,0.566402
+spread,88_132,5034,0.536759
+spread,under_48,90,0.643154
+target_size,132_176,4980,0.632231
+target_size,176_240,3797,0.570777
+target_size,240_plus,4047,0.523354
+target_size,48_88,2654,0.789192
+target_size,88_132,5034,0.694278
+target_size,under_48,90,0.925825
+threshold_floor,132_176,4980,0.315384
+threshold_floor,176_240,3797,0.315384
+threshold_floor,240_plus,4047,0.315384
+threshold_floor,48_88,2654,0.315384
+threshold_floor,88_132,5034,0.315384
+threshold_floor,under_48,90,0.315384
+threshold,132_176,4980,0.674308
+threshold,176_240,3797,0.828970
+threshold,240_plus,4047,0.819364
+threshold,48_88,2654,0.687286
+threshold,88_132,5034,0.676219
+threshold,under_48,90,0.605052
+urge,132_176,4980,0.376704
+urge,176_240,3797,0.292553
+urge,240_plus,4047,0.246979
+urge,48_88,2654,0.511443
+urge,88_132,5034,0.428856
+urge,under_48,90,0.672329
+
+VALIDATION=PASS
