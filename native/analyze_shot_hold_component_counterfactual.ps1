@@ -24,6 +24,7 @@ foreach ($component in $components) {
 }
 
 $allTraceCount = 0
+$clampedUrgeSkipped = 0
 $report = New-Object System.Collections.Generic.List[string]
 $report.Add("FC_Sim Shot Hold Component Counterfactual Analysis")
 $report.Add("Read-only analysis. No gameplay code, shot probabilities, or thresholds are changed.")
@@ -48,18 +49,28 @@ foreach ($file in $seedFiles) {
         foreach ($m in [regex]::Matches($trace.Value, '([a-z_]+)=(-?(?:\d+(?:\.\d*)?|\.\d+))')) {
             $fields[$m.Groups[1].Value] = [double]::Parse($m.Groups[2].Value, $culture)
         }
-        foreach ($required in (@("appetite_at_peak_gap", "threshold_at_peak_gap", "discernment") + $components)) {
+        foreach ($required in (@("appetite_at_peak_gap", "threshold_at_peak_gap", "discernment", "urge") + $components)) {
             if (-not $fields.ContainsKey($required)) { throw "$file has a trace missing $required." }
         }
 
         $appetite = $fields["appetite_at_peak_gap"]
         $threshold = $fields["threshold_at_peak_gap"]
         $discernment = $fields["discernment"]
+        $urge = $fields["urge"]
         $baselineCleared = $appetite -ge $threshold
+        # The source clamps urge to 1.0. Once clamped, the pre-clamp product
+        # cannot be reconstructed from the log, so exclude those traces.
+        if ($urge -ge 0.9999 -or $urge -le 0) {
+            $clampedUrgeSkipped++
+            $allTraceCount++
+            continue
+        }
+        $nonUrgeMultiplier = $appetite / [math]::Pow($urge, $discernment)
         foreach ($component in $components) {
             $factor = $fields[$component]
             if ($factor -le 0) { continue }
-            $counterfactual = $appetite * [math]::Pow((1.0 / $factor), $discernment)
+            $counterfactualUrge = [math]::Min(1.0, ($urge / $factor))
+            $counterfactual = $nonUrgeMultiplier * [math]::Pow($counterfactualUrge, $discernment)
             $delta = $counterfactual - $appetite
             $counterfactualCleared = $counterfactual -ge $threshold
             $s = $stats[$component]
@@ -77,7 +88,9 @@ foreach ($file in $seedFiles) {
     }
 }
 $report.Add("")
-$report.Add(("TOTAL_SAMPLED_HOLD_OPPORTUNITIES={0}" -f $allTraceCount))
+$report.Add(("TOTAL_HOLD_TRACES_READ={0}" -f $allTraceCount))
+$report.Add(("SKIPPED_URGE_CLAMPED_TRACES={0}" -f $clampedUrgeSkipped))
+$report.Add(("ANALYZABLE_TRACES={0}" -f ($allTraceCount - $clampedUrgeSkipped)))
 $report.Add("")
 $report.Add("COMPONENT COUNTERFACTUAL SUMMARY")
 $report.Add("component,samples,mean_factor,mean_appetite_delta,baseline_cleared,counterfactual_cleared,newly_cleared,no_longer_cleared,delta_positive,delta_negative")
