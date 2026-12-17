@@ -4,8 +4,11 @@ extends Node
 
 const TEAMS_PATH := "res://data/k_league_2027/runtime_teams.json"
 const PLAYERS_PATH := "res://data/k_league_2027/runtime_players.json"
-const EXPECTED_TEAM_COUNT := 29
-const EXPECTED_PLAYER_COUNT := 698
+const EXPECTED_TEAM_COUNT := 28
+const EXPECTED_PLAYER_COUNT := 688
+const EXPECTED_REAL_PLAYER_COUNT := 666
+const EXPECTED_PLACEHOLDER_PLAYER_COUNT := 22
+const EXPECTED_REAL_PLAYERS_WITHOUT_BIRTH_DATE := 53
 
 var teams: Array[Dictionary] = []
 var players: Array[Dictionary] = []
@@ -76,6 +79,9 @@ func load_database() -> bool:
 		var team: Dictionary = value.duplicate(true)
 		var club_id := str(team.get("club_id", "")).strip_edges()
 		var league := str(team.get("league", "")).to_upper()
+		if club_id == "GIMCHEON_SANGMU":
+			load_error = "삭제 대상 김천 상무가 구단 DB에 남아 있습니다."
+			return false
 		if club_id.is_empty() or teams_by_id.has(club_id):
 			load_error = "구단 ID가 비어 있거나 중복되었습니다: " + club_id
 			return false
@@ -87,11 +93,14 @@ func load_database() -> bool:
 		teams.append(team)
 		league_counts[league] += 1
 
-	if int(league_counts["K1"]) != 14 or int(league_counts["K2"]) != 15:
-		load_error = "K1 14개 / K2 15개 구단 편성이 아닙니다."
+	if int(league_counts["K1"]) != 14 or int(league_counts["K2"]) != 14:
+		load_error = "K1 14개 / K2 14개 구단 편성이 아닙니다."
 		return false
 
 	var native_ids: Dictionary = {}
+	var real_player_count := 0
+	var placeholder_player_count := 0
+	var real_missing_birth_date_count := 0
 	for value in player_doc["players"]:
 		if not value is Dictionary:
 			load_error = "선수 레코드 형식이 잘못되었습니다."
@@ -105,6 +114,15 @@ func load_database() -> bool:
 		if not teams_by_id.has(club_id):
 			load_error = "등록되지 않은 구단 소속 선수입니다: %s / %s" % [player_id, club_id]
 			return false
+		if bool(player.get("is_real_player", true)):
+			real_player_count += 1
+			if str(player.get("birth_date", "")).strip_edges().is_empty():
+				real_missing_birth_date_count += 1
+		else:
+			placeholder_player_count += 1
+			if club_id != "PAJU_FRONTIER":
+				load_error = "허용되지 않은 임시 선수 구단입니다: " + player_id
+				return false
 		var native_id := int(player.get("native_id", 0))
 		if native_id <= 0 or native_id > 4294967295 or native_ids.has(native_id):
 			load_error = "Open Football native_id가 유효하지 않거나 중복되었습니다: %s / %d" % [player_id, native_id]
@@ -139,6 +157,12 @@ func load_database() -> bool:
 
 	if players.size() != EXPECTED_PLAYER_COUNT:
 		load_error = "선수 DB 최종 적재 수가 일치하지 않습니다."
+		return false
+	if real_player_count != EXPECTED_REAL_PLAYER_COUNT or placeholder_player_count != EXPECTED_PLACEHOLDER_PLAYER_COUNT:
+		load_error = "실제 선수 666명 / 파주 임시 슬롯 22명 구성이 아닙니다."
+		return false
+	if real_missing_birth_date_count != EXPECTED_REAL_PLAYERS_WITHOUT_BIRTH_DATE:
+		load_error = "생년월일 미확인 실제 선수 53명 보존 검증에 실패했습니다."
 		return false
 
 	loaded = true
