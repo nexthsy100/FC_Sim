@@ -1680,6 +1680,13 @@ mod fc_sim_full_kleague_round_robin {
     #[test]
     fn full_kleague_double_round_robin_364_matches() {
         let start = NaiveDate::from_ymd_opt(2027, 3, 1).expect("valid season date");
+        let expected_half_duration_ms = if cfg!(debug_assertions) { 300_000_u64 } else { 2_700_000_u64 };
+        println!(
+            "[FC_SIM_KLEAGUE_SIMULATION_CONFIG] build_profile={} half_duration_ms={} regulation_duration_ms={}",
+            if cfg!(debug_assertions) { "debug" } else { "release" },
+            expected_half_duration_ms,
+            expected_half_duration_ms * 2
+        );
         let mut fixture_index = 0usize;
         let mut total_shots = 0u64;
         let mut total_sot = 0u64;
@@ -1723,6 +1730,13 @@ mod fc_sim_full_kleague_round_robin {
                         let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
                         let score = result.score.as_ref().unwrap_or_else(|| panic!("MATCH_SCORE_MISSING {fixture_id}"));
                         assert!(result.match_time_ms > 0, "MATCH_DURATION_ZERO {fixture_id}");
+                        if !cfg!(debug_assertions) {
+                            assert!(
+                                result.match_time_ms >= 5_400_000,
+                                "MATCH_SHORTER_THAN_90_MINUTES fixture={} duration_ms={}",
+                                fixture_id, result.match_time_ms
+                            );
+                        }
                         assert!(!result.player_stats.is_empty(), "PLAYER_STATS_EMPTY {fixture_id}");
 
                         let mut shots = 0u64;
