@@ -1,0 +1,31 @@
+﻿PAJU_ROSTER_DATA_CONSISTENCY_AUDIT
+repo_root=E:\01\FC_Sim
+csv_rows=693
+staging_rows=693
+runtime_rows=715
+runtime_real_rows=693
+runtime_synthetic_rows=22
+paju_staging_rows=13
+paju_runtime_real_rows=13
+paju_runtime_synthetic_rows=22
+retired_archive_rows=5
+
+[PASS] Master CSV active rows :: rows=693, expected=693
+[PASS] Staging active rows :: players=693, summary=693, expected=693
+[PASS] Runtime total rows :: players=715, summary=715, expected=715
+[PASS] Runtime real player rows :: real=693, summary=693, expected=693
+[PASS] Runtime synthetic placeholders :: synthetic=22, summary=22, expected=22
+[PASS] Paju staging active roster :: players=13, expected=13
+[PASS] Paju runtime real roster :: players=13, expected=13
+[PASS] Paju runtime temporary slots :: players=22, expected=22
+[PASS] Temporary file rows :: players=22, summary=22, expected=22
+[PASS] Retired archive rows :: players=5, expected=5
+[PASS] All five retired players archived :: missing=
+[PASS] Retired players absent from active CSV :: present=
+[PASS] Retired players absent from staging :: present=
+[PASS] Retired players absent from runtime :: present=
+[PASS] Temporary IDs unique :: unique=22, total=22
+[PASS] Temporary IDs match runtime :: file_ids=22, runtime_synthetic=22
+[PASS] Temporary players clearly marked :: all placeholders must remain non-real and pending individual data
+
+RESULT=PASS

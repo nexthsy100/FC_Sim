@@ -836,18 +836,15 @@
       "roster_snapshot_date": "2026-10-11",
       "roster_candidate_source": "SOCCER_JD_SECONDARY",
       "roster_candidate_source_url": "https://soccer.helperjd.com/teams/paj/",
-      "roster_verification_status": "OFFICIAL_CLUB_PAGE_TRANSCRIBED_AND_APPLIED",
-      "official_roster_snapshot_status": "OFFICIAL_CLUB_PAGE_TRANSCRIBED_AND_APPLIED",
+      "roster_verification_status": "SECONDARY_SOURCE_PENDING_KLEAGUE_CROSSCHECK",
+      "official_roster_snapshot_status": "OFFICIAL_CLUB_PAGE_URL_CONFIRMED_ROSTER_TRANSCRIPTION_PENDING",
       "active_directory_profile_verified_count": 25,
       "active_directory_profile_verification_status": "ALL_CANDIDATES_VERIFIED",
       "primary_color_season": 2026,
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "PAJU",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/66026705-paju",
-      "season": 2027,
-      "official_roster_snapshot_count": 35,
-      "official_roster_snapshot_date": "2026-12-17",
-      "official_roster_snapshot_source_url": "https://www.pajufrontier.com/pro/player.php"
+      "season": 2027
     },
     {
       "club_id": "YONGIN_FC",
