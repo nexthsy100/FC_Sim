@@ -80,6 +80,14 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         (str(row.get("club_id", "")), str(row.get("name", "")), str(row.get("attribute", ""))): int(row["adjusted_value"])
         for row in age_adjustment_rows
     }
+    # Player transfers can change club_id after the age-adjustment audit was
+    # generated. Keep exact club/name matching first, then allow a name+attribute
+    # fallback only when the audit resolves to one unambiguous adjusted value.
+    age_adjustments_by_name_attribute: dict[tuple[str, str], set[int]] = defaultdict(set)
+    for row in age_adjustment_rows:
+        age_adjustments_by_name_attribute[
+            (str(row.get("name", "")).strip(), str(row.get("attribute", "")).strip())
+        ].add(int(row["adjusted_value"]))
     runtime_teams_doc = read_json(runtime_teams_json)
     runtime_players_doc = read_json(runtime_players_json)
     loader_text = loader_script.read_text(encoding="utf-8")
@@ -263,6 +271,13 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
                 audit_key = (str(row.get("club_id", "")), str(row.get("name", "")), f"{group}_{key}")
                 expected = age_adjustments.get(audit_key)
                 expected_source = "age_adjustment_audit"
+                if expected is None:
+                    audit_values = age_adjustments_by_name_attribute.get(
+                        (str(row.get("name", "")).strip(), f"{group}_{key}"), set()
+                    )
+                    if len(audit_values) == 1:
+                        expected = next(iter(audit_values))
+                        expected_source = "age_adjustment_audit_name_fallback"
                 if expected is None:
                     expected = 55 if position_group == "GENERAL" else (round(total / count) if count else None)
                     expected_source = "verified_position_mean"
