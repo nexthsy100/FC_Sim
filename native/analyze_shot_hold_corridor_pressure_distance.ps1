@@ -49,28 +49,30 @@ foreach($file in $seedFiles){
     }
 }
 $groups=@(
-    @{Name="DIST_000_062";Filter={param($r)$r.distance -lt 62}},
-    @{Name="DIST_062_110";Filter={param($r)$r.distance -ge 62 -and $r.distance -lt 110}},
-    @{Name="DIST_110_176";Filter={param($r)$r.distance -ge 110 -and $r.distance -lt 176}},
-    @{Name="DIST_176_PLUS";Filter={param($r)$r.distance -ge 176}},
-    @{Name="CORRIDOR_LT_040";Filter={param($r)$r.corridor -lt 0.4}},
-    @{Name="CORRIDOR_040_070";Filter={param($r)$r.corridor -ge 0.4 -and $r.corridor -lt 0.7}},
-    @{Name="CORRIDOR_GE_070";Filter={param($r)$r.corridor -ge 0.7}},
-    @{Name="PRESSURE_CLARITY_LT_050";Filter={param($r)$r.pressure_clarity -lt 0.5}},
-    @{Name="PRESSURE_CLARITY_GE_050";Filter={param($r)$r.pressure_clarity -ge 0.5}},
-    @{Name="BOTH_LOW";Filter={param($r)$r.corridor -lt 0.5 -and $r.pressure_clarity -lt 0.5}},
-    @{Name="CORRIDOR_LOW_PRESSURE_CLEAR";Filter={param($r)$r.corridor -lt 0.5 -and $r.pressure_clarity -ge 0.5}},
-    @{Name="CORRIDOR_CLEAR_PRESSURE_LOW";Filter={param($r)$r.corridor -ge 0.5 -and $r.pressure_clarity -lt 0.5}}
+    @{Name="DIST_000_062";Filter={ $args[0].distance -lt 62 }},
+    @{Name="DIST_062_110";Filter={ $args[0].distance -ge 62 -and $args[0].distance -lt 110 }},
+    @{Name="DIST_110_176";Filter={ $args[0].distance -ge 110 -and $args[0].distance -lt 176 }},
+    @{Name="DIST_176_PLUS";Filter={ $args[0].distance -ge 176 }},
+    @{Name="CORRIDOR_LT_040";Filter={ $args[0].corridor -lt 0.4 }},
+    @{Name="CORRIDOR_040_070";Filter={ $args[0].corridor -ge 0.4 -and $args[0].corridor -lt 0.7 }},
+    @{Name="CORRIDOR_GE_070";Filter={ $args[0].corridor -ge 0.7 }},
+    @{Name="PRESSURE_CLARITY_LT_050";Filter={ $args[0].pressure_clarity -lt 0.5 }},
+    @{Name="PRESSURE_CLARITY_GE_050";Filter={ $args[0].pressure_clarity -ge 0.5 }},
+    @{Name="BOTH_LOW";Filter={ $args[0].corridor -lt 0.5 -and $args[0].pressure_clarity -lt 0.5 }},
+    @{Name="CORRIDOR_LOW_PRESSURE_CLEAR";Filter={ $args[0].corridor -lt 0.5 -and $args[0].pressure_clarity -ge 0.5 }},
+    @{Name="CORRIDOR_CLEAR_PRESSURE_LOW";Filter={ $args[0].corridor -ge 0.5 -and $args[0].pressure_clarity -lt 0.5 }}
 )
 $report=New-Object System.Collections.Generic.List[string]
 $report.Add("FC_Sim HoldTrace Corridor / Pressure / Distance Cross Analysis")
 $report.Add("Read-only descriptive analysis of existing HoldTrace records; not a causal estimate.")
 $report.Add("Low-factor cuts are descriptive only, not engine decision thresholds.")
 $report.Add(("TOTAL_HOLD_TRACE_ROWS={0}" -f $rows.Count))
+$report.Add(("GROUPED_ROW_TOTAL_CHECK={0}" -f (($groups | ForEach-Object { $count=0; foreach($row in $rows){ if([bool](& $_.Filter $row)){$count++} }; $count } | Measure-Object -Sum).Sum)))
 $report.Add(("SKIPPED_TRACE_ROWS_WITHOUT_GOAL_DISTANCE={0}" -f $skippedNoGoalDistance))
 $report.Add("group,n,mean_gap,mean_appetite,mean_threshold,mean_corridor,mean_pressure_clarity,mean_inside,mean_strongest_block,mean_nearest_perp,mean_nearest_projection,mean_candidates")
 foreach($group in $groups){
-    $items=@($rows | Where-Object $group.Filter)
+    $items=New-Object System.Collections.Generic.List[object]
+    foreach($row in $rows){ if([bool](& $group.Filter $row)){ $items.Add($row) } }
     $n=$items.Count
     $values=@($group.Name,$n,(F (Mean $items "gap")),(F (Mean $items "appetite")),(F (Mean $items "threshold")),(F (Mean $items "corridor")),(F (Mean $items "pressure_clarity")),(F (Mean $items "corridor_inside")),(F (Mean $items "strongest_block")),(F (Mean $items "nearest_perp")),(F (Mean $items "nearest_projection")),(F (Mean $items "candidates")))
     $report.Add(($values -join ","))
