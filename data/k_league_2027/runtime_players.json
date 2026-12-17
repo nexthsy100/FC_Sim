@@ -43241,7 +43241,7 @@
       ],
       "role": "",
       "age": 24,
-      "birth_date": "2003-09-20",
+      "birth_date": "2001-07-19",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -43335,8 +43335,7 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 2789242092,
-      "birth_date_source": "USER_CONFIRMED_2026-12-17"
+      "native_id": 2789242092
     },
     {
       "player_id": "BUSAN_IPARK_HOON_KIM_SE",
@@ -49125,7 +49124,7 @@
       ],
       "role": "",
       "age": 22,
-      "birth_date": "2003-03-28",
+      "birth_date": "2004-03-11",
       "height_cm": null,
       "weight_kg": null,
       "nationality": "South Korea",
@@ -49219,8 +49218,7 @@
       "fm_profile_url": null,
       "data_source": "FM_BLOG_FM27",
       "is_real_player": true,
-      "native_id": 1079006393,
-      "birth_date_source": "USER_CONFIRMED_2026-12-17"
+      "native_id": 1079006393
     },
     {
       "player_id": "JEONNAM_DRAGONS_CHOI_HAN_SOL",
