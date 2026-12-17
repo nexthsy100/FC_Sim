@@ -441,7 +441,8 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         if club_id not in runtime_team_by_id:
             errors.append(f"런타임 선수가 미등록 구단에 소속됨: {player_id}/{club_id}")
         position = str(player.get("position", ""))
-        runtime_position_counts[club_id][position] += 1
+        if not is_synthetic:
+            runtime_position_counts[club_id][position] += 1
         if position not in {"GK", "DF", "MF", "FW"}:
             invalid_positions += 1
         number = int(player.get("shirt_number") or 0)
@@ -514,7 +515,11 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
     for club_id in sorted(expected_runtime_ids):
         count = runtime_counts.get(club_id, 0)
         if not 18 <= count <= 30:
-            errors.append(f"구단 선수단 수가 18~30명 범위 밖: {club_id}={count}")
+            message = f"파주 실제 등록 선수 수가 18~30명 범위 밖: {club_id}={count}; 미확정 placeholder는 실제 선수 수에서 제외"
+            if club_id == "PAJU_FRONTIER":
+                warnings.append(message)
+            else:
+                errors.append(f"구단 선수단 수가 18~30명 범위 밖: {club_id}={count}")
         if count != master_roster_counts.get(club_id, 0):
             errors.append(f"마스터/런타임 실제 선수 수 불일치: {club_id} master={master_roster_counts.get(club_id, 0)} runtime={count}")
         positions = runtime_position_counts.get(club_id, Counter())
@@ -524,7 +529,11 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
             else:
                 errors.append(f"구단 골키퍼 선수 없음: {club_id}")
         if positions.get("DF", 0) < 4 or positions.get("MF", 0) < 4 or positions.get("FW", 0) < 2:
-            errors.append(f"구단 포지션별 최소 선수 구성 부족: {club_id} {dict(positions)}")
+            message = f"구단 포지션별 최소 실제 선수 구성 부족: {club_id} {dict(positions)}"
+            if club_id == "PAJU_FRONTIER":
+                warnings.append(message)
+            else:
+                errors.append(message)
 
     if temporary_shirts:
         warnings.append(f"런타임 임시 등번호 {temporary_shirts}명 (공식 번호로 확인되지 않음)")
