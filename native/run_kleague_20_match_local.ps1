@@ -248,7 +248,8 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     foreach ($line in $output) {
         $nameMatch = [regex]::Match("$line", '\[FC_Sim\]\[PlayerSkillMap\] player=(\S+) id=(\d+)')
         if ($nameMatch.Success) {
-            $playerNameById[[string][UInt32]$nameMatch.Groups[2].Value] = $nameMatch.Groups[1].Value
+            $mappedPlayerId = [UInt32]$nameMatch.Groups[2].Value
+            $playerNameById[[string]$mappedPlayerId] = $nameMatch.Groups[1].Value
         }
     }
 
@@ -263,6 +264,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
                 Match = $number
                 League = $f.League
                 TeamSide = $sg[1].Value
+                Club = if ($sg[1].Value -eq "home") { $f.Home } else { $f.Away }
                 PlayerName = $playerName
                 PlayerId = $playerId
                 Shots = [int]$sg[3].Value
