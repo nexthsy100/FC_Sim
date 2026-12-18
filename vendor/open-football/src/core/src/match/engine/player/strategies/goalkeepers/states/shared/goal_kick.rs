@@ -49,6 +49,7 @@
 use crate::PlayerFieldPositionGroup;
 use crate::r#match::goalkeepers::states::state::GoalkeeperState;
 use crate::r#match::{MatchPlayer, PlayerSide, StateProcessingContext};
+use crate::r#match::player::strategies::players::ops::goalkeeper_skill::GoalkeeperSkillProfile;
 use nalgebra::Vector3;
 use std::env::var;
 
