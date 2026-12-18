@@ -5,6 +5,8 @@ use crate::r#match::forwarders::states::shared::{
 #[cfg(feature = "match-logs")]
 use crate::r#match::player::diagnostics::forward_census::ForwardCensus;
 use crate::r#match::player::strategies::shared::players::ops::marker_evasion::MarkerEvasion;
+use crate::r#match::player::strategies::shared::players::ops::effective_skill::{SkillBands, SkillCategory};
+use crate::r#match::player::strategies::shared::players::ops::skill::skill_composites as sc;
 use crate::r#match::shared_states::StationKeeping;
 use crate::r#match::{
     ConditionContext, MatchContext, PlayerSide, StateChangeResult, StateProcessingContext,
@@ -47,7 +49,9 @@ impl ForwardRunningInBehindState {
             } else {
                 Self::held(ctx, aim)
             };
-            let acceleration = ctx.player.skills.physical.acceleration / 20.0;
+            let minute = sc::SkillComposite::minute_from_ms(ctx.context.total_match_time);
+            let bands = SkillBands::for_player(ctx.player, minute);
+            let acceleration = bands.apply(ctx.player.skills.physical.acceleration, SkillCategory::Explosive) / 20.0;
             return SteeringBehavior::Seek { target: aim }
                 .calculate(ctx.player)
                 .velocity
@@ -150,8 +154,10 @@ impl ForwardRunningInBehindState {
         // A good runner sits on the shoulder; a poor one strays past it and
         // gets flagged, which is where the real four-to-six a match come
         // from.
-        let timing = ((ctx.player.skills.mental.off_the_ball
-            + ctx.player.skills.mental.anticipation)
+        let minute = sc::SkillComposite::minute_from_ms(ctx.context.total_match_time);
+        let bands = SkillBands::for_player(ctx.player, minute);
+        let timing = ((bands.apply(ctx.player.skills.mental.off_the_ball, SkillCategory::Mental)
+            + bands.apply(ctx.player.skills.mental.anticipation, SkillCategory::Mental))
             / 40.0)
             .clamp(0.0, 1.0);
         let stray = Self::STRAY * (1.0 - timing);
