@@ -65,8 +65,8 @@ pub struct SpatialGrid {
     teams: [u32; 2],
     num_players: usize,
     id_slots: [(u32, u8); SLOT_TABLE_SIZE],
-    /// Last tick's (id, cell key) per FIELD index, plus the sorted
-    /// (key, field index) layout built from it. Players cross a 100-unit
+    /// Last tick's (id, cell key) per active-roster index, plus the sorted
+    /// (key, active-roster index) layout built from it. Players cross a 100-unit
     /// cell boundary rarely relative to the tick rate, so most updates
     /// keep the exact same layout — then only the position/tactical data
     /// needs refreshing and the sort / prefix table / id table / overflow
