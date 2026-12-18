@@ -679,22 +679,23 @@ impl RosterJoin {
     }
 
     pub fn update(&mut self, players: &MatchPlayerCollection, positions: &MatchObjectsPositions) {
-        let n = players.entries.len();
-        self.entries.truncate(n);
-        for (i, entry) in players.entries.iter().enumerate() {
+        self.entries.clear();
+        for entry in &players.entries {
+            // MatchPlayerCollection keeps its original starter entry after
+            // a dismissal. Resolve active status from the live position
+            // store so sent-off players cannot leak into teammate/opponent
+            // aggregates or offside / chase candidate scans.
+            if !positions.players.is_on_pitch(entry.id) {
+                continue;
+            }
             let (position, velocity) = positions.players.pos_vel(entry.id);
-            let live = RosterEntryLive {
+            self.entries.push(RosterEntryLive {
                 id: entry.id,
                 team_id: entry.team_id,
                 position_type: entry.position,
                 position,
                 velocity,
-            };
-            if let Some(slot) = self.entries.get_mut(i) {
-                *slot = live;
-            } else {
-                self.entries.push(live);
-            }
+            });
         }
 
         // Per-team index rows (ascending = entries order). Rebuilt every
