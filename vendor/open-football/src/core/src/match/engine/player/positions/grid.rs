@@ -173,28 +173,37 @@ impl SpatialGrid {
     /// per-cell offsets and the id→index table. Called every full tick
     /// from GameTickContext::update().
     pub fn update(&mut self, field: &MatchField) {
-        let n = field.players.len().min(MAX_GRID_PLAYERS);
-
-        // Detect layout changes: any player crossing a cell boundary, a
-        // substitution swapping an id in place, or a roster-length
-        // change. When none happened, the sorted order / prefix table /
-        // id table / overflow mask from last tick are all still exact.
-        let mut layout_changed = !self.layout_valid || n != self.num_players;
-        for (i, p) in field.players.iter().take(n).enumerate() {
+        // Build a compact active-player index. Sent-off players remain in
+        // field.players with the off-pitch sentinel position; including them
+        // here clamps them into the pitch's top-left cell and pollutes both
+        // proximity queries and id lookups.
+        let mut active_indices = [0u8; MAX_GRID_PLAYERS];
+        let mut n = 0usize;
+        let mut layout_changed = !self.layout_valid;
+        for (field_idx, p) in field.players.iter().enumerate() {
+            if p.off_pitch || n == MAX_GRID_PLAYERS {
+                continue;
+            }
+            active_indices[n] = field_idx as u8;
             let key = Self::cell_key_of(p.position);
-            if self.prev_keys[i] != key || self.prev_ids[i] != p.id {
-                self.prev_keys[i] = key;
-                self.prev_ids[i] = p.id;
+            if self.prev_keys[n] != key || self.prev_ids[n] != p.id {
+                self.prev_keys[n] = key;
+                self.prev_ids[n] = p.id;
                 layout_changed = true;
             }
+            n += 1;
+        }
+        if n != self.num_players {
+            layout_changed = true;
         }
         self.num_players = n;
 
         if !layout_changed {
-            // Fast path (the common case): same players in the same
-            // cells — refresh the live data in the existing slots.
+            // Fast path (the common case): same active players in the same
+            // cells — refresh live data without rebuilding the sorted layout.
             for slot in 0..n {
-                let field_idx = self.order[slot].1 as usize;
+                let active_idx = self.order[slot].1 as usize;
+                let field_idx = active_indices[active_idx] as usize;
                 let p = &field.players[field_idx];
                 let gp = &mut self.all_players[slot];
                 gp.position = p.position;
@@ -203,9 +212,8 @@ impl SpatialGrid {
             return;
         }
 
-        // (cell key, field index) pairs, insertion-sorted. Stable for
-        // equal keys because field index strictly increases — matching
-        // the old per-cell insertion order.
+        // (cell key, active-roster index) pairs, insertion-sorted. Stable for
+        // equal keys because active-roster index preserves field order.
         let mut order = [(0u16, 0u8); MAX_GRID_PLAYERS];
         for (i, &key) in self.prev_keys[..n].iter().enumerate() {
             let item = (key, i as u8);
@@ -219,27 +227,23 @@ impl SpatialGrid {
         self.order = order;
         self.layout_valid = true;
 
-        // Write the sorted snapshot; drop players past the MAX_PER_CELL
-        // overflow rule from query visibility (parity with the old
-        // fixed-size buckets — they stay id-addressable). Count per-key
-        // occupancy for the prefix table as we go.
+        // Write only active players; overflow visibility remains identical
+        // for the active roster and dismissed players are not id-addressable.
         self.id_slots = [(0, SLOT_EMPTY); SLOT_TABLE_SIZE];
         self.team_bits = [0; 2];
         let mut counts = [0u8; NUM_CELLS];
         let mut visible = 0u32;
         let mut run_key = u16::MAX;
         let mut run_len = 0usize;
-        for (slot, &(key, field_idx)) in order[..n].iter().enumerate() {
-            let p = &field.players[field_idx as usize];
+        for (slot, &(key, active_idx)) in order[..n].iter().enumerate() {
+            let field_idx = active_indices[active_idx as usize] as usize;
+            let p = &field.players[field_idx];
             self.all_players[slot] = GridPlayer {
                 id: p.id,
                 team_id: p.team_id,
                 position: p.position,
                 tactical_position: p.tactical_position.current_position,
             };
-            // The first team seen is `teams[0]`, the first other one
-            // `teams[1]`; a third (never in a real match) joins neither
-            // mask, so no query can mistake it for either side.
             let side = if slot == 0 || p.team_id == self.teams[0] {
                 Some(0)
             } else if self.team_bits[1] == 0 || p.team_id == self.teams[1] {
@@ -265,7 +269,6 @@ impl SpatialGrid {
         }
         self.query_mask = visible;
 
-        // Prefix-sum the counts into slice offsets.
         let mut acc = 0u8;
         for (k, &c) in counts.iter().enumerate() {
             self.key_start[k] = acc;
