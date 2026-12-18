@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod fm_position_mapping_tests {
     use super::native_position_from_fm_code;
-    use crate::PlayerPositionType;
+    use open_football_core::PlayerPositionType;
 
     #[test]
     fn maps_every_fm27_position_code_used_by_the_runtime_database() {
