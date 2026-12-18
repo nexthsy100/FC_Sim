@@ -1,0 +1,22 @@
+name: Validate Actions Workflow Definitions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/actions-workflow-lint.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install actionlint
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Lint Rust CI workflow
+        run: actionlint .github/workflows/rust-compile-check.yml
