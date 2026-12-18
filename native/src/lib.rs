@@ -393,6 +393,7 @@ fn native_position_for_group(group: &str) -> PlayerPositionType {
     }
 }
 
+#[cfg(test)]
 fn native_group_for_position(position: PlayerPositionType) -> &'static str {
     use PlayerPositionType::*;
     match position {
