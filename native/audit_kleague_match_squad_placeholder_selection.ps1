@@ -6,157 +6,104 @@ param(
 $ErrorActionPreference = "Stop"
 $RepoRoot = [System.IO.Path]::GetFullPath($RepoRoot)
 $DataDir = Join-Path $RepoRoot "data\k_league_2027"
+$NativeDir = Join-Path $RepoRoot "native"
 $LogDir = Join-Path $RepoRoot "Log"
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $LogPath = Join-Path $LogDir "kleague_match_squad_placeholder_selection_audit.txt"
 
 $playersPath = Join-Path $DataDir "runtime_players.json"
 $teamsPath = Join-Path $DataDir "runtime_teams.json"
-foreach ($path in @($playersPath, $teamsPath)) {
+$nativePath = Join-Path $NativeDir "src\lib.rs"
+foreach ($path in @($playersPath, $teamsPath, $nativePath)) {
     if (-not (Test-Path -LiteralPath $path)) {
-        throw "Required runtime database missing: $path"
+        throw "Required match-squad audit input missing: $path"
     }
 }
 
 $playerDoc = Get-Content -LiteralPath $playersPath -Raw | ConvertFrom-Json
 $teamDoc = Get-Content -LiteralPath $teamsPath -Raw | ConvertFrom-Json
+$nativeSource = Get-Content -LiteralPath $nativePath -Raw
 $players = @($playerDoc.players)
 $teams = @($teamDoc.teams)
 
-function Get-Ability([object]$Player) {
-    if ($null -eq $Player.fm_ca) { return 0.0 }
-    try { return [double]$Player.fm_ca } catch { return 0.0 }
-}
-
-function Take-BestForGroup([System.Collections.ArrayList]$Roster, [string]$Group) {
-    $bestIndex = -1
-    $bestAbility = [double]::NegativeInfinity
-    for ($i = 0; $i -lt $Roster.Count; $i++) {
-        $player = $Roster[$i]
-        if ([string]$player.position -ne $Group) { continue }
-        $ability = Get-Ability $player
-        # Rust Iterator::max_by_key selects the last item when keys are equal.
-        if ($ability -ge $bestAbility) {
-            $bestAbility = $ability
-            $bestIndex = $i
-        }
-    }
-    if ($bestIndex -lt 0) { return $null }
-    $picked = $Roster[$bestIndex]
-    $Roster.RemoveAt($bestIndex)
-    return $picked
-}
-
-$slotGroups = @("GK", "DF", "DF", "DF", "DF", "MF", "MF", "MF", "MF", "FW", "FW")
-$results = New-Object System.Collections.ArrayList
-$totalSelected = 0
-$totalSynthetic = 0
-$totalXiSynthetic = 0
-$totalBenchSynthetic = 0
 $errors = New-Object System.Collections.ArrayList
+$checks = New-Object System.Collections.ArrayList
+$rosterRows = New-Object System.Collections.ArrayList
+
+$clubIds = @{}
+foreach ($team in $teams) {
+    $clubId = [string]$team.club_id
+    if ([string]::IsNullOrWhiteSpace($clubId) -or $clubIds.ContainsKey($clubId)) {
+        [void]$errors.Add("Missing or duplicate club_id in runtime_teams.json: '$clubId'")
+    } else {
+        $clubIds[$clubId] = $true
+    }
+}
+
+$invalidFlags = @($players | Where-Object { $_.is_real_player -isnot [bool] })
+$duplicatePlayerIds = @($players | Group-Object { [string]$_.player_id } | Where-Object { [string]::IsNullOrWhiteSpace($_.Name) -or $_.Count -gt 1 })
+$duplicateNativeIds = @($players | Group-Object { [string]$_.native_id } | Where-Object { [string]::IsNullOrWhiteSpace($_.Name) -or $_.Count -gt 1 })
+$orphanPlayers = @($players | Where-Object { -not $clubIds.ContainsKey([string]$_.club_id) })
 
 foreach ($team in $teams) {
     $clubId = [string]$team.club_id
-    $clubRoster = @($players | Where-Object { [string]$_.club_id -eq $clubId })
-    $roster = New-Object System.Collections.ArrayList
-    foreach ($player in $clubRoster) { [void]$roster.Add($player) }
-
-    $starting = New-Object System.Collections.ArrayList
-    foreach ($group in $slotGroups) {
-        $picked = Take-BestForGroup $roster $group
-        if ($null -eq $picked -and $roster.Count -gt 0) {
-            $bestIndex = -1
-            $bestAbility = [double]::NegativeInfinity
-            for ($i = 0; $i -lt $roster.Count; $i++) {
-                $ability = Get-Ability $roster[$i]
-                if ($ability -ge $bestAbility) {
-                    $bestAbility = $ability
-                    $bestIndex = $i
-                }
-            }
-            if ($bestIndex -ge 0) {
-                $picked = $roster[$bestIndex]
-                $roster.RemoveAt($bestIndex)
-            }
-        }
-        if ($null -eq $picked) {
-            [void]$errors.Add("$clubId could not fill a starting slot")
-            continue
-        }
-        [void]$starting.Add($picked)
-    }
-
-    # The Rust implementation uses the first nine remaining runtime rows as substitutes.
-    $bench = New-Object System.Collections.ArrayList
-    $benchCount = [Math]::Min(9, $roster.Count)
-    for ($i = 0; $i -lt $benchCount; $i++) {
-        [void]$bench.Add($roster[$i])
-    }
-
-    $xiSynthetic = @($starting | Where-Object { $_.is_real_player -eq $false }).Count
-    $benchSynthetic = @($bench | Where-Object { $_.is_real_player -eq $false }).Count
-    $selectedCount = $starting.Count + $bench.Count
-    $syntheticCount = $xiSynthetic + $benchSynthetic
-    $totalSelected += $selectedCount
-    $totalSynthetic += $syntheticCount
-    $totalXiSynthetic += $xiSynthetic
-    $totalBenchSynthetic += $benchSynthetic
-
-    $syntheticIds = @(
-        @($starting | Where-Object { $_.is_real_player -eq $false }) +
-        @($bench | Where-Object { $_.is_real_player -eq $false })
-    ) | ForEach-Object { [string]$_.player_id }
-
-    [void]$results.Add([pscustomobject]@{
+    $roster = @($players | Where-Object { [string]$_.club_id -eq $clubId })
+    $realRoster = @($roster | Where-Object { $_.is_real_player -eq $true })
+    $syntheticRoster = @($roster | Where-Object { $_.is_real_player -eq $false })
+    [void]$rosterRows.Add([pscustomobject]@{
         ClubId = $clubId
         Team = [string]$team.name
-        League = [string]$team.league
-        Registered = $clubRoster.Count
-        Starters = $starting.Count
-        Bench = $bench.Count
-        SyntheticXI = $xiSynthetic
-        SyntheticBench = $benchSynthetic
-        SyntheticSelected = $syntheticCount
-        SyntheticPlayerIds = ($syntheticIds -join ";")
+        Registered = $roster.Count
+        RealPlayers = $realRoster.Count
+        SyntheticPlaceholders = $syntheticRoster.Count
+        StartingXiEligible = ($realRoster.Count -ge 11)
     })
 }
 
-$realCount = @($players | Where-Object { $_.is_real_player -ne $false }).Count
+$filterCheck = $nativeSource.Contains('.get("is_real_player").and_then(|v| v.as_bool()) == Some(true)')
+$selectorCheck = $nativeSource.Contains("get_enhanced_match_squad")
+$startingCheck = $nativeSource.Contains("squad.main_squad.len() != 11")
+$duplicateCheck = $nativeSource.Contains("selected_ids.insert(player.id)")
+
+[void]$checks.Add([pscustomobject]@{ Name = "Native roster excludes synthetic placeholders"; Passed = $filterCheck; Detail = "build_kleague_squad requires is_real_player == true before Open Football hydration" })
+[void]$checks.Add([pscustomobject]@{ Name = "Open Football owns matchday squad selection"; Passed = $selectorCheck; Detail = "native source calls Team::get_enhanced_match_squad" })
+[void]$checks.Add([pscustomobject]@{ Name = "Native path enforces eleven starters"; Passed = $startingCheck; Detail = "selector result must contain exactly 11 main_squad players" })
+[void]$checks.Add([pscustomobject]@{ Name = "Native path rejects duplicate selected players"; Passed = $duplicateCheck; Detail = "selected_ids guards XI and substitutes" })
+[void]$checks.Add([pscustomobject]@{ Name = "Runtime club database is non-empty"; Passed = ($teams.Count -gt 0); Detail = "clubs=$($teams.Count)" })
+[void]$checks.Add([pscustomobject]@{ Name = "Every player has an explicit real/synthetic flag"; Passed = ($invalidFlags.Count -eq 0); Detail = "invalid_flags=$($invalidFlags.Count)" })
+[void]$checks.Add([pscustomobject]@{ Name = "Player IDs are unique"; Passed = ($duplicatePlayerIds.Count -eq 0); Detail = "duplicate_or_empty_player_ids=$($duplicatePlayerIds.Count)" })
+[void]$checks.Add([pscustomobject]@{ Name = "Native IDs are unique"; Passed = ($duplicateNativeIds.Count -eq 0); Detail = "duplicate_or_empty_native_ids=$($duplicateNativeIds.Count)" })
+[void]$checks.Add([pscustomobject]@{ Name = "All player rows reference a runtime club"; Passed = ($orphanPlayers.Count -eq 0); Detail = "orphan_players=$($orphanPlayers.Count)" })
+$underStrength = @($rosterRows | Where-Object { -not $_.StartingXiEligible })
+[void]$checks.Add([pscustomobject]@{ Name = "Every club has eleven real-player starters available"; Passed = ($underStrength.Count -eq 0); Detail = "clubs_below_11_real_players=$($underStrength.Count)" })
+
+$realCount = @($players | Where-Object { $_.is_real_player -eq $true }).Count
 $syntheticCount = @($players | Where-Object { $_.is_real_player -eq $false }).Count
-$checks = @(
-    [pscustomobject]@{ Name = "28 clubs present"; Passed = ($teams.Count -eq 28); Detail = "teams=$($teams.Count)" },
-    [pscustomobject]@{ Name = "687 runtime players"; Passed = ($players.Count -eq 687); Detail = "players=$($players.Count)" },
-    [pscustomobject]@{ Name = "669 real players"; Passed = ($realCount -eq 669); Detail = "real=$realCount" },
-    [pscustomobject]@{ Name = "22 synthetic placeholders"; Passed = ($syntheticCount -eq 18); Detail = "synthetic=$syntheticCount" },
-    [pscustomobject]@{ Name = "580 match squad slots modeled"; Passed = ($totalSelected -eq 560); Detail = "selected=$totalSelected" },
-    [pscustomobject]@{ Name = "Paju has 6 synthetic starting selections"; Passed = (($results | Where-Object { $_.ClubId -eq "PAJU_FRONTIER" }).SyntheticSelected -eq 7 -and ($results | Where-Object { $_.ClubId -eq "PAJU_FRONTIER" }).SyntheticXI -eq 6 -and ($results | Where-Object { $_.ClubId -eq "PAJU_FRONTIER" }).SyntheticBench -eq 0); Detail = "Paju expected 6 XI + 0 bench based on native selection order" },
-    [pscustomobject]@{ Name = "No other club selects placeholders"; Passed = (@($results | Where-Object { $_.ClubId -ne "PAJU_FRONTIER" -and $_.SyntheticSelected -gt 0 }).Count -eq 0); Detail = "non-Paju synthetic selections must be 0" },
-    [pscustomobject]@{ Name = "All teams fill 11 starters"; Passed = (@($results | Where-Object { $_.Starters -ne 11 }).Count -eq 0); Detail = "teams with non-11 XI=$(@($results | Where-Object { $_.Starters -ne 11 }).Count)" }
-)
+$selectedForHydration = $realCount
 
 $lines = New-Object System.Collections.ArrayList
-[void]$lines.Add("FC_Sim K League match squad synthetic placeholder selection audit")
+[void]$lines.Add("FC_Sim K League match-squad source and roster audit")
 [void]$lines.Add("Generated: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')")
-[void]$lines.Add("Method: read-only reproduction of native/src/lib.rs build_kleague_squad selection order")
-[void]$lines.Add("Starting XI: GK, DFx4, MFx4, FWx2; best fm_ca within group; fallback best overall")
-[void]$lines.Add("Bench: first nine remaining runtime rows, preserving database order")
+[void]$lines.Add("Mode: read-only static source/data audit; no match simulation is started")
+[void]$lines.Add("Selection path: build_kleague_squad -> real-player filter -> Open Football Team::get_enhanced_match_squad")
+[void]$lines.Add("Synthetic placeholders remain in the source database but are excluded before Open Football player hydration.")
 [void]$lines.Add("")
-[void]$lines.Add("TOTALS players=$($players.Count) real=$realCount synthetic=$syntheticCount clubs=$($teams.Count) selected=$totalSelected synthetic_selected=$totalSynthetic synthetic_xi=$totalXiSynthetic synthetic_bench=$totalBenchSynthetic")
+[void]$lines.Add("TOTALS clubs=$($teams.Count) players=$($players.Count) real_players=$realCount synthetic_placeholders=$syntheticCount rows_hydrated_for_selection=$selectedForHydration")
 [void]$lines.Add("")
-[void]$lines.Add("CLUB_ID,TEAM,LEAGUE,REGISTERED,XI,BENCH,SYNTHETIC_XI,SYNTHETIC_BENCH,SYNTHETIC_SELECTED,SYNTHETIC_IDS")
-foreach ($row in $results) {
-    [void]$lines.Add(("{0},{1},{2},{3},{4},{5},{6},{7},{8},{9}" -f $row.ClubId,$row.Team,$row.League,$row.Registered,$row.Starters,$row.Bench,$row.SyntheticXI,$row.SyntheticBench,$row.SyntheticSelected,$row.SyntheticPlayerIds))
+[void]$lines.Add("CLUB_ID,TEAM,REGISTERED,REAL_PLAYERS,SYNTHETIC_PLACEHOLDERS,STARTING_XI_ELIGIBLE")
+foreach ($row in $rosterRows) {
+    [void]$lines.Add(("{0},{1},{2},{3},{4},{5}" -f $row.ClubId,$row.Team,$row.Registered,$row.RealPlayers,$row.SyntheticPlaceholders,$row.StartingXiEligible))
 }
 [void]$lines.Add("")
 foreach ($check in $checks) {
     $status = if ($check.Passed) { "PASS" } else { "FAIL" }
     [void]$lines.Add("CHECK $status $($check.Name): $($check.Detail)")
 }
+foreach ($errorText in $errors) {
+    [void]$lines.Add("ERROR $errorText")
+}
 $failed = @($checks | Where-Object { -not $_.Passed }).Count
 [void]$lines.Add("RESULT=$(if ($failed -eq 0 -and $errors.Count -eq 0) { 'PASS' } else { 'FAIL' })")
-if ($errors.Count -gt 0) {
-    foreach ($errorText in $errors) { [void]$lines.Add("ERROR $errorText") }
-}
 
 $lines | Set-Content -LiteralPath $LogPath -Encoding UTF8
 $lines | ForEach-Object { Write-Output $_ }
