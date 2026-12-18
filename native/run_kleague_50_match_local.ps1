@@ -106,7 +106,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     $f = $fixtures[$i]
     $number = $i + 1
     $fixtureId = "fc-sim-local50-$runId-$('{0:D3}' -f $number)"
-    $seed = [ulong](2027121800 + $number)
+    $seed = [UInt64](2027121800 + $number)
     $logPath = Join-Path $runDir ("match_{0:D3}.txt" -f $number)
 
     Write-Host ("[{0}/50] {1}: {2} vs {3} (seed={4})" -f $number, $f.League, $f.Home, $f.Away)
