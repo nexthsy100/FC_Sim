@@ -216,5 +216,30 @@ fn main() -> Result<(), String> {
         defender.challenges[0], defender.challenge_outcomes[0],
         defender.challenges[1], defender.challenge_outcomes[1],
         defender.challenge_goal_side, defender.challenge_speed_cmps);
+    // Expanded Open Football defender census: expose the already-collected
+    // position, assignment, movement and state data to standalone match logs.
+    // Diagnostic-only: these counters do not participate in match decisions.
+    println!("[FC_Sim][DefensiveAssignmentDiag] plan_ticks={} duty_rank=[press,cover,mark,hold_zone,no_plan]x[primary,cover,help,hold]={:?} assignment_state={:?} changes_out_of_possession={} changes_after_rank={} changes_after_duty={} changes_after_both={} press_hands={} cover_hands={} cover_to_press={}",
+        defender.plan_ticks, defender.assignment, defender.assignment_state,
+        defender.changes_out_of_possession, defender.changes_after_rank,
+        defender.changes_after_duty, defender.changes_after_both,
+        defender.press_hands, defender.cover_hands, defender.cover_to_press);
+    println!("[FC_Sim][DefensiveLineMotionDiag] line_order=[centre_back,full_back,defensive_midfielder] live_dead_ticks={:?} path_mm={:?} speed_bands=[standing,to_2mps,to_4mps,to_5_5mps,above]={:?} sprints={:?}",
+        defender.motion_ticks, defender.motion_path_mm, defender.motion_bands, defender.sprints);
+    println!("[FC_Sim][DefenderStateOccupancyDiag] state_ticks={:?} state_ball_ticks={:?} state_speed_cmps={:?} phase_ticks=[relaxed,alert,on_job,in_duel,recovering,on_ball,other]={:?} chase_entries={:?} chase_yields_by_state={:?} door_situations=[licensed_carrier,loose_ball,high_ball,own_possession,carrier_in_area]={:?}",
+        defender.state_ticks, defender.state_ball_ticks, defender.state_speed_cmps,
+        defender.phase_ticks, defender.chase_entries, defender.chase_reversed, defender.doors);
+    println!("[FC_Sim][DefensiveShapeDiag] carrier_ticks=[outside_own_area,inside_own_area]={:?} crowded_ticks_2plus_engagers={:?} relaxed_alert_changes={} relaxed_alert_reversed={}",
+        defender.carrier_ticks, defender.crowded_ticks,
+        defender.relaxed_alert_changes, defender.relaxed_alert_reversed);
+    println!("[FC_Sim][DefensiveTurnoverDiag] rule_order={:?} turnovers=[not_carried,carried]={:?} taker_role=[GK,DF,MF,FW]={:?} take_gap_mm={:?} take_credit=[tackle,interception,block,clearance,nothing]={:?}",
+        open_football_core::defender_census::TakeRule::LABELS,
+        defender.turnovers, defender.take_role, defender.take_gap_mm, defender.take_credit);
+    println!("[FC_Sim][DefensiveDuelSpellDiag] spells={} pressing_ticks={} tackling_ticks={} spell_ends=[won,missed,foul,released,away,passed]={:?} challenge_kinds=[block,recovery]={:?} outcomes=[won,missed,foul]={:?}",
+        defender.spells, defender.spell_pressing_ticks, defender.spell_tackling_ticks,
+        defender.spell_ends, defender.challenges, defender.challenge_outcomes);
+    println!("[FC_Sim][DefensiveAerialDiag] header_rules=[cross,aerial_duel,heading_shot,ownership_claim]={:?} header_state={:?} header_bookings=[clearance,shot,nothing,possession]={:?} flights_both={} heading_rolls={} heading_rerolls={}",
+        defender.headers, defender.header_state, defender.header_booked,
+        defender.flights_both, defender.heading_rolls, defender.heading_rerolls);
     Ok(())
 }
