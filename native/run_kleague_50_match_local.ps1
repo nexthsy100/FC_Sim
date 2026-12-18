@@ -95,6 +95,7 @@ New-Item -ItemType Directory -Force -Path $runDir | Out-Null
 $results = [System.Collections.Generic.List[object]]::new()
 $playerShots = [System.Collections.Generic.List[object]]::new()
 $failures = [System.Collections.Generic.List[object]]::new()
+$integrityIssues = [System.Collections.Generic.List[object]]::new()
 
 Write-Host ""
 Write-Host "Starting 50 real Open Football matches (K1=25, K2=25)."
@@ -157,7 +158,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
         continue
     }
 
-    $pattern = 'home=(\S+) score=(\d+)-(\d+) away=(\S+) duration_ms=(\d+) goals=(\d+) home_shots=(\d+) home_on_target=(\d+) home_goals=(\d+) home_player_goals=(\d+) home_xg=([\d.]+) away_shots=(\d+) away_on_target=(\d+) away_goals=(\d+) away_player_goals=(\d+) away_xg=([\d.]+)'
+    $pattern = 'home=(\S+) score=(\d+)-(\d+) away=(\S+) duration_ms=(\d+) goals=(\d+) home_shots=(\d+) home_on_target=(\d+) home_goals=(\d+) home_player_goals=(\d+) home_own_goals=(\d+) home_xg=([\d.]+) away_shots=(\d+) away_on_target=(\d+) away_goals=(\d+) away_player_goals=(\d+) away_own_goals=(\d+) away_xg=([\d.]+)'
     $match = [regex]::Match("$summaryLine", $pattern)
     if (!$match.Success) {
         $failures.Add([PSCustomObject]@{
@@ -182,18 +183,34 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
         HomeShots = [int]$g[7].Value
         HomeOnTarget = [int]$g[8].Value
         HomePlayerGoals = [int]$g[10].Value
-        HomeXG = [double]$g[11].Value
-        AwayShots = [int]$g[12].Value
-        AwayOnTarget = [int]$g[13].Value
-        AwayPlayerGoals = [int]$g[15].Value
-        AwayXG = [double]$g[16].Value
+        HomeOwnGoals = [int]$g[11].Value
+        HomeXG = [double]$g[12].Value
+        AwayShots = [int]$g[13].Value
+        AwayOnTarget = [int]$g[14].Value
+        AwayPlayerGoals = [int]$g[16].Value
+        AwayOwnGoals = [int]$g[17].Value
+        AwayXG = [double]$g[18].Value
         Seed = $seed
         Log = (Split-Path $logPath -Leaf)
+    }
+    $row | Add-Member -NotePropertyName GoalAccountingOk -NotePropertyValue (($row.HomePlayerGoals + $row.HomeOwnGoals -eq $row.HomeScore) -and ($row.AwayPlayerGoals + $row.AwayOwnGoals -eq $row.AwayScore))
+    $row | Add-Member -NotePropertyName GoalTimelineOk -NotePropertyValue ($row.GoalTimelineCount -eq ($row.HomeScore + $row.AwayScore))
+    if (!$row.GoalAccountingOk -or !$row.GoalTimelineOk) {
+        $integrityIssues.Add([PSCustomObject]@{
+            Match = $number; Home = $row.Home; Away = $row.Away
+            Score = "$($row.HomeScore)-$($row.AwayScore)"
+            PlayerGoals = "$($row.HomePlayerGoals)-$($row.AwayPlayerGoals)"
+            OwnGoals = "$($row.HomeOwnGoals)-$($row.AwayOwnGoals)"
+            GoalTimelineCount = $row.GoalTimelineCount
+            GoalAccountingOk = $row.GoalAccountingOk
+            GoalTimelineOk = $row.GoalTimelineOk
+            Log = (Split-Path $logPath -Leaf)
+        })
     }
     $results.Add($row)
 
     foreach ($line in $output) {
-        $shotMatch = [regex]::Match("$line", '\[FC_Sim\]\[StandalonePlayerShot\] team=(\S+) player_id=(\d+) shots=(\d+) on_target=(\d+) goals=(\d+) xg=([\d.]+)')
+        $shotMatch = [regex]::Match("$line", '\[FC_Sim\]\[StandalonePlayerShot\] team=(\S+) player_id=(\d+) shots=(\d+) on_target=(\d+) goals=(\d+) own_goals=(\d+) xg=([\d.]+)')
         if ($shotMatch.Success) {
             $sg = $shotMatch.Groups
             $playerShots.Add([PSCustomObject]@{
@@ -204,7 +221,8 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
                 Shots = [int]$sg[3].Value
                 OnTarget = [int]$sg[4].Value
                 Goals = [int]$sg[5].Value
-                XG = [double]$sg[6].Value
+                OwnGoals = [int]$sg[6].Value
+                XG = [double]$sg[7].Value
             })
         }
     }
@@ -217,9 +235,11 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
 $resultsPath = Join-Path $runDir "summary_50_matches.csv"
 $playersPath = Join-Path $runDir "player_shots.csv"
 $failuresPath = Join-Path $runDir "failures.csv"
+$integrityPath = Join-Path $runDir "goal_accounting_issues.csv"
 $results | Export-Csv -LiteralPath $resultsPath -NoTypeInformation -Encoding UTF8
 $playerShots | Export-Csv -LiteralPath $playersPath -NoTypeInformation -Encoding UTF8
 $failures | Export-Csv -LiteralPath $failuresPath -NoTypeInformation -Encoding UTF8
+$integrityIssues | Export-Csv -LiteralPath $integrityPath -NoTypeInformation -Encoding UTF8
 
 $completed = $results.Count
 $totalShots = ($results | Measure-Object -Property HomeShots -Sum).Sum +
@@ -234,6 +254,7 @@ Write-Host "================ 50 MATCH TEST SUMMARY ================"
 Write-Host "Attempted: $($fixtures.Count)"
 Write-Host "Completed with summary: $completed"
 Write-Host "Failures: $($failures.Count)"
+Write-Host "Goal accounting issues: $($integrityIssues.Count)"
 Write-Host "K1 completed: $(($results | Where-Object League -eq 'K1').Count)/25"
 Write-Host "K2 completed: $(($results | Where-Object League -eq 'K2').Count)/25"
 Write-Host "Total goals: $totalGoals"
@@ -242,10 +263,16 @@ Write-Host "Total shots on target: $totalOnTarget"
 Write-Host "Match summary: $resultsPath"
 Write-Host "Player shot rows: $playersPath"
 Write-Host "Failure list: $failuresPath"
+Write-Host "Goal accounting issues: $integrityPath"
 Write-Host "Individual logs: $runDir"
 Write-Host "======================================================="
 
 if ($completed -ne 50 -or $failures.Count -gt 0) {
     throw "50-match test incomplete: completed=$completed failures=$($failures.Count). Inspect $runDir"
 }
-Write-Host "LOCAL 50-MATCH TEST: PASS"
+if ($integrityIssues.Count -gt 0) {
+    Write-Warning "50 matches executed, but goal-accounting integrity issues remain. See $integrityPath"
+    Write-Host "LOCAL 50-MATCH TEST: EXECUTION PASS / DATA INTEGRITY REVIEW REQUIRED"
+} else {
+    Write-Host "LOCAL 50-MATCH TEST: PASS (GOAL ACCOUNTING VERIFIED)"
+}
