@@ -32,7 +32,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "JEONBUK_MOTORS",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/130776-jeonbuk-hyundai-motors",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-2-3-1",
+      "formation_secondary": "3-4-3",
+      "manager_2026": "정정용",
+      "tactical_characteristics_2026": "안정적인 수비 블록 구축 후 측면 크로스 및 세트피스 극대화",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "ULSAN_HD",
@@ -63,7 +69,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "ULSAN_HD",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/106808-ulsan-hyundai",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-2-3-1",
+      "formation_secondary": "4-3-3",
+      "manager_2026": "김현석",
+      "tactical_characteristics_2026": "높은 점유율과 2선 자원의 자유로운 스위칭 공격",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "FC_SEOUL",
@@ -94,7 +106,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "FC_SEOUL",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/130777-fc-seoul",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-2-3-1",
+      "formation_secondary": "4-4-2",
+      "manager_2026": "김기동",
+      "tactical_characteristics_2026": "촘촘한 간격 유지, 더블 볼란치 기반 빌드업 및 빠른 측면 전환",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "POHANG_STEELERS",
@@ -125,7 +143,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "POHANG_STEELERS",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/106818-pohang-steelers",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-2-3-1",
+      "formation_secondary": "4-4-2",
+      "manager_2026": "박태하 / 김성재(대행)",
+      "tactical_characteristics_2026": "조직적인 압박과 패스 워크, 2선 침투를 활용한 공격 전개",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "GANGWON_FC",
@@ -158,7 +182,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "GANGWON_FC",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/66006663-gangwon-fc",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-4-2",
+      "formation_secondary": "3-4-3",
+      "manager_2026": "정경호",
+      "tactical_characteristics_2026": "투톱의 고강도 미드 블록 압박, 공수 전환 시 빠른 뒷공간 침투",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "GWANGJU_FC",
@@ -191,7 +221,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "GWANGJU_FC",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/66011708-gwangju-fc",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-4-2",
+      "formation_secondary": "4-2-3-1",
+      "manager_2026": "이정규",
+      "tactical_characteristics_2026": "미드필더의 후방 가담을 통한 빌드업과 측면 크로스 및 피닝 전술",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "DAEJEON_HANA",
@@ -222,7 +258,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "DAEJEON_HANA_CITIZEN",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/130774-daejeon-hana-citizen",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-2-3-1",
+      "formation_secondary": "3-4-3",
+      "manager_2026": "황선홍",
+      "tactical_characteristics_2026": "강한 전방 압박과 직선적인 역습, 측면 자원 적극 활용",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "INCHEON_UNITED",
@@ -253,7 +295,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "INCHEON_UNITED",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/5709008-incheon-united",
-      "season": 2027
+      "season": 2027,
+      "formation": "3-4-3",
+      "formation_secondary": "3-5-2",
+      "manager_2026": "윤정환",
+      "tactical_characteristics_2026": "후방 3백 빌드업과 공간 점유, 최전방 중심의 마무리",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "JEJU_SK",
@@ -284,7 +332,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "JEJU_SK",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/106817-jeju-united",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-3-3",
+      "formation_secondary": "4-2-3-1",
+      "manager_2026": "세르지우 코스타",
+      "tactical_characteristics_2026": "조직적인 후방 빌드업, 중원 수적 우위를 통한 주도권 확보",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "FC_ANYANG",
@@ -315,7 +369,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "FC_ANYANG",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/66029603-fc-anyang",
-      "season": 2027
+      "season": 2027,
+      "formation": "3-4-3",
+      "formation_secondary": "5-4-1",
+      "manager_2026": "유병훈",
+      "tactical_characteristics_2026": "견고한 3백 수비 블록과 윙백의 왕성한 활동량을 통한 역습",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "BUCHEON_FC",
@@ -346,7 +406,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "BUCHEON_FC",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/66010556-bucheon-fc-1995",
-      "season": 2027
+      "season": 2027,
+      "formation": "3-4-3",
+      "formation_secondary": "3-5-2",
+      "manager_2026": "이영민",
+      "tactical_characteristics_2026": "두터운 수비 라인 형성 후 공격진을 활용한 선 굵은 역습",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "DAEGU_FC",
@@ -377,7 +443,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "DAEGU_FC",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/5705626-daegu-fc",
-      "season": 2027
+      "season": 2027,
+      "formation": "3-4-3",
+      "formation_secondary": "3-5-2",
+      "manager_2026": "김병수 / 최성용",
+      "tactical_characteristics_2026": "핵심 공격 자원 중심의 프리롤 공격, 선수비 후역습 및 공간 창출",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "SUWON_BLUEWINGS",
@@ -410,7 +482,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "SUWON_BLUEWINGS",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/106813-suwon-bluewings",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-3-3",
+      "formation_secondary": "3-2-4-1",
+      "manager_2026": "이정효",
+      "tactical_characteristics_2026": "공격 시 비대칭 3백 전환, 하프스페이스 공략 및 점유율 중심 축구",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "SUWON_FC",
@@ -441,7 +519,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "SUWON_FC",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/5707530-suwon-fc",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-2-3-1",
+      "formation_secondary": "4-3-3",
+      "manager_2026": "박건하",
+      "tactical_characteristics_2026": "중원 압박과 빠른 측면 돌파를 통한 공격적인 경기 운영",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "SEONGNAM_FC",
@@ -472,7 +556,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "SEONGNAM_FC",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/200373-seongnam-fc",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-2-3-1",
+      "formation_secondary": "3-5-2",
+      "manager_2026": "전경준 / 김해운",
+      "tactical_characteristics_2026": "실리적인 수비 조직력 우선, 중원 싸움 후 역습 전개",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "BUSAN_IPARK",
@@ -503,7 +593,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "BUSAN_IPARK",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/130775-busan-ipark",
-      "season": 2027
+      "season": 2027,
+      "formation": "3-4-3",
+      "formation_secondary": "4-2-3-1",
+      "manager_2026": "조성환",
+      "tactical_characteristics_2026": "최전방 타겟터 활용 롱볼, 측면 크로스 및 세트피스 중시",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "GYEONGNAM_FC",
@@ -534,7 +630,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "GYEONGNAM_FC",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/5710867-gyeongnam-fc",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-2-3-1",
+      "formation_secondary": "4-4-2",
+      "manager_2026": "배성재",
+      "tactical_characteristics_2026": "후방 빌드업 안정화와 2선 공격수들의 연계 플레이",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "JEONNAM_DRAGONS",
@@ -565,7 +667,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "JEONNAM_DRAGONS",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/106812-jeonnam-dragons",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-2-3-1",
+      "formation_secondary": "4-1-4-1",
+      "manager_2026": "박동혁 / 임관식",
+      "tactical_characteristics_2026": "안정적인 수비 간격 유지와 측면 크로스 위주의 공격 전개",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "SEOUL_ELAND",
@@ -596,7 +704,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "SEOUL_E",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/66034891-seoul-e",
-      "season": 2027
+      "season": 2027,
+      "formation": "3-4-3",
+      "formation_secondary": "4-3-3",
+      "manager_2026": "김도균",
+      "tactical_characteristics_2026": "공격적인 윙백 운용과 뒷공간 침투를 노리는 직선적 전술",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "CHUNGNAM_ASAN",
@@ -627,7 +741,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "CHUNGNAM_ASAN",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/136423-chungnam-asan",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-2-3-1",
+      "formation_secondary": "3-4-3",
+      "manager_2026": "임관식 / 안드레",
+      "tactical_characteristics_2026": "빠른 공수 전환과 측면 스피드를 활용한 역습 전술",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "GIMPO_FC",
@@ -658,7 +778,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "GIMPO_FC",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/66032900-gimpo-fc",
-      "season": 2027
+      "season": 2027,
+      "formation": "3-5-2",
+      "formation_secondary": "5-3-2",
+      "manager_2026": "고정운",
+      "tactical_characteristics_2026": "강력한 투쟁심과 전방 압박, 투톱의 활동량을 극대화한 실리 축구",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "ANSAN_GREENERS",
@@ -689,7 +815,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "ANSAN",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/66039783-ansan",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-2-3-1",
+      "formation_secondary": "5-4-1",
+      "manager_2026": "최문식",
+      "tactical_characteristics_2026": "낮은 수비 블록 형성으로 실점 최소화 후 역습 지향",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "CHUNGBUK_CHEONGJU",
@@ -720,7 +852,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "CHEONGJU",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/66010583-cheongju",
-      "season": 2027
+      "season": 2027,
+      "formation": "3-4-3",
+      "formation_secondary": "4-2-3-1",
+      "manager_2026": "루이 퀸타",
+      "tactical_characteristics_2026": "미드필더 중심의 탈압박과 측면 전환 패스",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "CHEONAN_CITY",
@@ -751,7 +889,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "CHEONAN",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/66002956-cheonan",
-      "season": 2027
+      "season": 2027,
+      "formation": "3-4-3",
+      "formation_secondary": "4-2-3-1",
+      "manager_2026": "박진섭",
+      "tactical_characteristics_2026": "탄탄한 수비 블록 구축 후 윙포워드의 개인 기량을 살린 역습",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "HWASEONG_FC",
@@ -782,7 +926,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "HWASEONG",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/66033365-hwaseong",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-2-3-1",
+      "formation_secondary": "4-4-2",
+      "manager_2026": "차두리",
+      "tactical_characteristics_2026": "조직적인 수비 밸런스와 에너지 레벨을 앞세운 압박 축구",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "GIMHAE_FC2008",
@@ -813,7 +963,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "GIMHAE",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/66002955-gimhae",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-3-3",
+      "formation_secondary": "4-2-3-1",
+      "manager_2026": "설기현",
+      "tactical_characteristics_2026": "후방에서부터 짧게 풀어 나오는 빌드업과 점유율 지향 전술",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "PAJU_FRONTIER",
@@ -844,7 +1000,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "PAJU",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/66026705-paju",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-2-3-1",
+      "formation_secondary": "4-3-3",
+      "manager_2026": "제라드 누스",
+      "tactical_characteristics_2026": "위치 선정 기반의 패스 축구와 체계적인 전방 압박",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     },
     {
       "club_id": "YONGIN_FC",
@@ -875,7 +1037,13 @@
       "primary_color_basis": "FIELD_HOME_KIT",
       "fm27_source_club_id": "YONGIN",
       "fm27_club_url": "https://www.footballmanagerblog.org/database/fm27/clubs/66045527-yongin",
-      "season": 2027
+      "season": 2027,
+      "formation": "4-2-3-1",
+      "formation_secondary": "4-4-2",
+      "manager_2026": "최윤겸",
+      "tactical_characteristics_2026": "안정적인 공수 밸런스와 경험 많은 자원들을 활용한 조직력 중심 운영",
+      "formation_source": "사용자 제공 구단별 포메이션.dotx",
+      "formation_season": 2026
     }
   ],
   "summary": {
