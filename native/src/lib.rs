@@ -172,15 +172,6 @@ fn fm_group_matches(player: &serde_json::Value, group: &str) -> bool {
     player.get("position").and_then(|v| v.as_str()).unwrap_or("") == group
 }
 
-fn take_best_for_group(roster: &mut Vec<serde_json::Value>, group: &str) -> Option<serde_json::Value> {
-    let index = roster.iter().enumerate()
-        .filter(|(_, player)| fm_group_matches(player, group))
-        .max_by_key(|(_, player)| {
-            player.get("fm_ca").and_then(|v| v.as_f64()).map(|v| (v * 100.0).round() as i64).unwrap_or(0)
-        }).map(|(index, _)| index)?;
-    Some(roster.remove(index))
-}
-
 fn native_position_from_fm_code(code: &str) -> Option<PlayerPositionType> {
     use PlayerPositionType::*;
     Some(match code {
@@ -653,10 +644,9 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
     }
     let mut main_squad = Vec::with_capacity(11);
     for (index, slot_position) in slot_positions.iter().enumerate() {
-        let group = native_group_for_position(*slot_position);
         let row = take_best_for_slot(&mut roster, *slot_position)
             .ok_or_else(|| format!("Could not fill {club_id} formation slot {index} ({slot_position:?})"))?;
-        fc_print!("[FC_Sim][PlayerMap] club={} player={} id={} position={} fm_ca={} fm_pa={} verification={}",
+        fc_print!("[FC_Sim][PlayerMap] club={} player={} id={} position={:?} fm_ca={} fm_pa={} verification={}",
             team_name,
             row.get("name").and_then(|v| v.as_str()).unwrap_or("Unknown"),
             row.get("player_id").and_then(|v| v.as_str()).unwrap_or(""),
