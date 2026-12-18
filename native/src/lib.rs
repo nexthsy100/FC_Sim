@@ -214,7 +214,7 @@ use open_football_core::{
 };
 use open_football_core::{forward_census::ForwardCensus, helper_diag, midfielder_census::MidfielderCensus, mid_run_diag::KeeperChaseDiag, time_band_diag};
 
-#[cfg(feature = "standalone")]
+#[cfg(any(feature = "standalone", test))]
 macro_rules! fc_print {
     ($($arg:tt)*) => { println!($($arg)*); };
 }
