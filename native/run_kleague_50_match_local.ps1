@@ -1,0 +1,231 @@
+$ErrorActionPreference = "Stop"
+
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$manifest = Join-Path $PSScriptRoot "Cargo.toml"
+$exe = Join-Path $PSScriptRoot "target\release\open_football_standalone.exe"
+$logRoot = Join-Path $repoRoot "Log"
+
+# Four deterministic round-robin rounds provide 28 fixtures per league.
+# The first 25 are selected for each division: 25 K1 + 25 K2 = 50.
+$K1 = @(
+    "JEONBUK_MOTORS", "ULSAN_HD", "FC_SEOUL", "POHANG_STEELERS",
+    "GANGWON_FC", "GWANGJU_FC", "DAEJEON_HANA", "INCHEON_UNITED",
+    "JEJU_SK", "FC_ANYANG", "BUCHEON_FC", "DAEGU_FC",
+    "SUWON_BLUEWINGS", "SUWON_FC"
+)
+$K2 = @(
+    "SEONGNAM_FC", "BUSAN_IPARK", "GYEONGNAM_FC", "JEONNAM_DRAGONS",
+    "SEOUL_ELAND", "CHUNGNAM_ASAN", "GIMPO_FC", "ANSAN_GREENERS",
+    "CHUNGBUK_CHEONGJU", "CHEONAN_CITY", "HWASEONG_FC", "GIMHAE_FC2008",
+    "PAJU_FRONTIER", "YONGIN_FC"
+)
+
+function Get-RoundFixtures {
+    param(
+        [string[]]$Teams,
+        [string]$League
+    )
+
+    $rotation = [System.Collections.Generic.List[string]]::new()
+    foreach ($team in $Teams) { $rotation.Add($team) }
+
+    for ($round = 1; $round -le 4; $round++) {
+        for ($i = 0; $i -lt 7; $i++) {
+            $a = $rotation[$i]
+            $b = $rotation[13 - $i]
+            if (($round + $i) % 2 -eq 0) {
+                $home = $a
+                $away = $b
+            } else {
+                $home = $b
+                $away = $a
+            }
+
+            [PSCustomObject]@{
+                League = $League
+                Round = $round
+                Home = $home
+                Away = $away
+            }
+        }
+
+        $last = $rotation[13]
+        $rotation.RemoveAt(13)
+        $rotation.Insert(1, $last)
+    }
+}
+
+$fixtures = @()
+$fixtures += @(Get-RoundFixtures -Teams $K1 -League "K1" | Select-Object -First 25)
+$fixtures += @(Get-RoundFixtures -Teams $K2 -League "K2" | Select-Object -First 25)
+
+if ($fixtures.Count -ne 50) {
+    throw "Fixture generation error: expected 50, got $($fixtures.Count)"
+}
+if (($fixtures | Where-Object League -eq "K1").Count -ne 25 -or
+    ($fixtures | Where-Object League -eq "K2").Count -ne 25) {
+    throw "Fixture distribution error: expected K1=25 and K2=25"
+}
+if (($fixtures | Where-Object { $_.Home -eq $_.Away }).Count -ne 0) {
+    throw "Invalid fixture: a club is scheduled against itself"
+}
+if (($K1 + $K2 | Where-Object { $_ -eq "GIMCHEON_SANGMU" }).Count -ne 0) {
+    throw "Deleted club Gimcheon Sangmu must not be included"
+}
+
+Write-Host "Building the local Release match runner..."
+Push-Location $repoRoot
+try {
+    & cargo build --release --manifest-path $manifest --features standalone --bin open_football_standalone
+    if ($LASTEXITCODE -ne 0) {
+        throw "Release build failed with exit code $LASTEXITCODE"
+    }
+}
+finally {
+    Pop-Location
+}
+
+if (!(Test-Path -LiteralPath $exe)) {
+    throw "Release executable not found: $exe"
+}
+
+$runId = Get-Date -Format "yyyyMMdd_HHmmss"
+$runDir = Join-Path $logRoot "local_50_matches_$runId"
+New-Item -ItemType Directory -Force -Path $runDir | Out-Null
+$results = [System.Collections.Generic.List[object]]::new()
+$playerShots = [System.Collections.Generic.List[object]]::new()
+$failures = [System.Collections.Generic.List[object]]::new()
+
+Write-Host ""
+Write-Host "Starting 50 real Open Football matches (K1=25, K2=25)."
+Write-Host "No match simulation is started until this script is run locally."
+Write-Host "Logs: $runDir"
+Write-Host ""
+
+for ($i = 0; $i -lt $fixtures.Count; $i++) {
+    $f = $fixtures[$i]
+    $number = $i + 1
+    $fixtureId = "fc-sim-local50-$runId-$('{0:D3}' -f $number)"
+    $seed = [ulong](2027121800 + $number)
+    $logPath = Join-Path $runDir ("match_{0:D3}.txt" -f $number)
+
+    Write-Host ("[{0}/50] {1}: {2} vs {3} (seed={4})" -f $number, $f.League, $f.Home, $f.Away)
+
+    $output = & $exe $f.Home $f.Away $fixtureId "$seed" 2>&1
+    $exitCode = $LASTEXITCODE
+    $output | Out-File -LiteralPath $logPath -Encoding utf8
+
+    if ($exitCode -ne 0) {
+        $failures.Add([PSCustomObject]@{
+            Match = $number; League = $f.League; Home = $f.Home
+            Away = $f.Away; ExitCode = $exitCode; Log = (Split-Path $logPath -Leaf)
+        })
+        Write-Warning "Match $number failed; continuing so all 50 attempts are recorded."
+        continue
+    }
+
+    $summaryLine = $output | Where-Object {
+        "$_" -match '\[FC_Sim\]\[StandaloneMatchSummary\]'
+    } | Select-Object -Last 1
+
+    if (!$summaryLine) {
+        $failures.Add([PSCustomObject]@{
+            Match = $number; League = $f.League; Home = $f.Home
+            Away = $f.Away; ExitCode = -2; Log = (Split-Path $logPath -Leaf)
+        })
+        Write-Warning "Match $number completed without a parseable summary."
+        continue
+    }
+
+    $pattern = 'home=(\S+) score=(\d+)-(\d+) away=(\S+) duration_ms=(\d+) goals=(\d+) home_shots=(\d+) home_on_target=(\d+) home_goals=(\d+) home_player_goals=(\d+) home_xg=([\d.]+) away_shots=(\d+) away_on_target=(\d+) away_goals=(\d+) away_player_goals=(\d+) away_xg=([\d.]+)'
+    $match = [regex]::Match("$summaryLine", $pattern)
+    if (!$match.Success) {
+        $failures.Add([PSCustomObject]@{
+            Match = $number; League = $f.League; Home = $f.Home
+            Away = $f.Away; ExitCode = -3; Log = (Split-Path $logPath -Leaf)
+        })
+        Write-Warning "Match $number summary format was unexpected."
+        continue
+    }
+
+    $g = $match.Groups
+    $row = [PSCustomObject]@{
+        Match = $number
+        League = $f.League
+        Round = $f.Round
+        Home = $g[1].Value
+        Away = $g[4].Value
+        HomeScore = [int]$g[2].Value
+        AwayScore = [int]$g[3].Value
+        DurationMs = [long]$g[5].Value
+        GoalTimelineCount = [int]$g[6].Value
+        HomeShots = [int]$g[7].Value
+        HomeOnTarget = [int]$g[8].Value
+        HomePlayerGoals = [int]$g[10].Value
+        HomeXG = [double]$g[11].Value
+        AwayShots = [int]$g[12].Value
+        AwayOnTarget = [int]$g[13].Value
+        AwayPlayerGoals = [int]$g[15].Value
+        AwayXG = [double]$g[16].Value
+        Seed = $seed
+        Log = (Split-Path $logPath -Leaf)
+    }
+    $results.Add($row)
+
+    foreach ($line in $output) {
+        $shotMatch = [regex]::Match("$line", '\[FC_Sim\]\[StandalonePlayerShot\] team=(\S+) player_id=(\d+) shots=(\d+) on_target=(\d+) goals=(\d+) xg=([\d.]+)')
+        if ($shotMatch.Success) {
+            $sg = $shotMatch.Groups
+            $playerShots.Add([PSCustomObject]@{
+                Match = $number
+                League = $f.League
+                TeamSide = $sg[1].Value
+                PlayerId = [int]$sg[2].Value
+                Shots = [int]$sg[3].Value
+                OnTarget = [int]$sg[4].Value
+                Goals = [int]$sg[5].Value
+                XG = [double]$sg[6].Value
+            })
+        }
+    }
+
+    Write-Host ("  {0}-{1} | shots {2}-{3} | xG {4:N2}-{5:N2}" -f
+        $row.HomeScore, $row.AwayScore, $row.HomeShots, $row.AwayShots,
+        $row.HomeXG, $row.AwayXG)
+}
+
+$resultsPath = Join-Path $runDir "summary_50_matches.csv"
+$playersPath = Join-Path $runDir "player_shots.csv"
+$failuresPath = Join-Path $runDir "failures.csv"
+$results | Export-Csv -LiteralPath $resultsPath -NoTypeInformation -Encoding UTF8
+$playerShots | Export-Csv -LiteralPath $playersPath -NoTypeInformation -Encoding UTF8
+$failures | Export-Csv -LiteralPath $failuresPath -NoTypeInformation -Encoding UTF8
+
+$completed = $results.Count
+$totalShots = ($results | Measure-Object -Property HomeShots -Sum).Sum +
+              ($results | Measure-Object -Property AwayShots -Sum).Sum
+$totalGoals = ($results | ForEach-Object { $_.HomeScore + $_.AwayScore } |
+               Measure-Object -Sum).Sum
+$totalOnTarget = ($results | Measure-Object -Property HomeOnTarget -Sum).Sum +
+                 ($results | Measure-Object -Property AwayOnTarget -Sum).Sum
+
+Write-Host ""
+Write-Host "================ 50 MATCH TEST SUMMARY ================"
+Write-Host "Attempted: $($fixtures.Count)"
+Write-Host "Completed with summary: $completed"
+Write-Host "Failures: $($failures.Count)"
+Write-Host "K1 completed: $(($results | Where-Object League -eq 'K1').Count)/25"
+Write-Host "K2 completed: $(($results | Where-Object League -eq 'K2').Count)/25"
+Write-Host "Total goals: $totalGoals"
+Write-Host "Total shots: $totalShots"
+Write-Host "Total shots on target: $totalOnTarget"
+Write-Host "Match summary: $resultsPath"
+Write-Host "Player shot rows: $playersPath"
+Write-Host "Failure list: $failuresPath"
+Write-Host "Individual logs: $runDir"
+Write-Host "======================================================="
+
+if ($completed -ne 50 -or $failures.Count -gt 0) {
+    throw "50-match test incomplete: completed=$completed failures=$($failures.Count). Inspect $runDir"
+}
+Write-Host "LOCAL 50-MATCH TEST: PASS"
