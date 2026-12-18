@@ -96,6 +96,7 @@ $results = [System.Collections.Generic.List[object]]::new()
 $playerShots = [System.Collections.Generic.List[object]]::new()
 $failures = [System.Collections.Generic.List[object]]::new()
 $integrityIssues = [System.Collections.Generic.List[object]]::new()
+$formationIssues = [System.Collections.Generic.List[object]]::new()
 
 Write-Host ""
 Write-Host "Starting 50 real Open Football matches (K1=25, K2=25)."
@@ -170,12 +171,18 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     }
 
     $g = $match.Groups
+    $tacticsLine = $output | Where-Object { "$_" -match '\[FC_Sim\]\[StandaloneMatchTactics\]' } | Select-Object -Last 1
+    $tacticsPattern = 'home_team=(\S+) home_formation=(\S+) away_team=(\S+) away_formation=(\S+) source=runtime_teams\.json'
+    $tacticsMatch = [regex]::Match("$tacticsLine", $tacticsPattern)
+    $tacticsGroups = $tacticsMatch.Groups
     $row = [PSCustomObject]@{
         Match = $number
         League = $f.League
         Round = $f.Round
         Home = $g[1].Value
         Away = $g[4].Value
+        HomeFormation = if ($tacticsMatch.Success) { $tacticsGroups[2].Value } else { "" }
+        AwayFormation = if ($tacticsMatch.Success) { $tacticsGroups[4].Value } else { "" }
         HomeScore = [int]$g[2].Value
         AwayScore = [int]$g[3].Value
         DurationMs = [long]$g[5].Value
@@ -192,6 +199,14 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
         AwayXG = [double]$g[18].Value
         Seed = $seed
         Log = (Split-Path $logPath -Leaf)
+    }
+    $row | Add-Member -NotePropertyName TacticsMappingOk -NotePropertyValue ($tacticsMatch.Success -and $tacticsGroups[1].Value -eq $f.Home -and $tacticsGroups[3].Value -eq $f.Away)
+    if (!$row.TacticsMappingOk) {
+        $formationIssues.Add([PSCustomObject]@{
+            Match = $number; ExpectedHome = $f.Home; ExpectedAway = $f.Away
+            TacticsDiagnostic = [string]$tacticsLine
+            Log = (Split-Path $logPath -Leaf)
+        })
     }
     $row | Add-Member -NotePropertyName GoalAccountingOk -NotePropertyValue (($row.HomePlayerGoals + $row.AwayOwnGoals -eq $row.HomeScore) -and ($row.AwayPlayerGoals + $row.HomeOwnGoals -eq $row.AwayScore))
     $row | Add-Member -NotePropertyName GoalTimelineOk -NotePropertyValue ($row.GoalTimelineCount -eq ($row.HomeScore + $row.AwayScore))
@@ -236,10 +251,12 @@ $resultsPath = Join-Path $runDir "summary_50_matches.csv"
 $playersPath = Join-Path $runDir "player_shots.csv"
 $failuresPath = Join-Path $runDir "failures.csv"
 $integrityPath = Join-Path $runDir "goal_accounting_issues.csv"
+$formationPath = Join-Path $runDir "formation_mapping_issues.csv"
 $results | Export-Csv -LiteralPath $resultsPath -NoTypeInformation -Encoding UTF8
 $playerShots | Export-Csv -LiteralPath $playersPath -NoTypeInformation -Encoding UTF8
 $failures | Export-Csv -LiteralPath $failuresPath -NoTypeInformation -Encoding UTF8
 $integrityIssues | Export-Csv -LiteralPath $integrityPath -NoTypeInformation -Encoding UTF8
+$formationIssues | Export-Csv -LiteralPath $formationPath -NoTypeInformation -Encoding UTF8
 
 $completed = $results.Count
 $totalShots = ($results | Measure-Object -Property HomeShots -Sum).Sum +
@@ -255,6 +272,7 @@ Write-Host "Attempted: $($fixtures.Count)"
 Write-Host "Completed with summary: $completed"
 Write-Host "Failures: $($failures.Count)"
 Write-Host "Goal accounting issues: $($integrityIssues.Count)"
+Write-Host "Formation mapping issues: $($formationIssues.Count)"
 Write-Host "K1 completed: $(($results | Where-Object League -eq 'K1').Count)/25"
 Write-Host "K2 completed: $(($results | Where-Object League -eq 'K2').Count)/25"
 Write-Host "Total goals: $totalGoals"
@@ -264,13 +282,14 @@ Write-Host "Match summary: $resultsPath"
 Write-Host "Player shot rows: $playersPath"
 Write-Host "Failure list: $failuresPath"
 Write-Host "Goal accounting issues: $integrityPath"
+Write-Host "Formation mapping issues: $formationPath"
 Write-Host "Individual logs: $runDir"
 Write-Host "======================================================="
 
 if ($completed -ne 50 -or $failures.Count -gt 0) {
     throw "50-match test incomplete: completed=$completed failures=$($failures.Count). Inspect $runDir"
 }
-if ($integrityIssues.Count -gt 0) {
+if ($integrityIssues.Count -gt 0 -or $formationIssues.Count -gt 0) {
     Write-Warning "50 matches executed, but goal-accounting integrity issues remain. See $integrityPath"
     Write-Host "LOCAL 50-MATCH TEST: EXECUTION PASS / DATA INTEGRITY REVIEW REQUIRED"
 } else {
