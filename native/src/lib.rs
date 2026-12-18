@@ -786,7 +786,7 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
         .name(team_name.clone())
         .slug(club_id.to_ascii_lowercase())
         .team_type(TeamType::Main)
-        .tactics(Some(selected_tactics))
+        .tactics(Some(selected_tactics.clone()))
         .players(PlayerCollection::new(players))
         // No manager attributes exist in the runtime team DB. Use Open Football's
         // own documented empty-staff fallback (StaffStub), not invented coach data.
