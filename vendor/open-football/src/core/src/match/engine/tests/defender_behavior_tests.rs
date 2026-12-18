@@ -327,3 +327,63 @@ fn dismissed_defender_is_not_selected_as_the_team_presser() {
     );
     assert!(presser.is_some(), "the remaining unit should still nominate a presser");
 }
+
+#[test]
+fn dismissed_defender_is_not_selected_as_cover() {
+    let (mut field, mut context) = setup(PlayerSide::Left);
+    field.get_player_mut(102).unwrap().off_pitch = true;
+
+    DefensivePlan::refresh(
+        &mut context.defence_home,
+        &mut context.defence_away,
+        &DefenceRefreshInputs {
+            field: &field,
+            possession_holder: Some(2),
+            home_team_id: 1,
+            away_team_id: 2,
+            home_keeper_voice: 0.5,
+            away_keeper_voice: 0.5,
+        },
+    );
+
+    assert_ne!(
+        context.defence_home.cover(),
+        Some(102),
+        "a dismissed player must not receive the cover duty"
+    );
+    assert_eq!(
+        context.defence_home.duty_of(102),
+        DefensiveDuty::HoldZone,
+        "a dismissed player must not remain in the active defensive unit"
+    );
+}
+
+#[test]
+fn dismissed_defender_is_not_assigned_a_marking_target() {
+    let (mut field, mut context) = setup(PlayerSide::Left);
+    field.get_player_mut(103).unwrap().off_pitch = true;
+
+    DefensivePlan::refresh(
+        &mut context.defence_home,
+        &mut context.defence_away,
+        &DefenceRefreshInputs {
+            field: &field,
+            possession_holder: Some(2),
+            home_team_id: 1,
+            away_team_id: 2,
+            home_keeper_voice: 0.5,
+            away_keeper_voice: 0.5,
+        },
+    );
+
+    assert_eq!(
+        context.defence_home.mark_of(103),
+        None,
+        "a dismissed player must not receive an individual marking target"
+    );
+    assert_eq!(
+        context.defence_home.duty_of(103),
+        DefensiveDuty::HoldZone,
+        "a dismissed player must not remain in the active defensive unit"
+    );
+}
