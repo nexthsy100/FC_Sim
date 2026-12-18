@@ -73,6 +73,16 @@ if (($K1 + $K2 | Where-Object { $_ -eq "GIMCHEON_SANGMU" }).Count -ne 0) {
     throw "Deleted club Gimcheon Sangmu must not be included"
 }
 
+$runtimeTeamsPath = Join-Path $repoRoot "data\k_league_2027\runtime_teams.json"
+$runtimeTeams = Get-Content -LiteralPath $runtimeTeamsPath -Raw | ConvertFrom-Json
+$expectedFormationByClub = @{}
+foreach ($team in $runtimeTeams.teams) {
+    $expectedFormationByClub[[string]$team.club_id] = [string]$team.formation
+}
+if ($expectedFormationByClub.Count -ne 28) {
+    throw "Runtime team formation data must contain 28 active clubs; found $($expectedFormationByClub.Count)"
+}
+
 Write-Host "Building the local Release match runner..."
 Push-Location $repoRoot
 try {
@@ -175,14 +185,18 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     $tacticsPattern = 'home_team=(\S+) home_formation=(\S+) away_team=(\S+) away_formation=(\S+) source=runtime_teams\.json'
     $tacticsMatch = [regex]::Match("$tacticsLine", $tacticsPattern)
     $tacticsGroups = $tacticsMatch.Groups
+    $homeExpectedFormation = [string]$expectedFormationByClub[$f.Home]
+    $awayExpectedFormation = [string]$expectedFormationByClub[$f.Away]
+    $homeActualFormation = if ($tacticsMatch.Success) { $tacticsGroups[2].Value } else { "" }
+    $awayActualFormation = if ($tacticsMatch.Success) { $tacticsGroups[4].Value } else { "" }
     $row = [PSCustomObject]@{
         Match = $number
         League = $f.League
         Round = $f.Round
         Home = $g[1].Value
         Away = $g[4].Value
-        HomeFormation = if ($tacticsMatch.Success) { $tacticsGroups[2].Value } else { "" }
-        AwayFormation = if ($tacticsMatch.Success) { $tacticsGroups[4].Value } else { "" }
+        HomeFormation = $homeActualFormation
+        AwayFormation = $awayActualFormation
         HomeScore = [int]$g[2].Value
         AwayScore = [int]$g[3].Value
         DurationMs = [long]$g[5].Value
@@ -200,10 +214,12 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
         Seed = $seed
         Log = (Split-Path $logPath -Leaf)
     }
-    $row | Add-Member -NotePropertyName TacticsMappingOk -NotePropertyValue ($tacticsMatch.Success -and $tacticsGroups[1].Value -eq $f.Home -and $tacticsGroups[3].Value -eq $f.Away)
+    $row | Add-Member -NotePropertyName TacticsMappingOk -NotePropertyValue ($tacticsMatch.Success -and $tacticsGroups[1].Value -eq $f.Home -and $tacticsGroups[3].Value -eq $f.Away -and $homeActualFormation -eq $homeExpectedFormation -and $awayActualFormation -eq $awayExpectedFormation)
     if (!$row.TacticsMappingOk) {
         $formationIssues.Add([PSCustomObject]@{
             Match = $number; ExpectedHome = $f.Home; ExpectedAway = $f.Away
+            ExpectedFormations = "$homeExpectedFormation-$awayExpectedFormation"
+            ActualFormations = "$homeActualFormation-$awayActualFormation"
             TacticsDiagnostic = [string]$tacticsLine
             Log = (Split-Path $logPath -Leaf)
         })
