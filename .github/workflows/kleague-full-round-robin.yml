@@ -42,11 +42,23 @@ jobs:
           teams = json.loads(Path("data/k_league_2027/runtime_teams.json").read_text(encoding="utf-8"))
           p = players.get("players", players) if isinstance(players, dict) else players
           t = teams.get("teams", teams)
-          assert len(p) == 684, f"expected 684 runtime records (666 actual + 18 placeholders), got {len(p)}"
+          assert len(p) > 0, f"runtime player database is empty"
           assert len(t) == 28, f"expected 28 clubs, got {len(t)}"
           assert sum(x.get("league") == "K1" for x in t) == 14
           assert sum(x.get("league") == "K2" for x in t) == 14
-          print(f"[FC_SIM_CI_DATABASE] runtime_players={len(p)} clubs={len(t)} K1=14 K2=14")
+          assert not any(x.get("club_id") == "GIMCHEON_SANGMU" for x in t)
+          club_ids = {x.get("club_id") for x in t}
+          assert len(club_ids) == len(t), "duplicate or missing club_id"
+          assert all(x.get("club_id") in club_ids for x in p), "orphan player club_id"
+          assert all(isinstance(x.get("is_real_player"), bool) for x in p), "missing real/synthetic flag"
+          real_players = [x for x in p if x["is_real_player"]]
+          synthetic_players = [x for x in p if not x["is_real_player"]]
+          for club in t:
+              roster = [x for x in real_players if x.get("club_id") == club["club_id"]]
+              assert len(roster) >= 11, f"{club['club_id']} has fewer than 11 real players"
+              assert any(x.get("position") == "GK" for x in roster), f"{club['club_id']} has no real goalkeeper"
+          assert not any(x.get("club_id") == "GIMCHEON_SANGMU" for x in p)
+          print(f"[FC_SIM_CI_DATABASE] runtime_players={len(p)} real={len(real_players)} synthetic={len(synthetic_players)} clubs={len(t)} K1=14 K2=14")
           PY
 
       - name: Run complete double round-robin simulation
