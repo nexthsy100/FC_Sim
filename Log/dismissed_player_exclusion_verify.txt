@@ -1,20 +1,20 @@
 ===== Dismissed Player Exclusion Verification =====
 Project: D:\FC\FC_Sim
-Started: 2026-12-19 08:29:13
+Started: 2026-12-19 08:44:42
 진행률은 Cargo 내부 진행률이 아닌 출력 활동 기반 추정치입니다.
 성공/실패는 cmd.exe가 전달한 Cargo 실제 종료 코드로 판정합니다.
 경기 시뮬레이션은 실행하지 않습니다.
 
 ===== [1/2] 퇴장 선수 전체 회귀 테스트 : START =====
    Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6m 54s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 53s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
 
 running 6 tests
-test r#match::engine::tests::defender_behavior_tests::dismissed_defender_is_not_assigned_a_marking_target ... ok
 test r#match::engine::tests::defender_behavior_tests::dismissed_defender_is_not_selected_as_the_team_presser ... ok
-test r#match::engine::tests::defender_behavior_tests::dismissed_defender_is_not_selected_as_cover ... ok
 test r#match::engine::tests::defender_behavior_tests::dismissed_opponent_is_not_a_marking_or_keeper_call_target ... ok
+test r#match::engine::tests::defender_behavior_tests::dismissed_defender_is_not_selected_as_cover ... ok
+test r#match::engine::tests::defender_behavior_tests::dismissed_defender_is_not_assigned_a_marking_target ... ok
 test r#match::engine::tests::defender_behavior_tests::dismissed_defender_does_not_count_as_cover_for_keeper_voice ... ok
 test r#match::engine::tests::defender_behavior_tests::dismissed_players_are_excluded_from_roster_join_and_spatial_grid ... ok
 
@@ -32,7 +32,7 @@ Cargo exit code: 0
 ===== [2/2] FC_Sim 네이티브 통합 컴파일 : START =====
    Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
     Checking fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 26.53s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 38.35s
 Cargo exit code: 0
 ===== [2/2] PASS =====
 RESULT: PASS
