@@ -1919,7 +1919,11 @@ impl PlayerEventDispatcher {
             .map_or(0.5, |p| sc::passing_execution(p, minute));
         let mut risk = 0.0_f32;
         let mut at_strike: Vec<(u32, f32)> = Vec::new();
-        for p in field.players.iter().filter(|p| p.team_id != passer_team) {
+        for p in field
+            .players
+            .iter()
+            .filter(|p| p.team_id != passer_team && !p.off_pitch)
+        {
             let ox = p.position.x - passer_position.x;
             let oy = p.position.y - passer_position.y;
             let along = ox * dx + oy * dy;
@@ -3703,7 +3707,10 @@ impl PlayerEventDispatcher {
         const REACH: f32 = 40.0;
         let mut nearest = f32::MAX;
         let mut inside: u32 = 0;
-        for q in players.iter().filter(|q| q.team_id != passer_team_id) {
+        for q in players
+            .iter()
+            .filter(|q| q.team_id != passer_team_id && !q.off_pitch)
+        {
             let d = (q.position - passer_position).magnitude();
             if d < REACH {
                 inside += 1;
@@ -5706,7 +5713,7 @@ impl PlayerEventDispatcher {
         // the shot-accuracy error model is calibrated against.
         let mut pressure_24u: u32 = 0;
         if let Some(side) = shooter_side {
-            for other in field.players.iter() {
+            for other in field.players.iter().filter(|p| !p.off_pitch) {
                 if other.id == shooter_id {
                     continue;
                 }
@@ -5729,7 +5736,7 @@ impl PlayerEventDispatcher {
         let gk_distance = field
             .players
             .iter()
-            .filter(|p| p.side != shooter_side)
+            .filter(|p| p.side != shooter_side && !p.off_pitch)
             .find(|p| {
                 matches!(
                     p.tactical_position.current_position.position_group(),
@@ -6460,7 +6467,7 @@ impl PlayerEventDispatcher {
             && shot_lane_distance > 10.0
             && let Some(side) = setup.shooter_side
         {
-            for other in field.players.iter() {
+            for other in field.players.iter().filter(|p| !p.off_pitch) {
                 if other.id == shoot_event_model.from_player_id {
                     continue;
                 }
@@ -7362,7 +7369,8 @@ impl PlayerEventDispatcher {
         let span_y = goal_line_y - ball_y;
         let span = (span_x * span_x + span_y * span_y).sqrt().max(1.0);
         for p in field.players.iter_mut() {
-            if p.side != Some(defending_side)
+            if p.off_pitch
+                || p.side != Some(defending_side)
                 || p.tactical_position.current_position.position_group()
                     == PlayerFieldPositionGroup::Goalkeeper
             {
