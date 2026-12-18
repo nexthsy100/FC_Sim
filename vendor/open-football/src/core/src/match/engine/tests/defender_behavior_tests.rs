@@ -447,3 +447,40 @@ fn dismissed_defender_is_not_assigned_a_marking_target() {
         "a dismissed player must not remain in the active defensive unit"
     );
 }
+
+
+#[test]
+fn dismissed_players_are_excluded_from_roster_join_and_spatial_grid() {
+    let (mut field, context) = setup(PlayerSide::Left);
+    for id in [103, 210] {
+        let player = field.get_player_mut(id).unwrap();
+        player.off_pitch = true;
+        player.position = Vector3::new(-500.0, -500.0, 0.0);
+        player.velocity = Vector3::zeros();
+    }
+
+    let tick = GameTickContext::new(&field, &context.players);
+
+    assert!(
+        tick.roster.iter_team(1).all(|player| player.id != 103),
+        "dismissed teammate must not remain in tactical roster joins"
+    );
+    assert!(
+        tick.roster
+            .iter_other_team(1)
+            .all(|player| player.id != 210),
+        "dismissed opponent must not remain in tactical roster joins"
+    );
+    assert!(
+        tick.grid.player_at(103).is_none(),
+        "dismissed teammate must not be addressable in the proximity grid"
+    );
+    assert!(
+        tick.grid.player_at(210).is_none(),
+        "dismissed opponent must not be addressable in the proximity grid"
+    );
+    assert!(
+        tick.grid.player_at(102).is_some(),
+        "active players must remain in the proximity grid"
+    );
+}
