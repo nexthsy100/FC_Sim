@@ -49,3 +49,6 @@ jobs:
 
       - name: Compile Open Football unit tests without executing them
         run: cargo test --no-run --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs
+
+      - name: Run FC_Sim position and formation integration tests only
+        run: cargo test --manifest-path native/Cargo.toml fm_position_mapping_tests::
