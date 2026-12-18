@@ -108,6 +108,7 @@ $keeperDiagnostics = [System.Collections.Generic.List[object]]::new()
 $shotOpportunityBands = [System.Collections.Generic.List[object]]::new()
 $shotDecisionSummaries = [System.Collections.Generic.List[object]]::new()
 $blindGateDiagnostics = [System.Collections.Generic.List[object]]::new()
+$defensiveDiagnostics = [System.Collections.Generic.List[object]]::new()
 $failures = [System.Collections.Generic.List[object]]::new()
 $integrityIssues = [System.Collections.Generic.List[object]]::new()
 $formationIssues = [System.Collections.Generic.List[object]]::new()
@@ -255,6 +256,18 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     }
 
     foreach ($line in $output) {
+        $defenseMatch = [regex]::Match("$line", '\\[FC_Sim\\]\\[(StandaloneDefenderChallengeDiag|DefensiveAssignmentDiag|DefensiveLineMotionDiag|DefenderStateOccupancyDiag|DefensiveShapeDiag|DefensiveTurnoverDiag|DefensiveDuelSpellDiag|DefensiveAerialDiag)\\]')
+        if ($defenseMatch.Success) {
+            $defensiveDiagnostics.Add([PSCustomObject]@{
+                Match = $number
+                League = $f.League
+                Home = $f.Home
+                Away = $f.Away
+                DiagnosticType = $defenseMatch.Groups[1].Value
+                RawDiagnostic = "$line"
+            })
+        }
+
         $shotMatch = [regex]::Match("$line", '\[FC_Sim\]\[StandalonePlayerShot\] team=(\S+) player_id=(\d+) shots=(\d+) on_target=(\d+) goals=(\d+) own_goals=(\d+) xg=([\d.]+)')
         if ($shotMatch.Success) {
             $sg = $shotMatch.Groups
@@ -355,6 +368,7 @@ $keepersPath = Join-Path $runDir "goalkeeper_diagnostics.csv"
 $bandsPath = Join-Path $runDir "shot_opportunity_bands.csv"
 $shotDecisionPath = Join-Path $runDir "shot_decision_summaries.csv"
 $blindGatePath = Join-Path $runDir "blind_gate_diagnostics.csv"
+$defensivePath = Join-Path $runDir "defensive_diagnostics.csv"
 $failuresPath = Join-Path $runDir "failures.csv"
 $integrityPath = Join-Path $runDir "goal_accounting_issues.csv"
 $formationPath = Join-Path $runDir "formation_mapping_issues.csv"
@@ -364,6 +378,7 @@ $keeperDiagnostics | Export-Csv -LiteralPath $keepersPath -NoTypeInformation -En
 $shotOpportunityBands | Export-Csv -LiteralPath $bandsPath -NoTypeInformation -Encoding UTF8
 $shotDecisionSummaries | Export-Csv -LiteralPath $shotDecisionPath -NoTypeInformation -Encoding UTF8
 $blindGateDiagnostics | Export-Csv -LiteralPath $blindGatePath -NoTypeInformation -Encoding UTF8
+$defensiveDiagnostics | Export-Csv -LiteralPath $defensivePath -NoTypeInformation -Encoding UTF8
 $failures | Export-Csv -LiteralPath $failuresPath -NoTypeInformation -Encoding UTF8
 $integrityIssues | Export-Csv -LiteralPath $integrityPath -NoTypeInformation -Encoding UTF8
 $formationIssues | Export-Csv -LiteralPath $formationPath -NoTypeInformation -Encoding UTF8
