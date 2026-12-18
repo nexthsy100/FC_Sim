@@ -150,17 +150,19 @@ mod fm_position_mapping_tests {
     }
 }
 
-use chrono::NaiveDate;
+use chrono::{NaiveDate, NaiveTime};
 use godot::prelude::*;
 use open_football_core::club::player::builder::PlayerBuilder;
 use open_football_core::club::player::{PlayerPosition, PlayerPositions};
 use open_football_core::club::team::tactics::MatchTacticType;
 use open_football_core::r#match::{
     CompetitionKind, FixtureContext, FootballEngine, MatchEngineConfig, MatchPlayer, MatchSquad,
+    SelectionContext,
 };
 use open_football_core::shared::fullname::FullName;
 use open_football_core::{
-    MatchRuntime, PersonAttributes, PlayerAttributes, PlayerPositionType, PlayerSkills, Tactics,
+    MatchRuntime, PersonAttributes, PlayerAttributes, PlayerCollection, PlayerPositionType,
+    PlayerSkills, StaffCollection, Tactics, Team, TeamReputation, TeamType, TrainingSchedule,
 };
 use open_football_core::{forward_census::ForwardCensus, helper_diag, midfielder_census::MidfielderCensus, mid_run_diag::KeeperChaseDiag, time_band_diag};
 
@@ -555,13 +557,9 @@ fn build_fm_skills_from_legacy_stats(stats: &serde_json::Value) -> PlayerSkills 
 }
 
 
-fn build_fm_match_player(
+fn build_fm_player_for_selection(
     row: &serde_json::Value,
-    team_id: u32,
-    position: PlayerPositionType,
-    is_substitute: bool,
-    match_date: NaiveDate,
-) -> Result<MatchPlayer, String> {
+) -> Result<open_football_core::Player, String> {
     let raw_id = row.get("player_id").and_then(|v| v.as_str()).unwrap_or("0");
     let player_id = row.get("native_id").and_then(|v| v.as_u64())
         .filter(|value| *value > 0 && *value <= u32::MAX as u64)
@@ -676,10 +674,15 @@ fn build_fm_match_player(
         .skills(skills)
         .positions({
             let mut listed_positions = native_positions_from_fm_row(row);
-            if !listed_positions.iter().any(|entry| entry.position == position) {
-                // The tactical slot remains the role used by this match;
-                // listed FM positions remain the player's underlying role profile.
-                listed_positions.push(PlayerPosition { position, level: 10 });
+            // Preserve only positions present in the source data. When the
+            // source has no mapped code, retain the existing broad-position
+            // fallback rather than granting an invented exact-slot familiarity.
+            if listed_positions.is_empty() {
+                let group = row.get("position").and_then(|v| v.as_str()).unwrap_or("MF");
+                listed_positions.push(PlayerPosition {
+                    position: native_position_for_group(group),
+                    level: 10,
+                });
             }
             PlayerPositions { positions: listed_positions }
         })
@@ -695,7 +698,7 @@ fn build_fm_match_player(
         .build()
         .map_err(|error| format!("Could not build FM player {name} ({player_id}): {error}"))?;
 
-    Ok(MatchPlayer::from_player(team_id, &player, position, is_substitute, Some(match_date)))
+    Ok(player)
 }
 
 pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -> Result<MatchSquad, String> {
@@ -703,11 +706,11 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
         .map_err(|error| format!("Could not parse K League player database: {error}"))?;
     let team_doc: serde_json::Value = serde_json::from_str(KLEAGUE_TEAMS_JSON)
         .map_err(|error| format!("Could not parse K League team database: {error}"))?;
-    let team = team_doc.get("teams").and_then(|v| v.as_array())
+    let team_row = team_doc.get("teams").and_then(|v| v.as_array())
         .and_then(|teams| teams.iter().find(|team| team.get("club_id").and_then(|v| v.as_str()) == Some(club_id)))
         .ok_or_else(|| format!("Unknown K League club id: {club_id}"))?;
-    let team_name = team.get("name").and_then(|v| v.as_str()).unwrap_or(club_id).to_string();
-    let mut roster: Vec<serde_json::Value> = player_doc.get("players").and_then(|v| v.as_array())
+    let team_name = team_row.get("name").and_then(|v| v.as_str()).unwrap_or(club_id).to_string();
+    let roster: Vec<serde_json::Value> = player_doc.get("players").and_then(|v| v.as_array())
         .ok_or_else(|| String::from("K League player list is missing"))?
         .iter()
         .filter(|player| player.get("club_id").and_then(|v| v.as_str()) == Some(club_id))
@@ -717,58 +720,86 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
         return Err(format!("{club_id} has only {} registered players", roster.len()));
     }
 
-    let selected_tactic = native_tactic_from_team(team).unwrap_or(MatchTacticType::T442);
-    let tactic_source = if native_tactic_from_team(team).is_some() { "runtime_teams.formation_or_tactic" } else { "open_football_default_no_team_tactic_data" };
+    let selected_tactic = native_tactic_from_team(team_row).unwrap_or(MatchTacticType::T442);
+    let tactic_source = if native_tactic_from_team(team_row).is_some() {
+        "runtime_teams.formation_or_tactic"
+    } else {
+        "open_football_default_no_team_tactic_data"
+    };
     let selected_tactics = Tactics::new(selected_tactic);
-    let slot_positions = selected_tactics.positions();
-    if slot_positions.len() != 11 {
-        return Err(format!("{club_id} formation {} defines {} player slots, expected 11", selected_tactic.display_name(), slot_positions.len()));
-    }
-    let mut main_squad = Vec::with_capacity(11);
-    for (index, slot_position) in slot_positions.iter().enumerate() {
-        let row = take_best_for_slot(&mut roster, *slot_position)
-            .ok_or_else(|| format!("Could not fill {club_id} formation slot {index} ({slot_position:?})"))?;
-        fc_print!("[FC_Sim][PlayerMap] club={} player={} id={} position={:?} fm_ca={} fm_pa={} verification={}",
-            team_name,
-            row.get("name").and_then(|v| v.as_str()).unwrap_or("Unknown"),
-            row.get("player_id").and_then(|v| v.as_str()).unwrap_or(""),
-            slot_position,
-            row.get("fm_ca").and_then(|v| v.as_f64()).unwrap_or(0.0),
-            row.get("fm_pa").and_then(|v| v.as_f64()).unwrap_or(0.0),
-            row.get("fm_verification_status").and_then(|v| v.as_str()).unwrap_or("UNKNOWN"));
-        main_squad.push(build_fm_match_player(&row, team_id, slot_positions[index], false, match_date)?);
+    if selected_tactics.positions().len() != 11 {
+        return Err(format!(
+            "{club_id} formation {} does not define eleven Open Football slots",
+            selected_tactic.display_name()
+        ));
     }
 
-    fc_print!("[FC_Sim][TeamTacticsSource] club={} formation={} source={}", club_id, selected_tactic.display_name(), tactic_source);
-    let mut substitutes = Vec::with_capacity(roster.len().min(9));
-    for row in roster.iter().take(9) {
-        let group = row.get("position").and_then(|v| v.as_str()).unwrap_or("MF");
-        let substitute_position = row.get("fm_positions")
-            .and_then(|value| value.as_array())
-            .and_then(|codes| codes.iter().filter_map(|value| value.as_str()).find_map(native_position_from_fm_code))
-            .unwrap_or_else(|| native_position_for_group(group));
-        substitutes.push(build_fm_match_player(
-            row, team_id, substitute_position, true, match_date
-        )?);
+    // Hydrate the complete registered roster as Open Football Player objects.
+    // The native selector, not FC_Sim's former CA-per-slot picker, decides the XI.
+    let players = roster.iter()
+        .map(build_fm_player_for_selection)
+        .collect::<Result<Vec<_>, _>>()?;
+    let native_team = Team::builder()
+        .id(team_id)
+        .league_id(None)
+        .club_id(team_id)
+        .name(team_name.clone())
+        .slug(club_id.to_ascii_lowercase())
+        .team_type(TeamType::Main)
+        .tactics(Some(selected_tactics))
+        .players(PlayerCollection::new(players))
+        // No manager attributes exist in the runtime team DB. Use Open Football's
+        // own documented empty-staff fallback (StaffStub), not invented coach data.
+        .staffs(StaffCollection::new(Vec::new()))
+        .reputation(TeamReputation::new(0, 0, 0))
+        .training_schedule(TrainingSchedule::new(
+            NaiveTime::from_hms_opt(9, 0, 0).expect("valid neutral morning time"),
+            NaiveTime::from_hms_opt(15, 0, 0).expect("valid neutral afternoon time"),
+        ))
+        .build()
+        .map_err(|error| format!("Could not construct Open Football team {club_id}: {error}"))?;
+
+    let selection_context = SelectionContext {
+        date: match_date,
+        ..SelectionContext::default()
+    };
+    let squad = native_team.get_enhanced_match_squad(&[], &selection_context);
+    if squad.main_squad.len() != 11 {
+        return Err(format!(
+            "Open Football selector returned {} starters for {club_id}, expected 11",
+            squad.main_squad.len()
+        ));
     }
 
-    Ok(MatchSquad {
-        team_id,
-        team_name,
-        tactics: Tactics::new(selected_tactic),
-        main_squad,
-        substitutes,
-        captain_id: None,
-        vice_captain_id: None,
-        penalty_taker_id: None,
-        free_kick_taker_id: None,
-        selection_omissions: Vec::new(),
-        overlooked: Vec::new(),
-        selection: Default::default(),
-        coach_snapshot: None,
-        coach_card: None,
-        familiarity: None,
-    })
+    let mut selected_ids = std::collections::HashSet::new();
+    for player in &squad.main_squad {
+        if !selected_ids.insert(player.id) {
+            return Err(format!("Open Football selector duplicated starter {} for {club_id}", player.id));
+        }
+        let source = roster.iter().find(|row| {
+            row.get("native_id").and_then(|v| v.as_u64()) == Some(u64::from(player.id))
+        });
+        let name = source.and_then(|row| row.get("display_name_ko").or_else(|| row.get("name")))
+            .and_then(|v| v.as_str()).unwrap_or("Unknown");
+        fc_print!(
+            "[FC_Sim][NativeSquadSelection] club={} player={} id={} selection_source=OpenFootball::Team::get_enhanced_match_squad",
+            team_name, name, player.id
+        );
+    }
+    for player in &squad.substitutes {
+        if !selected_ids.insert(player.id) {
+            return Err(format!("Open Football selector duplicated matchday player {} for {club_id}", player.id));
+        }
+    }
+
+    fc_print!(
+        "[FC_Sim][TeamTacticsSource] club={} formation={} source={} selector=OpenFootball::SquadSelector bench={} coach_source=OpenFootball::StaffStub_fallback",
+        club_id,
+        selected_tactic.display_name(),
+        tactic_source,
+        squad.substitutes.len()
+    );
+    Ok(squad)
 }
 
 fn run_kleague_match_data(home_club_id: &str, away_club_id: &str) -> Result<String, String> {
