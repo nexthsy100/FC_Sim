@@ -962,7 +962,7 @@ impl PlanBuilder<'_> {
     /// good the occupancy is, and position group keeps defenders out of
     /// the box in open play.
     fn box_role_weight(pos: crate::club::player::ability::position::PlayerPositionType, slot: BoxSlot, arrival: f32) -> f32 {
-        if pos.is_forward() {
+        let role = if pos.is_forward() {
             1.0
         } else if pos.is_defensive_midfielder() {
             match slot {
