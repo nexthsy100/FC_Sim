@@ -70,6 +70,9 @@ pub struct GoalkeeperSkillProfile {
     pub eccentricity: f32,
     /// Close-range one-on-one save quality.
     pub one_v_one: f32,
+    /// Effective kicking technique for striking a clearance, after skill bands
+    /// and the keeper's decision/condition multiplier.
+    pub kicking_power: f32,
     /// Distribution composite (kicks/throws/passes).
     pub distribution: f32,
     /// Communication / organisation read.
@@ -564,6 +567,7 @@ impl GoalkeeperSkillProfile {
             rushing_out_profile,
             eccentricity,
             one_v_one,
+            kicking_power: (Self::keeper_curve(reads.kicking01) * decision_mult).clamp(0.0, 1.0),
             distribution,
             communication,
             concentration,
@@ -823,6 +827,23 @@ mod tests {
         assert!(fresh.explosive_mult > tired.explosive_mult);
         assert!(fresh.dive_reach > tired.dive_reach);
         assert!(fresh.condition_mult > tired.condition_mult);
+    }
+
+    #[test]
+    fn clearance_kicking_power_uses_effective_skill_and_condition() {
+        let weak = GoalkeeperSkillProfile::from_player(&build_keeper(5.0, 9000), &default_inputs());
+        let elite = GoalkeeperSkillProfile::from_player(&build_keeper(17.0, 9000), &default_inputs());
+        let tired = GoalkeeperSkillProfile::from_player(
+            &build_keeper(17.0, 2500),
+            &GoalkeeperSkillInputs {
+                minute: 80,
+                condition_pct: 0.25,
+            },
+        );
+
+        assert!(elite.kicking_power > weak.kicking_power);
+        assert!(elite.kicking_power > tired.kicking_power);
+        assert!((0.0..=1.0).contains(&elite.kicking_power));
     }
 
     #[test]
