@@ -471,7 +471,7 @@ impl DutyAssigner<'_> {
         let mut threat_len = 0usize;
         let depth_limit = field_width * Self::THREAT_DEPTH;
         for p in self.field.players.iter() {
-            if p.team_id == self.team_id || threat_len == MAX_THREATS {
+            if p.team_id == self.team_id || p.off_pitch || threat_len == MAX_THREATS {
                 continue;
             }
             if p.tactical_position.current_position.is_goalkeeper() {
