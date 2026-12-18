@@ -810,11 +810,17 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
     let roster: Vec<serde_json::Value> = player_doc.get("players").and_then(|v| v.as_array())
         .ok_or_else(|| String::from("K League player list is missing"))?
         .iter()
-        .filter(|player| player.get("club_id").and_then(|v| v.as_str()) == Some(club_id))
+        .filter(|player| {
+            player.get("club_id").and_then(|v| v.as_str()) == Some(club_id)
+                && player.get("is_real_player").and_then(|v| v.as_bool()) == Some(true)
+        })
         .cloned()
         .collect();
     if roster.len() < 11 {
-        return Err(format!("{club_id} has only {} registered players", roster.len()));
+        return Err(format!(
+            "{club_id} has only {} real registered players; synthetic placeholders are excluded from match squads",
+            roster.len()
+        ));
     }
 
     // A missing or unsupported club formation is a data-integrity error:
@@ -1668,6 +1674,44 @@ mod fc_sim_28_team_squad_audit {
     use std::collections::{HashMap, HashSet};
 
     #[test]
+    fn paju_matchday_squad_excludes_all_synthetic_placeholders() {
+        let players_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime_players.json must parse");
+        let players = players_doc["players"].as_array().expect("players array missing");
+        let synthetic_ids: HashSet<u32> = players.iter()
+            .filter(|player| {
+                player["club_id"] == "PAJU_FRONTIER"
+                    && player["is_real_player"].as_bool() == Some(false)
+            })
+            .filter_map(|player| player["native_id"].as_u64().map(|id| id as u32))
+            .collect();
+        let real_ids: HashSet<u32> = players.iter()
+            .filter(|player| {
+                player["club_id"] == "PAJU_FRONTIER"
+                    && player["is_real_player"].as_bool() == Some(true)
+            })
+            .filter_map(|player| player["native_id"].as_u64().map(|id| id as u32))
+            .collect();
+
+        assert_eq!(synthetic_ids.len(), 18, "Paju placeholder inventory changed");
+        assert!(real_ids.len() >= 11, "Paju needs at least eleven real registered players");
+
+        let date = NaiveDate::from_ymd_opt(2027, 3, 1).expect("valid fixture date");
+        let squad = build_kleague_squad("PAJU_FRONTIER", 1, date)
+            .expect("Paju squad must build from real players");
+        let selected: Vec<u32> = squad.main_squad.iter()
+            .chain(squad.substitutes.iter())
+            .map(|player| player.id)
+            .collect();
+
+        assert_eq!(squad.main_squad.len(), 11);
+        assert!(selected.iter().all(|id| real_ids.contains(id)),
+            "Paju matchday squad contains a player outside its real runtime roster");
+        assert!(selected.iter().all(|id| !synthetic_ids.contains(id)),
+            "Paju synthetic placeholder entered the matchday squad");
+    }
+
+    #[test]
     fn all_28_kleague_clubs_build_valid_open_football_squads() {
         let players_doc: serde_json::Value =
             serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime_players.json must parse");
@@ -1722,9 +1766,18 @@ mod fc_sim_28_team_squad_audit {
             assert_eq!(squad.main_squad.len(), 11, "{team_name} starting XI size");
             assert!(squad.substitutes.len() <= 9, "{team_name} substitute count exceeds 9");
 
+            let real_roster_ids: HashSet<u32> = players.iter()
+                .filter(|player| {
+                    player["club_id"].as_str() == Some(club_id)
+                        && player["is_real_player"].as_bool() == Some(true)
+                })
+                .filter_map(|player| player["native_id"].as_u64().map(|id| id as u32))
+                .collect();
             let mut ids = HashSet::new();
             for player in squad.main_squad.iter().chain(squad.substitutes.iter()) {
                 assert!(ids.insert(player.id), "duplicate selected player id={} club={club_id}", player.id);
+                assert!(real_roster_ids.contains(&player.id),
+                    "synthetic or foreign player selected: player_id={} club={club_id}", player.id);
             }
             assert_eq!(ids.len(), squad.main_squad.len() + squad.substitutes.len());
             selected_players_total += ids.len();
