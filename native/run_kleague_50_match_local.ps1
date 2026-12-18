@@ -34,18 +34,18 @@ function Get-RoundFixtures {
             $a = $rotation[$i]
             $b = $rotation[13 - $i]
             if (($round + $i) % 2 -eq 0) {
-                $home = $a
-                $away = $b
+                $homeTeam = $a
+                $awayTeam = $b
             } else {
-                $home = $b
-                $away = $a
+                $homeTeam = $b
+                $awayTeam = $a
             }
 
             [PSCustomObject]@{
                 League = $League
                 Round = $round
-                Home = $home
-                Away = $away
+                Home = $homeTeam
+                Away = $awayTeam
             }
         }
 
