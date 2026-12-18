@@ -49,7 +49,7 @@ impl ForwardRunningInBehindState {
             } else {
                 Self::held(ctx, aim)
             };
-            let minute = sc::SkillComposite::minute_from_ms(ctx.context.total_match_time);
+            let minute = sc::minute_from_ms(ctx.context.total_match_time);
             let bands = SkillBands::for_player(ctx.player, minute);
             let acceleration = bands.apply(ctx.player.skills.physical.acceleration, SkillCategory::Explosive) / 20.0;
             return SteeringBehavior::Seek { target: aim }
@@ -154,7 +154,7 @@ impl ForwardRunningInBehindState {
         // A good runner sits on the shoulder; a poor one strays past it and
         // gets flagged, which is where the real four-to-six a match come
         // from.
-        let minute = sc::SkillComposite::minute_from_ms(ctx.context.total_match_time);
+        let minute = sc::minute_from_ms(ctx.context.total_match_time);
         let bands = SkillBands::for_player(ctx.player, minute);
         let timing = ((bands.apply(ctx.player.skills.mental.off_the_ball, SkillCategory::Mental)
             + bands.apply(ctx.player.skills.mental.anticipation, SkillCategory::Mental))
