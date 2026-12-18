@@ -89,7 +89,7 @@ impl KeeperRelease {
             ctx.in_state_time,
             ctx.team().tempo(),
             held_ms,
-            ctx.player.skills.mental.decisions,
+            GoalkeeperSkillProfile::from_ctx(ctx).decision_making,
         )
     }
 
