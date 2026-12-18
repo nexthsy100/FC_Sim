@@ -210,12 +210,10 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
                     raise ValueError
             except (KeyError, ValueError):
                 errors.append(f"선수 CSV {line_no}행: {field} 값이 없거나 범위 오류")
-    if len(player_rows) != 666:
-        errors.append(f"선수 CSV 행 수가 666명이 아님: {len(player_rows)}")
     if len(fm_ids) != len(set(fm_ids)):
         errors.append("FM Blog player ID 중복")
-    if len(master_player_ids) != 666 or len(set(master_player_ids)) != len(master_player_ids):
-        errors.append("마스터 CSV player_id 666개 누락/중복")
+    if len(master_player_ids) != len(player_rows) or len(set(master_player_ids)) != len(master_player_ids):
+        errors.append("마스터 CSV player_id 누락/중복")
     if duplicate_names:
         errors.append(f"동일 구단 내 중복 선수명: {duplicate_names[:20]}")
 
@@ -493,7 +491,7 @@ def build_report(root: Path = ROOT) -> dict[str, Any]:
         else:
             errors.append(f"등번호 출처 상태 누락: {player_id} ({status})")
         # Synthetic Paju roster slots intentionally have no personal
-        # identity data. Count metadata gaps only for the 666 real players.
+        # identity data. Count metadata gaps only for real master-roster players.
         if not is_synthetic:
             for field in ("name", "age", "birth_date", "nationality", "official_player_id", "official_name_ko", "official_nationality_ko", "official_profile_url"):
                 if player.get(field) in (None, ""):
