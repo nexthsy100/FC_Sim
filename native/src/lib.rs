@@ -44,6 +44,41 @@ mod fm_position_mapping_tests {
     }
 
     #[test]
+    fn derives_open_football_role_levels_from_listed_fm_positions() {
+        use super::native_positions_from_fm_row;
+        use open_football_core::club::player::PlayerPositions;
+        use open_football_core::RoleLevels;
+
+        let row = serde_json::json!({
+            "fm_positions": ["DM", "MC", "AMC", "UNKNOWN"]
+        });
+        let positions = PlayerPositions {
+            positions: native_positions_from_fm_row(&row),
+        };
+        let roles = RoleLevels::of(&positions);
+
+        assert_eq!(roles.level(PlayerPositionType::DefensiveMidfielder), 10.0);
+        assert_eq!(roles.level(PlayerPositionType::MidfielderCenter), 10.0);
+        assert_eq!(roles.level(PlayerPositionType::AttackingMidfielderCenter), 10.0);
+        assert_eq!(roles.level(PlayerPositionType::Goalkeeper), 0.0);
+    }
+
+    #[test]
+    fn derives_open_football_team_style_from_selected_formation() {
+        use open_football_core::{TacticalStyle, Tactics};
+
+        let cases = [
+            (MatchTacticType::T442, TacticalStyle::Balanced),
+            (MatchTacticType::T433, TacticalStyle::Attacking),
+            (MatchTacticType::T4231, TacticalStyle::Possession),
+            (MatchTacticType::T4141, TacticalStyle::Defensive),
+        ];
+        for (formation, expected_style) in cases {
+            assert_eq!(Tactics::new(formation).tactical_style(), expected_style);
+        }
+    }
+
+    #[test]
     fn maps_every_fm27_position_code_used_by_the_runtime_database() {
         let cases = [
             ("GK", PlayerPositionType::Goalkeeper),
