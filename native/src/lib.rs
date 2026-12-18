@@ -169,7 +169,7 @@ mod fm_position_mapping_tests {
                 let mut listed_positions = native_positions_from_fm_row(source);
                 if listed_positions.is_empty() {
                     let group = source.get("position").and_then(|value| value.as_str()).unwrap_or("MF");
-                    listed_positions.push(open_football_core::PlayerPosition {
+                    listed_positions.push(open_football_core::club::player::PlayerPosition {
                         position: native_position_for_group(group),
                         level: 10,
                     });
