@@ -549,6 +549,10 @@ pub struct DefenderCensusSnapshot {
     pub phase_ticks: [u64; Phase::COUNT],
     pub relaxed_alert_changes: u64,
     pub relaxed_alert_reversed: u64,
+    /// Chases entered by the universal dispatcher override, separate from state-owned TakeBall doors.
+    pub dispatcher_forced_chases: u64,
+    /// Existing TakeBall chases yielded by the universal dispatcher override.
+    pub dispatcher_yielded_chases: u64,
     pub chase_entries: [u64; DefenderState::SLOTS],
     pub chase_reversed: [[u64; ChaseYield::COUNT]; DefenderState::SLOTS],
     pub deflections: [u64; DeflectionKind::COUNT],
@@ -584,6 +588,8 @@ static TACKLING_ENTRIES: AtomicU64 = AtomicU64::new(0);
 static PRESSING_TO_TACKLING: AtomicU64 = AtomicU64::new(0);
 static JOCKEYING_TO_TACKLING: AtomicU64 = AtomicU64::new(0);
 static TACKLING_PROCESS_ENTRIES: AtomicU64 = AtomicU64::new(0);
+static DISPATCHER_FORCED_CHASES: AtomicU64 = AtomicU64::new(0);
+static DISPATCHER_YIELDED_CHASES: AtomicU64 = AtomicU64::new(0);
 static CHALLENGES: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
 static CHALLENGE_OUTCOMES: [[AtomicU64; 3]; 2] = [const { [const { AtomicU64::new(0) }; 3] }; 2];
 static CHALLENGE_SPEED_CMPS: AtomicU64 = AtomicU64::new(0);
@@ -1018,6 +1024,18 @@ impl DefenderCensus {
         }
         watch.duty = duty;
         watch.rank = rank;
+
+        if redirect == DispatchRedirect::Force
+            && before != PlayerState::Defender(DefenderState::TakeBall)
+            && ctx.player.state == PlayerState::Defender(DefenderState::TakeBall)
+        {
+            Self::bump(&DISPATCHER_FORCED_CHASES);
+        }
+        if matches!(redirect, DispatchRedirect::Yield(_))
+            && before == PlayerState::Defender(DefenderState::TakeBall)
+        {
+            Self::bump(&DISPATCHER_YIELDED_CHASES);
+        }
 
         Self::follow_chase(watch, before, current, redirect, result);
     }
@@ -1564,6 +1582,8 @@ impl DefenderCensus {
             phase_ticks: Self::read(&PHASE_TICKS),
             relaxed_alert_changes: RELAXED_ALERT_CHANGES.load(Ordering::Relaxed),
             relaxed_alert_reversed: RELAXED_ALERT_REVERSED.load(Ordering::Relaxed),
+            dispatcher_forced_chases: DISPATCHER_FORCED_CHASES.load(Ordering::Relaxed),
+            dispatcher_yielded_chases: DISPATCHER_YIELDED_CHASES.load(Ordering::Relaxed),
             chase_entries: Self::read(&CHASE_ENTRIES),
             chase_reversed: Self::read2(&CHASE_REVERSED),
             deflections: Self::read(&DEFLECTIONS),
@@ -1586,6 +1606,8 @@ impl DefenderCensus {
             &PRESSING_TO_TACKLING,
             &JOCKEYING_TO_TACKLING,
             &TACKLING_PROCESS_ENTRIES,
+            &DISPATCHER_FORCED_CHASES,
+            &DISPATCHER_YIELDED_CHASES,
             &CHALLENGE_SPEED_CMPS,
             &CHALLENGE_GOAL_SIDE,
             &FLIGHTS_BOTH,
