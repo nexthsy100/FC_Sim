@@ -31,8 +31,10 @@ pub struct GameTickContext {
     /// dispatcher's loose-ball force/yield overrides (22 players × ~44
     /// entries per un-owned tick) with an O(1) lookup per player.
     pub chase: LooseBallChase,
-    /// Once-per-tick join of the on-pitch roster (`context.players.
-    /// entries`) with the live position store. The `teammates()/
+    /// Once-per-tick join of the active on-pitch roster from
+    /// `context.players.entries` with the live position store. Dismissed
+    /// players can remain in the compact match collection, so active status
+    /// is checked against PlayerFieldData before joining. The `teammates()/
     /// opponents()` iterators and the per-player team aggregates
     /// (`is_best_player_to_chase_ball`, `is_teammate_chasing_ball`)
     /// previously re-did an id→position hash probe (and a `by_id` skill
@@ -388,9 +390,10 @@ impl ChaseRow {
     }
 }
 
-/// Who gets to a loose ball first, per side, over the men on the pitch
-/// (`positions.players.on_pitch()`). The bench stands at the off-pitch
-/// sentinel and could never win a race, yet pricing it was the most
+/// Who gets to a loose ball first, per side, over active men on the pitch
+/// (`positions.players.on_pitch()`, excluding `off_pitch`). The bench
+/// stands at the off-pitch sentinel and could never win a race, yet pricing
+/// it was the most
 /// expensive row there is — a runner who never reaches the path walks
 /// every sample of it. Players committed to an un-abortable action
 /// (`chase_eligible == false`) keep a row but never hold a designation.
