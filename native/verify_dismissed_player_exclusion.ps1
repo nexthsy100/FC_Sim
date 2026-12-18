@@ -86,7 +86,7 @@ Write-Log '경기 시뮬레이션은 실행하지 않습니다.'
 try {
     Show-Progress 0 '검증 준비' '초기화'
 
-    Invoke-Stage 1 0 50 '집중 회귀 테스트' 'test --manifest-path vendor/open-football/Cargo.toml -p core dismissed_players_are_excluded_from_roster_join_and_spatial_grid'
+    Invoke-Stage 1 0 50 '퇴장 선수 전체 회귀 테스트' 'test --manifest-path vendor/open-football/Cargo.toml -p core dismissed_'
 
     Invoke-Stage 2 50 95 'FC_Sim 네이티브 통합 컴파일' 'check --manifest-path native/Cargo.toml'
 
