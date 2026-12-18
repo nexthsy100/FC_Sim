@@ -133,6 +133,14 @@ mod fm_position_mapping_tests {
             assert!((coach_card.preference.press - native_tactics.pressing_intensity()).abs() < 0.001);
             assert!((coach_card.preference.block_height - native_tactics.defensive_line_height()).abs() < 0.001);
             assert!((coach_card.preference.compactness - native_tactics.compactness()).abs() < 0.001);
+            assert!((coach_card.preference.commitment - native_tactics.commitment()).abs() < 0.001);
+            // Open Football's Tactics API does not expose formation-derived
+            // width, tempo or directness. Keep those explicitly neutral until
+            // structured club instructions exist; do not infer values from prose.
+            assert!((coach_card.preference.width - 0.5).abs() < 0.001);
+            assert!((coach_card.preference.tempo - 0.5).abs() < 0.001);
+            assert!((coach_card.preference.directness - 0.5).abs() < 0.001);
+            assert!(coach_card.preference.dials().iter().all(|dial| (0.0..=1.0).contains(dial)));
 
             let ids: HashSet<u32> = squad.main_squad.iter().map(|player| player.id).collect();
             assert_eq!(ids.len(), 11, "duplicate starter in {club_id}");
@@ -154,6 +162,14 @@ mod fm_position_mapping_tests {
                 "duplicate player across XI and substitutes for {club_id}"
             );
         }
+    }
+
+    #[test]
+    fn missing_or_unsupported_primary_formation_is_not_silently_replaced() {
+        let missing = serde_json::json!({"club_id": "TEST"});
+        let unsupported = serde_json::json!({"club_id": "TEST", "formation": "4-1-2-1-2"});
+        assert!(native_tactic_from_team(&missing).is_none());
+        assert!(native_tactic_from_team(&unsupported).is_none());
     }
 
     #[test]
