@@ -1,3 +1,33 @@
+#[cfg(test)]
+mod fm_position_mapping_tests {
+    use super::native_position_from_fm_code;
+    use crate::PlayerPositionType;
+
+    #[test]
+    fn maps_every_fm27_position_code_used_by_the_runtime_database() {
+        let cases = [
+            ("GK", PlayerPositionType::Goalkeeper),
+            ("DC", PlayerPositionType::DefenderCenter),
+            ("DL", PlayerPositionType::DefenderLeft),
+            ("DR", PlayerPositionType::DefenderRight),
+            ("DM", PlayerPositionType::DefensiveMidfielder),
+            ("MC", PlayerPositionType::MidfielderCenter),
+            ("ML", PlayerPositionType::MidfielderLeft),
+            ("MR", PlayerPositionType::MidfielderRight),
+            ("AML", PlayerPositionType::AttackingMidfielderLeft),
+            ("AMC", PlayerPositionType::AttackingMidfielderCenter),
+            ("AMR", PlayerPositionType::AttackingMidfielderRight),
+            ("WBL", PlayerPositionType::WingbackLeft),
+            ("WBR", PlayerPositionType::WingbackRight),
+            ("ST", PlayerPositionType::Striker),
+        ];
+        for (fm_code, expected) in cases {
+            assert_eq!(native_position_from_fm_code(fm_code), Some(expected), "{fm_code}");
+        }
+        assert_eq!(native_position_from_fm_code("UNKNOWN"), None);
+    }
+}
+
 use chrono::NaiveDate;
 use godot::prelude::*;
 use open_football_core::club::player::builder::PlayerBuilder;
@@ -111,13 +141,54 @@ fn take_best_for_group(roster: &mut Vec<serde_json::Value>, group: &str) -> Opti
     Some(roster.remove(index))
 }
 
+fn native_position_from_fm_code(code: &str) -> Option<PlayerPositionType> {
+    use PlayerPositionType::*;
+    Some(match code {
+        "GK" => Goalkeeper,
+        "SW" => Sweeper,
+        "DL" => DefenderLeft,
+        "DC" => DefenderCenter,
+        "DR" => DefenderRight,
+        "DM" => DefensiveMidfielder,
+        "ML" => MidfielderLeft,
+        "MC" => MidfielderCenter,
+        "MR" => MidfielderRight,
+        "AML" => AttackingMidfielderLeft,
+        "AMC" => AttackingMidfielderCenter,
+        "AMR" => AttackingMidfielderRight,
+        "WBL" => WingbackLeft,
+        "WBR" => WingbackRight,
+        "ST" => Striker,
+        "FL" => ForwardLeft,
+        "FC" => ForwardCenter,
+        "FR" => ForwardRight,
+        _ => return None,
+    })
+}
+
+fn native_positions_from_fm_row(row: &serde_json::Value) -> Vec<PlayerPosition> {
+    let mut positions = Vec::new();
+    if let Some(codes) = row.get("fm_positions").and_then(|value| value.as_array()) {
+        for code in codes.iter().filter_map(|value| value.as_str()) {
+            if let Some(position) = native_position_from_fm_code(code) {
+                if !positions.iter().any(|entry: &PlayerPosition| entry.position == position) {
+                    // FM27 supplies listed position codes but no familiarity levels.
+                    // Preserve the listed roles without fabricating graded familiarity.
+                    positions.push(PlayerPosition { position, level: 10 });
+                }
+            }
+        }
+    }
+    positions
+}
+
 fn native_position_for_group(group: &str) -> PlayerPositionType {
     match group {
         "GK" => PlayerPositionType::Goalkeeper,
-        "DF" => PlayerPositionType::DefenderCenterLeft,
-        "MF" => PlayerPositionType::MidfielderCenterLeft,
-        "FW" => PlayerPositionType::ForwardLeft,
-        _ => PlayerPositionType::MidfielderCenterLeft,
+        "DF" => PlayerPositionType::DefenderCenter,
+        "MF" => PlayerPositionType::MidfielderCenter,
+        "FW" => PlayerPositionType::Striker,
+        _ => PlayerPositionType::MidfielderCenter,
     }
 }
 
@@ -424,8 +495,14 @@ fn build_fm_match_player(
         .country_id(1)
         .attributes(PersonAttributes::default())
         .skills(skills)
-        .positions(PlayerPositions {
-            positions: vec![PlayerPosition { position, level: 20 }],
+        .positions({
+            let mut listed_positions = native_positions_from_fm_row(row);
+            if !listed_positions.iter().any(|entry| entry.position == position) {
+                // The tactical slot remains the role used by this match;
+                // listed FM positions remain the player's underlying role profile.
+                listed_positions.push(PlayerPosition { position, level: 10 });
+            }
+            PlayerPositions { positions: listed_positions }
         })
         .player_attributes(PlayerAttributes {
             condition: 9000,
@@ -501,8 +578,12 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
     let mut substitutes = Vec::with_capacity(roster.len().min(9));
     for row in roster.iter().take(9) {
         let group = row.get("position").and_then(|v| v.as_str()).unwrap_or("MF");
+        let substitute_position = row.get("fm_positions")
+            .and_then(|value| value.as_array())
+            .and_then(|codes| codes.iter().filter_map(|value| value.as_str()).find_map(native_position_from_fm_code))
+            .unwrap_or_else(|| native_position_for_group(group));
         substitutes.push(build_fm_match_player(
-            row, team_id, native_position_for_group(group), true, match_date
+            row, team_id, substitute_position, true, match_date
         )?);
     }
 
