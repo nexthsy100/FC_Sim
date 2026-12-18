@@ -27,23 +27,29 @@ echo.
 echo ============================================================
 echo  Dismissed Player Exclusion Verification
 echo ============================================================
-echo  [1/2] Focused regression test
-echo        Cargo output will be shown live and saved to the log.
+echo  [1/2] Focused regression test - RUNNING
+echo        Compiling and running the focused regression test...
+echo        Full Cargo output will be displayed when this stage finishes.
 echo.
-
-powershell -NoProfile -ExecutionPolicy Bypass -Command "& { cmd.exe /d /c 'cargo test --manifest-path vendor\open-football\Cargo.toml -p core dismissed_players_are_excluded_from_roster_join_and_spatial_grid 2^>^&1' | Tee-Object -FilePath '%LOG%' -Append; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }"
-if errorlevel 1 goto failed
+>> "%LOG%" echo [1/2] Focused regression test
+cargo test --manifest-path "vendor\open-football\Cargo.toml" -p core dismissed_players_are_excluded_from_roster_join_and_spatial_grid >> "%LOG%" 2>&1
+set "STAGE_EXIT=%ERRORLEVEL%"
+type "%LOG%"
+if not "%STAGE_EXIT%"=="0" goto failed
 
 echo.
-echo [1/2] Regression test: PASS
+echo [1/2] Focused regression test - PASS
 echo.
 echo ============================================================
-echo  [2/2] FC_Sim native integration compile
-echo ============================================================
+echo  [2/2] FC_Sim native integration compile - RUNNING
+echo        Checking native integration dependencies...
 echo.
-
-powershell -NoProfile -ExecutionPolicy Bypass -Command "& { cmd.exe /d /c 'cargo check --manifest-path native\Cargo.toml 2^>^&1' | Tee-Object -FilePath '%LOG%' -Append; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }"
-if errorlevel 1 goto failed
+>> "%LOG%" echo.
+>> "%LOG%" echo [2/2] FC_Sim native integration compile
+cargo check --manifest-path "native\Cargo.toml" >> "%LOG%" 2>&1
+set "STAGE_EXIT=%ERRORLEVEL%"
+type "%LOG%"
+if not "%STAGE_EXIT%"=="0" goto failed
 
 >> "%LOG%" echo.
 >> "%LOG%" echo RESULT: PASS
