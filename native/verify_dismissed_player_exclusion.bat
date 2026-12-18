@@ -6,7 +6,7 @@ title Dismissed Player Exclusion Verification
 echo ============================================================
 echo  Dismissed Player Exclusion Verification
 echo ============================================================
-echo  진행률 0~100%% 표시
+echo  퇴장 선수 관련 전체 회귀 테스트 + 네이티브 컴파일
 echo  오류 발생 시 즉시 FAIL 및 종료 코드 표시
 echo  로그 파일: %CD%\Log\dismissed_player_exclusion_verify.txt
 echo.
