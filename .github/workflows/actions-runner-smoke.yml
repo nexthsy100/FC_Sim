@@ -13,5 +13,13 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     steps:
-      - name: Confirm GitHub-hosted runner starts
-        run: echo "ACTIONS_RUNNER_SMOKE_OK"
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install actionlint
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Validate Rust workflow syntax
+        run: actionlint .github/workflows/rust-compile-check.yml
