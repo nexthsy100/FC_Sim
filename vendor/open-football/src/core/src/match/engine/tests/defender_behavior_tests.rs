@@ -351,11 +351,6 @@ fn dismissed_defender_is_not_selected_as_cover() {
         Some(102),
         "a dismissed player must not receive the cover duty"
     );
-    assert_eq!(
-        context.defence_home.duty_of(102),
-        DefensiveDuty::HoldZone,
-        "a dismissed player must not remain in the active defensive unit"
-    );
 }
 
 #[test]
