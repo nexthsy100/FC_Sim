@@ -807,6 +807,17 @@ impl PlanBuilder<'_> {
         // short outlet.
         let staged = BoxMovement::stage_at(side, self.ball_pos.x, field_width) > 0.0;
         let mut boxed = HeldSet::default();
+        // Build the fatigue/pressure-aware arrival licence once per eligible
+        // midfielder, not once for every slot he is scored against.
+        let midfield_arrivals: Vec<(u32, f32)> = self
+            .outfielders()
+            .filter(|p| {
+                let pos = p.tactical_position.current_position;
+                pos.is_midfielder() || pos.is_defensive_midfielder()
+            })
+            .filter(|p| (p.position - self.ball_pos).magnitude() < Self::ATTACK_RADIUS)
+            .map(|p| (p.id, self.midfield_arrival(p)))
+            .collect();
         // Each slot takes the best REMAINING candidate, so the
         // assignments are exclusive by construction. Slots are filled
         // near → far → deep because the near-post runner is the most
@@ -820,7 +831,12 @@ impl PlanBuilder<'_> {
                 .filter(|p| Some(p.id) != plan.carrier)
                 .filter(|p| (p.position - self.ball_pos).magnitude() < Self::ATTACK_RADIUS)
                 .map(|p| {
-                    let mut score = self.slot_fit(p, slot, target);
+                    let arrival = midfield_arrivals
+                        .iter()
+                        .find(|(id, _)| *id == p.id)
+                        .map(|(_, arrival)| *arrival)
+                        .unwrap_or(1.0);
+                    let mut score = self.slot_fit(p, slot, target, arrival);
                     // Incumbency: keeping a job is worth a little, so a
                     // marginal score change doesn't send two players
                     // swapping runs mid-attack.
@@ -1026,7 +1042,7 @@ impl PlanBuilder<'_> {
         ).arrival
     }
 
-    fn slot_fit(&self, player: &MatchPlayer, slot: BoxSlot, target: Vector3<f32>) -> f32 {
+    fn slot_fit(&self, player: &MatchPlayer, slot: BoxSlot, target: Vector3<f32>, arrival: f32) -> f32 {
         let gap = (player.position - target).magnitude();
         // A run of ~25 m is the outer limit of "he can make it in time".
         let reach = (1.0 - gap / 200.0).clamp(0.0, 1.0);
@@ -1048,11 +1064,6 @@ impl PlanBuilder<'_> {
         // deliberately less eager to abandon the screen, but is not a
         // centre-back and must not inherit the defender-only penalty.
         let pos = player.tactical_position.current_position;
-        let arrival = if pos.is_midfielder() || pos.is_defensive_midfielder() {
-            self.midfield_arrival(player)
-        } else {
-            1.0
-        };
         let role = Self::box_role_weight(pos, slot, arrival);
 
         (reach * 0.42 + quality * 0.28 + timing * 0.30) * role
