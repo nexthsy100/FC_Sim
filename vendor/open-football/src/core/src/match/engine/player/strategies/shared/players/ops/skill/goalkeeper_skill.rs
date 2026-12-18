@@ -74,6 +74,13 @@ pub struct GoalkeeperSkillProfile {
     pub kicking_power: f32,
     /// Effective vision for choosing a goal-kick target.
     pub vision: f32,
+    /// Effective throwing technique for a hand distribution.
+    pub throwing_power: f32,
+    /// Effective short-pass technique (passing and first touch).
+    pub short_distribution: f32,
+    /// Effective decision-making and composure for release choices.
+    pub decision_making: f32,
+    pub composure: f32,
     /// Distribution composite (kicks/throws/passes).
     pub distribution: f32,
     /// Communication / organisation read.
@@ -570,6 +577,14 @@ impl GoalkeeperSkillProfile {
             one_v_one,
             kicking_power: (Self::keeper_curve(reads.kicking01) * decision_mult).clamp(0.0, 1.0),
             vision: (Self::keeper_curve(reads.vision01) * decision_mult).clamp(0.0, 1.0),
+            throwing_power: (Self::keeper_curve(reads.throwing01) * decision_mult).clamp(0.0, 1.0),
+            short_distribution: ((Self::keeper_curve(reads.gk_passing01)
+                + Self::keeper_curve(reads.gk_first_touch01))
+                * 0.5
+                * decision_mult)
+                .clamp(0.0, 1.0),
+            decision_making: (Self::keeper_curve(reads.decisions01) * decision_mult).clamp(0.0, 1.0),
+            composure: (Self::keeper_curve(reads.composure01) * decision_mult).clamp(0.0, 1.0),
             distribution,
             communication,
             concentration,
@@ -848,6 +863,10 @@ mod tests {
         assert!((0.0..=1.0).contains(&elite.kicking_power));
         assert!(elite.vision > weak.vision);
         assert!(elite.vision > tired.vision);
+        assert!(elite.throwing_power > weak.throwing_power);
+        assert!(elite.short_distribution > weak.short_distribution);
+        assert!(elite.decision_making > weak.decision_making);
+        assert!(elite.composure > weak.composure);
     }
 
     #[test]
