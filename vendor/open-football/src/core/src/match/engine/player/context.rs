@@ -500,7 +500,12 @@ impl LooseBallChase {
             let speed = ball_vel.x.hypot(ball_vel.y);
             (speed > 1e-3).then(|| (ball_vel.x / speed, ball_vel.y / speed))
         };
-        for meta in positions.players.on_pitch().iter().filter(|meta| !meta.off_pitch) {
+        for meta in positions
+            .players
+            .on_pitch()
+            .iter()
+            .filter(|meta| !meta.off_pitch)
+        {
             let read_wait = if Some(meta.side) == knowing_side {
                 0.0
             } else {
