@@ -21,7 +21,7 @@ New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 Push-Location $repoRoot
 try {
     Write-Host "Running all 28 K League club squad-construction checks."
-    Write-Host "Expected database: 28 teams (K1=14, K2=14), 687 players."
+    Write-Host "Expected database: 28 teams (K1=14, K2=14); player totals are read from the runtime DB."
     Write-Host "Log: $logPath"
     Write-Host ""
 
@@ -36,7 +36,7 @@ try {
         "--manifest-path", "native\Cargo.toml",
         "--features", "standalone",
         "--lib",
-        "all_28_kleague_clubs_build_valid_open_football_squads",
+        "all_runtime_kleague_clubs_build_valid_open_football_squads",
         "--", "--nocapture"
     ) -WorkingDirectory $repoRoot -NoNewWindow -Wait -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
 
@@ -52,7 +52,7 @@ try {
     }
 
     $logText = [System.IO.File]::ReadAllText($logPath)
-    $summaryPattern = '\[FC_SIM_KLEAGUE_28_TEAM_SQUAD_AUDIT_SUMMARY\] teams=28 players=687 goalkeepers=\d+ k1=14 k2=14 squad_builds=28 selected_player_entries=\d+ result=PASS'
+    $summaryPattern = '\[FC_SIM_KLEAGUE_28_TEAM_SQUAD_AUDIT_SUMMARY\] teams=28 players=\d+ goalkeepers=\d+ k1=14 k2=14 squad_builds=28 selected_player_entries=\d+ result=PASS'
     if ($logText -notmatch $summaryPattern) {
         throw "Cargo exited successfully, but the expected 28-team audit summary was not found. Inspect $logPath"
     }
