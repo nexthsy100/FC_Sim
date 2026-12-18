@@ -95,7 +95,8 @@ mod fm_position_mapping_tests {
             assert_ne!(club_id, "GIMCHEON_SANGMU", "deleted club must stay absent");
             let expected_tactic = native_tactic_from_team(team)
                 .unwrap_or_else(|| panic!("unsupported primary formation for {club_id}"));
-            let expected_slots = Tactics::new(expected_tactic).positions();
+            let expected_tactics = Tactics::new(expected_tactic);
+            let expected_slots = expected_tactics.positions();
             assert_eq!(expected_slots.len(), 11, "formation slot count for {club_id}");
 
             let squad = build_kleague_squad(club_id, 1, date)
@@ -156,7 +157,7 @@ use open_football_core::club::player::builder::PlayerBuilder;
 use open_football_core::club::player::{PlayerPosition, PlayerPositions};
 use open_football_core::club::team::tactics::MatchTacticType;
 use open_football_core::r#match::{
-    CompetitionKind, FixtureContext, FootballEngine, MatchEngineConfig, MatchPlayer, MatchSquad,
+    CompetitionKind, FixtureContext, FootballEngine, MatchEngineConfig, MatchSquad,
     SelectionContext,
 };
 use open_football_core::shared::fullname::FullName;
@@ -252,9 +253,6 @@ fn fm_ability(value: &serde_json::Value, key: &str, fallback: u8) -> u8 {
     (1.0 + (raw.clamp(1.0, 99.0) - 1.0) * (199.0 / 98.0)).round() as u8
 }
 
-fn fm_group_matches(player: &serde_json::Value, group: &str) -> bool {
-    player.get("position").and_then(|v| v.as_str()).unwrap_or("") == group
-}
 
 fn native_position_from_fm_code(code: &str) -> Option<PlayerPositionType> {
     use PlayerPositionType::*;
@@ -341,36 +339,6 @@ fn native_group_for_position(position: PlayerPositionType) -> &'static str {
         | AttackingMidfielderCenter | AttackingMidfielderRight => "MF",
         Striker | ForwardLeft | ForwardCenter | ForwardRight => "FW",
     }
-}
-
-fn take_best_for_slot(
-    roster: &mut Vec<serde_json::Value>,
-    slot_position: PlayerPositionType,
-) -> Option<serde_json::Value> {
-    let slot_group = native_group_for_position(slot_position);
-    let index = roster.iter().enumerate()
-        .filter(|(_, player)| {
-            player.get("fm_positions").and_then(|value| value.as_array())
-                .map(|codes| codes.iter().filter_map(|value| value.as_str())
-                    .filter_map(native_position_from_fm_code)
-                    .any(|position| position == slot_position))
-                .unwrap_or(false)
-        })
-        .max_by_key(|(_, player)| {
-            player.get("fm_ca").and_then(|value| value.as_f64())
-                .map(|value| (value * 100.0).round() as i64).unwrap_or(0)
-        })
-        .map(|(index, _)| index)
-        .or_else(|| {
-            roster.iter().enumerate()
-                .filter(|(_, player)| fm_group_matches(player, slot_group))
-                .max_by_key(|(_, player)| {
-                    player.get("fm_ca").and_then(|value| value.as_f64())
-                        .map(|value| (value * 100.0).round() as i64).unwrap_or(0)
-                })
-                .map(|(index, _)| index)
-        })?;
-    Some(roster.remove(index))
 }
 
 const FM_TECHNICAL_KEYS: [&str; 14] = ["corners","crossing","dribbling","finishing","first_touch","free_kick_taking","heading","long_shots","long_throws","marking","passing","penalty_taking","tackling","technique"];
