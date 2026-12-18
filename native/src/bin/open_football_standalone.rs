@@ -160,6 +160,10 @@ fn main() -> Result<(), String> {
     println!("[FC_Sim][ForwardShotDecisionDiag] calls={} hardgate={} beyond_range={} no_clear_lane_or_angle={} reached_appetite_roll={} roll_approved={} pass_deferral={} hold_after_roll={} mean_xg={:.3} mean_willingness={:.3}",
         calls, hardgate, beyond_range, no_clear, reached_roll, approved, pass_deferral, holds,
         mean_xg, mean_willingness);
+    println!("[FC_Sim][ForwardShotBlindGateDiag] angle_below_8deg={} immediate_pressure_block={} other_blind={}",
+        helper_diag::HOLD_BLIND_ANGLE.load(Relaxed),
+        helper_diag::HOLD_BLIND_PRESSURE.load(Relaxed),
+        helper_diag::HOLD_BLIND_OTHER.load(Relaxed));
     for row in helper_diag::HelperDiag::opportunity_band_summary() {
         println!("[FC_Sim][ForwardShotOpportunityBand] {}", row);
     }

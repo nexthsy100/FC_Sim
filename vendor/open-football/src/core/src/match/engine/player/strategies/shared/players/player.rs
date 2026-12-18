@@ -73,6 +73,9 @@ pub struct GoalSight {
     /// several metres off, and the further ahead he is the more time he
     /// has to get across.
     pub cover: f32,
+    /// Diagnostic-only reason for the shared blind sentinel.
+    #[cfg(feature = "match-logs")]
+    pub blind_reason: u8,
     // Diagnostic-only census captured from this exact GoalSight computation.
     #[cfg(feature = "match-logs")]
     pub corridor_candidates: u32,
@@ -108,6 +111,12 @@ impl GoalSight {
     /// somebody is stood in front of the ball, or when the goal is not
     /// visible at all, and callers treat either as "no shot" anyway.
     pub fn blind() -> Self {
+        Self::blind_for(0)
+    }
+
+    /// Same gameplay result as `blind`, with a match-log-only reason code:
+    /// 1 = visible opening below 0.14 rad; 2 = immediate pressure block.
+    pub fn blind_for(_reason: u8) -> Self {
         GoalSight {
             angle_clarity: 0.0,
             angle_quality: 0.0,
@@ -115,6 +124,8 @@ impl GoalSight {
             pressure_clarity: 0.0,
             corridor_clarity: 0.0,
             cover: 1.0,
+            #[cfg(feature = "match-logs")]
+            blind_reason: _reason,
             #[cfg(feature = "match-logs")]
             corridor_candidates: 0,
             #[cfg(feature = "match-logs")]
@@ -143,6 +154,8 @@ impl GoalSight {
             pressure_clarity: 1.0,
             corridor_clarity: 1.0,
             cover: 0.0,
+            #[cfg(feature = "match-logs")]
+            blind_reason: 0,
             #[cfg(feature = "match-logs")]
             corridor_candidates: 0,
             #[cfg(feature = "match-logs")]
@@ -659,7 +672,7 @@ impl<'p> PlayerOperationsImpl<'p> {
         };
         // Below 8° (0.14 rad) → blind shot.
         if visible_opening < 0.14 {
-            return GoalSight::blind();
+            return GoalSight::blind_for(1);
         }
 
         // 2) Immediate-pressure clarity. Linear ramp: defender at 0u
@@ -692,7 +705,7 @@ impl<'p> PlayerOperationsImpl<'p> {
         let pressure_clarity = (1.0 - closest_pressure).clamp(0.0, 1.0);
         // Defender at point-blank (≤2u) blocks the strike physically.
         if closest_pressure > 0.83 {
-            return GoalSight::blind();
+            return GoalSight::blind_for(2);
         }
 
         // 3) Corridor clarity. For each defender along the shot line
@@ -860,6 +873,8 @@ impl<'p> PlayerOperationsImpl<'p> {
             pressure_clarity,
             corridor_clarity,
             cover: cover.clamp(0.0, 1.0),
+            #[cfg(feature = "match-logs")]
+            blind_reason: 0,
             #[cfg(feature = "match-logs")]
             corridor_candidates,
             #[cfg(feature = "match-logs")]

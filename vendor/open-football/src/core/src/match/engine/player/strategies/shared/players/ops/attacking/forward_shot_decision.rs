@@ -70,6 +70,11 @@ pub mod helper_diag {
     pub static HOLD_PLAYER_GATE: AtomicU64 = AtomicU64::new(0);
     pub static HOLD_NO_LANE: AtomicU64 = AtomicU64::new(0);
     pub static HOLD_NO_ANGLE: AtomicU64 = AtomicU64::new(0);
+    /// Reasons for GoalSight's shared blind sentinel; separate from its
+    /// legacy lane/angle zero counters, which necessarily rise together.
+    pub static HOLD_BLIND_ANGLE: AtomicU64 = AtomicU64::new(0);
+    pub static HOLD_BLIND_PRESSURE: AtomicU64 = AtomicU64::new(0);
+    pub static HOLD_BLIND_OTHER: AtomicU64 = AtomicU64::new(0);
 
     /// Per-call-site ShotDecision::evaluate outcomes: [Shoot, Pass, Hold].
     /// This observes every helper entry, including paths not covered by ForwardCensus.
@@ -144,6 +149,9 @@ pub mod helper_diag {
                 &HOLD_PLAYER_GATE,
                 &HOLD_NO_LANE,
                 &HOLD_NO_ANGLE,
+                &HOLD_BLIND_ANGLE,
+                &HOLD_BLIND_PRESSURE,
+                &HOLD_BLIND_OTHER,
             ].into_iter()
                 .chain(CALLER_SHOOT.iter())
                 .chain(CALLER_PASS.iter())
@@ -7126,6 +7134,11 @@ impl<'a> ForwardShot<'a> {
             {
                 helper_diag::HOLD_NO_CLEAR.fetch_add(1, Ordering::Relaxed);
                 TimeBandDiag::record_reject(3, distance);
+                match sight.blind_reason {
+                    1 => helper_diag::HOLD_BLIND_ANGLE.fetch_add(1, Ordering::Relaxed),
+                    2 => helper_diag::HOLD_BLIND_PRESSURE.fetch_add(1, Ordering::Relaxed),
+                    _ => helper_diag::HOLD_BLIND_OTHER.fetch_add(1, Ordering::Relaxed),
+                };
                 if sight.lane <= 0.0 {
                     helper_diag::HOLD_NO_LANE.fetch_add(1, Ordering::Relaxed);
                 }

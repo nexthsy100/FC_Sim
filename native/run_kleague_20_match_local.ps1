@@ -107,6 +107,7 @@ $playerShots = [System.Collections.Generic.List[object]]::new()
 $keeperDiagnostics = [System.Collections.Generic.List[object]]::new()
 $shotOpportunityBands = [System.Collections.Generic.List[object]]::new()
 $shotDecisionSummaries = [System.Collections.Generic.List[object]]::new()
+$blindGateDiagnostics = [System.Collections.Generic.List[object]]::new()
 $failures = [System.Collections.Generic.List[object]]::new()
 $integrityIssues = [System.Collections.Generic.List[object]]::new()
 $formationIssues = [System.Collections.Generic.List[object]]::new()
@@ -317,6 +318,21 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
             })
         }
 
+        $blindMatch = [regex]::Match("$line", '\[FC_Sim\]\[ForwardShotBlindGateDiag\] angle_below_8deg=(\d+) immediate_pressure_block=(\d+) other_blind=(\d+)')
+        if ($blindMatch.Success) {
+            $bg = $blindMatch.Groups
+            $blindGateDiagnostics.Add([PSCustomObject]@{
+                Match = $number
+                League = $f.League
+                Home = $f.Home
+                Away = $f.Away
+                AngleBelow8Deg = [int]$bg[1].Value
+                ImmediatePressureBlock = [int]$bg[2].Value
+                OtherBlind = [int]$bg[3].Value
+                RawDiagnostic = "$line"
+            })
+        }
+
         if ("$line" -match '\[FC_Sim\]\[ForwardShotHoldSummary\]') {
             $shotDecisionSummaries.Add([PSCustomObject]@{
                 Match = $number
@@ -338,6 +354,7 @@ $playersPath = Join-Path $runDir "player_shots.csv"
 $keepersPath = Join-Path $runDir "goalkeeper_diagnostics.csv"
 $bandsPath = Join-Path $runDir "shot_opportunity_bands.csv"
 $shotDecisionPath = Join-Path $runDir "shot_decision_summaries.csv"
+$blindGatePath = Join-Path $runDir "blind_gate_diagnostics.csv"
 $failuresPath = Join-Path $runDir "failures.csv"
 $integrityPath = Join-Path $runDir "goal_accounting_issues.csv"
 $formationPath = Join-Path $runDir "formation_mapping_issues.csv"
@@ -346,6 +363,7 @@ $playerShots | Export-Csv -LiteralPath $playersPath -NoTypeInformation -Encoding
 $keeperDiagnostics | Export-Csv -LiteralPath $keepersPath -NoTypeInformation -Encoding UTF8
 $shotOpportunityBands | Export-Csv -LiteralPath $bandsPath -NoTypeInformation -Encoding UTF8
 $shotDecisionSummaries | Export-Csv -LiteralPath $shotDecisionPath -NoTypeInformation -Encoding UTF8
+$blindGateDiagnostics | Export-Csv -LiteralPath $blindGatePath -NoTypeInformation -Encoding UTF8
 $failures | Export-Csv -LiteralPath $failuresPath -NoTypeInformation -Encoding UTF8
 $integrityIssues | Export-Csv -LiteralPath $integrityPath -NoTypeInformation -Encoding UTF8
 $formationIssues | Export-Csv -LiteralPath $formationPath -NoTypeInformation -Encoding UTF8
@@ -375,6 +393,7 @@ Write-Host "Player shot rows (Korean names): $playersPath"
 Write-Host "Goalkeeper diagnostics: $keepersPath"
 Write-Host "Shot opportunity bands: $bandsPath"
 Write-Host "Shot decision summaries: $shotDecisionPath"
+Write-Host "Shot blind-gate diagnostics: $blindGatePath"
 Write-Host "Failure list: $failuresPath"
 Write-Host "Goal accounting issues: $integrityPath"
 Write-Host "Formation mapping issues: $formationPath"
