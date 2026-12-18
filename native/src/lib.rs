@@ -188,8 +188,8 @@ use open_football_core::club::player::{PlayerPosition, PlayerPositions};
 use open_football_core::club::team::tactics::MatchTacticType;
 use open_football_core::r#match::{
     engine::{CoachCard, GamePlan},
+    squad::SelectionContext,
     CompetitionKind, FixtureContext, FootballEngine, MatchEngineConfig, MatchSquad,
-    SelectionContext,
 };
 use open_football_core::shared::fullname::FullName;
 use open_football_core::{
