@@ -56,6 +56,11 @@ impl YouthProtection {
     /// pass (condition < 2000) are excluded so the predicate does not
     /// double-fire.
     pub(super) fn is_candidate(player: &MatchPlayer, today: NaiveDate) -> bool {
+        // A sent-off player is no longer eligible for any substitution
+        // decision, including youth-protection replacements.
+        if player.off_pitch {
+            return false;
+        }
         if player.tactical_position.current_position == PlayerPositionType::Goalkeeper {
             return false;
         }
@@ -640,23 +645,33 @@ impl Substitutions {
     ) -> TacticalNeed {
         if match_minutes >= 45 {
             let match_coach = context.coach_for_team(team_id);
-            let condition_avg = field
-                .players
-                .iter()
-                .filter(|p| p.team_id == team_id)
-                .map(|p| p.player_attributes.condition as f32 / 10000.0)
-                .sum::<f32>()
-                / field
-                    .players
-                    .iter()
-                    .filter(|p| p.team_id == team_id)
-                    .count()
-                    .max(1) as f32;
+            let condition_avg = Self::active_condition_average(
+                field.players.iter().filter(|p| p.team_id == team_id),
+            );
             // The bench answers to the same coach as the pitch: his
             // stance and his read decide what it is asked for.
             TacticalNeed::from_coach(match_coach.stance(), match_coach.metrics, condition_avg)
         } else {
             TacticalNeed::Fatigue
+        }
+    }
+
+    /// Average condition of the players still eligible to play. A sent-off
+    /// player remains in the match record for statistics, but must not pull
+    /// the tactical read toward his condition.
+    fn active_condition_average<'a>(
+        players: impl Iterator<Item = &'a MatchPlayer>,
+    ) -> f32 {
+        let mut total = 0.0f32;
+        let mut count = 0usize;
+        for player in players.filter(|p| !p.off_pitch) {
+            total += player.player_attributes.condition as f32 / 10_000.0;
+            count += 1;
+        }
+        if count == 0 {
+            0.0
+        } else {
+            total / count as f32
         }
     }
 
@@ -1530,6 +1545,36 @@ mod tests {
         p.player_attributes.condition = 4000;
         p.is_force_match_selection = true;
         assert!(YouthProtection::is_candidate(&p, today()));
+    }
+
+    #[test]
+    fn youth_protection_skips_sent_off_players() {
+        let mut p = build_match_player(d(2010, 1, 1), PlayerPositionType::ForwardLeft);
+        p.player_attributes.condition = 4000;
+        p.off_pitch = true;
+        assert!(!YouthProtection::is_candidate(&p, today()));
+    }
+
+    #[test]
+    fn substitution_tactical_condition_average_ignores_sent_off_players() {
+        let mut active = build_match_player(d(1998, 1, 1), PlayerPositionType::MidfielderCenter);
+        active.player_attributes.condition = 8000;
+        let mut sent_off = build_match_player(d(1998, 1, 1), PlayerPositionType::ForwardLeft);
+        sent_off.player_attributes.condition = 100;
+        sent_off.off_pitch = true;
+
+        let average = Substitutions::active_condition_average([&active, &sent_off].into_iter());
+        assert!((average - 0.8).abs() < 0.0001);
+    }
+
+    #[test]
+    fn substitution_tactical_condition_average_is_zero_without_active_players() {
+        let mut sent_off = build_match_player(d(1998, 1, 1), PlayerPositionType::ForwardLeft);
+        sent_off.player_attributes.condition = 100;
+        sent_off.off_pitch = true;
+
+        let average = Substitutions::active_condition_average([&sent_off].into_iter());
+        assert_eq!(average, 0.0);
     }
 
     /// Sub-test for the comment in [`super`] explaining that
