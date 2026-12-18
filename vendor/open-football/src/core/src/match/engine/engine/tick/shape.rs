@@ -340,6 +340,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         // same one; see `teamplay::attack`.
         let attack_inputs = AttackRefreshInputs {
             field,
+            minute: (context.total_match_time / 60_000) as u32,
             home_team_id: context.field_home_team_id,
             away_team_id: context.field_away_team_id,
             home_attacking: context.tactical_home.wants_bodies_forward(),
