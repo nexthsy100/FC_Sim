@@ -2,6 +2,24 @@
 mod fm_position_mapping_tests {
     use super::native_position_from_fm_code;
     use open_football_core::PlayerPositionType;
+    use open_football_core::club::team::tactics::MatchTacticType;
+
+    #[test]
+    fn maps_only_explicit_runtime_team_formations() {
+        let cases = [
+            ("4-4-2", MatchTacticType::T442),
+            ("4-3-3", MatchTacticType::T433),
+            ("4-2-3-1", MatchTacticType::T4231),
+            ("3-5-2", MatchTacticType::T352),
+            ("4-1-4-1", MatchTacticType::T4141),
+        ];
+        for (formation, expected) in cases {
+            let team = serde_json::json!({"formation": formation});
+            assert_eq!(native_tactic_from_team(&team), Some(expected), "{formation}");
+        }
+        assert_eq!(native_tactic_from_team(&serde_json::json!({"team_type":"BALANCED","team_type_status":"WAITING_FOR_PLAYER_ATTRIBUTES"})), None);
+        assert_eq!(native_tactic_from_team(&serde_json::json!({"formation":"unknown"})), None);
+    }
 
     #[test]
     fn maps_every_fm27_position_code_used_by_the_runtime_database() {
@@ -180,6 +198,29 @@ fn native_positions_from_fm_row(row: &serde_json::Value) -> Vec<PlayerPosition> 
         }
     }
     positions
+}
+
+fn native_tactic_from_team(team: &serde_json::Value) -> Option<MatchTacticType> {
+    let raw = team.get("formation").and_then(|value| value.as_str())
+        .or_else(|| team.get("tactic").and_then(|value| value.as_str()))?;
+    let normalized = raw.trim().to_ascii_uppercase().replace(['-', '_', ' '], "");
+    Some(match normalized.as_str() {
+        "442" | "T442" => MatchTacticType::T442,
+        "433" | "T433" => MatchTacticType::T433,
+        "451" | "T451" => MatchTacticType::T451,
+        "4231" | "T4231" => MatchTacticType::T4231,
+        "352" | "T352" => MatchTacticType::T352,
+        "442DIAMOND" | "T442DIAMOND" => MatchTacticType::T442Diamond,
+        "442DIAMONDWIDE" | "T442DIAMONDWIDE" => MatchTacticType::T442DiamondWide,
+        "442NARROW" | "T442NARROW" => MatchTacticType::T442Narrow,
+        "4141" | "T4141" => MatchTacticType::T4141,
+        "4411" | "T4411" => MatchTacticType::T4411,
+        "343" | "T343" => MatchTacticType::T343,
+        "1333" | "T1333" => MatchTacticType::T1333,
+        "4312" | "T4312" => MatchTacticType::T4312,
+        "4222" | "T4222" => MatchTacticType::T4222,
+        _ => return None,
+    })
 }
 
 fn native_position_for_group(group: &str) -> PlayerPositionType {
@@ -552,6 +593,9 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
         PlayerPositionType::ForwardLeft,
         PlayerPositionType::ForwardRight,
     ];
+    let selected_tactic = native_tactic_from_team(team).unwrap_or(MatchTacticType::T442);
+    let tactic_source = if native_tactic_from_team(team).is_some() { "runtime_teams.formation_or_tactic" } else { "open_football_default_no_team_tactic_data" };
+    let slot_positions = Tactics::new(selected_tactic).positions();
     let mut main_squad = Vec::with_capacity(11);
     for (index, group) in slot_groups.iter().enumerate() {
         let row = take_best_for_group(&mut roster, group)
@@ -575,6 +619,7 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
         main_squad.push(build_fm_match_player(&row, team_id, slot_positions[index], false, match_date)?);
     }
 
+    fc_print!("[FC_Sim][TeamTacticsSource] club={} formation={} source={}", club_id, selected_tactic.display_name(), tactic_source);
     let mut substitutes = Vec::with_capacity(roster.len().min(9));
     for row in roster.iter().take(9) {
         let group = row.get("position").and_then(|v| v.as_str()).unwrap_or("MF");
@@ -590,7 +635,11 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
     Ok(MatchSquad {
         team_id,
         team_name,
-        tactics: Tactics::new(MatchTacticType::T442),
+        tactics: if native_tactic_from_team(team).is_some() {
+            Tactics::with_reason(selected_tactic, open_football_core::club::team::tactics::TacticSelectionReason::TeamComposition, 0.5)
+        } else {
+            Tactics::new(selected_tactic)
+        },
         main_squad,
         substitutes,
         captain_id: None,
@@ -710,7 +759,11 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let player_ids: Vec<u32> = home_player_ids.iter().chain(away_player_ids.iter()).copied().collect();
     godot_print!("[FC_Sim][KLeagueRoster] home_team={} home_players={} away_team={} away_players={} mapped_ids={:?}",
         home.team_name, home_player_ids.len(), away.team_name, away_player_ids.len(), player_ids);
-    godot_print!("[FC_Sim][MatchTacticsMap] home_team={} home_tactic=442 away_team={} away_tactic=442 source=build_kleague_squad_fixed_default", home.team_name, away.team_name);
+    godot_print!("[FC_Sim][MatchTacticsMap] home_team={} home_tactic={} away_team={} away_tactic={} home_source={} away_source={}",
+        home.team_name, home.tactics.tactic_type.display_name(),
+        away.team_name, away.tactics.tactic_type.display_name(),
+        if home.tactics.selected_reason == open_football_core::club::team::tactics::TacticSelectionReason::Default { "runtime_or_default" } else { "runtime" },
+        if away.tactics.selected_reason == open_football_core::club::team::tactics::TacticSelectionReason::Default { "runtime_or_default" } else { "runtime" });
     let player_metadata_json = build_player_metadata_json(&player_ids)?;
     let shot_bar_env = std::env::var("OF_SHOT_BAR").unwrap_or_else(|_| String::from("unset"));
     let shot_settle_env = std::env::var("OF_SHOT_SETTLE_MS").unwrap_or_else(|_| String::from("unset"));
