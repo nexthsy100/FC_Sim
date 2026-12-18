@@ -70,12 +70,12 @@ mod fm_position_mapping_tests {
         use open_football_core::Tactics;
 
         let cases = [
-            (MatchTacticType::T442, 0.60, 0.50, 0.50, 0.60),
-            (MatchTacticType::T433, 1.00, 0.80, 0.50, 0.50),
-            (MatchTacticType::T4231, 0.80, 0.70, 0.70, 0.70),
-            (MatchTacticType::T4141, 0.30, 0.25, 0.85, 0.85),
+            (MatchTacticType::T442, 0.60, 0.50, 0.60),
+            (MatchTacticType::T433, 1.00, 0.80, 0.50),
+            (MatchTacticType::T4231, 0.80, 0.70, 0.70),
+            (MatchTacticType::T4141, 0.30, 0.25, 0.85),
         ];
-        for (formation, press, line, compactness, expected_width) in cases {
+        for (formation, press, line, compactness) in cases {
             let tactics = Tactics::new(formation);
             let card = native_coach_card_from_tactics(&tactics);
             assert!((card.preference.press - press).abs() < 0.001, "{formation:?} press");
@@ -85,7 +85,6 @@ mod fm_position_mapping_tests {
             assert_eq!(card.preference.tempo, 0.5, "{formation:?} tempo remains neutral");
             assert_eq!(card.preference.directness, 0.5, "{formation:?} directness remains neutral");
             assert_eq!(card.preference.commitment, 0.5, "{formation:?} commitment remains neutral");
-            let _ = expected_width;
         }
     }
 
