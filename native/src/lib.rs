@@ -64,6 +64,32 @@ mod fm_position_mapping_tests {
     }
 
     #[test]
+    fn maps_native_formation_style_into_open_football_match_coach_plan() {
+        use super::native_coach_card_from_tactics;
+        use open_football_core::club::team::tactics::MatchTacticType;
+        use open_football_core::Tactics;
+
+        let cases = [
+            (MatchTacticType::T442, 0.60, 0.50, 0.50, 0.60),
+            (MatchTacticType::T433, 1.00, 0.80, 0.50, 0.50),
+            (MatchTacticType::T4231, 0.80, 0.70, 0.70, 0.70),
+            (MatchTacticType::T4141, 0.30, 0.25, 0.85, 0.85),
+        ];
+        for (formation, press, line, compactness, expected_width) in cases {
+            let tactics = Tactics::new(formation);
+            let card = native_coach_card_from_tactics(&tactics);
+            assert!((card.preference.press - press).abs() < 0.001, "{formation:?} press");
+            assert!((card.preference.block_height - line).abs() < 0.001, "{formation:?} line");
+            assert!((card.preference.compactness - compactness).abs() < 0.001, "{formation:?} compactness");
+            assert_eq!(card.preference.width, 0.5, "{formation:?} width remains neutral");
+            assert_eq!(card.preference.tempo, 0.5, "{formation:?} tempo remains neutral");
+            assert_eq!(card.preference.directness, 0.5, "{formation:?} directness remains neutral");
+            assert_eq!(card.preference.commitment, 0.5, "{formation:?} commitment remains neutral");
+            let _ = expected_width;
+        }
+    }
+
+    #[test]
     fn derives_open_football_team_style_from_selected_formation() {
         use open_football_core::{TacticalStyle, Tactics};
 
@@ -103,6 +129,11 @@ mod fm_position_mapping_tests {
                 .unwrap_or_else(|error| panic!("squad build failed for {club_id}: {error}"));
             assert_eq!(squad.main_squad.len(), 11, "starting XI size for {club_id}");
             assert_eq!(squad.tactics.tactic_type, expected_tactic, "tactic for {club_id}");
+            let coach_card = squad.coach_card.expect("formation-derived Open Football coach card");
+            let native_tactics = Tactics::new(expected_tactic);
+            assert!((coach_card.preference.press - native_tactics.pressing_intensity()).abs() < 0.001);
+            assert!((coach_card.preference.block_height - native_tactics.defensive_line_height()).abs() < 0.001);
+            assert!((coach_card.preference.compactness - native_tactics.compactness()).abs() < 0.001);
 
             let ids: HashSet<u32> = squad.main_squad.iter().map(|player| player.id).collect();
             assert_eq!(ids.len(), 11, "duplicate starter in {club_id}");
