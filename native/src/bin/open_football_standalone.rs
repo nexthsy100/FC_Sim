@@ -14,6 +14,9 @@ fn main() -> Result<(), String> {
         .ok_or_else(|| String::from("Invalid fixture date"))?;
     let home = build_kleague_squad(home_id, 1, date)?;
     let away = build_kleague_squad(away_id, 2, date)?;
+    println!("[FC_Sim][StandaloneMatchTactics] home_team={} home_formation={} away_team={} away_formation={} source=runtime_teams.json",
+        home_id, home.tactics.tactic_type.display_name(),
+        away_id, away.tactics.tactic_type.display_name());
     let home_ids: std::collections::HashSet<u32> = home.main_squad.iter()
         .chain(home.substitutes.iter()).map(|player| player.id).collect();
     let away_ids: std::collections::HashSet<u32> = away.main_squad.iter()
@@ -73,10 +76,12 @@ fn main() -> Result<(), String> {
     let mut home_shots = 0_u32;
     let mut home_on_target = 0_u32;
     let mut home_player_goals = 0_u32;
+    let mut home_own_goals = 0_u32;
     let mut home_xg = 0.0_f32;
     let mut away_shots = 0_u32;
     let mut away_on_target = 0_u32;
     let mut away_player_goals = 0_u32;
+    let mut away_own_goals = 0_u32;
     let mut away_xg = 0.0_f32;
 
     for (player_id, stats) in result.player_stats.iter() {
@@ -84,16 +89,18 @@ fn main() -> Result<(), String> {
             home_shots += u32::from(stats.shots_total);
             home_on_target += u32::from(stats.shots_on_target);
             home_player_goals += u32::from(stats.goals);
+            home_own_goals += u32::from(stats.own_goals);
             home_xg += stats.xg;
         } else if away_ids.contains(player_id) {
             away_shots += u32::from(stats.shots_total);
             away_on_target += u32::from(stats.shots_on_target);
             away_player_goals += u32::from(stats.goals);
+            away_own_goals += u32::from(stats.own_goals);
             away_xg += stats.xg;
         }
     }
 
-    let mut player_shot_rows: Vec<(u32, &'static str, u32, u32, u32, f32)> = result.player_stats.iter()
+    let mut player_shot_rows: Vec<(u32, &'static str, u32, u32, u32, u32, f32)> = result.player_stats.iter()
         .filter_map(|(player_id, stats)| {
             let team = if home_ids.contains(player_id) {
                 "home"
@@ -102,15 +109,15 @@ fn main() -> Result<(), String> {
             } else {
                 return None;
             };
-            if stats.shots_total == 0 && stats.goals == 0 {
+            if stats.shots_total == 0 && stats.goals == 0 && stats.own_goals == 0 {
                 return None;
             }
-            Some((*player_id, team, u32::from(stats.shots_total), u32::from(stats.shots_on_target), u32::from(stats.goals), stats.xg))
+            Some((*player_id, team, u32::from(stats.shots_total), u32::from(stats.shots_on_target), u32::from(stats.goals), u32::from(stats.own_goals), stats.xg))
         })
         .collect();
     player_shot_rows.sort_by(|a, b| {
         b.2.cmp(&a.2)
-            .then_with(|| b.5.partial_cmp(&a.5).unwrap_or(std::cmp::Ordering::Equal))
+            .then_with(|| b.6.partial_cmp(&a.6).unwrap_or(std::cmp::Ordering::Equal))
             .then_with(|| a.0.cmp(&b.0))
     });
 
@@ -141,14 +148,14 @@ fn main() -> Result<(), String> {
         fixture_id, config.seed, date,
         if cfg!(debug_assertions) { "debug" } else { "release" },
         if cfg!(debug_assertions) { 300_000_u64 } else { 2_700_000_u64 });
-    println!("[FC_Sim][StandaloneMatchSummary] home={} score={}-{} away={} duration_ms={} goals={} home_shots={} home_on_target={} home_goals={} home_player_goals={} home_xg={:.3} away_shots={} away_on_target={} away_goals={} away_player_goals={} away_xg={:.3}",
+    println!("[FC_Sim][StandaloneMatchSummary] home={} score={}-{} away={} duration_ms={} goals={} home_shots={} home_on_target={} home_goals={} home_player_goals={} home_own_goals={} home_xg={:.3} away_shots={} away_on_target={} away_goals={} away_player_goals={} away_own_goals={} away_xg={:.3}",
         home_id, score.home_team.get(), score.away_team.get(), away_id, result.match_time_ms,
-        result.goal_timeline().len(), home_shots, home_on_target, score.home_team.get(), home_player_goals, home_xg,
-        away_shots, away_on_target, score.away_team.get(), away_player_goals, away_xg);
+        result.goal_timeline().len(), home_shots, home_on_target, score.home_team.get(), home_player_goals, home_own_goals, home_xg,
+        away_shots, away_on_target, score.away_team.get(), away_player_goals, away_own_goals, away_xg);
     println!("[FC_Sim][StandalonePlayerShotStats] rows={} note=player_id_maps_to_PlayerSkillMap_lines", player_shot_rows.len());
-    for (player_id, team, shots, on_target, goals, xg) in &player_shot_rows {
-        println!("[FC_Sim][StandalonePlayerShot] team={} player_id={} shots={} on_target={} goals={} xg={:.3}",
-            team, player_id, shots, on_target, goals, xg);
+    for (player_id, team, shots, on_target, goals, own_goals, xg) in &player_shot_rows {
+        println!("[FC_Sim][StandalonePlayerShot] team={} player_id={} shots={} on_target={} goals={} own_goals={} xg={:.3}",
+            team, player_id, shots, on_target, goals, own_goals, xg);
     }
     println!("[FC_Sim][ForwardShotDecisionDiag] calls={} hardgate={} beyond_range={} no_clear_lane_or_angle={} reached_appetite_roll={} roll_approved={} pass_deferral={} hold_after_roll={} mean_xg={:.3} mean_willingness={:.3}",
         calls, hardgate, beyond_range, no_clear, reached_roll, approved, pass_deferral, holds,
@@ -195,7 +202,6 @@ fn main() -> Result<(), String> {
     for trace in helper_diag::HelperDiag::hold_trace_snapshot() {
         println!("[FC_Sim][ForwardShotHoldTrace] {}", trace);
     }
-    println!("[FC_Sim][StandaloneMatchTactics] home=442 away=442 source=build_kleague_squad_fixed_default");
     println!("[FC_Sim][StandaloneForwardCensus] jobs={:?} runs={:?} requests={:?} approved={:?} taken={:?} refused={:?}",
         forward.job_ticks, forward.runs, forward.requests, forward.approved, forward.taken, forward.refused);
     println!("[FC_Sim][StandaloneDefenderChallengeDiag] observer_tackling_entries={} pressing_to_tackling={} jockeying_to_tackling={} tackling_process_entries={} block_attempts={} block_outcomes=[won,missed,foul]:{:?} recovery_attempts={} recovery_outcomes=[won,missed,foul]:{:?} challenge_goal_side={} challenge_speed_cmps_sum={}",
