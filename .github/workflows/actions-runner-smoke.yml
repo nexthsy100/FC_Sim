@@ -1,0 +1,17 @@
+name: Actions Runner Smoke
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/actions-runner-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm GitHub-hosted runner starts
+        run: echo "ACTIONS_RUNNER_SMOKE_OK"
