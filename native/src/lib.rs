@@ -635,11 +635,7 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
     Ok(MatchSquad {
         team_id,
         team_name,
-        tactics: if native_tactic_from_team(team).is_some() {
-            Tactics::with_reason(selected_tactic, open_football_core::club::team::tactics::TacticSelectionReason::TeamComposition, 0.5)
-        } else {
-            Tactics::new(selected_tactic)
-        },
+        tactics: Tactics::new(selected_tactic),
         main_squad,
         substitutes,
         captain_id: None,
@@ -759,11 +755,9 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let player_ids: Vec<u32> = home_player_ids.iter().chain(away_player_ids.iter()).copied().collect();
     godot_print!("[FC_Sim][KLeagueRoster] home_team={} home_players={} away_team={} away_players={} mapped_ids={:?}",
         home.team_name, home_player_ids.len(), away.team_name, away_player_ids.len(), player_ids);
-    godot_print!("[FC_Sim][MatchTacticsMap] home_team={} home_tactic={} away_team={} away_tactic={} home_source={} away_source={}",
-        home.team_name, home.tactics.tactic_type.display_name(),
-        away.team_name, away.tactics.tactic_type.display_name(),
-        if home.tactics.selected_reason == open_football_core::club::team::tactics::TacticSelectionReason::Default { "runtime_or_default" } else { "runtime" },
-        if away.tactics.selected_reason == open_football_core::club::team::tactics::TacticSelectionReason::Default { "runtime_or_default" } else { "runtime" });
+    godot_print!("[FC_Sim][MatchTacticsMap] home_team={} home_tactic={} home_reason={:?} away_team={} away_tactic={} away_reason={:?}",
+        home.team_name, home.tactics.tactic_type.display_name(), home.tactics.selected_reason,
+        away.team_name, away.tactics.tactic_type.display_name(), away.tactics.selected_reason);
     let player_metadata_json = build_player_metadata_json(&player_ids)?;
     let shot_bar_env = std::env::var("OF_SHOT_BAR").unwrap_or_else(|_| String::from("unset"));
     let shot_settle_env = std::env::var("OF_SHOT_SETTLE_MS").unwrap_or_else(|_| String::from("unset"));
