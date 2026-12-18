@@ -1153,10 +1153,15 @@ mod box_slot_tests {
         let far_post = BoxSlot::FarPost;
 
         assert!(PlanBuilder::box_role_weight(dm, cutback, 0.5) < PlanBuilder::box_role_weight(cm, cutback, 0.5));
-        assert_eq!(PlanBuilder::box_role_weight(cm, cutback), PlanBuilder::box_role_weight(am, cutback, 0.5));
-        assert!(PlanBuilder::box_role_weight(cm, cutback) > PlanBuilder::box_role_weight(wide, cutback, 0.5));
-        assert!(PlanBuilder::box_role_weight(dm, far_post, 0.5) < PlanBuilder::box_role_weight(wide, far_post));
-        assert_eq!(PlanBuilder::box_role_weight(dm, cutback), 0.35);
+        assert_eq!(PlanBuilder::box_role_weight(cm, cutback, 0.5), PlanBuilder::box_role_weight(am, cutback, 0.5));
+        assert!(PlanBuilder::box_role_weight(cm, cutback, 0.5) > PlanBuilder::box_role_weight(wide, cutback, 0.5));
+        assert!(PlanBuilder::box_role_weight(dm, far_post, 0.5) < PlanBuilder::box_role_weight(wide, far_post, 0.5));
+        assert_eq!(PlanBuilder::box_role_weight(dm, cutback, 0.5), 0.35 * 0.675);
+        assert!(
+            PlanBuilder::box_role_weight(cm, cutback, 0.9)
+                > PlanBuilder::box_role_weight(cm, cutback, 0.2),
+            "a stronger arrival licence must improve a midfielder's box-slot fit"
+        );
     }
 
     #[test]
