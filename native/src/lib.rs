@@ -23,6 +23,27 @@ mod fm_position_mapping_tests {
     }
 
     #[test]
+    fn classifies_all_open_football_formation_slots_by_line() {
+        use super::native_group_for_position;
+        use PlayerPositionType::*;
+        let cases = [
+            (Goalkeeper, "GK"), (Sweeper, "DF"), (DefenderLeft, "DF"),
+            (DefenderCenterLeft, "DF"), (DefenderCenter, "DF"),
+            (DefenderCenterRight, "DF"), (DefenderRight, "DF"),
+            (WingbackLeft, "DF"), (WingbackRight, "DF"),
+            (DefensiveMidfielder, "MF"), (MidfielderLeft, "MF"),
+            (MidfielderCenterLeft, "MF"), (MidfielderCenter, "MF"),
+            (MidfielderCenterRight, "MF"), (MidfielderRight, "MF"),
+            (AttackingMidfielderLeft, "MF"), (AttackingMidfielderCenter, "MF"),
+            (AttackingMidfielderRight, "MF"), (Striker, "FW"),
+            (ForwardLeft, "FW"), (ForwardCenter, "FW"), (ForwardRight, "FW"),
+        ];
+        for (position, expected) in cases {
+            assert_eq!(native_group_for_position(position), expected, "{position:?}");
+        }
+    }
+
+    #[test]
     fn maps_every_fm27_position_code_used_by_the_runtime_database() {
         let cases = [
             ("GK", PlayerPositionType::Goalkeeper),
@@ -232,6 +253,49 @@ fn native_position_for_group(group: &str) -> PlayerPositionType {
         "FW" => PlayerPositionType::Striker,
         _ => PlayerPositionType::MidfielderCenter,
     }
+}
+
+fn native_group_for_position(position: PlayerPositionType) -> &'static str {
+    use PlayerPositionType::*;
+    match position {
+        Goalkeeper => "GK",
+        Sweeper | DefenderLeft | DefenderCenterLeft | DefenderCenter | DefenderCenterRight | DefenderRight
+        | WingbackLeft | WingbackRight => "DF",
+        DefensiveMidfielder | MidfielderLeft | MidfielderCenterLeft | MidfielderCenter
+        | MidfielderCenterRight | MidfielderRight | AttackingMidfielderLeft
+        | AttackingMidfielderCenter | AttackingMidfielderRight => "MF",
+        Striker | ForwardLeft | ForwardCenter | ForwardRight => "FW",
+    }
+}
+
+fn take_best_for_slot(
+    roster: &mut Vec<serde_json::Value>,
+    slot_position: PlayerPositionType,
+) -> Option<serde_json::Value> {
+    let slot_group = native_group_for_position(slot_position);
+    let index = roster.iter().enumerate()
+        .filter(|(_, player)| {
+            player.get("fm_positions").and_then(|value| value.as_array())
+                .map(|codes| codes.iter().filter_map(|value| value.as_str())
+                    .filter_map(native_position_from_fm_code)
+                    .any(|position| position == slot_position))
+                .unwrap_or(false)
+        })
+        .max_by_key(|(_, player)| {
+            player.get("fm_ca").and_then(|value| value.as_f64())
+                .map(|value| (value * 100.0).round() as i64).unwrap_or(0)
+        })
+        .map(|(index, _)| index)
+        .or_else(|| {
+            roster.iter().enumerate()
+                .filter(|(_, player)| fm_group_matches(player, slot_group))
+                .max_by_key(|(_, player)| {
+                    player.get("fm_ca").and_then(|value| value.as_f64())
+                        .map(|value| (value * 100.0).round() as i64).unwrap_or(0)
+                })
+                .map(|(index, _)| index)
+        })?;
+    Some(roster.remove(index))
 }
 
 const FM_TECHNICAL_KEYS: [&str; 14] = ["corners","crossing","dribbling","finishing","first_touch","free_kick_taking","heading","long_shots","long_throws","marking","passing","penalty_taking","tackling","technique"];
@@ -580,28 +644,23 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
         return Err(format!("{club_id} has only {} registered players", roster.len()));
     }
 
-    let slot_groups = ["GK", "DF", "DF", "DF", "DF", "MF", "MF", "MF", "MF", "FW", "FW"];
     let selected_tactic = native_tactic_from_team(team).unwrap_or(MatchTacticType::T442);
     let tactic_source = if native_tactic_from_team(team).is_some() { "runtime_teams.formation_or_tactic" } else { "open_football_default_no_team_tactic_data" };
     let selected_tactics = Tactics::new(selected_tactic);
     let slot_positions = selected_tactics.positions();
+    if slot_positions.len() != 11 {
+        return Err(format!("{club_id} formation {} defines {} player slots, expected 11", selected_tactic.display_name(), slot_positions.len()));
+    }
     let mut main_squad = Vec::with_capacity(11);
-    for (index, group) in slot_groups.iter().enumerate() {
-        let row = take_best_for_group(&mut roster, group)
-            .or_else(|| {
-                if roster.is_empty() { None } else {
-                    let best = roster.iter().enumerate()
-                        .max_by_key(|(_, player)| player.get("fm_ca").and_then(|v| v.as_f64()).map(|v| (v * 100.0).round() as i64).unwrap_or(0))
-                        .map(|(index, _)| index)?;
-                    Some(roster.remove(best))
-                }
-            })
-            .ok_or_else(|| format!("Could not fill {club_id} starting slot {index}"))?;
+    for (index, slot_position) in slot_positions.iter().enumerate() {
+        let group = native_group_for_position(*slot_position);
+        let row = take_best_for_slot(&mut roster, *slot_position)
+            .ok_or_else(|| format!("Could not fill {club_id} formation slot {index} ({slot_position:?})"))?;
         fc_print!("[FC_Sim][PlayerMap] club={} player={} id={} position={} fm_ca={} fm_pa={} verification={}",
             team_name,
             row.get("name").and_then(|v| v.as_str()).unwrap_or("Unknown"),
             row.get("player_id").and_then(|v| v.as_str()).unwrap_or(""),
-            group,
+            slot_position,
             row.get("fm_ca").and_then(|v| v.as_f64()).unwrap_or(0.0),
             row.get("fm_pa").and_then(|v| v.as_f64()).unwrap_or(0.0),
             row.get("fm_verification_status").and_then(|v| v.as_str()).unwrap_or("UNKNOWN"));
