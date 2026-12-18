@@ -218,7 +218,7 @@ use open_football_core::{forward_census::ForwardCensus, helper_diag, midfielder_
 macro_rules! fc_print {
     ($($arg:tt)*) => { println!($($arg)*); };
 }
-#[cfg(not(feature = "standalone"))]
+#[cfg(not(any(feature = "standalone", test)))]
 macro_rules! fc_print {
     ($($arg:tt)*) => { godot_print!($($arg)*); };
 }
