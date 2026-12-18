@@ -359,6 +359,71 @@ fn dismissed_defender_is_not_selected_as_cover() {
 }
 
 #[test]
+fn dismissed_opponent_is_not_a_marking_or_keeper_call_target() {
+    let (mut field, mut context) = setup(PlayerSide::Left);
+    field.get_player_mut(210).unwrap().position = Vector3::new(100.0, 272.0, 0.0);
+    field.get_player_mut(210).unwrap().off_pitch = true;
+    for id in [101, 102, 103, 104] {
+        field.get_player_mut(id).unwrap().position = Vector3::new(400.0, 400.0, 0.0);
+    }
+    field.get_player_mut(103).unwrap().position = Vector3::new(180.0, 272.0, 0.0);
+
+    DefensivePlan::refresh(
+        &mut context.defence_home,
+        &mut context.defence_away,
+        &DefenceRefreshInputs {
+            field: &field,
+            possession_holder: Some(2),
+            home_team_id: 1,
+            away_team_id: 2,
+            home_keeper_voice: 0.5,
+            away_keeper_voice: 0.5,
+        },
+    );
+
+    assert!(
+        !context.defence_home.is_marked(210),
+        "a dismissed opponent must not consume a defensive marking assignment"
+    );
+    assert_ne!(
+        context.defence_home.keeper_call,
+        Some(210),
+        "the goalkeeper must not call out a dismissed opponent"
+    );
+}
+
+#[test]
+fn dismissed_defender_does_not_count_as_cover_for_keeper_voice() {
+    let (mut field, mut context) = setup(PlayerSide::Left);
+    field.get_player_mut(210).unwrap().position = Vector3::new(100.0, 272.0, 0.0);
+    for id in [101, 102, 103, 104] {
+        field.get_player_mut(id).unwrap().position = Vector3::new(400.0, 400.0, 0.0);
+    }
+    field.get_player_mut(103).unwrap().position = Vector3::new(140.0, 272.0, 0.0);
+    field.get_player_mut(103).unwrap().off_pitch = true;
+
+    DefensivePlan::refresh(
+        &mut context.defence_home,
+        &mut context.defence_away,
+        &DefenceRefreshInputs {
+            field: &field,
+            possession_holder: Some(2),
+            home_team_id: 1,
+            away_team_id: 2,
+            home_keeper_voice: 0.5,
+            away_keeper_voice: 0.5,
+        },
+    );
+
+    assert_eq!(
+        context.defence_home.keeper_call,
+        Some(210),
+        "a dismissed defender must not make an opponent appear covered"
+    );
+}
+
+
+#[test]
 fn dismissed_defender_is_not_assigned_a_marking_target() {
     let (mut field, mut context) = setup(PlayerSide::Left);
     field.get_player_mut(103).unwrap().off_pitch = true;
