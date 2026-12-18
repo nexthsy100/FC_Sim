@@ -596,7 +596,8 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
     ];
     let selected_tactic = native_tactic_from_team(team).unwrap_or(MatchTacticType::T442);
     let tactic_source = if native_tactic_from_team(team).is_some() { "runtime_teams.formation_or_tactic" } else { "open_football_default_no_team_tactic_data" };
-    let slot_positions = Tactics::new(selected_tactic).positions();
+    let selected_tactics = Tactics::new(selected_tactic);
+    let slot_positions = selected_tactics.positions();
     let mut main_squad = Vec::with_capacity(11);
     for (index, group) in slot_groups.iter().enumerate() {
         let row = take_best_for_group(&mut roster, group)
