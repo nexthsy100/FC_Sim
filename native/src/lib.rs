@@ -157,6 +157,7 @@ use open_football_core::club::player::builder::PlayerBuilder;
 use open_football_core::club::player::{PlayerPosition, PlayerPositions};
 use open_football_core::club::team::tactics::MatchTacticType;
 use open_football_core::r#match::{
+    engine::{CoachCard, GamePlan},
     CompetitionKind, FixtureContext, FootballEngine, MatchEngineConfig, MatchSquad,
     SelectionContext,
 };
@@ -293,6 +294,24 @@ fn native_positions_from_fm_row(row: &serde_json::Value) -> Vec<PlayerPosition> 
         }
     }
     positions
+}
+
+fn native_coach_card_from_tactics(tactics: &Tactics) -> CoachCard {
+    // Feed Open Football's own formation-derived style signals into the
+    // existing match-day coach plan. GamePlan has no separate counter-press
+    // dial, so retain neutral values for dimensions the source Tactics API
+    // does not expose as a GamePlan field.
+    let mut card = CoachCard::neutral();
+    card.preference = GamePlan::from_dials([
+        tactics.defensive_line_height(),
+        tactics.pressing_intensity(),
+        tactics.compactness(),
+        0.5, // width: no direct Tactics accessor
+        0.5, // tempo: no direct Tactics accessor
+        0.5, // directness: no direct Tactics accessor
+        0.5, // commitment: no direct Tactics accessor
+    ]);
+    card
 }
 
 fn native_tactic_from_team(team: &serde_json::Value) -> Option<MatchTacticType> {
@@ -695,6 +714,8 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
         "open_football_default_no_team_tactic_data"
     };
     let selected_tactics = Tactics::new(selected_tactic);
+    let tactical_style = selected_tactics.tactical_style();
+    let native_coach_card = native_coach_card_from_tactics(&selected_tactics);
     if selected_tactics.positions().len() != 11 {
         return Err(format!(
             "{club_id} formation {} does not define eleven Open Football slots",
@@ -731,7 +752,11 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
         date: match_date,
         ..SelectionContext::default()
     };
-    let squad = native_team.get_enhanced_match_squad(&[], &selection_context);
+    let mut squad = native_team.get_enhanced_match_squad(&[], &selection_context);
+    // MatchEngine::seed_coaches reads MatchSquad.coach_card. Supplying this
+    // native-style-derived card prevents an unrelated random coach profile
+    // from replacing the club's formation-derived tactical identity.
+    squad.coach_card = Some(native_coach_card);
     if squad.main_squad.len() != 11 {
         return Err(format!(
             "Open Football selector returned {} starters for {club_id}, expected 11",
@@ -761,10 +786,15 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
     }
 
     fc_print!(
-        "[FC_Sim][TeamTacticsSource] club={} formation={} source={} selector=OpenFootball::SquadSelector bench={} coach_source=OpenFootball::StaffStub_fallback",
+        "[FC_Sim][TeamTacticsSource] club={} formation={} source={} style={:?} press={:.2} counter_press={:.2} defensive_line={:.2} compactness={:.2} selector=OpenFootball::SquadSelector bench={} coach_card=OpenFootball::Tactics-derived",
         club_id,
         selected_tactic.display_name(),
         tactic_source,
+        tactical_style,
+        selected_tactics.pressing_intensity(),
+        selected_tactics.counter_press_intensity(),
+        selected_tactics.defensive_line_height(),
+        selected_tactics.compactness(),
         squad.substitutes.len()
     );
     Ok(squad)
