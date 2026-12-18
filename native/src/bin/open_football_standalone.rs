@@ -125,7 +125,7 @@ fn main() -> Result<(), String> {
     let defender = DefenderCensus::snapshot();
     let keeper = KeeperCensus::snapshot();
     use std::sync::atomic::Ordering::Relaxed;
-    println!("[FC_Sim][StandaloneKeeperSaveDiag] physics_labels={:?} physics={:?} beyond_reach={} state_machine={} both_paths={} strike_shots_by_state={:?} strike_speed_cmps_by_state={:?} strike_off_line_cm_by_state={:?} rebounds={} rebound_ends={:?} dives={} dives_landed={} dives_up_airborne={} dives_never_airborne={} spells_cut={} redives={}",
+    println!("[FC_Sim][StandaloneKeeperSaveDiag] physics_labels={:?} physics={:?} beyond_reach={} keeper_state_machine_shot_resolutions={} physics_and_keeper_state_machine={} state_machine_scope=shot_resolution_only strike_shots_by_state={:?} strike_speed_cmps_by_state={:?} strike_off_line_cm_by_state={:?} rebounds={} rebound_ends={:?} dives={} dives_landed={} dives_up_airborne={} dives_never_airborne={} spells_cut={} redives={}",
         SaveSettlement::LABELS, keeper.physics, keeper.beyond_reach, keeper.machine, keeper.both,
         keeper.strike_shots, keeper.strike_speed_cmps, keeper.strike_off_line_cm,
         keeper.rebounds, keeper.rebound_ends, keeper.dives, keeper.dives_landed,
@@ -226,9 +226,10 @@ fn main() -> Result<(), String> {
         defender.press_hands, defender.cover_hands, defender.cover_to_press);
     println!("[FC_Sim][DefensiveLineMotionDiag] line_order=[centre_back,full_back,defensive_midfielder] live_dead_ticks={:?} path_mm={:?} speed_bands=[standing,to_2mps,to_4mps,to_5_5mps,above]={:?} sprints={:?}",
         defender.motion_ticks, defender.motion_path_mm, defender.motion_bands, defender.sprints);
-    println!("[FC_Sim][DefenderStateOccupancyDiag] state_ticks={:?} state_ball_ticks={:?} state_speed_cmps={:?} phase_ticks=[relaxed,alert,on_job,in_duel,recovering,on_ball,other]={:?} chase_entries={:?} chase_yields_by_state={:?} door_situations=[licensed_carrier,loose_ball,high_ball,own_possession,carrier_in_area]={:?}",
+    println!("[FC_Sim][DefenderStateOccupancyDiag] state_ticks={:?} state_ball_ticks={:?} state_speed_cmps={:?} phase_ticks=[relaxed,alert,on_job,in_duel,recovering,on_ball,other]={:?} dispatcher_forced_chases={} dispatcher_yielded_chases={} state_owned_chase_entries={:?} chase_yields_by_state={:?} door_situations=[licensed_carrier,loose_ball,high_ball,own_possession,carrier_in_area]={:?}",
         defender.state_ticks, defender.state_ball_ticks, defender.state_speed_cmps,
-        defender.phase_ticks, defender.chase_entries, defender.chase_reversed, defender.doors);
+        defender.phase_ticks, defender.dispatcher_forced_chases, defender.dispatcher_yielded_chases,
+        defender.chase_entries, defender.chase_reversed, defender.doors);
     println!("[FC_Sim][DefensiveShapeDiag] carrier_ticks=[outside_own_area,inside_own_area]={:?} crowded_ticks_2plus_engagers={:?} relaxed_alert_changes={} relaxed_alert_reversed={}",
         defender.carrier_ticks, defender.crowded_ticks,
         defender.relaxed_alert_changes, defender.relaxed_alert_reversed);
