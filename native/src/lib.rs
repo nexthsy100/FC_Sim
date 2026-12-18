@@ -79,6 +79,53 @@ mod fm_position_mapping_tests {
     }
 
     #[test]
+    fn builds_formation_aligned_starting_elevens_for_all_28_runtime_clubs() {
+        use super::{build_kleague_squad, KLEAGUE_TEAMS_JSON};
+        use open_football_core::Tactics;
+        use std::collections::HashSet;
+
+        let team_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_TEAMS_JSON).expect("runtime team DB parses");
+        let teams = team_doc["teams"].as_array().expect("runtime teams array");
+        assert_eq!(teams.len(), 28, "runtime DB must contain the 28 active clubs");
+        let date = chrono::NaiveDate::from_ymd_opt(2027, 3, 1).unwrap();
+
+        for team in teams {
+            let club_id = team["club_id"].as_str().expect("club_id");
+            assert_ne!(club_id, "GIMCHEON_SANGMU", "deleted club must stay absent");
+            let expected_tactic = native_tactic_from_team(team)
+                .unwrap_or_else(|| panic!("unsupported primary formation for {club_id}"));
+            let expected_slots = Tactics::new(expected_tactic).positions();
+            assert_eq!(expected_slots.len(), 11, "formation slot count for {club_id}");
+
+            let squad = build_kleague_squad(club_id, 1, date)
+                .unwrap_or_else(|error| panic!("squad build failed for {club_id}: {error}"));
+            assert_eq!(squad.main_squad.len(), 11, "starting XI size for {club_id}");
+            assert_eq!(squad.tactics.tactic_type, expected_tactic, "tactic for {club_id}");
+
+            let ids: HashSet<u32> = squad.main_squad.iter().map(|player| player.id).collect();
+            assert_eq!(ids.len(), 11, "duplicate starter in {club_id}");
+            for (index, player) in squad.main_squad.iter().enumerate() {
+                assert_eq!(
+                    player.tactical_position.current_position,
+                    expected_slots[index],
+                    "formation slot mismatch for {club_id}, slot {index}"
+                );
+            }
+
+            let all_ids: HashSet<u32> = squad.main_squad.iter()
+                .chain(squad.substitutes.iter())
+                .map(|player| player.id)
+                .collect();
+            assert_eq!(
+                all_ids.len(),
+                squad.main_squad.len() + squad.substitutes.len(),
+                "duplicate player across XI and substitutes for {club_id}"
+            );
+        }
+    }
+
+    #[test]
     fn maps_every_fm27_position_code_used_by_the_runtime_database() {
         let cases = [
             ("GK", PlayerPositionType::Goalkeeper),
