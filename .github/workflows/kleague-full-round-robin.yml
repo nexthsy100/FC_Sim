@@ -1,14 +1,9 @@
 name: K League Full Round-Robin Simulation
 
 on:
+  # Full-season simulation is manual-only. Commits and code checks must never
+  # start a match simulation without an explicit user request.
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "native/**"
-      - "data/k_league_2027/runtime_*.json"
-      - "vendor/open-football"
-      - ".github/workflows/kleague-full-round-robin.yml"
 
 permissions:
   contents: read
