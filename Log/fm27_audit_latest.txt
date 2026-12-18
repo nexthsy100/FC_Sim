@@ -1,0 +1,65 @@
+{
+  "ok": false,
+  "errors": [
+    "선수 CSV 행 수가 666명이 아님: 660",
+    "마스터 CSV player_id 666개 누락/중복",
+    "구단 선수단 수가 18~30명 범위 밖: HWASEONG_FC=17",
+    "구단 골키퍼 선수 없음: HWASEONG_FC"
+  ],
+  "warnings": [
+    "2027 시즌이 아닌 색상 근거 구단 28개",
+    "FM Blog 원본 ID 미제공 선수 328명 (게임용 안정 ID 별도 생성)",
+    "FM Blog/2026 공식 프로필 국적 상이 4명 (원본 국적은 자동 덮어쓰지 않음)",
+    "공식 2026 등번호 또는 2027 확인 등번호 659명 (2026 값은 2027 확정 번호로 간주하지 않음)",
+    "공식 선수 ID 보유자 중 공식 한국어 국적 미수집 512명 (원본 국적은 유지)",
+    "런타임 선수 nationality 누락 69명",
+    "런타임 선수 official_name_ko 누락 2명",
+    "런타임 선수 official_nationality_ko 누락 578명",
+    "런타임 선수 official_player_id 누락 66명",
+    "런타임 선수 official_profile_url 누락 33명",
+    "런타임 임시 등번호 19명 (공식 번호로 확인되지 않음)",
+    "보조 강조색 미확정 구단 28개",
+    "보조색 미확정 구단 28개",
+    "엠블럼 키는 있으나 실제 이미지 파일을 찾지 못한 구단 28개"
+  ],
+  "counts": {
+    "clubs": 28,
+    "league_counts": {
+      "K2": 14,
+      "K1": 14
+    },
+    "master_players": 660,
+    "unique_master_player_keys": 660,
+    "unique_persistent_player_ids": 660,
+    "fm_player_ids_present": 332,
+    "fm_player_ids_missing": 328,
+    "source_verified_profiles": 322,
+    "position_average_profiles_preserved": 338,
+    "position_average_attribute_cells_preserved": 12454,
+    "runtime_players": 678,
+    "runtime_unique_player_ids": 678,
+    "players_with_korean_display_name": 660,
+    "players_with_english_source_name": 678,
+    "auto_transliterated_name_count": 0,
+    "clubs_without_goalkeeper": [
+      "HWASEONG_FC"
+    ],
+    "runtime_temporary_shirt_numbers": 19,
+    "runtime_master_shirt_numbers": 0,
+    "official_profile_metadata_matches": 594,
+    "nationality_source_conflicts": 4,
+    "missing_runtime_metadata": {
+      "official_nationality_ko": 578,
+      "official_player_id": 66,
+      "official_profile_url": 33,
+      "nationality": 69,
+      "official_name_ko": 2
+    },
+    "missing_primary_color_clubs": 0,
+    "missing_secondary_color_clubs": 28,
+    "missing_emblem_keys": 0,
+    "missing_emblem_assets": 28,
+    "missing_accent_colors": 28,
+    "non_2027_color_basis_clubs": 28
+  }
+}
