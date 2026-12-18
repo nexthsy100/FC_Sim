@@ -193,14 +193,14 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
         Seed = $seed
         Log = (Split-Path $logPath -Leaf)
     }
-    $row | Add-Member -NotePropertyName GoalAccountingOk -NotePropertyValue (($row.HomePlayerGoals + $row.HomeOwnGoals -eq $row.HomeScore) -and ($row.AwayPlayerGoals + $row.AwayOwnGoals -eq $row.AwayScore))
+    $row | Add-Member -NotePropertyName GoalAccountingOk -NotePropertyValue (($row.HomePlayerGoals + $row.AwayOwnGoals -eq $row.HomeScore) -and ($row.AwayPlayerGoals + $row.HomeOwnGoals -eq $row.AwayScore))
     $row | Add-Member -NotePropertyName GoalTimelineOk -NotePropertyValue ($row.GoalTimelineCount -eq ($row.HomeScore + $row.AwayScore))
     if (!$row.GoalAccountingOk -or !$row.GoalTimelineOk) {
         $integrityIssues.Add([PSCustomObject]@{
             Match = $number; Home = $row.Home; Away = $row.Away
             Score = "$($row.HomeScore)-$($row.AwayScore)"
             PlayerGoals = "$($row.HomePlayerGoals)-$($row.AwayPlayerGoals)"
-            OwnGoals = "$($row.HomeOwnGoals)-$($row.AwayOwnGoals)"
+            OwnGoalsByPlayerSide = "$($row.HomeOwnGoals)-$($row.AwayOwnGoals)"
             GoalTimelineCount = $row.GoalTimelineCount
             GoalAccountingOk = $row.GoalAccountingOk
             GoalTimelineOk = $row.GoalTimelineOk
