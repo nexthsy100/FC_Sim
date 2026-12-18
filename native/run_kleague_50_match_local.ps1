@@ -111,9 +111,29 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
 
     Write-Host ("[{0}/50] {1}: {2} vs {3} (seed={4})" -f $number, $f.League, $f.Home, $f.Away, $seed)
 
-    $output = & $exe $f.Home $f.Away $fixtureId "$seed" 2>&1
-    $exitCode = $LASTEXITCODE
-    $output | Out-File -LiteralPath $logPath -Encoding utf8
+    # Capture native stdout/stderr as files. PowerShell can promote native stderr
+    # diagnostics (even normal MARKCENSUS lines) to terminating errors when
+    # ErrorActionPreference is Stop; Start-Process avoids that stream conversion.
+    $stdoutPath = Join-Path $runDir ("match_{0:D3}.stdout.tmp" -f $number)
+    $stderrPath = Join-Path $runDir ("match_{0:D3}.stderr.tmp" -f $number)
+    $process = Start-Process -FilePath $exe `
+        -ArgumentList @($f.Home, $f.Away, $fixtureId, [string]$seed) `
+        -WorkingDirectory $repoRoot `
+        -NoNewWindow -Wait -PassThru `
+        -RedirectStandardOutput $stdoutPath `
+        -RedirectStandardError $stderrPath
+    $exitCode = $process.ExitCode
+
+    $stdout = if (Test-Path -LiteralPath $stdoutPath) { @(Get-Content -LiteralPath $stdoutPath) } else { @() }
+    $stderr = if (Test-Path -LiteralPath $stderrPath) { @(Get-Content -LiteralPath $stderrPath) } else { @() }
+    $output = @($stdout) + @($stderr)
+    @(
+        "===== STDOUT ====="
+        $stdout
+        "===== STDERR ====="
+        $stderr
+    ) | Out-File -LiteralPath $logPath -Encoding utf8
+    Remove-Item -LiteralPath $stdoutPath, $stderrPath -Force -ErrorAction SilentlyContinue
 
     if ($exitCode -ne 0) {
         $failures.Add([PSCustomObject]@{
