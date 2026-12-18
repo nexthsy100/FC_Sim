@@ -14,7 +14,7 @@ set "LOG=Log\dismissed_player_audit_local.txt"
 
 where rg >nul 2>nul
 if errorlevel 1 (
-    echo [ERROR] ripgrep (rg) is not installed or not in PATH.
+    echo [ERROR] ripgrep command was not found in PATH.
     echo Install ripgrep or add it to PATH, then run this file again.
     pause
     exit /b 1
