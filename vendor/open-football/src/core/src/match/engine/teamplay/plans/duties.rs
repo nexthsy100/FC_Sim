@@ -290,7 +290,7 @@ impl DutyAssigner<'_> {
         let mut positions = [(0u32, Vector3::<f32>::zeros(), false, true); MAX_UNIT];
         let mut len = 0usize;
         for p in self.field.players.iter() {
-            if p.team_id != self.team_id || len == MAX_UNIT {
+            if p.team_id != self.team_id || p.off_pitch || len == MAX_UNIT {
                 continue;
             }
             let pos = p.tactical_position.current_position;
