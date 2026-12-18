@@ -162,10 +162,10 @@ impl KeeperGoalKick {
 
     /// The same decision from inside the keeper's own state machine.
     pub fn goes_long_from_ctx(ctx: &StateProcessingContext) -> bool {
-        let gk = &ctx.player.skills.goalkeeping;
-        let kick_skill = (gk.kicking / 20.0).clamp(0.0, 1.0);
-        let short_skill = ((gk.passing + gk.first_touch) / 40.0).clamp(0.0, 1.0);
-        let composure = (ctx.player.skills.mental.composure / 20.0).clamp(0.0, 1.0);
+        let profile = GoalkeeperSkillProfile::from_ctx(ctx);
+        let kick_skill = profile.kicking_power;
+        let short_skill = profile.short_distribution;
+        let composure = profile.composure;
         let squeezing = ctx.players().opponents().nearby(200.0).count() as f32;
         let press = ((squeezing - 1.0) / 3.0).clamp(0.0, 1.0);
         let free_short = ctx
