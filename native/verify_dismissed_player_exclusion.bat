@@ -1,78 +1,34 @@
 @echo off
-setlocal EnableExtensions
+setlocal
 cd /d "%~dp0.."
+title Dismissed Player Exclusion Verification
 
-if not exist "vendor\open-football\Cargo.toml" (
-    echo [ERROR] Open Football workspace was not found.
-    pause
-    exit /b 1
-)
-if not exist "native\Cargo.toml" (
-    echo [ERROR] FC_Sim native manifest was not found.
-    pause
-    exit /b 1
-)
-if not exist "Log" mkdir "Log"
-set "LOG=%CD%\Log\dismissed_player_exclusion_verify.txt"
-
-> "%LOG%" echo ===== Dismissed Player Exclusion Verification =====
->> "%LOG%" echo Project: %CD%
->> "%LOG%" echo Date: %DATE% %TIME%
->> "%LOG%" echo Scope: focused core regression test and native integration compile
->> "%LOG%" echo No match simulation is run.
->> "%LOG%" echo.
-
-echo.
 echo ============================================================
 echo  Dismissed Player Exclusion Verification
 echo ============================================================
-echo [LOG] Log file created:
-echo       "%LOG%"
-echo [LOG] A separate live log window will show new output.
+echo  진행률 0~100%% 표시
+echo  오류 발생 시 즉시 FAIL 및 종료 코드 표시
+echo  로그 파일: %CD%\Log\dismissed_player_exclusion_verify.txt
+echo.
+echo  참고: Cargo는 실제 컴파일 %%를 제공하지 않으므로
+echo        실행 중 진행률은 시간 기반 추정치입니다.
+echo        성공/실패는 Cargo 종료 코드로 판정합니다.
 echo.
 
-start "Dismissed Player Verification - LIVE LOG" powershell.exe -NoProfile -NoExit -Command "Write-Host 'Live verification log: %LOG%' -ForegroundColor Cyan; Get-Content -LiteralPath '%LOG%' -Wait"
-
->> "%LOG%" echo [1/2] START Focused regression test
-echo [1/2] Focused regression test - RUNNING
-echo       Log is being updated continuously in the separate window.
-echo.
-
-cargo test --manifest-path "vendor\open-football\Cargo.toml" -p core dismissed_players_are_excluded_from_roster_join_and_spatial_grid >> "%LOG%" 2>&1
-set "STAGE_EXIT=%ERRORLEVEL%"
-if not "%STAGE_EXIT%"=="0" goto failed
->> "%LOG%" echo [1/2] PASS Focused regression test
-echo [1/2] PASS
-
->> "%LOG%" echo.
->> "%LOG%" echo [2/2] START FC_Sim native integration compile
-echo.
-echo [2/2] FC_Sim native integration compile - RUNNING
-cargo check --manifest-path "native\Cargo.toml" >> "%LOG%" 2>&1
-set "STAGE_EXIT=%ERRORLEVEL%"
-if not "%STAGE_EXIT%"=="0" goto failed
->> "%LOG%" echo [2/2] PASS FC_Sim native integration compile
->> "%LOG%" echo.
->> "%LOG%" echo RESULT: PASS
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0verify_dismissed_player_exclusion.ps1" -ProjectRoot "%CD%"
+set "RESULT=%ERRORLEVEL%"
 
 echo.
-echo ============================================================
-echo  RESULT: PASS
-echo ============================================================
-echo Both verification stages completed successfully.
-echo Log: "%LOG%"
-echo Upload Log\dismissed_player_exclusion_verify.txt for review.
+if "%RESULT%"=="0" (
+    echo ============================================================
+    echo  완료: 검증 성공 (100%%)
+    echo ============================================================
+) else (
+    echo ============================================================
+    echo  오류: 검증 실패 (종료 코드 %RESULT%%%)
+    echo  로그 파일을 확인하세요.
+    echo ============================================================
+)
+echo.
 pause
-exit /b 0
-
-:failed
->> "%LOG%" echo.
->> "%LOG%" echo RESULT: FAIL - exit code %STAGE_EXIT%
-echo.
-echo ============================================================
-echo  RESULT: FAIL - exit code %STAGE_EXIT%
-echo ============================================================
-echo The live log window shows the error immediately.
-echo Log: "%LOG%"
-pause
-exit /b 1
+exit /b %RESULT%
