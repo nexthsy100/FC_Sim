@@ -31,6 +31,14 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Install actionlint
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Validate workflow syntax
+        run: actionlint .github/workflows/rust-compile-check.yml
+
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
 
@@ -54,4 +62,4 @@ jobs:
         run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs dismissed_defender_
 
       - name: Run FC_Sim position and formation integration tests only
-        run: cargo test --manifest-path native/Cargo.toml fm_position_mapping_tests::
+        run: "cargo test --manifest-path native/Cargo.toml fm_position_mapping_tests::"
