@@ -104,6 +104,9 @@ $runDir = Join-Path $logRoot "local_20_matches_$runId"
 New-Item -ItemType Directory -Force -Path $runDir | Out-Null
 $results = [System.Collections.Generic.List[object]]::new()
 $playerShots = [System.Collections.Generic.List[object]]::new()
+$keeperDiagnostics = [System.Collections.Generic.List[object]]::new()
+$shotOpportunityBands = [System.Collections.Generic.List[object]]::new()
+$shotDecisionSummaries = [System.Collections.Generic.List[object]]::new()
 $failures = [System.Collections.Generic.List[object]]::new()
 $integrityIssues = [System.Collections.Generic.List[object]]::new()
 $formationIssues = [System.Collections.Generic.List[object]]::new()
@@ -240,20 +243,85 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     }
     $results.Add($row)
 
+    # Resolve player IDs to Korean names emitted by Open Football.
+    $playerNameById = @{}
+    foreach ($line in $output) {
+        $nameMatch = [regex]::Match("$line", '\[FC_Sim\]\[PlayerSkillMap\] player=(\S+) id=(\d+)')
+        if ($nameMatch.Success) {
+            $playerNameById[[string][UInt32]$nameMatch.Groups[2].Value] = $nameMatch.Groups[1].Value
+        }
+    }
+
     foreach ($line in $output) {
         $shotMatch = [regex]::Match("$line", '\[FC_Sim\]\[StandalonePlayerShot\] team=(\S+) player_id=(\d+) shots=(\d+) on_target=(\d+) goals=(\d+) own_goals=(\d+) xg=([\d.]+)')
         if ($shotMatch.Success) {
             $sg = $shotMatch.Groups
+            $playerId = [UInt32]$sg[2].Value
+            $playerKey = [string]$playerId
+            $playerName = if ($playerNameById.ContainsKey($playerKey)) { $playerNameById[$playerKey] } else { "UNKNOWN" }
             $playerShots.Add([PSCustomObject]@{
                 Match = $number
                 League = $f.League
                 TeamSide = $sg[1].Value
-                PlayerId = [UInt32]$sg[2].Value
+                PlayerName = $playerName
+                PlayerId = $playerId
                 Shots = [int]$sg[3].Value
                 OnTarget = [int]$sg[4].Value
                 Goals = [int]$sg[5].Value
                 OwnGoals = [int]$sg[6].Value
                 XG = [double]$sg[7].Value
+            })
+        }
+
+        $keeperMatch = [regex]::Match("$line", '\[FC_Sim\]\[StandaloneKeeperSaveDiag\] physics_labels=\[([^\]]*)\] physics=\[([^\]]*)\] beyond_reach=(\d+) state_machine=(\d+) both_paths=(\d+).*?rebounds=(\d+).*?dives=(\d+) dives_landed=(\d+).*?spells_cut=(\d+)')
+        if ($keeperMatch.Success) {
+            $kg = $keeperMatch.Groups
+            $keeperDiagnostics.Add([PSCustomObject]@{
+                Match = $number
+                League = $f.League
+                Home = $f.Home
+                Away = $f.Away
+                PhysicsLabels = $kg[1].Value
+                PhysicsCounts = $kg[2].Value
+                BeyondReach = [int]$kg[3].Value
+                StateMachine = [int]$kg[4].Value
+                BothPaths = [int]$kg[5].Value
+                Rebounds = [int]$kg[6].Value
+                Dives = [int]$kg[7].Value
+                DivesLanded = [int]$kg[8].Value
+                SpellsCut = [int]$kg[9].Value
+                RawDiagnostic = "$line"
+            })
+        }
+
+        $bandMatch = [regex]::Match("$line", '\[FC_Sim\]\[ForwardShotOpportunityBand\] band=(\S+) opportunities=(\d+) shoot=(\d+) pass=(\d+) hold=(\d+) appetite_cleared=(\d+) mean_max_appetite=([\d.]+) mean_threshold=([\d.]+) mean_max_gap=(-?[\d.]+) mean_samples=([\d.]+)')
+        if ($bandMatch.Success) {
+            $bg = $bandMatch.Groups
+            $shotOpportunityBands.Add([PSCustomObject]@{
+                Match = $number
+                League = $f.League
+                Home = $f.Home
+                Away = $f.Away
+                DistanceBand = $bg[1].Value
+                Opportunities = [int]$bg[2].Value
+                Shoot = [int]$bg[3].Value
+                Pass = [int]$bg[4].Value
+                Hold = [int]$bg[5].Value
+                AppetiteCleared = [int]$bg[6].Value
+                MeanMaxAppetite = [double]$bg[7].Value
+                MeanThreshold = [double]$bg[8].Value
+                MeanMaxGap = [double]$bg[9].Value
+                MeanSamples = [double]$bg[10].Value
+            })
+        }
+
+        if ("$line" -match '\[FC_Sim\]\[ForwardShotHoldSummary\]') {
+            $shotDecisionSummaries.Add([PSCustomObject]@{
+                Match = $number
+                League = $f.League
+                Home = $f.Home
+                Away = $f.Away
+                Diagnostic = "$line"
             })
         }
     }
@@ -265,11 +333,17 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
 
 $resultsPath = Join-Path $runDir "summary_20_matches.csv"
 $playersPath = Join-Path $runDir "player_shots.csv"
+$keepersPath = Join-Path $runDir "goalkeeper_diagnostics.csv"
+$bandsPath = Join-Path $runDir "shot_opportunity_bands.csv"
+$shotDecisionPath = Join-Path $runDir "shot_decision_summaries.csv"
 $failuresPath = Join-Path $runDir "failures.csv"
 $integrityPath = Join-Path $runDir "goal_accounting_issues.csv"
 $formationPath = Join-Path $runDir "formation_mapping_issues.csv"
 $results | Export-Csv -LiteralPath $resultsPath -NoTypeInformation -Encoding UTF8
 $playerShots | Export-Csv -LiteralPath $playersPath -NoTypeInformation -Encoding UTF8
+$keeperDiagnostics | Export-Csv -LiteralPath $keepersPath -NoTypeInformation -Encoding UTF8
+$shotOpportunityBands | Export-Csv -LiteralPath $bandsPath -NoTypeInformation -Encoding UTF8
+$shotDecisionSummaries | Export-Csv -LiteralPath $shotDecisionPath -NoTypeInformation -Encoding UTF8
 $failures | Export-Csv -LiteralPath $failuresPath -NoTypeInformation -Encoding UTF8
 $integrityIssues | Export-Csv -LiteralPath $integrityPath -NoTypeInformation -Encoding UTF8
 $formationIssues | Export-Csv -LiteralPath $formationPath -NoTypeInformation -Encoding UTF8
@@ -295,7 +369,10 @@ Write-Host "Total goals: $totalGoals"
 Write-Host "Total shots: $totalShots"
 Write-Host "Total shots on target: $totalOnTarget"
 Write-Host "Match summary: $resultsPath"
-Write-Host "Player shot rows: $playersPath"
+Write-Host "Player shot rows (Korean names): $playersPath"
+Write-Host "Goalkeeper diagnostics: $keepersPath"
+Write-Host "Shot opportunity bands: $bandsPath"
+Write-Host "Shot decision summaries: $shotDecisionPath"
 Write-Host "Failure list: $failuresPath"
 Write-Host "Goal accounting issues: $integrityPath"
 Write-Host "Formation mapping issues: $formationPath"
