@@ -462,6 +462,14 @@ fn dismissed_players_are_excluded_from_roster_join_and_spatial_grid() {
     let tick = GameTickContext::new(&field, &context.players);
 
     assert!(
+        !field.get_player(103).unwrap().can_play_ball(),
+        "dismissed player must not be eligible to play the ball"
+    );
+    assert!(
+        field.get_player(102).unwrap().can_play_ball(),
+        "active player must remain eligible to play the ball"
+    );
+    assert!(
         tick.roster.iter_team(1).all(|player| player.id != 103),
         "dismissed teammate must not remain in tactical roster joins"
     );
