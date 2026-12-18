@@ -1,6 +1,7 @@
 #[cfg(test)]
 mod fm_position_mapping_tests {
     use super::native_position_from_fm_code;
+    use super::native_tactic_from_team;
     use open_football_core::PlayerPositionType;
     use open_football_core::club::team::tactics::MatchTacticType;
 
@@ -203,7 +204,7 @@ fn native_positions_from_fm_row(row: &serde_json::Value) -> Vec<PlayerPosition> 
 fn native_tactic_from_team(team: &serde_json::Value) -> Option<MatchTacticType> {
     let raw = team.get("formation").and_then(|value| value.as_str())
         .or_else(|| team.get("tactic").and_then(|value| value.as_str()))?;
-    let normalized = raw.trim().to_ascii_uppercase().replace(['-', '_', ' '], "");
+    let normalized = raw.trim().to_ascii_uppercase().replace('-', "").replace('_', "").replace(' ', "");
     Some(match normalized.as_str() {
         "442" | "T442" => MatchTacticType::T442,
         "433" | "T433" => MatchTacticType::T433,
