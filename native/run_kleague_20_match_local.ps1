@@ -248,7 +248,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     # Resolve player IDs to Korean names emitted by Open Football.
     $playerNameById = @{}
     foreach ($line in $output) {
-        $nameMatch = [regex]::Match("$line", '\[FC_Sim\]\[PlayerSkillMap\] player=(\S+) id=(\d+)')
+        $nameMatch = [regex]::Match("$line", '\[FC_Sim\]\[PlayerSkillMap\] player=(.*?) id=(\d+)')
         if ($nameMatch.Success) {
             $mappedPlayerId = [UInt32]$nameMatch.Groups[2].Value
             $playerNameById[[string]$mappedPlayerId] = $nameMatch.Groups[1].Value
