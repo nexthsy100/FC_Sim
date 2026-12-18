@@ -44,5 +44,8 @@ jobs:
       - name: Compile FC_Sim native extension
         run: cargo check --manifest-path native/Cargo.toml
 
+      - name: Compile FC_Sim unit tests without executing them
+        run: cargo test --no-run --manifest-path native/Cargo.toml
+
       - name: Compile Open Football unit tests without executing them
         run: cargo test --no-run --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs
