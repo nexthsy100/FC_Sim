@@ -743,12 +743,11 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
         return Err(format!("{club_id} has only {} registered players", roster.len()));
     }
 
-    let selected_tactic = native_tactic_from_team(team_row).unwrap_or(MatchTacticType::T442);
-    let tactic_source = if native_tactic_from_team(team_row).is_some() {
-        "runtime_teams.formation_or_tactic"
-    } else {
-        "open_football_default_no_team_tactic_data"
-    };
+    // A missing or unsupported club formation is a data-integrity error:
+    // never silently replace a club's declared shape with a generic 4-4-2.
+    let selected_tactic = native_tactic_from_team(team_row)
+        .ok_or_else(|| format!("{club_id} has no supported primary formation in runtime_teams.json"))?;
+    let tactic_source = "runtime_teams.formation_or_tactic";
     let selected_tactics = Tactics::new(selected_tactic);
     let tactical_style = selected_tactics.tactical_style();
     let native_coach_card = native_coach_card_from_tactics(&selected_tactics);
@@ -822,7 +821,7 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
     }
 
     fc_print!(
-        "[FC_Sim][TeamTacticsSource] club={} native_club_id={} formation={} source={} style={:?} press={:.2} counter_press={:.2} defensive_line={:.2} compactness={:.2} selector=OpenFootball::SquadSelector bench={} coach_card=OpenFootball::Tactics-derived",
+        "[FC_Sim][TeamTacticsSource] club={} native_club_id={} formation={} source={} style={:?} press={:.2} counter_press={:.2} defensive_line={:.2} compactness={:.2} plan_width={:.2} plan_tempo={:.2} plan_directness={:.2} commitment={:.2} selector=OpenFootball::SquadSelector bench={} coach_card=OpenFootball::Tactics-derived",
         club_id,
         native_club_id,
         selected_tactic.display_name(),
@@ -832,6 +831,10 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
         selected_tactics.counter_press_intensity(),
         selected_tactics.defensive_line_height(),
         selected_tactics.compactness(),
+        native_coach_card.preference.width,
+        native_coach_card.preference.tempo,
+        native_coach_card.preference.directness,
+        native_coach_card.preference.commitment,
         squad.substitutes.len()
     );
     Ok(squad)
