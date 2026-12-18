@@ -9,6 +9,7 @@
 
 use crate::PlayerFieldPositionGroup;
 use crate::r#match::StateProcessingContext;
+use crate::r#match::player::strategies::players::ops::goalkeeper_skill::GoalkeeperSkillProfile;
 use crate::r#match::engine::flow::context::MATCH_TIME_INCREMENT_MS;
 
 pub struct KeeperRelease;
@@ -88,7 +89,7 @@ impl KeeperRelease {
             ctx.in_state_time,
             ctx.team().tempo(),
             held_ms,
-            ctx.player.skills.mental.decisions,
+            GoalkeeperSkillProfile::from_ctx(ctx).decision_making,
         )
     }
 

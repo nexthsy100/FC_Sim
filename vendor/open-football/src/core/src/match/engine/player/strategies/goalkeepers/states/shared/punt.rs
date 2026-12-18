@@ -313,7 +313,7 @@ impl KeeperPunt {
     /// Top of the arc, metres. A better striker of the ball gets it
     /// higher as well as further — the two come off the same contact.
     fn apex(ctx: &StateProcessingContext, prof: &GoalkeeperSkillProfile, shape: PuntShape) -> f32 {
-        let leg = ((ctx.player.skills.goalkeeping.kicking - 1.0) / 19.0).clamp(0.0, 1.0);
+        let leg = prof.kicking_power;
         let base = Self::APEX_MIN_M + leg * (Self::APEX_MAX_M - Self::APEX_MIN_M);
         // Not every punt off the same boot is the same punt. The spread
         // is the keeper's own consistency.

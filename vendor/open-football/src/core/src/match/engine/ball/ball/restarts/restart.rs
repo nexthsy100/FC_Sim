@@ -772,7 +772,13 @@ impl Ball {
         context: &MatchContext,
     ) -> bool {
         let patience = context.tactical_for_team(taker.team_id).build_up_patience;
-        if !KeeperGoalKick::goes_long_at_spot(taker, await_state.spot, players, patience) {
+        if !KeeperGoalKick::goes_long_at_spot(
+            taker,
+            await_state.spot,
+            players,
+            patience,
+            (context.total_match_time / 60_000) as u32,
+        ) {
             return false;
         }
         #[cfg(feature = "match-logs")]

@@ -117,8 +117,8 @@ impl GoalkeeperKickingState {
         let prof = GoalkeeperSkillProfile::from_ctx(ctx);
         let max_distance = ctx.context.field_size.width as f32 * (1.2 + prof.distribution * 1.6);
 
-        let vision_skill = ctx.player.skills.mental.vision / 20.0;
-        let kicking_skill = ctx.player.skills.goalkeeping.kicking / 20.0;
+        let vision_skill = prof.vision;
+        let kicking_skill = prof.kicking_power;
 
         // How far up the pitch this keeper can put a goal kick, in UNITS.
         // A goal kick off the deck carries a little less than a punt from
