@@ -109,7 +109,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     $seed = [UInt64](2027121800 + $number)
     $logPath = Join-Path $runDir ("match_{0:D3}.txt" -f $number)
 
-    Write-Host ("[{0}/50] {1}: {2} vs {3} (seed={4})" -f $number, $f.League, $f.Home, $f.Away)
+    Write-Host ("[{0}/50] {1}: {2} vs {3} (seed={4})" -f $number, $f.League, $f.Home, $f.Away, $seed)
 
     $output = & $exe $f.Home $f.Away $fixtureId "$seed" 2>&1
     $exitCode = $LASTEXITCODE
