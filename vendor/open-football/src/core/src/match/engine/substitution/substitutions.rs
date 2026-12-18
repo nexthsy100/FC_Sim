@@ -1548,7 +1548,7 @@ mod tests {
     }
 
     #[test]
-    fn youth_protection_skips_sent_off_players() {
+    fn dismissed_youth_protection_skips_sent_off_players() {
         let mut p = build_match_player(d(2010, 1, 1), PlayerPositionType::ForwardLeft);
         p.player_attributes.condition = 4000;
         p.off_pitch = true;
@@ -1556,7 +1556,7 @@ mod tests {
     }
 
     #[test]
-    fn substitution_tactical_condition_average_ignores_sent_off_players() {
+    fn dismissed_substitution_tactical_condition_average_ignores_sent_off_players() {
         let mut active = build_match_player(d(1998, 1, 1), PlayerPositionType::MidfielderCenter);
         active.player_attributes.condition = 8000;
         let mut sent_off = build_match_player(d(1998, 1, 1), PlayerPositionType::ForwardLeft);
@@ -1568,7 +1568,7 @@ mod tests {
     }
 
     #[test]
-    fn substitution_tactical_condition_average_is_zero_without_active_players() {
+    fn dismissed_substitution_tactical_condition_average_is_zero_without_active_players() {
         let mut sent_off = build_match_player(d(1998, 1, 1), PlayerPositionType::ForwardLeft);
         sent_off.player_attributes.condition = 100;
         sent_off.off_pitch = true;
