@@ -84,7 +84,7 @@ mod fm_position_mapping_tests {
             assert_eq!(card.preference.width, 0.5, "{formation:?} width remains neutral");
             assert_eq!(card.preference.tempo, 0.5, "{formation:?} tempo remains neutral");
             assert_eq!(card.preference.directness, 0.5, "{formation:?} directness remains neutral");
-            assert_eq!(card.preference.commitment, 0.5, "{formation:?} commitment remains neutral");
+            assert!((card.preference.commitment - tactics.commitment()).abs() < 0.001, "{formation:?} commitment");
         }
     }
 
@@ -329,8 +329,8 @@ fn native_positions_from_fm_row(row: &serde_json::Value) -> Vec<PlayerPosition> 
 fn native_coach_card_from_tactics(tactics: &Tactics) -> CoachCard {
     // Feed Open Football's own formation-derived style signals into the
     // existing match-day coach plan. GamePlan has no separate counter-press
-    // dial, so retain neutral values for dimensions the source Tactics API
-    // does not expose as a GamePlan field.
+    // dial, so retain neutral values for width, tempo and directness, which
+    // the source Tactics API does not expose as individual accessors.
     let mut card = CoachCard::neutral();
     card.preference = GamePlan::from_dials([
         tactics.defensive_line_height(),
@@ -339,7 +339,7 @@ fn native_coach_card_from_tactics(tactics: &Tactics) -> CoachCard {
         0.5, // width: no direct Tactics accessor
         0.5, // tempo: no direct Tactics accessor
         0.5, // directness: no direct Tactics accessor
-        0.5, // commitment: no direct Tactics accessor
+        tactics.commitment(),
     ]);
     card
 }
