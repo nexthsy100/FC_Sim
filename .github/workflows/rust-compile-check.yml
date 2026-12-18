@@ -1,17 +1,24 @@
 name: FC_Sim Rust Compile Check
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "native/**"
+      - "vendor/open-football/**"
+      - ".github/workflows/rust-compile-check.yml"
   pull_request:
     paths:
       - "native/**"
       - "vendor/open-football/**"
       - ".github/workflows/rust-compile-check.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: rust-compile-check-${{ github.event.pull_request.number }}
+  group: rust-compile-check-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
