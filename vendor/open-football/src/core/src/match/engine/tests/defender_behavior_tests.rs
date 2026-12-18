@@ -300,3 +300,30 @@ fn closers_of_the_same_pace_take_the_same_point_whatever_their_role() {
         assert!((point - points[0]).norm() < 1.0e-4, "{points:?}");
     }
 }
+
+#[test]
+fn dismissed_defender_is_not_selected_as_the_team_presser() {
+    let (mut field, mut context) = setup(PlayerSide::Left);
+    field.get_player_mut(101).unwrap().off_pitch = true;
+
+    DefensivePlan::refresh(
+        &mut context.defence_home,
+        &mut context.defence_away,
+        &DefenceRefreshInputs {
+            field: &field,
+            possession_holder: Some(2),
+            home_team_id: 1,
+            away_team_id: 2,
+            home_keeper_voice: 0.5,
+            away_keeper_voice: 0.5,
+        },
+    );
+
+    let presser = context.defence_home.presser();
+    assert_ne!(
+        presser,
+        Some(101),
+        "a dismissed player must not receive the pressing duty"
+    );
+    assert!(presser.is_some(), "the remaining unit should still nominate a presser");
+}
