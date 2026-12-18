@@ -105,10 +105,17 @@ mod fm_position_mapping_tests {
 
     #[test]
     fn builds_formation_aligned_starting_elevens_for_all_28_runtime_clubs() {
-        use super::{build_kleague_squad, KLEAGUE_TEAMS_JSON};
-        use open_football_core::Tactics;
+        use super::{
+            build_kleague_squad, native_position_for_group, native_positions_from_fm_row,
+            KLEAGUE_PLAYERS_JSON, KLEAGUE_TEAMS_JSON,
+        };
+        use open_football_core::club::player::PlayerPositions;
+        use open_football_core::{PlayerPositionType, RoleLevels, Tactics};
         use std::collections::HashSet;
 
+        let player_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime player DB parses");
+        let player_rows = player_doc["players"].as_array().expect("runtime players array");
         let team_doc: serde_json::Value =
             serde_json::from_str(KLEAGUE_TEAMS_JSON).expect("runtime team DB parses");
         let teams = team_doc["teams"].as_array().expect("runtime teams array");
@@ -150,6 +157,56 @@ mod fm_position_mapping_tests {
                     expected_slots[index],
                     "formation slot mismatch for {club_id}, slot {index}"
                 );
+
+                // Verify the real Open Football MatchPlayer carries the role
+                // levels derived from this player's explicit FM27 positions.
+                // This exercises Player -> native selector -> MatchPlayer,
+                // rather than testing RoleLevels in isolation.
+                let source = player_rows.iter().find(|row| {
+                    row.get("native_id").and_then(|value| value.as_u64())
+                        == Some(u64::from(player.id))
+                }).unwrap_or_else(|| panic!("missing source player {} for {club_id}", player.id));
+                let mut listed_positions = native_positions_from_fm_row(source);
+                if listed_positions.is_empty() {
+                    let group = source.get("position").and_then(|value| value.as_str()).unwrap_or("MF");
+                    listed_positions.push(open_football_core::PlayerPosition {
+                        position: native_position_for_group(group),
+                        level: 10,
+                    });
+                }
+                let expected_roles = RoleLevels::of(&PlayerPositions { positions: listed_positions });
+                let role_positions = [
+                    PlayerPositionType::Goalkeeper,
+                    PlayerPositionType::Sweeper,
+                    PlayerPositionType::DefenderLeft,
+                    PlayerPositionType::DefenderCenterLeft,
+                    PlayerPositionType::DefenderCenter,
+                    PlayerPositionType::DefenderCenterRight,
+                    PlayerPositionType::DefenderRight,
+                    PlayerPositionType::WingbackLeft,
+                    PlayerPositionType::WingbackRight,
+                    PlayerPositionType::DefensiveMidfielder,
+                    PlayerPositionType::MidfielderLeft,
+                    PlayerPositionType::MidfielderCenterLeft,
+                    PlayerPositionType::MidfielderCenter,
+                    PlayerPositionType::MidfielderCenterRight,
+                    PlayerPositionType::MidfielderRight,
+                    PlayerPositionType::AttackingMidfielderLeft,
+                    PlayerPositionType::AttackingMidfielderCenter,
+                    PlayerPositionType::AttackingMidfielderRight,
+                    PlayerPositionType::Striker,
+                    PlayerPositionType::ForwardLeft,
+                    PlayerPositionType::ForwardCenter,
+                    PlayerPositionType::ForwardRight,
+                ];
+                for position in role_positions {
+                    assert_eq!(
+                        player.role_levels.level(position),
+                        expected_roles.level(position),
+                        "MatchPlayer role level mismatch for {} ({club_id}) at {position:?}",
+                        player.id
+                    );
+                }
             }
 
             let all_ids: HashSet<u32> = squad.main_squad.iter()
