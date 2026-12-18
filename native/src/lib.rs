@@ -581,19 +581,6 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
     }
 
     let slot_groups = ["GK", "DF", "DF", "DF", "DF", "MF", "MF", "MF", "MF", "FW", "FW"];
-    let slot_positions = [
-        PlayerPositionType::Goalkeeper,
-        PlayerPositionType::DefenderLeft,
-        PlayerPositionType::DefenderCenterLeft,
-        PlayerPositionType::DefenderCenterRight,
-        PlayerPositionType::DefenderRight,
-        PlayerPositionType::MidfielderLeft,
-        PlayerPositionType::MidfielderCenterLeft,
-        PlayerPositionType::MidfielderCenterRight,
-        PlayerPositionType::MidfielderRight,
-        PlayerPositionType::ForwardLeft,
-        PlayerPositionType::ForwardRight,
-    ];
     let selected_tactic = native_tactic_from_team(team).unwrap_or(MatchTacticType::T442);
     let tactic_source = if native_tactic_from_team(team).is_some() { "runtime_teams.formation_or_tactic" } else { "open_football_default_no_team_tactic_data" };
     let selected_tactics = Tactics::new(selected_tactic);
