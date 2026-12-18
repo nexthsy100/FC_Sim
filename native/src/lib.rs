@@ -727,6 +727,12 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
         .and_then(|teams| teams.iter().find(|team| team.get("club_id").and_then(|v| v.as_str()) == Some(club_id)))
         .ok_or_else(|| format!("Unknown K League club id: {club_id}"))?;
     let team_name = team_row.get("name").and_then(|v| v.as_str()).unwrap_or(club_id).to_string();
+    let official_team_id = team_row.get("official_team_id").and_then(|v| v.as_str())
+        .ok_or_else(|| format!("{club_id} has no official_team_id for Open Football club identity"))?;
+    let native_club_id = official_team_id.strip_prefix('K')
+        .and_then(|value| value.parse::<u32>().ok())
+        .filter(|value| *value > 0)
+        .ok_or_else(|| format!("{club_id} has invalid official_team_id: {official_team_id}"))?;
     let roster: Vec<serde_json::Value> = player_doc.get("players").and_then(|v| v.as_array())
         .ok_or_else(|| String::from("K League player list is missing"))?
         .iter()
@@ -761,7 +767,7 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
     let native_team = Team::builder()
         .id(team_id)
         .league_id(None)
-        .club_id(team_id)
+        .club_id(native_club_id)
         .name(team_name.clone())
         .slug(club_id.to_ascii_lowercase())
         .team_type(TeamType::Main)
@@ -816,8 +822,9 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
     }
 
     fc_print!(
-        "[FC_Sim][TeamTacticsSource] club={} formation={} source={} style={:?} press={:.2} counter_press={:.2} defensive_line={:.2} compactness={:.2} selector=OpenFootball::SquadSelector bench={} coach_card=OpenFootball::Tactics-derived",
+        "[FC_Sim][TeamTacticsSource] club={} native_club_id={} formation={} source={} style={:?} press={:.2} counter_press={:.2} defensive_line={:.2} compactness={:.2} selector=OpenFootball::SquadSelector bench={} coach_card=OpenFootball::Tactics-derived",
         club_id,
+        native_club_id,
         selected_tactic.display_name(),
         tactic_source,
         tactical_style,
