@@ -1745,7 +1745,9 @@ mod fc_sim_28_team_squad_audit {
             let club_id = player["club_id"].as_str().expect("club_id missing");
             assert!(!player_id.is_empty(), "empty player_id");
             *roster_counts.entry(club_id.to_string()).or_default() += 1;
-            if player["position"].as_str() == Some("GK") {
+            if player["position"].as_str() == Some("GK")
+                && player["is_real_player"].as_bool() == Some(true)
+            {
                 goalkeeper_count += 1;
                 goalkeeper_rosters.insert(club_id.to_string());
             }
