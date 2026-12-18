@@ -70,9 +70,10 @@ pub struct GoalkeeperSkillProfile {
     pub eccentricity: f32,
     /// Close-range one-on-one save quality.
     pub one_v_one: f32,
-    /// Effective kicking technique for striking a clearance, after skill bands
-    /// and the keeper's decision/condition multiplier.
+    /// Effective kicking technique after skill bands and decision/condition.
     pub kicking_power: f32,
+    /// Effective vision for choosing a goal-kick target.
+    pub vision: f32,
     /// Distribution composite (kicks/throws/passes).
     pub distribution: f32,
     /// Communication / organisation read.
@@ -568,6 +569,7 @@ impl GoalkeeperSkillProfile {
             eccentricity,
             one_v_one,
             kicking_power: (Self::keeper_curve(reads.kicking01) * decision_mult).clamp(0.0, 1.0),
+            vision: (Self::keeper_curve(reads.vision01) * decision_mult).clamp(0.0, 1.0),
             distribution,
             communication,
             concentration,
@@ -844,6 +846,8 @@ mod tests {
         assert!(elite.kicking_power > weak.kicking_power);
         assert!(elite.kicking_power > tired.kicking_power);
         assert!((0.0..=1.0).contains(&elite.kicking_power));
+        assert!(elite.vision > weak.vision);
+        assert!(elite.vision > tired.vision);
     }
 
     #[test]
