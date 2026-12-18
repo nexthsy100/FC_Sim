@@ -878,12 +878,16 @@ impl PlanBuilder<'_> {
             .into_iter()
             .filter_map(|s| plan.box_slots[s.index()].map(|id| (s, id)))
             .filter_map(|(s, id)| {
-                let p = self.field.players.iter().find(|p| p.id == id)?;
+                let p = self
+                    .field
+                    .players
+                    .iter()
+                    .find(|p| p.id == id && !p.off_pitch)?;
                 let marked = self
                     .field
                     .players
                     .iter()
-                    .filter(|o| o.team_id != self.team_id)
+                    .filter(|o| o.team_id != self.team_id && !o.off_pitch)
                     .filter(|o| (o.position - p.position).magnitude() < 30.0)
                     .count() as f32;
                 let danger = match s {
