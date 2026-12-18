@@ -984,7 +984,7 @@ impl PlanBuilder<'_> {
         };
         // Arrival is the shared MidfieldRole licence: it combines the
         // fatigue-aware skill profile with the player's formation station.
-        if pos.is_midfielder() {
+        if pos.is_midfielder() || pos.is_defensive_midfielder() {
             role * (0.35 + arrival.clamp(0.0, 1.0) * 0.65)
         } else {
             role
@@ -1048,7 +1048,11 @@ impl PlanBuilder<'_> {
         // deliberately less eager to abandon the screen, but is not a
         // centre-back and must not inherit the defender-only penalty.
         let pos = player.tactical_position.current_position;
-        let arrival = if pos.is_midfielder() { self.midfield_arrival(player) } else { 1.0 };
+        let arrival = if pos.is_midfielder() || pos.is_defensive_midfielder() {
+            self.midfield_arrival(player)
+        } else {
+            1.0
+        };
         let role = Self::box_role_weight(pos, slot, arrival);
 
         (reach * 0.42 + quality * 0.28 + timing * 0.30) * role
@@ -1161,6 +1165,11 @@ mod box_slot_tests {
             PlanBuilder::box_role_weight(cm, cutback, 0.9)
                 > PlanBuilder::box_role_weight(cm, cutback, 0.2),
             "a stronger arrival licence must improve a midfielder's box-slot fit"
+        );
+        assert!(
+            PlanBuilder::box_role_weight(dm, cutback, 0.9)
+                > PlanBuilder::box_role_weight(dm, cutback, 0.2),
+            "the DM role must also consume its arrival licence"
         );
     }
 
