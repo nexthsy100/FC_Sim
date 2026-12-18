@@ -49,7 +49,12 @@ function Invoke-Stage([int]$Stage, [int]$StartPercent, [int]$EndPercent, [string
             $lastShown = $overall
         }
     }
+    # WaitForExit may leave the Process object's cached properties stale.
+    # Refresh explicitly before reading ExitCode; otherwise a successful Cargo
+    # process can be misreported with an empty exit code.
     $p.WaitForExit()
+    $p.Refresh()
+    $exitCode = $p.ExitCode
     foreach ($file in @($outFile,$errFile)) {
         if (Test-Path $file) {
             $lines = @(Get-Content -LiteralPath $file -ErrorAction SilentlyContinue)
@@ -60,9 +65,13 @@ function Invoke-Stage([int]$Stage, [int]$StartPercent, [int]$EndPercent, [string
             }
         }
     }
-    if ($p.ExitCode -ne 0) {
-        Write-Log "===== [$Stage/2] FAIL (exit code $($p.ExitCode)) ====="
-        throw "$Title 실패 (종료 코드: $($p.ExitCode))"
+    if ($null -eq $exitCode) {
+        Write-Log "===== [$Stage/2] FAIL (exit code unavailable) ====="
+        throw "$Title 실패: Cargo 종료 코드를 확인할 수 없습니다."
+    }
+    if ([int]$exitCode -ne 0) {
+        Write-Log "===== [$Stage/2] FAIL (exit code $exitCode) ====="
+        throw "$Title 실패 (종료 코드: $exitCode)"
     }
     Write-Log "===== [$Stage/2] PASS ====="
     Show-Progress $EndPercent $Title '완료'
