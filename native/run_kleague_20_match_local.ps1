@@ -289,7 +289,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
             })
         }
 
-        $keeperMatch = [regex]::Match("$line", '\[FC_Sim\]\[StandaloneKeeperSaveDiag\] physics_labels=\[([^\]]*)\] physics=\[([^\]]*)\] beyond_reach=(\d+) state_machine=(\d+) both_paths=(\d+).*?rebounds=(\d+).*?dives=(\d+) dives_landed=(\d+).*?spells_cut=(\d+)')
+        $keeperMatch = [regex]::Match("$line", '\[FC_Sim\]\[StandaloneKeeperSaveDiag\] physics_labels=\[([^\]]*)\] physics=\[([^\]]*)\] beyond_reach=(\d+) keeper_state_machine_shot_resolutions=(\d+) physics_and_keeper_state_machine=(\d+).*?rebounds=(\d+).*?dives=(\d+) dives_landed=(\d+).*?spells_cut=(\d+)')
         if ($keeperMatch.Success) {
             $kg = $keeperMatch.Groups
             $keeperDiagnostics.Add([PSCustomObject]@{
@@ -300,8 +300,11 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
                 PhysicsLabels = $kg[1].Value
                 PhysicsCounts = $kg[2].Value
                 BeyondReach = [int]$kg[3].Value
+                # These counters describe shot-resolution paths, not total keeper state-machine activity.
                 StateMachine = [int]$kg[4].Value
+                KeeperStateMachineShotResolutions = [int]$kg[4].Value
                 BothPaths = [int]$kg[5].Value
+                PhysicsAndKeeperStateMachine = [int]$kg[5].Value
                 Rebounds = [int]$kg[6].Value
                 Dives = [int]$kg[7].Value
                 DivesLanded = [int]$kg[8].Value
@@ -384,6 +387,9 @@ $integrityIssues | Export-Csv -LiteralPath $integrityPath -NoTypeInformation -En
 $formationIssues | Export-Csv -LiteralPath $formationPath -NoTypeInformation -Encoding UTF8
 
 $completed = $results.Count
+if ($keeperDiagnostics.Count -ne $completed) {
+    Write-Warning ("Goalkeeper diagnostic rows do not match completed matches: rows={0}, matches={1}. Check StandaloneKeeperSaveDiag parsing." -f $keeperDiagnostics.Count, $completed)
+}
 $totalShots = ($results | Measure-Object -Property HomeShots -Sum).Sum +
               ($results | Measure-Object -Property AwayShots -Sum).Sum
 $totalGoals = ($results | ForEach-Object { $_.HomeScore + $_.AwayScore } |
