@@ -31,7 +31,7 @@ echo  [1/2] Focused regression test
 echo        Cargo output will be shown live and saved to the log.
 echo.
 
-powershell -NoProfile -ExecutionPolicy Bypass -Command "& { cargo test --manifest-path 'vendor\open-football\Cargo.toml' -p core dismissed_players_are_excluded_from_roster_join_and_spatial_grid 2>&1 ^| Tee-Object -FilePath '%LOG%' -Append; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "& { cargo test --manifest-path 'vendor\open-football\Cargo.toml' -p core dismissed_players_are_excluded_from_roster_join_and_spatial_grid 2>&1 | Tee-Object -FilePath '%LOG%' -Append; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }"
 if errorlevel 1 goto failed
 
 echo.
@@ -42,7 +42,7 @@ echo  [2/2] FC_Sim native integration compile
 echo ============================================================
 echo.
 
-powershell -NoProfile -ExecutionPolicy Bypass -Command "& { cargo check --manifest-path 'native\Cargo.toml' 2>&1 ^| Tee-Object -FilePath '%LOG%' -Append; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "& { cargo check --manifest-path 'native\Cargo.toml' 2>&1 | Tee-Object -FilePath '%LOG%' -Append; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }"
 if errorlevel 1 goto failed
 
 >> "%LOG%" echo.
