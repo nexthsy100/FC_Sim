@@ -379,7 +379,7 @@ impl KeeperPenaltyStance {
             ball.velocity.y.signum()
         };
         let prof = GoalkeeperSkillProfile::from_ctx(ctx);
-        let composure = (ctx.player.skills.mental.composure / 20.0).clamp(0.0, 1.0);
+        let composure = GoalkeeperSkillProfile::from_ctx(ctx).composure;
         let stays =
             ctx.context.rng.unit_f32() < Self::STAY_CENTRAL + (composure - 0.5) * Self::STAY_NERVE;
         let read = Self::BASE_READ
