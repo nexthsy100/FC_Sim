@@ -2191,7 +2191,6 @@ mod gk_handling_tests {
         let mut b = ball();
         b.census_shot_live = true;
         b.census_shot_dist = 84.0;
-        b.census_shot_side = Some(PlayerSide::Home);
         b.census_shot_shooter_id = 42;
         b.census_shot_tick = 1234;
         b.census_shot_xg = 0.27;
