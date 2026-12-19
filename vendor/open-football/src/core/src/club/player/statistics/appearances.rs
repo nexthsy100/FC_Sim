@@ -422,7 +422,7 @@ mod appearance_merge_tests {
     }
 
     #[test]
-    fn merging_stat_slices_deduplicates_same_fixture_but_keeps_distinct_matches() {
+    fn dismissed_stat_slice_merge_deduplicates_same_fixture_but_keeps_distinct_matches() {
         let mut live = PlayerStatistics::default();
         live.add_appearance_evidence(evidence("fixture-1", 63, 1));
         live.add_appearance_evidence(evidence("fixture-2", 90, 1));
@@ -445,7 +445,7 @@ mod appearance_merge_tests {
     }
 
     #[test]
-    fn merging_stat_slices_replaces_stale_evidence_for_same_fixture() {
+    fn dismissed_stat_slice_merge_replaces_stale_evidence_for_same_fixture() {
         let mut aggregate = PlayerStatistics::default();
         aggregate.add_appearance_evidence(evidence("fixture-1", 45, 1));
 
