@@ -157,7 +157,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     $keeperSetSampleCounts = @{}
     $filteredStdout = [System.Collections.Generic.List[string]]::new()
     foreach ($line in $stdout) {
-        if ("$line" -match '\\[FC_Sim\\]\\[KeeperSetTrack\\].*?keeper_id=(\\d+)') {
+        if ("$line" -match '\[FC_Sim\]\[KeeperSetTrack\].*?keeper_id=(\d+)') {
             $keeperId = $Matches[1]
             if (!$keeperSetSampleCounts.ContainsKey($keeperId)) { $keeperSetSampleCounts[$keeperId] = 0 }
             $keeperSetSampleCounts[$keeperId]++
@@ -171,7 +171,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     }
     $filteredStderr = [System.Collections.Generic.List[string]]::new()
     foreach ($line in $stderr) {
-        if ("$line" -match '\\[FC_Sim\\]\\[KeeperSetTrack\\].*?keeper_id=(\\d+)') {
+        if ("$line" -match '\[FC_Sim\]\[KeeperSetTrack\].*?keeper_id=(\d+)') {
             $keeperId = $Matches[1]
             if (!$keeperSetSampleCounts.ContainsKey($keeperId)) { $keeperSetSampleCounts[$keeperId] = 0 }
             $keeperSetSampleCounts[$keeperId]++
