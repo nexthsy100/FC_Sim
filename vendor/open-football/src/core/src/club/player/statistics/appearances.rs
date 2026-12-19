@@ -384,10 +384,6 @@ impl Player {
 #[cfg(test)]
 mod appearance_merge_tests {
     use super::*;
-    use crate::club::player::statistics::TeamInfo;
-    use crate::club::player::statistics::{AppearanceContext, AppearanceEvidence};
-    use crate::club::player::statistics::PlayerStatistics;
-    use crate::TeamType;
 
     fn evidence(fixture: &str, minutes: u32, appearances: u16) -> AppearanceEvidence {
         let side = TeamInfo {
@@ -406,7 +402,7 @@ mod appearance_merge_tests {
                 club_id: Some(1),
                 national_side: None,
                 team_id: Some(1),
-                team_type: Some(TeamType::Senior),
+                team_type: None,
                 side,
                 competition: Some(AppearanceCompetition::League),
                 competition_slug: "test-league".to_string(),
