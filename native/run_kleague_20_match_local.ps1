@@ -183,6 +183,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
             $filteredStderr.Add("$line")
         }
     }
+    $diagnosticOutput = @($filteredStdout) + @($filteredStderr)
     @(
         "===== STDOUT ====="
         $filteredStdout
@@ -294,15 +295,9 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
         }
     }
 
-    foreach ($line in $output) {
+    foreach ($line in $diagnosticOutput) {
         $defenseMatch = [regex]::Match("$line", '\[FC_Sim\]\[(StandaloneDefenderChallengeDiag|DefensiveAssignmentDiag|DefensiveLineMotionDiag|DefenderStateOccupancyDiag|DefensiveShapeDiag|DefensiveTurnoverDiag|DefensiveDuelSpellDiag|DefensiveAerialDiag|KeeperShotTrack|KeeperSetTrack)\]')
         if ($defenseMatch.Success) {
-            # Only the sampled KeeperSetTrack rows are retained. All other
-            # defensive events, including every KeeperShotTrack row, stay intact.
-            if ($defenseMatch.Groups[1].Value -eq "KeeperSetTrack" -and
-                !$sampledKeeperSetLines.Contains("$line")) {
-                continue
-            }
             $defensiveDiagnostics.Add([PSCustomObject]@{
                 Match = $number
                 League = $f.League
