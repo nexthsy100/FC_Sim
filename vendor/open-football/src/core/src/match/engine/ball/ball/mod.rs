@@ -26,6 +26,13 @@ pub mod flight;
 pub mod restarts;
 pub mod tick;
 
+// Diagnostic-only safety bound for a shot census that never reaches a
+// terminal state. A logged SetPieceHeader shot remained in flight for 468
+// ticks before its credited goal, so 400 was demonstrably too short. Keep
+// the guard bounded, but allow substantially longer trajectories.
+#[cfg(feature = "match-logs")]
+pub(super) const SHOT_CENSUS_TIMEOUT_TICKS: u64 = 1_200;
+
 // `pub` for `GoalFrame` / `FramePart` — the replay viewer draws the same
 // posts the physics rebounds off, and the two geometries must agree.
 // `pub` for `GoalNet` / `BallInNet` — the celebration choreography in the
@@ -2208,6 +2215,15 @@ mod gk_handling_tests {
         assert_eq!(b.census_shot_tick, 1234);
         assert!((b.census_shot_xg - 0.27).abs() < f32::EPSILON);
         assert!((b.census_shot_xgot - 0.61).abs() < f32::EPSILON);
+    }
+
+    #[cfg(feature = "match-logs")]
+    #[test]
+    fn shot_census_timeout_allows_the_observed_long_flight_goal() {
+        // Regression: match 4's SetPieceHeader shot scored 468 ticks after
+        // launch. The former 400-tick guard closed its census before the goal.
+        assert!(468_u64 <= SHOT_CENSUS_TIMEOUT_TICKS);
+        assert!(1_201_u64 > SHOT_CENSUS_TIMEOUT_TICKS);
     }
 
     #[cfg(feature = "match-logs")]
