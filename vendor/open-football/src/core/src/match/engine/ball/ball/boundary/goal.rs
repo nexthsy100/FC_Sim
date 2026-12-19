@@ -208,6 +208,27 @@ impl Ball {
                         auto_goal: own_goal,
                     }));
 
+                    // Independent goal-site snapshot for reconciling credited goals
+                    // against the per-shot fate census. This is diagnostic only:
+                    // it does not participate in goal credit or ball state.
+                    #[cfg(feature = "match-logs")]
+                    println!(
+                        "[FC_Sim][ShotGoal] tick={} goal_side={:?} scorer_id={} own_goal={} shot_live={} shot_tick={} shot_shooter_id={} shot_xg={:.4} shot_xgot={:.4} last_shot_shooter_id={} last_shot_tick={} last_touch_player_id={} last_touch_tick={}",
+                        context.current_tick(),
+                        goal_side,
+                        scorer,
+                        own_goal,
+                        self.census_shot_live,
+                        self.census_shot_tick,
+                        self.census_shot_shooter_id,
+                        self.census_shot_xg,
+                        self.census_shot_xgot,
+                        self.last_shot_shooter_id.unwrap_or(0),
+                        self.last_shot_struck_tick,
+                        self.last_touch_player_id.unwrap_or(0),
+                        self.last_touch_tick,
+                    );
+
                     // …and against the distance mix, which counts the shots
                     // but cannot say which of them went in. Read off the
                     // BALL's own strike distance so a goal that arrives via a
