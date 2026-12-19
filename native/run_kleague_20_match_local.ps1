@@ -148,11 +148,46 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     $stdout = if (Test-Path -LiteralPath $stdoutPath) { @(Get-Content -LiteralPath $stdoutPath) } else { @() }
     $stderr = if (Test-Path -LiteralPath $stderrPath) { @(Get-Content -LiteralPath $stderrPath) } else { @() }
     $output = @($stdout) + @($stderr)
+
+    # KeeperSetTrack is a high-frequency positioning trace. Keep one sample
+    # per keeper every 250 emitted records (roughly a 5-second observation
+    # window at the current AI cadence), while preserving every other event.
+    # Apply the same sample to the per-match text log and the CSV export.
+    $sampledKeeperSetLines = [System.Collections.Generic.HashSet[string]]::new()
+    $keeperSetSampleCounts = @{}
+    $filteredStdout = [System.Collections.Generic.List[string]]::new()
+    foreach ($line in $stdout) {
+        if ("$line" -match '\\[FC_Sim\\]\\[KeeperSetTrack\\].*?keeper_id=(\\d+)') {
+            $keeperId = $Matches[1]
+            if (!$keeperSetSampleCounts.ContainsKey($keeperId)) { $keeperSetSampleCounts[$keeperId] = 0 }
+            $keeperSetSampleCounts[$keeperId]++
+            if ($keeperSetSampleCounts[$keeperId] -eq 1 -or ($keeperSetSampleCounts[$keeperId] % 250) -eq 0) {
+                $filteredStdout.Add("$line")
+                [void]$sampledKeeperSetLines.Add("$line")
+            }
+        } else {
+            $filteredStdout.Add("$line")
+        }
+    }
+    $filteredStderr = [System.Collections.Generic.List[string]]::new()
+    foreach ($line in $stderr) {
+        if ("$line" -match '\\[FC_Sim\\]\\[KeeperSetTrack\\].*?keeper_id=(\\d+)') {
+            $keeperId = $Matches[1]
+            if (!$keeperSetSampleCounts.ContainsKey($keeperId)) { $keeperSetSampleCounts[$keeperId] = 0 }
+            $keeperSetSampleCounts[$keeperId]++
+            if ($keeperSetSampleCounts[$keeperId] -eq 1 -or ($keeperSetSampleCounts[$keeperId] % 250) -eq 0) {
+                $filteredStderr.Add("$line")
+                [void]$sampledKeeperSetLines.Add("$line")
+            }
+        } else {
+            $filteredStderr.Add("$line")
+        }
+    }
     @(
         "===== STDOUT ====="
-        $stdout
+        $filteredStdout
         "===== STDERR ====="
-        $stderr
+        $filteredStderr
     ) | Out-File -LiteralPath $logPath -Encoding utf8
     Remove-Item -LiteralPath $stdoutPath, $stderrPath -Force -ErrorAction SilentlyContinue
 
@@ -262,6 +297,12 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     foreach ($line in $output) {
         $defenseMatch = [regex]::Match("$line", '\[FC_Sim\]\[(StandaloneDefenderChallengeDiag|DefensiveAssignmentDiag|DefensiveLineMotionDiag|DefenderStateOccupancyDiag|DefensiveShapeDiag|DefensiveTurnoverDiag|DefensiveDuelSpellDiag|DefensiveAerialDiag|KeeperShotTrack|KeeperSetTrack)\]')
         if ($defenseMatch.Success) {
+            # Only the sampled KeeperSetTrack rows are retained. All other
+            # defensive events, including every KeeperShotTrack row, stay intact.
+            if ($defenseMatch.Groups[1].Value -eq "KeeperSetTrack" -and
+                !$sampledKeeperSetLines.Contains("$line")) {
+                continue
+            }
             $defensiveDiagnostics.Add([PSCustomObject]@{
                 Match = $number
                 League = $f.League
@@ -559,6 +600,26 @@ $shotOpportunityBands | Export-Csv -LiteralPath $bandsPath -NoTypeInformation -E
 $shotDecisionSummaries | Export-Csv -LiteralPath $shotDecisionPath -NoTypeInformation -Encoding UTF8
 $blindGateDiagnostics | Export-Csv -LiteralPath $blindGatePath -NoTypeInformation -Encoding UTF8
 $defensiveDiagnostics | Export-Csv -LiteralPath $defensivePath -NoTypeInformation -Encoding UTF8
+$defensiveBytes = (Get-Item -LiteralPath $defensivePath).Length
+if ($defensiveBytes -ge 9MB) {
+    # Hard safety fallback: thin only the background set-position samples
+    # further; shot-reaction traces and all other diagnostic types are kept.
+    $setRows = @($defensiveDiagnostics | Where-Object DiagnosticType -eq "KeeperSetTrack")
+    $keepSetRows = [System.Collections.Generic.HashSet[string]]::new()
+    for ($sampleIndex = 0; $sampleIndex -lt $setRows.Count; $sampleIndex += 4) {
+        [void]$keepSetRows.Add("$($setRows[$sampleIndex].Match)|$($setRows[$sampleIndex].RawDiagnostic)")
+    }
+    $defensiveDiagnostics = @($defensiveDiagnostics | Where-Object {
+        $_.DiagnosticType -ne "KeeperSetTrack" -or
+        $keepSetRows.Contains("$($_.Match)|$($_.RawDiagnostic)")
+    })
+    $defensiveDiagnostics | Export-Csv -LiteralPath $defensivePath -NoTypeInformation -Encoding UTF8
+    $defensiveBytes = (Get-Item -LiteralPath $defensivePath).Length
+}
+if ($defensiveBytes -ge 10MB) {
+    throw "defensive_diagnostics.csv exceeded the 10 MB limit after adaptive sampling: $defensiveBytes bytes"
+}
+Write-Host ("Defensive diagnostics size: {0:N2} MB (limit: 10 MB)" -f ($defensiveBytes / 1MB))
 $failures | Export-Csv -LiteralPath $failuresPath -NoTypeInformation -Encoding UTF8
 $integrityIssues | Export-Csv -LiteralPath $integrityPath -NoTypeInformation -Encoding UTF8
 $formationIssues | Export-Csv -LiteralPath $formationPath -NoTypeInformation -Encoding UTF8
