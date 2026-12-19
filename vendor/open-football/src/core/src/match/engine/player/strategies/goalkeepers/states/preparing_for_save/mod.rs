@@ -237,6 +237,35 @@ impl StateProcessingHandler for GoalkeeperPreparingForSaveState {
             field_width,
             prof.positioning,
         );
+        // Diagnostic-only pre-shot positioning trace. Restrict to the
+        // defending third so the local 20-match log stays tractable.
+        #[cfg(feature = "match-logs")]
+        if ball_distance < 300.0 {
+            let delta = set - ctx.player.position;
+            println!(
+                "[FC_Sim][KeeperSetTrack] keeper_id={} keeper_x={:.3} keeper_y={:.3} goal_x={:.3} goal_y={:.3} ball_x={:.3} ball_y={:.3} ball_vx={:.3} ball_vy={:.3} ball_distance={:.3} set_x={:.3} set_y={:.3} delta_x={:.3} delta_y={:.3} positioning={:.3} lateral_error={:.3} depth_error={:.3} lateral_deadzone={:.3} depth_deadzone={:.3} is_set={}",
+                ctx.player.id,
+                ctx.player.position.x,
+                ctx.player.position.y,
+                goal_pos.x,
+                goal_pos.y,
+                ball_position.x,
+                ball_position.y,
+                ball_velocity.x,
+                ball_velocity.y,
+                ball_distance,
+                set.x,
+                set.y,
+                delta.x,
+                delta.y,
+                prof.positioning,
+                delta.y.abs(),
+                delta.x.abs(),
+                KeeperRestPosition::LATERAL_DEADZONE,
+                KeeperRestPosition::SET_DEADZONE,
+                KeeperRestPosition::is_set(ctx.player.position, set),
+            );
+        }
         if KeeperDebug::calm_off() {
             return Some(
                 SteeringBehavior::Pursuit {
