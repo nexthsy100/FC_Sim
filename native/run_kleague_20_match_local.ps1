@@ -126,7 +126,8 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     $seed = [UInt64](2027121800 + $number)
     $logPath = Join-Path $runDir ("match_{0:D3}.txt" -f $number)
 
-    Write-Host ("[{0}/20] {1}: {2} vs {3} (seed={4})" -f $number, $f.League, $f.Home, $f.Away, $seed)
+    $pctBefore = [math]::Round((($number - 1) / 20.0) * 100, 1)
+    Write-Host ("[진행률 {0}%] [{1}/20] {2}: {3} vs {4} (seed={5})" -f $pctBefore, $number, $f.League, $f.Home, $f.Away, $seed)
 
     # Capture native stdout/stderr as files. PowerShell can promote native stderr
     # diagnostics (even normal MARKCENSUS lines) to terminating errors when
@@ -360,9 +361,11 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
         }
     }
 
+    $pctAfter = [math]::Round(($number / 20.0) * 100, 1)
     Write-Host ("  {0}-{1} | shots {2}-{3} | xG {4:N2}-{5:N2}" -f
         $row.HomeScore, $row.AwayScore, $row.HomeShots, $row.AwayShots,
         $row.HomeXG, $row.AwayXG)
+    Write-Host ("[완료 진행률] {0}/20 ({1}%)" -f $number, $pctAfter)
 }
 
 $resultsPath = Join-Path $runDir "summary_20_matches.csv"
@@ -396,6 +399,20 @@ $totalGoals = ($results | ForEach-Object { $_.HomeScore + $_.AwayScore } |
                Measure-Object -Sum).Sum
 $totalOnTarget = ($results | Measure-Object -Property HomeOnTarget -Sum).Sum +
                  ($results | Measure-Object -Property AwayOnTarget -Sum).Sum
+$totalBeyondReach = ($keeperDiagnostics | Measure-Object -Property BeyondReach -Sum).Sum
+$keeperDiagMissing = $completed - $keeperDiagnostics.Count
+$keeperSummaryPath = Join-Path $runDir "goalkeeper_summary.txt"
+$keeperSummary = @(
+    "Completed matches: $completed"
+    "Keeper diagnostic rows: $($keeperDiagnostics.Count)"
+    "Missing keeper diagnostic rows: $keeperDiagMissing"
+    "Total BeyondReach: $totalBeyondReach"
+    "Per-match BeyondReach:"
+    ($keeperDiagnostics | ForEach-Object { "{0} {1} vs {2}: BeyondReach={3}; physics={4}; dives={5}; landed={6}" -f $_.Match, $_.Home, $_.Away, $_.BeyondReach, $_.PhysicsCounts, $_.Dives, $_.DivesLanded })
+    ""
+    "Note: BeyondReach is an aggregate diagnostic counter. This report checks per-match totals and does not claim shot-ID-level uniqueness."
+)
+$keeperSummary | Out-File -LiteralPath $keeperSummaryPath -Encoding utf8
 
 Write-Host ""
 Write-Host "================ 20 MATCH TEST SUMMARY ================"
@@ -412,6 +429,9 @@ Write-Host "Total shots on target: $totalOnTarget"
 Write-Host "Match summary: $resultsPath"
 Write-Host "Player shot rows (Korean names): $playersPath"
 Write-Host "Goalkeeper diagnostics: $keepersPath"
+Write-Host "Goalkeeper summary: $keeperSummaryPath"
+Write-Host "Total BeyondReach: $totalBeyondReach"
+Write-Host "Missing goalkeeper diagnostic rows: $keeperDiagMissing"
 Write-Host "Shot opportunity bands: $bandsPath"
 Write-Host "Shot decision summaries: $shotDecisionPath"
 Write-Host "Shot blind-gate diagnostics: $blindGatePath"
@@ -424,7 +444,10 @@ Write-Host "======================================================="
 if ($completed -ne 20 -or $failures.Count -gt 0) {
     throw "20-match test incomplete: completed=$completed failures=$($failures.Count). Inspect $runDir"
 }
-if ($integrityIssues.Count -gt 0 -or $formationIssues.Count -gt 0) {
+if ($keeperDiagMissing -gt 0) {
+    Write-Warning "Goalkeeper diagnostics are incomplete. See $keeperSummaryPath"
+}
+if ($integrityIssues.Count -gt 0 -or $formationIssues.Count -gt 0 -or $keeperDiagMissing -gt 0) {
     Write-Warning "20 matches executed, but goal-accounting integrity issues remain. See $integrityPath"
     Write-Host "LOCAL 20-MATCH TEST: EXECUTION PASS / DATA INTEGRITY REVIEW REQUIRED"
 } else {
