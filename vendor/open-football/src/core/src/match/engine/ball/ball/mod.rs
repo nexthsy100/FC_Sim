@@ -2210,6 +2210,17 @@ mod gk_handling_tests {
         assert!((b.census_shot_xgot - 0.61).abs() < f32::EPSILON);
     }
 
+    #[cfg(feature = "match-logs")]
+    #[test]
+    fn restart_origin_does_not_close_an_in_flight_shot_as_out_of_play() {
+        let mut b = ball();
+        b.pass_origin_restart = PassOriginRestart::Penalty;
+
+        // Penalty/free-kick/corner origin persists while the delivery is in
+        // flight. Only an actual boundary restart may close the shot census.
+        assert!(!b.census_restart_is_out_of_play());
+    }
+
     #[test]
     fn a_held_ball_keeps_the_invariants() {
         let mut b = ball();
