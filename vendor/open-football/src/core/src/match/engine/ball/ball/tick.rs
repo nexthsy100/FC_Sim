@@ -913,9 +913,8 @@ impl Ball {
         } else {
             return; // still in the air
         };
-        // Emit one terminal row for this shot. xG is recovered from the
-        // shooter's ledger only when its tick matches this strike, preventing
-        // a later shot by the same player from being attributed backwards.
+        // Emit one terminal row from the immutable strike snapshot. Gameplay
+        // provenance may already have been cleared by a goal or restart.
         let shooter_id = self.census_shot_shooter_id;
         let shot_xg = self.census_shot_xg;
         let outcome = match end {
