@@ -149,18 +149,28 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     $stderr = if (Test-Path -LiteralPath $stderrPath) { @(Get-Content -LiteralPath $stderrPath) } else { @() }
     $output = @($stdout) + @($stderr)
 
-    # KeeperSetTrack is a high-frequency positioning trace. Keep one sample
-    # per keeper every 250 emitted records (roughly a 5-second observation
-    # window at the current AI cadence), while preserving every other event.
-    # Apply the same sample to the per-match text log and the CSV export.
-    $keeperSetSampleCounts = @{}
+    # Bound high-frequency diagnostic output in BOTH per-match TXT logs and
+    # aggregate diagnostic CSVs. Keep gameplay summaries and event identities
+    # untouched; only thin continuous observation traces.
+    $diagnosticSampleCounts = @{}
+    $sampleIntervals = @{
+        "KeeperSetTrack" = 250
+        "KeeperShotTrack" = 5
+        "DefensiveAssignmentDiag" = 50
+        "DefensiveLineMotionDiag" = 50
+        "DefenderStateOccupancyDiag" = 50
+        "DefensiveShapeDiag" = 50
+        "DefensiveTurnoverDiag" = 10
+    }
     $filteredStdout = [System.Collections.Generic.List[string]]::new()
     foreach ($line in $stdout) {
-        if ("$line" -match '\[FC_Sim\]\[KeeperSetTrack\].*?keeper_id=(\d+)') {
-            $keeperId = $Matches[1]
-            if (!$keeperSetSampleCounts.ContainsKey($keeperId)) { $keeperSetSampleCounts[$keeperId] = 0 }
-            $keeperSetSampleCounts[$keeperId]++
-            if ($keeperSetSampleCounts[$keeperId] -eq 1 -or ($keeperSetSampleCounts[$keeperId] % 250) -eq 0) {
+        $tagMatch = [regex]::Match("$line", '\\[FC_Sim\\]\\[([^\\]]+)\\]')
+        if ($tagMatch.Success -and $sampleIntervals.ContainsKey($tagMatch.Groups[1].Value)) {
+            $tag = $tagMatch.Groups[1].Value
+            if (!$diagnosticSampleCounts.ContainsKey($tag)) { $diagnosticSampleCounts[$tag] = 0 }
+            $diagnosticSampleCounts[$tag]++
+            $interval = [int]$sampleIntervals[$tag]
+            if ($diagnosticSampleCounts[$tag] -eq 1 -or ($diagnosticSampleCounts[$tag] % $interval) -eq 0) {
                 $filteredStdout.Add("$line")
             }
         } else {
@@ -169,11 +179,13 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     }
     $filteredStderr = [System.Collections.Generic.List[string]]::new()
     foreach ($line in $stderr) {
-        if ("$line" -match '\[FC_Sim\]\[KeeperSetTrack\].*?keeper_id=(\d+)') {
-            $keeperId = $Matches[1]
-            if (!$keeperSetSampleCounts.ContainsKey($keeperId)) { $keeperSetSampleCounts[$keeperId] = 0 }
-            $keeperSetSampleCounts[$keeperId]++
-            if ($keeperSetSampleCounts[$keeperId] -eq 1 -or ($keeperSetSampleCounts[$keeperId] % 250) -eq 0) {
+        $tagMatch = [regex]::Match("$line", '\\[FC_Sim\\]\\[([^\\]]+)\\]')
+        if ($tagMatch.Success -and $sampleIntervals.ContainsKey($tagMatch.Groups[1].Value)) {
+            $tag = $tagMatch.Groups[1].Value
+            if (!$diagnosticSampleCounts.ContainsKey($tag)) { $diagnosticSampleCounts[$tag] = 0 }
+            $diagnosticSampleCounts[$tag]++
+            $interval = [int]$sampleIntervals[$tag]
+            if ($diagnosticSampleCounts[$tag] -eq 1 -or ($diagnosticSampleCounts[$tag] % $interval) -eq 0) {
                 $filteredStderr.Add("$line")
             }
         } else {
@@ -187,6 +199,10 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
         "===== STDERR ====="
         $filteredStderr
     ) | Out-File -LiteralPath $logPath -Encoding utf8
+    $matchLogBytes = (Get-Item -LiteralPath $logPath).Length
+    if ($matchLogBytes -ge 10MB) {
+        throw "Per-match log exceeded the 10 MB limit after diagnostic sampling: $logPath ($matchLogBytes bytes)"
+    }
     Remove-Item -LiteralPath $stdoutPath, $stderrPath -Force -ErrorAction SilentlyContinue
 
     if ($exitCode -ne 0) {
@@ -612,6 +628,12 @@ if ($defensiveBytes -ge 10MB) {
     throw "defensive_diagnostics.csv exceeded the 10 MB limit after adaptive sampling: $defensiveBytes bytes"
 }
 Write-Host ("Defensive diagnostics size: {0:N2} MB (limit: 10 MB)" -f ($defensiveBytes / 1MB))
+$oversizedFiles = @(Get-ChildItem -LiteralPath $runDir -File | Where-Object { $_.Length -ge 10MB })
+if ($oversizedFiles.Count -gt 0) {
+    $oversizedSummary = ($oversizedFiles | ForEach-Object { "{0}={1:N2}MB" -f $_.Name, ($_.Length / 1MB) }) -join "; "
+    throw "One or more generated log files exceeded 10 MB: $oversizedSummary"
+}
+Write-Host "Log size audit: PASS (all generated files are below 10 MB)"
 $failures | Export-Csv -LiteralPath $failuresPath -NoTypeInformation -Encoding UTF8
 $integrityIssues | Export-Csv -LiteralPath $integrityPath -NoTypeInformation -Encoding UTF8
 $formationIssues | Export-Csv -LiteralPath $formationPath -NoTypeInformation -Encoding UTF8
