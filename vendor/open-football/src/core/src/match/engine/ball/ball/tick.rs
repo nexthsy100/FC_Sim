@@ -140,7 +140,7 @@ impl Ball {
     /// mean the ball has gone out of play. Only an armed, awaited restart is
     /// a terminal boundary state for an in-flight shot census.
     #[cfg(feature = "match-logs")]
-    fn census_restart_is_out_of_play(&self) -> bool {
+    pub(super) fn census_restart_is_out_of_play(&self) -> bool {
         self.awaiting_restart.is_some()
     }
 
