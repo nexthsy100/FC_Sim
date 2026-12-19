@@ -491,19 +491,41 @@ foreach ($fate in $shotFateRows) {
     $shotFateByKey[$key] = $fate
 }
 $keeperBeyondReachIssues = New-Object System.Collections.Generic.List[object]
+$keeperBeyondReachIdentityCounts = @{}
 foreach ($event in $keeperBeyondReachEvents) {
     $key = "{0}|{1}|{2}" -f $event.Match, $event.Tick, $event.ShooterId
+    if (-not $keeperBeyondReachIdentityCounts.ContainsKey($key)) {
+        $keeperBeyondReachIdentityCounts[$key] = 0
+    }
+    $keeperBeyondReachIdentityCounts[$key]++
     $launch = if ($shotLaunchByKey.ContainsKey($key)) { $shotLaunchByKey[$key] } else { $null }
     $fate = if ($shotFateByKey.ContainsKey($key)) { $shotFateByKey[$key] } else { $null }
     $event | Add-Member -NotePropertyName ShotType -NotePropertyValue $(if ($launch) { $launch.ShotType } else { "" })
     $event | Add-Member -NotePropertyName ShotXG -NotePropertyValue $(if ($launch) { $launch.XGRecorded } else { 0.0 })
     $event | Add-Member -NotePropertyName ShotXGOT -NotePropertyValue $(if ($launch) { $launch.XGOT } else { 0.0 })
     $event | Add-Member -NotePropertyName ShotFate -NotePropertyValue $(if ($fate) { $fate.Outcome } else { "MISSING" })
+    $event | Add-Member -NotePropertyName GapToReachRatio -NotePropertyValue $(if ($event.Reach -gt 0) { [math]::Round($event.Gap / $event.Reach, 3) } else { 0.0 })
+    if ($event.Tick -eq 0 -or $event.ShooterId -eq 0) {
+        $keeperBeyondReachIssues.Add([PSCustomObject]@{
+            Match = $event.Match; Tick = $event.Tick; ShooterId = $event.ShooterId
+            Issue = "InvalidShotIdentity"; KeeperId = $event.KeeperId
+        })
+    }
     if (-not $launch -or -not $fate) {
         $keeperBeyondReachIssues.Add([PSCustomObject]@{
             Match = $event.Match; Tick = $event.Tick; ShooterId = $event.ShooterId
             Issue = if (-not $launch) { "MissingLaunch" } else { "MissingFate" }
             KeeperId = $event.KeeperId
+        })
+    }
+}
+foreach ($identity in $keeperBeyondReachIdentityCounts.Keys) {
+    if ($keeperBeyondReachIdentityCounts[$identity] -ne 1) {
+        $parts = $identity.Split('|')
+        $keeperBeyondReachIssues.Add([PSCustomObject]@{
+            Match = [int]$parts[0]; Tick = [UInt64]$parts[1]; ShooterId = [UInt32]$parts[2]
+            Issue = "DuplicateBeyondReachIdentity"; KeeperId = 0
+            EventCount = $keeperBeyondReachIdentityCounts[$identity]
         })
     }
 }
