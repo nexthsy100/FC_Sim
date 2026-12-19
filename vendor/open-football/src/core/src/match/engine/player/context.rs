@@ -785,6 +785,11 @@ pub struct BallMetadata {
     /// in flight. Read by the keeper's `PreparingForSave` /
     /// `Catching` states to commit to an intercept line.
     pub cached_shot_target: Option<ShotTarget>,
+    /// Immutable shot-census identity surfaced to player state diagnostics.
+    #[cfg(feature = "match-logs")]
+    pub census_shot_tick: u64,
+    #[cfg(feature = "match-logs")]
+    pub census_shot_shooter_id: u32,
 
     /// How the current possession started. Persists from a restart
     /// (corner / goal-kick / throw-in / free-kick) until the ball is
@@ -998,6 +1003,11 @@ impl BallMetadata {
         }
 
         self.cached_shot_target = field.ball.cached_shot_target;
+        #[cfg(feature = "match-logs")]
+        {
+            self.census_shot_tick = field.ball.census_shot_tick;
+            self.census_shot_shooter_id = field.ball.census_shot_shooter_id;
+        }
         self.pass_origin_restart = field.ball.pass_origin_restart;
         self.last_rebound_tick = field.ball.last_rebound_tick;
         self.cutback_to = field
@@ -1077,6 +1087,10 @@ impl From<&MatchField> for BallMetadata {
             recent_buf: [0; 5],
             recent_len: 0,
             cached_shot_target: None,
+            #[cfg(feature = "match-logs")]
+            census_shot_tick: 0,
+            #[cfg(feature = "match-logs")]
+            census_shot_shooter_id: 0,
             pass_origin_restart: PassOriginRestart::OpenPlay,
             last_rebound_tick: 0,
             cutback_to: None,
