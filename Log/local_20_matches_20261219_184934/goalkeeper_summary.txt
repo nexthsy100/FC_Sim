@@ -1,0 +1,27 @@
+﻿Completed matches: 20
+Keeper diagnostic rows: 20
+Missing keeper diagnostic rows: 0
+Total BeyondReach: 45
+Per-match BeyondReach:
+1 SUWON_FC vs JEONBUK_MOTORS: BeyondReach=5; physics=1, 0, 0, 0, 0, 0, 0, 0; dives=6; landed=5
+2 ULSAN_HD vs SUWON_BLUEWINGS: BeyondReach=1; physics=3, 0, 1, 0, 0, 0, 2, 4; dives=12; landed=7
+3 DAEGU_FC vs FC_SEOUL: BeyondReach=2; physics=2, 1, 1, 0, 0, 1, 2, 0; dives=12; landed=8
+4 POHANG_STEELERS vs BUCHEON_FC: BeyondReach=2; physics=2, 2, 1, 1, 0, 0, 0, 0; dives=9; landed=6
+5 FC_ANYANG vs GANGWON_FC: BeyondReach=4; physics=7, 1, 0, 1, 0, 0, 0, 1; dives=18; landed=12
+6 GWANGJU_FC vs JEJU_SK: BeyondReach=0; physics=5, 0, 0, 1, 1, 0, 0, 1; dives=13; landed=10
+7 INCHEON_UNITED vs DAEJEON_HANA: BeyondReach=4; physics=3, 2, 1, 0, 0, 1, 0, 1; dives=23; landed=18
+8 JEONBUK_MOTORS vs SUWON_BLUEWINGS: BeyondReach=3; physics=2, 1, 0, 0, 0, 0, 0, 3; dives=16; landed=13
+9 DAEGU_FC vs SUWON_FC: BeyondReach=4; physics=1, 0, 0, 0, 0, 0, 0, 0; dives=9; landed=8
+10 ULSAN_HD vs BUCHEON_FC: BeyondReach=3; physics=3, 0, 2, 0, 1, 0, 0, 4; dives=19; landed=15
+11 YONGIN_FC vs SEONGNAM_FC: BeyondReach=0; physics=3, 0, 0, 0, 0, 0, 0, 1; dives=8; landed=7
+12 BUSAN_IPARK vs PAJU_FRONTIER: BeyondReach=3; physics=1, 1, 0, 0, 0, 1, 0, 0; dives=16; landed=14
+13 GIMHAE_FC2008 vs GYEONGNAM_FC: BeyondReach=1; physics=1, 0, 1, 0, 0, 0, 0, 3; dives=10; landed=6
+14 JEONNAM_DRAGONS vs HWASEONG_FC: BeyondReach=1; physics=1, 0, 0, 0, 0, 0, 1, 2; dives=6; landed=5
+15 CHEONAN_CITY vs SEOUL_ELAND: BeyondReach=2; physics=5, 3, 1, 1, 0, 0, 2, 3; dives=26; landed=24
+16 CHUNGNAM_ASAN vs CHUNGBUK_CHEONGJU: BeyondReach=2; physics=2, 0, 0, 0, 0, 0, 0, 1; dives=10; landed=9
+17 ANSAN_GREENERS vs GIMPO_FC: BeyondReach=5; physics=1, 1, 0, 0, 0, 1, 0, 0; dives=7; landed=5
+18 SEONGNAM_FC vs PAJU_FRONTIER: BeyondReach=2; physics=2, 1, 1, 0, 0, 0, 0, 1; dives=14; landed=10
+19 GIMHAE_FC2008 vs YONGIN_FC: BeyondReach=1; physics=2, 0, 0, 1, 0, 0, 0, 1; dives=8; landed=7
+20 BUSAN_IPARK vs HWASEONG_FC: BeyondReach=0; physics=3, 1, 0, 0, 0, 0, 0, 0; dives=14; landed=14
+
+Note: keeper_beyond_reach.csv records each reach miss by match, shot tick, shooter and keeper, and links it to ShotLaunch/ShotFate.
