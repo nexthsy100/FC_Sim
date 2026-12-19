@@ -905,7 +905,7 @@ impl Ball {
             ShotEnd::Stopped
         } else if context
             .current_tick()
-            .saturating_sub(self.last_shot_struck_tick)
+            .saturating_sub(self.census_shot_tick)
             > 400
         {
             resolve(&d::FATE_TIMEOUT, false);
@@ -916,12 +916,8 @@ impl Ball {
         // Emit one terminal row for this shot. xG is recovered from the
         // shooter's ledger only when its tick matches this strike, preventing
         // a later shot by the same player from being attributed backwards.
-        let shooter_id = self.last_shot_shooter_id.unwrap_or(0);
-        let shot_xg = players
-            .iter()
-            .find(|p| p.id == shooter_id)
-            .filter(|p| p.memory.last_xg_tick == self.last_shot_struck_tick)
-            .map_or(0.0, |p| p.memory.last_xg);
+        let shooter_id = self.census_shot_shooter_id;
+        let shot_xg = self.census_shot_xg;
         let outcome = match end {
             ShotEnd::Goal => "goal",
             ShotEnd::OutOfPlay => "out_of_play",
@@ -934,15 +930,19 @@ impl Ball {
         };
         println!(
             "[FC_Sim][ShotFate] tick={} shooter_id={} outcome={} xg_recorded={:.4} xgot={:.4} distance_m={:.2}",
-            self.last_shot_struck_tick,
+            self.census_shot_tick,
             shooter_id,
             outcome,
             shot_xg,
-            self.last_shot_xgot,
+            self.census_shot_xgot,
             self.census_shot_dist * 0.125,
         );
         context.keeper_census.borrow_mut().close_shot(end);
         self.census_shot_live = false;
+        self.census_shot_shooter_id = 0;
+        self.census_shot_tick = 0;
+        self.census_shot_xg = 0.0;
+        self.census_shot_xgot = 0.0;
     }
 
     /// Light update: full ball logic but reads owner position from players slice directly.
