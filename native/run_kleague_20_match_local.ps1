@@ -164,7 +164,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     }
     $filteredStdout = [System.Collections.Generic.List[string]]::new()
     foreach ($line in $stdout) {
-        $tagMatch = [regex]::Match("$line", '\\[FC_Sim\\]\\[([^\\]]+)\\]')
+        $tagMatch = [regex]::Match("$line", '\[FC_Sim\]\[([^\]]+)\]')
         if ($tagMatch.Success -and $sampleIntervals.ContainsKey($tagMatch.Groups[1].Value)) {
             $tag = $tagMatch.Groups[1].Value
             if (!$diagnosticSampleCounts.ContainsKey($tag)) { $diagnosticSampleCounts[$tag] = 0 }
@@ -179,7 +179,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     }
     $filteredStderr = [System.Collections.Generic.List[string]]::new()
     foreach ($line in $stderr) {
-        $tagMatch = [regex]::Match("$line", '\\[FC_Sim\\]\\[([^\\]]+)\\]')
+        $tagMatch = [regex]::Match("$line", '\[FC_Sim\]\[([^\]]+)\]')
         if ($tagMatch.Success -and $sampleIntervals.ContainsKey($tagMatch.Groups[1].Value)) {
             $tag = $tagMatch.Groups[1].Value
             if (!$diagnosticSampleCounts.ContainsKey($tag)) { $diagnosticSampleCounts[$tag] = 0 }
