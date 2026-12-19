@@ -1,6 +1,6 @@
 ===== FC_Sim dismissed-player audit =====
 Project: D:\FC\FC_Sim
-Date: 2026-12-19  7:28:28.45
+Date: 2026-12-19 12:22:10.56
 Search tool: built-in Windows findstr
 
 ===== MatchPlayerCollection / off_pitch =====
@@ -72,6 +72,8 @@ vendor\open-football\src\core\src\match\engine\officiating\restart_shape.rs:217:
 vendor\open-football\src\core\src\match\engine\officiating\restart_shape.rs:311:                    && !p.off_pitch
 vendor\open-football\src\core\src\match\engine\officiating\restart_shape.rs:357:            .filter(|p| p.id != taker.id && !p.off_pitch && !defending_keeper(p))
 vendor\open-football\src\core\src\match\engine\officiating\restart_shape.rs:409:                    && !p.off_pitch
+vendor\open-football\src\core\src\match\engine\player\context.rs:394:/// (`positions.players.on_pitch()`, excluding `off_pitch`). The bench
+vendor\open-football\src\core\src\match\engine\player\context.rs:507:            .filter(|meta| !meta.off_pitch)
 vendor\open-football\src\core\src\match\engine\player\diagnostics\defender_census.rs:1166:            .filter(|p| !p.off_pitch && Self::is_defender(p))
 vendor\open-football\src\core\src\match\engine\player\diagnostics\defender_census.rs:1479:            .filter(|p| p.team_id != carrier.team_id && !p.off_pitch)
 vendor\open-football\src\core\src\match\engine\player\diagnostics\forward_census.rs:1375:            .filter(|p| !p.off_pitch && Self::is_forward(p))
@@ -91,40 +93,60 @@ vendor\open-football\src\core\src\match\engine\player\diagnostics\midfielder_cen
 vendor\open-football\src\core\src\match\engine\player\diagnostics\midfielder_census.rs:1363:                            !p.off_pitch && !p.tactical_position.current_position.is_goalkeeper()
 vendor\open-football\src\core\src\match\engine\player\events\gk_claim.rs:189:            .filter(|p| Some(p.team_id) != gk_team && !p.off_pitch)
 vendor\open-football\src\core\src\match\engine\player\events\players.rs:1286:                    && !p.off_pitch
-vendor\open-football\src\core\src\match\engine\player\events\players.rs:3032:            if player.off_pitch {
-vendor\open-football\src\core\src\match\engine\player\events\players.rs:7294:                    && !p.off_pitch
-vendor\open-football\src\core\src\match\engine\player\events\players.rs:8283:            && !fouler.off_pitch
-vendor\open-football\src\core\src\match\engine\player\events\players.rs:8319:                .filter(|p| p.team_id == fouler.team_id && p.id != fouler_id && !p.off_pitch)
-vendor\open-football\src\core\src\match\engine\player\events\players.rs:8367:                .filter(|p| p.team_id == fouler.team_id && p.id != fouler_id && !p.off_pitch)
-vendor\open-football\src\core\src\match\engine\player\events\players.rs:8660:                .filter(|p| p.side == Some(defending) && !p.off_pitch)
-vendor\open-football\src\core\src\match\engine\player\events\players.rs:8674:                .filter(|p| p.side == Some(passer_side) && !p.off_pitch)
-vendor\open-football\src\core\src\match\engine\player\events\players.rs:8684:                .find(|p| p.side == Some(defending) && !p.off_pitch && p.position.x == line_x)
-vendor\open-football\src\core\src\match\engine\player\events\players.rs:9514:                    && !p.off_pitch
-vendor\open-football\src\core\src\match\engine\player\events\players.rs:9548:                    && !p.off_pitch
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:1925:            .filter(|p| p.team_id != passer_team && !p.off_pitch)
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:3036:            if player.off_pitch {
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:3712:            .filter(|q| q.team_id != passer_team_id && !q.off_pitch)
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:5716:            for other in field.players.iter().filter(|p| !p.off_pitch) {
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:5739:            .filter(|p| p.side != shooter_side && !p.off_pitch)
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:6470:            for other in field.players.iter().filter(|p| !p.off_pitch) {
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:7301:                    && !p.off_pitch
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:7372:            if p.off_pitch
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:8291:            && !fouler.off_pitch
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:8327:                .filter(|p| p.team_id == fouler.team_id && p.id != fouler_id && !p.off_pitch)
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:8375:                .filter(|p| p.team_id == fouler.team_id && p.id != fouler_id && !p.off_pitch)
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:8677:                .filter(|p| p.side == Some(defending) && !p.off_pitch)
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:8691:                .filter(|p| p.side == Some(passer_side) && !p.off_pitch)
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:8701:                .find(|p| p.side == Some(defending) && !p.off_pitch && p.position.x == line_x)
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:9531:                    && !p.off_pitch
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:9565:                    && !p.off_pitch
 vendor\open-football\src\core\src\match\engine\player\injury.rs:177:        if victim.off_pitch || victim.state == PlayerState::Injured {
 vendor\open-football\src\core\src\match\engine\player\injury.rs:201:            if player.off_pitch || player.state == PlayerState::Injured {
 vendor\open-football\src\core\src\match\engine\player\player.rs:193:    pub off_pitch: bool,
 vendor\open-football\src\core\src\match\engine\player\player.rs:814:            off_pitch: false,
 vendor\open-football\src\core\src\match\engine\player\player.rs:915:            off_pitch: false,
+vendor\open-football\src\core\src\match\engine\player\player.rs:2068:        !self.off_pitch && !matches!(self.state, PlayerState::Injured | PlayerState::Recovering)
+vendor\open-football\src\core\src\match\engine\player\positions\grid.rs:184:            if p.off_pitch || n == MAX_GRID_PLAYERS {
+vendor\open-football\src\core\src\match\engine\player\positions\players.rs:38:    pub off_pitch: bool,
+vendor\open-football\src\core\src\match\engine\player\positions\players.rs:65:            off_pitch: false,
+vendor\open-football\src\core\src\match\engine\player\positions\players.rs:210:            .is_some_and(|idx| idx < self.on_pitch && !self.items[idx].off_pitch)
+vendor\open-football\src\core\src\match\engine\player\positions\players.rs:290:                    off_pitch: p.off_pitch,
+vendor\open-football\src\core\src\match\engine\player\positions\players.rs:316:                self.items[i].off_pitch = p.off_pitch;
 vendor\open-football\src\core\src\match\engine\player\strategies\goalkeepers\states\shared\goal_kick.rs:143:        let on_pitch = |p: &&MatchPlayer| p.side.is_some() && !p.off_pitch && p.id != taker.id;
 vendor\open-football\src\core\src\match\engine\player\strategies\shared\states\engagement\counter_press.rs:67:            || player.off_pitch
 vendor\open-football\src\core\src\match\engine\player\strategies\shared\team\keeper_voice.rs:213:                || opponent.off_pitch
 vendor\open-football\src\core\src\match\engine\player\strategies\shared\team\keeper_voice.rs:231:                        && !d.off_pitch
-vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:223:                && !p.off_pitch
-vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:250:                .filter(|p| p.team_id == team_id && !p.off_pitch && !p.is_force_match_selection)
-vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:260:                        .filter(|p| p.team_id == team_id && !p.off_pitch)
-vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:289:            .filter(|p| p.team_id == team_id && !p.off_pitch)
-vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:380:                    && !p.off_pitch
-vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:407:            .filter(|p| p.team_id == team_id && !p.off_pitch)
-vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:459:            .filter(|p| p.team_id == team_id && !p.off_pitch && p.needs_replacing())
-vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:826:            .filter(|p| p.team_id == team_id && !p.off_pitch)
-vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:990:                field.players.iter().filter(|p| !p.off_pitch).collect();
-vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:1076:            .filter(|p| p.team_id == team_id && !p.off_pitch)
-vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:1219:            .filter(|p| !p.off_pitch)
-vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:2252:        home[fr_idx].off_pitch = true;
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:61:        if player.off_pitch {
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:228:                && !p.off_pitch
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:255:                .filter(|p| p.team_id == team_id && !p.off_pitch && !p.is_force_match_selection)
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:265:                        .filter(|p| p.team_id == team_id && !p.off_pitch)
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:294:            .filter(|p| p.team_id == team_id && !p.off_pitch)
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:385:                    && !p.off_pitch
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:412:            .filter(|p| p.team_id == team_id && !p.off_pitch)
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:464:            .filter(|p| p.team_id == team_id && !p.off_pitch && p.needs_replacing())
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:667:        for player in players.filter(|p| !p.off_pitch) {
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:841:            .filter(|p| p.team_id == team_id && !p.off_pitch)
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:1005:                field.players.iter().filter(|p| !p.off_pitch).collect();
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:1091:            .filter(|p| p.team_id == team_id && !p.off_pitch)
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:1234:            .filter(|p| !p.off_pitch)
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:1554:        p.off_pitch = true;
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:1564:        sent_off.off_pitch = true;
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:1574:        sent_off.off_pitch = true;
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:2297:        home[fr_idx].off_pitch = true;
 vendor\open-football\src\core\src\match\engine\teamplay\census.rs:243:            .filter(|p| p.team_id == team_id && !p.off_pitch)
 vendor\open-football\src\core\src\match\engine\teamplay\census.rs:259:                && !p.off_pitch
-vendor\open-football\src\core\src\match\engine\teamplay\plans\attack.rs:1013:        for opponent in self.field.players.iter().filter(|p| p.team_id != player.team_id && !p.off_pitch) {
+vendor\open-football\src\core\src\match\engine\teamplay\plans\attack.rs:885:                    .find(|p| p.id == id && !p.off_pitch)?;
+vendor\open-football\src\core\src\match\engine\teamplay\plans\attack.rs:890:                    .filter(|o| o.team_id != self.team_id && !o.off_pitch)
+vendor\open-football\src\core\src\match\engine\teamplay\plans\attack.rs:1017:        for opponent in self.field.players.iter().filter(|p| p.team_id != player.team_id && !p.off_pitch) {
 vendor\open-football\src\core\src\match\engine\teamplay\plans\block.rs:161:            .find(|p| p.team_id == self.team_id && !p.off_pitch)
 vendor\open-football\src\core\src\match\engine\teamplay\plans\block.rs:426:            if p.team_id != self.team_id || p.off_pitch || len == MAX_ON_PITCH {
 vendor\open-football\src\core\src\match\engine\teamplay\plans\block.rs:522:            .filter(move |p| p.team_id == self.team_id && !p.off_pitch)
@@ -143,6 +165,7 @@ vendor\open-football\src\core\src\match\engine\tests\defender_behavior_tests.rs:
 vendor\open-football\src\core\src\match\engine\tests\defender_behavior_tests.rs:360:    field.get_player_mut(210).unwrap().off_pitch = true;
 vendor\open-football\src\core\src\match\engine\tests\defender_behavior_tests.rs:398:    field.get_player_mut(103).unwrap().off_pitch = true;
 vendor\open-football\src\core\src\match\engine\tests\defender_behavior_tests.rs:424:    field.get_player_mut(103).unwrap().off_pitch = true;
+vendor\open-football\src\core\src\match\engine\tests\defender_behavior_tests.rs:457:        player.off_pitch = true;
 vendor\open-football\src\core\src\match\engine\tests\injury_tests.rs:247:    assert!(field.get_player(victim).unwrap().off_pitch);
 vendor\open-football\src\core\src\match\engine\tests\injury_tests.rs:251:        .filter(|p| p.team_id == 1 && !p.off_pitch)
 vendor\open-football\src\core\src\match\engine\tests\keeper_law_tests.rs:48:                && !p.off_pitch
@@ -156,12 +179,13 @@ vendor\open-football\src\core\src\match\engine\tests\plan_change_tests.rs:59:   
 vendor\open-football\src\core\src\match\engine\tests\plan_change_tests.rs:246:        .filter(|p| p.team_id == HOME && !p.off_pitch && p.id != came_on)
 vendor\open-football\src\core\src\match\engine\tests\short_handed_tests.rs:21:            p.team_id == team_id && !p.off_pitch && p.tactical_position.current_position == position
 vendor\open-football\src\core\src\match\engine\tests\short_handed_tests.rs:32:                && !p.off_pitch
+vendor\open-football\src\core\src\match\engine\tests\short_handed_tests.rs:149:    assert!(field.get_player(dismissed_id).unwrap().off_pitch);
 vendor\open-football\src\core\src\match\engine\tests\substitution_break_tests.rs:171:    for p in field.off_pitch() {
 
 ===== RosterJoin / player iterators =====
-vendor\open-football\src\core\src\match\engine\player\context.rs:663:pub struct RosterJoin {
-vendor\open-football\src\core\src\match\engine\player\context.rs:731:    pub fn iter_team(&self, team_id: u32) -> impl Iterator<Item = &RosterEntryLive> + '_ {
-vendor\open-football\src\core\src\match\engine\player\context.rs:739:    pub fn iter_other_team(&self, team_id: u32) -> impl Iterator<Item = &RosterEntryLive> + '_ {
+vendor\open-football\src\core\src\match\engine\player\context.rs:671:pub struct RosterJoin {
+vendor\open-football\src\core\src\match\engine\player\context.rs:740:    pub fn iter_team(&self, team_id: u32) -> impl Iterator<Item = &RosterEntryLive> + '_ {
+vendor\open-football\src\core\src\match\engine\player\context.rs:748:    pub fn iter_other_team(&self, team_id: u32) -> impl Iterator<Item = &RosterEntryLive> + '_ {
 vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\opponents.rs:131:        self.opponents_by_position(
 vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\opponents.rs:138:        self.opponents_by_position(PlayerFieldPositionGroup::Forward, self.ctx.player.team_id)
 vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\opponents.rs:141:    fn opponents_by_position(
@@ -172,6 +196,8 @@ vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\
 vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\teammates.rs:36:    fn teammates_by_position(
 vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\teammates.rs:47:            .iter_team(team_id)
 vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\teammates.rs:66:            .iter_team(team_id)
+vendor\open-football\src\core\src\match\engine\tests\defender_behavior_tests.rs:473:        tick.roster.iter_team(1).all(|player| player.id != 103),
+vendor\open-football\src\core\src\match\engine\tests\defender_behavior_tests.rs:478:            .iter_other_team(1)
 
 ===== SpatialGrid =====
 vendor\open-football\src\core\src\match\engine\player\positions\ball.rs:24:    pub fn update_from(&mut self, ball: &Ball) {
@@ -179,5 +205,11 @@ vendor\open-football\src\core\src\match\engine\player\positions\closure.rs:82:  
 vendor\open-football\src\core\src\match\engine\player\positions\closure.rs:86:    pub fn update_from_players(&mut self, players: &[MatchPlayer]) {
 vendor\open-football\src\core\src\match\engine\player\positions\grid.rs:50:pub struct SpatialGrid {
 vendor\open-football\src\core\src\match\engine\player\positions\grid.rs:175:    pub fn update(&mut self, field: &MatchField) {
+vendor\open-football\src\core\src\match\engine\player\positions\grid.rs:184:            if p.off_pitch || n == MAX_GRID_PLAYERS {
 vendor\open-football\src\core\src\match\engine\player\positions\objects.rs:18:    pub fn update(&mut self, field: &MatchField) {
-vendor\open-football\src\core\src\match\engine\player\positions\players.rs:256:    pub fn update(&mut self, field: &MatchField) {
+vendor\open-football\src\core\src\match\engine\player\positions\players.rs:38:    pub off_pitch: bool,
+vendor\open-football\src\core\src\match\engine\player\positions\players.rs:65:            off_pitch: false,
+vendor\open-football\src\core\src\match\engine\player\positions\players.rs:210:            .is_some_and(|idx| idx < self.on_pitch && !self.items[idx].off_pitch)
+vendor\open-football\src\core\src\match\engine\player\positions\players.rs:270:    pub fn update(&mut self, field: &MatchField) {
+vendor\open-football\src\core\src\match\engine\player\positions\players.rs:290:                    off_pitch: p.off_pitch,
+vendor\open-football\src\core\src\match\engine\player\positions\players.rs:316:                self.items[i].off_pitch = p.off_pitch;
