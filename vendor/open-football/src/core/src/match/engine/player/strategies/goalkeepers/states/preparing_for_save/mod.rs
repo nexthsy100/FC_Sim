@@ -169,33 +169,50 @@ impl StateProcessingHandler for GoalkeeperPreparingForSaveState {
             let final_velocity =
                 KeeperShotReaction::on_foot(ctx, &prof, steering_velocity);
             // Diagnostic-only trace: record the set point, the keeper's
-            // actual position, the live ball and the velocity accepted by
-            // the reaction gate on every AI update during a shot.
+            // actual position, the live ball, and every gate that can hold
+            // back the on-foot movement. The values below are observations;
+            // the velocity returned to the engine remains unchanged.
             #[cfg(feature = "match-logs")]
-            println!(
-                "[FC_Sim][KeeperShotTrack] keeper_id={} keeper_x={:.3} keeper_y={:.3} goal_x={:.3} goal_y={:.3} ball_x={:.3} ball_y={:.3} ball_z={:.3} ball_vx={:.3} ball_vy={:.3} struck_x={:.3} struck_y={:.3} goal_line_y={:.3} goal_line_z={:.3} target_x={:.3} target_y={:.3} steering_vx={:.3} steering_vy={:.3} final_vx={:.3} final_vy={:.3} positioning={:.3}",
-                ctx.player.id,
-                ctx.player.position.x,
-                ctx.player.position.y,
-                goal_pos.x,
-                goal_pos.y,
-                ball_position.x,
-                ball_position.y,
-                ball_position.z,
-                ball_velocity.x,
-                ball_velocity.y,
-                target.struck_from.x,
-                target.struck_from.y,
-                target.goal_line_y,
-                target.goal_line_z,
-                intercept_point.x,
-                intercept_point.y,
-                steering_velocity.x,
-                steering_velocity.y,
-                final_velocity.x,
-                final_velocity.y,
-                prof.positioning
-            );
+            {
+                let shot_elapsed = KeeperShotReaction::since_strike(ctx);
+                let reaction_ticks = KeeperShotReaction::reaction_ticks(&prof);
+                let moving_penalty = KeeperShotReaction::moving_penalty(ctx.player);
+                let ticks_left = KeeperShotReaction::ticks_left(ctx);
+                let step_cap = KeeperShotReaction::step_speed(ctx, &prof, ticks_left);
+                let has_reacted = KeeperShotReaction::has_reacted(ctx, &prof);
+                let servo = KeeperShotReaction::servo();
+                println!(
+                    "[FC_Sim][KeeperShotTrack] keeper_id={} keeper_x={:.3} keeper_y={:.3} goal_x={:.3} goal_y={:.3} ball_x={:.3} ball_y={:.3} ball_z={:.3} ball_vx={:.3} ball_vy={:.3} struck_x={:.3} struck_y={:.3} goal_line_y={:.3} goal_line_z={:.3} target_x={:.3} target_y={:.3} steering_vx={:.3} steering_vy={:.3} final_vx={:.3} final_vy={:.3} positioning={:.3} shot_elapsed={:.3} reaction_ticks={:.3} moving_penalty={:.3} ticks_left={:.3} step_cap={:.3} has_reacted={} servo={}",
+                    ctx.player.id,
+                    ctx.player.position.x,
+                    ctx.player.position.y,
+                    goal_pos.x,
+                    goal_pos.y,
+                    ball_position.x,
+                    ball_position.y,
+                    ball_position.z,
+                    ball_velocity.x,
+                    ball_velocity.y,
+                    target.struck_from.x,
+                    target.struck_from.y,
+                    target.goal_line_y,
+                    target.goal_line_z,
+                    intercept_point.x,
+                    intercept_point.y,
+                    steering_velocity.x,
+                    steering_velocity.y,
+                    final_velocity.x,
+                    final_velocity.y,
+                    prof.positioning,
+                    shot_elapsed,
+                    reaction_ticks,
+                    moving_penalty,
+                    ticks_left,
+                    step_cap,
+                    has_reacted,
+                    servo
+                );
+            }
             return Some(final_velocity);
         }
 
