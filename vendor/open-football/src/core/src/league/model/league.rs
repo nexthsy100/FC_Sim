@@ -988,6 +988,11 @@ mod dismissed_player_season_aggregate_tests {
             reason: Default::default(),
             break_ms: 0,
         });
+        assert_eq!(
+            details.minutes_from_sheet(1, PLAYER_ID, false),
+            Some(70),
+            "the match sheet must recover the substitute's 70-minute stint"
+        );
 
         league.matches.push(
             MatchResult {
