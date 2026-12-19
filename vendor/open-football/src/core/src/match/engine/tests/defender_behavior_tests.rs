@@ -492,3 +492,33 @@ fn dismissed_players_are_excluded_from_roster_join_and_spatial_grid() {
         "active players must remain in the proximity grid"
     );
 }
+
+#[test]
+fn dismissed_players_are_removed_from_existing_roster_join_and_spatial_grid() {
+    let (mut field, context) = setup(PlayerSide::Left);
+    let mut tick = GameTickContext::new(&field, &context.players);
+
+    // Both players are visible in the cached tick snapshot before the
+    // dismissal event changes the live field state.
+    assert!(tick.roster.iter_team(1).any(|player| player.id == 103));
+    assert!(tick.roster.iter_other_team(1).any(|player| player.id == 210));
+    assert!(tick.grid.player_at(103).is_some());
+    assert!(tick.grid.player_at(210).is_some());
+
+    // A red card happens after this tick context was built. The next
+    // refresh must propagate off_pitch into PlayerFieldData, RosterJoin
+    // and SpatialGrid rather than leaving stale candidates for one tick.
+    for id in [103, 210] {
+        let player = field.get_player_mut(id).unwrap();
+        player.off_pitch = true;
+        player.position = Vector3::new(-500.0, -500.0, 0.0);
+        player.velocity = Vector3::zeros();
+    }
+    tick.update(&field, &context.players);
+
+    assert!(!tick.roster.iter_team(1).any(|player| player.id == 103));
+    assert!(!tick.roster.iter_other_team(1).any(|player| player.id == 210));
+    assert!(tick.grid.player_at(103).is_none());
+    assert!(tick.grid.player_at(210).is_none());
+    assert!(tick.grid.player_at(102).is_some());
+}
