@@ -341,56 +341,30 @@ impl League {
             }
             featured = true;
 
-            if is_starter {
-                s.played += 1;
+            // Keep historical rebuilds on the exact same stat writer as
+            // live match ingestion. This is especially important for
+            // dismissed players: their exit-minute line (including cards)
+            // must contribute once, without a second hand-maintained copy
+            // of the season-stat rules drifting over time.
+            let is_goalkeeper = ps.position_group == PlayerFieldPositionGroup::Goalkeeper;
+            let side_team_id = if in_left_main {
+                details.left_team_players.team_id
             } else {
-                s.played_subs += 1;
-            }
-
-            s.goals += ps.goals;
-            s.assists += ps.assists;
-            s.shots_on_target += ps.shots_on_target as f32;
-            s.tackling += ps.tackles as f32;
-            s.yellow_cards = s.yellow_cards.saturating_add(ps.yellow_cards as u8);
-            s.red_cards = s.red_cards.saturating_add(ps.red_cards as u8);
-
-            if ps.passes_attempted > 0 {
-                let match_pct =
-                    (ps.passes_completed as f32 / ps.passes_attempted as f32 * 100.0) as u8;
-                let games = s.played + s.played_subs;
-                s.passes = if games <= 1 {
-                    match_pct
-                } else {
-                    let prev = s.passes as f32;
-                    ((prev * (games - 1) as f32 + match_pct as f32) / games as f32) as u8
-                };
-            }
-
-            s.record_match_rating(ps.match_rating, ps.minutes_played, is_starter);
-
-            if details.player_of_the_match_id == Some(player_id) {
-                s.player_of_the_match = s.player_of_the_match.saturating_add(1);
-            }
-
-            // GK conceded / clean sheets — starting keepers only, mirroring
-            // `record_match_stats`. The player's side is resolved from the
-            // squad's `team_id`; goals against come from the other side.
-            if is_starter && ps.position_group == PlayerFieldPositionGroup::Goalkeeper {
-                let side_team_id = if in_left_main {
-                    details.left_team_players.team_id
-                } else {
-                    details.right_team_players.team_id
-                };
-                let conceded = if mr.score.home_team.team_id == side_team_id {
-                    mr.score.away_team.get()
-                } else {
-                    mr.score.home_team.get()
-                };
-                s.conceded += conceded as u16;
-                if conceded == 0 {
-                    s.clean_sheets += 1;
-                }
-            }
+                details.right_team_players.team_id
+            };
+            let team_goals_against = if mr.score.home_team.team_id == side_team_id {
+                mr.score.away_team.get()
+            } else {
+                mr.score.home_team.get()
+            };
+            s.record_match_line(
+                ps,
+                ps.match_rating,
+                is_starter,
+                details.player_of_the_match_id == Some(player_id),
+                is_goalkeeper,
+                team_goals_against,
+            );
         }
 
         if featured { Some(s) } else { None }
@@ -965,5 +939,79 @@ impl League {
 
         let spread = (max_points - min_points) / max_points;
         (1.0 - spread * 2.0).clamp(-1.0, 1.0)
+    }
+} 
+
+#[cfg(test)]
+mod dismissed_player_season_aggregate_tests {
+    use super::*;
+    use crate::r#match::{MatchResult, MatchResultRaw, PlayerMatchEndStats, Score};
+
+    #[test]
+    fn dismissed_starter_aggregate_uses_the_live_match_stat_writer() {
+        const PLAYER_ID: u32 = 77;
+        let settings = LeagueSettings {
+            season_starting_half: DayMonthPeriod::new(1, 8, 30, 12),
+            season_ending_half: DayMonthPeriod::new(1, 1, 31, 5),
+            tier: 1,
+            promotion_spots: 0,
+            relegation_spots: 0,
+            league_group: None,
+            split_season: false,
+        };
+        let mut league = League::new(1, "Test League".into(), "test-league".into(), 1, 5000, settings, false);
+
+        let mut details = MatchResultRaw::with_match_time(90 * 60_000);
+        details.left_team_players.team_id = 1;
+        details.left_team_players.main.push(PLAYER_ID);
+
+        // The match record freezes the player's actual exit minute. The
+        // red-carded starter remains in the starting XI for appearance
+        // aggregation even though he is off the pitch at full time.
+        let mut line = PlayerMatchEndStats::neutral(
+            PlayerFieldPositionGroup::Defender,
+            63,
+            6.9,
+        );
+        line.yellow_cards = 1;
+        line.red_cards = 1;
+        line.tackles = 4;
+        details.player_stats.insert(PLAYER_ID, line.clone());
+
+        league.matches.push(
+            MatchResult {
+                id: "dismissed-player-season-aggregate".into(),
+                league_id: 1,
+                league_slug: "test-league".into(),
+                home_team_id: 1,
+                away_team_id: 2,
+                details: Some(details),
+                score: Score::new(1, 2),
+                friendly: false,
+            },
+            NaiveDate::from_ymd_opt(2027, 4, 10).unwrap(),
+        );
+
+        let rebuilt = league
+            .aggregate_player_statistics(PLAYER_ID)
+            .expect("dismissed starter remains a recorded appearance");
+
+        // The live path calls this same canonical writer from
+        // Player::on_match_played; compare the rebuilt season line against
+        // that writer rather than duplicating its arithmetic in the test.
+        let mut live = PlayerStatistics::default();
+        live.record_match_line(&line, line.match_rating, true, false, false, 0);
+
+        assert_eq!(rebuilt.played, 1);
+        assert_eq!(rebuilt.played_subs, 0);
+        assert_eq!(rebuilt.yellow_cards, 1);
+        assert_eq!(rebuilt.red_cards, 1);
+        assert_eq!(rebuilt.tackling, 4.0);
+        assert_eq!(rebuilt.played, live.played);
+        assert_eq!(rebuilt.yellow_cards, live.yellow_cards);
+        assert_eq!(rebuilt.red_cards, live.red_cards);
+        assert_eq!(rebuilt.rating_matches, live.rating_matches);
+        assert!((rebuilt.rating_weight - live.rating_weight).abs() < f32::EPSILON);
+        assert_eq!(line.minutes_played, 63);
     }
 }
