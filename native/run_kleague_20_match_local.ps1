@@ -105,6 +105,7 @@ New-Item -ItemType Directory -Force -Path $runDir | Out-Null
 $results = [System.Collections.Generic.List[object]]::new()
 $playerShots = [System.Collections.Generic.List[object]]::new()
 $shotLifecycle = [System.Collections.Generic.List[object]]::new()
+$goalEvents = [System.Collections.Generic.List[object]]::new()
 $keeperDiagnostics = [System.Collections.Generic.List[object]]::new()
 $shotOpportunityBands = [System.Collections.Generic.List[object]]::new()
 $shotDecisionSummaries = [System.Collections.Generic.List[object]]::new()
@@ -297,6 +298,21 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
             })
         }
 
+        $goalMatch = [regex]::Match("$line", '\[FC_Sim\]\[ShotGoal\] tick=(\d+) goal_side=(\S+) scorer_id=(\d+) own_goal=(true|false) shot_live=(true|false) shot_tick=(\d+) shot_shooter_id=(\d+) shot_xg=([\d.]+) shot_xgot=([\d.]+) last_shot_shooter_id=(\d+) last_shot_tick=(\d+) last_touch_player_id=(\d+) last_touch_tick=(\d+)')
+        if ($goalMatch.Success) {
+            $g = $goalMatch.Groups
+            $goalEvents.Add([PSCustomObject]@{
+                Match = $number; League = $f.League; Home = $f.Home; Away = $f.Away
+                Tick = [UInt64]$g[1].Value; GoalSide = $g[2].Value
+                ScorerId = [UInt32]$g[3].Value; OwnGoal = [bool]::Parse($g[4].Value)
+                ShotLive = [bool]::Parse($g[5].Value); ShotTick = [UInt64]$g[6].Value
+                ShotShooterId = [UInt32]$g[7].Value; ShotXG = [double]$g[8].Value
+                ShotXGOT = [double]$g[9].Value; LastShotShooterId = [UInt32]$g[10].Value
+                LastShotTick = [UInt64]$g[11].Value; LastTouchPlayerId = [UInt32]$g[12].Value
+                LastTouchTick = [UInt64]$g[13].Value
+            })
+        }
+
         $shotMatch = [regex]::Match("$line", '\[FC_Sim\]\[StandalonePlayerShot\] team=(\S+) player_id=(\d+) shots=(\d+) on_target=(\d+) goals=(\d+) own_goals=(\d+) xg=([\d.]+)')
         if ($shotMatch.Success) {
             $sg = $shotMatch.Groups
@@ -399,6 +415,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
 $resultsPath = Join-Path $runDir "summary_20_matches.csv"
 $playersPath = Join-Path $runDir "player_shots.csv"
 $shotLifecyclePath = Join-Path $runDir "shot_lifecycle.csv"
+$goalEventsPath = Join-Path $runDir "goal_events.csv"
 $keepersPath = Join-Path $runDir "goalkeeper_diagnostics.csv"
 $bandsPath = Join-Path $runDir "shot_opportunity_bands.csv"
 $shotDecisionPath = Join-Path $runDir "shot_decision_summaries.csv"
@@ -410,6 +427,7 @@ $formationPath = Join-Path $runDir "formation_mapping_issues.csv"
 $results | Export-Csv -LiteralPath $resultsPath -NoTypeInformation -Encoding UTF8
 $playerShots | Export-Csv -LiteralPath $playersPath -NoTypeInformation -Encoding UTF8
 $shotLifecycle | Export-Csv -LiteralPath $shotLifecyclePath -NoTypeInformation -Encoding UTF8
+$goalEvents | Export-Csv -LiteralPath $goalEventsPath -NoTypeInformation -Encoding UTF8
 $keeperDiagnostics | Export-Csv -LiteralPath $keepersPath -NoTypeInformation -Encoding UTF8
 $shotOpportunityBands | Export-Csv -LiteralPath $bandsPath -NoTypeInformation -Encoding UTF8
 $shotDecisionSummaries | Export-Csv -LiteralPath $shotDecisionPath -NoTypeInformation -Encoding UTF8
