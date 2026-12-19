@@ -6982,6 +6982,11 @@ impl PlayerEventDispatcher {
         context: &mut MatchContext,
     ) {
         use std::sync::atomic::Ordering;
+        // Ball holds one in-flight shot snapshot. If another strike is
+        // launched before the previous flight reaches a terminal state,
+        // close the previous diagnostic episode explicitly rather than
+        // silently overwriting its identity.
+        field.ball.supersede_shot_census(context);
         FATE_STRUCK.fetch_add(1, Ordering::Relaxed);
         FATE_STRUCK_DIST_X100.fetch_add(
             (setup.horizontal_distance * 100.0) as u64,
