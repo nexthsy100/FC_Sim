@@ -913,6 +913,34 @@ impl Ball {
         } else {
             return; // still in the air
         };
+        // Emit one terminal row for this shot. xG is recovered from the
+        // shooter's ledger only when its tick matches this strike, preventing
+        // a later shot by the same player from being attributed backwards.
+        let shooter_id = self.last_shot_shooter_id.unwrap_or(0);
+        let shot_xg = players
+            .iter()
+            .find(|p| p.id == shooter_id)
+            .filter(|p| p.memory.last_xg_tick == self.last_shot_struck_tick)
+            .map_or(0.0, |p| p.memory.last_xg);
+        let outcome = match end {
+            ShotEnd::Goal => "goal",
+            ShotEnd::OutOfPlay => "out_of_play",
+            ShotEnd::Keeper => "keeper",
+            ShotEnd::Attack => "claimed_attack",
+            ShotEnd::Defence => "claimed_defence",
+            ShotEnd::Stopped => "stopped",
+            ShotEnd::TimedOut => "timed_out",
+            ShotEnd::Superseded => "superseded",
+        };
+        println!(
+            "[FC_Sim][ShotFate] tick={} shooter_id={} outcome={} xg_recorded={:.4} xgot={:.4} distance_m={:.2}",
+            self.last_shot_struck_tick,
+            shooter_id,
+            outcome,
+            shot_xg,
+            self.last_shot_xgot,
+            self.census_shot_dist * 0.125,
+        );
         context.keeper_census.borrow_mut().close_shot(end);
         self.census_shot_live = false;
     }
