@@ -415,6 +415,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
 $resultsPath = Join-Path $runDir "summary_20_matches.csv"
 $playersPath = Join-Path $runDir "player_shots.csv"
 $shotLifecyclePath = Join-Path $runDir "shot_lifecycle.csv"
+$shotLifecycleIntegrityPath = Join-Path $runDir "shot_lifecycle_integrity.csv"
 $goalEventsPath = Join-Path $runDir "goal_events.csv"
 $keepersPath = Join-Path $runDir "goalkeeper_diagnostics.csv"
 $bandsPath = Join-Path $runDir "shot_opportunity_bands.csv"
@@ -424,9 +425,49 @@ $defensivePath = Join-Path $runDir "defensive_diagnostics.csv"
 $failuresPath = Join-Path $runDir "failures.csv"
 $integrityPath = Join-Path $runDir "goal_accounting_issues.csv"
 $formationPath = Join-Path $runDir "formation_mapping_issues.csv"
+# Every launched shot must have exactly one terminal fate row. The identity
+# is (match, strike tick, shooter), matching the engine's immutable census key.
+$shotLaunchRows = @($shotLifecycle | Where-Object { $_.Event -eq "Launch" })
+$shotFateRows = @($shotLifecycle | Where-Object { $_.Event -eq "Fate" })
+$shotFateCounts = @{}
+foreach ($fate in $shotFateRows) {
+    $key = "{0}|{1}|{2}" -f $fate.Match, $fate.Tick, $fate.ShooterId
+    if (-not $shotFateCounts.ContainsKey($key)) { $shotFateCounts[$key] = 0 }
+    $shotFateCounts[$key]++
+}
+$shotLaunchCounts = @{}
+foreach ($launch in $shotLaunchRows) {
+    $key = "{0}|{1}|{2}" -f $launch.Match, $launch.Tick, $launch.ShooterId
+    if (-not $shotLaunchCounts.ContainsKey($key)) { $shotLaunchCounts[$key] = 0 }
+    $shotLaunchCounts[$key]++
+}
+$shotLifecycleIssues = New-Object System.Collections.Generic.List[object]
+foreach ($launch in $shotLaunchRows) {
+    $key = "{0}|{1}|{2}" -f $launch.Match, $launch.Tick, $launch.ShooterId
+    $fateCount = if ($shotFateCounts.ContainsKey($key)) { $shotFateCounts[$key] } else { 0 }
+    $launchCount = $shotLaunchCounts[$key]
+    if ($fateCount -ne 1 -or $launchCount -ne 1) {
+        $shotLifecycleIssues.Add([PSCustomObject]@{
+            Match = $launch.Match; Tick = $launch.Tick; ShooterId = $launch.ShooterId
+            Issue = if ($fateCount -eq 0) { "MissingFate" } elseif ($fateCount -gt 1) { "DuplicateFate" } else { "DuplicateLaunch" }
+            LaunchCount = $launchCount; FateCount = $fateCount
+        })
+    }
+}
+foreach ($fate in $shotFateRows) {
+    $key = "{0}|{1}|{2}" -f $fate.Match, $fate.Tick, $fate.ShooterId
+    if (-not $shotLaunchCounts.ContainsKey($key)) {
+        $shotLifecycleIssues.Add([PSCustomObject]@{
+            Match = $fate.Match; Tick = $fate.Tick; ShooterId = $fate.ShooterId
+            Issue = "OrphanFate"; LaunchCount = 0; FateCount = 1
+        })
+    }
+}
+
 $results | Export-Csv -LiteralPath $resultsPath -NoTypeInformation -Encoding UTF8
 $playerShots | Export-Csv -LiteralPath $playersPath -NoTypeInformation -Encoding UTF8
 $shotLifecycle | Export-Csv -LiteralPath $shotLifecyclePath -NoTypeInformation -Encoding UTF8
+$shotLifecycleIssues | Export-Csv -LiteralPath $shotLifecycleIntegrityPath -NoTypeInformation -Encoding UTF8
 $goalEvents | Export-Csv -LiteralPath $goalEventsPath -NoTypeInformation -Encoding UTF8
 $keeperDiagnostics | Export-Csv -LiteralPath $keepersPath -NoTypeInformation -Encoding UTF8
 $shotOpportunityBands | Export-Csv -LiteralPath $bandsPath -NoTypeInformation -Encoding UTF8
@@ -469,6 +510,7 @@ Write-Host "Completed with summary: $completed"
 Write-Host "Failures: $($failures.Count)"
 Write-Host "Goal accounting issues: $($integrityIssues.Count)"
 Write-Host "Formation mapping issues: $($formationIssues.Count)"
+Write-Host "Shot lifecycle integrity issues: $($shotLifecycleIssues.Count)"
 Write-Host "K1 completed: $(($results | Where-Object League -eq 'K1').Count)/10"
 Write-Host "K2 completed: $(($results | Where-Object League -eq 'K2').Count)/10"
 Write-Host "Total goals: $totalGoals"
@@ -477,6 +519,7 @@ Write-Host "Total shots on target: $totalOnTarget"
 Write-Host "Match summary: $resultsPath"
 Write-Host "Player shot rows (Korean names): $playersPath"
 Write-Host "Per-shot launch/fate trace: $shotLifecyclePath"
+Write-Host "Shot lifecycle integrity report: $shotLifecycleIntegrityPath"
 Write-Host "Shot launch rows: $(($shotLifecycle | Where-Object Event -eq 'Launch').Count)"
 Write-Host "Shot fate rows: $(($shotLifecycle | Where-Object Event -eq 'Fate').Count)"
 Write-Host "Goalkeeper diagnostics: $keepersPath"
@@ -498,7 +541,7 @@ if ($completed -ne 20 -or $failures.Count -gt 0) {
 if ($keeperDiagMissing -gt 0) {
     Write-Warning "Goalkeeper diagnostics are incomplete. See $keeperSummaryPath"
 }
-if ($integrityIssues.Count -gt 0 -or $formationIssues.Count -gt 0 -or $keeperDiagMissing -gt 0) {
+if ($integrityIssues.Count -gt 0 -or $formationIssues.Count -gt 0 -or $keeperDiagMissing -gt 0 -or $shotLifecycleIssues.Count -gt 0) {
     Write-Warning "20 matches executed, but goal-accounting integrity issues remain. See $integrityPath"
     Write-Host "LOCAL 20-MATCH TEST: EXECUTION PASS / DATA INTEGRITY REVIEW REQUIRED"
 } else {
