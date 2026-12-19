@@ -617,17 +617,30 @@ foreach ($keeperRow in $keeperDiagnostics) {
 }
 
 # Join in-flight keeper traces to immutable shot census identity (match, strike tick, shooter).
-$keeperShotTrackCounts = @{}
-$keeperShotTrackByIdentity = @{}
-foreach ($trace in $keeperShotTrackEvents) {
-    $identity = "{0}|{1}|{2}" -f $trace.Match, $trace.ShotTick, $trace.ShooterId
-    if (-not $keeperShotTrackCounts.ContainsKey($identity)) {
-        $keeperShotTrackCounts[$identity] = 0
-        $keeperShotTrackByIdentity[$identity] = [System.Collections.Generic.List[object]]::new()
-    }
-    $keeperShotTrackCounts[$identity]++
-    $keeperShotTrackByIdentity[$identity].Add($trace)
+# Use direct typed comparisons: this is a small event set, and avoids culture-/format-
+# dependent string-key mismatches between UInt32/UInt64 values in Windows PowerShell.
+$keeperBeyondReachLinkage = [System.Collections.Generic.List[object]]::new()
+foreach ($event in $keeperBeyondReachEvents) {
+    $traces = @($keeperShotTrackEvents | Where-Object {
+        [int]$_.Match -eq [int]$event.Match -and
+        [UInt64]$_.ShotTick -eq [UInt64]$event.Tick -and
+        [UInt32]$_.ShooterId -eq [UInt32]$event.ShooterId
+    } | Sort-Object ShotElapsed)
+    $event | Add-Member -NotePropertyName KeeperShotTrackRows -NotePropertyValue $traces.Count
+    $event | Add-Member -NotePropertyName KeeperShotTrackFirstElapsed -NotePropertyValue $(if ($traces.Count) { $traces[0].ShotElapsed } else { $null })
+    $event | Add-Member -NotePropertyName KeeperShotTrackLastElapsed -NotePropertyValue $(if ($traces.Count) { $traces[-1].ShotElapsed } else { $null })
+    $event | Add-Member -NotePropertyName KeeperShotTrackReactedRows -NotePropertyValue (@($traces | Where-Object HasReacted).Count)
+    $keeperBeyondReachLinkage.Add([PSCustomObject]@{
+        Match = $event.Match; League = $event.League; Home = $event.Home; Away = $event.Away
+        ShotTick = $event.Tick; ShooterId = $event.ShooterId; KeeperId = $event.KeeperId
+        ShotKey = $event.ShotKey; KeeperShotTrackRows = $traces.Count
+        FirstElapsed = if ($traces.Count) { $traces[0].ShotElapsed } else { $null }
+        LastElapsed = if ($traces.Count) { $traces[-1].ShotElapsed } else { $null }
+        ReactedRows = @($traces | Where-Object HasReacted).Count
+        LinkStatus = if ($traces.Count) { "MATCHED" } else { "NO_KEEPER_SHOT_TRACK" }
+    })
 }
+
 $keeperBeyondReachLinkage = [System.Collections.Generic.List[object]]::new()
 foreach ($event in $keeperBeyondReachEvents) {
     $identity = "{0}|{1}|{2}" -f $event.Match, $event.Tick, $event.ShooterId
