@@ -683,6 +683,17 @@ pub struct Ball {
     pub census_shot_dist: f32,
     #[cfg(feature = "match-logs")]
     pub census_shot_side: Option<PlayerSide>,
+    /// Immutable strike identity and expectations for the diagnostic census.
+    /// Gameplay shot provenance is cleared by goal/dead-ball handlers; this
+    /// snapshot survives until census_shot_fate closes the same flight.
+    #[cfg(feature = "match-logs")]
+    pub census_shot_shooter_id: u32,
+    #[cfg(feature = "match-logs")]
+    pub census_shot_tick: u64,
+    #[cfg(feature = "match-logs")]
+    pub census_shot_xg: f32,
+    #[cfg(feature = "match-logs")]
+    pub census_shot_xgot: f32,
     /// Distance the ball was last STRUCK from, in game units, alongside
     /// [`Self::last_shot_struck_tick`] and cleared with it — so it
     /// survives a parry, a block and a deflection, which
