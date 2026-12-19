@@ -107,6 +107,7 @@ $playerShots = [System.Collections.Generic.List[object]]::new()
 $shotLifecycle = [System.Collections.Generic.List[object]]::new()
 $goalEvents = [System.Collections.Generic.List[object]]::new()
 $keeperDiagnostics = [System.Collections.Generic.List[object]]::new()
+$keeperBeyondReachEvents = [System.Collections.Generic.List[object]]::new()
 $shotOpportunityBands = [System.Collections.Generic.List[object]]::new()
 $shotDecisionSummaries = [System.Collections.Generic.List[object]]::new()
 $blindGateDiagnostics = [System.Collections.Generic.List[object]]::new()
@@ -271,6 +272,18 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
             })
         }
 
+        $beyondReachMatch = [regex]::Match("$line", '\\[FC_Sim\\]\\[KeeperBeyondReach\\] tick=(\\d+) shooter_id=(\\d+) keeper_id=(\\d+) gap=([\\d.]+) reach=([\\d.]+) lateral_error=([\\d.]+) ball_z=([\\d.]+) extended=(true|false) late=([\\d.]+)')
+        if ($beyondReachMatch.Success) {
+            $g = $beyondReachMatch.Groups
+            $keeperBeyondReachEvents.Add([PSCustomObject]@{
+                Match = $number; League = $f.League; Home = $f.Home; Away = $f.Away
+                Tick = [UInt64]$g[1].Value; ShooterId = [UInt32]$g[2].Value; KeeperId = [UInt32]$g[3].Value
+                Gap = [double]$g[4].Value; Reach = [double]$g[5].Value
+                LateralError = [double]$g[6].Value; BallZ = [double]$g[7].Value
+                Extended = [bool]::Parse($g[8].Value); Late = [double]$g[9].Value
+            })
+        }
+
         $launchMatch = [regex]::Match("$line", '\[FC_Sim\]\[ShotLaunch\] tick=(\d+) shooter_id=(\d+) team_id=(\d+) shot_type=(\S+) xg_recorded=([\d.]+) xgot=([\d.]+) distance_m=([\d.]+) shooter_x_m=([\d.]+) shooter_y_m=([\d.]+) pressure_5u=(\d+) pressure_10u=(\d+) pressure_24u=(\d+) on_target=(\w+) speed_mps=([\d.]+)')
         if ($launchMatch.Success) {
             $g = $launchMatch.Groups
@@ -418,6 +431,7 @@ $shotLifecyclePath = Join-Path $runDir "shot_lifecycle.csv"
 $shotLifecycleIntegrityPath = Join-Path $runDir "shot_lifecycle_integrity.csv"
 $goalEventsPath = Join-Path $runDir "goal_events.csv"
 $keepersPath = Join-Path $runDir "goalkeeper_diagnostics.csv"
+$keeperBeyondReachPath = Join-Path $runDir "keeper_beyond_reach.csv"
 $bandsPath = Join-Path $runDir "shot_opportunity_bands.csv"
 $shotDecisionPath = Join-Path $runDir "shot_decision_summaries.csv"
 $blindGatePath = Join-Path $runDir "blind_gate_diagnostics.csv"
@@ -470,6 +484,7 @@ $shotLifecycle | Export-Csv -LiteralPath $shotLifecyclePath -NoTypeInformation -
 $shotLifecycleIssues | Export-Csv -LiteralPath $shotLifecycleIntegrityPath -NoTypeInformation -Encoding UTF8
 $goalEvents | Export-Csv -LiteralPath $goalEventsPath -NoTypeInformation -Encoding UTF8
 $keeperDiagnostics | Export-Csv -LiteralPath $keepersPath -NoTypeInformation -Encoding UTF8
+$keeperBeyondReachEvents | Export-Csv -LiteralPath $keeperBeyondReachPath -NoTypeInformation -Encoding UTF8
 $shotOpportunityBands | Export-Csv -LiteralPath $bandsPath -NoTypeInformation -Encoding UTF8
 $shotDecisionSummaries | Export-Csv -LiteralPath $shotDecisionPath -NoTypeInformation -Encoding UTF8
 $blindGateDiagnostics | Export-Csv -LiteralPath $blindGatePath -NoTypeInformation -Encoding UTF8
@@ -525,6 +540,8 @@ Write-Host "Shot fate rows: $(($shotLifecycle | Where-Object Event -eq 'Fate').C
 Write-Host "Goalkeeper diagnostics: $keepersPath"
 Write-Host "Goalkeeper summary: $keeperSummaryPath"
 Write-Host "Total BeyondReach: $totalBeyondReach"
+Write-Host "Per-shot BeyondReach rows: $($keeperBeyondReachEvents.Count)"
+Write-Host "Per-shot BeyondReach report: $keeperBeyondReachPath"
 Write-Host "Missing goalkeeper diagnostic rows: $keeperDiagMissing"
 Write-Host "Shot opportunity bands: $bandsPath"
 Write-Host "Shot decision summaries: $shotDecisionPath"
