@@ -159,17 +159,44 @@ impl StateProcessingHandler for GoalkeeperPreparingForSaveState {
             // …but only as fast as a set keeper moves. Everything past a
             // side-step has to come out of the dive; see
             // [`KeeperShotReaction`].
-            return Some(KeeperShotReaction::on_foot(
-                ctx,
-                &prof,
-                SteeringBehavior::Arrive {
-                    target: intercept_point,
-                    slowing_distance: 3.0,
-                }
-                .calculate(ctx.player)
-                .velocity
-                    * speed_boost,
-            ));
+            let steering_velocity = SteeringBehavior::Arrive {
+                target: intercept_point,
+                slowing_distance: 3.0,
+            }
+            .calculate(ctx.player)
+            .velocity
+                * speed_boost;
+            let final_velocity =
+                KeeperShotReaction::on_foot(ctx, &prof, steering_velocity);
+            // Diagnostic-only trace: record the set point, the keeper's
+            // actual position, the live ball and the velocity accepted by
+            // the reaction gate on every AI update during a shot.
+            #[cfg(feature = "match-logs")]
+            println!(
+                "[FC_Sim][KeeperShotTrack] keeper_id={} keeper_x={:.3} keeper_y={:.3} goal_x={:.3} goal_y={:.3} ball_x={:.3} ball_y={:.3} ball_z={:.3} ball_vx={:.3} ball_vy={:.3} struck_x={:.3} struck_y={:.3} goal_line_y={:.3} goal_line_z={:.3} target_x={:.3} target_y={:.3} steering_vx={:.3} steering_vy={:.3} final_vx={:.3} final_vy={:.3} positioning={:.3}",
+                ctx.player.id,
+                ctx.player.position.x,
+                ctx.player.position.y,
+                goal_pos.x,
+                goal_pos.y,
+                ball_position.x,
+                ball_position.y,
+                ball_position.z,
+                ball_velocity.x,
+                ball_velocity.y,
+                target.struck_from.x,
+                target.struck_from.y,
+                target.goal_line_y,
+                target.goal_line_z,
+                intercept_point.x,
+                intercept_point.y,
+                steering_velocity.x,
+                steering_velocity.y,
+                final_velocity.x,
+                final_velocity.y,
+                prof.positioning
+            );
+            return Some(final_velocity);
         }
 
         // **A dead ball at his goal.** He is set for it on his mark — on
