@@ -322,6 +322,8 @@ impl Ball {
         // directly.
         if self.in_net.is_some() {
             self.tick_net(&context.goal_positions);
+            #[cfg(feature = "match-logs")]
+            self.census_shot_fate(context, players);
             trace.close(self, TickTrace::STAGE_BALL_NET);
             return;
         }
@@ -358,6 +360,8 @@ impl Ball {
             self.tick_awaited_restart(context, players, events);
             if self.awaiting_restart.is_some() {
                 self.update_landing_cache();
+                #[cfg(feature = "match-logs")]
+                self.census_shot_fate(context, players);
                 trace.close(self, TickTrace::STAGE_BALL_RESTART);
                 return;
             }
@@ -962,6 +966,8 @@ impl Ball {
         if self.in_net.is_some() {
             self.tick_net(&context.goal_positions);
             #[cfg(feature = "match-logs")]
+            self.census_shot_fate(context, players);
+            #[cfg(feature = "match-logs")]
             census.close(self, TickTrace::STAGE_BALL_NET);
             return;
         }
@@ -980,6 +986,8 @@ impl Ball {
             self.tick_awaited_restart(context, players, events);
             if self.awaiting_restart.is_some() {
                 self.update_landing_cache();
+                #[cfg(feature = "match-logs")]
+                self.census_shot_fate(context, players);
                 #[cfg(feature = "match-logs")]
                 census.close(self, TickTrace::STAGE_BALL_RESTART);
                 return;
@@ -1014,6 +1022,11 @@ impl Ball {
         self.police_offside(context, players, events);
         self.update_landing_cache();
 
+        // The light tick has the same shot terminal states as the full tick,
+        // but it does not run census_live_tick. Close the shared shot census
+        // here so goals, saves and restarts are not silently omitted.
+        #[cfg(feature = "match-logs")]
+        self.census_shot_fate(context, players);
         #[cfg(feature = "match-logs")]
         census.close(self, TickTrace::STAGE_BALL_LIVE);
 
