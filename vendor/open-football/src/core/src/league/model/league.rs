@@ -969,7 +969,7 @@ mod dismissed_player_season_aggregate_tests {
         // red-carded starter remains in the starting XI for appearance
         // aggregation even though he is off the pitch at full time.
         let mut line = PlayerMatchEndStats::neutral(
-            PlayerFieldPositionGroup::Defender,
+            PlayerFieldPositionGroup::Forward,
             63,
             6.9,
         );
