@@ -918,7 +918,7 @@ impl Ball {
         } else if context
             .current_tick()
             .saturating_sub(self.census_shot_tick)
-            > 400
+            > super::SHOT_CENSUS_TIMEOUT_TICKS
         {
             resolve(&d::FATE_TIMEOUT, false);
             ShotEnd::TimedOut
