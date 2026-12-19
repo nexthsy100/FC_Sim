@@ -520,4 +520,26 @@ mod tests {
         assert_eq!(result.penalties_missed_by(7), 1);
         assert_eq!(result.penalties_missed_by(3), 0);
     }
+
+    /// A sent-off starter remains an appearance on the team sheet, but his
+    /// stint ends at the red-card event rather than at the final whistle.
+    /// This is the fallback used by post-match consumers when an individual
+    /// stat line is unavailable.
+    #[test]
+    fn dismissed_starter_minutes_end_at_red_card_event() {
+        let mut result = MatchResultRaw::with_match_time(90 * 60 * 1000);
+        let mut score = Score::new(1, 2);
+        score.add_goal_detail(super::super::highlights::GoalDetail {
+            player_id: 11,
+            stat_type: MatchStatisticType::RedCard,
+            is_auto_goal: false,
+            time: 63 * 60 * 1000,
+            origin: Default::default(),
+        });
+        result.score = Some(score);
+        result.left_team_players.team_id = 1;
+        result.left_team_players.main = vec![11];
+
+        assert_eq!(result.minutes_from_sheet(1, 11, true), Some(63));
+    }
 }
