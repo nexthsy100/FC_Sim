@@ -1701,6 +1701,18 @@ impl Ball {
                 KeeperGuardDiag::note(10);
                 KeeperGuardDiag::add(11, (lateral_error * 100.0) as u64);
                 KeeperCensus::note_beyond_reach();
+                println!(
+                    "[FC_Sim][KeeperBeyondReach] tick={} shooter_id={} keeper_id={} gap={:.3} reach={:.3} lateral_error={:.3} ball_z={:.3} extended={} late={:.3}",
+                    self.census_shot_tick,
+                    self.census_shot_shooter_id,
+                    save.keeper.id,
+                    reach.gap,
+                    reach.reach,
+                    reach.lateral_error,
+                    self.position.z,
+                    reach.extended,
+                    reach.late
+                );
             }
             return None;
         }
