@@ -8616,7 +8616,16 @@ impl PlayerEventDispatcher {
             .record_negative(fouler_id, NegativeEvent::YellowCard, psych_tick);
 
         if ends_with_red && let Some(team_id) = field.get_player(fouler_id).map(|p| p.team_id) {
+            // A dismissal ends this player's appearance just like an
+            // unreplaced injury or substitution. Capture the stat line and
+            // physical state at the sending-off minute before parking him
+            // beyond the touchline; otherwise the final-whistle collector
+            // credits him with the rest of the match.
+            if let Some(player) = field.get_player(fouler_id) {
+                context.record_departure(player);
+            }
             field.take_off(fouler_id, context.coach_for_team(team_id).spare_line());
+            context.players.remove_player(fouler_id);
             context.on_sending_off(team_id);
             // Roster effectively changed (one fewer active player) —
             // invalidate the cached team skill composites.
