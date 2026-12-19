@@ -161,6 +161,9 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
         "DefenderStateOccupancyDiag" = 50
         "DefensiveShapeDiag" = 50
         "DefensiveTurnoverDiag" = 10
+        "StandaloneDefenderChallengeDiag" = 10
+        "DefensiveDuelSpellDiag" = 10
+        "DefensiveAerialDiag" = 10
     }
     $filteredStdout = [System.Collections.Generic.List[string]]::new()
     foreach ($line in $stdout) {
