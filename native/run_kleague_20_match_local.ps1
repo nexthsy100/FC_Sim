@@ -104,6 +104,7 @@ $runDir = Join-Path $logRoot "local_20_matches_$runId"
 New-Item -ItemType Directory -Force -Path $runDir | Out-Null
 $results = [System.Collections.Generic.List[object]]::new()
 $playerShots = [System.Collections.Generic.List[object]]::new()
+$shotLifecycle = [System.Collections.Generic.List[object]]::new()
 $keeperDiagnostics = [System.Collections.Generic.List[object]]::new()
 $shotOpportunityBands = [System.Collections.Generic.List[object]]::new()
 $shotDecisionSummaries = [System.Collections.Generic.List[object]]::new()
@@ -269,6 +270,33 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
             })
         }
 
+        $launchMatch = [regex]::Match("$line", '\[FC_Sim\]\[ShotLaunch\] tick=(\d+) shooter_id=(\d+) team_id=(\d+) shot_type=(\S+) xg_recorded=([\d.]+) xgot=([\d.]+) distance_m=([\d.]+) shooter_x_m=([\d.]+) shooter_y_m=([\d.]+) pressure_5u=(\d+) pressure_10u=(\d+) pressure_24u=(\d+) on_target=(\w+) speed_mps=([\d.]+)')
+        if ($launchMatch.Success) {
+            $g = $launchMatch.Groups
+            $shotLifecycle.Add([PSCustomObject]@{
+                Match = $number; League = $f.League; Home = $f.Home; Away = $f.Away
+                Event = "Launch"; Tick = [UInt64]$g[1].Value; ShooterId = [UInt32]$g[2].Value
+                TeamId = [UInt32]$g[3].Value; ShotType = $g[4].Value; Outcome = ""
+                XGRecorded = [double]$g[5].Value; XGOT = [double]$g[6].Value
+                DistanceM = [double]$g[7].Value; ShooterXM = [double]$g[8].Value; ShooterYM = [double]$g[9].Value
+                Pressure5u = [int]$g[10].Value; Pressure10u = [int]$g[11].Value; Pressure24u = [int]$g[12].Value
+                OnTarget = $g[13].Value; SpeedMps = [double]$g[14].Value
+            })
+        }
+
+        $fateMatch = [regex]::Match("$line", '\[FC_Sim\]\[ShotFate\] tick=(\d+) shooter_id=(\d+) outcome=(\S+) xg_recorded=([\d.]+) xgot=([\d.]+) distance_m=([\d.]+)')
+        if ($fateMatch.Success) {
+            $g = $fateMatch.Groups
+            $shotLifecycle.Add([PSCustomObject]@{
+                Match = $number; League = $f.League; Home = $f.Home; Away = $f.Away
+                Event = "Fate"; Tick = [UInt64]$g[1].Value; ShooterId = [UInt32]$g[2].Value
+                TeamId = 0; ShotType = ""; Outcome = $g[3].Value
+                XGRecorded = [double]$g[4].Value; XGOT = [double]$g[5].Value
+                DistanceM = [double]$g[6].Value; ShooterXM = 0.0; ShooterYM = 0.0
+                Pressure5u = 0; Pressure10u = 0; Pressure24u = 0; OnTarget = ""; SpeedMps = 0.0
+            })
+        }
+
         $shotMatch = [regex]::Match("$line", '\[FC_Sim\]\[StandalonePlayerShot\] team=(\S+) player_id=(\d+) shots=(\d+) on_target=(\d+) goals=(\d+) own_goals=(\d+) xg=([\d.]+)')
         if ($shotMatch.Success) {
             $sg = $shotMatch.Groups
@@ -370,6 +398,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
 
 $resultsPath = Join-Path $runDir "summary_20_matches.csv"
 $playersPath = Join-Path $runDir "player_shots.csv"
+$shotLifecyclePath = Join-Path $runDir "shot_lifecycle.csv"
 $keepersPath = Join-Path $runDir "goalkeeper_diagnostics.csv"
 $bandsPath = Join-Path $runDir "shot_opportunity_bands.csv"
 $shotDecisionPath = Join-Path $runDir "shot_decision_summaries.csv"
@@ -380,6 +409,7 @@ $integrityPath = Join-Path $runDir "goal_accounting_issues.csv"
 $formationPath = Join-Path $runDir "formation_mapping_issues.csv"
 $results | Export-Csv -LiteralPath $resultsPath -NoTypeInformation -Encoding UTF8
 $playerShots | Export-Csv -LiteralPath $playersPath -NoTypeInformation -Encoding UTF8
+$shotLifecycle | Export-Csv -LiteralPath $shotLifecyclePath -NoTypeInformation -Encoding UTF8
 $keeperDiagnostics | Export-Csv -LiteralPath $keepersPath -NoTypeInformation -Encoding UTF8
 $shotOpportunityBands | Export-Csv -LiteralPath $bandsPath -NoTypeInformation -Encoding UTF8
 $shotDecisionSummaries | Export-Csv -LiteralPath $shotDecisionPath -NoTypeInformation -Encoding UTF8
@@ -428,6 +458,9 @@ Write-Host "Total shots: $totalShots"
 Write-Host "Total shots on target: $totalOnTarget"
 Write-Host "Match summary: $resultsPath"
 Write-Host "Player shot rows (Korean names): $playersPath"
+Write-Host "Per-shot launch/fate trace: $shotLifecyclePath"
+Write-Host "Shot launch rows: $(($shotLifecycle | Where-Object Event -eq 'Launch').Count)"
+Write-Host "Shot fate rows: $(($shotLifecycle | Where-Object Event -eq 'Fate').Count)"
 Write-Host "Goalkeeper diagnostics: $keepersPath"
 Write-Host "Goalkeeper summary: $keeperSummaryPath"
 Write-Host "Total BeyondReach: $totalBeyondReach"
