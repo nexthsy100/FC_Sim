@@ -272,7 +272,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
             })
         }
 
-        $beyondReachMatch = [regex]::Match("$line", '\\[FC_Sim\\]\\[KeeperBeyondReach\\] tick=(\\d+) shooter_id=(\\d+) keeper_id=(\\d+) gap=([\\d.]+) reach=([\\d.]+) lateral_error=([\\d.]+) ball_z=([\\d.]+) extended=(true|false) late=([\\d.]+)')
+        $beyondReachMatch = [regex]::Match("$line", '\[FC_Sim\]\[KeeperBeyondReach\] tick=(\d+) shooter_id=(\d+) keeper_id=(\d+) gap=([\d.]+) reach=([\d.]+) lateral_error=([\d.]+) ball_z=([\d.]+) extended=(true|false) late=([\d.]+)')
         if ($beyondReachMatch.Success) {
             $g = $beyondReachMatch.Groups
             $keeperBeyondReachEvents.Add([PSCustomObject]@{
