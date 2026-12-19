@@ -555,7 +555,7 @@ $keeperSummary = @(
     "Per-match BeyondReach:"
     ($keeperDiagnostics | ForEach-Object { "{0} {1} vs {2}: BeyondReach={3}; physics={4}; dives={5}; landed={6}" -f $_.Match, $_.Home, $_.Away, $_.BeyondReach, $_.PhysicsCounts, $_.Dives, $_.DivesLanded })
     ""
-    "Note: BeyondReach is an aggregate diagnostic counter. This report checks per-match totals and does not claim shot-ID-level uniqueness."
+    "Note: keeper_beyond_reach.csv records each reach miss by match, shot tick, shooter and keeper, and links it to ShotLaunch/ShotFate."
 )
 $keeperSummary | Out-File -LiteralPath $keeperSummaryPath -Encoding utf8
 
@@ -601,9 +601,9 @@ if ($completed -ne 20 -or $failures.Count -gt 0) {
 if ($keeperDiagMissing -gt 0) {
     Write-Warning "Goalkeeper diagnostics are incomplete. See $keeperSummaryPath"
 }
-if ($integrityIssues.Count -gt 0 -or $formationIssues.Count -gt 0 -or $keeperDiagMissing -gt 0 -or $shotLifecycleIssues.Count -gt 0) {
-    Write-Warning "20 matches executed, but goal-accounting integrity issues remain. See $integrityPath"
+if ($integrityIssues.Count -gt 0 -or $formationIssues.Count -gt 0 -or $keeperDiagMissing -gt 0 -or $shotLifecycleIssues.Count -gt 0 -or $keeperBeyondReachIssues.Count -gt 0) {
+    Write-Warning "20 matches executed, but data-integrity issues remain. Review goal, formation, shot lifecycle and BeyondReach reports."
     Write-Host "LOCAL 20-MATCH TEST: EXECUTION PASS / DATA INTEGRITY REVIEW REQUIRED"
 } else {
-    Write-Host "LOCAL 20-MATCH TEST: PASS (GOAL ACCOUNTING VERIFIED)"
+    Write-Host "LOCAL 20-MATCH TEST: PASS (SHOT LIFECYCLE AND BEYONDREACH DIAGNOSTICS VERIFIED)"
 }
