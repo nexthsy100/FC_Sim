@@ -3968,6 +3968,42 @@ mod canonical_rating_tests {
             "aggregator must sum public ratings (6.8 + 7.5), not raw (8.6 + 7.5)"
         );
     }
+
+    /// Revising a dismissed player's settled rating must not alter the
+    /// disciplinary or appearance evidence consumed by season-stat rebuilds.
+    #[test]
+    fn dismissed_match_line_keeps_red_card_and_exit_minutes_when_rating_is_revised() {
+        let mut sent_off = CanonicalFixture::empty_stats(8.4);
+        sent_off.red_cards = 1;
+        sent_off.yellow_cards = 1;
+        sent_off.minutes_played = 63;
+        sent_off.goals = 1;
+        let mut stats = FxHashMap::default();
+        stats.insert(11, sent_off);
+        let mut details = CanonicalFixture::match_with(stats);
+
+        let mut effective = FxHashMap::default();
+        effective.insert(11, 6.9);
+        CanonicalRatingMutator::apply(&mut details, &effective);
+
+        let first = details.player_stats.get(&11).unwrap();
+        assert!((first.match_rating - 6.9).abs() < 1e-6);
+        assert_eq!(first.red_cards, 1);
+        assert_eq!(first.yellow_cards, 1);
+        assert_eq!(first.minutes_played, 63);
+        assert_eq!(first.goals, 1);
+
+        // A repeated performance refresh is rating-idempotent and leaves
+        // the raw engine value plus the season-rebuild inputs untouched.
+        CanonicalRatingMutator::apply(&mut details, &effective);
+        let refreshed = details.player_stats.get(&11).unwrap();
+        assert!((refreshed.match_rating - 6.9).abs() < 1e-6);
+        assert!((refreshed.raw_match_rating - 8.4).abs() < 1e-6);
+        assert_eq!(refreshed.red_cards, 1);
+        assert_eq!(refreshed.yellow_cards, 1);
+        assert_eq!(refreshed.minutes_played, 63);
+        assert_eq!(refreshed.goals, 1);
+    }
 }
 
 #[cfg(test)]
