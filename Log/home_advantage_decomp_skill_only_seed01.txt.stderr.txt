@@ -1,5 +1,0 @@
-   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
-   Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
-    Finished `release` profile [optimized] target(s) in 2m 45s
-     Running `target\release\open_football_standalone.exe SUWON_BLUEWINGS FC_SEOUL fc-sim-home-advantage-decomp-2027 7045471627906345729`
-MARKCENSUS refreshes=20000 prev_pairs=72109 retained=86.5% steal_same_def=8.46% (reachable 7.78%) to_press_cover=2.26% man_left_threatset=1.40% out_of_reach=0.06% dropped_idle=1.29% man_to_other_def=7.73%

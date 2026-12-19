@@ -1,9 +1,0 @@
-===== Transfer / Loan / Season History Verification =====
-Project: D:\FC\FC_Sim
-Started: 2026-12-19 13:33:09
-기존 Open Football 이적·임대·시즌 기록 회귀 테스트만 실행합니다.
-경기 시뮬레이션 및 GitHub Actions는 실행하지 않습니다.
-진행률은 Cargo 출력 활동 기반 추정치이며, 성공 여부는 실제 종료 코드로 판정합니다.
-
-===== [1] Open Football 테스트: loan_lifecycle_consistency : START =====
-   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)

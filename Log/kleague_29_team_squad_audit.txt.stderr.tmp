@@ -1,9 +1,0 @@
-   Compiling core v1.9.330 (E:\01\FC_Sim\vendor\open-football\src\core)
-   Compiling fc_sim_native v0.1.0 (E:\01\FC_Sim\native)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.78s
-     Running unittests src\lib.rs (native\target\debug\build\fc_sim_native/43c5a384e2677f69\out\fc_sim_native-43c5a384e2677f69.exe)
-
-thread 'fc_sim_29_team_squad_audit::all_29_kleague_clubs_build_valid_open_football_squads' (3500) panicked at src\lib.rs:1319:13:
-파주프런티어FC has no registered goalkeeper
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-error: test failed, to rerun pass `--lib`
