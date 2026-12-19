@@ -9,7 +9,7 @@ use crate::league::{
     PlayerOfTheWeekHistory, Schedule, ScheduleItem, TableLine,
 };
 use crate::r#match::MatchResult;
-use crate::{Club, PlayerFieldPositionGroup, PlayerPositionType, PlayerStatistics, Team};
+use crate::{Club, PlayerFieldPositionGroup, PlayerStatistics, Team};
 use chrono::Duration;
 use chrono::{Datelike, NaiveDate};
 use log::debug;
@@ -960,6 +960,7 @@ impl League {
 #[cfg(test)]
 mod dismissed_player_season_aggregate_tests {
     use super::*;
+    use crate::PlayerPositionType;
     use crate::r#match::{MatchResult, MatchResultRaw, PlayerMatchEndStats, Score};
 
     #[test]
