@@ -1,0 +1,205 @@
+===== Transfer / Loan / Season History Verification =====
+Project: D:\FC\FC_Sim
+Started: 2026-12-19 12:45:46
+기존 Open Football 이적·임대·시즌 기록 회귀 테스트만 실행합니다.
+경기 시뮬레이션 및 GitHub Actions는 실행하지 않습니다.
+진행률은 Cargo 출력 활동 기반 추정치이며, 성공 여부는 실제 종료 코드로 판정합니다.
+
+===== [1] Open Football 테스트: loan_lifecycle_consistency : START =====
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7m 24s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
+
+running 1 test
+test country::result::transfers::execution::history::consistency::loan_lifecycle_consistency_across_editor_market_foreign_and_loan_back ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6857 filtered out; finished in 0.02s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/4c947f93f5458ae0\out\function_structure-4c947f93f5458ae0.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+Cargo exit code: 0
+===== [1] PASS =====
+
+===== [2] Open Football 테스트: editor_and_market_journeys : START =====
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 26s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
+
+running 1 test
+test country::result::transfers::execution::history::consistency::editor_and_market_journeys_keep_the_same_history_across_both_calendars ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6857 filtered out; finished in 0.04s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/4c947f93f5458ae0\out\function_structure-4c947f93f5458ae0.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+Cargo exit code: 0
+===== [2] PASS =====
+
+===== [3] Open Football 테스트: immediate_loan_back : START =====
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6m 19s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
+
+running 1 test
+test country::result::transfers::execution::history::consistency::immediate_loan_back_preserves_the_sellers_games_on_both_contracts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6857 filtered out; finished in 0.02s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/4c947f93f5458ae0\out\function_structure-4c947f93f5458ae0.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+Cargo exit code: 0
+===== [3] PASS =====
+
+===== [4] Open Football 테스트: extending_the_active_contract : START =====
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 21s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
+
+running 1 test
+test country::result::transfers::execution::history::consistency::extending_the_active_contract_keeps_one_continuous_history ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6857 filtered out; finished in 0.02s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/4c947f93f5458ae0\out\function_structure-4c947f93f5458ae0.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+Cargo exit code: 0
+===== [4] PASS =====
+
+===== [5] Open Football 테스트: summer_window_transfer : START =====
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 01s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
+
+running 1 test
+test club::player::statistics::history::club_career_apps_tests::summer_window_transfer_carries_to_next_season_with_fee ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6857 filtered out; finished in 0.00s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/4c947f93f5458ae0\out\function_structure-4c947f93f5458ae0.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+Cargo exit code: 0
+===== [5] PASS =====
+
+===== [6] Open Football 테스트: end_of_season_loan : START =====
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 00s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
+
+running 1 test
+test club::player::statistics::history::club_career_apps_tests::end_of_season_loan_with_zero_apps_carries_to_next_season ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6857 filtered out; finished in 0.00s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/4c947f93f5458ae0\out\function_structure-4c947f93f5458ae0.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+Cargo exit code: 0
+===== [6] PASS =====
+
+===== [7] Open Football 테스트: repeated_season_snapshots : START =====
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 27s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
+
+running 1 test
+test club::player::statistics::history::club_career_apps_tests::multi_league_country_repeated_snapshots_keep_every_season_row ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6857 filtered out; finished in 0.00s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/4c947f93f5458ae0\out\function_structure-4c947f93f5458ae0.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+Cargo exit code: 0
+===== [7] PASS =====
+
+===== [8] Open Football 테스트: intra_club_moves : START =====
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 25s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
+
+running 2 tests
+test club::player::statistics::history::club_career_apps_tests::intra_club_move_keeps_played_from_row ... ok
+test club::player::statistics::history::club_career_apps_tests::intra_club_move_drops_zero_game_transfer_in_row_and_carries_fee ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6856 filtered out; finished in 0.00s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/4c947f93f5458ae0\out\function_structure-4c947f93f5458ae0.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+Cargo exit code: 0
+===== [8] PASS =====
+
+===== [9] Open Football 테스트: loan_return_history : START =====
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 52s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
+
+running 1 test
+test club::player::statistics::history::loan_return_tests::a_return_records_the_restored_parent_spell_and_its_cause ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6857 filtered out; finished in 0.00s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/4c947f93f5458ae0\out\function_structure-4c947f93f5458ae0.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+Cargo exit code: 0
+===== [9] PASS =====
+
+===== [10] Open Football 테스트: loan_return_upsert : START =====
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 28s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
+
+running 1 test
+test club::player::statistics::history::loan_return_tests::a_later_return_to_the_same_parent_spell_upserts_the_event ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6857 filtered out; finished in 0.00s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/4c947f93f5458ae0\out\function_structure-4c947f93f5458ae0.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+Cargo exit code: 0
+===== [10] PASS =====
+
+===== [11] FC_Sim 네이티브 통합 컴파일 : START =====
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Checking fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 56.48s
+Cargo exit code: 0
+===== [11] PASS =====
+RESULT: PASS
