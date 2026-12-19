@@ -181,8 +181,11 @@ impl StateProcessingHandler for GoalkeeperPreparingForSaveState {
                 let step_cap = KeeperShotReaction::step_speed(ctx, &prof, ticks_left);
                 let has_reacted = KeeperShotReaction::has_reacted(ctx, &prof);
                 let servo = KeeperShotReaction::servo();
+                // Stable diagnostic fingerprint shared with KeeperBeyondReach.
+                let shot_key = format!("{:.3}:{:.3}:{:.3}:{:.3}", target.struck_from.x, target.struck_from.y, target.goal_line_y, target.goal_line_z);
                 println!(
-                    "[FC_Sim][KeeperShotTrack] keeper_id={} keeper_x={:.3} keeper_y={:.3} goal_x={:.3} goal_y={:.3} ball_x={:.3} ball_y={:.3} ball_z={:.3} ball_vx={:.3} ball_vy={:.3} struck_x={:.3} struck_y={:.3} goal_line_y={:.3} goal_line_z={:.3} target_x={:.3} target_y={:.3} steering_vx={:.3} steering_vy={:.3} final_vx={:.3} final_vy={:.3} positioning={:.3} shot_elapsed={:.3} reaction_ticks={:.3} moving_penalty={:.3} ticks_left={:.3} step_cap={:.3} has_reacted={} servo={}",
+                    "[FC_Sim][KeeperShotTrack] shot_key={} keeper_id={} keeper_x={:.3} keeper_y={:.3} goal_x={:.3} goal_y={:.3} ball_x={:.3} ball_y={:.3} ball_z={:.3} ball_vx={:.3} ball_vy={:.3} struck_x={:.3} struck_y={:.3} goal_line_y={:.3} goal_line_z={:.3} target_x={:.3} target_y={:.3} steering_vx={:.3} steering_vy={:.3} final_vx={:.3} final_vy={:.3} positioning={:.3} shot_elapsed={:.3} reaction_ticks={:.3} moving_penalty={:.3} ticks_left={:.3} step_cap={:.3} has_reacted={} servo={}",
+                    shot_key,
                     ctx.player.id,
                     ctx.player.position.x,
                     ctx.player.position.y,
