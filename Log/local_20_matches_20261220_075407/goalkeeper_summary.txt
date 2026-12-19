@@ -1,0 +1,32 @@
+﻿Completed matches: 20
+Keeper diagnostic rows: 20
+Missing keeper diagnostic rows: 0
+Total BeyondReach: 46
+KeeperShotTrack rows: 385
+BeyondReach linked to KeeperShotTrack: 4
+BeyondReach without KeeperShotTrack: 42
+Shot trace report: D:\FC\FC_Sim\Log\local_20_matches_20261220_075407\keeper_shot_track.csv
+BeyondReach linkage report: D:\FC\FC_Sim\Log\local_20_matches_20261220_075407\keeper_beyond_reach_linkage.csv
+Per-match BeyondReach:
+1 SUWON_FC vs JEONBUK_MOTORS: BeyondReach=3; physics=2, 1, 1, 0, 0, 0, 0, 1; dives=9; landed=5
+2 ULSAN_HD vs SUWON_BLUEWINGS: BeyondReach=2; physics=2, 0, 0, 1, 0, 0, 0, 4; dives=12; landed=9
+3 DAEGU_FC vs FC_SEOUL: BeyondReach=2; physics=2, 0, 0, 0, 1, 0, 0, 1; dives=8; landed=5
+4 POHANG_STEELERS vs BUCHEON_FC: BeyondReach=1; physics=2, 0, 1, 1, 0, 0, 0, 2; dives=9; landed=7
+5 FC_ANYANG vs GANGWON_FC: BeyondReach=2; physics=3, 2, 0, 0, 0, 0, 0, 3; dives=15; landed=9
+6 GWANGJU_FC vs JEJU_SK: BeyondReach=0; physics=4, 1, 0, 0, 1, 0, 0, 1; dives=8; landed=7
+7 INCHEON_UNITED vs DAEJEON_HANA: BeyondReach=3; physics=4, 1, 0, 0, 0, 0, 0, 2; dives=23; landed=16
+8 JEONBUK_MOTORS vs SUWON_BLUEWINGS: BeyondReach=4; physics=1, 0, 0, 0, 1, 0, 2, 4; dives=13; landed=8
+9 DAEGU_FC vs SUWON_FC: BeyondReach=2; physics=1, 0, 1, 0, 0, 0, 0, 0; dives=14; landed=13
+10 ULSAN_HD vs BUCHEON_FC: BeyondReach=4; physics=2, 0, 0, 0, 0, 0, 3, 1; dives=12; landed=8
+11 YONGIN_FC vs SEONGNAM_FC: BeyondReach=2; physics=0, 0, 0, 0, 0, 0, 0, 1; dives=8; landed=6
+12 BUSAN_IPARK vs PAJU_FRONTIER: BeyondReach=3; physics=5, 0, 1, 0, 1, 0, 1, 2; dives=14; landed=10
+13 GIMHAE_FC2008 vs GYEONGNAM_FC: BeyondReach=0; physics=2, 0, 0, 1, 0, 0, 1, 4; dives=17; landed=12
+14 JEONNAM_DRAGONS vs HWASEONG_FC: BeyondReach=1; physics=2, 0, 1, 0, 0, 0, 0, 0; dives=5; landed=5
+15 CHEONAN_CITY vs SEOUL_ELAND: BeyondReach=4; physics=5, 4, 1, 0, 0, 0, 1, 4; dives=21; landed=16
+16 CHUNGNAM_ASAN vs CHUNGBUK_CHEONGJU: BeyondReach=0; physics=1, 0, 0, 1, 0, 0, 0, 1; dives=9; landed=7
+17 ANSAN_GREENERS vs GIMPO_FC: BeyondReach=3; physics=3, 0, 0, 0, 0, 0, 0, 5; dives=13; landed=6
+18 SEONGNAM_FC vs PAJU_FRONTIER: BeyondReach=2; physics=1, 0, 0, 0, 0, 0, 0, 1; dives=6; landed=4
+19 GIMHAE_FC2008 vs YONGIN_FC: BeyondReach=2; physics=2, 1, 0, 0, 0, 0, 0, 4; dives=15; landed=9
+20 BUSAN_IPARK vs HWASEONG_FC: BeyondReach=6; physics=2, 0, 0, 0, 0, 0, 0, 1; dives=23; landed=20
+
+Note: keeper_beyond_reach.csv records each reach miss by match, shot tick, shooter and keeper, and links it to ShotLaunch/ShotFate.
