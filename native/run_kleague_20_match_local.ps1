@@ -153,7 +153,6 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     # per keeper every 250 emitted records (roughly a 5-second observation
     # window at the current AI cadence), while preserving every other event.
     # Apply the same sample to the per-match text log and the CSV export.
-    $sampledKeeperSetLines = [System.Collections.Generic.HashSet[string]]::new()
     $keeperSetSampleCounts = @{}
     $filteredStdout = [System.Collections.Generic.List[string]]::new()
     foreach ($line in $stdout) {
@@ -163,7 +162,6 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
             $keeperSetSampleCounts[$keeperId]++
             if ($keeperSetSampleCounts[$keeperId] -eq 1 -or ($keeperSetSampleCounts[$keeperId] % 250) -eq 0) {
                 $filteredStdout.Add("$line")
-                [void]$sampledKeeperSetLines.Add("$line")
             }
         } else {
             $filteredStdout.Add("$line")
@@ -177,7 +175,6 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
             $keeperSetSampleCounts[$keeperId]++
             if ($keeperSetSampleCounts[$keeperId] -eq 1 -or ($keeperSetSampleCounts[$keeperId] % 250) -eq 0) {
                 $filteredStderr.Add("$line")
-                [void]$sampledKeeperSetLines.Add("$line")
             }
         } else {
             $filteredStderr.Add("$line")
