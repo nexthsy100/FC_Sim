@@ -1702,7 +1702,7 @@ impl Ball {
                 KeeperGuardDiag::add(11, (lateral_error * 100.0) as u64);
                 KeeperCensus::note_beyond_reach();
                 println!(
-                    "[FC_Sim][KeeperBeyondReach] tick={} shooter_id={} keeper_id={} gap={:.3} reach={:.3} lateral_error={:.3} ball_z={:.3} extended={} late={:.3}",
+                    "[FC_Sim][KeeperBeyondReach] tick={} shooter_id={} keeper_id={} gap={:.3} reach={:.3} lateral_error={:.3} ball_z={:.3} extended={} late={:.3} keeper_x={:.3} keeper_y={:.3} goal_x={:.3} goal_y={:.3} ball_x={:.3} ball_y={:.3} goal_line_y={:.3} keeper_ball_y_error={:.3} keeper_goal_line_y_error={:.3} keeper_depth={:.3}",
                     self.census_shot_tick,
                     self.census_shot_shooter_id,
                     save.keeper.id,
@@ -1711,7 +1711,17 @@ impl Ball {
                     reach.lateral_error,
                     self.position.z,
                     reach.extended,
-                    reach.late
+                    reach.late,
+                    save.keeper.position.x,
+                    save.keeper.position.y,
+                    save.goal_x,
+                    save.goal_y,
+                    self.position.x,
+                    self.position.y,
+                    save.target.goal_line_y,
+                    (save.keeper.position.y - self.position.y).abs(),
+                    (save.keeper.position.y - save.target.goal_line_y).abs(),
+                    (save.keeper.position.x - save.goal_x).abs()
                 );
             }
             return None;
