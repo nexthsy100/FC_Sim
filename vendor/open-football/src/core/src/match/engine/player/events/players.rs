@@ -6977,6 +6977,7 @@ impl PlayerEventDispatcher {
     fn note_shot_strike_census(
         setup: &ShotSetup,
         shoot_event_model: &ShootingEventContext,
+        xg: f32,
         field: &mut MatchField,
         context: &mut MatchContext,
     ) {
@@ -6989,6 +6990,10 @@ impl PlayerEventDispatcher {
         field.ball.census_shot_live = true;
         field.ball.census_shot_dist = setup.horizontal_distance;
         field.ball.census_shot_side = setup.shooter_side;
+        field.ball.census_shot_shooter_id = shoot_event_model.from_player_id;
+        field.ball.census_shot_tick = field.ball.last_shot_struck_tick;
+        field.ball.census_shot_xg = xg;
+        field.ball.census_shot_xgot = field.ball.last_shot_xgot;
         if let Some(side) = setup.shooter_side {
             let tick = context.current_tick();
             context
@@ -6996,7 +7001,6 @@ impl PlayerEventDispatcher {
                 .get_mut()
                 .note_strike(field, side.opposite(), tick);
         }
-        let _ = shoot_event_model;
     }
 
     /// Project where the ball crosses the goal line and commit the
@@ -7512,8 +7516,6 @@ impl PlayerEventDispatcher {
         Self::apply_shot_spin(&setup, &placement, &launch, field);
         // Shorter flight protection for shots — allows defenders/GK to claim sooner
         field.ball.flags.in_flight_state = 40;
-        #[cfg(feature = "match-logs")]
-        Self::note_shot_strike_census(&setup, &shoot_event_model, field, context);
         Self::cache_shot_target(
             &setup,
             &placement,
@@ -7522,6 +7524,10 @@ impl PlayerEventDispatcher {
             field,
             context,
         );
+        // Capture the complete strike identity only after the projected
+        // crossing has stamped xGOT. This snapshot survives gameplay resets.
+        #[cfg(feature = "match-logs")]
+        Self::note_shot_strike_census(&setup, &shoot_event_model, xg, field, context);
         // Diagnostic-only link between the pre-shot xG ledger, the strike
         // that was actually launched, and the post-shot keeper expectation.
         // The tick + shooter pair is reused by ShotFate when the flight ends.
