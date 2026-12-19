@@ -1,6 +1,6 @@
 ===== FC_Sim dismissed-player audit =====
 Project: D:\FC\FC_Sim
-Date: 2026-12-19 12:22:10.56
+Date: 2026-12-19 12:30:41.39
 Search tool: built-in Windows findstr
 
 ===== MatchPlayerCollection / off_pitch =====
