@@ -1389,7 +1389,14 @@ impl Ball {
         players: &'p [MatchPlayer],
     ) -> Option<(ShotTarget, &'p MatchPlayer, f32, f32)> {
         let shot_target = self.cached_shot_target?;
-        if self.current_owner.is_some() || self.flags.in_flight_state == 0 {
+        // A shot gets one definitive keeper adjudication. This also covers
+        // a positioning miss (the ball reaches the keeper's plane outside
+        // his physical reach), which is not a save-probability roll but must
+        // not be reconsidered on every subsequent physics tick.
+        if shot_target.save_rolled
+            || self.current_owner.is_some()
+            || self.flags.in_flight_state == 0
+        {
             return None;
         }
 
@@ -1679,6 +1686,16 @@ impl Ball {
             // and lumping the two together is what let the keeper's
             // whereabouts during the build-up go unmeasured. See
             // `KeeperGuardDiag`.
+            //
+            // This is the final outcome for this shot: latch it just like a
+            // successful save roll. Without the latch, the same ball remains
+            // in the arrival window for several physics ticks and this
+            // counter (and the reach/contact diagnostics) count one missed
+            // shot repeatedly. The shot continues toward goal; only another
+            // keeper adjudication is suppressed.
+            if let Some(target) = self.cached_shot_target.as_mut() {
+                target.save_rolled = true;
+            }
             #[cfg(feature = "match-logs")]
             {
                 KeeperGuardDiag::note(10);
