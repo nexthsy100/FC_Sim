@@ -9,7 +9,7 @@ use crate::league::{
     PlayerOfTheWeekHistory, Schedule, ScheduleItem, TableLine,
 };
 use crate::r#match::MatchResult;
-use crate::{Club, PlayerFieldPositionGroup, PlayerStatistics, Team};
+use crate::{Club, PlayerFieldPositionGroup, PlayerPositionType, PlayerStatistics, Team};
 use chrono::Duration;
 use chrono::{Datelike, NaiveDate};
 use log::debug;
@@ -321,25 +321,45 @@ impl League {
             let Some(details) = mr.details.as_ref() else {
                 continue;
             };
-            let Some(ps) = details.player_stats.get(&player_id) else {
-                continue;
-            };
-
             let in_left_main = details.left_team_players.main.contains(&player_id);
             let in_right_main = details.right_team_players.main.contains(&player_id);
-            let is_starter = in_left_main || in_right_main;
-            let is_sub = details
-                .left_team_players
-                .substitutes_used
-                .contains(&player_id)
-                || details
-                    .right_team_players
-                    .substitutes_used
-                    .contains(&player_id);
-            if !is_starter && !is_sub {
+            let in_left_subs = details.left_team_players.substitutes_used.contains(&player_id);
+            let in_right_subs = details.right_team_players.substitutes_used.contains(&player_id);
+            let (side, is_starter) = if in_left_main {
+                (&details.left_team_players, true)
+            } else if in_right_main {
+                (&details.right_team_players, true)
+            } else if in_left_subs {
+                (&details.left_team_players, false)
+            } else if in_right_subs {
+                (&details.right_team_players, false)
+            } else {
                 continue;
-            }
+            };
             featured = true;
+
+            // Live dispatch synthesizes a neutral line when a player has
+            // appearance evidence but no individual stat payload. Rebuild
+            // must do the same, or a later season-stat rebuild can erase
+            // an appearance that was already counted live.
+            let fallback_line;
+            let ps = if let Some(measured) = details.player_stats.get(&player_id) {
+                measured
+            } else {
+                let position_group = side
+                    .played_slot(player_id)
+                    .map(|position| position.position_group())
+                    .unwrap_or(PlayerFieldPositionGroup::Defender);
+                let minutes = details
+                    .minutes_from_sheet(side.team_id, player_id, is_starter)
+                    .unwrap_or(0);
+                fallback_line = crate::r#match::PlayerMatchEndStats::neutral(
+                    position_group,
+                    minutes,
+                    0.0,
+                );
+                &fallback_line
+            };
 
             // Keep historical rebuilds on the exact same stat writer as
             // live match ingestion. This is especially important for
@@ -347,12 +367,7 @@ impl League {
             // must contribute once, without a second hand-maintained copy
             // of the season-stat rules drifting over time.
             let is_goalkeeper = ps.position_group == PlayerFieldPositionGroup::Goalkeeper;
-            let side_team_id = if in_left_main {
-                details.left_team_players.team_id
-            } else {
-                details.right_team_players.team_id
-            };
-            let team_goals_against = if mr.score.home_team.team_id == side_team_id {
+            let team_goals_against = if mr.score.home_team.team_id == side.team_id {
                 mr.score.away_team.get()
             } else {
                 mr.score.home_team.get()
@@ -946,6 +961,58 @@ impl League {
 mod dismissed_player_season_aggregate_tests {
     use super::*;
     use crate::r#match::{MatchResult, MatchResultRaw, PlayerMatchEndStats, Score};
+
+    #[test]
+    fn dismissed_substitute_without_stat_line_keeps_live_appearance_and_minutes() {
+        const PLAYER_ID: u32 = 78;
+        let settings = LeagueSettings {
+            season_starting_half: DayMonthPeriod::new(1, 8, 30, 12),
+            season_ending_half: DayMonthPeriod::new(1, 1, 31, 5),
+            tier: 1,
+            promotion_spots: 0,
+            relegation_spots: 0,
+            league_group: None,
+            split_season: false,
+        };
+        let mut league = League::new(1, "Test League".into(), "test-league".into(), 1, 5000, settings, false);
+
+        let mut details = MatchResultRaw::with_match_time(90 * 60_000);
+        details.left_team_players.team_id = 1;
+        details.left_team_players.substitutes_used.push(PLAYER_ID);
+        details.left_team_players.substitute_slots.push((PLAYER_ID, PlayerPositionType::ForwardCenter));
+        details.substitutions.push(crate::r#match::SubstitutionInfo {
+            team_id: 1,
+            player_out_id: 70,
+            player_in_id: PLAYER_ID,
+            match_time_ms: 20 * 60_000,
+            reason: Default::default(),
+            break_ms: 0,
+        });
+
+        league.matches.push(
+            MatchResult {
+                id: "dismissed-player-missing-line".into(),
+                league_id: 1,
+                league_slug: "test-league".into(),
+                home_team_id: 1,
+                away_team_id: 2,
+                details: Some(details),
+                score: Score::new(1, 2),
+                friendly: false,
+            },
+            NaiveDate::from_ymd_opt(2027, 4, 10).unwrap(),
+        );
+
+        let rebuilt = league
+            .aggregate_player_statistics(PLAYER_ID)
+            .expect("used substitute without an individual line remains an appearance");
+
+        assert_eq!(rebuilt.played, 0);
+        assert_eq!(rebuilt.played_subs, 1);
+        assert_eq!(rebuilt.yellow_cards, 0);
+        assert_eq!(rebuilt.red_cards, 0);
+        assert_eq!(rebuilt.rating_matches, 0);
+    }
 
     #[test]
     fn dismissed_starter_aggregate_uses_the_live_match_stat_writer() {
