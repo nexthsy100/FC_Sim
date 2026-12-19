@@ -155,7 +155,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     $diagnosticSampleCounts = @{}
     $sampleIntervals = @{
         "KeeperSetTrack" = 250
-        "KeeperShotTrack" = 5
+        "KeeperShotTrack" = 1
         "DefensiveAssignmentDiag" = 50
         "DefensiveLineMotionDiag" = 50
         "DefenderStateOccupancyDiag" = 50
@@ -324,22 +324,22 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
             })
         }
 
-        $beyondReachMatch = [regex]::Match("$line", '\[FC_Sim\]\[KeeperBeyondReach\] tick=(\d+) shooter_id=(\d+) keeper_id=(\d+) gap=([\d.]+) reach=([\d.]+) lateral_error=([\d.]+) ball_z=([\d.]+) extended=(true|false) late=([\d.]+) keeper_x=(-?[\d.]+) keeper_y=(-?[\d.]+) goal_x=(-?[\d.]+) goal_y=(-?[\d.]+) ball_x=(-?[\d.]+) ball_y=(-?[\d.]+) goal_line_y=(-?[\d.]+) keeper_ball_y_error=([\d.]+) keeper_goal_line_y_error=([\d.]+) keeper_depth=([\d.]+)')
+        $beyondReachMatch = [regex]::Match("$line", '\[FC_Sim\]\[KeeperBeyondReach\] shot_key=([^ ]+) tick=(\d+) shooter_id=(\d+) keeper_id=(\d+) gap=([\d.]+) reach=([\d.]+) lateral_error=([\d.]+) ball_z=([\d.]+) extended=(true|false) late=([\d.]+) keeper_x=(-?[\d.]+) keeper_y=(-?[\d.]+) goal_x=(-?[\d.]+) goal_y=(-?[\d.]+) ball_x=(-?[\d.]+) ball_y=(-?[\d.]+) goal_line_y=(-?[\d.]+) keeper_ball_y_error=([\d.]+) keeper_goal_line_y_error=([\d.]+) keeper_depth=([\d.]+)')
         if ($beyondReachMatch.Success) {
             $g = $beyondReachMatch.Groups
             $keeperBeyondReachEvents.Add([PSCustomObject]@{
                 Match = $number; League = $f.League; Home = $f.Home; Away = $f.Away
-                Tick = [UInt64]$g[1].Value; ShooterId = [UInt32]$g[2].Value; KeeperId = [UInt32]$g[3].Value
-                Gap = [double]$g[4].Value; Reach = [double]$g[5].Value
-                LateralError = [double]$g[6].Value; BallZ = [double]$g[7].Value
-                Extended = [bool]::Parse($g[8].Value); Late = [double]$g[9].Value
-                KeeperX = [double]$g[10].Value; KeeperY = [double]$g[11].Value
-                GoalX = [double]$g[12].Value; GoalY = [double]$g[13].Value
-                BallX = [double]$g[14].Value; BallY = [double]$g[15].Value
-                GoalLineY = [double]$g[16].Value
-                KeeperBallYError = [double]$g[17].Value
-                KeeperGoalLineYError = [double]$g[18].Value
-                KeeperDepth = [double]$g[19].Value
+                ShotKey = $g[1].Value; Tick = [UInt64]$g[2].Value; ShooterId = [UInt32]$g[3].Value; KeeperId = [UInt32]$g[4].Value
+                Gap = [double]$g[5].Value; Reach = [double]$g[6].Value
+                LateralError = [double]$g[7].Value; BallZ = [double]$g[8].Value
+                Extended = [bool]::Parse($g[9].Value); Late = [double]$g[10].Value
+                KeeperX = [double]$g[11].Value; KeeperY = [double]$g[12].Value
+                GoalX = [double]$g[13].Value; GoalY = [double]$g[14].Value
+                BallX = [double]$g[15].Value; BallY = [double]$g[16].Value
+                GoalLineY = [double]$g[17].Value
+                KeeperBallYError = [double]$g[18].Value
+                KeeperGoalLineYError = [double]$g[19].Value
+                KeeperDepth = [double]$g[20].Value
             })
         }
 
