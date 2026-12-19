@@ -272,7 +272,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
             })
         }
 
-        $beyondReachMatch = [regex]::Match("$line", '\[FC_Sim\]\[KeeperBeyondReach\] tick=(\d+) shooter_id=(\d+) keeper_id=(\d+) gap=([\d.]+) reach=([\d.]+) lateral_error=([\d.]+) ball_z=([\d.]+) extended=(true|false) late=([\d.]+)')
+        $beyondReachMatch = [regex]::Match("$line", '\[FC_Sim\]\[KeeperBeyondReach\] tick=(\d+) shooter_id=(\d+) keeper_id=(\d+) gap=([\d.]+) reach=([\d.]+) lateral_error=([\d.]+) ball_z=([\d.]+) extended=(true|false) late=([\d.]+) keeper_x=(-?[\d.]+) keeper_y=(-?[\d.]+) goal_x=(-?[\d.]+) goal_y=(-?[\d.]+) ball_x=(-?[\d.]+) ball_y=(-?[\d.]+) goal_line_y=(-?[\d.]+) keeper_ball_y_error=([\d.]+) keeper_goal_line_y_error=([\d.]+) keeper_depth=([\d.]+)')
         if ($beyondReachMatch.Success) {
             $g = $beyondReachMatch.Groups
             $keeperBeyondReachEvents.Add([PSCustomObject]@{
@@ -281,6 +281,13 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
                 Gap = [double]$g[4].Value; Reach = [double]$g[5].Value
                 LateralError = [double]$g[6].Value; BallZ = [double]$g[7].Value
                 Extended = [bool]::Parse($g[8].Value); Late = [double]$g[9].Value
+                KeeperX = [double]$g[10].Value; KeeperY = [double]$g[11].Value
+                GoalX = [double]$g[12].Value; GoalY = [double]$g[13].Value
+                BallX = [double]$g[14].Value; BallY = [double]$g[15].Value
+                GoalLineY = [double]$g[16].Value
+                KeeperBallYError = [double]$g[17].Value
+                KeeperGoalLineYError = [double]$g[18].Value
+                KeeperDepth = [double]$g[19].Value
             })
         }
 
