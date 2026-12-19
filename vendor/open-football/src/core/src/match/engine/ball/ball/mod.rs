@@ -2185,6 +2185,32 @@ mod gk_handling_tests {
         assert!(!b.awaiting_touch_after_release_by(KEEPER));
     }
 
+    #[cfg(feature = "match-logs")]
+    #[test]
+    fn shot_census_identity_survives_gameplay_provenance_reset() {
+        let mut b = ball();
+        b.census_shot_live = true;
+        b.census_shot_dist = 84.0;
+        b.census_shot_side = Some(PlayerSide::Home);
+        b.census_shot_shooter_id = 42;
+        b.census_shot_tick = 1234;
+        b.census_shot_xg = 0.27;
+        b.census_shot_xgot = 0.61;
+        b.last_shot_shooter_id = Some(42);
+        b.last_shot_struck_tick = 1234;
+        b.last_shot_xgot = 0.61;
+
+        b.clear_open_play_metadata();
+
+        assert_eq!(b.last_shot_shooter_id, None);
+        assert_eq!(b.last_shot_struck_tick, 0);
+        assert!(b.census_shot_live);
+        assert_eq!(b.census_shot_shooter_id, 42);
+        assert_eq!(b.census_shot_tick, 1234);
+        assert!((b.census_shot_xg - 0.27).abs() < f32::EPSILON);
+        assert!((b.census_shot_xgot - 0.61).abs() < f32::EPSILON);
+    }
+
     #[test]
     fn a_held_ball_keeps_the_invariants() {
         let mut b = ball();
