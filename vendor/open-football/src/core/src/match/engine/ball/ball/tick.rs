@@ -925,10 +925,21 @@ impl Ball {
         } else {
             return; // still in the air
         };
-        // Emit one terminal row from the immutable strike snapshot. Gameplay
-        // provenance may already have been cleared by a goal or restart.
-        let shooter_id = self.census_shot_shooter_id;
-        let shot_xg = self.census_shot_xg;
+        self.close_shot_census(context, end);
+    }
+
+    /// Close a still-live shot before its single Ball snapshot is replaced
+    /// by a later strike. This is diagnostic bookkeeping only: the engine's
+    /// ball, ownership and shot resolution are not changed.
+    #[cfg(feature = "match-logs")]
+    pub(crate) fn supersede_shot_census(&mut self, context: &MatchContext) {
+        if self.census_shot_live {
+            self.close_shot_census(context, ShotEnd::Superseded);
+        }
+    }
+
+    #[cfg(feature = "match-logs")]
+    fn close_shot_census(&mut self, context: &MatchContext, end: ShotEnd) {
         let outcome = match end {
             ShotEnd::Goal => "goal",
             ShotEnd::OutOfPlay => "out_of_play",
@@ -942,14 +953,16 @@ impl Ball {
         println!(
             "[FC_Sim][ShotFate] tick={} shooter_id={} outcome={} xg_recorded={:.4} xgot={:.4} distance_m={:.2}",
             self.census_shot_tick,
-            shooter_id,
+            self.census_shot_shooter_id,
             outcome,
-            shot_xg,
+            self.census_shot_xg,
             self.census_shot_xgot,
             self.census_shot_dist * 0.125,
         );
         context.keeper_census.borrow_mut().close_shot(end);
         self.census_shot_live = false;
+        self.census_shot_dist = 0.0;
+        self.census_shot_side = None;
         self.census_shot_shooter_id = 0;
         self.census_shot_tick = 0;
         self.census_shot_xg = 0.0;
