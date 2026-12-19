@@ -260,7 +260,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     }
 
     foreach ($line in $output) {
-        $defenseMatch = [regex]::Match("$line", '\[FC_Sim\]\[(StandaloneDefenderChallengeDiag|DefensiveAssignmentDiag|DefensiveLineMotionDiag|DefenderStateOccupancyDiag|DefensiveShapeDiag|DefensiveTurnoverDiag|DefensiveDuelSpellDiag|DefensiveAerialDiag)\]')
+        $defenseMatch = [regex]::Match("$line", '\[FC_Sim\]\[(StandaloneDefenderChallengeDiag|DefensiveAssignmentDiag|DefensiveLineMotionDiag|DefenderStateOccupancyDiag|DefensiveShapeDiag|DefensiveTurnoverDiag|DefensiveDuelSpellDiag|DefensiveAerialDiag|KeeperShotTrack)\]')
         if ($defenseMatch.Success) {
             $defensiveDiagnostics.Add([PSCustomObject]@{
                 Match = $number
