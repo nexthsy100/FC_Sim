@@ -7534,12 +7534,12 @@ impl PlayerEventDispatcher {
         #[cfg(feature = "match-logs")]
         println!(
             "[FC_Sim][ShotLaunch] tick={} shooter_id={} team_id={} shot_type={:?} xg_recorded={:.4} xgot={:.4} distance_m={:.2} shooter_x_m={:.2} shooter_y_m={:.2} pressure_5u={} pressure_10u={} pressure_24u={} on_target={} speed_mps={:.2}",
-            shoot_event_model.tick,
-            shoot_event_model.from_player_id,
+            field.ball.census_shot_tick,
+            field.ball.census_shot_shooter_id,
             setup.shooter_team_id,
             setup.shot_type,
-            xg,
-            field.ball.last_shot_xgot,
+            field.ball.census_shot_xg,
+            field.ball.census_shot_xgot,
             setup.horizontal_distance * 0.125,
             setup.shooter_position.x * 0.125,
             setup.shooter_position.y * 0.125,
