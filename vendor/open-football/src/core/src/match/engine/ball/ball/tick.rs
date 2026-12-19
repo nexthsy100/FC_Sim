@@ -2,8 +2,6 @@
 use crate::r#match::PlayerSide;
 use crate::r#match::engine::ball::ball::Ball;
 #[cfg(feature = "match-logs")]
-use crate::r#match::engine::ball::ball::PassOriginRestart;
-#[cfg(feature = "match-logs")]
 use crate::r#match::engine::ball::ball::flight_diag;
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::ball::ball::flight_diag::FlightDiag;
@@ -138,6 +136,14 @@ impl TickTrace {
 }
 
 impl Ball {
+    /// A restart's origin describes where the current move began; it does not
+    /// mean the ball has gone out of play. Only an armed, awaited restart is
+    /// a terminal boundary state for an in-flight shot census.
+    #[cfg(feature = "match-logs")]
+    fn census_restart_is_out_of_play(&self) -> bool {
+        self.awaiting_restart.is_some()
+    }
+
     /// Update cached landing position. Call after physics changes position/velocity.
     #[inline]
     pub fn update_landing_cache(&mut self) {
@@ -883,9 +889,11 @@ impl Ball {
         let end = if self.goal_scored {
             resolve(&d::FATE_GOAL, true);
             ShotEnd::Goal
-        } else if self.pass_origin_restart != PassOriginRestart::OpenPlay {
-            // A restart was staged this tick — corner, goal kick or
-            // throw. The shot went out of play.
+        } else if self.census_restart_is_out_of_play() {
+            // pass_origin_restart persists as the origin of a free kick,
+            // penalty or corner delivery. It is not an out-of-play signal;
+            // the boundary handlers arm awaiting_restart when the ball
+            // actually leaves the field.
             resolve(&d::FATE_OUT, false);
             ShotEnd::OutOfPlay
         } else if let Some(owner) = self.current_owner {
