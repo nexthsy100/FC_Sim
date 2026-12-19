@@ -432,6 +432,7 @@ $shotLifecycleIntegrityPath = Join-Path $runDir "shot_lifecycle_integrity.csv"
 $goalEventsPath = Join-Path $runDir "goal_events.csv"
 $keepersPath = Join-Path $runDir "goalkeeper_diagnostics.csv"
 $keeperBeyondReachPath = Join-Path $runDir "keeper_beyond_reach.csv"
+$keeperBeyondReachIntegrityPath = Join-Path $runDir "keeper_beyond_reach_integrity.csv"
 $bandsPath = Join-Path $runDir "shot_opportunity_bands.csv"
 $shotDecisionPath = Join-Path $runDir "shot_decision_summaries.csv"
 $blindGatePath = Join-Path $runDir "blind_gate_diagnostics.csv"
@@ -478,6 +479,45 @@ foreach ($fate in $shotFateRows) {
     }
 }
 
+# Join every keeper reach miss to the immutable shot launch/fate identity.
+$shotLaunchByKey = @{}
+$shotFateByKey = @{}
+foreach ($launch in $shotLaunchRows) {
+    $key = "{0}|{1}|{2}" -f $launch.Match, $launch.Tick, $launch.ShooterId
+    $shotLaunchByKey[$key] = $launch
+}
+foreach ($fate in $shotFateRows) {
+    $key = "{0}|{1}|{2}" -f $fate.Match, $fate.Tick, $fate.ShooterId
+    $shotFateByKey[$key] = $fate
+}
+$keeperBeyondReachIssues = New-Object System.Collections.Generic.List[object]
+foreach ($event in $keeperBeyondReachEvents) {
+    $key = "{0}|{1}|{2}" -f $event.Match, $event.Tick, $event.ShooterId
+    $launch = if ($shotLaunchByKey.ContainsKey($key)) { $shotLaunchByKey[$key] } else { $null }
+    $fate = if ($shotFateByKey.ContainsKey($key)) { $shotFateByKey[$key] } else { $null }
+    $event | Add-Member -NotePropertyName ShotType -NotePropertyValue $(if ($launch) { $launch.ShotType } else { "" })
+    $event | Add-Member -NotePropertyName ShotXG -NotePropertyValue $(if ($launch) { $launch.XGRecorded } else { 0.0 })
+    $event | Add-Member -NotePropertyName ShotXGOT -NotePropertyValue $(if ($launch) { $launch.XGOT } else { 0.0 })
+    $event | Add-Member -NotePropertyName ShotFate -NotePropertyValue $(if ($fate) { $fate.Outcome } else { "MISSING" })
+    if (-not $launch -or -not $fate) {
+        $keeperBeyondReachIssues.Add([PSCustomObject]@{
+            Match = $event.Match; Tick = $event.Tick; ShooterId = $event.ShooterId
+            Issue = if (-not $launch) { "MissingLaunch" } else { "MissingFate" }
+            KeeperId = $event.KeeperId
+        })
+    }
+}
+foreach ($keeperRow in $keeperDiagnostics) {
+    $eventCount = @($keeperBeyondReachEvents | Where-Object { $_.Match -eq $keeperRow.Match }).Count
+    if ($eventCount -ne $keeperRow.BeyondReach) {
+        $keeperBeyondReachIssues.Add([PSCustomObject]@{
+            Match = $keeperRow.Match; Tick = 0; ShooterId = 0
+            Issue = "AggregateCountMismatch"; KeeperId = 0
+            Expected = $keeperRow.BeyondReach; Actual = $eventCount
+        })
+    }
+}
+
 $results | Export-Csv -LiteralPath $resultsPath -NoTypeInformation -Encoding UTF8
 $playerShots | Export-Csv -LiteralPath $playersPath -NoTypeInformation -Encoding UTF8
 $shotLifecycle | Export-Csv -LiteralPath $shotLifecyclePath -NoTypeInformation -Encoding UTF8
@@ -485,6 +525,7 @@ $shotLifecycleIssues | Export-Csv -LiteralPath $shotLifecycleIntegrityPath -NoTy
 $goalEvents | Export-Csv -LiteralPath $goalEventsPath -NoTypeInformation -Encoding UTF8
 $keeperDiagnostics | Export-Csv -LiteralPath $keepersPath -NoTypeInformation -Encoding UTF8
 $keeperBeyondReachEvents | Export-Csv -LiteralPath $keeperBeyondReachPath -NoTypeInformation -Encoding UTF8
+$keeperBeyondReachIssues | Export-Csv -LiteralPath $keeperBeyondReachIntegrityPath -NoTypeInformation -Encoding UTF8
 $shotOpportunityBands | Export-Csv -LiteralPath $bandsPath -NoTypeInformation -Encoding UTF8
 $shotDecisionSummaries | Export-Csv -LiteralPath $shotDecisionPath -NoTypeInformation -Encoding UTF8
 $blindGateDiagnostics | Export-Csv -LiteralPath $blindGatePath -NoTypeInformation -Encoding UTF8
@@ -542,6 +583,8 @@ Write-Host "Goalkeeper summary: $keeperSummaryPath"
 Write-Host "Total BeyondReach: $totalBeyondReach"
 Write-Host "Per-shot BeyondReach rows: $($keeperBeyondReachEvents.Count)"
 Write-Host "Per-shot BeyondReach report: $keeperBeyondReachPath"
+Write-Host "BeyondReach integrity issues: $($keeperBeyondReachIssues.Count)"
+Write-Host "BeyondReach integrity report: $keeperBeyondReachIntegrityPath"
 Write-Host "Missing goalkeeper diagnostic rows: $keeperDiagMissing"
 Write-Host "Shot opportunity bands: $bandsPath"
 Write-Host "Shot decision summaries: $shotDecisionPath"
