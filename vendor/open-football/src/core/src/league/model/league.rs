@@ -1087,4 +1087,111 @@ mod dismissed_player_season_aggregate_tests {
         assert!((rebuilt.rating_weight - live.rating_weight).abs() < f32::EPSILON);
         assert_eq!(line.minutes_played, 63);
     }
+
+    #[test]
+    fn dismissed_multi_match_season_aggregate_matches_live_cumulative_stats() {
+        const PLAYER_ID: u32 = 79;
+        let settings = LeagueSettings {
+            season_starting_half: DayMonthPeriod::new(1, 8, 30, 12),
+            season_ending_half: DayMonthPeriod::new(1, 1, 31, 5),
+            tier: 1,
+            promotion_spots: 0,
+            relegation_spots: 0,
+            league_group: None,
+            split_season: false,
+        };
+        let mut league = League::new(1, "Test League".into(), "test-league".into(), 1, 5000, settings, false);
+        let mut live = PlayerStatistics::default();
+
+        // Match 1: starter dismissed at 63 minutes. Its exit-minute
+        // disciplinary line must remain part of the cumulative season.
+        let mut first = MatchResultRaw::with_match_time(90 * 60_000);
+        first.left_team_players.team_id = 1;
+        first.left_team_players.main.push(PLAYER_ID);
+        let mut first_line = PlayerMatchEndStats::neutral(
+            PlayerFieldPositionGroup::Forward,
+            63,
+            6.9,
+        );
+        first_line.yellow_cards = 1;
+        first_line.red_cards = 1;
+        first_line.goals = 1;
+        first_line.tackles = 4;
+        first_line.passes_attempted = 20;
+        first_line.passes_completed = 16;
+        first.player_stats.insert(PLAYER_ID, first_line.clone());
+        live.record_match_line(&first_line, first_line.match_rating, true, false, false, 0);
+        league.matches.push(
+            MatchResult {
+                id: "dismissed-cumulative-match-1".into(),
+                league_id: 1,
+                league_slug: "test-league".into(),
+                home_team_id: 1,
+                away_team_id: 2,
+                details: Some(first),
+                score: Score::new(1, 0),
+                friendly: false,
+            },
+            NaiveDate::from_ymd_opt(2027, 4, 10).unwrap(),
+        );
+
+        // Match 2: the player appears as a substitute. Cumulative starter,
+        // substitute, card, goal and tackling totals must match live writes.
+        let mut second = MatchResultRaw::with_match_time(90 * 60_000);
+        second.left_team_players.team_id = 1;
+        second.left_team_players.substitutes_used.push(PLAYER_ID);
+        second.left_team_players.substitute_slots.push((PLAYER_ID, PlayerPositionType::ForwardCenter));
+        second.substitutions.push(crate::r#match::SubstitutionInfo {
+            team_id: 1,
+            player_out_id: 71,
+            player_in_id: PLAYER_ID,
+            match_time_ms: 30 * 60_000,
+            reason: Default::default(),
+            break_ms: 0,
+        });
+        let mut second_line = PlayerMatchEndStats::neutral(
+            PlayerFieldPositionGroup::Forward,
+            60,
+            7.4,
+        );
+        second_line.yellow_cards = 1;
+        second_line.goals = 1;
+        second_line.tackles = 3;
+        second_line.passes_attempted = 15;
+        second_line.passes_completed = 12;
+        second.player_stats.insert(PLAYER_ID, second_line.clone());
+        live.record_match_line(&second_line, second_line.match_rating, false, false, false, 0);
+        league.matches.push(
+            MatchResult {
+                id: "dismissed-cumulative-match-2".into(),
+                league_id: 1,
+                league_slug: "test-league".into(),
+                home_team_id: 1,
+                away_team_id: 2,
+                details: Some(second),
+                score: Score::new(2, 1),
+                friendly: false,
+            },
+            NaiveDate::from_ymd_opt(2027, 4, 17).unwrap(),
+        );
+
+        let rebuilt = league
+            .aggregate_player_statistics(PLAYER_ID)
+            .expect("two recorded fixtures must rebuild one cumulative season line");
+
+        assert_eq!(rebuilt.played, 1);
+        assert_eq!(rebuilt.played_subs, 1);
+        assert_eq!(rebuilt.total_games(), 2);
+        assert_eq!(rebuilt.goals, 2);
+        assert_eq!(rebuilt.yellow_cards, 2);
+        assert_eq!(rebuilt.red_cards, 1);
+        assert_eq!(rebuilt.tackling, 7.0);
+        assert_eq!(rebuilt.passes, live.passes);
+        assert_eq!(rebuilt.rating_matches, 2);
+        assert_eq!(rebuilt.rating_matches, live.rating_matches);
+        assert!((rebuilt.rating_sum - live.rating_sum).abs() < f32::EPSILON);
+        assert!((rebuilt.rating_weight - live.rating_weight).abs() < f32::EPSILON);
+        assert!((rebuilt.average_rating - live.average_rating).abs() < 0.001);
+    }
+
 }
