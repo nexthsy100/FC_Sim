@@ -11,7 +11,7 @@ func _run() -> void:
 	var rows: Array = [
 		{"season": 2027, "home_club_id": "SUWON_BLUEWINGS", "away_club_id": "FC_SEOUL", "home_score": 2, "away_score": 1},
 		{"season": 2027, "home_club_id": "FC_SEOUL", "away_club_id": "SUWON_BLUEWINGS", "home_score": 0, "away_score": 0},
-		{"season": 2027, "home_club_id": "DAEGU_FC", "away_club_id": "SUWON_FC", "home_score": 1, "away_score": 3},
+		{"season": 2027, "home_club_id": "BUSAN_IPARK", "away_club_id": "SEONGNAM_FC", "home_score": 1, "away_score": 3},
 		{"season": 2026, "home_club_id": "SUWON_BLUEWINGS", "away_club_id": "FC_SEOUL", "home_score": 5, "away_score": 0}
 	]
 	var k1 := LeagueStandings.build_table_from_matches(2027, "K1", rows)
@@ -34,9 +34,14 @@ func _run() -> void:
 	if k2.size() != 14:
 		_fail("k2_club_count_expected=14_actual=%d" % k2.size())
 		return
-	var suwon_fc := _find(k2, "SUWON_FC")
-	if suwon_fc.is_empty() or int(suwon_fc["played"]) != 1 or int(suwon_fc["points"]) != 3:
-		_fail("k2_aggregation_failed=%s" % str(suwon_fc))
+	var busan := _find(k2, "BUSAN_IPARK")
+	if busan.is_empty() or int(busan["played"]) != 1 or int(busan["points"]) != 0:
+		_fail("k2_aggregation_failed=%s" % str(busan))
+		return
+	var seongnam := _find(k2, "SEONGNAM_FC")
+	if seongnam.is_empty() or int(seongnam["played"]) != 1 or int(seongnam["points"]) != 3:
+		_fail("k2_winner_aggregation_failed=%s" % str(seongnam))
+		return
 	print("[LeagueStandingsTest] LEAGUE_STANDINGS_CLUBS_OK k1=14 k2=14")
 	print("[LeagueStandingsTest] LEAGUE_STANDINGS_POINTS_OK win=3 draw=1 loss=0")
 	print("[LeagueStandingsTest] LEAGUE_STANDINGS_TIEBREAK_OK points=goal_difference=goals_for=wins=club_name")
@@ -51,4 +56,5 @@ func _find(rows: Array[Dictionary], club_id: String) -> Dictionary:
 
 func _fail(reason: String) -> void:
 	push_error("[LeagueStandingsTest] FAILED: " + reason)
+	print("[LeagueStandingsTest] VERIFICATION_FAILED: " + reason)
 	get_tree().quit(1)
