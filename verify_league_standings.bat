@@ -32,6 +32,9 @@ set "FAIL_CODE=%ERRORLEVEL%"
 if not "%FAIL_CODE%"=="0" goto :fail
 
 echo [80%%] Checking required standings markers...
+set "STAGE=reject_runtime_failure_markers"
+findstr /L /C:"VERIFICATION_FAILED:" /C:"ERROR:" "%LOG%" >nul
+if not errorlevel 1 goto :fail
 set "STAGE=marker_LEAGUE_STANDINGS_CLUBS_OK"
 findstr /L /C:"LEAGUE_STANDINGS_CLUBS_OK" "%LOG%" >nul
 if errorlevel 1 goto :fail
