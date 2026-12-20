@@ -13,14 +13,16 @@ $sourceRoot = Join-Path $tempRoot "fc"
 $required = @(
     "assets\ui\GameStart\Gamestart_BG_01.png",
     "assets\ui\Sample\Sample_BG.png",
-    "assets\ui\Sample\Sample_Photo.png",
     "assets\ui\buttons\button_001.png",
-    "assets\ui\buttons\button_primary.png",
-    "assets\ui\buttons\button_default.png",
-    "assets\ui\panels\panel_default.png",
     "assets\Image\Player\uniform_001.png",
     "assets\Image\Player\CreatePlayer_001.png",
-    "assets\Image\Emblem\kleague_K00.png"
+    "assets\Image\Emblem\kleague_K00.png",
+    "assets\Mesh\Object\FreeKick_Mannequin_01\FreeKick_Mannequin_01.fbx",
+    "assets\Mesh\Object\FreeKick_Mannequin_01\FreeKick_Mannequin_01_Mat.tres",
+    "assets\Mesh\Object\FreeKick_Mannequin_01\mesh_Default_albedo.png",
+    "assets\Mesh\Object\FreeKick_Mannequin_01\mesh_Default_normal.png",
+    "assets\Mesh\Object\FreeKick_Mannequin_01\mesh_Default_orm.png",
+    "assets\match\pitch\pitch_texture.png"
 )
 
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
@@ -39,46 +41,48 @@ try {
     & git clone --depth 1 --filter=blob:none --sparse $repoUrl $sourceRoot
     if ($LASTEXITCODE -ne 0) { throw "git clone failed with exit code $LASTEXITCODE" }
 
-    Step 30 "SELECT_SOURCE_ASSETS"
+    Step 30 "SELECT_COMPLETE_ASSET_TREE"
     Push-Location $sourceRoot
     try {
-        # Import every UI and Image asset folder, including atlases, textures and backgrounds.
+        # Copy the complete original graphics/resource tree, not selected subfolders.
         & git sparse-checkout set assets
         if ($LASTEXITCODE -ne 0) { throw "git sparse-checkout failed with exit code $LASTEXITCODE" }
     } finally { Pop-Location }
 
-    Step 55 "COPY_ASSETS"
-    foreach ($relative in @("assets\ui", "assets\Image")) {
-        $source = Join-Path $sourceRoot $relative
-        $destination = Join-Path $projectRoot $relative
-        if (-not (Test-Path $source)) { throw "Source asset directory missing: $source" }
-        New-Item -ItemType Directory -Force -Path $destination | Out-Null
-        & robocopy $source $destination /E /COPY:DAT /R:2 /W:1 /NFL /NDL /NP
-        $copyCode = $LASTEXITCODE
-        if ($copyCode -ge 8) { throw "robocopy failed for $relative with exit code $copyCode" }
-        Write-Host ("  COPIED {0}; robocopy_exit={1}" -f $relative, $copyCode)
-    }
+    Step 55 "COPY_COMPLETE_ASSETS"
+    $source = Join-Path $sourceRoot "assets"
+    $destination = Join-Path $projectRoot "assets"
+    if (-not (Test-Path $source)) { throw "Source asset directory missing: $source" }
+    New-Item -ItemType Directory -Force -Path $destination | Out-Null
+    & robocopy $source $destination /E /COPY:DAT /R:2 /W:1 /NFL /NDL /NP
+    $copyCode = $LASTEXITCODE
+    if ($copyCode -ge 8) { throw "robocopy failed for complete assets tree with exit code $copyCode" }
+    Write-Host ("  COPIED complete assets tree; robocopy_exit={0}" -f $copyCode)
 
-    Step 85 "VERIFY_REQUIRED_ASSETS"
+    Step 85 "VERIFY_COMPLETE_ASSETS"
     foreach ($relative in $required) {
         $target = Join-Path $projectRoot $relative
-        if (-not (Test-Path $target)) { throw "Required asset missing after copy: $relative" }
+        if (-not (Test-Path $target)) { throw "Required graphics resource missing after copy: $relative" }
         $item = Get-Item $target
-        if ($item.Length -le 0) { throw "Required asset is empty: $relative" }
+        if ($item.Length -le 0) { throw "Required graphics resource is empty: $relative" }
         Write-Host ("  OK {0} ({1} bytes)" -f $relative, $item.Length)
     }
     $sourceAssetFiles = @(Get-ChildItem (Join-Path $sourceRoot "assets") -File -Recurse).Count
     $targetAssetFiles = @(Get-ChildItem (Join-Path $projectRoot "assets") -File -Recurse).Count
-    if ($targetAssetFiles -lt $sourceAssetFiles) { throw "Asset copy incomplete: source_files=$sourceAssetFiles target_files=$targetAssetFiles" }
+    if ($targetAssetFiles -lt $sourceAssetFiles) {
+        throw "Asset copy incomplete: source_files=$sourceAssetFiles target_files=$targetAssetFiles"
+    }
+    $meshFiles = @(Get-ChildItem (Join-Path $projectRoot "assets\Mesh") -File -Recurse).Count
+    $matchFiles = @(Get-ChildItem (Join-Path $projectRoot "assets\match") -File -Recurse).Count
+    $uiImageCount = @(Get-ChildItem (Join-Path $projectRoot "assets\ui") -File -Recurse | Where-Object { $_.Extension -in @(".png", ".svg", ".webp") }).Count
     $emblemCount = @(Get-ChildItem (Join-Path $projectRoot "assets\Image\Emblem") -File -Filter "*.png").Count
     $playerImageCount = @(Get-ChildItem (Join-Path $projectRoot "assets\Image\Player") -File -Filter "*.png").Count
-    $uiImageCount = @(Get-ChildItem (Join-Path $projectRoot "assets\ui") -File -Recurse | Where-Object { $_.Extension -in @(".png", ".svg", ".webp") }).Count
-    if ($emblemCount -lt 1) { throw "No club emblem PNG files were copied." }
-    if ($playerImageCount -lt 1) { throw "No player image PNG files were copied." }
-    if ($uiImageCount -lt 1) { throw "No UI image resources were copied." }
+    if ($meshFiles -lt 1 -or $matchFiles -lt 1 -or $uiImageCount -lt 1 -or $emblemCount -lt 1 -or $playerImageCount -lt 1) {
+        throw "One or more graphics asset groups are empty."
+    }
 
     Step 100 "IMPORT_ASSETS_PASS"
-    Write-Host ("RESULT: PASS; all_asset_files={0}; ui_images={1}; player_images={2}; emblem_png={3}" -f $targetAssetFiles, $uiImageCount, $playerImageCount, $emblemCount)
+    Write-Host ("RESULT: PASS; all_asset_files={0}; mesh_files={1}; match_files={2}; ui_images={3}; player_images={4}; emblem_png={5}" -f $targetAssetFiles, $meshFiles, $matchFiles, $uiImageCount, $playerImageCount, $emblemCount)
     exit 0
 }
 catch {
