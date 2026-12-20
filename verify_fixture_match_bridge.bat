@@ -11,8 +11,10 @@ if exist "%LOG%" del "%LOG%"
 echo [0%%] Fixture match bridge verification starting...
 if not exist "%GODOT%" (echo [ERROR] STAGE=check_godot EXIT_CODE=1 & exit /b 1)
 if not exist "native\Cargo.toml" (echo [ERROR] STAGE=check_native EXIT_CODE=1 & exit /b 1)
+if not exist "tools\verify_fixture_match_bridge.gd" (echo [ERROR] STAGE=check_test_script EXIT_CODE=1 & exit /b 1)
+if not exist "tools\verify_fixture_match_bridge.tscn" (echo [ERROR] STAGE=check_test_scene EXIT_CODE=1 & exit /b 1)
 
-echo [15%%] Building Open Football GDExtension with fixture-date API...
+echo [15%%] Building Open Football GDExtension...
 cargo build --release --manifest-path native\Cargo.toml --lib > "%LOG%" 2>&1
 set "BUILD_EXIT=%ERRORLEVEL%"
 if not "%BUILD_EXIT%"=="0" (
@@ -29,12 +31,19 @@ if not exist "bin\windows\debug" mkdir "bin\windows\debug"
 copy /Y "native\target\release\fc_sim_native.dll" "bin\windows\debug\fc_sim_native.dll" >> "%LOG%" 2>&1
 if errorlevel 1 goto :copy_failed
 
-echo [70%%] Checking Godot project and autoload script parsing...
-"%GODOT%" --headless --editor --path "%PROJECT%" --quit --verbose >> "%LOG%" 2>&1
+echo [70%%] Running lightweight headless bridge test (no editor import, no match simulation)...
+"%GODOT%" --headless --path "%PROJECT%" --scene "res://tools/verify_fixture_match_bridge.tscn" --quit-after 10 --verbose >> "%LOG%" 2>&1
 set "GODOT_EXIT=%ERRORLEVEL%"
 if not "%GODOT_EXIT%"=="0" (
  echo.
- echo [ERROR] STAGE=Godot_project_parse EXIT_CODE=%GODOT_EXIT%
+ echo [ERROR] STAGE=Godot_fixture_bridge_test EXIT_CODE=%GODOT_EXIT%
+ powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 70"
+ exit /b 1
+)
+findstr /I /C:"FIXTURE_MATCH_BRIDGE_OK" "%LOG%" >nul
+if errorlevel 1 (
+ echo.
+ echo [ERROR] STAGE=fixture_bridge_success_marker EXIT_CODE=1
  powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 70"
  exit /b 1
 )
@@ -45,7 +54,7 @@ if not errorlevel 1 (
  powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 70"
  exit /b 1
 )
-echo [100%%] PASS: native fixture-date API compiled and Godot project scripts parsed.
+echo [100%%] PASS: native fixture API and FixtureMatchRunner startup verified; no match was executed.
 echo Log: %LOG%
 exit /b 0
 
