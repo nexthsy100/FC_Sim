@@ -1,0 +1,33 @@
+﻿KEEPER_BEYOND_REACH_ANALYSIS
+SourceRunDirectory=D:\FC\FC_Sim\Log\local_20_matches_20261220_092350
+BeyondReachEvents=41
+GapGreaterThanReach=41/41
+KeeperGroundedAtEvent=0/41
+ExtendedReachEvents=5/41
+GapReachRatioAverage=1.737
+GapReachRatioMedian=1.477
+
+TRACE_CLASSIFICATION
+EXACT_SHOT_TRACE_MATCHED=25
+NO_EXACT_TRACE_OTHER_SHOTS_FROM_PAIR_EXIST=11
+NO_TRACE_FOR_SHOOTER_KEEPER_PAIR=5
+
+SHOT_FATE
+claimed_attack=1
+claimed_defence=3
+goal=35
+out_of_play=1
+stopped=1
+
+KEEPER_STATE
+Goalkeeper(Catching)=14
+Goalkeeper(Diving)=16
+Goalkeeper(OneOnOne)=5
+Goalkeeper(PreparingForSave)=6
+
+INTERPRETATION
+GapGreaterThanReach means the measured keeper-to-ball gap exceeded the calculated reach at the BeyondReach decision; it is not, by itself, proof of an AI defect.
+A missing exact KeeperShotTrack row is classified separately from a missing trace for the entire shooter-keeper pair.
+KeeperBeyondReach already contains shot identity, keeper state, coordinates, gap, reach and lateral error; the event remains self-contained when optional reaction traces are absent.
+
+DETAIL_CSV=D:\FC\FC_Sim\Log\keeper_beyond_reach_analysis_latest.csv
