@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dtqmix5kcfyoe"]
+
+[ext_resource type="Texture2D" uid="uid://c6ngt2ota0u00" path="res://assets/Mesh/Object/Ball/FootballBall_BaseColor.png" id="1_nmrpf"]
+[ext_resource type="Texture2D" uid="uid://dm6lrb2byne8l" path="res://assets/Mesh/Object/FreeKick_Mannequin_01/mesh_Default_normal.png" id="2_3xaqd"]
+[ext_resource type="Texture2D" uid="uid://c3yfpxef35q3o" path="res://assets/Mesh/Object/FreeKick_Mannequin_01/mesh_Default_orm.png" id="3_7kfw1"]
+
+[resource]
+resource_name = "Material #26"
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1_nmrpf")
+metallic = 0.09
+roughness = 0.37
+roughness_texture = ExtResource("3_7kfw1")
+emission = Color(0, 0, 0, 0)
+normal_enabled = true
+normal_texture = ExtResource("2_3xaqd")

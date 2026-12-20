@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://phvwu0vtjqax"]
+
+[ext_resource type="Texture2D" uid="uid://br4rmbulrwwht" path="res://assets/Mesh/Object/FreeKick_Mannequin_01/mesh_Default_albedo.png" id="1_gkhlp"]
+[ext_resource type="Texture2D" uid="uid://dm6lrb2byne8l" path="res://assets/Mesh/Object/FreeKick_Mannequin_01/mesh_Default_normal.png" id="2_kmrnh"]
+[ext_resource type="Texture2D" uid="uid://c3yfpxef35q3o" path="res://assets/Mesh/Object/FreeKick_Mannequin_01/mesh_Default_orm.png" id="3_ho5hg"]
+
+[resource]
+resource_name = "Material #26"
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1_gkhlp")
+metallic = 0.09
+roughness = 0.37
+roughness_texture = ExtResource("3_ho5hg")
+emission = Color(0, 0, 0, 0)
+normal_enabled = true
+normal_texture = ExtResource("2_kmrnh")

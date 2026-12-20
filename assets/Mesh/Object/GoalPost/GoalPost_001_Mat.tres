@@ -1,0 +1,20 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://b7iq0o713mxuk"]
+
+[ext_resource type="Texture2D" uid="uid://sb2fhm2my6c" path="res://assets/Mesh/Object/GoalPost/GoalPosts_BaseColor.png" id="1_pi3be"]
+[ext_resource type="Texture2D" uid="uid://circhx1w0p88k" path="res://assets/Mesh/Object/GoalPost/GoalPosts_Normal.png" id="2_bjeeu"]
+
+[resource]
+transparency = 2
+alpha_scissor_threshold = 0.291
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("1_pi3be")
+albedo_texture_force_srgb = true
+metallic_specular = 1.0
+roughness = 0.5
+emission_enabled = true
+emission = Color(0.16565639, 0.16565642, 0.16565639, 1)
+emission_on_uv2 = true
+emission_texture = ExtResource("1_pi3be")
+normal_enabled = true
+normal_texture = ExtResource("2_bjeeu")
