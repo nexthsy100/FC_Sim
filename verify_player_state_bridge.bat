@@ -47,11 +47,11 @@ if not "%GODOT_EXIT%"=="0" (
 )
 findstr /L /C:"[PlayerCareerState] loaded players=661" "%LOG%" >nul
 if errorlevel 1 goto :missing
-findstr /C:"[FC_Sim][PlayerStateMap]" "%LOG%" >nul
+findstr /L /C:"[FC_Sim][PlayerStateMap]" "%LOG%" >nul
 if errorlevel 1 goto :missing
-findstr /C:"condition=4321 fitness=8765" "%LOG%" >nul
+findstr /L /C:"condition=4321 fitness=8765" "%LOG%" >nul
 if errorlevel 1 goto :missing
-findstr /C:"PLAYER_STATE_BRIDGE_MATCH_OK" "%LOG%" >nul
+findstr /L /C:"PLAYER_STATE_BRIDGE_MATCH_OK" "%LOG%" >nul
 if errorlevel 1 goto :missing
 
 echo [100%%] PASS: dynamic player condition/fitness reached Open Football and one match completed.
