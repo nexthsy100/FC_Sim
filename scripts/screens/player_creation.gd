@@ -1,6 +1,7 @@
 extends Control
 
 const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
+const DEFAULT_PLAYER_PHOTO := "res://assets/Image/Player/CreatePlayer_001.png"
 
 var name_input: LineEdit
 var club_select: OptionButton
@@ -10,6 +11,10 @@ var number_input: SpinBox
 var foot_select: OptionButton
 var status_label: Label
 var create_button: Button
+var photo_preview: TextureRect
+var photo_status: Label
+var photo_dialog: FileDialog
+var selected_photo_path := ""
 var _clubs: Array[Dictionary] = []
 
 const POSITION_OPTIONS := [
@@ -29,7 +34,7 @@ func _ready() -> void:
 	_build_screen()
 	_populate_clubs()
 	_update_roles()
-	print("[CareerUI] PLAYER_CREATION_READY clubs=", _clubs.size())
+	print("[CareerUI] PLAYER_CREATION_READY clubs=", _clubs.size(), " photo_selection=true")
 
 func _build_screen() -> void:
 	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
@@ -48,10 +53,11 @@ func _build_screen() -> void:
 	header.add_theme_font_size_override("font_size", 34)
 	root.add_child(header)
 	var hint := Label.new()
-	hint.text = "커리어 주인공은 실제 선수 DB와 별도 프로필로 저장됩니다. 기존 선수 능력치와 선수단 데이터는 변경하지 않습니다."
+	hint.text = "커리어 주인공의 사진과 정보를 설정합니다. 실제 선수 DB와 선수 능력치는 변경되지 않습니다."
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", Color("#a9bdce"))
 	root.add_child(hint)
+
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(scroll)
@@ -64,6 +70,51 @@ func _build_screen() -> void:
 	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	form.add_theme_constant_override("separation", 12)
 	form_panel.add_child(form)
+
+	var photo_section := HBoxContainer.new()
+	photo_section.add_theme_constant_override("separation", 18)
+	form.add_child(photo_section)
+	photo_preview = TextureRect.new()
+	photo_preview.name = "PlayerPhotoPreview"
+	photo_preview.custom_minimum_size = Vector2(160, 236)
+	photo_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	photo_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	photo_preview.texture = _load_photo_texture(DEFAULT_PLAYER_PHOTO)
+	photo_section.add_child(photo_preview)
+	var photo_controls := VBoxContainer.new()
+	photo_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	photo_controls.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	photo_controls.add_theme_constant_override("separation", 8)
+	photo_section.add_child(photo_controls)
+	var photo_title := Label.new()
+	photo_title.text = "선수 사진"
+	photo_title.add_theme_font_size_override("font_size", 22)
+	photo_controls.add_child(photo_title)
+	photo_status = Label.new()
+	photo_status.text = "사진을 선택하지 않으면 기본 이미지를 사용합니다."
+	photo_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	photo_controls.add_child(photo_status)
+	var photo_button := Button.new()
+	photo_button.text = "사진 선택"
+	photo_button.custom_minimum_size.y = 46
+	VISUAL_THEME.style_career_button(photo_button, false)
+	photo_button.pressed.connect(_open_photo_dialog)
+	photo_controls.add_child(photo_button)
+	var reset_photo := Button.new()
+	reset_photo.text = "기본 사진으로 초기화"
+	reset_photo.custom_minimum_size.y = 42
+	VISUAL_THEME.style_career_button(reset_photo, false)
+	reset_photo.pressed.connect(_reset_photo)
+	photo_controls.add_child(reset_photo)
+
+	photo_dialog = FileDialog.new()
+	photo_dialog.title = "선수 사진 선택"
+	photo_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	photo_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	photo_dialog.add_filter("*.png, *.jpg, *.jpeg, *.webp", "이미지 파일")
+	photo_dialog.file_selected.connect(_on_photo_selected)
+	add_child(photo_dialog)
+
 	name_input = LineEdit.new()
 	_add_field(form, "선수 이름", name_input)
 	name_input.placeholder_text = "이름 입력"
@@ -108,6 +159,36 @@ func _build_screen() -> void:
 	VISUAL_THEME.style_career_button(create_button, true)
 	create_button.pressed.connect(_create_player)
 	actions.add_child(create_button)
+
+func _load_photo_texture(path: String) -> Texture2D:
+	if path.begins_with("res://"):
+		if ResourceLoader.exists(path):
+			return load(path) as Texture2D
+		return null
+	var image := Image.new()
+	var error := image.load(path)
+	if error != OK or image.is_empty():
+		return null
+	return ImageTexture.create_from_image(image)
+
+func _open_photo_dialog() -> void:
+	photo_dialog.popup_centered_ratio(0.78)
+
+func _on_photo_selected(path: String) -> void:
+	var texture := _load_photo_texture(path)
+	if texture == null:
+		status_label.text = "선택한 사진을 불러오지 못했습니다. PNG, JPG, JPEG, WEBP 파일을 선택하세요."
+		return
+	selected_photo_path = path
+	photo_preview.texture = texture
+	photo_status.text = path.get_file()
+	status_label.text = ""
+
+func _reset_photo() -> void:
+	selected_photo_path = ""
+	photo_preview.texture = _load_photo_texture(DEFAULT_PLAYER_PHOTO)
+	photo_status.text = "기본 선수 이미지를 사용합니다."
+	status_label.text = ""
 
 func _add_field(parent: VBoxContainer, label_text: String, control: Control) -> void:
 	var box := VBoxContainer.new()
@@ -188,12 +269,13 @@ func _create_player() -> void:
 		"position": position,
 		"role": role_select.get_item_text(role_select.selected),
 		"shirt_number": int(number_input.value),
-		"preferred_foot": foot_select.get_item_text(foot_select.selected)
+		"preferred_foot": foot_select.get_item_text(foot_select.selected),
+		"photo_path": selected_photo_path
 	}
 	create_button.disabled = true
 	if not CareerProfile.create_profile(data):
 		status_label.text = CareerProfile.load_error
 		create_button.disabled = false
 		return
-	print("[CareerUI] CAREER_PROFILE_CREATED name=", player_name, " club=", data.club_id, " position=", position)
+	print("[CareerUI] CAREER_PROFILE_CREATED name=", player_name, " club=", data.club_id, " position=", position, " photo_selected=", not selected_photo_path.is_empty())
 	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
