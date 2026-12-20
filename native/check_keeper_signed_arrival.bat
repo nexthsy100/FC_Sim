@@ -7,7 +7,7 @@ if not exist "Log" mkdir "Log"
 set "LOG=Log\keeper_signed_arrival_validation_latest.txt"
 > "%LOG%" echo FC_Sim goalkeeper signed-arrival validation
 >> "%LOG%" echo Date=%DATE% %TIME%
->> "%LOG%" echo Commit=1d01037319e06b5743c8ace4a7fc7e46a29eb627
+>> "%LOG%" echo Commit=12ab0341fd4cd3a78f74f82107e73e2453cfa82a
 
 echo [진행률 0%%] 검증 준비
 >> "%LOG%" echo [진행률 0%%] 검증 준비
