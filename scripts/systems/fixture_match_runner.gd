@@ -4,6 +4,10 @@ extends Node
 var _runtime: Object
 
 
+func _ready() -> void:
+	print("[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY")
+
+
 func configure(runtime: Object) -> bool:
 	if runtime == null or not runtime.has_method("simulate_fixture_match_data"):
 		push_error("[FixtureMatchRunner] Native fixture API is unavailable.")
