@@ -19,10 +19,34 @@ Completed load for: 'res://tools/verify_player_state_bridge.gd' remapped 'res://
 Completed load for: 'res://tools/verify_player_state_bridge.tscn' remapped 'res://tools/verify_player_state_bridge.tscn' at thread -1
 [TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
 [PlayerCareerState] loaded players=661 condition_scale=0..10000 fitness_scale=0..10000
-ERROR: [PlayerStateBridgeTest] OpenFootballRuntime GDExtension is not registered
-   at: push_error (core/variant/variant_utility.cpp:1023)
+[PlayerStateBridgeTest] STAGE=load_gdextension
+Loading resource: res://fc_sim_native.gdextension remapped: res://fc_sim_native.gdextension
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.1.stable.official, safeguards strict)
+Completed load for: 'res://fc_sim_native.gdextension' remapped 'res://fc_sim_native.gdextension' at thread -1
+[PlayerStateBridgeTest] STAGE=check_native_class
+[FC_Sim][PlayerStateBridgeTest] injected native_id=167431033 condition=4321 fitness=8765 persistent_state_unchanged=true
+ERROR: godot-rust function call failed: OpenFootballRuntime::simulate_kleague_match_data()
+    Reason: function has 2 parameters, but received 3 arguments
+   at: godot_core::private::handle_call_error (C:\Users\nexthsyHOME\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\godot-core-0.5.6\src\private.rs:605)
    GDScript backtrace (most recent call first):
-       [0] _run (res://tools/verify_player_state_bridge.gd:22)
-XR: Clearing primary interface
-XR: Removed interface "Native mobile"
-XR: Removed interface "OpenXR"
+       [0] _run (res://tools/verify_player_state_bridge.gd:69)
+SCRIPT ERROR: Bug: Invalid call error code 1337.
+   at: _run (res://tools/verify_player_state_bridge.gd:69)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tools/verify_player_state_bridge.gd:69)
+ERROR: BUG: Unreferenced static string to 0: ..
+   at: unref (core/string/string_name.cpp:117)
+ERROR: BUG: Unreferenced static string to 0: .
+   at: unref (core/string/string_name.cpp:117)
+ERROR: BUG: Unreferenced static string to 0: servers
+   at: unref (core/string/string_name.cpp:117)
+ERROR: BUG: Unreferenced static string to 0: Variant
+   at: unref (core/string/string_name.cpp:117)
+WARNING: A Thread object is being destroyed without its completion having been realized.
+Please call wait_to_finish() on it to ensure correct cleanup.
+   at: ~Thread (core/os/thread.cpp:102)
+ERROR: 7 RID allocations of type '23NavMeshGeometryParser2D' were leaked at exit.
+ERROR: 6 RID allocations of type '23NavMeshGeometryParser3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools11BucketLargeE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+^C
