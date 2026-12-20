@@ -108,5 +108,6 @@ func _run() -> void:
 		return
 
 	print("[PlayerCareerStatsTest] CAREER_STATS_OK match_idempotency=true season_appearances=1 goals=2 assists=1")
+	print("[PlayerCareerStatsTest] FIXTURE_RESULT_BRIDGE_OK authoritative_fixture_id_required=true duplicate_rejected=true")
 	print("[PlayerCareerStatsTest] CAREER_STATS_PERSISTENCE_OK save_reload=true original_data_restored=true")
 	get_tree().quit(0)
