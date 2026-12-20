@@ -127,7 +127,11 @@ func _populate_clubs() -> void:
 	for team in _clubs:
 		var league := str(team.get("league", ""))
 		club_select.add_item("[%s] %s" % [league, team.get("name", "")])
-		club_select.set_item_metadata(club_select.item_count - 1, str(team.get("club_id", "")))
+		var item_index := club_select.item_count - 1
+		club_select.set_item_metadata(item_index, str(team.get("club_id", "")))
+		var emblem := VISUAL_THEME.get_club_emblem(team)
+		if emblem != null:
+			club_select.set_item_icon(item_index, emblem)
 	var preferred := club_select.get_item_index(0)
 	for i in range(club_select.item_count):
 		if str(club_select.get_item_metadata(i)) == "SUWON_BLUEWINGS":
