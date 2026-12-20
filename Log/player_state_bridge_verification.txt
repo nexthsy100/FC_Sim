@@ -1,0 +1,18 @@
+WorkerThreadPool: 8 threads, 2 max low-priority.
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+TextServer: Added interface "Dummy"
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
+Using "default" pen tablet driver...
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)".
+CORE API HASH: 3769296884
+EDITOR API HASH: 3146738256
+Loading resource: res://tools/verify_player_state_bridge.gd remapped: res://tools/verify_player_state_bridge.gd
+SCRIPT ERROR: Compile Error: Identifier not found: TestDatabase
+   at: GDScript::reload (res://tools/verify_player_state_bridge.gd:11)
+ERROR: Failed to load script "res://tools/verify_player_state_bridge.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+Completed load for: 'res://tools/verify_player_state_bridge.gd' remapped 'res://tools/verify_player_state_bridge.gd' at thread -1
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"
