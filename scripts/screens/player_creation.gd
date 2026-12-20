@@ -2,6 +2,7 @@ extends Control
 
 const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
 const DEFAULT_PLAYER_PHOTO := "res://assets/Image/Player/CreatePlayer_001.png"
+const PLAYER_PHOTO_COUNT := 25
 
 var name_input: LineEdit
 var club_select: OptionButton
@@ -13,7 +14,10 @@ var status_label: Label
 var create_button: Button
 var photo_preview: TextureRect
 var photo_status: Label
-var photo_dialog: FileDialog
+var photo_picker: Window
+var photo_grid: GridContainer
+var pending_photo_path := ""
+var pending_photo_texture: Texture2D
 var selected_photo_path := ""
 var _clubs: Array[Dictionary] = []
 
@@ -98,7 +102,7 @@ func _build_screen() -> void:
 	photo_button.text = "사진 선택"
 	photo_button.custom_minimum_size.y = 46
 	VISUAL_THEME.style_career_button(photo_button, false)
-	photo_button.pressed.connect(_open_photo_dialog)
+	photo_button.pressed.connect(_open_photo_picker)
 	photo_controls.add_child(photo_button)
 	var reset_photo := Button.new()
 	reset_photo.text = "기본 사진으로 초기화"
@@ -106,14 +110,7 @@ func _build_screen() -> void:
 	VISUAL_THEME.style_career_button(reset_photo, false)
 	reset_photo.pressed.connect(_reset_photo)
 	photo_controls.add_child(reset_photo)
-
-	photo_dialog = FileDialog.new()
-	photo_dialog.title = "선수 사진 선택"
-	photo_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
-	photo_dialog.access = FileDialog.ACCESS_FILESYSTEM
-	photo_dialog.add_filter("*.png, *.jpg, *.jpeg, *.webp", "이미지 파일")
-	photo_dialog.file_selected.connect(_on_photo_selected)
-	add_child(photo_dialog)
+	_build_photo_picker()
 
 	name_input = LineEdit.new()
 	_add_field(form, "선수 이름", name_input)
@@ -171,21 +168,106 @@ func _load_photo_texture(path: String) -> Texture2D:
 		return null
 	return ImageTexture.create_from_image(image)
 
-func _open_photo_dialog() -> void:
-	photo_dialog.popup_centered_ratio(0.78)
+func _build_photo_picker() -> void:
+	photo_picker = Window.new()
+	photo_picker.title = "선수 이미지 선택"
+	photo_picker.size = Vector2i(760, 820)
+	photo_picker.min_size = Vector2i(420, 480)
+	photo_picker.transient = true
+	photo_picker.exclusive = true
+	photo_picker.visible = false
+	add_child(photo_picker)
 
-func _on_photo_selected(path: String) -> void:
-	var texture := _load_photo_texture(path)
-	if texture == null:
-		status_label.text = "선택한 사진을 불러오지 못했습니다. PNG, JPG, JPEG, WEBP 파일을 선택하세요."
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_bottom", 12)
+	photo_picker.add_child(margin)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 10)
+	margin.add_child(content)
+	var heading := Label.new()
+	heading.text = "사용할 선수 사진을 선택하세요"
+	heading.add_theme_font_size_override("font_size", 22)
+	content.add_child(heading)
+	var hint := Label.new()
+	hint.text = "원본 FC에 포함된 25개 선수 이미지 중 하나를 선택할 수 있습니다."
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(hint)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(scroll)
+	photo_grid = GridContainer.new()
+	photo_grid.columns = 5
+	photo_grid.add_theme_constant_override("h_separation", 8)
+	photo_grid.add_theme_constant_override("v_separation", 8)
+	photo_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(photo_grid)
+
+	for i in range(1, PLAYER_PHOTO_COUNT + 1):
+		var path := "res://assets/Image/Player/CreatePlayer_%03d.png" % i
+		var texture := _load_photo_texture(path)
+		if texture == null:
+			push_warning("[CareerUI] Player portrait missing: " + path)
+			continue
+		var tile := TextureButton.new()
+		tile.custom_minimum_size = Vector2(124, 178)
+		tile.ignore_texture_size = true
+		tile.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_COVERED
+		tile.texture_normal = texture
+		tile.tooltip_text = "선수 사진 %02d" % i
+		tile.set_meta("photo_path", path)
+		tile.pressed.connect(_stage_photo_selection.bind(path, texture, tile))
+		photo_grid.add_child(tile)
+
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	actions.add_theme_constant_override("separation", 8)
+	content.add_child(actions)
+	var cancel := Button.new()
+	cancel.text = "취소"
+	cancel.custom_minimum_size = Vector2(110, 48)
+	cancel.pressed.connect(func(): photo_picker.hide())
+	actions.add_child(cancel)
+	var confirm := Button.new()
+	confirm.text = "선택 완료"
+	confirm.custom_minimum_size = Vector2(130, 48)
+	confirm.pressed.connect(_confirm_photo_selection)
+	actions.add_child(confirm)
+
+func _open_photo_picker() -> void:
+	pending_photo_path = selected_photo_path
+	pending_photo_texture = _load_photo_texture(selected_photo_path) if not selected_photo_path.is_empty() else null
+	for child in photo_grid.get_children():
+		if child is CanvasItem:
+			child.modulate = Color("#FFD166") if str(child.get_meta("photo_path", "")) == pending_photo_path else Color.WHITE
+	photo_picker.popup_centered()
+
+func _stage_photo_selection(path: String, texture: Texture2D, tile: TextureButton) -> void:
+	pending_photo_path = path
+	pending_photo_texture = texture
+	for child in photo_grid.get_children():
+		child.modulate = Color.WHITE
+	tile.modulate = Color("#FFD166")
+
+func _confirm_photo_selection() -> void:
+	if pending_photo_path.is_empty() or pending_photo_texture == null:
+		status_label.text = "선수 사진을 하나 선택하세요."
 		return
-	selected_photo_path = path
-	photo_preview.texture = texture
-	photo_status.text = path.get_file()
+	selected_photo_path = pending_photo_path
+	photo_preview.texture = pending_photo_texture
+	photo_status.text = selected_photo_path.get_file()
 	status_label.text = ""
+	photo_picker.hide()
 
 func _reset_photo() -> void:
 	selected_photo_path = ""
+	pending_photo_path = ""
+	pending_photo_texture = null
 	photo_preview.texture = _load_photo_texture(DEFAULT_PLAYER_PHOTO)
 	photo_status.text = "기본 선수 이미지를 사용합니다."
 	status_label.text = ""
