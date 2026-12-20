@@ -47,8 +47,23 @@ func _run() -> void:
 				"reason": "tactical"}
 		]
 	}
-	var recorded: bool = stats.call("record_match", TEST_MATCH_ID, 2027,
-		"SUWON_BLUEWINGS", "FC_SEOUL", fixture, true)
+	var invalid_context_result: bool = stats.call("record_completed_fixture",
+		{"season": 2027, "home_club_id": "SUWON_BLUEWINGS", "away_club_id": "FC_SEOUL"},
+		fixture, false)
+	if invalid_context_result or not str(stats.get("load_error")).contains("fixture_id"):
+		push_error("[PlayerCareerStatsTest] Fixture without authoritative ID was accepted")
+		stats.set("matches", original_matches)
+		stats.call("save_stats")
+		get_tree().quit(1)
+		return
+
+	var fixture_context := {
+		"fixture_id": TEST_MATCH_ID,
+		"season": 2027,
+		"home_club_id": "SUWON_BLUEWINGS",
+		"away_club_id": "FC_SEOUL"
+	}
+	var recorded: bool = stats.call("record_completed_fixture", fixture_context, fixture, true)
 	if not recorded:
 		push_error("[PlayerCareerStatsTest] Record failed: " + str(stats.get("load_error")))
 		stats.set("matches", original_matches)
@@ -56,8 +71,7 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 
-	var duplicate_result: bool = stats.call("record_match", TEST_MATCH_ID, 2027,
-		"SUWON_BLUEWINGS", "FC_SEOUL", fixture, true)
+	var duplicate_result: bool = stats.call("record_completed_fixture", fixture_context, fixture, true)
 	if duplicate_result or not str(stats.get("load_error")).begins_with("DUPLICATE_MATCH_ID"):
 		push_error("[PlayerCareerStatsTest] Duplicate match was not rejected")
 		stats.set("matches", original_matches)
