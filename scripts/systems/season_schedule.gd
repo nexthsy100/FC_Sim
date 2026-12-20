@@ -229,7 +229,7 @@ func generate_k1_triple_round_robin_pairings(season: int = 2027) -> Array[Dictio
 		var club := TestDatabase.get_team(club_id)
 		if club.is_empty() or str(club.get("league", "")).to_upper() != "K1":
 			load_error = "K1 대진표에 유효하지 않은 구단이 포함되었습니다: " + club_id
-			return []
+			return result
 	for cycle_index in range(3):
 		var rotation := original_ids.duplicate()
 		for round_index in range(13):
