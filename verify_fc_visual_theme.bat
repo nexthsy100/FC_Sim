@@ -36,7 +36,7 @@ if not "%EXIT_CODE%"=="0" goto :fail
 
 echo [90%%] Checking success and error markers
 set "STAGE=LOG_MARKER_CHECK"
-findstr /c:"FC_VISUAL_THEME_VERIFY_OK assets=8 scripts=4 scenes=3" "%LOG_FILE%" >nul
+findstr /c:"FC_VISUAL_THEME_VERIFY_OK assets=8 scripts=4 scenes=3 emblems=28" "%LOG_FILE%" >nul
 if errorlevel 1 (
   set "EXIT_CODE=4"
   goto :fail
@@ -47,7 +47,7 @@ if not errorlevel 1 (
   goto :fail
 )
 
-echo [100%%] PASS - original FC visual assets and all three career screens load
+echo [100%%] PASS - original FC visual assets and all three career screens and 28 club emblems load
 echo Log: "%LOG_FILE%"
 exit /b 0
 
