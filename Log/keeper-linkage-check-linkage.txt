@@ -1,0 +1,12 @@
+KEEPER_LINKAGE_CHECK
+Match=SUWON_BLUEWINGS vs FC_SEOUL
+MatchId=keeper-linkage-check Seed=12345
+ProcessExitCode=0
+BeyondReachRows=0
+KeeperShotTrackRows=7
+KeeperShotStateTrackRows=15
+[FC_Sim][StandaloneKeeperSaveDiag] physics_labels=["held", "tipped", "parried", "spilled", "fumbled", "howler", "deflected", "beaten"] physics=[2, 0, 0, 0, 0, 0, 0, 2] beyond_reach=0 keeper_state_machine_shot_resolutions=0 physics_and_keeper_state_machine=0 state_machine_scope=shot_resolution_only strike_shots_by_state=[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 2, 0, 0] strike_speed_cmps_by_state=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 139, 0, 0, 0, 1643, 0, 0] strike_off_line_cm_by_state=[356, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1471, 0, 0, 0, 487, 0, 0] rebounds=0 rebound_ends=[0, 0, 0, 0, 0, 0, 0, 0] dives=11 dives_landed=8 dives_up_airborne=2 dives_never_airborne=0 spells_cut=1 redives=0
+[FC_Sim][StandaloneMatchSummary] home=SUWON_BLUEWINGS score=2-0 away=FC_SEOUL duration_ms=5658170 goals=2 home_shots=8 home_on_target=3 home_goals=2 home_player_goals=2 home_own_goals=0 home_xg=0.998 away_shots=2 away_on_target=1 away_goals=0 away_player_goals=0 away_own_goals=0 away_xg=0.130
+RESULT=NO_BEYOND_REACH_EVENTS_IN_THIS_MATCH
+NOTE=No BeyondReach event was available to test the identity join; trace emission counts above are still valid.
+RawDiagnosticFiles=deleted_after_processing
