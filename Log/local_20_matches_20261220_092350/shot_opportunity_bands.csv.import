@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dt1v4ktgw77wa"
+
+[deps]
+
+files=["res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.League.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.Home.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.Away.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.DistanceBand.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.Opportunities.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.Shoot.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.Pass.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.Hold.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.AppetiteCleared.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.MeanMaxAppetite.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.MeanThreshold.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.MeanMaxGap.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.MeanSamples.translation"]
+
+source_file="res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.csv"
+dest_files=["res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.League.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.Home.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.Away.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.DistanceBand.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.Opportunities.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.Shoot.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.Pass.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.Hold.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.AppetiteCleared.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.MeanMaxAppetite.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.MeanThreshold.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.MeanMaxGap.translation", "res://Log/local_20_matches_20261220_092350/shot_opportunity_bands.MeanSamples.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

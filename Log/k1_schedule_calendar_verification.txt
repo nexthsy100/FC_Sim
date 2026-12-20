@@ -1,0 +1,50 @@
+WorkerThreadPool: 8 threads, 2 max low-priority.
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.1.stable.official, safeguards balanced)
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+TextServer: Added interface "Dummy"
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
+Using "default" pen tablet driver...
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)".
+CORE API HASH: 3769296884
+EDITOR API HASH: 3146738256
+SceneTreeFTI: traversal method DEFAULT
+Loading resource: res://scripts/systems/test_database.gd remapped: res://scripts/systems/test_database.gd
+Completed load for: 'res://scripts/systems/test_database.gd' remapped 'res://scripts/systems/test_database.gd' at thread -1
+Loading resource: res://scripts/systems/player_career_state.gd remapped: res://scripts/systems/player_career_state.gd
+Completed load for: 'res://scripts/systems/player_career_state.gd' remapped 'res://scripts/systems/player_career_state.gd' at thread -1
+Loading resource: res://scripts/systems/player_career_stats.gd remapped: res://scripts/systems/player_career_stats.gd
+Completed load for: 'res://scripts/systems/player_career_stats.gd' remapped 'res://scripts/systems/player_career_stats.gd' at thread -1
+Loading resource: res://scripts/systems/season_schedule.gd remapped: res://scripts/systems/season_schedule.gd
+Completed load for: 'res://scripts/systems/season_schedule.gd' remapped 'res://scripts/systems/season_schedule.gd' at thread -1
+Loading resource: res://scripts/systems/fixture_match_runner.gd remapped: res://scripts/systems/fixture_match_runner.gd
+Completed load for: 'res://scripts/systems/fixture_match_runner.gd' remapped 'res://scripts/systems/fixture_match_runner.gd' at thread -1
+Loaded system CA certificates
+Loading resource: res://tools/verify_k1_schedule_calendar.tscn remapped: res://tools/verify_k1_schedule_calendar.tscn
+Loading resource: res://tools/verify_k1_schedule_calendar.gd remapped: res://tools/verify_k1_schedule_calendar.gd
+SCRIPT ERROR: Parse Error: Invalid operands "int" and "String" for "+" operator.
+   at: GDScript::reload (res://tools/verify_k1_schedule_calendar.gd:73)
+SCRIPT ERROR: Parse Error: Invalid operands "int" and "String" for "+" operator.
+   at: GDScript::reload (res://tools/verify_k1_schedule_calendar.gd:74)
+ERROR: Failed to load script "res://tools/verify_k1_schedule_calendar.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+Completed load for: 'res://tools/verify_k1_schedule_calendar.gd' remapped 'res://tools/verify_k1_schedule_calendar.gd' at thread -1
+Completed load for: 'res://tools/verify_k1_schedule_calendar.tscn' remapped 'res://tools/verify_k1_schedule_calendar.tscn' at thread -1
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[PlayerCareerState] loaded players=661 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[SeasonSchedule] loaded fixtures=0 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+ERROR: BUG: Unreferenced static string to 0: servers
+   at: unref (core/string/string_name.cpp:117)
+ERROR: BUG: Unreferenced static string to 0: Variant
+   at: unref (core/string/string_name.cpp:117)
+WARNING: A Thread object is being destroyed without its completion having been realized.
+Please call wait_to_finish() on it to ensure correct cleanup.
+   at: ~Thread (core/os/thread.cpp:102)
+ERROR: 7 RID allocations of type '23NavMeshGeometryParser2D' were leaked at exit.
+ERROR: 6 RID allocations of type '23NavMeshGeometryParser3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools11BucketLargeE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+^C

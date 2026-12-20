@@ -1,0 +1,16 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bu8rqudkipyvq"
+
+[deps]
+
+source_file="res://Log/local_20_matches_20261220_092350/keeper_beyond_reach_integrity.csv"
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dbt05ooa008x6"
+
+[deps]
+
+files=["res://Log/local_20_matches_20261220_075407/defensive_diagnostics.League.translation", "res://Log/local_20_matches_20261220_075407/defensive_diagnostics.Home.translation", "res://Log/local_20_matches_20261220_075407/defensive_diagnostics.Away.translation", "res://Log/local_20_matches_20261220_075407/defensive_diagnostics.DiagnosticType.translation", "res://Log/local_20_matches_20261220_075407/defensive_diagnostics.RawDiagnostic.translation"]
+
+source_file="res://Log/local_20_matches_20261220_075407/defensive_diagnostics.csv"
+dest_files=["res://Log/local_20_matches_20261220_075407/defensive_diagnostics.League.translation", "res://Log/local_20_matches_20261220_075407/defensive_diagnostics.Home.translation", "res://Log/local_20_matches_20261220_075407/defensive_diagnostics.Away.translation", "res://Log/local_20_matches_20261220_075407/defensive_diagnostics.DiagnosticType.translation", "res://Log/local_20_matches_20261220_075407/defensive_diagnostics.RawDiagnostic.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

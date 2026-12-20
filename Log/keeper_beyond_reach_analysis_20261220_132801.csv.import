@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://f82oinwfsw7e"
+
+[deps]
+
+files=["res://Log/keeper_beyond_reach_analysis_20261220_132801.League.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.Home.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.Away.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.Tick.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.ShooterId.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.KeeperId.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.ShotKey.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.KeeperState.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.ShotFate.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.ShotXG.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.Gap.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.Reach.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.GapReachRatio.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.LateralError.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.KeeperGrounded.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.Extended.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.ExactTraceRows.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.OtherShotTraceRowsSamePair.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.TraceClass.translation"]
+
+source_file="res://Log/keeper_beyond_reach_analysis_20261220_132801.csv"
+dest_files=["res://Log/keeper_beyond_reach_analysis_20261220_132801.League.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.Home.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.Away.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.Tick.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.ShooterId.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.KeeperId.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.ShotKey.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.KeeperState.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.ShotFate.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.ShotXG.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.Gap.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.Reach.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.GapReachRatio.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.LateralError.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.KeeperGrounded.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.Extended.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.ExactTraceRows.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.OtherShotTraceRowsSamePair.translation", "res://Log/keeper_beyond_reach_analysis_20261220_132801.TraceClass.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

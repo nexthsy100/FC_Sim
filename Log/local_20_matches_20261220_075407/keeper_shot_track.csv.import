@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cncjwog5jtkns"
+
+[deps]
+
+files=["res://Log/local_20_matches_20261220_075407/keeper_shot_track.League.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.Home.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.Away.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.ShotKey.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.ShotTick.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.ShooterId.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.KeeperId.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.KeeperX.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.KeeperY.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.FinalVx.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.FinalVy.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.ShotElapsed.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.ReactionTicks.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.HasReacted.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.RawDiagnostic.translation"]
+
+source_file="res://Log/local_20_matches_20261220_075407/keeper_shot_track.csv"
+dest_files=["res://Log/local_20_matches_20261220_075407/keeper_shot_track.League.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.Home.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.Away.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.ShotKey.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.ShotTick.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.ShooterId.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.KeeperId.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.KeeperX.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.KeeperY.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.FinalVx.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.FinalVy.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.ShotElapsed.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.ReactionTicks.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.HasReacted.translation", "res://Log/local_20_matches_20261220_075407/keeper_shot_track.RawDiagnostic.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

@@ -1,0 +1,16 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://rnwq23re01a7"
+
+[deps]
+
+source_file="res://Log/local_20_matches_20261219_230052/goal_accounting_issues.csv"
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

@@ -1,0 +1,16 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://8bhur7h8kmav"
+
+[deps]
+
+source_file="res://Log/local_20_matches_20261220_092350/shot_lifecycle_integrity.csv"
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

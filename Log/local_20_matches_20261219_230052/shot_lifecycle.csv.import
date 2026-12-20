@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cb425qgmtng2x"
+
+[deps]
+
+files=["res://Log/local_20_matches_20261219_230052/shot_lifecycle.League.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.Home.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.Away.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.Event.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.Tick.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.ShooterId.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.TeamId.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.ShotType.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.Outcome.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.XGRecorded.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.XGOT.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.DistanceM.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.ShooterXM.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.ShooterYM.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.Pressure5u.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.Pressure10u.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.Pressure24u.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.OnTarget.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.SpeedMps.translation"]
+
+source_file="res://Log/local_20_matches_20261219_230052/shot_lifecycle.csv"
+dest_files=["res://Log/local_20_matches_20261219_230052/shot_lifecycle.League.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.Home.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.Away.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.Event.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.Tick.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.ShooterId.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.TeamId.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.ShotType.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.Outcome.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.XGRecorded.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.XGOT.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.DistanceM.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.ShooterXM.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.ShooterYM.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.Pressure5u.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.Pressure10u.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.Pressure24u.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.OnTarget.translation", "res://Log/local_20_matches_20261219_230052/shot_lifecycle.SpeedMps.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

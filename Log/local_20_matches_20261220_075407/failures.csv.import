@@ -1,0 +1,16 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://c0uk8ulixd5sb"
+
+[deps]
+
+source_file="res://Log/local_20_matches_20261220_075407/failures.csv"
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

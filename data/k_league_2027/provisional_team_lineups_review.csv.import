@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cxxahatuub5k8"
+
+[deps]
+
+files=["res://data/k_league_2027/provisional_team_lineups_review.club.translation", "res://data/k_league_2027/provisional_team_lineups_review.league.translation", "res://data/k_league_2027/provisional_team_lineups_review.slot.translation", "res://data/k_league_2027/provisional_team_lineups_review.player.translation", "res://data/k_league_2027/provisional_team_lineups_review.player.translation", "res://data/k_league_2027/provisional_team_lineups_review.position.translation", "res://data/k_league_2027/provisional_team_lineups_review.fm.translation", "res://data/k_league_2027/provisional_team_lineups_review.fit.translation", "res://data/k_league_2027/provisional_team_lineups_review.fm.translation", "res://data/k_league_2027/provisional_team_lineups_review.is.translation"]
+
+source_file="res://data/k_league_2027/provisional_team_lineups_review.csv"
+dest_files=["res://data/k_league_2027/provisional_team_lineups_review.club.translation", "res://data/k_league_2027/provisional_team_lineups_review.league.translation", "res://data/k_league_2027/provisional_team_lineups_review.slot.translation", "res://data/k_league_2027/provisional_team_lineups_review.player.translation", "res://data/k_league_2027/provisional_team_lineups_review.player.translation", "res://data/k_league_2027/provisional_team_lineups_review.position.translation", "res://data/k_league_2027/provisional_team_lineups_review.fm.translation", "res://data/k_league_2027/provisional_team_lineups_review.fit.translation", "res://data/k_league_2027/provisional_team_lineups_review.fm.translation", "res://data/k_league_2027/provisional_team_lineups_review.is.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
