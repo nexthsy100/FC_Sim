@@ -1,0 +1,16 @@
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.1.stable.official, safeguards balanced)
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[PlayerCareerState] loaded players=661 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[SeasonSchedule] loaded fixtures=0 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+[CareerUI] GAME_START_READY has_profile=true
+[CareerSceneSmoke] SCENE_OK res://scenes/game_start.tscn
+[CareerUI] PLAYER_CREATION_READY clubs=28
+[CareerSceneSmoke] SCENE_OK res://scenes/player_creation.tscn
+[CareerUI] CAREER_LOBBY_READY name=화면검증 선수
+[CareerSceneSmoke] SCENE_OK res://scenes/career_lobby.tscn
+[CareerSceneSmoke] CAREER_SCENES_SMOKE_OK scenes=3 teams=28
