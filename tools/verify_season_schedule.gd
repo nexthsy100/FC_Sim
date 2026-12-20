@@ -1,12 +1,12 @@
-extends SceneTree
+extends Node
 
 const TEST_FIXTURE_ID := "2027:K1:R01:SUWON_BLUEWINGS:FC_SEOUL"
 
-func _initialize() -> void:
+func _ready() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	await process_frame
+	await get_tree().process_frame
 	if not TestDatabase.loaded or not SeasonSchedule.loaded:
 		_fail("autoload_not_ready")
 		return
@@ -32,8 +32,8 @@ func _run() -> void:
 		return
 	print("[SeasonScheduleTest] SEASON_SCHEDULE_OK fixture_id=", TEST_FIXTURE_ID)
 	print("[SeasonScheduleTest] SCHEDULE_VALIDATION_OK duplicate_import_rejected=true duplicate_completion_rejected=true")
-	quit(0)
+	get_tree().quit(0)
 
 func _fail(reason: String) -> void:
 	push_error("[SeasonScheduleTest] FAILED: " + reason)
-	quit(1)
+	get_tree().quit(1)
