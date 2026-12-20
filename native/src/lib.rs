@@ -1227,6 +1227,55 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
             away_passes_into_box += u32::from(stats.passes_into_box);
         }
     }
+    // Export Open Football's authoritative per-player match lines.
+    let mut player_match_records = Vec::with_capacity(player_ids.len());
+    for player_id in player_ids.iter().copied() {
+        let stats = result.player_stats.get(&player_id);
+        let physical = result.physical_snapshots.get(&player_id);
+        let minutes_played = physical
+            .map(|snapshot| snapshot.minutes_played.round().clamp(0.0, 65535.0) as u16)
+            .or_else(|| stats.map(|line| line.minutes_played))
+            .unwrap_or(0);
+        let team_id = if home_player_set.contains(&player_id) { 1 } else { 2 };
+        player_match_records.push(serde_json::json!({
+            "native_id": player_id, "team_id": team_id,
+            "appeared": minutes_played > 0 || physical.is_some(),
+            "minutes_played": minutes_played,
+            "goals": stats.map(|line| line.goals).unwrap_or(0),
+            "assists": stats.map(|line| line.assists).unwrap_or(0),
+            "own_goals": stats.map(|line| line.own_goals).unwrap_or(0),
+            "shots_total": stats.map(|line| line.shots_total).unwrap_or(0),
+            "shots_on_target": stats.map(|line| line.shots_on_target).unwrap_or(0),
+            "passes_attempted": stats.map(|line| line.passes_attempted).unwrap_or(0),
+            "passes_completed": stats.map(|line| line.passes_completed).unwrap_or(0),
+            "tackles": stats.map(|line| line.tackles).unwrap_or(0),
+            "interceptions": stats.map(|line| line.interceptions).unwrap_or(0),
+            "saves": stats.map(|line| line.saves).unwrap_or(0),
+            "fouls": stats.map(|line| line.fouls).unwrap_or(0),
+            "yellow_cards": stats.map(|line| line.yellow_cards).unwrap_or(0),
+            "red_cards": stats.map(|line| line.red_cards).unwrap_or(0),
+            "match_rating": stats.map(|line| line.match_rating).unwrap_or(0.0),
+            "xg": stats.map(|line| line.xg).unwrap_or(0.0),
+            "key_passes": stats.map(|line| line.key_passes).unwrap_or(0),
+            "progressive_passes": stats.map(|line| line.progressive_passes).unwrap_or(0),
+            "successful_dribbles": stats.map(|line| line.successful_dribbles).unwrap_or(0),
+            "attempted_dribbles": stats.map(|line| line.attempted_dribbles).unwrap_or(0),
+            "injury_recorded": physical.and_then(|snapshot| snapshot.injury).is_some(),
+            "starting_condition": physical.map(|snapshot| snapshot.starting_condition).unwrap_or(0),
+            "final_match_energy": physical.map(|snapshot| snapshot.final_match_energy).unwrap_or(0)
+        }));
+    }
+    let player_match_stats_json = serde_json::to_string(&player_match_records)
+        .map_err(|error| format!("Could not serialize per-player match statistics: {error}"))?;
+    let substitution_records: Vec<serde_json::Value> = result.substitutions.iter().map(|sub| {
+        serde_json::json!({
+            "team_id": sub.team_id, "player_out_native_id": sub.player_out_id,
+            "player_in_native_id": sub.player_in_id, "match_time_ms": sub.match_time_ms,
+            "reason": format!("{:?}", sub.reason)
+        })
+    }).collect();
+    let substitutions_json = serde_json::to_string(&substitution_records)
+        .map_err(|error| format!("Could not serialize substitutions: {error}"))?;
     let mut shot_events_json = String::new();
     let mut shot_event_count = 0_usize;
     for event in result.position_data.match_events().iter() {
@@ -1303,7 +1352,14 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         events_json,
         player_states_json,
         frames
-    ))
+    );
+    output.pop();
+    output.push_str(",\"player_match_stats\":");
+    output.push_str(&player_match_stats_json);
+    output.push_str(",\"substitutions\":");
+    output.push_str(&substitutions_json);
+    output.push('}');
+    Ok(output)
 }
 
 fn escape_json_string(value: &str) -> String {
