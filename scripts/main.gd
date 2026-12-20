@@ -68,6 +68,11 @@ func _load_native_engine() -> void:
 		return
 
 	print("[FC_Sim][Native] Runtime instance created: ", _runtime.get_class())
+	if not FixtureMatchRunner.configure(_runtime):
+		status_label.text = "시즌 경기 실행 연결 실패"
+		info_label.text = "FixtureMatchRunner가 네이티브 경기 실행 함수를 찾지 못했습니다."
+		return
+	print("[FC_Sim][Fixture] FixtureMatchRunner configured")
 	var has_status_method := _runtime.has_method("integration_status")
 	print("[FC_Sim][Native] integration_status method exists: ", has_status_method)
 	if not has_status_method:
