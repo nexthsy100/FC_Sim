@@ -238,7 +238,13 @@ func generate_k1_triple_round_robin_pairings(season: int = 2027) -> Array[Dictio
 				var first_id: String = rotation[pair_index]
 				var second_id: String = rotation[13 - pair_index]
 				var first_original_index := original_ids.find(first_id)
-				var first_is_home := (round_index + first_original_index) % 2 == 0
+				var second_original_index := original_ids.find(second_id)
+				var index_delta := (second_original_index - first_original_index + 14) % 14
+				var first_is_home := false
+				if index_delta >= 1 and index_delta <= 6:
+					first_is_home = true
+				elif index_delta == 7:
+					first_is_home = first_original_index % 2 == 0
 				if cycle_index == 1:
 					first_is_home = not first_is_home
 				var home_id := first_id if first_is_home else second_id
