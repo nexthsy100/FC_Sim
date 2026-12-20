@@ -801,7 +801,11 @@ fn build_fm_player_for_selection(
     Ok(player)
 }
 
-pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate, player_states: &serde_json::Value) -> Result<MatchSquad, String> {
+pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -> Result<MatchSquad, String> {
+    build_kleague_squad_with_states(club_id, team_id, match_date, &serde_json::Value::Null)
+}
+
+fn build_kleague_squad_with_states(club_id: &str, team_id: u32, match_date: NaiveDate, player_states: &serde_json::Value) -> Result<MatchSquad, String> {
     let player_doc: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON)
         .map_err(|error| format!("Could not parse K League player database: {error}"))?;
     let team_doc: serde_json::Value = serde_json::from_str(KLEAGUE_TEAMS_JSON)
@@ -940,17 +944,16 @@ fn run_kleague_match_data(home_club_id: &str, away_club_id: &str, player_states_
     if !player_states.is_object() {
         return Err(String::from("FC_Sim player state payload must be a JSON object"));
     }
-    let home = build_kleague_squad(home_club_id, 1, date, &player_states)?;
-    let away = build_kleague_squad(away_club_id, 2, date, &player_states)?;
+    let home = build_kleague_squad_with_states(home_club_id, 1, date, &player_states)?;
+    let away = build_kleague_squad_with_states(away_club_id, 2, date, &player_states)?;
     run_match_data(home, away, date, "fc-sim-kleague-2027")
 }
 
 fn run_demo_match() -> Result<String, String> {
     let date = NaiveDate::from_ymd_opt(2027, 3, 1)
         .ok_or_else(|| String::from("Invalid K League fixture date"))?;
-    let empty_player_states = serde_json::Value::Null;
-    let home = build_kleague_squad("SUWON_BLUEWINGS", 1, date, &empty_player_states)?;
-    let away = build_kleague_squad("FC_SEOUL", 2, date, &empty_player_states)?;
+    let home = build_kleague_squad("SUWON_BLUEWINGS", 1, date)?;
+    let away = build_kleague_squad("FC_SEOUL", 2, date)?;
     let home_players = home.main_squad.len() + home.substitutes.len();
     let away_players = away.main_squad.len() + away.substitutes.len();
     let fixture = FixtureContext::new("fc-sim-kleague-2027-summary", date, CompetitionKind::Friendly, false);
