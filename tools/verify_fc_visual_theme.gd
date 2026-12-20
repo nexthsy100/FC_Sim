@@ -41,6 +41,19 @@ func _run() -> void:
 			push_error("FC_VISUAL_THEME_FAIL scene_load=" + path)
 			quit(1)
 			return
+	var emblem_count := 0
+	for team in TestDatabase.get_teams():
+		var emblem: Texture2D = FCVisualTheme.get_club_emblem(team)
+		if emblem == null:
+			push_error("FC_VISUAL_THEME_FAIL club_emblem=" + str(team.get("club_id", "")))
+			quit(1)
+			return
+		emblem_count += 1
+	if emblem_count != 28:
+		push_error("FC_VISUAL_THEME_FAIL club_emblem_count=" + str(emblem_count))
+		quit(1)
+		return
 	print("FC_VISUAL_THEME_VERIFY_OK assets=", REQUIRED_ASSETS.size(),
-		" scripts=", REQUIRED_SCRIPTS.size(), " scenes=", REQUIRED_SCENES.size())
+		" scripts=", REQUIRED_SCRIPTS.size(), " scenes=", REQUIRED_SCENES.size(),
+		" emblems=", emblem_count)
 	quit(0)
