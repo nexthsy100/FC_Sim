@@ -1,5 +1,7 @@
 extends Control
 
+const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
+
 func _ready() -> void:
 	if not CareerProfile.has_profile():
 		push_warning("[CareerUI] No career profile; returning to start screen.")
@@ -11,10 +13,7 @@ func _ready() -> void:
 func _build_screen() -> void:
 	var profile := CareerProfile.get_profile()
 	var team := TestDatabase.get_team(str(profile.get("club_id", "")))
-	var bg := ColorRect.new()
-	bg.color = Color("#101c2a")
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 38)
@@ -38,6 +37,7 @@ func _build_screen() -> void:
 	top.add_child(season)
 	var card := PanelContainer.new()
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	VISUAL_THEME.apply_panel(card)
 	root.add_child(card)
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 12)
@@ -78,18 +78,19 @@ func _build_screen() -> void:
 	var roster := _make_button("선수단 DB 보기")
 	roster.pressed.connect(_show_roster)
 	buttons.add_child(roster)
-	var match_button := _make_button("경기 엔진 진단")
+	var match_button := _make_button("경기 엔진 진단", true)
 	match_button.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/main.tscn"))
 	buttons.add_child(match_button)
 	var home := _make_button("시작 화면")
 	home.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/game_start.tscn"))
 	buttons.add_child(home)
 
-func _make_button(label_text: String) -> Button:
+func _make_button(label_text: String, primary: bool = false) -> Button:
 	var button := Button.new()
 	button.text = label_text
 	button.custom_minimum_size = Vector2(0, 54)
 	button.add_theme_font_size_override("font_size", 18)
+	VISUAL_THEME.style_career_button(button, primary)
 	return button
 
 func _position_name(position: String) -> String:
