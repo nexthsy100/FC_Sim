@@ -13,9 +13,14 @@ $sourceRoot = Join-Path $tempRoot "fc"
 $required = @(
     "assets\ui\GameStart\Gamestart_BG_01.png",
     "assets\ui\Sample\Sample_BG.png",
+    "assets\ui\Sample\Sample_Photo.png",
     "assets\ui\buttons\button_001.png",
+    "assets\ui\buttons\button_primary.png",
+    "assets\ui\buttons\button_default.png",
     "assets\ui\panels\panel_default.png",
-    "assets\Image\Player\uniform_001.png"
+    "assets\Image\Player\uniform_001.png",
+    "assets\Image\Player\CreatePlayer_001.png",
+    "assets\Image\Emblem\kleague_K00.png"
 )
 
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
@@ -37,12 +42,13 @@ try {
     Step 30 "SELECT_SOURCE_ASSETS"
     Push-Location $sourceRoot
     try {
-        & git sparse-checkout set assets/ui assets/Image/Player assets/Image/Emblem
+        # Import every UI and Image asset folder, including atlases, textures and backgrounds.
+        & git sparse-checkout set assets/ui assets/Image
         if ($LASTEXITCODE -ne 0) { throw "git sparse-checkout failed with exit code $LASTEXITCODE" }
     } finally { Pop-Location }
 
     Step 55 "COPY_ASSETS"
-    foreach ($relative in @("assets\ui", "assets\Image\Player", "assets\Image\Emblem")) {
+    foreach ($relative in @("assets\ui", "assets\Image")) {
         $source = Join-Path $sourceRoot $relative
         $destination = Join-Path $projectRoot $relative
         if (-not (Test-Path $source)) { throw "Source asset directory missing: $source" }
@@ -50,6 +56,7 @@ try {
         & robocopy $source $destination /E /COPY:DAT /R:2 /W:1 /NFL /NDL /NP
         $copyCode = $LASTEXITCODE
         if ($copyCode -ge 8) { throw "robocopy failed for $relative with exit code $copyCode" }
+        Write-Host ("  COPIED {0}; robocopy_exit={1}" -f $relative, $copyCode)
     }
 
     Step 85 "VERIFY_REQUIRED_ASSETS"
@@ -61,10 +68,14 @@ try {
         Write-Host ("  OK {0} ({1} bytes)" -f $relative, $item.Length)
     }
     $emblemCount = @(Get-ChildItem (Join-Path $projectRoot "assets\Image\Emblem") -File -Filter "*.png").Count
+    $playerImageCount = @(Get-ChildItem (Join-Path $projectRoot "assets\Image\Player") -File -Filter "*.png").Count
+    $uiImageCount = @(Get-ChildItem (Join-Path $projectRoot "assets\ui") -File -Recurse | Where-Object { $_.Extension -in @(".png", ".svg", ".webp") }).Count
     if ($emblemCount -lt 1) { throw "No club emblem PNG files were copied." }
+    if ($playerImageCount -lt 1) { throw "No player image PNG files were copied." }
+    if ($uiImageCount -lt 1) { throw "No UI image resources were copied." }
 
     Step 100 "IMPORT_ASSETS_PASS"
-    Write-Host ("RESULT: PASS; emblem_png_count={0}" -f $emblemCount)
+    Write-Host ("RESULT: PASS; ui_images={0}; player_images={1}; emblem_png={2}" -f $uiImageCount, $playerImageCount, $emblemCount)
     exit 0
 }
 catch {
