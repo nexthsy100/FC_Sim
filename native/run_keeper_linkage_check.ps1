@@ -17,9 +17,9 @@ if (!(Test-Path -LiteralPath $exe)) { throw "Standalone executable not found: $e
 if ($HomeTeam -eq $AwayTeam) { throw "HomeTeam and AwayTeam must be different." }
 Write-Host "[진행률 20%] 경기 실행 준비 완료"
 Write-Host "[진행률 30%] 경기 시뮬레이션 실행 중 (엔진에서 실시간 완료 카운터를 제공하지 않아 진행 중 단계로 표시)"
-$process = Start-Process -FilePath $exe -ArgumentList @($HomeTeam, $AwayTeam, $MatchId, [string]$Seed) -WorkingDirectory $projectRoot -NoNewWindow -PassThru -RedirectStandardOutput $rawOut -RedirectStandardError $rawErr
-while (-not $process.HasExited) { Start-Sleep -Seconds 3 }
-$process.WaitForExit()
+$process = Start-Process -FilePath $exe -ArgumentList @($HomeTeam, $AwayTeam, $MatchId, [string]$Seed) -WorkingDirectory $projectRoot -NoNewWindow -PassThru -Wait -RedirectStandardOutput $rawOut -RedirectStandardError $rawErr
+$process.Refresh()
+$processExitCode = [int]$process.ExitCode
 Write-Host "[진행률 60%] 경기 시뮬레이션 종료 - 로그 분석 시작"
 $beyond = [System.Collections.Generic.List[object]]::new()
 $reaction = [System.Collections.Generic.List[object]]::new()
@@ -38,7 +38,7 @@ try {
             if ($line -match '\[FC_Sim\]\[(StandaloneMatchSummary|StandaloneKeeperSaveDiag)\]') { $summaryLines.Add($line) }
             $m = [regex]::Match($line, $patterns.Beyond)
             if ($m.Success) {
-                $beyond.Add([PSCustomObject]@{ ShotKey=$m.Groups[1].Value; Tick=[UInt64]$m.Groups[2].Value; ShooterId=[UInt32]$m.Groups[3].Value; KeeperId=[UInt32]$m.Groups[4].Value; KeeperState=$m.Groups[5].Value })
+                $beyond.Add([PSCustomObject]@{ ShotKey=$m.Groups[1].Value; Tick=[UInt64]$m.Groups[2].Value; ShooterId=[UInt32]$m.Groups[3].Value; KeeperId=[UInt32]$m.Groups[4].Value; KeeperState=$m.Groups[5].Value; Gap=$m.Groups[6].Value; Reach=$m.Groups[7].Value; LateralError=$m.Groups[8].Value; KeeperX=$m.Groups[9].Value; KeeperY=$m.Groups[10].Value })
             }
             $m = [regex]::Match($line, $patterns.Reaction)
             if ($m.Success) {
@@ -55,7 +55,7 @@ try {
     $report.Add("KEEPER_LINKAGE_CHECK")
     $report.Add("Match=$HomeTeam vs $AwayTeam")
     $report.Add("MatchId=$MatchId Seed=$Seed")
-    $report.Add("ProcessExitCode=$($process.ExitCode)")
+    $report.Add("ProcessExitCode=$processExitCode")
     $report.Add("BeyondReachRows=$($beyond.Count)")
     $report.Add("KeeperShotTrackRows=$($reaction.Count)")
     $report.Add("KeeperShotStateTrackRows=$($states.Count)")
@@ -88,7 +88,7 @@ try {
                 default { $selfContained++ }
             }
             if ($reactionRows.Count -gt 1 -or $stateRows.Count -gt 1) { $duplicateIdentity++ }
-            $report.Add(("ShotKey={0} Tick={1} Shooter={2} Keeper={3} BeyondState={4} ReactionRows={5} StateRows={6} States={7} Link={8}" -f $event.ShotKey,$event.Tick,$event.ShooterId,$event.KeeperId,$event.KeeperState,$reactionRows.Count,$stateRows.Count,$stateNames,$status))
+            $report.Add(("ShotKey={0} Tick={1} Shooter={2} Keeper={3} BeyondState={4} KeeperX={5} KeeperY={6} Gap={7} Reach={8} LateralError={9} ReactionRows={10} StateRows={11} States={12} Link={13}" -f $event.ShotKey,$event.Tick,$event.ShooterId,$event.KeeperId,$event.KeeperState,$event.KeeperX,$event.KeeperY,$event.Gap,$event.Reach,$event.LateralError,$reactionRows.Count,$stateRows.Count,$stateNames,$status))
         }
         $report.Add("")
         $report.Add("MatchedReactionTrace=$matchedReaction")
@@ -109,8 +109,8 @@ Write-Host "[진행률 95%] 결과 및 로그 크기 확인"
 Write-Host "Report: $reportPath"
 Write-Host "ReportSizeMB=$sizeMB"
 Write-Host "BeyondReach=$($beyond.Count) ReactionTrace=$($reaction.Count) StateTrace=$($states.Count)"
-Write-Host "ProcessExitCode=$($process.ExitCode)"
+Write-Host "ProcessExitCode=$processExitCode"
 if ($sizeMB -ge 10) { throw "Keeper linkage report exceeded 10 MB." }
-if ($process.ExitCode -ne 0) { throw "Standalone match exited with code $($process.ExitCode)." }
+if ($processExitCode -ne 0) { throw "Standalone match exited with code $processExitCode." }
 Get-Content -LiteralPath $reportPath
 Write-Host "[진행률 100%] Keeper linkage 진단 완료"
