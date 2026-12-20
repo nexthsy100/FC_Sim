@@ -1,0 +1,206 @@
+WorkerThreadPool: 8 threads, 2 max low-priority.
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.1.stable.official, safeguards balanced)
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+TextServer: Added interface "Dummy"
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
+Accessibility: AccessKit driver loaded.
+Native OpenGL API detected: 3.3: NVIDIA - NVIDIA GeForce GTX 1060
+NVAPI: Init OK!
+NVAPI: Profile not found, creating...
+NVAPI: Application not found in profile, creating...
+NVAPI: Error creating application: NVAPI_EXECUTABLE_ALREADY_IN_USE(code -167)
+Accessibility: window 0 adapter created.
+SDL: Init OK!
+Using "winink" pen tablet driver...
+Shader 'CanvasSdfShaderGLES3' SHA256: 4941ae62762c5a26e5f04eef52ba2c871f1dab706b658edc8647f2d7c422d7db
+Shader 'SkeletonShaderGLES3' SHA256: 287b2b3eb963399590b4fdc8e11ac363a4ce430f128e7236b8db94c670684dc3
+Shader 'ParticlesShaderGLES3' SHA256: 004d41da08c04787de3de4b891f6488dd70d16c2b54cf6638654108a57eaecab
+Shader 'ParticlesCopyShaderGLES3' SHA256: 53f93ea1419f3b96363cd095fb6891fe06f0494ae30c9c525f76f1a7a6abce94
+Shader 'CopyShaderGLES3' SHA256: 06fe6fa8d211cdfd79a7657a208ad99b6f556952472d17dc7b28378e06fe5657
+Shader 'CubemapFilterShaderGLES3' SHA256: c94af31844a6268c4071c48de987b312b6ecdda648b4b349ae91ccb275274676
+Shader 'GlowShaderGLES3' SHA256: ee0699fdbfab52c13c090dd0c3ecd12bde524e17341e70ec488770ccac29488d
+Shader 'PostShaderGLES3' SHA256: f27f11755f7a51e1b3e4348d856e054f67b519893d2346f0144a1235338c44fe
+Shader 'FeedShaderGLES3' SHA256: e62c79e58c6b9e225b592375d2fe85fdfa3ddf431d56124bac8cad1834479ced
+Shader 'CanvasShaderGLES3' SHA256: 6ba964d446dd8d7e0cfc593ab8fb42b62495394aa319045cad0058fe8379d09e
+Shader 'CanvasOcclusionShaderGLES3' SHA256: 706a73d2a080f139895333d350ceb90066b30dd8c9b208410dbf62e4b9de8b3b
+Shader 'SceneShaderGLES3' SHA256: 587770942822db2144cb1521d9c390268761d5bf7fbb1d6441c75f08772662f4
+Shader 'SkyShaderGLES3' SHA256: 4d0f3665919fbb98b158f935d7771a299a752df3e452dbb6db7deede976a8c7c
+Shader 'TexBlitShaderGLES3' SHA256: a63acb9a79fee5802b4e6f614a7ace2f9373bfdfb4904273c9755edd113a81f9
+OpenGL API 3.3.0 NVIDIA 582.28 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060
+WASAPI: Activated output_device using IAudioClient3 interface
+WASAPI: wFormatTag = 65534
+WASAPI: nChannels = 2
+WASAPI: nSamplesPerSec = 48000
+WASAPI: nAvgBytesPerSec = 384000
+WASAPI: nBlockAlign = 8
+WASAPI: wBitsPerSample = 32
+WASAPI: cbSize = 22
+WASAPI: mix_rate = 48000
+WASAPI: fundamental_period_frames = 480
+WASAPI: min_period_frames = 480
+WASAPI: max_period_frames = 480
+WASAPI: selected a period frame size of 480
+WASAPI: detected 2 channels
+WASAPI: audio buffer frames: 480 calculated latency: 10ms
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)".
+CORE API HASH: 3769296884
+EDITOR API HASH: 3146738256
+SceneTreeFTI: traversal method DEFAULT
+Loading resource: res://scripts/systems/test_database.gd remapped: res://scripts/systems/test_database.gd
+Completed load for: 'res://scripts/systems/test_database.gd' remapped 'res://scripts/systems/test_database.gd' at thread -1
+Loading resource: res://scripts/systems/career_profile.gd remapped: res://scripts/systems/career_profile.gd
+Completed load for: 'res://scripts/systems/career_profile.gd' remapped 'res://scripts/systems/career_profile.gd' at thread -1
+Loading resource: res://scripts/systems/player_career_state.gd remapped: res://scripts/systems/player_career_state.gd
+Completed load for: 'res://scripts/systems/player_career_state.gd' remapped 'res://scripts/systems/player_career_state.gd' at thread -1
+Loading resource: res://scripts/systems/player_career_stats.gd remapped: res://scripts/systems/player_career_stats.gd
+Completed load for: 'res://scripts/systems/player_career_stats.gd' remapped 'res://scripts/systems/player_career_stats.gd' at thread -1
+Loading resource: res://scripts/systems/season_schedule.gd remapped: res://scripts/systems/season_schedule.gd
+Completed load for: 'res://scripts/systems/season_schedule.gd' remapped 'res://scripts/systems/season_schedule.gd' at thread -1
+Loading resource: res://scripts/systems/fixture_match_runner.gd remapped: res://scripts/systems/fixture_match_runner.gd
+Completed load for: 'res://scripts/systems/fixture_match_runner.gd' remapped 'res://scripts/systems/fixture_match_runner.gd' at thread -1
+Loading resource: res://scripts/systems/league_standings.gd remapped: res://scripts/systems/league_standings.gd
+Completed load for: 'res://scripts/systems/league_standings.gd' remapped 'res://scripts/systems/league_standings.gd' at thread -1
+Loaded system CA certificates
+Loading resource: res://scenes/game_start.tscn remapped: res://scenes/game_start.tscn
+Loading resource: res://scripts/screens/game_start.gd remapped: res://scripts/screens/game_start.gd
+Completed load for: 'res://scripts/screens/game_start.gd' remapped 'res://scripts/screens/game_start.gd' at thread -1
+Completed load for: 'res://scenes/game_start.tscn' remapped 'res://scenes/game_start.tscn' at thread -1
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[CareerProfile] PROFILE_LOADED name=eddd club=SUWON_BLUEWINGS
+[PlayerCareerState] loaded players=661 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[SeasonSchedule] loaded fixtures=0 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+Loading resource: res://assets/ui/GameStart/Gamestart_BG_01.png remapped: res://assets/ui/GameStart/Gamestart_BG_01.png
+Loading resource: res://.godot/imported/Gamestart_BG_01.png-fc062c24c378f44e9d70828b97bc8cf2.ctex remapped: res://.godot/imported/Gamestart_BG_01.png-fc062c24c378f44e9d70828b97bc8cf2.ctex
+Completed load for: 'res://assets/ui/GameStart/Gamestart_BG_01.png' remapped 'res://assets/ui/GameStart/Gamestart_BG_01.png' at thread -1
+Loading resource: res://assets/ui/buttons/button_001.png remapped: res://assets/ui/buttons/button_001.png
+Loading resource: res://.godot/imported/button_001.png-91091d5b25e9cf4a560d27c1d0d8d8bb.ctex remapped: res://.godot/imported/button_001.png-91091d5b25e9cf4a560d27c1d0d8d8bb.ctex
+Completed load for: 'res://assets/ui/buttons/button_001.png' remapped 'res://assets/ui/buttons/button_001.png' at thread -1
+[CareerUI] GAME_START_READY has_profile=true
+[CareerProfile] PROFILE_DELETED
+Loading resource: res://scenes/game_start.tscn remapped: res://scenes/game_start.tscn
+Completed load for: 'res://scenes/game_start.tscn' remapped 'res://scenes/game_start.tscn' at thread -1
+Loading resource: res://assets/ui/GameStart/Gamestart_BG_01.png remapped: res://assets/ui/GameStart/Gamestart_BG_01.png
+Loading resource: res://.godot/imported/Gamestart_BG_01.png-fc062c24c378f44e9d70828b97bc8cf2.ctex remapped: res://.godot/imported/Gamestart_BG_01.png-fc062c24c378f44e9d70828b97bc8cf2.ctex
+Completed load for: 'res://assets/ui/GameStart/Gamestart_BG_01.png' remapped 'res://assets/ui/GameStart/Gamestart_BG_01.png' at thread -1
+Loading resource: res://assets/ui/buttons/button_001.png remapped: res://assets/ui/buttons/button_001.png
+Loading resource: res://.godot/imported/button_001.png-91091d5b25e9cf4a560d27c1d0d8d8bb.ctex remapped: res://.godot/imported/button_001.png-91091d5b25e9cf4a560d27c1d0d8d8bb.ctex
+Completed load for: 'res://assets/ui/buttons/button_001.png' remapped 'res://assets/ui/buttons/button_001.png' at thread -1
+[CareerUI] GAME_START_READY has_profile=false
+Loading resource: res://scenes/player_creation.tscn remapped: res://scenes/player_creation.tscn
+Loading resource: res://scripts/screens/player_creation.gd remapped: res://scripts/screens/player_creation.gd
+Completed load for: 'res://scripts/screens/player_creation.gd' remapped 'res://scripts/screens/player_creation.gd' at thread -1
+Completed load for: 'res://scenes/player_creation.tscn' remapped 'res://scenes/player_creation.tscn' at thread -1
+Loading resource: res://assets/ui/Sample/Sample_BG.png remapped: res://assets/ui/Sample/Sample_BG.png
+Loading resource: res://.godot/imported/Sample_BG.png-7e91b86d4b82aa66505e317b2dbb906c.ctex remapped: res://.godot/imported/Sample_BG.png-7e91b86d4b82aa66505e317b2dbb906c.ctex
+Completed load for: 'res://assets/ui/Sample/Sample_BG.png' remapped 'res://assets/ui/Sample/Sample_BG.png' at thread -1
+Loading resource: res://assets/ui/panels/panel_default.png remapped: res://assets/ui/panels/panel_default.png
+Loading resource: res://.godot/imported/panel_default.png-9f5985991e6fb05843fef764d7c3f156.ctex remapped: res://.godot/imported/panel_default.png-9f5985991e6fb05843fef764d7c3f156.ctex
+Completed load for: 'res://assets/ui/panels/panel_default.png' remapped 'res://assets/ui/panels/panel_default.png' at thread -1
+Loading resource: res://assets/ui/buttons/button_default.png remapped: res://assets/ui/buttons/button_default.png
+Loading resource: res://.godot/imported/button_default.png-3f7b2fc48d677eb156e1fb069b20ed71.ctex remapped: res://.godot/imported/button_default.png-3f7b2fc48d677eb156e1fb069b20ed71.ctex
+Completed load for: 'res://assets/ui/buttons/button_default.png' remapped 'res://assets/ui/buttons/button_default.png' at thread -1
+Loading resource: res://assets/ui/buttons/button_primary.png remapped: res://assets/ui/buttons/button_primary.png
+Loading resource: res://.godot/imported/button_primary.png-be0d434396fe1df7e0e01e44f9f09722.ctex remapped: res://.godot/imported/button_primary.png-be0d434396fe1df7e0e01e44f9f09722.ctex
+Completed load for: 'res://assets/ui/buttons/button_primary.png' remapped 'res://assets/ui/buttons/button_primary.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K09.png remapped: res://assets/Image/Emblem/kleague_K09.png
+Loading resource: res://.godot/imported/kleague_K09.png-d31c18d6d1fc4f50c1ef701301ba30a7.ctex remapped: res://.godot/imported/kleague_K09.png-d31c18d6d1fc4f50c1ef701301ba30a7.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K09.png' remapped 'res://assets/Image/Emblem/kleague_K09.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K27.png remapped: res://assets/Image/Emblem/kleague_K27.png
+Loading resource: res://.godot/imported/kleague_K27.png-a5e9a41738f8fe2116303f09a909966b.ctex remapped: res://.godot/imported/kleague_K27.png-a5e9a41738f8fe2116303f09a909966b.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K27.png' remapped 'res://assets/Image/Emblem/kleague_K27.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K21.png remapped: res://assets/Image/Emblem/kleague_K21.png
+Loading resource: res://.godot/imported/kleague_K21.png-1baceebb5bba87a3f0ae05d5e4ef9449.ctex remapped: res://.godot/imported/kleague_K21.png-1baceebb5bba87a3f0ae05d5e4ef9449.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K21.png' remapped 'res://assets/Image/Emblem/kleague_K21.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K20.png remapped: res://assets/Image/Emblem/kleague_K20.png
+Loading resource: res://.godot/imported/kleague_K20.png-81a94293d62d72059a721f263722deb2.ctex remapped: res://.godot/imported/kleague_K20.png-81a94293d62d72059a721f263722deb2.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K20.png' remapped 'res://assets/Image/Emblem/kleague_K20.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K22.png remapped: res://assets/Image/Emblem/kleague_K22.png
+Loading resource: res://.godot/imported/kleague_K22.png-dfffec6bbd9afc2503ed30555fb4eecc.ctex remapped: res://.godot/imported/kleague_K22.png-dfffec6bbd9afc2503ed30555fb4eecc.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K22.png' remapped 'res://assets/Image/Emblem/kleague_K22.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K36.png remapped: res://assets/Image/Emblem/kleague_K36.png
+Loading resource: res://.godot/imported/kleague_K36.png-8f9b700f55e71c97fce860f830145093.ctex remapped: res://.godot/imported/kleague_K36.png-8f9b700f55e71c97fce860f830145093.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K36.png' remapped 'res://assets/Image/Emblem/kleague_K36.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K41.png remapped: res://assets/Image/Emblem/kleague_K41.png
+Loading resource: res://.godot/imported/kleague_K41.png-732af7e6fba152fab4aed1bfaea67e43.ctex remapped: res://.godot/imported/kleague_K41.png-732af7e6fba152fab4aed1bfaea67e43.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K41.png' remapped 'res://assets/Image/Emblem/kleague_K41.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K17.png remapped: res://assets/Image/Emblem/kleague_K17.png
+Loading resource: res://.godot/imported/kleague_K17.png-f681e29c0080fede74110f37e86aca29.ctex remapped: res://.godot/imported/kleague_K17.png-f681e29c0080fede74110f37e86aca29.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K17.png' remapped 'res://assets/Image/Emblem/kleague_K17.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K10.png remapped: res://assets/Image/Emblem/kleague_K10.png
+Loading resource: res://.godot/imported/kleague_K10.png-05d4da0f22321cbdb5e7c20ae81dd332.ctex remapped: res://.godot/imported/kleague_K10.png-05d4da0f22321cbdb5e7c20ae81dd332.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K10.png' remapped 'res://assets/Image/Emblem/kleague_K10.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K06.png remapped: res://assets/Image/Emblem/kleague_K06.png
+Loading resource: res://.godot/imported/kleague_K06.png-a9bcd16f346831640e27c3152a9fb502.ctex remapped: res://.godot/imported/kleague_K06.png-a9bcd16f346831640e27c3152a9fb502.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K06.png' remapped 'res://assets/Image/Emblem/kleague_K06.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K26.png remapped: res://assets/Image/Emblem/kleague_K26.png
+Loading resource: res://.godot/imported/kleague_K26.png-755fcdf55607cb91d812633bad938bc6.ctex remapped: res://.godot/imported/kleague_K26.png-755fcdf55607cb91d812633bad938bc6.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K26.png' remapped 'res://assets/Image/Emblem/kleague_K26.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K31.png remapped: res://assets/Image/Emblem/kleague_K31.png
+Loading resource: res://.godot/imported/kleague_K31.png-e62b941759b37aafe678491aaeccdb31.ctex remapped: res://.godot/imported/kleague_K31.png-e62b941759b37aafe678491aaeccdb31.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K31.png' remapped 'res://assets/Image/Emblem/kleague_K31.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K08.png remapped: res://assets/Image/Emblem/kleague_K08.png
+Loading resource: res://.godot/imported/kleague_K08.png-9ecca5ee465c0c4a35d7f1d6ec8583d8.ctex remapped: res://.godot/imported/kleague_K08.png-9ecca5ee465c0c4a35d7f1d6ec8583d8.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K08.png' remapped 'res://assets/Image/Emblem/kleague_K08.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K29.png remapped: res://assets/Image/Emblem/kleague_K29.png
+Loading resource: res://.godot/imported/kleague_K29.png-5ece0636facf197fd51514663f0bff58.ctex remapped: res://.godot/imported/kleague_K29.png-5ece0636facf197fd51514663f0bff58.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K29.png' remapped 'res://assets/Image/Emblem/kleague_K29.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K02.png remapped: res://assets/Image/Emblem/kleague_K02.png
+Loading resource: res://.godot/imported/kleague_K02.png-35b6cd70e4669606762a6515602bc882.ctex remapped: res://.godot/imported/kleague_K02.png-35b6cd70e4669606762a6515602bc882.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K02.png' remapped 'res://assets/Image/Emblem/kleague_K02.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K32.png remapped: res://assets/Image/Emblem/kleague_K32.png
+Loading resource: res://.godot/imported/kleague_K32.png-409031e6f49b212cc820537ba143b2b5.ctex remapped: res://.godot/imported/kleague_K32.png-409031e6f49b212cc820537ba143b2b5.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K32.png' remapped 'res://assets/Image/Emblem/kleague_K32.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K42.png remapped: res://assets/Image/Emblem/kleague_K42.png
+Loading resource: res://.godot/imported/kleague_K42.png-3f0e82e5f60f65da5b43b9c1aa86c7ea.ctex remapped: res://.godot/imported/kleague_K42.png-3f0e82e5f60f65da5b43b9c1aa86c7ea.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K42.png' remapped 'res://assets/Image/Emblem/kleague_K42.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K01.png remapped: res://assets/Image/Emblem/kleague_K01.png
+Loading resource: res://.godot/imported/kleague_K01.png-770f56f545d8d5235786f7f5266c6fa1.ctex remapped: res://.godot/imported/kleague_K01.png-770f56f545d8d5235786f7f5266c6fa1.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K01.png' remapped 'res://assets/Image/Emblem/kleague_K01.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K18.png remapped: res://assets/Image/Emblem/kleague_K18.png
+Loading resource: res://.godot/imported/kleague_K18.png-b991811770450621f49dc07299c5e102.ctex remapped: res://.godot/imported/kleague_K18.png-b991811770450621f49dc07299c5e102.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K18.png' remapped 'res://assets/Image/Emblem/kleague_K18.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K07.png remapped: res://assets/Image/Emblem/kleague_K07.png
+Loading resource: res://.godot/imported/kleague_K07.png-96f184c4bb21dc59058a5a3e05c7c8ad.ctex remapped: res://.godot/imported/kleague_K07.png-96f184c4bb21dc59058a5a3e05c7c8ad.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K07.png' remapped 'res://assets/Image/Emblem/kleague_K07.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K05.png remapped: res://assets/Image/Emblem/kleague_K05.png
+Loading resource: res://.godot/imported/kleague_K05.png-1da3cd1477fc8665d5d984cb462d9675.ctex remapped: res://.godot/imported/kleague_K05.png-1da3cd1477fc8665d5d984cb462d9675.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K05.png' remapped 'res://assets/Image/Emblem/kleague_K05.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K04.png remapped: res://assets/Image/Emblem/kleague_K04.png
+Loading resource: res://.godot/imported/kleague_K04.png-30181fb7c36e66fec219ed7ef4e0a805.ctex remapped: res://.godot/imported/kleague_K04.png-30181fb7c36e66fec219ed7ef4e0a805.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K04.png' remapped 'res://assets/Image/Emblem/kleague_K04.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K38.png remapped: res://assets/Image/Emblem/kleague_K38.png
+Loading resource: res://.godot/imported/kleague_K38.png-246bd726fc2cf310b8741547467ac301.ctex remapped: res://.godot/imported/kleague_K38.png-246bd726fc2cf310b8741547467ac301.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K38.png' remapped 'res://assets/Image/Emblem/kleague_K38.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K34.png remapped: res://assets/Image/Emblem/kleague_K34.png
+Loading resource: res://.godot/imported/kleague_K34.png-6ca856623526ecfe3f1f62dc88c36ace.ctex remapped: res://.godot/imported/kleague_K34.png-6ca856623526ecfe3f1f62dc88c36ace.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K34.png' remapped 'res://assets/Image/Emblem/kleague_K34.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K37.png remapped: res://assets/Image/Emblem/kleague_K37.png
+Loading resource: res://.godot/imported/kleague_K37.png-583d2d0c35e174762786d67d425d5c04.ctex remapped: res://.godot/imported/kleague_K37.png-583d2d0c35e174762786d67d425d5c04.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K37.png' remapped 'res://assets/Image/Emblem/kleague_K37.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K40.png remapped: res://assets/Image/Emblem/kleague_K40.png
+Loading resource: res://.godot/imported/kleague_K40.png-ceb6ed2915270b854221ab94bc6ed6d0.ctex remapped: res://.godot/imported/kleague_K40.png-ceb6ed2915270b854221ab94bc6ed6d0.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K40.png' remapped 'res://assets/Image/Emblem/kleague_K40.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K03.png remapped: res://assets/Image/Emblem/kleague_K03.png
+Loading resource: res://.godot/imported/kleague_K03.png-16447310e0dee0bd1f29977ba41b7841.ctex remapped: res://.godot/imported/kleague_K03.png-16447310e0dee0bd1f29977ba41b7841.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K03.png' remapped 'res://assets/Image/Emblem/kleague_K03.png' at thread -1
+Loading resource: res://assets/Image/Emblem/kleague_K39.png remapped: res://assets/Image/Emblem/kleague_K39.png
+Loading resource: res://.godot/imported/kleague_K39.png-a9bff44eb46e49e395e134993f70cf28.ctex remapped: res://.godot/imported/kleague_K39.png-a9bff44eb46e49e395e134993f70cf28.ctex
+Completed load for: 'res://assets/Image/Emblem/kleague_K39.png' remapped 'res://assets/Image/Emblem/kleague_K39.png' at thread -1
+[CareerUI] PLAYER_CREATION_READY clubs=28
+Loading resource: res://scenes/game_start.tscn remapped: res://scenes/game_start.tscn
+Completed load for: 'res://scenes/game_start.tscn' remapped 'res://scenes/game_start.tscn' at thread -1
+Loading resource: res://assets/ui/GameStart/Gamestart_BG_01.png remapped: res://assets/ui/GameStart/Gamestart_BG_01.png
+Loading resource: res://.godot/imported/Gamestart_BG_01.png-fc062c24c378f44e9d70828b97bc8cf2.ctex remapped: res://.godot/imported/Gamestart_BG_01.png-fc062c24c378f44e9d70828b97bc8cf2.ctex
+Completed load for: 'res://assets/ui/GameStart/Gamestart_BG_01.png' remapped 'res://assets/ui/GameStart/Gamestart_BG_01.png' at thread -1
+Loading resource: res://assets/ui/buttons/button_001.png remapped: res://assets/ui/buttons/button_001.png
+Loading resource: res://.godot/imported/button_001.png-91091d5b25e9cf4a560d27c1d0d8d8bb.ctex remapped: res://.godot/imported/button_001.png-91091d5b25e9cf4a560d27c1d0d8d8bb.ctex
+Completed load for: 'res://assets/ui/buttons/button_001.png' remapped 'res://assets/ui/buttons/button_001.png' at thread -1
+[CareerUI] GAME_START_READY has_profile=false
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"
+Accessibility: window 0 adapter destroyed.
