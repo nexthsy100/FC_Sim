@@ -8,6 +8,7 @@ const REQUIRED_ASSETS := [
 	"res://assets/ui/buttons/button_default.png",
 	"res://assets/ui/panels/panel_default.png",
 	"res://assets/Image/Player/uniform_001.png",
+	"res://assets/Image/Player/CreatePlayer_001.png",
 	"res://assets/Image/Emblem/kleague_K00.png"
 ]
 const REQUIRED_SCRIPTS := [
