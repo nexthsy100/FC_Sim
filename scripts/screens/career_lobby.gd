@@ -58,10 +58,29 @@ func _build_screen() -> void:
 	club.add_theme_font_size_override("font_size", 26)
 	club.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	club_header.add_child(club)
+	var player_row := HBoxContainer.new()
+	player_row.add_theme_constant_override("separation", 20)
+	player_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(player_row)
+
+	var portrait := TextureRect.new()
+	portrait.name = "PortraitSlot"
+	portrait.custom_minimum_size = Vector2(180, 266)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	portrait.texture = _load_profile_photo(str(profile.get("photo_path", "")))
+	player_row.add_child(portrait)
+
+	var player_info := VBoxContainer.new()
+	player_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	player_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	player_info.add_theme_constant_override("separation", 12)
+	player_row.add_child(player_info)
+
 	var name := Label.new()
 	name.text = str(profile.get("name", "선수"))
 	name.add_theme_font_size_override("font_size", 38)
-	content.add_child(name)
+	player_info.add_child(name)
 	var details := Label.new()
 	details.text = "%s  |  %s  |  #%d  |  주발: %s" % [
 		_position_name(str(profile.get("position", "FW"))),
@@ -70,12 +89,12 @@ func _build_screen() -> void:
 		profile.get("preferred_foot", "오른발")
 	]
 	details.add_theme_font_size_override("font_size", 19)
-	content.add_child(details)
+	player_info.add_child(details)
 	var note := Label.new()
-	note.text = "선수 프로필 저장 완료 · 실제 2027 선수 DB 및 선수 능력치는 변경되지 않았습니다."
+	note.text = "선수 프로필 및 사진 저장 완료 · 실제 2027 선수 DB 및 선수 능력치는 변경되지 않았습니다."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_color_override("font_color", Color("#a9bdce"))
-	content.add_child(note)
+	player_info.add_child(note)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(spacer)
@@ -104,6 +123,23 @@ func _make_button(label_text: String, primary: bool = false) -> Button:
 	button.add_theme_font_size_override("font_size", 18)
 	VISUAL_THEME.style_career_button(button, primary)
 	return button
+
+func _load_profile_photo(photo_path: String) -> Texture2D:
+	var path := photo_path
+	if path.is_empty():
+		path = "res://assets/Image/Player/CreatePlayer_001.png"
+	if path.begins_with("res://"):
+		if ResourceLoader.exists(path):
+			return load(path) as Texture2D
+		return null
+	var image := Image.new()
+	var error := image.load(path)
+	if error != OK or image.is_empty():
+		push_warning("[CareerUI] Could not load saved player photo: " + path)
+		if ResourceLoader.exists("res://assets/Image/Player/CreatePlayer_001.png"):
+			return load("res://assets/Image/Player/CreatePlayer_001.png") as Texture2D
+		return null
+	return ImageTexture.create_from_image(image)
 
 func _position_name(position: String) -> String:
 	match position:
