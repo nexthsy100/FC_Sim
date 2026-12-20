@@ -90,7 +90,8 @@ func _run() -> void:
 
 	var match_records: Variant = result.get("player_match_stats", null)
 	var substitutions: Variant = result.get("substitutions", null)
-	if int(result.get("schema_version", 0)) != 9 or not match_records is Array or match_records.size() != 50 or not substitutions is Array:
+	var metadata_players: Variant = result.get("players", null)
+	if int(result.get("schema_version", 0)) != 9 or not match_records is Array or not metadata_players is Array or match_records.size() != metadata_players.size() or not substitutions is Array:
 		push_error("[PlayerStateBridgeTest] Per-player career data export is incomplete: schema=%s players=%s" % [str(result.get("schema_version", 0)), str(match_records.size() if match_records is Array else -1)])
 		get_tree().quit(1)
 		return
