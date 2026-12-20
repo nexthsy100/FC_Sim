@@ -315,8 +315,8 @@ impl OpenFootballRuntime {
     }
 
     #[func]
-    fn simulate_kleague_match_data(&self, home_club_id: GString, away_club_id: GString) -> GString {
-        match run_kleague_match_data(home_club_id.to_string().as_str(), away_club_id.to_string().as_str()) {
+    fn simulate_kleague_match_data(&self, home_club_id: GString, away_club_id: GString, player_states_json: GString) -> GString {
+        match run_kleague_match_data(home_club_id.to_string().as_str(), away_club_id.to_string().as_str(), player_states_json.to_string().as_str()) {
             Ok(data) => GString::from(data.as_str()),
             Err(error) => {
                 let message = format!("{{\"status\":\"KLEAGUE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error));
@@ -650,6 +650,7 @@ fn build_fm_skills_from_legacy_stats(stats: &serde_json::Value) -> PlayerSkills 
 
 fn build_fm_player_for_selection(
     row: &serde_json::Value,
+    player_states: &serde_json::Value,
 ) -> Result<open_football_core::Player, String> {
     let raw_id = row.get("player_id").and_then(|v| v.as_str()).unwrap_or("0");
     let player_id = row.get("native_id").and_then(|v| v.as_u64())
@@ -659,6 +660,12 @@ fn build_fm_player_for_selection(
         .or_else(|| row.get("fm_player_id").and_then(|v| v.as_str()).and_then(|value| value.parse::<u32>().ok()))
         .ok_or_else(|| format!("Invalid native/FM player id for {raw_id}"))?;
     let name = row.get("name").and_then(|v| v.as_str()).unwrap_or("Unknown Player");
+    let state_key = player_id.to_string();
+    let player_state = player_states.get(&state_key);
+    let condition = player_state.and_then(|value| value.get("condition")).and_then(|value| value.as_i64()).unwrap_or(9000).clamp(0, 10000) as i16;
+    let fitness = player_state.and_then(|value| value.get("fitness")).and_then(|value| value.as_i64()).unwrap_or(9000).clamp(0, 10000) as i16;
+    let is_injured = player_state.and_then(|value| value.get("is_injured")).and_then(|value| value.as_bool()).unwrap_or(false);
+    let is_banned = player_state.and_then(|value| value.get("is_banned")).and_then(|value| value.as_bool()).unwrap_or(false);
     let age = row.get("age").and_then(|v| v.as_u64()).unwrap_or(25).clamp(16, 45) as i32;
     let birth_date = NaiveDate::from_ymd_opt(2027 - age, 6, 1)
         .ok_or_else(|| format!("Invalid birth date for {name}"))?;
@@ -778,8 +785,10 @@ fn build_fm_player_for_selection(
             PlayerPositions { positions: listed_positions }
         })
         .player_attributes(PlayerAttributes {
-            condition: 9000,
-            fitness: 9000,
+            condition,
+            fitness,
+            is_injured,
+            is_banned,
             height,
             weight,
             current_ability,
@@ -792,7 +801,7 @@ fn build_fm_player_for_selection(
     Ok(player)
 }
 
-pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -> Result<MatchSquad, String> {
+pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate, player_states: &serde_json::Value) -> Result<MatchSquad, String> {
     let player_doc: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON)
         .map_err(|error| format!("Could not parse K League player database: {error}"))?;
     let team_doc: serde_json::Value = serde_json::from_str(KLEAGUE_TEAMS_JSON)
@@ -841,7 +850,7 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
     // Hydrate the complete registered roster as Open Football Player objects.
     // The native selector, not FC_Sim's former CA-per-slot picker, decides the XI.
     let players = roster.iter()
-        .map(build_fm_player_for_selection)
+        .map(|row| build_fm_player_for_selection(row, player_states))
         .collect::<Result<Vec<_>, _>>()?;
     let native_team = Team::builder()
         .id(team_id)
@@ -920,22 +929,28 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
     Ok(squad)
 }
 
-fn run_kleague_match_data(home_club_id: &str, away_club_id: &str) -> Result<String, String> {
+fn run_kleague_match_data(home_club_id: &str, away_club_id: &str, player_states_json: &str) -> Result<String, String> {
     if home_club_id == away_club_id {
         return Err(String::from("Home and away clubs must be different"));
     }
     let date = NaiveDate::from_ymd_opt(2027, 3, 1)
         .ok_or_else(|| String::from("Invalid K League fixture date"))?;
-    let home = build_kleague_squad(home_club_id, 1, date)?;
-    let away = build_kleague_squad(away_club_id, 2, date)?;
+    let player_states: serde_json::Value = serde_json::from_str(player_states_json)
+        .map_err(|error| format!("Invalid FC_Sim player state payload: {error}"))?;
+    if !player_states.is_object() {
+        return Err(String::from("FC_Sim player state payload must be a JSON object"));
+    }
+    let home = build_kleague_squad(home_club_id, 1, date, &player_states)?;
+    let away = build_kleague_squad(away_club_id, 2, date, &player_states)?;
     run_match_data(home, away, date, "fc-sim-kleague-2027")
 }
 
 fn run_demo_match() -> Result<String, String> {
     let date = NaiveDate::from_ymd_opt(2027, 3, 1)
         .ok_or_else(|| String::from("Invalid K League fixture date"))?;
-    let home = build_kleague_squad("SUWON_BLUEWINGS", 1, date)?;
-    let away = build_kleague_squad("FC_SEOUL", 2, date)?;
+    let empty_player_states = serde_json::Value::Null;
+    let home = build_kleague_squad("SUWON_BLUEWINGS", 1, date, &empty_player_states)?;
+    let away = build_kleague_squad("FC_SEOUL", 2, date, &empty_player_states)?;
     let home_players = home.main_squad.len() + home.substitutes.len();
     let away_players = away.main_squad.len() + away.substitutes.len();
     let fixture = FixtureContext::new("fc-sim-kleague-2027-summary", date, CompetitionKind::Friendly, false);
