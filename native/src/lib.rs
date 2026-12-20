@@ -1353,7 +1353,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         player_states_json,
         frames
     );
-    output.pop();
+    let _ = output.pop();
     output.push_str(",\"player_match_stats\":");
     output.push_str(&player_match_stats_json);
     output.push_str(",\"substitutions\":");
