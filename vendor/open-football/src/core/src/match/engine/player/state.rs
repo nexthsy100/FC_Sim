@@ -537,6 +537,8 @@ impl PlayerMatchState {
             Self::run_handler(player, player_position_group, context, tick_context);
         #[cfg(feature = "match-logs")]
         if player_position_group == PlayerFieldPositionGroup::Goalkeeper
+            && (state_before_overrides.compact_id() != player.state.compact_id()
+                || player.in_state_time == 0)
             && let Some(target) = &tick_context.ball.cached_shot_target
         {
             let shot_key = format!(
