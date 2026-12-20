@@ -43,7 +43,7 @@ try {
     Push-Location $sourceRoot
     try {
         # Import every UI and Image asset folder, including atlases, textures and backgrounds.
-        & git sparse-checkout set assets/ui assets/Image assets/Mesh
+        & git sparse-checkout set assets
         if ($LASTEXITCODE -ne 0) { throw "git sparse-checkout failed with exit code $LASTEXITCODE" }
     } finally { Pop-Location }
 
@@ -67,6 +67,9 @@ try {
         if ($item.Length -le 0) { throw "Required asset is empty: $relative" }
         Write-Host ("  OK {0} ({1} bytes)" -f $relative, $item.Length)
     }
+    $sourceAssetFiles = @(Get-ChildItem (Join-Path $sourceRoot "assets") -File -Recurse).Count
+    $targetAssetFiles = @(Get-ChildItem (Join-Path $projectRoot "assets") -File -Recurse).Count
+    if ($targetAssetFiles -lt $sourceAssetFiles) { throw "Asset copy incomplete: source_files=$sourceAssetFiles target_files=$targetAssetFiles" }
     $emblemCount = @(Get-ChildItem (Join-Path $projectRoot "assets\Image\Emblem") -File -Filter "*.png").Count
     $playerImageCount = @(Get-ChildItem (Join-Path $projectRoot "assets\Image\Player") -File -Filter "*.png").Count
     $uiImageCount = @(Get-ChildItem (Join-Path $projectRoot "assets\ui") -File -Recurse | Where-Object { $_.Extension -in @(".png", ".svg", ".webp") }).Count
@@ -75,7 +78,7 @@ try {
     if ($uiImageCount -lt 1) { throw "No UI image resources were copied." }
 
     Step 100 "IMPORT_ASSETS_PASS"
-    Write-Host ("RESULT: PASS; ui_images={0}; player_images={1}; emblem_png={2}" -f $uiImageCount, $playerImageCount, $emblemCount)
+    Write-Host ("RESULT: PASS; all_asset_files={0}; ui_images={1}; player_images={2}; emblem_png={3}" -f $targetAssetFiles, $uiImageCount, $playerImageCount, $emblemCount)
     exit 0
 }
 catch {
