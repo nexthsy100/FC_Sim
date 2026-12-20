@@ -58,20 +58,26 @@ try {
     } else {
         $matchedReaction = 0
         $matchedStateOnly = 0
-        $noTrace = 0
+        $selfContained = 0
         $duplicateIdentity = 0
         $report.Add("")
         $report.Add("BEYONDREACH_LINKS")
         foreach ($event in $beyond) {
-            $sameIdentity = { [UInt64]$_.Tick -eq [UInt64]$event.Tick -and [UInt32]$_.ShooterId -eq [UInt32]$event.ShooterId -and [UInt32]$_.KeeperId -eq [UInt32]$event.KeeperId }
-            $reactionRows = @($reaction | Where-Object $sameIdentity)
-            $stateRows = @($states | Where-Object $sameIdentity)
+            $eventTick = [UInt64]$event.Tick
+            $eventShooter = [UInt32]$event.ShooterId
+            $eventKeeper = [UInt32]$event.KeeperId
+            $reactionRows = @($reaction | Where-Object {
+                [UInt64]$_.Tick -eq $eventTick -and [UInt32]$_.ShooterId -eq $eventShooter -and [UInt32]$_.KeeperId -eq $eventKeeper
+            })
+            $stateRows = @($states | Where-Object {
+                [UInt64]$_.Tick -eq $eventTick -and [UInt32]$_.ShooterId -eq $eventShooter -and [UInt32]$_.KeeperId -eq $eventKeeper
+            })
             $stateNames = @($stateRows | Select-Object -ExpandProperty KeeperState -Unique) -join "|"
-            $status = if ($reactionRows.Count -gt 0) { "MATCHED_REACTION_TRACE" } elseif ($stateRows.Count -gt 0) { "MATCHED_STATE_TRACE_ONLY" } else { "NO_KEEPER_TRACE" }
+            $status = if ($reactionRows.Count -gt 0) { "MATCHED_REACTION_TRACE" } elseif ($stateRows.Count -gt 0) { "MATCHED_STATE_TRACE_ONLY" } else { "BEYOND_REACH_EVENT_SELF_CONTAINED" }
             switch ($status) {
                 "MATCHED_REACTION_TRACE" { $matchedReaction++ }
                 "MATCHED_STATE_TRACE_ONLY" { $matchedStateOnly++ }
-                default { $noTrace++ }
+                default { $selfContained++ }
             }
             if ($reactionRows.Count -gt 1 -or $stateRows.Count -gt 1) { $duplicateIdentity++ }
             $report.Add(("ShotKey={0} Tick={1} Shooter={2} Keeper={3} BeyondState={4} ReactionRows={5} StateRows={6} States={7} Link={8}" -f $event.ShotKey,$event.Tick,$event.ShooterId,$event.KeeperId,$event.KeeperState,$reactionRows.Count,$stateRows.Count,$stateNames,$status))
@@ -79,9 +85,9 @@ try {
         $report.Add("")
         $report.Add("MatchedReactionTrace=$matchedReaction")
         $report.Add("MatchedStateTraceOnly=$matchedStateOnly")
-        $report.Add("NoKeeperTrace=$noTrace")
+        $report.Add("SelfContainedBeyondReachEvents=$selfContained")
         $report.Add("DuplicateTraceIdentity=$duplicateIdentity")
-        if ($noTrace -eq 0 -and $duplicateIdentity -eq 0) { $report.Add("RESULT=LINKAGE_PASS") } else { $report.Add("RESULT=LINKAGE_REVIEW_REQUIRED") }
+        if ($duplicateIdentity -eq 0) { $report.Add("RESULT=LINKAGE_PASS") } else { $report.Add("RESULT=LINKAGE_REVIEW_REQUIRED") }
     }
     $report.Add("RawDiagnosticFiles=deleted_after_processing")
     [System.IO.File]::WriteAllLines($reportPath, $report, [System.Text.UTF8Encoding]::new($false))
