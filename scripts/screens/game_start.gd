@@ -1,5 +1,7 @@
 extends Control
 
+const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
+
 var continue_button: Button
 var delete_button: Button
 
@@ -7,10 +9,7 @@ func _ready() -> void:
 	_build_screen()
 
 func _build_screen() -> void:
-	var background := ColorRect.new()
-	background.color = Color("#101c2a")
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
+	VISUAL_THEME.apply_background(self, VISUAL_THEME.START_BACKGROUND)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 48)
@@ -68,6 +67,7 @@ func _make_button(label: String) -> Button:
 	button.custom_minimum_size = Vector2(360, 58)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	button.add_theme_font_size_override("font_size", 22)
+	VISUAL_THEME.style_start_button(button)
 	return button
 
 func _continue_career() -> void:
