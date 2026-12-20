@@ -24,7 +24,7 @@ if not exist "scripts\verification\career_scenes_smoke.gd" (
 
 echo [40%%] Running headless scene smoke test
 set "STAGE=GODOT_HEADLESS"
-"%GODOT%" --headless --path "%~dp0." --script "res://scripts/verification/career_scenes_smoke.gd" > "%LOG_FILE%" 2>&1
+"%GODOT%" --headless --path "%~dp0." "res://scenes/verification/career_scenes_smoke.tscn" > "%LOG_FILE%" 2>&1
 set "EXIT_CODE=%ERRORLEVEL%"
 if not "%EXIT_CODE%"=="0" goto :fail
 
