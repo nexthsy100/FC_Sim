@@ -1,15 +1,17 @@
 KEEPER_SIGNED_ARRIVAL_RUNTIME_CHECK
 Match=SUWON_FC vs JEONBUK_MOTORS
-MatchId=keeper-signed-arrival-runtime-001 Seed=2027121801
+MatchId=keeper-reach-correlation-001 Seed=2027121801
 ProcessExitCode=0
-KeeperShotTrackRows=30
-[FC_Sim][StandaloneKeeperSaveDiag] physics_labels=["held", "tipped", "parried", "spilled", "fumbled", "howler", "deflected", "beaten"] physics=[0, 0, 0, 0, 0, 0, 0, 0] beyond_reach=3 keeper_state_machine_shot_resolutions=0 physics_and_keeper_state_machine=0 state_machine_scope=shot_resolution_only strike_shots_by_state=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 2, 0, 0] strike_speed_cmps_by_state=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1581, 0, 0, 0, 1118, 0, 0] strike_off_line_cm_by_state=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2030, 0, 0, 0, 714, 0, 0] rebounds=0 rebound_ends=[0, 0, 0, 0, 0, 0, 0, 0] dives=4 dives_landed=2 dives_up_airborne=1 dives_never_airborne=0 spells_cut=1 redives=0
-[FC_Sim][StandaloneMatchSummary] home=SUWON_FC score=0-3 away=JEONBUK_MOTORS duration_ms=5653390 goals=3 home_shots=1 home_on_target=0 home_goals=0 home_player_goals=0 home_own_goals=0 home_xg=0.174 away_shots=7 away_on_target=3 away_goals=3 away_player_goals=3 away_own_goals=0 away_xg=0.728
-NEGATIVE_SHOT ShotKey=773.012:285.604:264.021:0.000 FirstNegativeElapsed=9.171 FirstNegativeTicksLeft=-0.640 Ball=(798.972,274.791) Velocity=(2.824,-1.195) Keeper=(797.991,307.580) LastElapsed=25.224 LastTicksLeft=-16.140 Rows=17
-NEGATIVE_SHOT ShotKey=792.210:281.265:281.263:0.871 FirstNegativeElapsed=8.132 FirstNegativeTicksLeft=-0.819 Ball=(815.992,289.167) Velocity=(2.940,0.924) Keeper=(815.815,257.436) LastElapsed=16.556 LastTicksLeft=-8.879 Rows=10
-ShotGroups=5
-PositiveTicksLeftRows=5
+KeeperShotTrackRows=31
+KeeperBeyondReachEvents=1
+[FC_Sim][StandaloneKeeperSaveDiag] physics_labels=["held", "tipped", "parried", "spilled", "fumbled", "howler", "deflected", "beaten"] physics=[2, 0, 0, 0, 0, 0, 0, 3] beyond_reach=1 keeper_state_machine_shot_resolutions=0 physics_and_keeper_state_machine=0 state_machine_scope=shot_resolution_only strike_shots_by_state=[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 5, 0, 0] strike_speed_cmps_by_state=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3803, 0, 0, 0, 2148, 0, 0] strike_off_line_cm_by_state=[496, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5102, 0, 0, 0, 1014, 0, 0] rebounds=0 rebound_ends=[0, 0, 0, 0, 0, 0, 0, 0] dives=11 dives_landed=9 dives_up_airborne=1 dives_never_airborne=0 spells_cut=1 redives=0
+[FC_Sim][StandaloneMatchSummary] home=SUWON_FC score=0-2 away=JEONBUK_MOTORS duration_ms=5596750 goals=2 home_shots=5 home_on_target=2 home_goals=0 home_player_goals=0 home_own_goals=0 home_xg=0.693 away_shots=18 away_on_target=4 away_goals=2 away_player_goals=2 away_own_goals=0 away_xg=2.217
+[FC_Sim][KeeperBeyondReach] shot_key=785.662:234.145:264.567:0.842 tick=533717 shooter_id=1490757383 keeper_id=3930944424 keeper_state=Goalkeeper(Catching) keeper_dive_aim=false keeper_grounded=false gap=22.715 reach=12.777 lateral_error=22.715 ball_z=1.349 extended=false late=0.000 keeper_x=801.483 keeper_y=214.654 goal_x=840.000 goal_y=272.000 ball_x=794.608 ball_y=237.369 goal_line_y=264.567 keeper_ball_y_error=22.715 keeper_goal_line_y_error=49.913 keeper_depth=38.517
+NEGATIVE_SHOT ShotKey=33.951:231.859:314.188:0.132 FirstNegativeElapsed=1.000 FirstNegativeTicksLeft=-2.102 Ball=(32.766,234.815) Velocity=(-1.185,2.956) Keeper=(43.387,215.446) LastElapsed=1.000 LastTicksLeft=-2.102 Rows=1
+NEGATIVE_SHOT ShotKey=785.662:234.145:264.567:0.842 FirstNegativeElapsed=6.071 FirstNegativeTicksLeft=-0.300 Ball=(803.383,240.671) Velocity=(2.906,1.109) Keeper=(801.483,214.654) LastElapsed=19.787 LastTicksLeft=-13.604 Rows=15
+ShotGroups=17
+PositiveTicksLeftRows=16
 ZeroTicksLeftRows=0
-NegativeTicksLeftRows=25
+NegativeTicksLeftRows=15
 ShotsWithNegativeTicksLeft=2
 RESULT=PASS_SIGNED_ARRIVAL_OBSERVED
