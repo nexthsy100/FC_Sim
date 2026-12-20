@@ -36,6 +36,25 @@ func load_schedule() -> bool:
 	print("[SeasonSchedule] loaded fixtures=", fixtures.size(), " schema=", SCHEMA_VERSION)
 	return true
 
+func _is_valid_calendar_date(value: String) -> bool:
+	if value.length() != 10:
+		return false
+	var parts := value.split("-")
+	if parts.size() != 3 or parts[0].length() != 4 or parts[1].length() != 2 or parts[2].length() != 2:
+		return false
+	if not parts[0].is_valid_int() or not parts[1].is_valid_int() or not parts[2].is_valid_int():
+		return false
+	var year := int(parts[0])
+	var month := int(parts[1])
+	var day := int(parts[2])
+	if year <= 0 or month < 1 or month > 12 or day < 1:
+		return false
+	var days_in_month := [31, 29 if _is_leap_year(year) else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+	return day <= int(days_in_month[month - 1])
+
+func _is_leap_year(year: int) -> bool:
+	return year % 400 == 0 or (year % 4 == 0 and year % 100 != 0)
+
 func build_fixture_id(season: int, competition_id: String, round_number: int,
 		home_club_id: String, away_club_id: String) -> String:
 	return "%d:%s:R%02d:%s:%s" % [
@@ -105,8 +124,8 @@ func import_schedule(season: int, rows: Array, persist: bool = true) -> bool:
 		var match_date := str(row.get("date", "")).strip_edges()
 		var home_id := str(row.get("home_club_id", "")).strip_edges()
 		var away_id := str(row.get("away_club_id", "")).strip_edges()
-		if competition_id.is_empty() or round_number <= 0 or date_regex.search(match_date) == null:
-			load_error = "일정 %d번의 대회/라운드/날짜 형식이 잘못되었습니다." % (index + 1)
+		if competition_id.is_empty() or round_number <= 0 or date_regex.search(match_date) == null or not _is_valid_calendar_date(match_date):
+			load_error = "일정 %d번의 대회/라운드/실제 달력 날짜가 잘못되었습니다." % (index + 1)
 			return false
 		if home_id.is_empty() or away_id.is_empty() or home_id == away_id:
 			load_error = "일정 %d번의 홈/원정 구단이 올바르지 않습니다." % (index + 1)
@@ -116,8 +135,13 @@ func import_schedule(season: int, rows: Array, persist: bool = true) -> bool:
 			return false
 		var home_team: Dictionary = TestDatabase.teams_by_id[home_id]
 		var away_team: Dictionary = TestDatabase.teams_by_id[away_id]
-		if str(home_team.get("league", "")) != str(away_team.get("league", "")):
+		var home_league := str(home_team.get("league", "")).to_upper()
+		var away_league := str(away_team.get("league", "")).to_upper()
+		if home_league != away_league:
 			load_error = "동일 리그가 아닌 구단끼리의 일정입니다."
+			return false
+		if competition_id in ["K1", "K2"] and (home_league != competition_id or away_league != competition_id):
+			load_error = "대회 구분과 구단의 확정 리그 편성이 일치하지 않습니다: competition=%s home=%s away=%s" % [competition_id, home_league, away_league]
 			return false
 		var fixture_id := build_fixture_id(season, competition_id, round_number, home_id, away_id)
 		if staged.has(fixture_id):
