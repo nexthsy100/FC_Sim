@@ -1,5 +1,7 @@
 extends Control
 
+const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
+
 var name_input: LineEdit
 var club_select: OptionButton
 var position_select: OptionButton
@@ -30,10 +32,7 @@ func _ready() -> void:
 	print("[CareerUI] PLAYER_CREATION_READY clubs=", _clubs.size())
 
 func _build_screen() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color("#101c2a")
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 42)
@@ -56,11 +55,15 @@ func _build_screen() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(scroll)
+	var form_panel := PanelContainer.new()
+	form_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	VISUAL_THEME.apply_panel(form_panel)
+	scroll.add_child(form_panel)
 	var form := VBoxContainer.new()
 	form.custom_minimum_size.x = 620
 	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	form.add_theme_constant_override("separation", 12)
-	scroll.add_child(form)
+	form_panel.add_child(form)
 	name_input = LineEdit.new()
 	_add_field(form, "선수 이름", name_input)
 	name_input.placeholder_text = "이름 입력"
@@ -95,12 +98,14 @@ func _build_screen() -> void:
 	var back := Button.new()
 	back.text = "뒤로"
 	back.custom_minimum_size.y = 52
+	VISUAL_THEME.style_career_button(back, false)
 	back.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/game_start.tscn"))
 	actions.add_child(back)
 	create_button = Button.new()
 	create_button.text = "선수 생성 및 커리어 시작"
 	create_button.custom_minimum_size = Vector2(280, 52)
 	create_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	VISUAL_THEME.style_career_button(create_button, true)
 	create_button.pressed.connect(_create_player)
 	actions.add_child(create_button)
 
