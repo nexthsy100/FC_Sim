@@ -22,7 +22,7 @@ $required = @(
     "assets\Mesh\Object\FreeKick_Mannequin_01\mesh_Default_albedo.png",
     "assets\Mesh\Object\FreeKick_Mannequin_01\mesh_Default_normal.png",
     "assets\Mesh\Object\FreeKick_Mannequin_01\mesh_Default_orm.png",
-    "assets\match\pitch\pitch_texture.png"
+    "assets\match\pitch\pitch_topdown_68x105.png"
 )
 
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
