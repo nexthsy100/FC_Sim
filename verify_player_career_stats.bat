@@ -37,6 +37,8 @@ findstr /L /C:"CAREER_STATS_OK" "%LOG%" >nul
 if errorlevel 1 goto :missing
 findstr /L /C:"CAREER_STATS_PERSISTENCE_OK" "%LOG%" >nul
 if errorlevel 1 goto :missing
+findstr /L /C:"FIXTURE_RESULT_BRIDGE_OK" "%LOG%" >nul
+if errorlevel 1 goto :missing
 echo [100%%] PASS: career stats persistence and duplicate protection verified.
 echo Log: %LOG%
 exit /b 0
