@@ -20,7 +20,7 @@ func _verify() -> void:
 	if not ClassDB.class_exists("OpenFootballRuntime"):
 		failures.append("OpenFootballRuntime class is not registered")
 	else:
-		var runtime := ClassDB.instantiate("OpenFootballRuntime")
+		var runtime: Object = ClassDB.instantiate("OpenFootballRuntime")
 		if runtime == null:
 			failures.append("OpenFootballRuntime instantiation failed")
 		else:
