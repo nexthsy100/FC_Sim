@@ -14,6 +14,7 @@ TestDatabase="*res://scripts/systems/test_database.gd"
 PlayerCareerState="*res://scripts/systems/player_career_state.gd"
 PlayerCareerStats="*res://scripts/systems/player_career_stats.gd"
 SeasonSchedule="*res://scripts/systems/season_schedule.gd"
+FixtureMatchRunner="*res://scripts/systems/fixture_match_runner.gd"
 
 [display]
 window/size/viewport_width=1280
