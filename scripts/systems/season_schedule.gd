@@ -210,3 +210,50 @@ func save_schedule() -> bool:
 	file.store_string(JSON.stringify({"schema_version": SCHEMA_VERSION, "fixtures": fixtures}, "\t"))
 	file.close()
 	return true
+
+## Builds K1 triple round-robin pairings only. Dates are intentionally omitted:
+## the 2027 calendar must be assigned separately using the 2026 season cadence.
+## 14 clubs x 13 opponents x 3 meetings = 39 rounds / 273 fixtures.
+func generate_k1_triple_round_robin_pairings(season: int = 2027) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if not loaded or not TestDatabase.loaded or season <= 0:
+		load_error = "K1 대진표 생성에 필요한 DB/시즌 값이 준비되지 않았습니다."
+		return result
+	var club_ids := TestDatabase.get_team_ids("K1")
+	club_ids.sort()
+	if club_ids.size() != 14:
+		load_error = "K1 풀 리그 대진표는 정확히 14개 구단이 필요합니다."
+		return result
+	var original_ids := club_ids.duplicate()
+	for club_id in club_ids:
+		var club := TestDatabase.get_team(club_id)
+		if club.is_empty() or str(club.get("league", "")).to_upper() != "K1":
+			load_error = "K1 대진표에 유효하지 않은 구단이 포함되었습니다: " + club_id
+			return []
+	for cycle_index in range(3):
+		var rotation := original_ids.duplicate()
+		for round_index in range(13):
+			var round_number := cycle_index * 13 + round_index + 1
+			for pair_index in range(7):
+				var first_id: String = rotation[pair_index]
+				var second_id: String = rotation[13 - pair_index]
+				var first_original_index := original_ids.find(first_id)
+				var first_is_home := (round_index + first_original_index) % 2 == 0
+				if cycle_index == 1:
+					first_is_home = not first_is_home
+				var home_id := first_id if first_is_home else second_id
+				var away_id := second_id if first_is_home else first_id
+				result.append({
+					"fixture_id": build_fixture_id(season, "K1", round_number, home_id, away_id),
+					"season": season,
+					"competition_id": "K1",
+					"round_number": round_number,
+					"home_club_id": home_id,
+					"away_club_id": away_id
+				})
+			var last_id: String = rotation.pop_back()
+			rotation.insert(1, last_id)
+	load_error = ""
+	print("[SeasonSchedule] K1_TRIPLE_ROUND_ROBIN_BUILT season=", season,
+		" rounds=39 fixtures=", result.size(), " dates_assigned=false")
+	return result
