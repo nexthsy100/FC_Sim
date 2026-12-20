@@ -1,0 +1,31 @@
+WorkerThreadPool: 8 threads, 2 max low-priority.
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+TextServer: Added interface "Dummy"
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
+Using "default" pen tablet driver...
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)".
+CORE API HASH: 3769296884
+EDITOR API HASH: 3146738256
+SceneTreeFTI: traversal method DEFAULT
+Loading resource: res://scripts/systems/test_database.gd remapped: res://scripts/systems/test_database.gd
+Completed load for: 'res://scripts/systems/test_database.gd' remapped 'res://scripts/systems/test_database.gd' at thread -1
+Loading resource: res://scripts/systems/player_career_state.gd remapped: res://scripts/systems/player_career_state.gd
+Completed load for: 'res://scripts/systems/player_career_state.gd' remapped 'res://scripts/systems/player_career_state.gd' at thread -1
+Loading resource: res://scripts/systems/player_career_stats.gd remapped: res://scripts/systems/player_career_stats.gd
+Completed load for: 'res://scripts/systems/player_career_stats.gd' remapped 'res://scripts/systems/player_career_stats.gd' at thread -1
+Loaded system CA certificates
+Loading resource: res://tools/verify_player_career_stats.tscn remapped: res://tools/verify_player_career_stats.tscn
+Loading resource: res://tools/verify_player_career_stats.gd remapped: res://tools/verify_player_career_stats.gd
+Completed load for: 'res://tools/verify_player_career_stats.gd' remapped 'res://tools/verify_player_career_stats.gd' at thread -1
+Completed load for: 'res://tools/verify_player_career_stats.tscn' remapped 'res://tools/verify_player_career_stats.tscn' at thread -1
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[PlayerCareerState] loaded players=661 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[PlayerCareerStats] MATCH_RECORDED id=__career_stats_verification__ season=2027 players=2 substitutions=1
+[PlayerCareerStats] loaded matches=1 schema=1
+[PlayerCareerStatsTest] CAREER_STATS_OK match_idempotency=true season_appearances=1 goals=2 assists=1
+[PlayerCareerStatsTest] CAREER_STATS_PERSISTENCE_OK save_reload=true original_data_restored=true
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"
