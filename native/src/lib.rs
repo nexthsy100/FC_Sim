@@ -666,6 +666,7 @@ fn build_fm_player_for_selection(
     let fitness = player_state.and_then(|value| value.get("fitness")).and_then(|value| value.as_i64()).unwrap_or(9000).clamp(0, 10000) as i16;
     let is_injured = player_state.and_then(|value| value.get("is_injured")).and_then(|value| value.as_bool()).unwrap_or(false);
     let is_banned = player_state.and_then(|value| value.get("is_banned")).and_then(|value| value.as_bool()).unwrap_or(false);
+    fc_print!("[FC_Sim][PlayerStateMap] player={} native_id={} condition={} fitness={} is_injured={} is_banned={} source=FC_Sim_PlayerCareerState", name, player_id, condition, fitness, is_injured, is_banned);
     let age = row.get("age").and_then(|v| v.as_u64()).unwrap_or(25).clamp(16, 45) as i32;
     let birth_date = NaiveDate::from_ymd_opt(2027 - age, 6, 1)
         .ok_or_else(|| format!("Invalid birth date for {name}"))?;
