@@ -19,7 +19,7 @@ if not exist "%SCRIPT%" (
 
 if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
 
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$p=(Resolve-Path '%SCRIPT%').Path; $t=$null; $e=$null; [System.Management.Automation.Language.Parser]::ParseFile($p,[ref]$t,[ref]$e) ^| Out-Null; if ($e.Count -eq 0) { Write-Output 'POWERSHELL_SYNTAX: PASS'; exit 0 } else { Write-Output 'POWERSHELL_SYNTAX: FAIL'; $e ^| ForEach-Object { Write-Output ('Line {0}: {1}' -f $_.Extent.StartLineNumber,$_.Message) }; exit 1 }" > "%LOG_FILE%" 2>&1
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$p=(Resolve-Path '%SCRIPT%').Path; $t=$null; $e=$null; [System.Management.Automation.Language.Parser]::ParseFile($p,[ref]$t,[ref]$e) | Out-Null; if ($e.Count -eq 0) { Write-Output 'POWERSHELL_SYNTAX: PASS'; exit 0 } else { Write-Output 'POWERSHELL_SYNTAX: FAIL'; foreach ($item in $e) { Write-Output ('Line {0}: {1}' -f $item.Extent.StartLineNumber,$item.Message) }; exit 1 }" > "%LOG_FILE%" 2>&1
 
 set "CHECK_EXIT=%ERRORLEVEL%"
 
