@@ -326,6 +326,23 @@ impl OpenFootballRuntime {
     }
 
     #[func]
+    fn simulate_fixture_match_data(&self, fixture_id: GString, match_date: GString, home_club_id: GString, away_club_id: GString, player_states_json: GString) -> GString {
+        match run_fixture_match_data(
+            fixture_id.to_string().as_str(),
+            match_date.to_string().as_str(),
+            home_club_id.to_string().as_str(),
+            away_club_id.to_string().as_str(),
+            player_states_json.to_string().as_str()
+        ) {
+            Ok(data) => GString::from(data.as_str()),
+            Err(error) => {
+                let message = format!("{{\"status\":\"KLEAGUE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error));
+                GString::from(message.as_str())
+            }
+        }
+    }
+
+    #[func]
     fn simulate_demo_match_data(&self) -> GString {
         match run_demo_match_data() {
             Ok(data) => GString::from(data.as_str()),
@@ -948,6 +965,25 @@ fn run_kleague_match_data(home_club_id: &str, away_club_id: &str, player_states_
     let home = build_kleague_squad_with_states(home_club_id, 1, date, &player_states)?;
     let away = build_kleague_squad_with_states(away_club_id, 2, date, &player_states)?;
     run_match_data(home, away, date, "fc-sim-kleague-2027")
+}
+
+fn run_fixture_match_data(fixture_id: &str, match_date: &str, home_club_id: &str, away_club_id: &str, player_states_json: &str) -> Result<String, String> {
+    if fixture_id.trim().is_empty() {
+        return Err(String::from("Fixture ID must not be empty"));
+    }
+    if home_club_id == away_club_id {
+        return Err(String::from("Home and away clubs must be different"));
+    }
+    let date = NaiveDate::parse_from_str(match_date, "%Y-%m-%d")
+        .map_err(|error| format!("Invalid fixture date '{match_date}': {error}"))?;
+    let player_states: serde_json::Value = serde_json::from_str(player_states_json)
+        .map_err(|error| format!("Invalid FC_Sim player state payload: {error}"))?;
+    if !player_states.is_object() {
+        return Err(String::from("FC_Sim player state payload must be a JSON object"));
+    }
+    let home = build_kleague_squad_with_states(home_club_id, 1, date, &player_states)?;
+    let away = build_kleague_squad_with_states(away_club_id, 2, date, &player_states)?;
+    run_match_data(home, away, date, fixture_id)
 }
 
 fn run_demo_match() -> Result<String, String> {
