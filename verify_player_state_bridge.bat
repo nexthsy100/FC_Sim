@@ -45,7 +45,7 @@ if not "%GODOT_EXIT%"=="0" (
   powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 60"
   exit /b 1
 )
-findstr /C:"[PlayerCareerState] loaded players=661" "%LOG%" >nul
+findstr /L /C:"[PlayerCareerState] loaded players=661" "%LOG%" >nul
 if errorlevel 1 goto :missing
 findstr /C:"[FC_Sim][PlayerStateMap]" "%LOG%" >nul
 if errorlevel 1 goto :missing
