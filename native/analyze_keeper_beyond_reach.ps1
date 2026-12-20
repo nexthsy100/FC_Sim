@@ -14,7 +14,7 @@ if ([string]::IsNullOrWhiteSpace($RunDirectory)) {
             (Test-Path -LiteralPath (Join-Path $_.FullName "keeper_beyond_reach.csv")) -and
             (Test-Path -LiteralPath (Join-Path $_.FullName "keeper_beyond_reach_linkage.csv")) -and
             (Test-Path -LiteralPath (Join-Path $_.FullName "keeper_shot_track.csv"))
-        } | Sort-Object LastWriteTime -Descending)
+        } | Sort-Object Name -Descending)
 
     if ($candidates.Count -eq 0) {
         throw "분석 가능한 local_20_matches 로그 폴더를 찾지 못했습니다."
@@ -123,7 +123,7 @@ $ratioMedian = if ($ratios.Count -gt 0) {
     if (($ratios.Count % 2) -eq 1) {
         $ratios[[int][math]::Floor($ratios.Count / 2)]
     } else {
-        [math]::Round(($ratios[($ratios.Count / 2) - 1] + $ratios[$ratios.Count / 2]) / 2, 3)
+        [math]::Round(($ratios[[int]($ratios.Count / 2) - 1] + $ratios[[int]($ratios.Count / 2)]) / 2, 3)
     }
 } else { 0 }
 
