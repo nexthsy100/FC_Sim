@@ -3170,6 +3170,39 @@ impl KeeperShotDive {
     fn reaction(ctx: &StateProcessingContext) -> Option<(f32, usize, GoalkeeperSkillProfile)> {
         let ticks = KeeperShotReaction::ticks_left(ctx);
         if !ticks.is_finite() || ticks <= 0.0 || ticks > Self::FLIGHT_TICKS {
+            // Keep one direct observation at the exact decision gate where
+            // a passed shot is rejected. PreparingForSave may stop emitting
+            // its per-tick trace as soon as the keeper changes state, so this
+            // compact record captures the first negative signed-arrival
+            // sample without changing the decision or movement.
+            #[cfg(feature = "match-logs")]
+            if ticks.is_finite() && ticks < 0.0 {
+                if let Some(target) = ctx.tick_context.ball.cached_shot_target.as_ref() {
+                    let ball = &ctx.tick_context.positions.ball;
+                    let shot_key = format!(
+                        "{:.3}:{:.3}:{:.3}:{:.3}",
+                        target.struck_from.x,
+                        target.struck_from.y,
+                        target.goal_line_y,
+                        target.goal_line_z
+                    );
+                    println!(
+                        "[FC_Sim][KeeperShotTrack] phase=signed_arrival_expired shot_key={} shot_tick={} shooter_id={} keeper_id={} keeper_x={:.3} keeper_y={:.3} ball_x={:.3} ball_y={:.3} ball_vx={:.3} ball_vy={:.3} shot_elapsed={:.3} ticks_left={:.3}",
+                        shot_key,
+                        ctx.tick_context.ball.census_shot_tick,
+                        ctx.tick_context.ball.census_shot_shooter_id,
+                        ctx.player.id,
+                        ctx.player.position.x,
+                        ctx.player.position.y,
+                        ball.position.x,
+                        ball.position.y,
+                        ball.velocity.x,
+                        ball.velocity.y,
+                        KeeperShotReaction::since_strike(ctx),
+                        ticks
+                    );
+                }
+            }
             #[cfg(feature = "match-logs")]
             KeeperDiveDiag::note(1);
             return None;
