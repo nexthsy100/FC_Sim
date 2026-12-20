@@ -37,6 +37,16 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 
+	var native_method_args := -1
+	for method_info in runtime.get_method_list():
+		if str(method_info.get("name", "")) == "simulate_kleague_match_data":
+			native_method_args = (method_info.get("args", []) as Array).size()
+			break
+	if native_method_args != 3:
+		push_error("[PlayerStateBridgeTest] Native API signature mismatch: expected 3 arguments, found " + str(native_method_args) + ". Check that the latest DLL was copied to the active Godot configuration.")
+		get_tree().quit(1)
+		return
+
 	var payload: Variant = JSON.parse_string(player_career_state.call("get_native_state_payload", ["SUWON_BLUEWINGS", "FC_SEOUL"]))
 	if not payload is Dictionary:
 		push_error("[PlayerStateBridgeTest] Could not build player-state JSON payload")
