@@ -4,6 +4,8 @@ extends Node
 
 const SAVE_PATH := "user://season_schedule.json"
 const SCHEMA_VERSION := 1
+const IMPORT_DATA_TYPE := "FC_SIM_AUTHORITATIVE_FIXTURES"
+const DEFAULT_IMPORT_PATH := "user://incoming/fixtures_2027.json"
 
 var fixtures: Dictionary = {}
 var loaded := false
@@ -41,7 +43,46 @@ func build_fixture_id(season: int, competition_id: String, round_number: int,
 		home_club_id.strip_edges().to_upper(), away_club_id.strip_edges().to_upper()
 	]
 
-## Imports an authoritative schedule supplied by the season/competition data source.
+## Imports the normalized FC_Sim fixture document. The original official source
+## should be retained separately; this adapter does not invent missing fixtures.
+func import_schedule_document(document: Dictionary, persist: bool = true) -> bool:
+	load_error = ""
+	if str(document.get("data_type", "")) != IMPORT_DATA_TYPE:
+		load_error = "일정 문서 data_type이 올바르지 않습니다."
+		return false
+	if int(document.get("schema_version", 0)) != SCHEMA_VERSION:
+		load_error = "지원하지 않는 일정 문서 schema_version입니다."
+		return false
+	var season := int(document.get("season", 0))
+	var rows: Variant = document.get("fixtures", null)
+	if season <= 0 or not rows is Array or rows.is_empty():
+		load_error = "일정 문서에 유효한 season과 비어 있지 않은 fixtures 배열이 필요합니다."
+		return false
+	return import_schedule(season, rows, persist)
+
+## Imports an authoritative JSON file from res://, user://, or an absolute path.
+func import_schedule_file(path: String = DEFAULT_IMPORT_PATH, persist: bool = true) -> bool:
+	load_error = ""
+	var normalized_path := path.strip_edges()
+	if normalized_path.is_empty() or not FileAccess.file_exists(normalized_path):
+		load_error = "일정 가져오기 파일을 찾을 수 없습니다: " + normalized_path
+		return false
+	var file := FileAccess.open(normalized_path, FileAccess.READ)
+	if file == null:
+		load_error = "일정 가져오기 파일을 열 수 없습니다: " + normalized_path
+		return false
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not parsed is Dictionary:
+		load_error = "일정 가져오기 파일의 JSON 최상위는 객체여야 합니다."
+		return false
+	if not import_schedule_document(parsed, persist):
+		load_error = normalized_path + ": " + load_error
+		return false
+	print("[SeasonSchedule] SCHEDULE_FILE_IMPORTED path=", normalized_path,
+		" season=", int(parsed.get("season", 0)))
+	return true
+
 ## Each row: competition_id, round_number, date, home_club_id, away_club_id.
 func import_schedule(season: int, rows: Array, persist: bool = true) -> bool:
 	load_error = ""
@@ -52,6 +93,8 @@ func import_schedule(season: int, rows: Array, persist: bool = true) -> bool:
 		load_error = "시즌과 비어 있지 않은 일정 데이터가 필요합니다."
 		return false
 	var staged: Dictionary = {}
+	var date_regex := RegEx.new()
+	date_regex.compile("^\\d{4}-\\d{2}-\\d{2}$")
 	for index in range(rows.size()):
 		var row: Variant = rows[index]
 		if not row is Dictionary:
@@ -62,8 +105,8 @@ func import_schedule(season: int, rows: Array, persist: bool = true) -> bool:
 		var match_date := str(row.get("date", "")).strip_edges()
 		var home_id := str(row.get("home_club_id", "")).strip_edges()
 		var away_id := str(row.get("away_club_id", "")).strip_edges()
-		if competition_id.is_empty() or round_number <= 0 or match_date.is_empty():
-			load_error = "일정 %d번의 대회/라운드/날짜가 누락되었습니다." % (index + 1)
+		if competition_id.is_empty() or round_number <= 0 or date_regex.search(match_date) == null:
+			load_error = "일정 %d번의 대회/라운드/날짜 형식이 잘못되었습니다." % (index + 1)
 			return false
 		if home_id.is_empty() or away_id.is_empty() or home_id == away_id:
 			load_error = "일정 %d번의 홈/원정 구단이 올바르지 않습니다." % (index + 1)
