@@ -339,22 +339,23 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
             })
         }
 
-        $beyondReachMatch = [regex]::Match("$line", '\[FC_Sim\]\[KeeperBeyondReach\] shot_key=([^ ]+) tick=(\d+) shooter_id=(\d+) keeper_id=(\d+) gap=([\d.]+) reach=([\d.]+) lateral_error=([\d.]+) ball_z=([\d.]+) extended=(true|false) late=([\d.]+) keeper_x=(-?[\d.]+) keeper_y=(-?[\d.]+) goal_x=(-?[\d.]+) goal_y=(-?[\d.]+) ball_x=(-?[\d.]+) ball_y=(-?[\d.]+) goal_line_y=(-?[\d.]+) keeper_ball_y_error=([\d.]+) keeper_goal_line_y_error=([\d.]+) keeper_depth=([\d.]+)')
+        $beyondReachMatch = [regex]::Match("$line", '\[FC_Sim\]\[KeeperBeyondReach\] shot_key=([^ ]+) tick=(\d+) shooter_id=(\d+) keeper_id=(\d+) keeper_state=(\S+) keeper_dive_aim=(true|false) keeper_grounded=(true|false) gap=([\d.]+) reach=([\d.]+) lateral_error=([\d.]+) ball_z=([\d.]+) extended=(true|false) late=([\d.]+) keeper_x=(-?[\d.]+) keeper_y=(-?[\d.]+) goal_x=(-?[\d.]+) goal_y=(-?[\d.]+) ball_x=(-?[\d.]+) ball_y=(-?[\d.]+) goal_line_y=(-?[\d.]+) keeper_ball_y_error=([\d.]+) keeper_goal_line_y_error=([\d.]+) keeper_depth=([\d.]+)')
         if ($beyondReachMatch.Success) {
             $g = $beyondReachMatch.Groups
             $keeperBeyondReachEvents.Add([PSCustomObject]@{
                 Match = $number; League = $f.League; Home = $f.Home; Away = $f.Away
                 ShotKey = $g[1].Value; Tick = [UInt64]$g[2].Value; ShooterId = [UInt32]$g[3].Value; KeeperId = [UInt32]$g[4].Value
-                Gap = [double]$g[5].Value; Reach = [double]$g[6].Value
-                LateralError = [double]$g[7].Value; BallZ = [double]$g[8].Value
-                Extended = [bool]::Parse($g[9].Value); Late = [double]$g[10].Value
-                KeeperX = [double]$g[11].Value; KeeperY = [double]$g[12].Value
-                GoalX = [double]$g[13].Value; GoalY = [double]$g[14].Value
-                BallX = [double]$g[15].Value; BallY = [double]$g[16].Value
-                GoalLineY = [double]$g[17].Value
-                KeeperBallYError = [double]$g[18].Value
-                KeeperGoalLineYError = [double]$g[19].Value
-                KeeperDepth = [double]$g[20].Value
+                KeeperState = $g[5].Value; KeeperDiveAim = [bool]::Parse($g[6].Value); KeeperGrounded = [bool]::Parse($g[7].Value)
+                Gap = [double]$g[8].Value; Reach = [double]$g[9].Value
+                LateralError = [double]$g[10].Value; BallZ = [double]$g[11].Value
+                Extended = [bool]::Parse($g[12].Value); Late = [double]$g[13].Value
+                KeeperX = [double]$g[14].Value; KeeperY = [double]$g[15].Value
+                GoalX = [double]$g[16].Value; GoalY = [double]$g[17].Value
+                BallX = [double]$g[18].Value; BallY = [double]$g[19].Value
+                GoalLineY = [double]$g[20].Value
+                KeeperBallYError = [double]$g[21].Value
+                KeeperGoalLineYError = [double]$g[22].Value
+                KeeperDepth = [double]$g[23].Value
             })
         }
 
@@ -633,7 +634,8 @@ foreach ($event in $keeperBeyondReachEvents) {
     $keeperBeyondReachLinkage.Add([PSCustomObject]@{
         Match = $event.Match; League = $event.League; Home = $event.Home; Away = $event.Away
         ShotTick = $event.Tick; ShooterId = $event.ShooterId; KeeperId = $event.KeeperId
-        ShotKey = $event.ShotKey; KeeperShotTrackRows = $traces.Count
+        ShotKey = $event.ShotKey; KeeperState = $event.KeeperState; KeeperDiveAim = $event.KeeperDiveAim; KeeperGrounded = $event.KeeperGrounded
+        ShotFate = $event.ShotFate; KeeperShotTrackRows = $traces.Count
         FirstElapsed = if ($traces.Count) { $traces[0].ShotElapsed } else { $null }
         LastElapsed = if ($traces.Count) { $traces[-1].ShotElapsed } else { $null }
         ReactedRows = @($traces | Where-Object HasReacted).Count
