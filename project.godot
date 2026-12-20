@@ -11,12 +11,13 @@ config_version=5
 [application]
 
 config/name="FC_Sim"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/game_start.tscn"
 config/features=PackedStringArray("4.7")
 
 [autoload]
 
 TestDatabase="*res://scripts/systems/test_database.gd"
+CareerProfile="*res://scripts/systems/career_profile.gd"
 PlayerCareerState="*res://scripts/systems/player_career_state.gd"
 PlayerCareerStats="*res://scripts/systems/player_career_stats.gd"
 SeasonSchedule="*res://scripts/systems/season_schedule.gd"
