@@ -14,7 +14,7 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "native\run_keeper_linkage_check.ps1" >> "%LOG_FILE%" 2>&1
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "native\run_keeper_linkage_check.ps1" -HomeTeam SUWON_FC -AwayTeam JEONBUK_MOTORS -MatchId keeper-linkage-sample-001 -Seed 2027121801 >> "%LOG_FILE%" 2>&1
 set "RUN_EXIT=%ERRORLEVEL%"
 echo. >> "%LOG_FILE%"
 echo RUN_EXIT_CODE=%RUN_EXIT% >> "%LOG_FILE%"
