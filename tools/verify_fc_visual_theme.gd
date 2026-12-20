@@ -9,7 +9,12 @@ const REQUIRED_ASSETS := [
 	"res://assets/ui/panels/panel_default.png",
 	"res://assets/Image/Player/uniform_001.png",
 	"res://assets/Image/Player/CreatePlayer_001.png",
-	"res://assets/Image/Emblem/kleague_K00.png"
+	"res://assets/Image/Emblem/kleague_K00.png",
+	"res://assets/Mesh/Object/FreeKick_Mannequin_01/FreeKick_Mannequin_01.fbx",
+	"res://assets/Mesh/Object/FreeKick_Mannequin_01/FreeKick_Mannequin_01_Mat.tres",
+	"res://assets/Mesh/Object/FreeKick_Mannequin_01/mesh_Default_albedo.png",
+	"res://assets/Mesh/Object/FreeKick_Mannequin_01/mesh_Default_normal.png",
+	"res://assets/Mesh/Object/FreeKick_Mannequin_01/mesh_Default_orm.png"
 ]
 const REQUIRED_SCRIPTS := [
 	"res://scripts/ui/fc_visual_theme.gd",
@@ -28,8 +33,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	for path in REQUIRED_ASSETS:
-		if not ResourceLoader.exists(path):
-			push_error("FC_VISUAL_THEME_FAIL missing_asset=" + path)
+		if not ResourceLoader.exists(path) or load(path) == null:
+			push_error("FC_VISUAL_THEME_FAIL missing_or_unloadable_asset=" + path)
 			quit(1)
 			return
 	for path in REQUIRED_SCRIPTS:
