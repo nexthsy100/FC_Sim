@@ -1,0 +1,64 @@
+@echo off
+setlocal EnableExtensions
+chcp 65001 >nul
+title FC_Sim Player State Bridge Verification
+
+set "PROJECT=D:\FC\FC_Sim"
+set "GODOT=D:\godot\Godot471.exe"
+set "LOG=%PROJECT%\Log\player_state_bridge_verification.txt"
+
+cd /d "%PROJECT%" || exit /b 1
+if not exist "Log" mkdir "Log"
+echo [0%%] FC_Sim player state bridge verification starting...
+echo [10%%] Checking tools and project paths...
+if not exist "%GODOT%" (
+  echo ERROR: Godot executable not found: %GODOT%
+  exit /b 1
+)
+if not exist "native\Cargo.toml" (
+  echo ERROR: native\Cargo.toml not found.
+  exit /b 1
+)
+
+echo [20%%] Building native GDExtension (release)...
+cargo build --release --manifest-path native\Cargo.toml --lib
+if errorlevel 1 (
+  echo ERROR: Native release build failed.
+  exit /b 1
+)
+
+echo [55%%] Installing the newly built Windows release DLL...
+if not exist "bin\windows\release" mkdir "bin\windows\release"
+copy /Y "native\target\release\fc_sim_native.dll" "bin\windows\release\fc_sim_native.dll" >nul
+if errorlevel 1 (
+  echo ERROR: Could not copy fc_sim_native.dll.
+  exit /b 1
+)
+
+echo [70%%] Running one representative match with a temporary condition/fitness probe...
+"%GODOT%" --headless --path "%PROJECT%" --script "res://tools/verify_player_state_bridge.gd" --verbose > "%LOG%" 2>&1
+set "GODOT_EXIT=%ERRORLEVEL%"
+
+echo [90%%] Checking runtime evidence...
+if not "%GODOT_EXIT%"=="0" (
+  echo ERROR: Godot verification failed. Last 60 log lines:
+  powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 60"
+  exit /b 1
+)
+findstr /C:"[PlayerCareerState] loaded players=661" "%LOG%" >nul
+if errorlevel 1 goto :missing
+findstr /C:"[FC_Sim][PlayerStateMap]" "%LOG%" >nul
+if errorlevel 1 goto :missing
+findstr /C:"condition=4321 fitness=8765" "%LOG%" >nul
+if errorlevel 1 goto :missing
+findstr /C:"PLAYER_STATE_BRIDGE_MATCH_OK" "%LOG%" >nul
+if errorlevel 1 goto :missing
+
+echo [100%%] PASS: dynamic player condition/fitness reached Open Football and one match completed.
+echo Log: %LOG%
+exit /b 0
+
+:missing
+echo ERROR: Required runtime marker missing. Last 60 log lines:
+powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 60"
+exit /b 1
