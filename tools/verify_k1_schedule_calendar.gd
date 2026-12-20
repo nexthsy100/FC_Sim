@@ -48,7 +48,7 @@ func _run() -> void:
 	if rounds.size() != 39:
 		_fail("round_count=%d" % rounds.size())
 		return
-	var round_saturdays: Array[int] = []
+	var round_saturdays: Array[String] = []
 	for round_number in range(1, 40):
 		var date_counts: Dictionary = rounds[round_number]
 		if round_clubs[round_number].size() != 14 or date_counts.size() != 2:
