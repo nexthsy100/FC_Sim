@@ -2957,7 +2957,12 @@ impl KeeperShotReaction {
             goal.x,
             target.goal_line_y,
         );
-        (crossing - ball.position).magnitude() / speed
+        // Keep the sign: once the ball has crossed the keeper's depth,
+        // the meeting point is BEHIND it. An unsigned distance made the
+        // remaining time grow again after the ball passed him, reopening
+        // the dive window and giving the movement model time that no longer
+        // existed.
+        (crossing - ball.position).dot(&ball.velocity) / speed.powi(2)
     }
 }
 
@@ -3156,7 +3161,7 @@ impl KeeperShotDive {
     /// him to have seen it strike?
     fn reaction(ctx: &StateProcessingContext) -> Option<(f32, usize, GoalkeeperSkillProfile)> {
         let ticks = KeeperShotReaction::ticks_left(ctx);
-        if !ticks.is_finite() || ticks > Self::FLIGHT_TICKS {
+        if !ticks.is_finite() || ticks <= 0.0 || ticks > Self::FLIGHT_TICKS {
             #[cfg(feature = "match-logs")]
             KeeperDiveDiag::note(1);
             return None;
@@ -3593,6 +3598,24 @@ mod tests {
         // of a second.
         const { assert!(KeeperShotReaction::FAST_REACTION < KeeperShotReaction::SLOW_REACTION) };
         const { assert!(KeeperShotReaction::FAST_REACTION > 0.0) };
+    }
+
+    /// Remaining flight time is signed: after the ball crosses the
+    /// keeper's depth, the meeting point is behind it and must not become
+    /// a new positive dive window.
+    #[test]
+    fn ticks_to_keeper_depth_becomes_negative_after_the_ball_passes() {
+        let velocity = Vector3::new(2.0, 1.0, 0.0);
+        let crossing = Vector3::new(10.0, 5.0, 0.0);
+        let before = Vector3::new(6.0, 3.0, 0.0);
+        let at = crossing;
+        let after = Vector3::new(12.0, 6.0, 0.0);
+        let ticks = |position: Vector3<f32>| {
+            (crossing - position).dot(&velocity) / velocity.norm_squared()
+        };
+        assert!((ticks(before) - 2.0).abs() < 1e-4);
+        assert!(ticks(at).abs() < 1e-4);
+        assert!((ticks(after) + 1.0).abs() < 1e-4);
     }
 
     /// Degenerate geometry must not produce a dive into the corner flag. A
