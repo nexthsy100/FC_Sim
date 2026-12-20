@@ -165,6 +165,55 @@ func import_schedule(season: int, rows: Array, persist: bool = true) -> bool:
 	print("[SeasonSchedule] SCHEDULE_IMPORTED season=", season, " fixtures=", staged.size())
 	return true
 
+## Creates a provisional 2027 calendar around the 39-round pairing plan.
+## The Saturday/Sunday cadence and three planned pause weeks are a planning template,
+## not an official K League fixture announcement.
+func generate_k1_provisional_calendar(season: int = 2027,
+		start_date: String = "2027-02-27",
+		pause_after_rounds: Array = [10, 20, 30]) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if not _is_valid_calendar_date(start_date):
+		load_error = "K1 일정 시작 날짜가 올바르지 않습니다: " + start_date
+		return result
+	var start_unix := Time.get_unix_time_from_datetime_string(start_date + "T00:00:00")
+	var start_info := Time.get_datetime_dict_from_unix_time(start_unix)
+	if int(start_info.get("weekday", -1)) != 6:
+		load_error = "K1 일정 시작일은 토요일이어야 합니다."
+		return result
+	var pause_set: Dictionary = {}
+	for pause_value in pause_after_rounds:
+		var pause_round := int(pause_value)
+		if pause_round < 1 or pause_round >= 39 or pause_set.has(pause_round):
+			load_error = "휴식 주간은 1~38라운드 사이에 중복 없이 지정해야 합니다."
+			return result
+		pause_set[pause_round] = true
+	var pairings := generate_k1_triple_round_robin_pairings(season)
+	if pairings.size() != 273:
+		return result
+	for fixture_index in range(pairings.size()):
+		var fixture: Dictionary = pairings[fixture_index].duplicate(true)
+		var round_number := int(fixture.get("round_number", 0))
+		var pauses_before := 0
+		for pause_round in pause_set:
+			if int(pause_round) < round_number:
+				pauses_before += 1
+		var round_week_offset := (round_number - 1 + pauses_before) * 7
+		var pair_index := fixture_index % 7
+		var day_offset := 0 if ((pair_index + round_number) % 7) < 3 else 1
+		var match_unix := start_unix + (round_week_offset + day_offset) * 86400
+		var date_time := Time.get_datetime_dict_from_unix_time(match_unix)
+		fixture["date"] = "%04d-%02d-%02d" % [
+			int(date_time.year), int(date_time.month), int(date_time.day)
+		]
+		fixture["date_status"] = "provisional"
+		fixture["date_basis"] = "2026_kleague_calendar_cadence"
+		result.append(fixture)
+	load_error = ""
+	print("[SeasonSchedule] K1_PROVISIONAL_CALENDAR_BUILT season=", season,
+		" fixtures=", result.size(), " start=", start_date,
+		" pause_weeks=", pause_set.size(), " status=provisional")
+	return result
+
 func get_fixture(fixture_id: String) -> Dictionary:
 	var value: Variant = fixtures.get(fixture_id, {})
 	return value.duplicate(true) if value is Dictionary else {}
