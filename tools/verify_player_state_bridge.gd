@@ -18,6 +18,14 @@ func _run() -> void:
 		push_error("[PlayerStateBridgeTest] Player state store did not load: " + (str(player_career_state.get("load_error")) if player_career_state != null else "autoload missing"))
 		get_tree().quit(1)
 		return
+	print("[PlayerStateBridgeTest] STAGE=load_gdextension")
+	var extension_resource: Resource = ResourceLoader.load("res://fc_sim_native.gdextension")
+	if extension_resource == null:
+		push_error("[PlayerStateBridgeTest] Could not load fc_sim_native.gdextension")
+		get_tree().quit(1)
+		return
+	await get_tree().process_frame
+	print("[PlayerStateBridgeTest] STAGE=check_native_class")
 	if not ClassDB.class_exists("OpenFootballRuntime"):
 		push_error("[PlayerStateBridgeTest] OpenFootballRuntime GDExtension is not registered")
 		get_tree().quit(1)
