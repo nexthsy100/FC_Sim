@@ -125,6 +125,22 @@ impl GoalSight {
             corridor_clarity: 0.0,
             cover: 1.0,
             #[cfg(feature = "match-logs")]
+            corridor_candidates: 0,
+            #[cfg(feature = "match-logs")]
+            corridor_inside: 0,
+            #[cfg(feature = "match-logs")]
+            corridor_mean_perp: 0.0,
+            #[cfg(feature = "match-logs")]
+            corridor_nearest_perp: -1.0,
+            #[cfg(feature = "match-logs")]
+            corridor_nearest_projection: 0.0,
+            #[cfg(feature = "match-logs")]
+            corridor_nearest_id: 0,
+            #[cfg(feature = "match-logs")]
+            corridor_strongest_block: 0.0,
+            #[cfg(feature = "match-logs")]
+            corridor_strongest_id: 0,
+            #[cfg(feature = "match-logs")]
             blind_reason: _reason,
             #[cfg(feature = "match-logs")]
             corridor_candidates: 0,
@@ -154,6 +170,22 @@ impl GoalSight {
             pressure_clarity: 1.0,
             corridor_clarity: 1.0,
             cover: 0.0,
+            #[cfg(feature = "match-logs")]
+            corridor_candidates: 0,
+            #[cfg(feature = "match-logs")]
+            corridor_inside: 0,
+            #[cfg(feature = "match-logs")]
+            corridor_mean_perp: 0.0,
+            #[cfg(feature = "match-logs")]
+            corridor_nearest_perp: -1.0,
+            #[cfg(feature = "match-logs")]
+            corridor_nearest_projection: 0.0,
+            #[cfg(feature = "match-logs")]
+            corridor_nearest_id: 0,
+            #[cfg(feature = "match-logs")]
+            corridor_strongest_block: 0.0,
+            #[cfg(feature = "match-logs")]
+            corridor_strongest_id: 0,
             #[cfg(feature = "match-logs")]
             blind_reason: 0,
             #[cfg(feature = "match-logs")]

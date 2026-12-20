@@ -1,0 +1,169 @@
+[MONITOR] all_on seed01
+[MONITOR] elapsed_seconds=53.82
+
+========== SOURCE FINGERPRINT (PRE-BUILD) ==========
+[FC_Sim][SourceFingerprint] repo_head=2cec31d64220b4413e3e1c10dda0ea1a8bd25753
+[FC_Sim][SourceFingerprint] shot_bar=0.80 seed=7045471627906345729
+[FC_Sim][SourceFingerprint] file=vendor/open-football/src/core/src/match/engine/flow/context/score_reaction.rs sha256=fd567e79beb8340493c251933041df3087c77225a901b072da75615a2224b118
+[FC_Sim][SourceFingerprint] file=vendor/open-football/src/core/src/match/engine/engine/tick/shape.rs sha256=c5bbb34245cefcc91464f89c3bd57b98eaf11d9169c0630e6361d7932652f9de
+[FC_Sim][SourceFingerprint] file=vendor/open-football/src/core/src/match/engine/teamplay/coach/stance.rs sha256=d4a9189c23156b558d130a6e6014cb8ca3453f126aebfd462ff0da83b782cf3b
+[FC_Sim][SourceFingerprint] file=vendor/open-football/src/core/src/match/engine/officiating/referee.rs sha256=c60394a153bce416c5ebcaa22b0dfc8428fb3ec314eebc3d34babb84c3b5c104
+[FC_Sim][SourceFingerprint] file=vendor/open-football/src/core/src/match/engine/engine/run/lifecycle.rs sha256=07e98138ee72f32ca60f902a2198119a4f0d14f1f341746aa304132eb877b97f
+[FC_Sim][SourceFingerprint] file=vendor/open-football/src/core/src/match/engine/player/strategies/shared/players/ops/skill/effective_skill.rs sha256=0ccc9724c3b8df8e314de6b02d2ec2cbb7c68886eda9f30ee0e62f046b6b6aaa
+[FC_Sim][SourceFingerprint] file=vendor/open-football/src/core/src/match/engine/player/events/players.rs sha256=3c7d2a324f895e49b1a07ef043026681f3515c6775c0ee7fa18c5d16e04394b3
+[FC_Sim][SourceFingerprint] file=vendor/open-football/src/core/src/match/engine/player/strategies/shared/players/ops/attacking/forward_shot_decision.rs sha256=e7e833bbfca676c3f750f28bde4665a3ba445324b4e873c73e56ab2055c7c1cb
+[FC_Sim][SourceFingerprint] file=vendor/open-football/src/core/src/match/engine/player/strategies/goalkeepers/states/takeball/mod.rs sha256=9f7480328baf2feda93b5b2bc184f5bae3a9e0ceb1d2df4eefbd81ab5ec22185
+[FC_Sim][SourceFingerprint] target_worktree_status=CLEAN
+
+========== STDOUT ==========
+
+========== STDERR ==========
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+error[E0062]: field `corridor_candidates` specified more than once
+   --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:146:13
+    |
+128 |             corridor_candidates: 0,
+    |             ---------------------- first use of `corridor_candidates`
+...
+146 |             corridor_candidates: 0,
+    |             ^^^^^^^^^^^^^^^^^^^ used more than once
+
+error[E0062]: field `corridor_inside` specified more than once
+   --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:148:13
+    |
+130 |             corridor_inside: 0,
+    |             ------------------ first use of `corridor_inside`
+...
+148 |             corridor_inside: 0,
+    |             ^^^^^^^^^^^^^^^ used more than once
+
+error[E0062]: field `corridor_mean_perp` specified more than once
+   --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:150:13
+    |
+132 |             corridor_mean_perp: 0.0,
+    |             ----------------------- first use of `corridor_mean_perp`
+...
+150 |             corridor_mean_perp: 0.0,
+    |             ^^^^^^^^^^^^^^^^^^ used more than once
+
+error[E0062]: field `corridor_nearest_perp` specified more than once
+   --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:152:13
+    |
+134 |             corridor_nearest_perp: -1.0,
+    |             --------------------------- first use of `corridor_nearest_perp`
+...
+152 |             corridor_nearest_perp: -1.0,
+    |             ^^^^^^^^^^^^^^^^^^^^^ used more than once
+
+error[E0062]: field `corridor_nearest_projection` specified more than once
+   --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:154:13
+    |
+136 |             corridor_nearest_projection: 0.0,
+    |             -------------------------------- first use of `corridor_nearest_projection`
+...
+154 |             corridor_nearest_projection: 0.0,
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^ used more than once
+
+error[E0062]: field `corridor_nearest_id` specified more than once
+   --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:156:13
+    |
+138 |             corridor_nearest_id: 0,
+    |             ---------------------- first use of `corridor_nearest_id`
+...
+156 |             corridor_nearest_id: 0,
+    |             ^^^^^^^^^^^^^^^^^^^ used more than once
+
+error[E0062]: field `corridor_strongest_block` specified more than once
+   --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:158:13
+    |
+140 |             corridor_strongest_block: 0.0,
+    |             ----------------------------- first use of `corridor_strongest_block`
+...
+158 |             corridor_strongest_block: 0.0,
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^ used more than once
+
+error[E0062]: field `corridor_strongest_id` specified more than once
+   --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:160:13
+    |
+142 |             corridor_strongest_id: 0,
+    |             ------------------------ first use of `corridor_strongest_id`
+...
+160 |             corridor_strongest_id: 0,
+    |             ^^^^^^^^^^^^^^^^^^^^^ used more than once
+
+error[E0062]: field `corridor_candidates` specified more than once
+   --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:192:13
+    |
+174 |             corridor_candidates: 0,
+    |             ---------------------- first use of `corridor_candidates`
+...
+192 |             corridor_candidates: 0,
+    |             ^^^^^^^^^^^^^^^^^^^ used more than once
+
+error[E0062]: field `corridor_inside` specified more than once
+   --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:194:13
+    |
+176 |             corridor_inside: 0,
+    |             ------------------ first use of `corridor_inside`
+...
+194 |             corridor_inside: 0,
+    |             ^^^^^^^^^^^^^^^ used more than once
+
+error[E0062]: field `corridor_mean_perp` specified more than once
+   --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:196:13
+    |
+178 |             corridor_mean_perp: 0.0,
+    |             ----------------------- first use of `corridor_mean_perp`
+...
+196 |             corridor_mean_perp: 0.0,
+    |             ^^^^^^^^^^^^^^^^^^ used more than once
+
+error[E0062]: field `corridor_nearest_perp` specified more than once
+   --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:198:13
+    |
+180 |             corridor_nearest_perp: -1.0,
+    |             --------------------------- first use of `corridor_nearest_perp`
+...
+198 |             corridor_nearest_perp: -1.0,
+    |             ^^^^^^^^^^^^^^^^^^^^^ used more than once
+
+error[E0062]: field `corridor_nearest_projection` specified more than once
+   --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:200:13
+    |
+182 |             corridor_nearest_projection: 0.0,
+    |             -------------------------------- first use of `corridor_nearest_projection`
+...
+200 |             corridor_nearest_projection: 0.0,
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^ used more than once
+
+error[E0062]: field `corridor_nearest_id` specified more than once
+   --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:202:13
+    |
+184 |             corridor_nearest_id: 0,
+    |             ---------------------- first use of `corridor_nearest_id`
+...
+202 |             corridor_nearest_id: 0,
+    |             ^^^^^^^^^^^^^^^^^^^ used more than once
+
+error[E0062]: field `corridor_strongest_block` specified more than once
+   --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:204:13
+    |
+186 |             corridor_strongest_block: 0.0,
+    |             ----------------------------- first use of `corridor_strongest_block`
+...
+204 |             corridor_strongest_block: 0.0,
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^ used more than once
+
+error[E0062]: field `corridor_strongest_id` specified more than once
+   --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\player.rs:206:13
+    |
+188 |             corridor_strongest_id: 0,
+    |             ------------------------ first use of `corridor_strongest_id`
+...
+206 |             corridor_strongest_id: 0,
+    |             ^^^^^^^^^^^^^^^^^^^^^ used more than once
+
+For more information about this error, try `rustc --explain E0062`.
+error: could not compile `core` (lib) due to 16 previous errors
+
+[FC_Sim][RunResult] exit_code=101
