@@ -77,6 +77,7 @@ func record_match(match_id: String, season: int, home_club_id: String,
 
 	var stored_match := {
 		"match_id": normalized_id,
+		"fixture_id": normalized_id,
 		"season": season,
 		"home_club_id": home_club_id,
 		"away_club_id": away_club_id,
