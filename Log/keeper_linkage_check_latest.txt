@@ -1,24 +1,24 @@
-========================================== 
-FC_Sim single-match goalkeeper linkage check 
-========================================== 
- 
+FC_Sim single-match goalkeeper linkage check
+Match=SUWON_FC vs JEONBUK_MOTORS
+Seed=2027121801
 POWERSHELL_SYNTAX: PASS
-Report: D:\FC\FC_Sim\Log\keeper-linkage-check-linkage.txt
-ReportSizeMB=0.001
-BeyondReach=0 ReactionTrace=7 StateTrace=15
-ProcessExitCode=0
-KEEPER_LINKAGE_CHECK
-Match=SUWON_BLUEWINGS vs FC_SEOUL
-MatchId=keeper-linkage-check Seed=12345
-ProcessExitCode=0
-BeyondReachRows=0
-KeeperShotTrackRows=7
-KeeperShotStateTrackRows=15
-[FC_Sim][StandaloneKeeperSaveDiag] physics_labels=["held", "tipped", "parried", "spilled", "fumbled", "howler", "deflected", "beaten"] physics=[2, 0, 0, 0, 0, 0, 0, 2] beyond_reach=0 keeper_state_machine_shot_resolutions=0 physics_and_keeper_state_machine=0 state_machine_scope=shot_resolution_only strike_shots_by_state=[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 2, 0, 0] strike_speed_cmps_by_state=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 139, 0, 0, 0, 1643, 0, 0] strike_off_line_cm_by_state=[356, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1471, 0, 0, 0, 487, 0, 0] rebounds=0 rebound_ends=[0, 0, 0, 0, 0, 0, 0, 0] dives=11 dives_landed=8 dives_up_airborne=2 dives_never_airborne=0 spells_cut=1 redives=0
-[FC_Sim][StandaloneMatchSummary] home=SUWON_BLUEWINGS score=2-0 away=FC_SEOUL duration_ms=5658170 goals=2 home_shots=8 home_on_target=3 home_goals=2 home_player_goals=2 home_own_goals=0 home_xg=0.998 away_shots=2 away_on_target=1 away_goals=0 away_player_goals=0 away_own_goals=0 away_xg=0.130
-RESULT=NO_BEYOND_REACH_EVENTS_IN_THIS_MATCH
-NOTE=No BeyondReach event was available to test the identity join; trace emission counts above are still valid.
-RawDiagnosticFiles=deleted_after_processing
+[진행률 0%] Keeper linkage 진단 초기화
+[진행률 20%] 경기 실행 준비 완료
+[진행률 30%] 경기 시뮬레이션 실행 중 (엔진에서 실시간 완료 카운터를 제공하지 않아 진행 중 단계로 표시)
+[진행률 60%] 경기 시뮬레이션 종료 - 로그 분석 시작
+[진행률 65%] 원본 로그에서 골키퍼 이벤트 추출 중
+[진행률 75%] BeyondReach 이벤트 연결성 분석 중
+[진행률 90%] 진단 보고서 저장 중
+[진행률 95%] 결과 및 로그 크기 확인
+Report: D:\FC\FC_Sim\Log\keeper-linkage-sample-001-linkage.txt
+ReportSizeMB=0.002
+BeyondReach=2 ReactionTrace=14 StateTrace=20
+ProcessExitCode=
+Standalone match exited with code .
+At D:\FC\FC_Sim\native\run_keeper_linkage_check.ps1:114 char:32
++ ... de -ne 0) { throw "Standalone match exited with code $($process.ExitC ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Standalone match exited with code .:String) [], RuntimeException
+    + FullyQualifiedErrorId : Standalone match exited with code .
  
-RUN_EXIT_CODE=0 
-LOG_BYTES=1758 
+RUN_EXIT_CODE=1
