@@ -214,6 +214,59 @@ func generate_k1_provisional_calendar(season: int = 2027,
 		" pause_weeks=", pause_set.size(), " status=provisional")
 	return result
 
+## K2 2027 regular-season pairing generator.
+## 2025 K2 format reference: 14 clubs, triple round robin, 39 rounds / 273 fixtures.
+## Dates and promotion-playoff fixtures are deliberately not invented here.
+func generate_k2_triple_round_robin_pairings(season: int = 2027) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if not loaded or not TestDatabase.loaded or season <= 0:
+		load_error = "K2 대진표 생성에 필요한 DB/시즌 값이 준비되지 않았습니다."
+		return result
+	var club_ids := TestDatabase.get_team_ids("K2")
+	club_ids.sort()
+	if club_ids.size() != 14:
+		load_error = "K2 풀 리그 대진표는 정확히 14개 구단이 필요합니다."
+		return result
+	var original_ids := club_ids.duplicate()
+	for club_id in club_ids:
+		var club := TestDatabase.get_team(club_id)
+		if club.is_empty() or str(club.get("league", "")).to_upper() != "K2":
+			load_error = "K2 대진표에 유효하지 않은 구단이 포함되었습니다: " + club_id
+			return result
+	for cycle_index in range(3):
+		var rotation := original_ids.duplicate()
+		for round_index in range(13):
+			var round_number := cycle_index * 13 + round_index + 1
+			for pair_index in range(7):
+				var first_id: String = rotation[pair_index]
+				var second_id: String = rotation[13 - pair_index]
+				var first_original_index := original_ids.find(first_id)
+				var second_original_index := original_ids.find(second_id)
+				var index_delta := (second_original_index - first_original_index + 14) % 14
+				var first_is_home := false
+				if index_delta >= 1 and index_delta <= 6:
+					first_is_home = true
+				elif index_delta == 7:
+					first_is_home = first_original_index % 2 == 0
+				if cycle_index == 1:
+					first_is_home = not first_is_home
+				var home_id := first_id if first_is_home else second_id
+				var away_id := second_id if first_is_home else first_id
+				result.append({
+					"fixture_id": build_fixture_id(season, "K2", round_number, home_id, away_id),
+					"season": season,
+					"competition_id": "K2",
+					"round_number": round_number,
+					"home_club_id": home_id,
+					"away_club_id": away_id
+				})
+			var last_id: String = rotation.pop_back()
+			rotation.insert(1, last_id)
+	load_error = ""
+	print("[SeasonSchedule] K2_TRIPLE_ROUND_ROBIN_BUILT season=", season,
+		" rounds=39 fixtures=", result.size(), " dates_assigned=false")
+	return result
+
 func get_fixture(fixture_id: String) -> Dictionary:
 	var value: Variant = fixtures.get(fixture_id, {})
 	return value.duplicate(true) if value is Dictionary else {}
