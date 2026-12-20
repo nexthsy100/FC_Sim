@@ -7,7 +7,7 @@ echo ========================================== > "%LOG_FILE%"
 echo FC_Sim single-match goalkeeper linkage check >> "%LOG_FILE%"
 echo ========================================== >> "%LOG_FILE%"
 echo. >> "%LOG_FILE%"
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$p=(Resolve-Path 'native\run_keeper_linkage_check.ps1').Path; $t=$null; $e=$null; [System.Management.Automation.Language.Parser]::ParseFile($p,[ref]$t,[ref]$e) ^| Out-Null; if ($e.Count -gt 0) { $e ^| ForEach-Object { Write-Output ('SYNTAX Line {0}: {1}' -f $_.Extent.StartLineNumber,$_.Message) }; exit 2 }; Write-Output 'POWERSHELL_SYNTAX: PASS'" >> "%LOG_FILE%" 2>&1
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$p=(Resolve-Path 'native\run_keeper_linkage_check.ps1').Path; $t=$null; $e=$null; [System.Management.Automation.Language.Parser]::ParseFile($p,[ref]$t,[ref]$e) | Out-Null; if ($e.Count -gt 0) { $e | ForEach-Object { Write-Output ('SYNTAX Line {0}: {1}' -f $_.Extent.StartLineNumber,$_.Message) }; exit 2 }; Write-Output 'POWERSHELL_SYNTAX: PASS'" >> "%LOG_FILE%" 2>&1
 if errorlevel 1 (
     echo [FAIL] PowerShell syntax check failed. >> "%LOG_FILE%"
     type "%LOG_FILE%"
