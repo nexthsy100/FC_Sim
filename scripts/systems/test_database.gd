@@ -5,10 +5,10 @@ extends Node
 const TEAMS_PATH := "res://data/k_league_2027/runtime_teams.json"
 const PLAYERS_PATH := "res://data/k_league_2027/runtime_players.json"
 const EXPECTED_TEAM_COUNT := 28
-const EXPECTED_PLAYER_COUNT := 688
-const EXPECTED_REAL_PLAYER_COUNT := 666
-const EXPECTED_PLACEHOLDER_PLAYER_COUNT := 22
-const EXPECTED_REAL_PLAYERS_WITHOUT_BIRTH_DATE := 53
+const EXPECTED_PLAYER_COUNT := 679
+const EXPECTED_REAL_PLAYER_COUNT := 661
+const EXPECTED_PLACEHOLDER_PLAYER_COUNT := 18
+const EXPECTED_REAL_PLAYERS_WITHOUT_BIRTH_DATE := 0
 
 var teams: Array[Dictionary] = []
 var players: Array[Dictionary] = []
@@ -160,7 +160,7 @@ func load_database() -> bool:
 		load_error = "선수 DB 최종 적재 수가 일치하지 않습니다."
 		return false
 	if real_player_count != EXPECTED_REAL_PLAYER_COUNT or placeholder_player_count != EXPECTED_PLACEHOLDER_PLAYER_COUNT:
-		load_error = "실제 선수 666명 / 파주 임시 슬롯 22명 구성이 아닙니다."
+		load_error = "실제 선수 661명 / 파주 임시 슬롯 18명 구성이 아닙니다."
 		return false
 	if real_missing_birth_date_count != EXPECTED_REAL_PLAYERS_WITHOUT_BIRTH_DATE:
 		load_error = "생년월일 미확인 실제 선수 53명 보존 검증에 실패했습니다."
