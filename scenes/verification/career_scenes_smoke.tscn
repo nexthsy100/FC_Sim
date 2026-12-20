@@ -1,1 +1,6 @@
-[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://scripts/verification/career_scenes_smoke.gd" id="1"]\n\n[node name="CareerScenesSmoke" type="Node"]\nscript = ExtResource("1")\n
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/verification/career_scenes_smoke.gd" id="1"]
+
+[node name="CareerScenesSmoke" type="Node"]
+script = ExtResource("1")
