@@ -42,6 +42,14 @@ func _run() -> void:
 			push_error("FC_VISUAL_THEME_FAIL scene_load=" + path)
 			quit(1)
 			return
+	var player_photo_count := 0
+	for index in range(1, 26):
+		var photo_path := "res://assets/Image/Player/CreatePlayer_%03d.png" % index
+		if not ResourceLoader.exists(photo_path) or load(photo_path) == null:
+			push_error("FC_VISUAL_THEME_FAIL player_photo=" + photo_path)
+			quit(1)
+			return
+		player_photo_count += 1
 	var test_database: Node = root.get_node_or_null("TestDatabase")
 	if test_database == null:
 		push_error("FC_VISUAL_THEME_FAIL autoload_missing=TestDatabase")
@@ -62,5 +70,5 @@ func _run() -> void:
 		return
 	print("FC_VISUAL_THEME_VERIFY_OK assets=", REQUIRED_ASSETS.size(),
 		" scripts=", REQUIRED_SCRIPTS.size(), " scenes=", REQUIRED_SCENES.size(),
-		" emblems=", emblem_count)
+		" emblems=", emblem_count, " player_photos=", player_photo_count)
 	quit(0)
