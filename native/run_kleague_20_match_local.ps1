@@ -630,19 +630,32 @@ foreach ($keeperRow in $keeperDiagnostics) {
     }
 }
 
-# Link BeyondReach to reaction traces first, then state-only traces. Identity includes keeper ID.
+# Link BeyondReach to reaction/state traces by exact shot identity. The
+# BeyondReach event itself already contains the keeper state and coordinates
+# at the missed-save decision, so absence of an additional trace is not absence
+# of keeper evidence.
 $keeperBeyondReachLinkage = [System.Collections.Generic.List[object]]::new()
 foreach ($event in $keeperBeyondReachEvents) {
-    $identityFilter = {
-        [int]$_.Match -eq [int]$event.Match -and
-        [UInt64]$_.ShotTick -eq [UInt64]$event.Tick -and
-        [UInt32]$_.ShooterId -eq [UInt32]$event.ShooterId -and
-        [UInt32]$_.KeeperId -eq [UInt32]$event.KeeperId
-    }
-    $traces = @($keeperShotTrackEvents | Where-Object $identityFilter | Sort-Object ShotElapsed)
-    $stateTraces = @($keeperShotStateTrackEvents | Where-Object $identityFilter | Sort-Object ShotTick)
+    $eventMatch = [int]$event.Match
+    $eventTick = [UInt64]$event.Tick
+    $eventShooter = [UInt32]$event.ShooterId
+    $eventKeeper = [UInt32]$event.KeeperId
+    $traces = @($keeperShotTrackEvents | Where-Object {
+        [int]$_.Match -eq $eventMatch -and [UInt64]$_.ShotTick -eq $eventTick -and
+        [UInt32]$_.ShooterId -eq $eventShooter -and [UInt32]$_.KeeperId -eq $eventKeeper
+    } | Sort-Object ShotElapsed)
+    $stateTraces = @($keeperShotStateTrackEvents | Where-Object {
+        [int]$_.Match -eq $eventMatch -and [UInt64]$_.ShotTick -eq $eventTick -and
+        [UInt32]$_.ShooterId -eq $eventShooter -and [UInt32]$_.KeeperId -eq $eventKeeper
+    } | Sort-Object ShotTick)
     $states = @($stateTraces | Select-Object -ExpandProperty KeeperState -Unique)
-    $linkStatus = if ($traces.Count) { "MATCHED_REACTION_TRACE" } elseif ($stateTraces.Count) { "MATCHED_STATE_TRACE_ONLY" } else { "NO_KEEPER_TRACE" }
+    $linkStatus = if ($traces.Count) {
+        "MATCHED_REACTION_TRACE"
+    } elseif ($stateTraces.Count) {
+        "MATCHED_STATE_TRACE_ONLY"
+    } else {
+        "BEYOND_REACH_EVENT_SELF_CONTAINED"
+    }
     $event | Add-Member -NotePropertyName KeeperShotTrackRows -NotePropertyValue $traces.Count
     $event | Add-Member -NotePropertyName KeeperShotTrackFirstElapsed -NotePropertyValue $(if ($traces.Count) { $traces[0].ShotElapsed } else { $null })
     $event | Add-Member -NotePropertyName KeeperShotTrackLastElapsed -NotePropertyValue $(if ($traces.Count) { $traces[-1].ShotElapsed } else { $null })
@@ -650,7 +663,10 @@ foreach ($event in $keeperBeyondReachEvents) {
     $keeperBeyondReachLinkage.Add([PSCustomObject]@{
         Match = $event.Match; League = $event.League; Home = $event.Home; Away = $event.Away
         ShotTick = $event.Tick; ShooterId = $event.ShooterId; KeeperId = $event.KeeperId
-        ShotKey = $event.ShotKey; KeeperState = $event.KeeperState; KeeperDiveAim = $event.KeeperDiveAim; KeeperGrounded = $event.KeeperGrounded
+        ShotKey = $event.ShotKey; KeeperState = $event.KeeperState
+        KeeperX = $event.KeeperX; KeeperY = $event.KeeperY
+        KeeperDiveAim = $event.KeeperDiveAim; KeeperGrounded = $event.KeeperGrounded
+        Gap = $event.Gap; Reach = $event.Reach; LateralError = $event.LateralError
         ShotFate = $event.ShotFate; KeeperShotTrackRows = $traces.Count
         KeeperShotStateTrackRows = $stateTraces.Count; KeeperStates = ($states -join "|")
         FirstElapsed = if ($traces.Count) { $traces[0].ShotElapsed } else { $null }
@@ -728,13 +744,13 @@ $keeperSummary = @(
     "KeeperShotStateTrack rows: $($keeperShotStateTrackEvents.Count)"
     "BeyondReach with reaction trace: $(@($keeperBeyondReachLinkage | Where-Object LinkStatus -eq 'MATCHED_REACTION_TRACE').Count)"
     "BeyondReach with state trace only: $(@($keeperBeyondReachLinkage | Where-Object LinkStatus -eq 'MATCHED_STATE_TRACE_ONLY').Count)"
-    "BeyondReach without keeper trace: $(@($keeperBeyondReachLinkage | Where-Object LinkStatus -eq 'NO_KEEPER_TRACE').Count)"
+    "BeyondReach with self-contained event evidence: $(@($keeperBeyondReachLinkage | Where-Object LinkStatus -eq 'BEYOND_REACH_EVENT_SELF_CONTAINED').Count)"
     "Shot trace report: $keeperShotTrackPath"
     "BeyondReach linkage report: $keeperBeyondReachLinkagePath"
     "Per-match BeyondReach:"
     ($keeperDiagnostics | ForEach-Object { "{0} {1} vs {2}: BeyondReach={3}; physics={4}; dives={5}; landed={6}" -f $_.Match, $_.Home, $_.Away, $_.BeyondReach, $_.PhysicsCounts, $_.Dives, $_.DivesLanded })
     ""
-    "Note: keeper_beyond_reach.csv records each reach miss by match, shot tick, shooter and keeper, and links it to ShotLaunch/ShotFate."
+    "Note: every KeeperBeyondReach row already records shot identity, keeper state and keeper coordinates at the decision; optional reaction/state traces are linked only on exact identity."
 )
 $keeperSummary | Out-File -LiteralPath $keeperSummaryPath -Encoding utf8
 
