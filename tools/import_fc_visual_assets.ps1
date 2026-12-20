@@ -43,7 +43,7 @@ try {
     Push-Location $sourceRoot
     try {
         # Import every UI and Image asset folder, including atlases, textures and backgrounds.
-        & git sparse-checkout set assets/ui assets/Image
+        & git sparse-checkout set assets/ui assets/Image assets/Mesh
         if ($LASTEXITCODE -ne 0) { throw "git sparse-checkout failed with exit code $LASTEXITCODE" }
     } finally { Pop-Location }
 
