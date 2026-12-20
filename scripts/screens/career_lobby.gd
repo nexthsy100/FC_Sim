@@ -42,10 +42,22 @@ func _build_screen() -> void:
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 12)
 	card.add_child(content)
+	var club_header := HBoxContainer.new()
+	club_header.add_theme_constant_override("separation", 14)
+	content.add_child(club_header)
+	var club_emblem_texture := VISUAL_THEME.get_club_emblem(team)
+	if club_emblem_texture != null:
+		var club_emblem := TextureRect.new()
+		club_emblem.texture = club_emblem_texture
+		club_emblem.custom_minimum_size = Vector2(72, 72)
+		club_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		club_emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		club_header.add_child(club_emblem)
 	var club := Label.new()
 	club.text = "%s  ·  %s" % [team.get("name", "구단 미확인"), team.get("league", "")]
 	club.add_theme_font_size_override("font_size", 26)
-	content.add_child(club)
+	club.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	club_header.add_child(club)
 	var name := Label.new()
 	name.text = str(profile.get("name", "선수"))
 	name.add_theme_font_size_override("font_size", 38)
