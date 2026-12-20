@@ -36,7 +36,7 @@ if errorlevel 1 (
 )
 
 echo [70%%] Running one representative match with a temporary condition/fitness probe...
-"%GODOT%" --headless --path "%PROJECT%" --script "res://tools/verify_player_state_bridge.gd" --verbose > "%LOG%" 2>&1
+"%GODOT%" --headless --path "%PROJECT%" "res://tools/verify_player_state_bridge.tscn" --verbose > "%LOG%" 2>&1
 set "GODOT_EXIT=%ERRORLEVEL%"
 
 echo [90%%] Checking runtime evidence...
