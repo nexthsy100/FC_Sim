@@ -41,8 +41,14 @@ func _run() -> void:
 			push_error("FC_VISUAL_THEME_FAIL scene_load=" + path)
 			quit(1)
 			return
+	var test_database: Node = root.get_node_or_null("TestDatabase")
+	if test_database == null:
+		push_error("FC_VISUAL_THEME_FAIL autoload_missing=TestDatabase")
+		quit(1)
+		return
+	var teams: Array = test_database.call("get_teams")
 	var emblem_count := 0
-	for team in TestDatabase.get_teams():
+	for team in teams:
 		var emblem: Texture2D = FCVisualTheme.get_club_emblem(team)
 		if emblem == null:
 			push_error("FC_VISUAL_THEME_FAIL club_emblem=" + str(team.get("club_id", "")))
