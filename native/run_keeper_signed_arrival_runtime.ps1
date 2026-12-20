@@ -1,7 +1,7 @@
 param(
     [string]$HomeTeam = "SUWON_FC",
     [string]$AwayTeam = "JEONBUK_MOTORS",
-    [string]$MatchId = "keeper-signed-arrival-runtime-001",
+    [string]$MatchId = "keeper-reach-correlation-001",
     [UInt64]$Seed = 2027121801
 )
 $ErrorActionPreference = "Stop"
@@ -32,10 +32,12 @@ try {
 
     $rows = [System.Collections.Generic.List[object]]::new()
     $summary = [System.Collections.Generic.List[string]]::new()
+    $beyondReachEvents = [System.Collections.Generic.List[string]]::new()
     foreach ($sourcePath in @($rawOut, $rawErr)) {
         if (!(Test-Path -LiteralPath $sourcePath)) { continue }
         foreach ($line in [System.IO.File]::ReadLines($sourcePath)) {
             if ($line -match '\[FC_Sim\]\[(StandaloneMatchSummary|StandaloneKeeperSaveDiag)\]') { $summary.Add($line) }
+            if ($line -match '\[FC_Sim\]\[KeeperBeyondReach\]') { $beyondReachEvents.Add($line) }
             if ($line -notmatch '\[FC_Sim\]\[KeeperShotTrack\]') { continue }
             $values = @{}
             foreach ($m in [regex]::Matches($line, '([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)')) {
@@ -65,7 +67,9 @@ try {
     $report.Add("MatchId=$MatchId Seed=$Seed")
     $report.Add("ProcessExitCode=$processExitCode")
     $report.Add("KeeperShotTrackRows=$($rows.Count)")
+    $report.Add("KeeperBeyondReachEvents=$($beyondReachEvents.Count)")
     foreach ($line in $summary) { $report.Add($line) }
+    foreach ($line in $beyondReachEvents) { $report.Add($line) }
 
     $groups = @($rows | Group-Object ShotKey)
     $negativeShots = 0
