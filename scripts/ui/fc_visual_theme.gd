@@ -7,6 +7,17 @@ const PANEL_TEXTURE := "res://assets/ui/panels/panel_default.png"
 const START_BUTTON_ATLAS := "res://assets/ui/buttons/button_001.png"
 const PRIMARY_BUTTON_TEXTURE := "res://assets/ui/buttons/button_primary.png"
 const DEFAULT_BUTTON_TEXTURE := "res://assets/ui/buttons/button_default.png"
+const CLUB_EMBLEM_DIR := "res://assets/Image/Emblem/"
+
+static func get_club_emblem(team: Dictionary) -> Texture2D:
+	var emblem_key := str(team.get("emblem_key", "")).strip_edges()
+	if emblem_key.is_empty():
+		return null
+	var texture_path := CLUB_EMBLEM_DIR + emblem_key + ".png"
+	if not ResourceLoader.exists(texture_path):
+		push_warning("[FCVisualTheme] Club emblem missing: " + texture_path)
+		return null
+	return load(texture_path) as Texture2D
 
 static func apply_background(target: Control, texture_path: String) -> void:
 	if not ResourceLoader.exists(texture_path):
