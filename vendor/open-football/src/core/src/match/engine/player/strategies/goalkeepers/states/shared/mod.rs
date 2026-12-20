@@ -2931,15 +2931,28 @@ impl KeeperShotReaction {
         }
     }
 
+    /// Signed engine ticks from the ball to a point along its current
+    /// direction of travel. Positive is still ahead; negative has passed.
+    fn ticks_to_point(
+        position: &Vector3<f32>,
+        velocity: &Vector3<f32>,
+        point: &Vector3<f32>,
+    ) -> f32 {
+        let speed_squared = velocity.norm_squared();
+        if speed_squared < 0.0025 {
+            return f32::MAX;
+        }
+        (point - position).dot(velocity) / speed_squared
+    }
+
     /// Engine ticks until the shot reaches the keeper's own depth.
     ///
     /// ⚠ Measured to the point it crosses HIM, along the ball's own line of
     /// flight — **not** as `x`-distance over `x`-velocity to the goal line.
     /// That form divides by a component that goes to zero as a shot flattens
-    /// across the face of goal, and it did: measured, the mean window it
-    /// handed out was **4.5 seconds**, so `ground_left` credited the keeper
-    /// with walking 14 m and "can he get there on his feet?" answered yes
-    /// for every shot in the game.
+    /// across the face of goal. The signed projection below also matters:
+    /// an unsigned distance grows again after the ball has passed the keeper,
+    /// falsely reopening the dive window behind the play.
     pub fn ticks_left(ctx: &StateProcessingContext) -> f32 {
         let Some(target) = ctx.tick_context.ball.cached_shot_target.as_ref() else {
             return 0.0;
@@ -2957,12 +2970,7 @@ impl KeeperShotReaction {
             goal.x,
             target.goal_line_y,
         );
-        // Keep the sign: once the ball has crossed the keeper's depth,
-        // the meeting point is BEHIND it. An unsigned distance made the
-        // remaining time grow again after the ball passed him, reopening
-        // the dive window and giving the movement model time that no longer
-        // existed.
-        (crossing - ball.position).dot(&ball.velocity) / speed.powi(2)
+        Self::ticks_to_point(&ball.position, &ball.velocity, &crossing)
     }
 }
 
@@ -3610,12 +3618,12 @@ mod tests {
         let before = Vector3::new(6.0, 3.0, 0.0);
         let at = crossing;
         let after = Vector3::new(12.0, 6.0, 0.0);
-        let ticks = |position: Vector3<f32>| {
-            (crossing - position).dot(&velocity) / velocity.norm_squared()
+        let ticks = |position: &Vector3<f32>| {
+            KeeperShotReaction::ticks_to_point(position, &velocity, &crossing)
         };
-        assert!((ticks(before) - 2.0).abs() < 1e-4);
-        assert!(ticks(at).abs() < 1e-4);
-        assert!((ticks(after) + 1.0).abs() < 1e-4);
+        assert!((ticks(&before) - 2.0).abs() < 1e-4);
+        assert!(ticks(&at).abs() < 1e-4);
+        assert!((ticks(&after) + 1.0).abs() < 1e-4);
     }
 
     /// Degenerate geometry must not produce a dive into the corner flag. A
