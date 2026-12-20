@@ -109,6 +109,7 @@ $goalEvents = [System.Collections.Generic.List[object]]::new()
 $keeperDiagnostics = [System.Collections.Generic.List[object]]::new()
 $keeperBeyondReachEvents = [System.Collections.Generic.List[object]]::new()
 $keeperShotTrackEvents = [System.Collections.Generic.List[object]]::new()
+$keeperShotStateTrackEvents = [System.Collections.Generic.List[object]]::new()
 $shotOpportunityBands = [System.Collections.Generic.List[object]]::new()
 $shotDecisionSummaries = [System.Collections.Generic.List[object]]::new()
 $blindGateDiagnostics = [System.Collections.Generic.List[object]]::new()
@@ -313,7 +314,7 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
     }
 
     foreach ($line in $diagnosticOutput) {
-        $defenseMatch = [regex]::Match("$line", '\[FC_Sim\]\[(StandaloneDefenderChallengeDiag|DefensiveAssignmentDiag|DefensiveLineMotionDiag|DefenderStateOccupancyDiag|DefensiveShapeDiag|DefensiveTurnoverDiag|DefensiveDuelSpellDiag|DefensiveAerialDiag|KeeperShotTrack|KeeperSetTrack)\]')
+        $defenseMatch = [regex]::Match("$line", '\[FC_Sim\]\[(StandaloneDefenderChallengeDiag|DefensiveAssignmentDiag|DefensiveLineMotionDiag|DefenderStateOccupancyDiag|DefensiveShapeDiag|DefensiveTurnoverDiag|DefensiveDuelSpellDiag|DefensiveAerialDiag|KeeperShotTrack|KeeperShotStateTrack|KeeperSetTrack)\]')
         if ($defenseMatch.Success) {
             $defensiveDiagnostics.Add([PSCustomObject]@{
                 Match = $number
@@ -322,6 +323,17 @@ for ($i = 0; $i -lt $fixtures.Count; $i++) {
                 Away = $f.Away
                 DiagnosticType = $defenseMatch.Groups[1].Value
                 RawDiagnostic = "$line"
+            })
+        }
+
+        $keeperShotStateTrackMatch = [regex]::Match("$line", '\[FC_Sim\]\[KeeperShotStateTrack\] shot_key=(\S+) shot_tick=(\d+) shooter_id=(\d+) keeper_id=(\d+) keeper_state=(.*?) keeper_x=(-?[\d.]+) keeper_y=(-?[\d.]+)$')
+        if ($keeperShotStateTrackMatch.Success) {
+            $ks = $keeperShotStateTrackMatch.Groups
+            $keeperShotStateTrackEvents.Add([PSCustomObject]@{
+                Match = $number; League = $f.League; Home = $f.Home; Away = $f.Away
+                ShotKey = $ks[1].Value; ShotTick = [UInt64]$ks[2].Value
+                ShooterId = [UInt32]$ks[3].Value; KeeperId = [UInt32]$ks[4].Value
+                KeeperState = $ks[5].Value; KeeperX = [double]$ks[6].Value; KeeperY = [double]$ks[7].Value
             })
         }
 
@@ -508,6 +520,7 @@ $goalEventsPath = Join-Path $runDir "goal_events.csv"
 $keepersPath = Join-Path $runDir "goalkeeper_diagnostics.csv"
 $keeperBeyondReachPath = Join-Path $runDir "keeper_beyond_reach.csv"
 $keeperShotTrackPath = Join-Path $runDir "keeper_shot_track.csv"
+$keeperShotStateTrackPath = Join-Path $runDir "keeper_shot_state_track.csv"
 $keeperBeyondReachLinkagePath = Join-Path $runDir "keeper_beyond_reach_linkage.csv"
 $keeperBeyondReachIntegrityPath = Join-Path $runDir "keeper_beyond_reach_integrity.csv"
 $bandsPath = Join-Path $runDir "shot_opportunity_bands.csv"
@@ -652,6 +665,7 @@ $goalEvents | Export-Csv -LiteralPath $goalEventsPath -NoTypeInformation -Encodi
 $keeperDiagnostics | Export-Csv -LiteralPath $keepersPath -NoTypeInformation -Encoding UTF8
 $keeperBeyondReachEvents | Export-Csv -LiteralPath $keeperBeyondReachPath -NoTypeInformation -Encoding UTF8
 $keeperShotTrackEvents | Export-Csv -LiteralPath $keeperShotTrackPath -NoTypeInformation -Encoding UTF8
+$keeperShotStateTrackEvents | Export-Csv -LiteralPath $keeperShotStateTrackPath -NoTypeInformation -Encoding UTF8
 $keeperBeyondReachLinkage | Export-Csv -LiteralPath $keeperBeyondReachLinkagePath -NoTypeInformation -Encoding UTF8
 $keeperBeyondReachIssues | Export-Csv -LiteralPath $keeperBeyondReachIntegrityPath -NoTypeInformation -Encoding UTF8
 $shotOpportunityBands | Export-Csv -LiteralPath $bandsPath -NoTypeInformation -Encoding UTF8
@@ -707,6 +721,7 @@ $keeperSummary = @(
     "Missing keeper diagnostic rows: $keeperDiagMissing"
     "Total BeyondReach: $totalBeyondReach"
     "KeeperShotTrack rows: $($keeperShotTrackEvents.Count)"
+    "KeeperShotStateTrack rows: $($keeperShotStateTrackEvents.Count)"
     "BeyondReach linked to KeeperShotTrack: $(@($keeperBeyondReachLinkage | Where-Object LinkStatus -eq 'MATCHED').Count)"
     "BeyondReach without KeeperShotTrack: $(@($keeperBeyondReachLinkage | Where-Object LinkStatus -ne 'MATCHED').Count)"
     "Shot trace report: $keeperShotTrackPath"
