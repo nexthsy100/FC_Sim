@@ -26,7 +26,7 @@ $reaction = [System.Collections.Generic.List[object]]::new()
 $states = [System.Collections.Generic.List[object]]::new()
 $summaryLines = [System.Collections.Generic.List[string]]::new()
 $patterns = @{
-    Beyond = '\[FC_Sim\]\[KeeperBeyondReach\] shot_key=([^ ]+) tick=(\d+) shooter_id=(\d+) keeper_id=(\d+) keeper_state=(\S+)'
+    Beyond = '\[FC_Sim\]\[KeeperBeyondReach\] shot_key=([^ ]+) tick=(\d+) shooter_id=(\d+) keeper_id=(\d+) keeper_state=(\S+).*?gap=(-?[\d.]+) reach=(-?[\d.]+) lateral_error=(-?[\d.]+).*?keeper_x=(-?[\d.]+) keeper_y=(-?[\d.]+)'
     Reaction = '\[FC_Sim\]\[KeeperShotTrack\] shot_key=(\S+) shot_tick=(\d+) shooter_id=(\d+) keeper_id=(\d+)'
     State = '\[FC_Sim\]\[KeeperShotStateTrack\] shot_key=(\S+) shot_tick=(\d+) shooter_id=(\d+) keeper_id=(\d+) keeper_state=(.*?) keeper_x=(-?[\d.]+) keeper_y=(-?[\d.]+)$'
 }
