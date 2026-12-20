@@ -17,7 +17,7 @@ $exe = Join-Path $projectRoot "native\target\release\open_football_standalone.ex
 $transcriptStarted = $false
 
 try {
-    Start-Transcript -LiteralPath $transcriptPath -Force | Out-Null
+    Start-Transcript -Path $transcriptPath -Force | Out-Null
     $transcriptStarted = $true
     Write-Host "FC_Sim goalkeeper signed-arrival runtime check"
     Write-Host "Match=$HomeTeam vs $AwayTeam MatchId=$MatchId Seed=$Seed"
