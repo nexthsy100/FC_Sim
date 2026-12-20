@@ -20,14 +20,6 @@ WARNING: UID duplicate detected between res://Log/local_20_matches_20261220_0754
    at: _process_file_system (editor/file_system/editor_file_system.cpp:1405)
 WARNING: UID duplicate detected between res://Log/local_20_matches_20261220_092350/shot_lifecycle_integrity.csv and res://Log/local_20_matches_20261220_092350/shot_lifecycle.csv.
    at: _process_file_system (editor/file_system/editor_file_system.cpp:1405)
-[   0% ] [90m[1mupdate_scripts_classes[22m | Started 전역 클래스를 등록하는 중... (5 steps)[39m[0m
-[   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[  16% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[  33% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[  50% ] [90m[1mupdate_scripts_classes[22m | FCVisualTheme[39m[0m
-[  66% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[92m[ DONE ][39m [1mupdate_scripts_classes[22m
-[0m
 [   0% ] [90m[1m_update_scan_actions[22m | Started 액션 스캔 중... (118 steps)[39m[0m
 [   0% ] [90m[1m_update_scan_actions[22m | Training_Center_001.png[39m[0m
 [   0% ] [90m[1m_update_scan_actions[22m | K-Logo.png[39m[0m
