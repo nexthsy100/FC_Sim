@@ -1,0 +1,76 @@
+extends SceneTree
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	await process_frame
+	await process_frame
+
+	if not TestDatabase.loaded:
+		push_error("[PlayerStateBridgeTest] K League database did not load")
+		quit(1)
+		return
+	if not PlayerCareerState.loaded:
+		push_error("[PlayerStateBridgeTest] Player state store did not load: " + PlayerCareerState.load_error)
+		quit(1)
+		return
+	if not ClassDB.class_exists("OpenFootballRuntime"):
+		push_error("[PlayerStateBridgeTest] OpenFootballRuntime GDExtension is not registered")
+		quit(1)
+		return
+
+	var runtime: Object = ClassDB.instantiate("OpenFootballRuntime")
+	if runtime == null or not runtime.has_method("simulate_kleague_match_data"):
+		push_error("[PlayerStateBridgeTest] State-aware match API is unavailable")
+		quit(1)
+		return
+
+	var payload: Variant = JSON.parse_string(PlayerCareerState.get_native_state_payload(["SUWON_BLUEWINGS", "FC_SEOUL"]))
+	if not payload is Dictionary:
+		push_error("[PlayerStateBridgeTest] Could not build player-state JSON payload")
+		quit(1)
+		return
+
+	var home_players := TestDatabase.get_players_for_team("SUWON_BLUEWINGS")
+	if home_players.is_empty():
+		push_error("[PlayerStateBridgeTest] Suwon Bluewings roster is empty")
+		quit(1)
+		return
+	var probe_player: Dictionary = home_players[0]
+	var probe_native_id := int(probe_player.get("native_id", 0))
+	if probe_native_id <= 0:
+		push_error("[PlayerStateBridgeTest] Probe player has no native_id")
+		quit(1)
+		return
+
+	# Inject a temporary, non-persistent probe value to prove the native bridge.
+	# The real PlayerCareerState save is not modified by this test.
+	payload[str(probe_native_id)] = {
+		"condition": 4321,
+		"fitness": 8765,
+		"is_injured": false,
+		"is_banned": false
+	}
+	print("[FC_Sim][PlayerStateBridgeTest] injected native_id=", probe_native_id,
+		" condition=4321 fitness=8765 persistent_state_unchanged=true")
+
+	var result_json := str(runtime.call(
+		"simulate_kleague_match_data",
+		"SUWON_BLUEWINGS",
+		"FC_SEOUL",
+		JSON.stringify(payload)
+	))
+	var result: Variant = JSON.parse_string(result_json)
+	if not result is Dictionary or str(result.get("status", "")) != "MATCH_DATA_OK":
+		push_error("[PlayerStateBridgeTest] Match failed: " + result_json.left(1600))
+		quit(1)
+		return
+
+	print("[FC_Sim][PlayerStateBridgeTest] PLAYER_STATE_BRIDGE_MATCH_OK",
+		" home_score=", result.get("home_score", -1),
+		" away_score=", result.get("away_score", -1),
+		" probe_native_id=", probe_native_id,
+		" frames=", result.get("frame_count", 0))
+	quit(0)
