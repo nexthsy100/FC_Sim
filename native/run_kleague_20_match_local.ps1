@@ -630,16 +630,19 @@ foreach ($keeperRow in $keeperDiagnostics) {
     }
 }
 
-# Join in-flight keeper traces to immutable shot census identity (match, strike tick, shooter).
-# Use direct typed comparisons: this is a small event set, and avoids culture-/format-
-# dependent string-key mismatches between UInt32/UInt64 values in Windows PowerShell.
+# Link BeyondReach to reaction traces first, then state-only traces. Identity includes keeper ID.
 $keeperBeyondReachLinkage = [System.Collections.Generic.List[object]]::new()
 foreach ($event in $keeperBeyondReachEvents) {
-    $traces = @($keeperShotTrackEvents | Where-Object {
+    $identityFilter = {
         [int]$_.Match -eq [int]$event.Match -and
         [UInt64]$_.ShotTick -eq [UInt64]$event.Tick -and
-        [UInt32]$_.ShooterId -eq [UInt32]$event.ShooterId
-    } | Sort-Object ShotElapsed)
+        [UInt32]$_.ShooterId -eq [UInt32]$event.ShooterId -and
+        [UInt32]$_.KeeperId -eq [UInt32]$event.KeeperId
+    }
+    $traces = @($keeperShotTrackEvents | Where-Object $identityFilter | Sort-Object ShotElapsed)
+    $stateTraces = @($keeperShotStateTrackEvents | Where-Object $identityFilter | Sort-Object ShotTick)
+    $states = @($stateTraces | Select-Object -ExpandProperty KeeperState -Unique)
+    $linkStatus = if ($traces.Count) { "MATCHED_REACTION_TRACE" } elseif ($stateTraces.Count) { "MATCHED_STATE_TRACE_ONLY" } else { "NO_KEEPER_TRACE" }
     $event | Add-Member -NotePropertyName KeeperShotTrackRows -NotePropertyValue $traces.Count
     $event | Add-Member -NotePropertyName KeeperShotTrackFirstElapsed -NotePropertyValue $(if ($traces.Count) { $traces[0].ShotElapsed } else { $null })
     $event | Add-Member -NotePropertyName KeeperShotTrackLastElapsed -NotePropertyValue $(if ($traces.Count) { $traces[-1].ShotElapsed } else { $null })
@@ -649,10 +652,11 @@ foreach ($event in $keeperBeyondReachEvents) {
         ShotTick = $event.Tick; ShooterId = $event.ShooterId; KeeperId = $event.KeeperId
         ShotKey = $event.ShotKey; KeeperState = $event.KeeperState; KeeperDiveAim = $event.KeeperDiveAim; KeeperGrounded = $event.KeeperGrounded
         ShotFate = $event.ShotFate; KeeperShotTrackRows = $traces.Count
+        KeeperShotStateTrackRows = $stateTraces.Count; KeeperStates = ($states -join "|")
         FirstElapsed = if ($traces.Count) { $traces[0].ShotElapsed } else { $null }
         LastElapsed = if ($traces.Count) { $traces[-1].ShotElapsed } else { $null }
         ReactedRows = @($traces | Where-Object HasReacted).Count
-        LinkStatus = if ($traces.Count) { "MATCHED" } else { "NO_KEEPER_SHOT_TRACK" }
+        LinkStatus = $linkStatus
     })
 }
 
@@ -722,8 +726,9 @@ $keeperSummary = @(
     "Total BeyondReach: $totalBeyondReach"
     "KeeperShotTrack rows: $($keeperShotTrackEvents.Count)"
     "KeeperShotStateTrack rows: $($keeperShotStateTrackEvents.Count)"
-    "BeyondReach linked to KeeperShotTrack: $(@($keeperBeyondReachLinkage | Where-Object LinkStatus -eq 'MATCHED').Count)"
-    "BeyondReach without KeeperShotTrack: $(@($keeperBeyondReachLinkage | Where-Object LinkStatus -ne 'MATCHED').Count)"
+    "BeyondReach with reaction trace: $(@($keeperBeyondReachLinkage | Where-Object LinkStatus -eq 'MATCHED_REACTION_TRACE').Count)"
+    "BeyondReach with state trace only: $(@($keeperBeyondReachLinkage | Where-Object LinkStatus -eq 'MATCHED_STATE_TRACE_ONLY').Count)"
+    "BeyondReach without keeper trace: $(@($keeperBeyondReachLinkage | Where-Object LinkStatus -eq 'NO_KEEPER_TRACE').Count)"
     "Shot trace report: $keeperShotTrackPath"
     "BeyondReach linkage report: $keeperBeyondReachLinkagePath"
     "Per-match BeyondReach:"
@@ -759,8 +764,9 @@ Write-Host "Per-shot BeyondReach rows: $($keeperBeyondReachEvents.Count)"
 Write-Host "Per-shot BeyondReach report: $keeperBeyondReachPath"
 Write-Host "Keeper shot reaction traces: $keeperShotTrackPath"
 Write-Host "BeyondReach-to-shot-trace linkage: $keeperBeyondReachLinkagePath"
-Write-Host "Matched BeyondReach traces: $(@($keeperBeyondReachLinkage | Where-Object LinkStatus -eq 'MATCHED').Count)"
-Write-Host "Unmatched BeyondReach traces: $(@($keeperBeyondReachLinkage | Where-Object LinkStatus -ne 'MATCHED').Count)"
+Write-Host "BeyondReach reaction-trace matches: $(@($keeperBeyondReachLinkage | Where-Object LinkStatus -eq 'MATCHED_REACTION_TRACE').Count)"
+Write-Host "BeyondReach state-only matches: $(@($keeperBeyondReachLinkage | Where-Object LinkStatus -eq 'MATCHED_STATE_TRACE_ONLY').Count)"
+Write-Host "BeyondReach without keeper trace: $(@($keeperBeyondReachLinkage | Where-Object LinkStatus -eq 'NO_KEEPER_TRACE').Count)"
 Write-Host "BeyondReach integrity issues: $($keeperBeyondReachIssues.Count)"
 Write-Host "BeyondReach integrity report: $keeperBeyondReachIntegrityPath"
 Write-Host "Missing goalkeeper diagnostic rows: $keeperDiagMissing"
