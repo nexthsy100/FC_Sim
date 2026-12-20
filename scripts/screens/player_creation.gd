@@ -70,6 +70,7 @@ func _build_screen() -> void:
 	_add_field(form, "포지션", position_select)
 	for item in POSITION_OPTIONS:
 		position_select.add_item(item.label)
+	position_select.select(3)
 	position_select.item_selected.connect(func(_i): _update_roles())
 	role_select = OptionButton.new()
 	_add_field(form, "선수 역할", role_select)
@@ -83,6 +84,7 @@ func _build_screen() -> void:
 	foot_select.add_item("오른발")
 	foot_select.add_item("왼발")
 	foot_select.add_item("양발")
+	foot_select.select(0)
 	_add_field(form, "주발", foot_select)
 	status_label = Label.new()
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -166,6 +168,9 @@ func _create_player() -> void:
 		status_label.text = "%d번은 %s 선수가 사용 중입니다. 다른 등번호를 선택하세요." % [
 			int(number_input.value), TestDatabase.get_player_display_name(conflict)
 		]
+		return
+	if position_select.selected < 0 or role_select.selected < 0 or foot_select.selected < 0:
+		status_label.text = "포지션, 역할, 주발을 선택하세요."
 		return
 	var position := str(POSITION_OPTIONS[position_select.selected].id)
 	var data := {
