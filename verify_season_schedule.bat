@@ -26,7 +26,9 @@ findstr /L /C:"SEASON_SCHEDULE_OK" "%LOG%" >nul
 if errorlevel 1 goto :missing
 findstr /L /C:"SCHEDULE_VALIDATION_OK" "%LOG%" >nul
 if errorlevel 1 goto :missing
-echo [100%%] PASS: authoritative schedule document importer verified.
+findstr /L /C:"LEAGUE_ASSIGNMENT_OK" "%LOG%" >nul
+if errorlevel 1 goto :missing
+echo [100%%] PASS: schedule import, league assignment and calendar validation verified.
 echo Log: %LOG%
 exit /b 0
 :missing
