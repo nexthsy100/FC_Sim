@@ -31,9 +31,16 @@ echo [55%%] Installing the newly built Windows release DLL...
 if not exist "bin\windows\release" mkdir "bin\windows\release"
 copy /Y "native\target\release\fc_sim_native.dll" "bin\windows\release\fc_sim_native.dll" >nul
 if errorlevel 1 (
-  echo ERROR: Could not copy fc_sim_native.dll.
+  echo [ERROR] DLL install failed: release DLL copy returned %ERRORLEVEL%.
   exit /b 1
 )
+if not exist "bin\windows\debug" mkdir "bin\windows\debug"
+copy /Y "native\target\release\fc_sim_native.dll" "bin\windows\debug\fc_sim_native.dll" >nul
+if errorlevel 1 (
+  echo [ERROR] DLL install failed: debug DLL copy returned %ERRORLEVEL%.
+  exit /b 1
+)
+echo [60%%] Release DLL copied to both release and debug runtime paths.
 
 echo [70%%] Running one representative match with a temporary condition/fitness probe...
 "%GODOT%" --headless --path "%PROJECT%" "res://tools/verify_player_state_bridge.tscn" --verbose > "%LOG%" 2>&1
@@ -41,7 +48,9 @@ set "GODOT_EXIT=%ERRORLEVEL%"
 
 echo [90%%] Checking runtime evidence...
 if not "%GODOT_EXIT%"=="0" (
-  echo ERROR: Godot verification failed. Last 60 log lines:
+  echo.
+  echo [ERROR] STAGE=Godot runtime verification EXIT_CODE=%GODOT_EXIT%
+  echo [ERROR] Details from player_state_bridge_verification.txt:
   powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 60"
   exit /b 1
 )
@@ -59,6 +68,8 @@ echo Log: %LOG%
 exit /b 0
 
 :missing
-echo ERROR: Required runtime marker missing. Last 60 log lines:
+echo.
+echo [ERROR] STAGE=runtime evidence check EXIT_CODE=1
+echo [ERROR] Required success marker is missing. Recent log:
 powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 60"
 exit /b 1
