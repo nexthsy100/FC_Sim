@@ -124,7 +124,8 @@ $player = Replace-Once $player @'
 '@ 'corridor_mean_perp: if corridor_candidates > 0' "Return exact corridor census with GoalSight"
 
 # Repair duplicate initializer blocks left by earlier reruns of this diagnostic patch.
-# Only identical diagnostic-only fields are collapsed; gameplay fields are untouched.
+# Earlier versions could leave one duplicate block after blind_reason, so adjacency
+# checks alone were insufficient. Remove only that exact diagnostic-only block.
 $diagInitBlock = @'
             #[cfg(feature = "match-logs")]
             corridor_candidates: 0,
@@ -144,6 +145,12 @@ $diagInitBlock = @'
             corridor_strongest_id: 0,
 '@
 $diagInitBlock = $diagInitBlock.Replace($crlf, $lf).TrimEnd()
+foreach ($blindReason in @('            blind_reason: _reason,', '            blind_reason: 0,')) {
+    $duplicateAfterReason = $blindReason + $lf + $diagInitBlock
+    if ($player.Contains($duplicateAfterReason)) {
+        $player = $player.Replace($duplicateAfterReason, $blindReason)
+    }
+}
 while ($player.Contains($diagInitBlock + $lf + $diagInitBlock)) {
     $player = $player.Replace($diagInitBlock + $lf + $diagInitBlock, $diagInitBlock)
 }
