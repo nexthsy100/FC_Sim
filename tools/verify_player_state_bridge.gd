@@ -1,6 +1,6 @@
-extends SceneTree
+extends Node
 
-func _initialize() -> void:
+func _ready() -> void:
 	call_deferred("_run")
 
 
@@ -8,12 +8,14 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	if not TestDatabase.loaded:
+	var test_database: Node = get_node_or_null("/root/TestDatabase")
+	var player_career_state: Node = get_node_or_null("/root/PlayerCareerState")
+	if test_database == null or not bool(test_database.get("loaded")):
 		push_error("[PlayerStateBridgeTest] K League database did not load")
 		quit(1)
 		return
-	if not PlayerCareerState.loaded:
-		push_error("[PlayerStateBridgeTest] Player state store did not load: " + PlayerCareerState.load_error)
+	if player_career_state == null or not bool(player_career_state.get("loaded")):
+		push_error("[PlayerStateBridgeTest] Player state store did not load: " + str(player_career_state.get("load_error")))
 		quit(1)
 		return
 	if not ClassDB.class_exists("OpenFootballRuntime"):
@@ -27,13 +29,13 @@ func _run() -> void:
 		quit(1)
 		return
 
-	var payload: Variant = JSON.parse_string(PlayerCareerState.get_native_state_payload(["SUWON_BLUEWINGS", "FC_SEOUL"]))
+	var payload: Variant = JSON.parse_string(player_career_state.call("get_native_state_payload")(["SUWON_BLUEWINGS", "FC_SEOUL"]))
 	if not payload is Dictionary:
 		push_error("[PlayerStateBridgeTest] Could not build player-state JSON payload")
 		quit(1)
 		return
 
-	var home_players := TestDatabase.get_players_for_team("SUWON_BLUEWINGS")
+	var home_players := test_database.call("get_players_for_team")("SUWON_BLUEWINGS")
 	if home_players.is_empty():
 		push_error("[PlayerStateBridgeTest] Suwon Bluewings roster is empty")
 		quit(1)
