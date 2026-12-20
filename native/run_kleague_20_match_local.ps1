@@ -641,24 +641,6 @@ foreach ($event in $keeperBeyondReachEvents) {
     })
 }
 
-$keeperBeyondReachLinkage = [System.Collections.Generic.List[object]]::new()
-foreach ($event in $keeperBeyondReachEvents) {
-    $identity = "{0}|{1}|{2}" -f $event.Match, $event.Tick, $event.ShooterId
-    $traces = if ($keeperShotTrackByIdentity.ContainsKey($identity)) { @($keeperShotTrackByIdentity[$identity] | Sort-Object ShotElapsed) } else { @() }
-    $event | Add-Member -NotePropertyName KeeperShotTrackRows -NotePropertyValue $traces.Count
-    $event | Add-Member -NotePropertyName KeeperShotTrackFirstElapsed -NotePropertyValue $(if ($traces.Count) { $traces[0].ShotElapsed } else { $null })
-    $event | Add-Member -NotePropertyName KeeperShotTrackLastElapsed -NotePropertyValue $(if ($traces.Count) { $traces[-1].ShotElapsed } else { $null })
-    $event | Add-Member -NotePropertyName KeeperShotTrackReactedRows -NotePropertyValue (@($traces | Where-Object HasReacted).Count)
-    $keeperBeyondReachLinkage.Add([PSCustomObject]@{
-        Match = $event.Match; League = $event.League; Home = $event.Home; Away = $event.Away
-        ShotTick = $event.Tick; ShooterId = $event.ShooterId; KeeperId = $event.KeeperId
-        ShotKey = $event.ShotKey; KeeperShotTrackRows = $traces.Count
-        FirstElapsed = if ($traces.Count) { $traces[0].ShotElapsed } else { $null }
-        LastElapsed = if ($traces.Count) { $traces[-1].ShotElapsed } else { $null }
-        ReactedRows = @($traces | Where-Object HasReacted).Count
-        LinkStatus = if ($traces.Count) { "MATCHED" } else { "NO_KEEPER_SHOT_TRACK" }
-    })
-}
 
 $results | Export-Csv -LiteralPath $resultsPath -NoTypeInformation -Encoding UTF8
 $playerShots | Export-Csv -LiteralPath $playersPath -NoTypeInformation -Encoding UTF8
