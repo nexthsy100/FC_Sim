@@ -163,7 +163,7 @@ func load_database() -> bool:
 		load_error = "실제 선수 661명 / 파주 임시 슬롯 18명 구성이 아닙니다."
 		return false
 	if real_missing_birth_date_count != EXPECTED_REAL_PLAYERS_WITHOUT_BIRTH_DATE:
-		load_error = "생년월일 미확인 실제 선수 53명 보존 검증에 실패했습니다."
+		load_error = "생년월일 미확인 실제 선수 수가 기준값 0명과 일치하지 않습니다."
 		return false
 
 	loaded = true
