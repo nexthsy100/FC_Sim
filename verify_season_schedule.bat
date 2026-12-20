@@ -10,7 +10,7 @@ if not exist "Log" mkdir "Log"
 echo [0%%] Season schedule verification starting...
 if not exist "%GODOT%" (echo [ERROR] STAGE=check_godot EXIT_CODE=1 & exit /b 1)
 echo [25%%] Running fixture import, lookup, duplicate and completion checks...
-"%GODOT%" --headless --path "%PROJECT%" --script "res://tools/verify_season_schedule.gd" --verbose > "%LOG%" 2>&1
+"%GODOT%" --headless --path "%PROJECT%" "res://tools/verify_season_schedule.tscn" --verbose > "%LOG%" 2>&1
 set "GODOT_EXIT=%ERRORLEVEL%"
 if not "%GODOT_EXIT%"=="0" (
  echo.
