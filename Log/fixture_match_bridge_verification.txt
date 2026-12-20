@@ -1,6 +1,6 @@
    Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
    Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
-    Finished `release` profile [optimized] target(s) in 3m 08s
+    Finished `release` profile [optimized] target(s) in 3m 43s
         1 file(s) copied.
         1 file(s) copied.
 WorkerThreadPool: 8 threads, 2 max low-priority.
@@ -27,10 +27,6 @@ Completed load for: 'res://scripts/systems/fixture_match_runner.gd' remapped 're
 Loaded system CA certificates
 Loading resource: res://tools/verify_fixture_match_bridge.tscn remapped: res://tools/verify_fixture_match_bridge.tscn
 Loading resource: res://tools/verify_fixture_match_bridge.gd remapped: res://tools/verify_fixture_match_bridge.gd
-SCRIPT ERROR: Parse Error: The variable type is being inferred from a Variant value, so it will be typed as Variant. (Warning treated as error.)
-   at: GDScript::reload (res://tools/verify_fixture_match_bridge.gd:23)
-ERROR: Failed to load script "res://tools/verify_fixture_match_bridge.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
 Completed load for: 'res://tools/verify_fixture_match_bridge.gd' remapped 'res://tools/verify_fixture_match_bridge.gd' at thread -1
 Completed load for: 'res://tools/verify_fixture_match_bridge.tscn' remapped 'res://tools/verify_fixture_match_bridge.tscn' at thread -1
 [TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
@@ -38,6 +34,12 @@ Completed load for: 'res://tools/verify_fixture_match_bridge.tscn' remapped 'res
 [PlayerCareerStats] loaded matches=0 schema=1
 [SeasonSchedule] loaded fixtures=0 schema=1
 [FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+[FixtureBridgeTest] TestDatabase_LOADED=true
+[FixtureBridgeTest] PlayerCareerState_LOADED=true
+[FixtureBridgeTest] PlayerCareerStats_LOADED=true
+[FixtureBridgeTest] SeasonSchedule_LOADED=true
+[FixtureBridgeTest] RUNNER_CONFIGURED_OK
+[FixtureBridgeTest] FIXTURE_MATCH_BRIDGE_OK autoloads=4 native_api=true runner_configured=true match_executed=false
 XR: Clearing primary interface
 XR: Removed interface "Native mobile"
 XR: Removed interface "OpenXR"
