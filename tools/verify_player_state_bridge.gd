@@ -12,39 +12,39 @@ func _run() -> void:
 	var player_career_state: Node = get_node_or_null("/root/PlayerCareerState")
 	if test_database == null or not bool(test_database.get("loaded")):
 		push_error("[PlayerStateBridgeTest] K League database did not load")
-		quit(1)
+		get_tree().quit(1)
 		return
 	if player_career_state == null or not bool(player_career_state.get("loaded")):
 		push_error("[PlayerStateBridgeTest] Player state store did not load: " + str(player_career_state.get("load_error")))
-		quit(1)
+		get_tree().quit(1)
 		return
 	if not ClassDB.class_exists("OpenFootballRuntime"):
 		push_error("[PlayerStateBridgeTest] OpenFootballRuntime GDExtension is not registered")
-		quit(1)
+		get_tree().quit(1)
 		return
 
 	var runtime: Object = ClassDB.instantiate("OpenFootballRuntime")
 	if runtime == null or not runtime.has_method("simulate_kleague_match_data"):
 		push_error("[PlayerStateBridgeTest] State-aware match API is unavailable")
-		quit(1)
+		get_tree().quit(1)
 		return
 
 	var payload: Variant = JSON.parse_string(player_career_state.call("get_native_state_payload")(["SUWON_BLUEWINGS", "FC_SEOUL"]))
 	if not payload is Dictionary:
 		push_error("[PlayerStateBridgeTest] Could not build player-state JSON payload")
-		quit(1)
+		get_tree().quit(1)
 		return
 
 	var home_players := test_database.call("get_players_for_team")("SUWON_BLUEWINGS")
 	if home_players.is_empty():
 		push_error("[PlayerStateBridgeTest] Suwon Bluewings roster is empty")
-		quit(1)
+		get_tree().quit(1)
 		return
 	var probe_player: Dictionary = home_players[0]
 	var probe_native_id := int(probe_player.get("native_id", 0))
 	if probe_native_id <= 0:
 		push_error("[PlayerStateBridgeTest] Probe player has no native_id")
-		quit(1)
+		get_tree().quit(1)
 		return
 
 	# Inject a temporary, non-persistent probe value to prove the native bridge.
@@ -67,7 +67,7 @@ func _run() -> void:
 	var result: Variant = JSON.parse_string(result_json)
 	if not result is Dictionary or str(result.get("status", "")) != "MATCH_DATA_OK":
 		push_error("[PlayerStateBridgeTest] Match failed: " + result_json.left(1600))
-		quit(1)
+		get_tree().quit(1)
 		return
 
 	print("[FC_Sim][PlayerStateBridgeTest] PLAYER_STATE_BRIDGE_MATCH_OK",
@@ -75,4 +75,4 @@ func _run() -> void:
 		" away_score=", result.get("away_score", -1),
 		" probe_native_id=", probe_native_id,
 		" frames=", result.get("frame_count", 0))
-	quit(0)
+	get_tree().quit(0)
