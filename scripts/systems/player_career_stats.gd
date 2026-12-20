@@ -96,6 +96,30 @@ func record_match(match_id: String, season: int, home_club_id: String,
 	return true
 
 
+
+## Entry point for the authoritative season/fixture flow.
+## The debug match-data button must not call this without a real fixture identity.
+func record_completed_fixture(fixture_context: Dictionary, match_data: Dictionary,
+		persist: bool = true) -> bool:
+	var fixture_id := str(fixture_context.get("fixture_id", "")).strip_edges()
+	var season := int(fixture_context.get("season", 0))
+	var home_club_id := str(fixture_context.get("home_club_id", "")).strip_edges()
+	var away_club_id := str(fixture_context.get("away_club_id", "")).strip_edges()
+	if fixture_id.is_empty():
+		load_error = "실제 일정에서 발급한 fixture_id가 필요합니다."
+		return false
+	if season <= 0 or home_club_id.is_empty() or away_club_id.is_empty():
+		load_error = "일정의 시즌 및 홈/원정 구단 ID가 필요합니다."
+		return false
+	if home_club_id == away_club_id:
+		load_error = "홈 구단과 원정 구단이 동일합니다."
+		return false
+	if not TestDatabase.loaded or not TestDatabase.teams_by_id.has(home_club_id) or not TestDatabase.teams_by_id.has(away_club_id):
+		load_error = "일정에 등록되지 않은 구단 ID가 포함되어 있습니다."
+		return false
+	return record_match(fixture_id, season, home_club_id, away_club_id, match_data, persist)
+
+
 func get_match_record(match_id: String) -> Dictionary:
 	var value: Variant = matches.get(match_id, {})
 	return value.duplicate(true) if value is Dictionary else {}
