@@ -32,13 +32,8 @@ Completed load for: 'res://tools/verify_league_standings.tscn' remapped 'res://t
 [PlayerCareerStats] loaded matches=0 schema=1
 [SeasonSchedule] loaded fixtures=0 schema=1
 [FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
-[LeagueStandings] TABLE_BUILT season=2027 competition=K1 clubs=14 matches_in_table=3
-[LeagueStandings] TABLE_BUILT season=2027 competition=K2 clubs=14 matches_in_table=0
-ERROR: [LeagueStandingsTest] FAILED: k2_aggregation_failed={  }
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _fail (res://tools/verify_league_standings.gd:53)
-       [1] _run (res://tools/verify_league_standings.gd:39)
+[LeagueStandings] TABLE_BUILT season=2027 competition=K1 clubs=14 matches_in_table=2
+[LeagueStandings] TABLE_BUILT season=2027 competition=K2 clubs=14 matches_in_table=1
 [LeagueStandingsTest] LEAGUE_STANDINGS_CLUBS_OK k1=14 k2=14
 [LeagueStandingsTest] LEAGUE_STANDINGS_POINTS_OK win=3 draw=1 loss=0
 [LeagueStandingsTest] LEAGUE_STANDINGS_TIEBREAK_OK points=goal_difference=goals_for=wins=club_name
