@@ -63,6 +63,7 @@ func create_profile(data: Dictionary) -> bool:
 		"role": str(data.get("role", "")),
 		"shirt_number": number,
 		"preferred_foot": str(data.get("preferred_foot", "오른발")),
+		"photo_path": str(data.get("photo_path", "")),
 		"created_season": 2027
 	}
 	return save_profile()
