@@ -5,8 +5,8 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	await process_frame
-	await process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 	var test_database: Node = get_node_or_null("/root/TestDatabase")
 	var player_career_state: Node = get_node_or_null("/root/PlayerCareerState")
@@ -35,7 +35,7 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 
-	var home_players := test_database.call("get_players_for_team", "SUWON_BLUEWINGS")
+	var home_players: Array = test_database.call("get_players_for_team", "SUWON_BLUEWINGS")
 	if home_players.is_empty():
 		push_error("[PlayerStateBridgeTest] Suwon Bluewings roster is empty")
 		get_tree().quit(1)
@@ -58,7 +58,7 @@ func _run() -> void:
 	print("[FC_Sim][PlayerStateBridgeTest] injected native_id=", probe_native_id,
 		" condition=4321 fitness=8765 persistent_state_unchanged=true")
 
-	var result_json := str(runtime.call(
+	var result_json: String = str(runtime.call(
 		"simulate_kleague_match_data",
 		"SUWON_BLUEWINGS",
 		"FC_SEOUL",
