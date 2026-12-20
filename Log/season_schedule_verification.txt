@@ -25,15 +25,17 @@ Loading resource: res://tools/verify_season_schedule.gd remapped: res://tools/ve
 Completed load for: 'res://tools/verify_season_schedule.gd' remapped 'res://tools/verify_season_schedule.gd' at thread -1
 Completed load for: 'res://tools/verify_season_schedule.tscn' remapped 'res://tools/verify_season_schedule.tscn' at thread -1
 [TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
 [PlayerCareerState] loaded players=661 condition_scale=0..10000 fitness_scale=0..10000
 [PlayerCareerStats] loaded matches=0 schema=1
 [SeasonSchedule] loaded fixtures=0 schema=1
 [FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
 [SeasonSchedule] SCHEDULE_IMPORTED season=2027 fixtures=1
+[SeasonSchedule] SCHEDULE_IMPORTED season=2028 fixtures=1
 [SeasonSchedule] FIXTURE_COMPLETED id=2027:K1:R01:SUWON_BLUEWINGS:FC_SEOUL
 [SeasonScheduleTest] SCHEDULE_DOCUMENT_IMPORT_OK schema=1 invalid_type_rejected=true
 [SeasonScheduleTest] SEASON_SCHEDULE_OK fixture_id=2027:K1:R01:SUWON_BLUEWINGS:FC_SEOUL
-[SeasonScheduleTest] SCHEDULE_VALIDATION_OK duplicate_import_rejected=true invalid_date_rejected=true duplicate_completion_rejected=true
+[SeasonScheduleTest] SCHEDULE_VALIDATION_OK duplicate_import_rejected=true invalid_date_rejected=true impossible_date_rejected=true wrong_division_rejected=true leap_day_accepted=true duplicate_completion_rejected=true
 XR: Clearing primary interface
 XR: Removed interface "Native mobile"
 XR: Removed interface "OpenXR"
