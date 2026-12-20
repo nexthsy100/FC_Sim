@@ -88,6 +88,27 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 
+	var match_records: Variant = result.get("player_match_stats", null)
+	var substitutions: Variant = result.get("substitutions", null)
+	if int(result.get("schema_version", 0)) != 9 or not match_records is Array or match_records.size() != 50 or not substitutions is Array:
+		push_error("[PlayerStateBridgeTest] Per-player career data export is incomplete: schema=%s players=%s" % [str(result.get("schema_version", 0)), str(match_records.size() if match_records is Array else -1)])
+		get_tree().quit(1)
+		return
+	var probe_record_found := false
+	for record in match_records:
+		if record is Dictionary and int(record.get("native_id", 0)) == probe_native_id:
+			probe_record_found = true
+			for required_field in ["minutes_played", "goals", "assists", "yellow_cards", "red_cards"]:
+				if not record.has(required_field):
+					push_error("[PlayerStateBridgeTest] Probe player's career stat fields are incomplete: " + required_field)
+					get_tree().quit(1)
+					return
+			break
+	if not probe_record_found:
+		push_error("[PlayerStateBridgeTest] Probe player missing from per-player match stats")
+		get_tree().quit(1)
+		return
+	print("[PlayerStateBridgeTest] CAREER_EXPORT_OK players=", match_records.size(), " substitutions=", substitutions.size(), " schema=9")
 	print("[FC_Sim][PlayerStateBridgeTest] PLAYER_STATE_BRIDGE_MATCH_OK",
 		" home_score=", result.get("home_score", -1),
 		" away_score=", result.get("away_score", -1),
