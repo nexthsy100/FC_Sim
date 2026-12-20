@@ -114,15 +114,24 @@ func _on_data_button_pressed() -> void:
 	info_label.text = "FM27 실제 선수 능력치가 적용된 수원삼성블루윙즈와 FC서울의 선수·공 이동 데이터를 수집하고 있습니다."
 	await get_tree().process_frame
 
-	if not _runtime.has_method("simulate_demo_match_data"):
-		status_label.text = "위치 데이터 함수 없음 - DLL 재빌드 필요"
-		info_label.text = "새 Rust 네이티브 DLL이 반영되지 않았습니다."
-		push_error("[FC_Sim][MatchData] simulate_demo_match_data method is missing")
+	if not PlayerCareerState.loaded:
+		status_label.text = "선수 컨디션 데이터 준비 실패"
+		info_label.text = PlayerCareerState.load_error
+		push_error("[FC_Sim][MatchData] PlayerCareerState is not ready")
 		simulate_button.disabled = false
 		data_button.disabled = false
 		return
 
-	var payload := str(_runtime.call("simulate_demo_match_data"))
+	if not _runtime.has_method("simulate_kleague_match_data"):
+		status_label.text = "선수 상태 연동 함수 없음 - DLL 재빌드 필요"
+		info_label.text = "새 Rust 네이티브 DLL이 반영되지 않았습니다."
+		push_error("[FC_Sim][MatchData] simulate_kleague_match_data method is missing")
+		simulate_button.disabled = false
+		data_button.disabled = false
+		return
+
+	var player_state_payload := PlayerCareerState.get_native_state_payload(["SUWON_BLUEWINGS", "FC_SEOUL"])
+	var payload := str(_runtime.call("simulate_kleague_match_data", "SUWON_BLUEWINGS", "FC_SEOUL", player_state_payload))
 	var parsed: Variant = JSON.parse_string(payload)
 	if not parsed is Dictionary or str(parsed.get("status", "")) != "MATCH_DATA_OK":
 		status_label.text = "위치 데이터 추출 실패"
