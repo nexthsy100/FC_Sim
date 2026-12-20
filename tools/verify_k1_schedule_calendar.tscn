@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/verify_k1_schedule_calendar.gd" id="1"]
+
+[node name="VerifyK1ScheduleCalendar" type="Node"]
+script = ExtResource("1")
