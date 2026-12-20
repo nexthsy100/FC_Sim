@@ -15,7 +15,7 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 	if player_career_state == null or not bool(player_career_state.get("loaded")):
-		push_error("[PlayerStateBridgeTest] Player state store did not load: " + str(player_career_state.get("load_error")))
+		push_error("[PlayerStateBridgeTest] Player state store did not load: " + (str(player_career_state.get("load_error")) if player_career_state != null else "autoload missing"))
 		get_tree().quit(1)
 		return
 	if not ClassDB.class_exists("OpenFootballRuntime"):
@@ -29,13 +29,13 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 
-	var payload: Variant = JSON.parse_string(player_career_state.call("get_native_state_payload")(["SUWON_BLUEWINGS", "FC_SEOUL"]))
+	var payload: Variant = JSON.parse_string(player_career_state.call("get_native_state_payload", ["SUWON_BLUEWINGS", "FC_SEOUL"]))
 	if not payload is Dictionary:
 		push_error("[PlayerStateBridgeTest] Could not build player-state JSON payload")
 		get_tree().quit(1)
 		return
 
-	var home_players := test_database.call("get_players_for_team")("SUWON_BLUEWINGS")
+	var home_players := test_database.call("get_players_for_team", "SUWON_BLUEWINGS")
 	if home_players.is_empty():
 		push_error("[PlayerStateBridgeTest] Suwon Bluewings roster is empty")
 		get_tree().quit(1)
