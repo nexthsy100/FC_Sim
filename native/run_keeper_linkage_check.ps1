@@ -5,6 +5,7 @@ param(
     [UInt64]$Seed = 12345
 )
 $ErrorActionPreference = "Stop"
+Write-Host "[진행률 0%] Keeper linkage 진단 초기화"
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $exe = Join-Path $projectRoot "native\target\release\open_football_standalone.exe"
 $logDir = Join-Path $projectRoot "Log"
@@ -14,7 +15,12 @@ $rawOut = Join-Path $logDir "$MatchId.stdout.tmp"
 $rawErr = Join-Path $logDir "$MatchId.stderr.tmp"
 if (!(Test-Path -LiteralPath $exe)) { throw "Standalone executable not found: $exe. Build open_football_standalone first." }
 if ($HomeTeam -eq $AwayTeam) { throw "HomeTeam and AwayTeam must be different." }
-$process = Start-Process -FilePath $exe -ArgumentList @($HomeTeam, $AwayTeam, $MatchId, [string]$Seed) -WorkingDirectory $projectRoot -NoNewWindow -Wait -PassThru -RedirectStandardOutput $rawOut -RedirectStandardError $rawErr
+Write-Host "[진행률 20%] 경기 실행 준비 완료"
+Write-Host "[진행률 30%] 경기 시뮬레이션 실행 중 (엔진에서 실시간 완료 카운터를 제공하지 않아 진행 중 단계로 표시)"
+$process = Start-Process -FilePath $exe -ArgumentList @($HomeTeam, $AwayTeam, $MatchId, [string]$Seed) -WorkingDirectory $projectRoot -NoNewWindow -PassThru -RedirectStandardOutput $rawOut -RedirectStandardError $rawErr
+while (-not $process.HasExited) { Start-Sleep -Seconds 3 }
+$process.WaitForExit()
+Write-Host "[진행률 60%] 경기 시뮬레이션 종료 - 로그 분석 시작"
 $beyond = [System.Collections.Generic.List[object]]::new()
 $reaction = [System.Collections.Generic.List[object]]::new()
 $states = [System.Collections.Generic.List[object]]::new()
@@ -25,6 +31,7 @@ $patterns = @{
     State = '\[FC_Sim\]\[KeeperShotStateTrack\] shot_key=(\S+) shot_tick=(\d+) shooter_id=(\d+) keeper_id=(\d+) keeper_state=(.*?) keeper_x=(-?[\d.]+) keeper_y=(-?[\d.]+)$'
 }
 try {
+    Write-Host "[진행률 65%] 원본 로그에서 골키퍼 이벤트 추출 중"
     foreach ($sourcePath in @($rawOut, $rawErr)) {
         if (!(Test-Path -LiteralPath $sourcePath)) { continue }
         foreach ($line in [System.IO.File]::ReadLines($sourcePath)) {
@@ -43,6 +50,7 @@ try {
             }
         }
     }
+    Write-Host "[진행률 75%] BeyondReach 이벤트 연결성 분석 중"
     $report = [System.Collections.Generic.List[string]]::new()
     $report.Add("KEEPER_LINKAGE_CHECK")
     $report.Add("Match=$HomeTeam vs $AwayTeam")
@@ -90,12 +98,14 @@ try {
         if ($duplicateIdentity -eq 0) { $report.Add("RESULT=LINKAGE_PASS") } else { $report.Add("RESULT=LINKAGE_REVIEW_REQUIRED") }
     }
     $report.Add("RawDiagnosticFiles=deleted_after_processing")
+    Write-Host "[진행률 90%] 진단 보고서 저장 중"
     [System.IO.File]::WriteAllLines($reportPath, $report, [System.Text.UTF8Encoding]::new($false))
 }
 finally {
     Remove-Item -LiteralPath $rawOut, $rawErr -Force -ErrorAction SilentlyContinue
 }
 $sizeMB = [math]::Round((Get-Item -LiteralPath $reportPath).Length / 1MB, 3)
+Write-Host "[진행률 95%] 결과 및 로그 크기 확인"
 Write-Host "Report: $reportPath"
 Write-Host "ReportSizeMB=$sizeMB"
 Write-Host "BeyondReach=$($beyond.Count) ReactionTrace=$($reaction.Count) StateTrace=$($states.Count)"
@@ -103,3 +113,4 @@ Write-Host "ProcessExitCode=$($process.ExitCode)"
 if ($sizeMB -ge 10) { throw "Keeper linkage report exceeded 10 MB." }
 if ($process.ExitCode -ne 0) { throw "Standalone match exited with code $($process.ExitCode)." }
 Get-Content -LiteralPath $reportPath
+Write-Host "[진행률 100%] Keeper linkage 진단 완료"
