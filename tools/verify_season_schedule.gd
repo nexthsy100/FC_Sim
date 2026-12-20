@@ -42,6 +42,27 @@ func _run() -> void:
 	if SeasonSchedule.import_schedule(2027, invalid_date_rows, false):
 		_fail("invalid_date_format_accepted")
 		return
+	var impossible_date_rows: Array = [{
+		"competition_id": "K1", "round_number": 2, "date": "2027-02-29",
+		"home_club_id": "SUWON_BLUEWINGS", "away_club_id": "FC_SEOUL"
+	}]
+	if SeasonSchedule.import_schedule(2027, impossible_date_rows, false):
+		_fail("impossible_calendar_date_accepted")
+		return
+	var wrong_competition_rows: Array = [{
+		"competition_id": "K2", "round_number": 2, "date": "2027-03-08",
+		"home_club_id": "SUWON_BLUEWINGS", "away_club_id": "FC_SEOUL"
+	}]
+	if SeasonSchedule.import_schedule(2027, wrong_competition_rows, false):
+		_fail("k1_clubs_accepted_in_k2_fixture")
+		return
+	var valid_leap_day_rows: Array = [{
+		"competition_id": "K1", "round_number": 2, "date": "2028-02-29",
+		"home_club_id": "SUWON_BLUEWINGS", "away_club_id": "FC_SEOUL"
+	}]
+	if not SeasonSchedule.import_schedule(2028, valid_leap_day_rows, false):
+		_fail("valid_leap_day_rejected: " + SeasonSchedule.load_error)
+		return
 	if not SeasonSchedule.mark_completed(TEST_FIXTURE_ID, false):
 		_fail("mark_completed")
 		return
@@ -50,7 +71,7 @@ func _run() -> void:
 		return
 	print("[SeasonScheduleTest] SCHEDULE_DOCUMENT_IMPORT_OK schema=1 invalid_type_rejected=true")
 	print("[SeasonScheduleTest] SEASON_SCHEDULE_OK fixture_id=", TEST_FIXTURE_ID)
-	print("[SeasonScheduleTest] SCHEDULE_VALIDATION_OK duplicate_import_rejected=true invalid_date_rejected=true duplicate_completion_rejected=true")
+	print("[SeasonScheduleTest] SCHEDULE_VALIDATION_OK duplicate_import_rejected=true invalid_date_rejected=true impossible_date_rejected=true wrong_division_rejected=true leap_day_accepted=true duplicate_completion_rejected=true")
 	get_tree().quit(0)
 
 func _fail(reason: String) -> void:
