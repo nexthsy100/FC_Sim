@@ -535,6 +535,28 @@ impl PlayerMatchState {
 
         let state_change_result =
             Self::run_handler(player, player_position_group, context, tick_context);
+        #[cfg(feature = "match-logs")]
+        if player_position_group == PlayerFieldPositionGroup::Goalkeeper
+            && let Some(target) = &tick_context.ball.cached_shot_target
+        {
+            let shot_key = format!(
+                "{:.3}:{:.3}:{:.3}:{:.3}",
+                target.struck_from.x,
+                target.struck_from.y,
+                target.goal_line_y,
+                target.goal_line_z
+            );
+            println!(
+                "[FC_Sim][KeeperShotStateTrack] shot_key={} shot_tick={} shooter_id={} keeper_id={} keeper_state={} keeper_x={:.3} keeper_y={:.3}",
+                shot_key,
+                tick_context.ball.census_shot_tick,
+                tick_context.ball.census_shot_shooter_id,
+                player.id,
+                player.state,
+                player.position.x,
+                player.position.y
+            );
+        }
         let new_state = Self::held_state(player, &state_change_result);
 
         #[cfg(feature = "match-logs")]
