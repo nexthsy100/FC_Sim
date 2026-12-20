@@ -62,8 +62,10 @@ findstr /L /C:"condition=4321 fitness=8765" "%LOG%" >nul
 if errorlevel 1 goto :missing
 findstr /L /C:"PLAYER_STATE_BRIDGE_MATCH_OK" "%LOG%" >nul
 if errorlevel 1 goto :missing
+findstr /L /C:"CAREER_EXPORT_OK" "%LOG%" >nul
+if errorlevel 1 goto :missing
 
-echo [100%%] PASS: dynamic player condition/fitness reached Open Football and one match completed.
+echo [100%%] PASS: player state bridge and per-player career stats/substitution export passed.
 echo Log: %LOG%
 exit /b 0
 
