@@ -24,6 +24,12 @@ func _run() -> void:
 		"preferred_foot": "오른발",
 		"created_season": 2027
 	}
+	var lobby_script := load("res://scripts/screens/career_lobby.gd") as GDScript
+	if lobby_script == null or not lobby_script.can_instantiate():
+		push_error("CAREER_SCENES_SMOKE_FAIL career_lobby_script_compile")
+		CareerProfile.profile = original_profile
+		get_tree().quit(1)
+		return
 	var scene_paths := [
 		"res://scenes/game_start.tscn",
 		"res://scenes/player_creation.tscn",
