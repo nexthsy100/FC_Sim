@@ -1,18 +1,18 @@
-extends SceneTree
+extends Node
 
-func _initialize() -> void:
-	call_deferred("_run")
+func _ready() -> void:
+	_run.call_deferred()
 
 func _run() -> void:
-	await process_frame
+	await get_tree().process_frame
 	if not TestDatabase.loaded:
 		push_error("CAREER_SCENES_SMOKE_FAIL database_not_loaded: " + TestDatabase.load_error)
-		quit(1)
+		get_tree().quit(1)
 		return
-	var teams := TestDatabase.get_teams()
+	var teams: Array = TestDatabase.get_teams()
 	if teams.is_empty():
 		push_error("CAREER_SCENES_SMOKE_FAIL no_teams")
-		quit(1)
+		get_tree().quit(1)
 		return
 	var original_profile: Dictionary = CareerProfile.profile.duplicate(true)
 	CareerProfile.profile = {
@@ -34,19 +34,19 @@ func _run() -> void:
 		if packed == null:
 			push_error("CAREER_SCENES_SMOKE_FAIL load=" + scene_path)
 			CareerProfile.profile = original_profile
-			quit(1)
+			get_tree().quit(1)
 			return
 		var instance := packed.instantiate()
 		if instance == null:
 			push_error("CAREER_SCENES_SMOKE_FAIL instantiate=" + scene_path)
 			CareerProfile.profile = original_profile
-			quit(1)
+			get_tree().quit(1)
 			return
-		root.add_child(instance)
-		await process_frame
+		get_tree().root.add_child(instance)
+		await get_tree().process_frame
 		instance.queue_free()
-		await process_frame
+		await get_tree().process_frame
 		print("[CareerSceneSmoke] SCENE_OK ", scene_path)
 	CareerProfile.profile = original_profile
 	print("[CareerSceneSmoke] CAREER_SCENES_SMOKE_OK scenes=3 teams=", teams.size())
-	quit(0)
+	get_tree().quit(0)
