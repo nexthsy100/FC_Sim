@@ -9,6 +9,12 @@ const EXPECTED_PLAYER_COUNT := 679
 const EXPECTED_REAL_PLAYER_COUNT := 661
 const EXPECTED_PLACEHOLDER_PLAYER_COUNT := 18
 const EXPECTED_REAL_PLAYERS_WITHOUT_BIRTH_DATE := 0
+const CONFIRMED_K1_CLUB_IDS := [
+	"FC_SEOUL", "DAEJEON_HANA", "ULSAN_HD", "GANGWON_FC",
+	"JEONBUK_MOTORS", "INCHEON_UNITED", "JEJU_SK", "FC_ANYANG",
+	"POHANG_STEELERS", "BUCHEON_FC", "GWANGJU_FC",
+	"SUWON_BLUEWINGS", "SUWON_FC", "DAEGU_FC"
+]
 
 var teams: Array[Dictionary] = []
 var players: Array[Dictionary] = []
@@ -85,8 +91,9 @@ func load_database() -> bool:
 		if club_id.is_empty() or teams_by_id.has(club_id):
 			load_error = "구단 ID가 비어 있거나 중복되었습니다: " + club_id
 			return false
-		if league not in ["K1", "K2"] or bool(team.get("is_test_data", false)):
-			load_error = "리그 또는 테스트 구단 값이 잘못되었습니다: " + club_id
+		var expected_league := "K1" if club_id in CONFIRMED_K1_CLUB_IDS else "K2"
+		if league not in ["K1", "K2"] or league != expected_league or bool(team.get("is_test_data", false)):
+			load_error = "확정된 2027 K1/K2 편성과 DB 리그 값이 다릅니다: %s (expected=%s actual=%s)" % [club_id, expected_league, league]
 			return false
 		team["club_id"] = club_id
 		teams_by_id[club_id] = team
@@ -170,6 +177,7 @@ func load_database() -> bool:
 	print("[TestDatabase] 2027 K리그 DB loaded: teams=%d (K1=%d, K2=%d), players=%d" % [
 		teams.size(), league_counts["K1"], league_counts["K2"], players.size()
 	])
+	print("[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14")
 	return true
 
 
