@@ -176,6 +176,11 @@ func can_train(training_name: String) -> Dictionary:
 	return {"success": true, "remaining": int(cycle.get("remaining", 0))}
 
 func _map_attribute_key(key: String) -> String:
+	# Preserve every canonical CareerProfile attribute, including mental attributes
+	# such as composure/concentration that are valid growth targets but are not aliases.
+	if key in CareerProfile.TECHNICAL_KEYS or key in CareerProfile.MENTAL_KEYS \
+			or key in CareerProfile.PHYSICAL_KEYS or key in CareerProfile.GOALKEEPING_KEYS:
+		return key
 	match key:
 		"finishing", "positioning", "heading", "passing", "vision", "acceleration", "stamina", "strength", "agility", "balance", "pace", "dribbling", "first_touch", "technique", "free_kick_taking", "long_shots", "jumping_reach", "off_the_ball":
 			return key
