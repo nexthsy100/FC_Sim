@@ -1,0 +1,31 @@
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards strict)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[CareerProfile] PROFILE_SAVED name=vfvf club=SUWON_BLUEWINGS native_id=4294110591
+[CareerProfile] PROFILE_LOADED name=vfvf club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
+[SeasonSchedule] SOURCE_LOADED path=user://season_schedule.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+[PERSONAL_RECORDS_CHECK_OK] career profile, match stats, growth and canonical database services available
+[PERSONAL_RECORDS_CHECK_OK] persisted match records service loaded
+[PERSONAL_RECORDS_CHECK_OK] career growth ledger loaded
+[PERSONAL_RECORDS_CHECK_OK] canonical player and club database loaded
+[PERSONAL_RECORDS_CHECK_OK] season and career aggregates expose supported match-stat fields
+[PERSONAL_RECORDS_CHECK_OK] training history is read from the separate career growth ledger
+[PERSONAL_RECORDS_CHECK_OK] scene-editable personal records screen loads
+[PERSONAL_RECORDS_CHECK_OK] season, career, match and training UI labels are editable scene nodes
+[PERSONAL_RECORDS_CHECK_OK] season and career summary values populate
+[PERSONAL_RECORDS_CHECK_OK] recent match and training history states populate
+[PERSONAL_RECORDS_CHECK_OK] fixed back and settings controls exist
+[PERSONAL_RECORDS_CHECK_OK] shared popup scene is reused
+[PERSONAL_RECORDS_CHECK_OK] personal records controls are not constructed in code
+[PERSONAL_RECORDS_CHECK_OK] personal records screen never simulates matches or writes career data
+[PERSONAL_RECORDS_CHECK_OK] match records remain unchanged
+[PERSONAL_RECORDS_CHECK_OK] training growth ledger remains unchanged
+[PERSONAL_RECORDS_CHECK_OK] temporary in-memory profile restored without saving
+PERSONAL_RECORDS_SCENE_VERIFY_OK
