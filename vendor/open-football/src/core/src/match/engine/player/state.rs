@@ -55,6 +55,39 @@ pub enum UserActionCommand {
     Dribble,
 }
 
+impl UserActionCommand {
+    /// Resolve only to an action state the current role actually implements.
+    pub fn destination(self, group: PlayerFieldPositionGroup) -> Option<PlayerState> {
+        match (group, self) {
+            (PlayerFieldPositionGroup::Defender, Self::Pass) => {
+                Some(PlayerState::Defender(DefenderState::Passing))
+            }
+            (PlayerFieldPositionGroup::Defender, Self::Shoot) => {
+                Some(PlayerState::Defender(DefenderState::Shooting))
+            }
+            (PlayerFieldPositionGroup::Midfielder, Self::Pass) => {
+                Some(PlayerState::Midfielder(MidfielderState::Passing))
+            }
+            (PlayerFieldPositionGroup::Midfielder, Self::Shoot) => {
+                Some(PlayerState::Midfielder(MidfielderState::Shooting))
+            }
+            (PlayerFieldPositionGroup::Midfielder, Self::Dribble) => {
+                Some(PlayerState::Midfielder(MidfielderState::Dribbling))
+            }
+            (PlayerFieldPositionGroup::Forward, Self::Pass) => {
+                Some(PlayerState::Forward(ForwardState::Passing))
+            }
+            (PlayerFieldPositionGroup::Forward, Self::Shoot) => {
+                Some(PlayerState::Forward(ForwardState::Shooting))
+            }
+            (PlayerFieldPositionGroup::Forward, Self::Dribble) => {
+                Some(PlayerState::Forward(ForwardState::Dribbling))
+            }
+            _ => None,
+        }
+    }
+}
+
 impl PlayerState {
     /// Closing a man down or going in on him — what makes a carry past him
     /// a take-on rather than a run past somebody who was standing there.
