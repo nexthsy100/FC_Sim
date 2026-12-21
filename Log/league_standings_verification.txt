@@ -1,5 +1,5 @@
 WorkerThreadPool: 24 threads, 7 max low-priority.
-Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards balanced)
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards strict)
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 TextServer: Added interface "Dummy"
 TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
@@ -32,7 +32,7 @@ Completed load for: 'res://tools/verify_league_standings.tscn' remapped 'res://t
 [TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
 [CareerProfile] PROFILE_LOADED name=d2 club=SUWON_BLUEWINGS
 [PlayerCareerState] loaded players=661 condition_scale=0..10000 fitness_scale=0..10000
-[PlayerCareerStats] loaded matches=1 schema=1
+[PlayerCareerStats] loaded matches=8 schema=1
 [SeasonSchedule] loaded fixtures=546 schema=1
 [FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
 [LeagueStandings] TABLE_BUILT season=2027 competition=K1 clubs=14 matches_in_table=2

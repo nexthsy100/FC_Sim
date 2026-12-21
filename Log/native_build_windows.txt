@@ -1,0 +1,5 @@
+[FC_Sim] Open Football goalkeeper diagnostics patch applied.
+   Compiling core v1.9.330 (E:\01\FC_Sim\vendor\open-football\src\core)
+   Compiling fc_sim_native v0.1.0 (E:\01\FC_Sim\native)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 50.77s
+        1 file(s) copied.
