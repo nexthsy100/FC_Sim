@@ -34,26 +34,25 @@ static func apply(markers: Array, fitted_rect: Rect2) -> void:
 		var best_score: float = INF
 		var search_steps: int = int(ceil(MAX_SEARCH_DISTANCE / SEARCH_STEP))
 
-		for y_step: int in range(-search_steps, search_steps + 1):
-			for x_step: int in range(-search_steps, search_steps + 1):
-				var offset: Vector2 = Vector2(float(x_step), float(y_step)) * SEARCH_STEP
-				var candidate: Vector2 = desired + offset
-				if candidate.x < min_position.x or candidate.y < min_position.y:
-					continue
-				if candidate.x > max_position.x or candidate.y > max_position.y:
-					continue
-				var candidate_rect: Rect2 = Rect2(candidate - COLLISION_GAP * 0.5, marker_size + COLLISION_GAP)
-				var overlaps: bool = false
-				for existing_rect: Rect2 in placed_rects:
-					if candidate_rect.intersects(existing_rect):
-						overlaps = true
-						break
-				if overlaps:
-					continue
-				var score: float = offset.length_squared()
-				if score < best_score:
-					best_score = score
-					best_position = candidate
+		# Collision avoidance is horizontal only. Keep the formation's Y coordinate unchanged.
+		for x_step: int in range(-search_steps, search_steps + 1):
+			var offset_x: float = float(x_step) * SEARCH_STEP
+			var candidate: Vector2 = Vector2(
+				clampf(desired.x + offset_x, min_position.x, max_position.x),
+				desired.y
+			)
+			var candidate_rect: Rect2 = Rect2(candidate - COLLISION_GAP * 0.5, marker_size + COLLISION_GAP)
+			var overlaps: bool = false
+			for existing_rect: Rect2 in placed_rects:
+				if candidate_rect.intersects(existing_rect):
+					overlaps = true
+					break
+			if overlaps:
+				continue
+			var score: float = absf(candidate.x - desired.x)
+			if score < best_score:
+				best_score = score
+				best_position = candidate
 
 		marker.position = best_position
 		placed_rects.append(Rect2(best_position - COLLISION_GAP * 0.5, marker_size + COLLISION_GAP))
