@@ -333,7 +333,6 @@ impl OpenFootballRuntime {
     }
 
     #[func]
-    #[func]
     fn begin_live_fixture(&self, fixture_id: GString, match_date: GString, home_club_id: GString, away_club_id: GString, player_states_json: GString) -> GString {
         let fixture_id = fixture_id.to_string();
         let match_date = match_date.to_string();
