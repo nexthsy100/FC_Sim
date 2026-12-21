@@ -309,3 +309,33 @@ offset_right = -16.0
 offset_bottom = -8.0
 theme_override_font_sizes/font_size = 20
 text = "경기 시작 화면  →"
+
+[node name="ErrorPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -210.0
+offset_top = -100.0
+offset_right = 210.0
+offset_bottom = 100.0
+
+[node name="ErrorColumn" type="VBoxContainer" parent="ErrorPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ErrorMessage" type="Label" parent="ErrorPanel/ErrorColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+text = "경기 준비 정보를 불러올 수 없습니다."
+
+[node name="ErrorBackButton" type="Button" parent="ErrorPanel/ErrorColumn"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "일정으로 돌아가기"
