@@ -26,7 +26,7 @@ pub(crate) use ball::{Ball, MAX_OWNER_TRACK_DISTANCE, OffsideLine, OffsideSnapsh
 pub use ball::{GoalOrigin, PassOriginRestart};
 
 // engine/ — the simulation entry point and its standalone value types.
-pub use engine::FootballEngine;
+pub use engine::{FootballEngine, LiveMatchSession, LiveMatchSnapshot, LivePlayerSnapshot};
 pub(crate) use engine::{
     BallSide, MATCH_EXTRA_TIME_MS, MATCH_HALF_TIME_MS, MATCH_TIME_MS, MatchFieldSize,
     MatchPlayerCollection, MatchTime, TeamsTactics,
