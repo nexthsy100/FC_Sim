@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/screens/player_creation.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
@@ -9,7 +9,6 @@
 [ext_resource type="PackedScene" path="res://scenes/common/buttons/secondary_button.tscn" id="7_secondary"]
 [ext_resource type="PackedScene" path="res://scenes/common/buttons/icon_button.tscn" id="8_icon"]
 [ext_resource type="PackedScene" path="res://scenes/common/popups/confirm_popup.tscn" id="9_confirm"]
-[ext_resource type="PackedScene" path="res://scenes/common/buttons/danger_button.tscn" id="10_danger"]
 
 [sub_resource type="StyleBoxTexture" id="FormPanelStyle"]
 texture = ExtResource("4_panel")
@@ -89,29 +88,29 @@ layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node="FormPanel" type="PanelContainer" parent="SafeArea/RootLayout/FormScroll"]
+[node name="FormPanel" type="PanelContainer" parent="SafeArea/RootLayout/FormScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("FormPanelStyle")
 
-[node="Form" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel"]
+[node name="Form" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel"]
 custom_minimum_size = Vector2(650, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 14
 
-[node="PhotoSection" type="HBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
+[node name="PhotoSection" type="HBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node="PhotoPreview" type="TextureRect" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection"]
+[node name="PhotoPreview" type="TextureRect" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection"]
 custom_minimum_size = Vector2(170, 240)
 layout_mode = 2
 texture = null
 expand_mode = 1
 stretch_mode = 5
 
-[node="UniformOverlay" type="TextureRect" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoPreview"]
+[node name="UniformOverlay" type="TextureRect" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoPreview"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -125,70 +124,70 @@ stretch_mode = 5
 z_index = 1
 visible = false
 
-[node="PhotoControls" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection"]
+[node name="PhotoControls" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 theme_override_constants/separation = 8
 
-[node="PhotoTitle" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoControls"]
+[node name="PhotoTitle" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoControls"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "선수 사진"
 
-[node="PhotoStatus" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoControls"]
+[node name="PhotoStatus" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoControls"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 autowrap_mode = 3
 text = "사진을 선택하지 않으면 기본 이미지를 사용합니다."
 
-[node="SelectPhotoButton" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoControls" instance=ExtResource("7_secondary")]
+[node name="SelectPhotoButton" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoControls" instance=ExtResource("7_secondary")]
 layout_mode = 2
 text = "사진 선택"
 
-[node="ResetPhotoButton" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoControls" instance=ExtResource("7_secondary")]
+[node name="ResetPhotoButton" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoControls" instance=ExtResource("7_secondary")]
 layout_mode = 2
 text = "기본 사진으로 초기화"
 
-[node="NameField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
+[node name="NameField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node="NameLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/NameField"]
+[node name="NameLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/NameField"]
 layout_mode = 2
 text = "선수 이름"
 
-[node="NameInput" type="LineEdit" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/NameField"]
+[node name="NameInput" type="LineEdit" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/NameField"]
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 placeholder_text = "이름 입력"
 
-[node="ClubField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
+[node name="ClubField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node="ClubLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/ClubField"]
+[node name="ClubLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/ClubField"]
 layout_mode = 2
 text = "소속 구단"
 
-[node="ClubPickerButton" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/ClubField" instance=ExtResource("7_secondary")]
+[node name="ClubPickerButton" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/ClubField" instance=ExtResource("7_secondary")]
 layout_mode = 2
 text = "구단 목록 불러오는 중..."
 alignment = 0
 
-[node="ClubSelect" type="OptionButton" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/ClubField"]
+[node name="ClubSelect" type="OptionButton" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/ClubField"]
 visible = false
 layout_mode = 2
 
-[node="PositionField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
+[node name="PositionField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node="PositionLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PositionField"]
+[node name="PositionLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PositionField"]
 layout_mode = 2
 text = "포지션"
 
-[node="PositionSelect" type="OptionButton" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PositionField"]
+[node name="PositionSelect" type="OptionButton" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PositionField"]
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 item_count = 4
@@ -202,27 +201,27 @@ popup/item_3/text = "공격수 (FW)"
 popup/item_3/id = 3
 selected = 3
 
-[node="RoleField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
+[node name="RoleField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node="RoleLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/RoleField"]
+[node name="RoleLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/RoleField"]
 layout_mode = 2
 text = "선수 역할"
 
-[node="RoleSelect" type="OptionButton" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/RoleField"]
+[node name="RoleSelect" type="OptionButton" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/RoleField"]
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 
-[node="AgeField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
+[node name="AgeField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node="AgeLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/AgeField"]
+[node name="AgeLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/AgeField"]
 layout_mode = 2
 text = "나이"
 
-[node="AgeInput" type="SpinBox" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/AgeField"]
+[node name="AgeInput" type="SpinBox" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/AgeField"]
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 min_value = 16.0
@@ -230,15 +229,15 @@ max_value = 45.0
 value = 18.0
 step = 1.0
 
-[node="NumberField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
+[node name="NumberField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node="NumberLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/NumberField"]
+[node name="NumberLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/NumberField"]
 layout_mode = 2
 text = "등번호"
 
-[node="NumberInput" type="SpinBox" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/NumberField"]
+[node name="NumberInput" type="SpinBox" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/NumberField"]
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 min_value = 1.0
@@ -246,15 +245,15 @@ max_value = 99.0
 value = 10.0
 step = 1.0
 
-[node="FootField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
+[node name="FootField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node="FootLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/FootField"]
+[node name="FootLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/FootField"]
 layout_mode = 2
 text = "주발"
 
-[node="FootSelect" type="OptionButton" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/FootField"]
+[node name="FootSelect" type="OptionButton" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/FootField"]
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 item_count = 3
@@ -266,22 +265,22 @@ popup/item_2/text = "양발"
 popup/item_2/id = 2
 selected = 0
 
-[node="StatusLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
+[node name="StatusLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(1, 0.69, 0.49, 1)
 autowrap_mode = 3
 
-[node="CreateButton" parent="SafeArea/RootLayout" instance=ExtResource("6_primary")]
+[node name="CreateButton" parent="SafeArea/RootLayout" instance=ExtResource("6_primary")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 76)
 text = "선수 생성 및 커리어 시작"
 
-[node="PhotoPicker" type="PopupPanel" parent="."]
+[node name="PhotoPicker" type="PopupPanel" parent="."]
 visible = false
 size = Vector2i(820, 1100)
 
-[node="PhotoPickerMargin" type="MarginContainer" parent="PhotoPicker"]
+[node name="PhotoPickerMargin" type="MarginContainer" parent="PhotoPicker"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -292,52 +291,52 @@ theme_override_constants/margin_top = 18
 theme_override_constants/margin_right = 18
 theme_override_constants/margin_bottom = 18
 
-[node="PhotoPickerContent" type="VBoxContainer" parent="PhotoPicker/PhotoPickerMargin"]
+[node name="PhotoPickerContent" type="VBoxContainer" parent="PhotoPicker/PhotoPickerMargin"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node="PhotoPickerTitle" type="Label" parent="PhotoPicker/PhotoPickerMargin/PhotoPickerContent"]
+[node name="PhotoPickerTitle" type="Label" parent="PhotoPicker/PhotoPickerMargin/PhotoPickerContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "사용할 선수 사진을 선택하세요"
 
-[node="PhotoPickerHint" type="Label" parent="PhotoPicker/PhotoPickerMargin/PhotoPickerContent"]
+[node name="PhotoPickerHint" type="Label" parent="PhotoPicker/PhotoPickerMargin/PhotoPickerContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 autowrap_mode = 3
 text = "원본 FC에 포함된 25개 선수 이미지 중 하나를 선택할 수 있습니다."
 
-[node="PhotoPickerScroll" type="ScrollContainer" parent="PhotoPicker/PhotoPickerMargin/PhotoPickerContent"]
+[node name="PhotoPickerScroll" type="ScrollContainer" parent="PhotoPicker/PhotoPickerMargin/PhotoPickerContent"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node="PhotoGrid" type="GridContainer" parent="PhotoPicker/PhotoPickerMargin/PhotoPickerContent/PhotoPickerScroll"]
+[node name="PhotoGrid" type="GridContainer" parent="PhotoPicker/PhotoPickerMargin/PhotoPickerContent/PhotoPickerScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 columns = 4
 theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
 
-[node="PhotoPickerActions" type="HBoxContainer" parent="PhotoPicker/PhotoPickerMargin/PhotoPickerContent"]
+[node name="PhotoPickerActions" type="HBoxContainer" parent="PhotoPicker/PhotoPickerMargin/PhotoPickerContent"]
 layout_mode = 2
 alignment = 2
 theme_override_constants/separation = 12
 
-[node="PhotoPickerCancel" parent="PhotoPicker/PhotoPickerMargin/PhotoPickerContent/PhotoPickerActions" instance=ExtResource("7_secondary")]
+[node name="PhotoPickerCancel" parent="PhotoPicker/PhotoPickerMargin/PhotoPickerContent/PhotoPickerActions" instance=ExtResource("7_secondary")]
 layout_mode = 2
 custom_minimum_size = Vector2(220, 66)
 text = "취소"
 
-[node="PhotoPickerConfirm" parent="PhotoPicker/PhotoPickerMargin/PhotoPickerContent/PhotoPickerActions" instance=ExtResource("6_primary")]
+[node name="PhotoPickerConfirm" parent="PhotoPicker/PhotoPickerMargin/PhotoPickerContent/PhotoPickerActions" instance=ExtResource("6_primary")]
 layout_mode = 2
 custom_minimum_size = Vector2(250, 66)
 text = "선택 완료"
 
-[node="ClubPicker" type="PopupPanel" parent="."]
+[node name="ClubPicker" type="PopupPanel" parent="."]
 visible = false
 size = Vector2i(760, 980)
 
-[node="ClubPickerMargin" type="MarginContainer" parent="ClubPicker"]
+[node name="ClubPickerMargin" type="MarginContainer" parent="ClubPicker"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -348,22 +347,20 @@ theme_override_constants/margin_top = 18
 theme_override_constants/margin_right = 18
 theme_override_constants/margin_bottom = 18
 
-[node="ClubPickerContent" type="VBoxContainer" parent="ClubPicker/ClubPickerMargin"]
+[node name="ClubPickerContent" type="VBoxContainer" parent="ClubPicker/ClubPickerMargin"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node="ClubPickerTitle" type="Label" parent="ClubPicker/ClubPickerMargin/ClubPickerContent"]
+[node name="ClubPickerTitle" type="Label" parent="ClubPicker/ClubPickerMargin/ClubPickerContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "소속 구단 선택"
 
-[node="ClubPickerList" type="ItemList" parent="ClubPicker/ClubPickerMargin/ClubPickerContent"]
+[node name="ClubPickerList" type="ItemList" parent="ClubPicker/ClubPickerMargin/ClubPickerContent"]
 layout_mode = 2
 size_flags_vertical = 3
 size_flags_horizontal = 3
 select_mode = 0
 
-[node="SettingsPopup" parent="." instance=ExtResource("9_confirm")]
+[node name="SettingsPopup" parent="." instance=ExtResource("9_confirm")]
 
-[node="DangerStyleReference" parent="." instance=ExtResource("10_danger")]
-visible = false
