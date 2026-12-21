@@ -16,3 +16,7 @@ godot = "0.5.6"
 chrono = "0.4.45"
 serde_json = "1.0"
 open_football_core = { package = "core", path = "../vendor/open-football/src/core", features = ["match-logs"] }
+
+[profile.dev]
+# The Windows editor loads the debug GDExtension; optimize match simulation there too.
+opt-level = 2
