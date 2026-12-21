@@ -3,6 +3,7 @@ extends Node
 ## never fabricated here. Fixture IDs are stable for a season/competition/round/pairing.
 
 const SAVE_PATH := "user://season_schedule.json"
+const BUNDLED_SAVE_PATH := "res://data/k_league_2027/season_schedule_2027.json"
 const SCHEMA_VERSION := 1
 const IMPORT_DATA_TYPE := "FC_SIM_AUTHORITATIVE_FIXTURES"
 const DEFAULT_IMPORT_PATH := "user://incoming/fixtures_2027.json"
@@ -18,21 +19,23 @@ func _ready() -> void:
 func load_schedule() -> bool:
 	fixtures.clear()
 	load_error = ""
-	if FileAccess.file_exists(SAVE_PATH):
-		var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var source_path := SAVE_PATH if FileAccess.file_exists(SAVE_PATH) else BUNDLED_SAVE_PATH
+	if FileAccess.file_exists(source_path):
+		var file := FileAccess.open(source_path, FileAccess.READ)
 		if file == null:
-			load_error = "시즌 일정 파일을 열 수 없습니다."
+			load_error = "시즌 일정 파일을 열 수 없습니다: " + source_path
 			return false
 		var parsed: Variant = JSON.parse_string(file.get_as_text())
 		file.close()
 		if not parsed is Dictionary or int(parsed.get("schema_version", 0)) != SCHEMA_VERSION:
-			load_error = "시즌 일정 파일 스키마가 올바르지 않습니다."
+			load_error = "시즌 일정 파일 스키마가 올바르지 않습니다: " + source_path
 			return false
 		var rows: Variant = parsed.get("fixtures", null)
 		if not rows is Dictionary:
-			load_error = "시즌 일정 파일에 fixtures가 없습니다."
+			load_error = "시즌 일정 파일에 fixtures가 없습니다: " + source_path
 			return false
 		fixtures = rows.duplicate(true)
+		print("[SeasonSchedule] SOURCE_LOADED path=", source_path)
 	loaded = true
 	print("[SeasonSchedule] loaded fixtures=", fixtures.size(), " schema=", SCHEMA_VERSION)
 	return true
@@ -363,6 +366,28 @@ func save_schedule() -> bool:
 		return false
 	file.store_string(JSON.stringify({"schema_version": SCHEMA_VERSION, "fixtures": fixtures}, "\t"))
 	file.close()
+	return true
+
+## Exports the validated local schedule into the project so it can be shared through Git.
+## Existing bundled data is never overwritten automatically.
+func export_bundled_schedule() -> bool:
+	load_error = ""
+	var k1 := get_fixtures(2027, "K1")
+	var k2 := get_fixtures(2027, "K2")
+	if k1.size() != 273 or k2.size() != 273:
+		load_error = "공유 일정 내보내기에는 K1/K2 각 273경기가 필요합니다."
+		return false
+	if FileAccess.file_exists(BUNDLED_SAVE_PATH):
+		load_error = "공유 일정 파일이 이미 존재하여 덮어쓰기를 거부합니다: " + BUNDLED_SAVE_PATH
+		return false
+	var file := FileAccess.open(BUNDLED_SAVE_PATH, FileAccess.WRITE)
+	if file == null:
+		load_error = "공유 일정 파일 생성 실패: " + error_string(FileAccess.get_open_error())
+		return false
+	file.store_string(JSON.stringify({"schema_version": SCHEMA_VERSION, "fixtures": fixtures}, "\t"))
+	file.close()
+	print("[SeasonSchedule] BUNDLED_SCHEDULE_EXPORTED path=", BUNDLED_SAVE_PATH,
+		" total=", fixtures.size(), " K1=", k1.size(), " K2=", k2.size())
 	return true
 
 ## Builds K1 triple round-robin pairings only. Dates are intentionally omitted:
