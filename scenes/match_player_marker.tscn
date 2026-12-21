@@ -57,6 +57,8 @@ clip_text = true
 autowrap_mode = 0
 text_overrun_behavior = 3
 size_flags_horizontal = 1
+size_flags_vertical = 0
+custom_minimum_size = Vector2(0, 14)
 text = "포지션"
 
 [node name="PlayerName" type="Label" parent="MarkerContent"]
@@ -69,4 +71,6 @@ clip_text = true
 autowrap_mode = 0
 text_overrun_behavior = 3
 size_flags_horizontal = 1
+size_flags_vertical = 0
+custom_minimum_size = Vector2(0, 18)
 text = "선수명"
