@@ -151,8 +151,12 @@ func get_training_cycle_status() -> Dictionary:
 		"remaining": maxi(0, TRAINING_CYCLE_MAX_SESSIONS - sessions), "used_names": used_names}
 
 func can_train(training_name: String) -> Dictionary:
+	if not loaded:
+		return {"success": false, "reason": load_error if not load_error.is_empty() else "훈련 데이터가 준비되지 않았습니다."}
 	if not CareerProfile.has_profile():
 		return {"success": false, "reason": "커리어 데이터가 없습니다."}
+	if not SeasonSchedule.loaded:
+		return {"success": false, "reason": "시즌 일정 데이터가 준비되지 않았습니다."}
 	if is_match_today():
 		return {"success": false, "reason": "오늘은 경기일이라 훈련할 수 없습니다."}
 	if not PLAYABLE_TRAINING.has(_canonical_training_name(training_name)):
@@ -172,6 +176,10 @@ func _map_attribute_key(key: String) -> String:
 			return key
 		"free_kick_accuracy":
 			return "free_kick_taking"
+		"curve":
+			return "technique"
+		"shot_power":
+			return "finishing"
 		"long_shooting":
 			return "long_shots"
 		"dribble":
@@ -192,6 +200,8 @@ func _map_attribute_key(key: String) -> String:
 func complete_training_reward(earned_exp: int, stat_key: String, earned_stat_xp: int,
 		secondary_stat_key: String, secondary_stat_xp: int, fitness_cost: int,
 		history_entry: Dictionary, additional_growths: Array = []) -> Dictionary:
+	if not loaded:
+		return {"success": false, "reason": load_error if not load_error.is_empty() else "훈련 데이터가 준비되지 않았습니다.", "growth": {}}
 	if not CareerProfile.has_profile() or not PlayerCareerGrowth.loaded:
 		return {"success": false, "reason": "커리어 성장 데이터가 준비되지 않았습니다.", "growth": {}}
 	var training_name := str(history_entry.get("training", ""))
@@ -265,14 +275,22 @@ func complete_training_reward(earned_exp: int, stat_key: String, earned_stat_xp:
 		"stat_xp_earned": total_growth_xp}}
 
 func consume_training_points(cost: int) -> Dictionary:
+	if not loaded or not CareerProfile.has_profile():
+		return {"success": false, "reason": "훈련 데이터 또는 커리어 데이터가 준비되지 않았습니다."}
 	if cost < 0 or get_training_points() < cost:
 		return {"success": false, "reason": "훈련 포인트가 부족합니다."}
+	var old_data := _data.duplicate(true)
 	_data["training_points"] = get_training_points() - cost
 	if not _save():
+		_data = old_data
 		return {"success": false, "reason": load_error}
 	return {"success": true, "training_points": get_training_points()}
 
 func rest_training_points() -> Dictionary:
+	if not loaded or not CareerProfile.has_profile():
+		return {"success": false, "reason": "훈련 데이터 또는 커리어 데이터가 준비되지 않았습니다."}
+	if not SeasonSchedule.loaded:
+		return {"success": false, "reason": "시즌 일정 데이터가 준비되지 않았습니다."}
 	if is_match_today():
 		return {"success": false, "reason": "오늘은 경기일입니다."}
 	var native_id := int(CareerProfile.get_profile().get("native_id", 0))
