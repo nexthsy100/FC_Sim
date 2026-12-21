@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://cekf67cqmjp6v"]
 
 [ext_resource type="PackedScene" uid="uid://c4xdsenlaxrrb" path="res://scenes/training3d/shared/training_25d_base_world.tscn" id="1_base"]
-[ext_resource type="Script" uid="uid://moiwejh70py8" path="res://scripts/training3d/CrossingTraining25D.gd" id="2_crossing"]
+[ext_resource type="Script" path="res://scripts/training3d/CrossingTraining25D.gd" id="2_crossing"]
 
 [sub_resource type="CylinderShape3D" id="TargetCollisionShape"]
 height = 0.175
