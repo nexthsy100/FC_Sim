@@ -155,7 +155,6 @@ func _populate_training_history() -> void:
 		for item in items:
 			if item is Dictionary:
 				gained_xp += int(item.get("xp", 0))
-		var summary: Dictionary = entry.get("summary", {})
 		lines.append("%s  ·  성장 XP +%d\n성장 능력치 %d종" % [
 			str(entry.get("training_name", "훈련")),
 			gained_xp,
