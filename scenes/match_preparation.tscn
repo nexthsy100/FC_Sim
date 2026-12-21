@@ -127,28 +127,94 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "팀 전술"
 
-[node name="mentality" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+[node name="mentalityRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="mentalityLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/mentalityRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(112, 0)
+theme_override_font_sizes/font_size = 16
+text = "팀 성향"
+
+[node name="mentality" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/mentalityRow"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 
-[node name="build_up" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+[node name="build_upRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="build_upLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/build_upRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(112, 0)
+theme_override_font_sizes/font_size = 16
+text = "공격 전개"
+
+[node name="build_up" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/build_upRow"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 
-[node name="pressing" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+[node name="pressingRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="pressingLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/pressingRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(112, 0)
+theme_override_font_sizes/font_size = 16
+text = "압박 강도"
+
+[node name="pressing" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/pressingRow"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 
-[node name="defensive_line" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+[node name="defensive_lineRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="defensive_lineLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/defensive_lineRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(112, 0)
+theme_override_font_sizes/font_size = 16
+text = "수비 라인"
+
+[node name="defensive_line" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/defensive_lineRow"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 
-[node name="width" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+[node name="widthRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="widthLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/widthRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(112, 0)
+theme_override_font_sizes/font_size = 16
+text = "공격 폭"
+
+[node name="width" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/widthRow"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 
-[node name="tempo" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+[node name="tempoRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="tempoLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/tempoRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(112, 0)
+theme_override_font_sizes/font_size = 16
+text = "경기 템포"
+
+[node name="tempo" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/tempoRow"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 
 [node name="TacticsNote" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
