@@ -1,212 +1,77 @@
 extends Control
-## FC_Sim player information screen.
-## Displays frozen career source attributes and persisted match-day / match-record data only.
-
+## CareerProfile의 확정 원본 능력치와 선수 상태를 읽기 전용으로 표시한다.
 const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
-const ATTRIBUTE_GROUPS := [
-	{"key":"technical","title":"기술 능력치","fields":[
-		["corners","코너킥"],["crossing","크로스"],["dribbling","드리블"],["finishing","골 결정력"],
-		["first_touch","퍼스트 터치"],["free_kick_taking","프리킥"],["heading","헤더"],["long_shots","중거리 슛"],
-		["long_throws","장거리 스로인"],["marking","대인 방어"],["passing","패스"],["penalty_taking","페널티킥"],
-		["tackling","태클"],["technique","개인기"]
-	]},
-	{"key":"mental","title":"정신 능력치","fields":[
-		["aggression","적극성"],["anticipation","예측력"],["bravery","대담성"],["composure","침착성"],
-		["concentration","집중력"],["decisions","판단력"],["determination","승부욕"],["flair","천재성"],
-		["leadership","리더십"],["off_the_ball","오프 더 볼"],["positioning","위치 선정"],["teamwork","팀워크"],
-		["vision","시야"],["work_rate","활동량"]
-	]},
-	{"key":"physical","title":"신체 능력치","fields":[
-		["acceleration","순간 속도"],["agility","민첩성"],["balance","균형 감각"],["jumping_reach","점프력"],
-		["natural_fitness","타고난 체력"],["pace","주력"],["stamina","지구력"],["strength","몸싸움"]
-	]},
-	{"key":"goalkeeping","title":"골키퍼 능력치","fields":[
-		["aerial_reach","공중 장악"],["command_of_area","페널티 박스 장악"],["communication","수비 조율"],
-		["eccentricity","기행"],["handling","볼 핸들링"],["kicking","킥"],["one_on_ones","일대일 방어"],
-		["reflexes","반사 신경"],["rushing_out","돌진"],["punching","펀칭"],["throwing","던지기"]
-	]}
-]
-
+const GROUP_PATHS = {"technical":"Technical","mental":"Mental","physical":"Physical","goalkeeping":"Goalkeeping"}
+const GROUP_FIELDS = {"technical":["corners","crossing","dribbling","finishing","first_touch","free_kick_taking","heading","long_shots","long_throws","marking","passing","penalty_taking","tackling","technique"],"mental":["aggression","anticipation","bravery","composure","concentration","decisions","determination","flair","leadership","off_the_ball","positioning","teamwork","vision","work_rate"],"physical":["acceleration","agility","balance","jumping_reach","natural_fitness","pace","stamina","strength"],"goalkeeping":["aerial_reach","command_of_area","communication","eccentricity","handling","kicking","one_on_ones","reflexes","rushing_out","punching","throwing"]}
+const FALLBACK_PHOTO = "res://assets/Image/Player/CreatePlayer_001.png"
 var _profile: Dictionary = {}
 var _team: Dictionary = {}
 
 func _ready() -> void:
 	if not CareerProfile.has_profile():
 		push_warning("[PlayerInfo] Career profile missing.")
-		get_tree().call_deferred("change_scene_to_file", "res://scenes/game_start.tscn")
+		get_tree().call_deferred("change_scene_to_file","res://scenes/game_start.tscn")
 		return
 	_profile = CareerProfile.get_profile()
-	_team = TestDatabase.get_team(str(_profile.get("club_id", "")))
-	_build_screen()
-	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_career"), true)
+	_team = TestDatabase.get_team(str(_profile.get("club_id","")))
+	_populate()
+	$BackButton.pressed.connect(_go_back)
+	$SettingsButton.pressed.connect(_show_settings)
+	print("[PlayerInfo] PLAYER_INFO_READY scene_editable=true attribute_groups=4")
 
-func _build_screen() -> void:
-	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 78)
-	margin.add_theme_constant_override("margin_bottom", 18)
-	add_child(margin)
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 10)
-	margin.add_child(root)
-	var header := HBoxContainer.new()
-	root.add_child(header)
-	var title_box := VBoxContainer.new()
-	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title_box)
-	var title := Label.new()
-	title.text = "선수 정보"
-	title.add_theme_font_size_override("font_size", 30)
-	title_box.add_child(title)
-	var subtitle := Label.new()
-	subtitle.text = "나의 선수 프로필과 능력치"
-	subtitle.add_theme_color_override("font_color", Color("#a9bdce"))
-	title_box.add_child(subtitle)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(scroll)
-	var content := VBoxContainer.new()
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 12)
-	scroll.add_child(content)
-	content.add_child(_build_profile_panel())
-	content.add_child(_build_status_panel())
-	_build_attribute_panels(content)
-	print("[PlayerInfo] PLAYER_INFO_READY native_id=", int(_profile.get("native_id", 0)),
-		" attribute_groups=", ATTRIBUTE_GROUPS.size())
-
-func _go_back_to_career() -> void:
-	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
-
-func _make_panel() -> PanelContainer:
-	var panel := PanelContainer.new()
-	VISUAL_THEME.apply_panel(panel)
-	return panel
-
-func _make_section_title(text_value: String) -> Label:
-	var label := Label.new()
-	label.text = text_value
-	label.add_theme_font_size_override("font_size", 20)
-	label.add_theme_color_override("font_color", Color("#d7b66b"))
-	return label
-
-func _build_profile_panel() -> PanelContainer:
-	var panel := _make_panel()
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
-	panel.add_child(column)
-	column.add_child(_make_section_title("선수 프로필"))
-	var name := Label.new()
-	name.text = "%s  #%s" % [str(_profile.get("name", "선수")), str(_profile.get("shirt_number", 10))]
-	name.add_theme_font_size_override("font_size", 25)
-	column.add_child(name)
-	var meta := Label.new()
-	meta.text = "%s  ·  %s  ·  %s세" % [
-		_position_name(str(_profile.get("position", "FW"))),
-		str(_profile.get("role", "역할 미설정")),
-		str(_profile.get("age", 18))
-	]
-	meta.add_theme_color_override("font_color", Color("#a9bdce"))
-	column.add_child(meta)
-	var club := Label.new()
-	club.text = "%s  ·  주발 %s" % [
-		str(_team.get("name", _profile.get("club_id", ""))),
-		str(_profile.get("preferred_foot", "오른발"))
-	]
-	column.add_child(club)
-	return panel
-
-func _build_status_panel() -> PanelContainer:
-	var panel := _make_panel()
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 7)
-	panel.add_child(column)
-	column.add_child(_make_section_title("현재 선수 상태"))
-	var state := _get_player_state()
-	_add_status_meter(column, "컨디션", int(state.get("condition", 9000)))
-	_add_status_meter(column, "경기 체력", int(state.get("fitness", 9000)))
-	var flags: Array[String] = []
-	if bool(state.get("is_injured", false)):
-		flags.append("부상 상태")
-	if bool(state.get("is_banned", false)):
-		flags.append("출전 정지")
-	var status := Label.new()
-	status.text = " · ".join(flags) if not flags.is_empty() else "현재 부상 및 출전 정지 없음"
-	status.add_theme_color_override("font_color", Color("#ff9b86") if not flags.is_empty() else Color("#8fcca9"))
-	column.add_child(status)
-	return panel
-
-func _get_player_state() -> Dictionary:
-	var native_id := int(_profile.get("native_id", 0))
-	if native_id <= 0 or not PlayerCareerState.loaded:
-		return {"condition":9000,"fitness":9000,"is_injured":false,"is_banned":false}
-	return PlayerCareerState.get_player_state_by_native_id(native_id)
-
-func _add_status_meter(parent: VBoxContainer, title_text: String, raw_value: int) -> void:
-	var value := clampi(raw_value, 0, 10000)
-	var row := HBoxContainer.new()
-	parent.add_child(row)
-	var title := Label.new()
-	title.text = title_text
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(title)
-	var amount := Label.new()
-	amount.text = "%d%%" % roundi(float(value) / 100.0)
-	row.add_child(amount)
-	var bar := ProgressBar.new()
-	bar.min_value = 0
-	bar.max_value = 10000
-	bar.value = value
-	bar.show_percentage = false
-	bar.custom_minimum_size.y = 10
-	parent.add_child(bar)
-
-func _build_attribute_panels(parent: VBoxContainer) -> void:
-	var attributes: Variant = _profile.get("source_attributes", {})
-	if not attributes is Dictionary:
-		attributes = {}
-	for group_spec in ATTRIBUTE_GROUPS:
-		var group_key := str(group_spec.get("key", ""))
-		if group_key == "goalkeeping" and str(_profile.get("position", "")) != "GK":
+func _populate() -> void:
+	VISUAL_THEME.apply_background(self,VISUAL_THEME.CAREER_BACKGROUND)
+	var base="SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent"
+	$SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent/ProfileLabels/PlayerName.text="%s  #%s"%[str(_profile.get("name","선수")),str(_profile.get("shirt_number",10))]
+	$SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent/ProfileLabels/PlayerMeta.text="%s · %s · %s세"%[_position_name(str(_profile.get("position","FW"))),str(_profile.get("role","역할 미설정")),str(_profile.get("age",18))]
+	$SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent/ProfileLabels/ClubFoot.text="%s · 주발 %s"%[str(_team.get("name",_profile.get("club_id","구단 미확인"))),str(_profile.get("preferred_foot","오른발"))]
+	$SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent/Portrait.texture=_load_photo(str(_profile.get("photo_path","")))
+	_populate_status()
+	var attrs: Variant=_profile.get("source_attributes",{})
+	if not attrs is Dictionary: attrs={}
+	for group_key in GROUP_FIELDS:
+		var panel_name=str(GROUP_PATHS[group_key])
+		var panel=get_node("SafeArea/RootLayout/ContentScroll/Content/"+panel_name+"Panel")
+		if group_key=="goalkeeping" and str(_profile.get("position",""))!="GK":
+			panel.visible=false
 			continue
-		var values: Variant = attributes.get(group_key, {})
+		var values: Variant=attrs.get(group_key,{})
 		if not values is Dictionary or values.is_empty():
+			panel.visible=false
 			continue
-		var panel := _make_panel()
-		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation", 6)
-		panel.add_child(column)
-		column.add_child(_make_section_title(str(group_spec.get("title", group_key))))
-		var grid := GridContainer.new()
-		grid.columns = 2
-		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_theme_constant_override("h_separation", 18)
-		grid.add_theme_constant_override("v_separation", 5)
-		column.add_child(grid)
-		for field in group_spec.get("fields", []):
-			var key := str(field[0])
-			if not values.has(key):
-				continue
-			var row := HBoxContainer.new()
-			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			grid.add_child(row)
-			var label := Label.new()
-			label.text = str(field[1])
-			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			label.add_theme_font_size_override("font_size", 14)
-			row.add_child(label)
-			var amount := Label.new()
-			amount.text = str(int(values[key]))
-			amount.add_theme_font_size_override("font_size", 15)
-			amount.add_theme_color_override("font_color", Color("#f0d28b"))
-			row.add_child(amount)
-		parent.add_child(panel)
+		for field in GROUP_FIELDS[group_key]:
+			var label=get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/%sPanel/%sContent/%sGrid/Row_%s/Value_%s"%[panel_name,panel_name,panel_name,field,field]) as Label
+			if label: label.text=str(int(values[field])) if values.has(field) else "—"
 
+func _populate_status() -> void:
+	var state: Dictionary={"condition":9000,"fitness":9000,"is_injured":false,"is_banned":false}
+	var native_id=int(_profile.get("native_id",0))
+	if native_id>0 and PlayerCareerState.loaded: state=PlayerCareerState.get_player_state_by_native_id(native_id)
+	var condition=clampi(int(state.get("condition",9000)),0,10000)
+	var fitness=clampi(int(state.get("fitness",9000)),0,10000)
+	$SafeArea/RootLayout/ContentScroll/Content/StatusPanel/StatusContent/ConditionRow/ConditionValue.text="%d%%"%roundi(condition/100.0)
+	$SafeArea/RootLayout/ContentScroll/Content/StatusPanel/StatusContent/ConditionBar.value=condition
+	$SafeArea/RootLayout/ContentScroll/Content/StatusPanel/StatusContent/FitnessRow/FitnessValue.text="%d%%"%roundi(fitness/100.0)
+	$SafeArea/RootLayout/ContentScroll/Content/StatusPanel/StatusContent/FitnessBar.value=fitness
+	var flags: Array[String]=[]
+	if state.get("is_injured",false): flags.append("부상 상태")
+	if state.get("is_banned",false): flags.append("출전 정지")
+	var label: Label=$SafeArea/RootLayout/ContentScroll/Content/StatusPanel/StatusContent/StatusFlags
+	label.text=" · ".join(flags) if flags.size()>0 else "현재 부상 및 출전 정지 없음"
+	label.add_theme_color_override("font_color",Color("#ff9b86") if flags.size()>0 else Color("#8fcca9"))
+
+func _load_photo(path: String) -> Texture2D:
+	var target=path if not path.is_empty() else FALLBACK_PHOTO
+	if target.begins_with("res://"):
+		return load(target) as Texture2D if ResourceLoader.exists(target) else null
+	var img=Image.new()
+	if img.load(target)==OK and not img.is_empty(): return ImageTexture.create_from_image(img)
+	return load(FALLBACK_PHOTO) as Texture2D if ResourceLoader.exists(FALLBACK_PHOTO) else null
+
+func _show_settings() -> void:
+	$InfoPopup.call("show_popup","설정","FC_Sim 게임 설정\n화면 방향: 세로\n기준 해상도: 1080 × 2340","확인","",false,false)
+func _go_back() -> void:
+	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
 func _position_name(position: String) -> String:
 	match position:
 		"GK": return "골키퍼"
