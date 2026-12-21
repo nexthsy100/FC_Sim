@@ -28,7 +28,12 @@ func _run() -> void:
 			print("[ScheduleImport] SCHEDULE_2027_ALREADY_IMPORTED_OK total=546")
 			print("[ScheduleImport] K1_PROVISIONAL_SCHEDULE_IMPORTED fixtures=273 rounds=39 verified_existing=true")
 			print("[ScheduleImport] K2_PROVISIONAL_SCHEDULE_IMPORTED fixtures=273 rounds=39 verified_existing=true")
-			print("[ScheduleImport] SCHEDULE_2027_IMPORT_OK total=546 date_status=provisional save=existing")
+			if not FileAccess.file_exists(SeasonSchedule.BUNDLED_SAVE_PATH):
+				print("[ScheduleImport] [90%] Exporting existing local schedule into project data...")
+				if not SeasonSchedule.export_bundled_schedule():
+					_fail("bundled_schedule_export_failed reason=%s" % SeasonSchedule.load_error)
+					return
+			print("[ScheduleImport] SCHEDULE_2027_IMPORT_OK total=546 date_status=provisional save=local_and_project")
 			get_tree().quit(0)
 			return
 		_fail("existing_546_fixture_schedule_does_not_match_expected_leagues")
@@ -109,7 +114,11 @@ func _run() -> void:
 
 	print("[ScheduleImport] K1_PROVISIONAL_SCHEDULE_IMPORTED fixtures=273 rounds=39")
 	print("[ScheduleImport] K2_PROVISIONAL_SCHEDULE_IMPORTED fixtures=273 rounds=39")
-	print("[ScheduleImport] SCHEDULE_2027_IMPORT_OK total=546 date_status=provisional save=user://season_schedule.json")
+	print("[ScheduleImport] [90%] Exporting validated schedule into project data...")
+	if not SeasonSchedule.export_bundled_schedule():
+		_fail("bundled_schedule_export_failed reason=%s" % SeasonSchedule.load_error)
+		return
+	print("[ScheduleImport] SCHEDULE_2027_IMPORT_OK total=546 date_status=provisional save=local_and_project")
 	print("[ScheduleImport] NOTICE: These are planning dates, not official K League fixture dates.")
 	get_tree().quit(0)
 
