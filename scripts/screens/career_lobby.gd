@@ -295,27 +295,7 @@ func _show_roster() -> void:
 		"\n".join(lines) if not lines.is_empty() else "등록된 선수 데이터가 없습니다.")
 
 func _show_schedule() -> void:
-	var fixtures: Array[Dictionary] = []
-	if SeasonSchedule.loaded:
-		for value in SeasonSchedule.fixtures.values():
-			if value is Dictionary:
-				var fixture: Dictionary = value
-				if str(fixture.get("home_club_id", "")) == _club_id or str(fixture.get("away_club_id", "")) == _club_id:
-					fixtures.append(fixture)
-	fixtures.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return str(a.get("date", "")) < str(b.get("date", ""))
-	)
-	var lines: Array[String] = []
-	for fixture in fixtures:
-		var home := TestDatabase.get_team(str(fixture.get("home_club_id", "")))
-		var away := TestDatabase.get_team(str(fixture.get("away_club_id", "")))
-		lines.append("%s  R%s  %s vs %s" % [
-			str(fixture.get("date", "날짜 미정")),
-			str(fixture.get("round_number", "-")),
-			str(home.get("name", fixture.get("home_club_id", ""))),
-			str(away.get("name", fixture.get("away_club_id", "")))
-		])
-	_show_text_dialog("시즌 일정", "\n".join(lines) if not lines.is_empty() else "등록된 일정이 없습니다. 실제 일정 데이터가 등록되면 표시됩니다.")
+	get_tree().change_scene_to_file("res://scenes/schedule.tscn")
 
 func _show_standings() -> void:
 	var league := str(_team.get("league", "K1")).to_upper()
