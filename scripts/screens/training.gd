@@ -3,7 +3,7 @@ extends Control
 const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
 
 # Names and targets are checked against FC's TrainingManager and FC_Sim's
-# frozen CareerProfile attribute contract. Volley training is intentionally absent.
+# frozen CareerProfile attribute contract.
 const TRAINING_CATALOG: Array[Dictionary] = [
 	{"name":"골 결정력", "description":"골문 앞에서 마무리하는 슈팅 훈련", "targets":[{"key":"finishing","label":"골 결정력"},{"key":"positioning","label":"위치 선정"},{"key":"heading","label":"헤더"}]},
 	{"name":"프리킥", "description":"세트피스 정확도와 킥 기술 훈련", "targets":[]},
@@ -33,8 +33,7 @@ func _ready() -> void:
 	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back"), true)
 	print("[TrainingUI] TRAINING_SCREEN_READY native_id=", _native_id,
 		" catalog=", TRAINING_CATALOG.size(),
-		" recorded_sessions=", int(_growth.get("training_sessions", 0)),
-		" volley_excluded=true")
+		" recorded_sessions=", int(_growth.get("training_sessions", 0)))
 
 func _build_screen() -> void:
 	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
