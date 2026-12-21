@@ -1,0 +1,167 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/screens/personal_records.gd" id="1_script"]
+[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/secondary_button.tscn" id="3_secondary"]
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/icon_button.tscn" id="4_icon"]
+[ext_resource type="PackedScene" path="res://scenes/common/popups/confirm_popup.tscn" id="5_popup"]
+
+[node name="PersonalRecords" type="Control"]
+theme = ExtResource("2_theme")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_script")
+
+[node name="BackButton" parent="." instance=ExtResource("3_secondary")]
+layout_mode = 1
+anchors_preset = 1
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 150.0
+offset_bottom = 68.0
+text = "‹ 뒤로"
+
+[node name="SettingsButton" parent="." instance=ExtResource("4_icon")]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -148.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = 68.0
+
+[node name="SafeArea" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_left = 0.025
+anchor_top = 0.035
+anchor_right = 0.975
+anchor_bottom = 0.985
+offset_top = 62.0
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_right = 4
+
+[node name="RootLayout" type="VBoxContainer" parent="SafeArea"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="VBoxContainer" parent="SafeArea/RootLayout"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Title" type="Label" parent="SafeArea/RootLayout/Header"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "개인 기록"
+
+[node name="Subtitle" type="Label" parent="SafeArea/RootLayout/Header"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.68, 0.77, 0.84, 1)
+text = "2027 시즌 · 개인 경기 및 훈련 기록"
+
+[node name="ContentScroll" type="ScrollContainer" parent="SafeArea/RootLayout"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="PlayerSummary" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
+layout_mode = 2
+
+[node name="PlayerSummaryText" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerSummary"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+autowrap_mode = 3
+text = "선수 · 구단 · 포지션"
+
+[node name="SeasonPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
+layout_mode = 2
+
+[node name="SeasonContent" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/SeasonPanel"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="SeasonTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/SeasonPanel/SeasonContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.84, 0.71, 0.42, 1)
+text = "2027 시즌 기록"
+
+[node name="SeasonStats" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/SeasonPanel/SeasonContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+text = "출전 0회 · 득점 0골"
+
+[node name="CareerPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
+layout_mode = 2
+
+[node name="CareerContent" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/CareerPanel"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="CareerTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CareerPanel/CareerContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.84, 0.71, 0.42, 1)
+text = "커리어 누적 기록"
+
+[node name="CareerStats" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CareerPanel/CareerContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+text = "출전 0회 · 득점 0골"
+
+[node name="MatchPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
+layout_mode = 2
+
+[node name="MatchContent" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/MatchPanel"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="MatchTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MatchPanel/MatchContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.84, 0.71, 0.42, 1)
+text = "최근 경기 기록"
+
+[node name="MatchHistory" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MatchPanel/MatchContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+text = "완료된 실제 경기 기록이 없습니다."
+
+[node name="TrainingPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
+layout_mode = 2
+
+[node name="TrainingContent" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/TrainingPanel"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="TrainingTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TrainingPanel/TrainingContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.84, 0.71, 0.42, 1)
+text = "훈련 성장 기록"
+
+[node name="TrainingSummary" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TrainingPanel/TrainingContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+text = "총 훈련 0회 · 누적 성장 XP 0"
+
+[node name="TrainingHistory" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TrainingPanel/TrainingContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+text = "아직 저장된 훈련 기록이 없습니다."
+
+[node name="InfoPopup" parent="." instance=ExtResource("5_popup")]
+layout_mode = 1
