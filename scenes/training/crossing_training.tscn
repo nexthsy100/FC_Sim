@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+[ext_resource type="Script" path="res://scripts/training/passing/crossing_training.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/components/screen_shell.tscn" id="2_shell"]
+[node name="Screen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+[node name="ScreenShell" parent="." instance=ExtResource("2_shell")]

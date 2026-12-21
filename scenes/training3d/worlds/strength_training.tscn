@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://cip4sj2myqlie"]
+
+[ext_resource type="Script" uid="uid://bs06imlceixwb" path="res://scripts/training/physical/strength_training.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/training3d/worlds/strength_training_world.tscn" id="2_world"]
+
+[node name="Screen" type="Control" unique_id=1903918205]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="WorldView" type="SubViewportContainer" parent="." unique_id=461717679]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="WorldView" unique_id=1190011246]
+handle_input_locally = false
+size = Vector2i(1080, 2340)
+render_target_update_mode = 4
+
+[node name="World" parent="WorldView/SubViewport" instance=ExtResource("2_world")]
+unique_id = 1633823354
