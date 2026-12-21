@@ -11,6 +11,15 @@ func _run() -> void:
 	if not TestDatabase.loaded or not SeasonSchedule.loaded:
 		_fail("autoload_not_ready")
 		return
+	if SeasonSchedule.fixtures.size() == 546:
+		var existing_k1 := SeasonSchedule.get_fixtures(2027, "K1")
+		var existing_k2 := SeasonSchedule.get_fixtures(2027, "K2")
+		if existing_k1.size() == 273 and existing_k2.size() == 273:
+			print("[ScheduleImport] SCHEDULE_2027_ALREADY_IMPORTED_OK total=546")
+			get_tree().quit(0)
+			return
+		_fail("existing_546_fixture_schedule_does_not_match_expected_leagues")
+		return
 	if SeasonSchedule.fixtures.size() != 0:
 		_fail("schedule_not_empty existing=%d; refusing to overwrite" % SeasonSchedule.fixtures.size())
 		return
