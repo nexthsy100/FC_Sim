@@ -139,6 +139,590 @@ show_percentage=false
 layout_mode=2
 autowrap_mode=3
 text="현재 부상 및 출전 정지 없음"
+[node name="GrowthPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
+layout_mode=2
+[node name="GrowthContent" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel"]
+layout_mode=2
+theme_override_constants/separation=7
+[node name="GrowthTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent"]
+layout_mode=2
+theme_override_font_sizes/font_size=20
+text="훈련 성장 EXP"
+[node name="GrowthSummary" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent"]
+layout_mode=2
+autowrap_mode=3
+text="누적 훈련 0회 · 능력치별 축적 EXP"
+[node name="GrowthGrid" type="GridContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent"]
+layout_mode=2
+size_flags_horizontal=3
+columns=2
+theme_override_constants/h_separation=14
+theme_override_constants/v_separation=6
+[node name="Growth_corners" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_corners"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="corners"
+[node name="XP_corners" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_corners"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_crossing" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_crossing"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="crossing"
+[node name="XP_crossing" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_crossing"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_dribbling" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_dribbling"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="dribbling"
+[node name="XP_dribbling" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_dribbling"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_finishing" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_finishing"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="finishing"
+[node name="XP_finishing" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_finishing"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_first_touch" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_first_touch"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="first_touch"
+[node name="XP_first_touch" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_first_touch"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_free_kick_taking" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_free_kick_taking"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="free_kick_taking"
+[node name="XP_free_kick_taking" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_free_kick_taking"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_heading" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_heading"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="heading"
+[node name="XP_heading" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_heading"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_long_shots" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_long_shots"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="long_shots"
+[node name="XP_long_shots" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_long_shots"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_long_throws" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_long_throws"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="long_throws"
+[node name="XP_long_throws" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_long_throws"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_marking" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_marking"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="marking"
+[node name="XP_marking" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_marking"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_passing" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_passing"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="passing"
+[node name="XP_passing" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_passing"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_penalty_taking" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_penalty_taking"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="penalty_taking"
+[node name="XP_penalty_taking" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_penalty_taking"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_tackling" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_tackling"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="tackling"
+[node name="XP_tackling" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_tackling"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_technique" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_technique"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="technique"
+[node name="XP_technique" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_technique"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_aggression" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_aggression"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="aggression"
+[node name="XP_aggression" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_aggression"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_anticipation" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_anticipation"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="anticipation"
+[node name="XP_anticipation" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_anticipation"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_bravery" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_bravery"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="bravery"
+[node name="XP_bravery" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_bravery"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_composure" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_composure"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="composure"
+[node name="XP_composure" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_composure"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_concentration" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_concentration"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="concentration"
+[node name="XP_concentration" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_concentration"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_decisions" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_decisions"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="decisions"
+[node name="XP_decisions" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_decisions"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_determination" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_determination"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="determination"
+[node name="XP_determination" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_determination"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_flair" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_flair"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="flair"
+[node name="XP_flair" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_flair"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_leadership" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_leadership"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="leadership"
+[node name="XP_leadership" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_leadership"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_off_the_ball" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_off_the_ball"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="off_the_ball"
+[node name="XP_off_the_ball" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_off_the_ball"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_positioning" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_positioning"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="positioning"
+[node name="XP_positioning" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_positioning"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_teamwork" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_teamwork"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="teamwork"
+[node name="XP_teamwork" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_teamwork"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_vision" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_vision"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="vision"
+[node name="XP_vision" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_vision"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_work_rate" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_work_rate"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="work_rate"
+[node name="XP_work_rate" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_work_rate"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_acceleration" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_acceleration"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="acceleration"
+[node name="XP_acceleration" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_acceleration"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_agility" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_agility"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="agility"
+[node name="XP_agility" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_agility"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_balance" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_balance"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="balance"
+[node name="XP_balance" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_balance"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_jumping_reach" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_jumping_reach"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="jumping_reach"
+[node name="XP_jumping_reach" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_jumping_reach"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_natural_fitness" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_natural_fitness"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="natural_fitness"
+[node name="XP_natural_fitness" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_natural_fitness"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_pace" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_pace"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="pace"
+[node name="XP_pace" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_pace"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_stamina" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_stamina"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="stamina"
+[node name="XP_stamina" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_stamina"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_strength" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_strength"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="strength"
+[node name="XP_strength" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_strength"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_aerial_reach" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_aerial_reach"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="aerial_reach"
+[node name="XP_aerial_reach" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_aerial_reach"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_command_of_area" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_command_of_area"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="command_of_area"
+[node name="XP_command_of_area" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_command_of_area"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_communication" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_communication"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="communication"
+[node name="XP_communication" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_communication"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_eccentricity" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_eccentricity"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="eccentricity"
+[node name="XP_eccentricity" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_eccentricity"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_handling" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_handling"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="handling"
+[node name="XP_handling" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_handling"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_kicking" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_kicking"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="kicking"
+[node name="XP_kicking" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_kicking"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_one_on_ones" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_one_on_ones"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="one_on_ones"
+[node name="XP_one_on_ones" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_one_on_ones"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_reflexes" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_reflexes"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="reflexes"
+[node name="XP_reflexes" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_reflexes"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_rushing_out" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_rushing_out"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="rushing_out"
+[node name="XP_rushing_out" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_rushing_out"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_punching" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_punching"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="punching"
+[node name="XP_punching" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_punching"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+[node name="Growth_throwing" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
+layout_mode=2
+[node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_throwing"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_font_sizes/font_size=14
+text="throwing"
+[node name="XP_throwing" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_throwing"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
+text="0 EXP"
+
 [node name="TechnicalPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
 layout_mode=2
 [node name="TechnicalContent" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel"]
