@@ -85,18 +85,22 @@ func _run_tests() -> void:
 
 	# 골키퍼/골대 충돌 신호와 MissArea 우선순위도 별도 회귀 검사한다.
 	var collision_training = TrainingScript.new()
+	root.add_child(collision_training)
 	var test_ball = BallScript.new()
+	collision_training.add_child(test_ball)
 	collision_training.ball = test_ball
 	collision_training.is_running = true
 	test_ball.is_kicked_moving = true
 
 	var keeper_body := Node3D.new()
 	keeper_body.name = "GoalkeeperCollision"
+	collision_training.add_child(keeper_body)
 	collision_training._on_ball_collision_detected(keeper_body)
 	_check(collision_training.keeper_contact_this_shot, "골키퍼 충돌 신호는 선방 접촉으로 기록")
 
 	var frame_body := Node3D.new()
 	frame_body.name = "GoalCollisionCrossbar"
+	collision_training.add_child(frame_body)
 	collision_training._on_ball_collision_detected(frame_body)
 	_check(collision_training.goal_frame_contact_this_shot, "골대 프레임 충돌 신호는 리바운드 상태로 기록")
 
