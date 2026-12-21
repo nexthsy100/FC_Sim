@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://c2akun10yo3g4"]
 
-[ext_resource type="Script" uid="uid://7d4r4xb56l7m" path="res://scripts/training3d/finishing_training_3d_screen.gd" id="1_script"]
-[ext_resource type="Script" uid="uid://clrkj3lohdwe" path="res://scripts/ui/mobile_safe_area_margin.gd" id="2_aosjl"]
+[ext_resource type="Script" path="res://scripts/training3d/finishing_training_3d_screen.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ui/mobile_safe_area_margin.gd" id="2_aosjl"]
 
 [node name="Screen" type="Control" unique_id=1501661941]
 layout_mode = 3
