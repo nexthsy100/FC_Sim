@@ -102,6 +102,13 @@ func _run() -> void:
 		_check(not mapped.is_empty() and player_career_growth._is_supported_attribute(mapped),
 			"GROWTH_ALIAS_%s=>%s" % [alias, mapped])
 
+	_check(game_state._next_calendar_date("2027-01-31") == "2027-02-01",
+		"TRAINING_DATE_ADVANCE_MONTH_BOUNDARY")
+	_check(game_state._next_calendar_date("2028-02-28") == "2028-02-29",
+		"TRAINING_DATE_ADVANCE_LEAP_YEAR")
+	_check(game_state._next_calendar_date("2027-12-31") == "2028-01-01",
+		"TRAINING_DATE_ADVANCE_YEAR_BOUNDARY")
+
 	for item in TRAINING_CASES:
 		var training_name := str(item.get("name", ""))
 		var eligibility: Dictionary = game_state.can_train(training_name)
