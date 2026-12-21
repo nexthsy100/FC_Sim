@@ -58,6 +58,8 @@ func _ready() -> void:
 	if viewport and not viewport.size_changed.is_connected(_update_portrait_size):
 		viewport.size_changed.connect(_update_portrait_size)
 	_update_portrait_size()
+	if not portrait.resized.is_connected(_fit_uniform_overlay_to_bottom):
+		portrait.resized.connect(_fit_uniform_overlay_to_bottom)
 	print("[CareerUI] CAREER_LOBBY_READY name=", _profile.get("name", ""), " menus=", CAREER_MENUS.size(), " bottom_tabs=3 scene_editable=true")
 
 func _populate_screen() -> void:
@@ -113,6 +115,7 @@ func _update_portrait_size() -> void:
 	if not is_instance_valid(portrait): return
 	var width := clampf(get_viewport_rect().size.x * 0.32, 200.0, 340.0)
 	portrait.custom_minimum_size = Vector2(width, width * 1.48)
+	call_deferred("_fit_uniform_overlay_to_bottom")
 
 func _fit_uniform_overlay_to_bottom() -> void:
 	if not is_instance_valid(portrait) or not is_instance_valid(uniform_overlay) or uniform_overlay.texture == null: return
