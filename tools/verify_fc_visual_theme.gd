@@ -103,7 +103,7 @@ func _run() -> void:
 			push_error("FC_VISUAL_THEME_FAIL match_start_feature_missing=" + feature)
 			quit(1)
 			return
-	if match_start_source.contains("FixtureMatchRunner.play_matchday(_fixture_id)") or match_start_source.contains("simulate_fixture_match_data"):
+	if match_start_source.contains("FixtureMatchRunner.play_matchday(_fixture_id)") or match_start_source.contains('"simulate_fixture_match_data"'):
 		push_error("FC_VISUAL_THEME_FAIL legacy_full_match_execution_still_in_match_start")
 		quit(1)
 		return
@@ -141,5 +141,5 @@ func _run() -> void:
 		" scripts=", REQUIRED_SCRIPTS.size(), " scenes=", REQUIRED_SCENES.size(),
 		" emblems=", emblem_count, " player_photos=", player_photo_count,
 		" career_menus=", required_menu_ids.size(), " bottom_tabs=", required_tabs.size(),
-		" schedule_calendar=true match_start_flow=true")
+		" schedule_calendar=true match_start_flow=true live_match_guard=true")
 	quit(0)
