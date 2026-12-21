@@ -236,10 +236,10 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 func _update_action_controls(snapshot: Dictionary) -> void:
 	var ball: Variant = snapshot.get("ball", {})
 	var owner_id: Variant = ball.get("owner_id", 0) if ball is Dictionary else 0
-	# JSON may expose the native u32 player ID as an int or float. Compare
-	# numeric values so a textual "4294... .0" representation cannot block input.
-	var owner_native_id: int = int(owner_id)
-	var has_possession: bool = _started and _user_native_id > 0 and owner_native_id == _user_native_id
+	# JSON may expose the native u32 player ID as an integer or decimal.
+	# Compare as floating-point numbers to avoid calling a Variant constructor.
+	var owner_native_id: float = str(owner_id).to_float()
+	var has_possession: bool = _started and _user_native_id > 0 and owner_native_id == float(_user_native_id)
 	var profile := CareerProfile.get_profile()
 	var position := str(profile.get("position", "FW"))
 	var can_outfield := position == "DF" or position == "MF" or position == "FW"
