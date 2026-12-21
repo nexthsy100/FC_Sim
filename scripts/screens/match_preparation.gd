@@ -101,6 +101,8 @@ func _add_career_team_pitch(parent: Control, team_preview: Variant) -> void:
 	var markers_root: Control = parent.get_node("PitchCanvas/PlayerMarkers")
 	var marker_nodes := markers_root.get_children()
 	if not starters is Array or starters.size() != 11:
+		for marker_node in marker_nodes:
+			(marker_node as Control).visible = false
 		$SafeArea/RootLayout/PitchArea/PitchWarning.visible = true
 		return
 
