@@ -33,14 +33,14 @@ func _ready() -> void:
 
 	var profile: Dictionary = CareerProfile.get_profile()
 	_club_id = str(profile.get("club_id", ""))
+	$BackButton.pressed.connect(_go_back)
+	$SettingsButton.pressed.connect(_show_settings)
 	_team = TestDatabase.get_team(_club_id)
 	if _team.is_empty():
 		push_error("[Roster] Career club not found in canonical team database: " + _club_id)
 		_show_empty_club_state()
 		return
 
-	$BackButton.pressed.connect(_go_back)
-	$SettingsButton.pressed.connect(_show_settings)
 	search_input.text_changed.connect(_refresh_roster)
 	_connect_position_filters()
 
