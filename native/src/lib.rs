@@ -381,6 +381,7 @@ struct LiveMatchEntry {
     session: LiveMatchSession<840, 545>,
     home_player_ids: Vec<u32>,
     away_player_ids: Vec<u32>,
+    career_player_metadata: Option<serde_json::Value>,
 }
 
 thread_local! {
@@ -483,7 +484,8 @@ impl OpenFootballRuntime {
             let session = LiveMatchSession::<840, 545>::new(home, away, config);
             let session_id = NEXT_LIVE_MATCH_SESSION_ID.fetch_add(1, Ordering::Relaxed);
             let snapshot = session.snapshot();
-            let entry = LiveMatchEntry { session, home_player_ids, away_player_ids };
+            let career_player_metadata = player_states.get("__career_player").cloned();
+            let entry = LiveMatchEntry { session, home_player_ids, away_player_ids, career_player_metadata };
             LIVE_MATCH_SESSIONS.with(|sessions| { sessions.borrow_mut().insert(session_id, entry); });
             Ok(live_snapshot_json(session_id, snapshot))
         })();
@@ -555,12 +557,13 @@ impl OpenFootballRuntime {
                 .ok_or_else(|| String::from("Live match session disappeared during finish"))?;
             let home_ids = entry.home_player_ids;
             let away_ids = entry.away_player_ids;
+            let career_player_metadata = entry.career_player_metadata;
             let home_set: std::collections::HashSet<u32> = home_ids.iter().copied().collect();
             let all_ids: Vec<u32> = home_ids.iter().chain(away_ids.iter()).copied().collect();
             let result = entry.session.into_result();
             let score = result.score.as_ref()
                 .ok_or_else(|| String::from("Open Football returned no final score"))?;
-            let metadata: serde_json::Value = serde_json::from_str(&build_player_metadata_json(&all_ids)?)
+            let metadata: serde_json::Value = serde_json::from_str(&build_player_metadata_json_with_extra(&all_ids, career_player_metadata.as_ref())?)
                 .map_err(|error| format!("Could not parse final player metadata: {error}"))?;
             let mut player_records = Vec::with_capacity(all_ids.len());
             for player_id in all_ids.iter().copied() {
@@ -1412,6 +1415,13 @@ fn run_demo_match_data() -> Result<String, String> {
 }
 
 fn build_player_metadata_json(player_ids: &[u32]) -> Result<String, String> {
+    build_player_metadata_json_with_extra(player_ids, None)
+}
+
+fn build_player_metadata_json_with_extra(
+    player_ids: &[u32],
+    extra_player: Option<&serde_json::Value>,
+) -> Result<String, String> {
     let player_doc: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON)
         .map_err(|error| format!("Could not parse player metadata: {error}"))?;
     let wanted: std::collections::HashSet<u32> = player_ids.iter().copied().collect();
@@ -1457,6 +1467,46 @@ fn build_player_metadata_json(player_ids: &[u32]) -> Result<String, String> {
             fm_ca,
             fm_pa,
         ));
+    }
+    // Career-created players are intentionally excluded from the frozen master
+    // database. Add the selected career player from the session's captured payload.
+    if let Some(career) = extra_player {
+        let career_id = career.get("native_id").and_then(|value| value.as_u64())
+            .filter(|value| *value > 0 && *value <= u32::MAX as u64)
+            .unwrap_or(0) as u32;
+        if wanted.contains(&career_id) {
+            let already_present = rows.iter().any(|row| {
+                row.get("native_id").and_then(|value| value.as_u64()) == Some(career_id as u64)
+            });
+            if !already_present {
+                let name = career.get("name").and_then(|value| value.as_str()).unwrap_or("Career Player");
+                let club_id = career.get("club_id").and_then(|value| value.as_str()).unwrap_or("");
+                let position = career.get("position").and_then(|value| value.as_str()).unwrap_or("");
+                let fm_positions: Vec<&str> = match position {
+                    "GK" => vec!["GK"],
+                    "DF" => vec!["DC", "DL", "DR"],
+                    "MF" => vec!["DM", "MC", "AMC", "ML", "MR"],
+                    "FW" => vec!["ST", "FL", "FC", "FR"],
+                    _ => Vec::new(),
+                };
+                let extra_row = serde_json::json!({
+                    "native_id": career_id,
+                    "player_id": format!("CAREER_{career_id}"),
+                    "name": name,
+                    "display_name_ko": name,
+                    "club_id": club_id,
+                    "position": position,
+                    "fm_positions": fm_positions,
+                    "shirt_number": career.get("shirt_number").cloned().unwrap_or(serde_json::Value::Null),
+                    "fm_ca": 50,
+                    "fm_pa": 60
+                });
+                if !first { output.push(','); }
+                output.push_str(&serde_json::to_string(&extra_row)
+                    .map_err(|error| format!("Could not serialize career player metadata: {error}"))?);
+                found += 1;
+            }
+        }
     }
     output.push(']');
     if found != wanted.len() {
