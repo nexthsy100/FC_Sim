@@ -82,7 +82,6 @@ func _build_screen() -> void:
 	scroll.add_child(content)
 	content.add_child(_build_profile_panel())
 	content.add_child(_build_status_panel())
-	content.add_child(_build_match_record_panel())
 	_build_attribute_panels(content)
 	print("[PlayerInfo] PLAYER_INFO_READY native_id=", int(_profile.get("native_id", 0)),
 		" attribute_groups=", ATTRIBUTE_GROUPS.size())
@@ -169,39 +168,6 @@ func _add_status_meter(parent: VBoxContainer, title_text: String, raw_value: int
 	bar.show_percentage = false
 	bar.custom_minimum_size.y = 10
 	parent.add_child(bar)
-
-func _build_match_record_panel() -> PanelContainer:
-	var panel := _make_panel()
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
-	panel.add_child(column)
-	column.add_child(_make_section_title("경기 기록"))
-	var native_id := int(_profile.get("native_id", 0))
-	var season := PlayerCareerStats.get_player_season_stats(native_id, 2027) if PlayerCareerStats.loaded else {}
-	var career := PlayerCareerStats.get_player_career_stats(native_id) if PlayerCareerStats.loaded else {}
-	var values := [
-		["2027 시즌 출전", int(season.get("matches_played", 0))],
-		["2027 시즌 득점", int(season.get("goals", 0))],
-		["2027 시즌 도움", int(season.get("assists", 0))],
-		["커리어 총 출전", int(career.get("matches_played", 0))],
-		["커리어 총 득점", int(career.get("goals", 0))],
-		["커리어 총 도움", int(career.get("assists", 0))]
-	]
-	for item in values:
-		var line := Label.new()
-		line.text = "%s  ·  %d" % [str(item[0]), int(item[1])]
-		column.add_child(line)
-	var rating := Label.new()
-	rating.text = "평균 평점  ·  %.2f" % float(career.get("average_match_rating", 0.0))
-	rating.add_theme_color_override("font_color", Color("#a9bdce"))
-	column.add_child(rating)
-	if int(career.get("matches_played", 0)) == 0:
-		var note := Label.new()
-		note.text = "완료된 경기 기록이 아직 없습니다. 실제 경기 결과가 저장되면 자동 집계됩니다."
-		note.add_theme_color_override("font_color", Color("#a9bdce"))
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		column.add_child(note)
-	return panel
 
 func _build_attribute_panels(parent: VBoxContainer) -> void:
 	var attributes: Variant = _profile.get("source_attributes", {})
