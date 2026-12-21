@@ -39,6 +39,18 @@ if not "!RC!"=="0" (
     call :fail GODOT_EXTENSION_LOAD_AND_KICKOFF_CHECK !RC! "Godot failed to load the native extension or verify the initial live snapshot."
     exit /b !RC!
 )
+findstr /C:"LIVE_NATIVE_SAFE_PROFILE_READY" "%LOG%" >nul
+if errorlevel 1 (
+    set "RC=1"
+    call :fail SAFE_PROFILE_CHECK !RC! "Verifier did not create its disposable in-memory profile."
+    exit /b !RC!
+)
+findstr /C:"PROFILE_SAVED" "%LOG%" >nul
+if not errorlevel 1 (
+    set "RC=1"
+    call :fail PERSISTENCE_ISOLATION_CHECK !RC! "CareerProfile attempted to save a profile during safe verification."
+    exit /b !RC!
+)
 findstr /C:"LIVE_NATIVE_STARTING_XI_CONFIRMED" "%LOG%" >nul
 if errorlevel 1 (
     set "RC=1"
@@ -46,6 +58,7 @@ if errorlevel 1 (
     exit /b !RC!
 )
 echo [100%%] LIVE_NATIVE_STARTING_XI_CONFIRMED
+echo [100%%] PERSISTENCE_ISOLATION_OK (no CareerProfile save detected)
 echo LOG=%LOG%
 exit /b 0
 
