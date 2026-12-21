@@ -159,7 +159,7 @@ func _run() -> void:
 		return
 	var database_source := FileAccess.get_file_as_string("res://scripts/systems/test_database.gd")
 	var career_profile_source := FileAccess.get_file_as_string("res://scripts/systems/career_profile.gd")
-var player_creation_source := FileAccess.get_file_as_string("res://scripts/screens/player_creation.gd")
+	var player_creation_source := FileAccess.get_file_as_string("res://scripts/screens/player_creation.gd")
 	if not player_creation_source.contains('age_input.min_value = 16') or not player_creation_source.contains('"age": int(age_input.value)') or not career_profile_source.contains('"age": clampi(int(data.get("age", 18)), 16, 45)'):
 		push_error("FC_VISUAL_THEME_FAIL career_player_age_input_or_persistence_missing")
 		quit(1)
