@@ -55,6 +55,11 @@ func load_state() -> bool:
 		if not player_states.has(native_id):
 			player_states[native_id] = _default_state()
 
+	var career_profile := CareerProfile.get_profile()
+	var career_native_id := int(career_profile.get("native_id", 0))
+	if career_native_id > 0 and not player_states.has(str(career_native_id)):
+		player_states[str(career_native_id)] = _default_state()
+
 	loaded = true
 	if not save_state():
 		return false
@@ -102,6 +107,17 @@ func get_native_state_payload(club_ids: Array) -> String:
 			var native_id := int(player.get("native_id", 0))
 			if native_id > 0:
 				payload[str(native_id)] = get_player_state_by_native_id(native_id)
+
+	var career_profile := CareerProfile.get_profile()
+	var career_club_id := str(career_profile.get("club_id", ""))
+	var career_native_id := int(career_profile.get("native_id", 0))
+	if career_native_id > 0 and career_club_id in club_ids:
+		var career_key := str(career_native_id)
+		if not player_states.has(career_key):
+			player_states[career_key] = _default_state()
+			if loaded:
+				save_state()
+		payload[career_key] = get_player_state_by_native_id(career_native_id)
 	return JSON.stringify(payload)
 
 
