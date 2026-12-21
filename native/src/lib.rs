@@ -540,15 +540,29 @@ impl OpenFootballRuntime {
     #[func]
     fn queue_live_player_action(&self, session_id: i64, player_id: i64, action: GString) -> GString {
         if session_id <= 0 || player_id <= 0 || player_id > u32::MAX as i64 {
-            return GString::from("{\\"status\\":\\"LIVE_ACTION_REJECTED\\",\\"error\\":\\"session_id and player_id must be positive valid IDs\\"}");
+            return GString::from(
+                serde_json::json!({
+                    "status": "LIVE_ACTION_REJECTED",
+                    "error": "session_id and player_id must be positive valid IDs"
+                }).to_string().as_str()
+            );
         }
+
         let action_name = action.to_string().trim().to_ascii_lowercase();
         let command = match action_name.as_str() {
             "pass" => UserActionCommand::Pass,
             "shoot" => UserActionCommand::Shoot,
             "dribble" => UserActionCommand::Dribble,
-            _ => return GString::from("{\\"status\\":\\"LIVE_ACTION_REJECTED\\",\\"error\\":\\"action must be pass, shoot, or dribble\\"}"),
+            _ => {
+                return GString::from(
+                    serde_json::json!({
+                        "status": "LIVE_ACTION_REJECTED",
+                        "error": "action must be pass, shoot, or dribble"
+                    }).to_string().as_str()
+                );
+            }
         };
+
         let result = LIVE_MATCH_SESSIONS.with(|sessions| {
             let mut sessions = sessions.borrow_mut();
             let entry = sessions.get_mut(&(session_id as u64))
@@ -562,7 +576,15 @@ impl OpenFootballRuntime {
                 "action": action_name,
             }).to_string())
         });
-        GString::from(result.unwrap_or_else(|error| format!("{{\\"status\\":\\"LIVE_ACTION_REJECTED\\",\\"error\\":\\"{}\\"}}", escape_json_string(&error))).as_str())
+
+        let response = match result {
+            Ok(json) => json,
+            Err(error) => serde_json::json!({
+                "status": "LIVE_ACTION_REJECTED",
+                "error": error,
+            }).to_string(),
+        };
+        GString::from(response.as_str())
     }
 
     #[func]
