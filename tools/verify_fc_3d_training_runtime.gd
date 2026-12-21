@@ -132,6 +132,7 @@ func _verify_training_scene(item: Dictionary) -> void:
 		_check(screen.get("result_panel") is Control, "RESULT_PANEL_%s" % name)
 		if kind == "dribble":
 			_check(screen.get("action_prompt") is Control, "DRIBBLE_ACTION_PROMPT")
+			_check(AudioServer.get_bus_index("SFX") >= 0, "DRIBBLE_SFX_BUS")
 			if active != null and active is DribblingTraining25D:
 				_check(active.action_prompted.is_connected(Callable(screen, "_on_action_prompted")),
 					"DRIBBLE_ACTION_SIGNAL")
