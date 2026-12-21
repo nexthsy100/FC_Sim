@@ -119,12 +119,6 @@ WARNING: res://scenes/training3d/ui/finishing_impact_pad.tscn:3 - ext_resource, 
 Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards strict)
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-SCRIPT ERROR: Compile Error: Identifier not found: GameState
-   at: GDScript::reload (res://scripts/training3d/DribblingTraining25D.gd:383)
-SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
-   at: GDScript::reload (res://tools/verify_fc_3d_training_runtime.gd:0)
-ERROR: Failed to load script "res://tools/verify_fc_3d_training_runtime.gd" with error "Compilation failed".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
 [TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
 [TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
 [CareerProfile] PROFILE_SAVED name=nhg club=SUWON_BLUEWINGS native_id=4294110591
@@ -287,48 +281,22 @@ WARNING: res://scenes/training3d/worlds/dribbling_training_3d_world.tscn:4 - ext
        [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:128)
        [1] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
        [2] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:219)
-SCRIPT ERROR: Invalid assignment of property or key 'camera_follow_offset' with value of type 'Vector3' on a base object of type 'Nil'.
-   at: _configure_camera (res://scripts/training3d/touch_training_screen.gd:92)
-   GDScript backtrace (most recent call first):
-       [0] _configure_camera (res://scripts/training3d/touch_training_screen.gd:92)
-       [1] _build_stage (res://scripts/training3d/touch_training_screen.gd:296)
-       [2] build_screen (res://scripts/training3d/touch_training_screen.gd:250)
-       [3] _ready (res://scripts/ui_base.gd:11)
-       [4] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:136)
-       [5] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
-       [6] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:219)
-SCRIPT ERROR: Invalid access to property or key 'training_ended' on a base object of type 'Nil'.
-   at: _build_stage (res://scripts/training3d/touch_training_screen.gd:297)
-   GDScript backtrace (most recent call first):
-       [0] _build_stage (res://scripts/training3d/touch_training_screen.gd:297)
-       [1] build_screen (res://scripts/training3d/touch_training_screen.gd:250)
-       [2] _ready (res://scripts/ui_base.gd:11)
-       [3] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:136)
-       [4] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
-       [5] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:219)
+[DRIBBLING_AUDIO] SFX bus created
+[TRAINING_POSITION_TABLE] training=dribbling camera_offset=(0.0, 3.5, 7.4) focus_height=0.10 align_to_goal=true
 [TRAINING_CHECK_OK] SCREEN_TRAINING_NAME_드리블=드리블 3D
 [TRAINING_CHECK_OK] SCREEN_TRAINING_ELIGIBILITY_드리블
-[DRIBBLE_RUNTIME_DIAGNOSTIC] script=(res://scripts/training3d/dribbling_training_3d_screen.gd):<GDScript#-9223371959478254057> script_valid=true training_name=드리블 3D eligibility={ "success": true, "remaining": 3 } training_points=100 active_type=Nil active_valid=false stage_type=Object result_panel_type=Nil prompt_type=Nil sfx_bus_index=-1 children=["Stage"]
-ERROR: [TRAINING_CHECK_FAILED] WORLD_INSTANCE_드리블
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_3d_training_runtime.gd:37)
-       [1] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:172)
-ERROR: [TRAINING_CHECK_FAILED] RESULT_PANEL_드리블
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_3d_training_runtime.gd:37)
-       [1] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:182)
-ERROR: [TRAINING_CHECK_FAILED] DRIBBLE_ACTION_PROMPT
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_3d_training_runtime.gd:37)
-       [1] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:184)
-ERROR: [TRAINING_CHECK_FAILED] DRIBBLE_SFX_BUS
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_3d_training_runtime.gd:37)
-       [1] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:185)
+[DRIBBLE_RUNTIME_DIAGNOSTIC] script=(res://scripts/training3d/dribbling_training_3d_screen.gd):<GDScript#-9223371959964793321> script_valid=true training_name=드리블 3D eligibility={ "success": true, "remaining": 3 } training_points=100 active_type=Object active_valid=true stage_type=Object result_panel_type=Object prompt_type=Object sfx_bus_index=1 children=["Stage", "TrainingEventPopupLayer"]
+[TRAINING_CHECK_OK] WORLD_INSTANCE_드리블
+[TRAINING_CHECK_OK] WORLD_RUNNING_드리블
+[TRAINING_CHECK_OK] BALL_BOUND_드리블
+[TRAINING_CHECK_OK] PLAYER_KICK_INPUT_BOUND_드리블
+[TRAINING_CHECK_OK] CAMERA_BOUND_드리블
+[TRAINING_CHECK_OK] TRAINING_ID_드리블=dribbling
+[TRAINING_CHECK_OK] CAREER_REWARD_SIGNAL_드리블
+[TRAINING_CHECK_OK] RESULT_PANEL_드리블
+[TRAINING_CHECK_OK] DRIBBLE_ACTION_PROMPT
+[TRAINING_CHECK_OK] DRIBBLE_SFX_BUS
+[TRAINING_CHECK_OK] DRIBBLE_ACTION_SIGNAL
 [TRAINING_RUNTIME_CASE_DONE] 드리블 kind=dribble
 [TRAINING_CHECK_OK] ELIGIBILITY_크로스: 
 WARNING: res://scenes/training3d/worlds/crossing_training_3d_world.tscn:4 - ext_resource, invalid UID: uid://moiwejh70py8 - using text path instead: res://scripts/training3d/CrossingTraining25D.gd
@@ -384,48 +352,4 @@ WARNING: res://scenes/training3d/worlds/strength_training.tscn:3 - ext_resource,
 [TRAINING_CHECK_OK] FROZEN_SOURCE_ATTRIBUTES_UNCHANGED
 [TRAINING_CHECK_OK] PLAYER_CONDITION_UNCHANGED
 [TRAINING_CHECK_OK] GROWTH_LEDGER_UNCHANGED
-[FC_3D_TRAINING_RUNTIME_VERIFY_FAILED] failures=4
-[FAILURE] WORLD_INSTANCE_드리블
-[FAILURE] RESULT_PANEL_드리블
-[FAILURE] DRIBBLE_ACTION_PROMPT
-[FAILURE] DRIBBLE_SFX_BUS
-ERROR: 5 RID allocations of type 'P11GodotBody3D' were leaked at exit.
-ERROR: 4 RID allocations of type 'P11GodotArea3D' were leaked at exit.
-ERROR: 11 RID allocations of type 'P12GodotShape3D' were leaked at exit.
-ERROR: 1 RID allocations of type 'N26RendererEnvironmentStorage11EnvironmentE' were leaked at exit.
-ERROR: 11 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
-ERROR: 8 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
-ERROR: 15 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
-ERROR: 10 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
-ERROR: 17 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
-ERROR: 1 RID allocations of type 'N17RendererSceneCull6CameraE' were leaked at exit.
-ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
-   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
-WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
-   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
-WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
-   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
-WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
-   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
-WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
-   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
-WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
-   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
-WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
-   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
-WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
-   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
-WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
-   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
-WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
-   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
-WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
-   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
-WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
-   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
-WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
-   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
-WARNING: 111 ObjectDB instances were leaked at exit (run with `--verbose` for details).
-   at: cleanup (core/object/object.cpp:2536)
-ERROR: 53 resources still in use at exit (run with --verbose for details).
-   at: clear (core/io/resource.cpp:822)
+[FC_3D_TRAINING_RUNTIME_VERIFY_OK] checked=7 growth_aliases=11 reward_saved=false source_attributes_changed=false match_simulation=false
