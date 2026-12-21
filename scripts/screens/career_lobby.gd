@@ -322,7 +322,7 @@ func _show_standings() -> void:
 	var rows := LeagueStandings.get_table(2027, league)
 	var lines: Array[String] = []
 	for row in rows:
-		lines.append("%2d위  %-14s  %2d경기  %2d승 %2d무 %2d패  승점 %d" % [
+		lines.append("%d위  %s  |  %d경기  %d승 %d무 %d패  |  승점 %d" % [
 			int(row.get("position", 0)), str(row.get("club_name", "")),
 			int(row.get("played", 0)), int(row.get("won", 0)),
 			int(row.get("drawn", 0)), int(row.get("lost", 0)),
