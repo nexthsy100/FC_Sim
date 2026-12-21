@@ -108,6 +108,7 @@ text="개인 순위"
 
 [node name="PlayerRankingPanel" type="PanelContainer" parent="SafeArea/RootLayout"]
 layout_mode=2
+size_flags_vertical=3
 visible=false
 
 [node name="PlayerRankingContent" type="VBoxContainer" parent="SafeArea/RootLayout/PlayerRankingPanel"]
