@@ -1,0 +1,45 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/training3d/mid_range_training_3d_screen.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ui/mobile_safe_area_margin.gd" id="2_safe_area"]
+
+[node name="Screen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="ScreenShell" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="ColorRect" parent="ScreenShell"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0627, 0.102, 0.1294, 1)
+
+[node name="OuterMargin" type="MarginContainer" parent="ScreenShell"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.025
+anchor_top = 0.015
+anchor_right = 0.975
+anchor_bottom = 0.985
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_safe_area")
+
+[node name="Root" type="VBoxContainer" parent="ScreenShell/OuterMargin"]
+layout_mode = 2
+theme_override_constants/separation = 14

@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://c2akun10yo3g4"]
+
+[ext_resource type="Script" uid="uid://7d4r4xb56l7m" path="res://scripts/training3d/finishing_training_3d_screen.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://clrkj3lohdwe" path="res://scripts/ui/mobile_safe_area_margin.gd" id="2_aosjl"]
+
+[node name="Screen" type="Control" unique_id=1501661941]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="ScreenShell" type="Control" parent="." unique_id=830989474]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="ColorRect" parent="ScreenShell" unique_id=1551969064]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0627, 0.102, 0.1294, 1)
+
+[node name="OuterMargin" type="MarginContainer" parent="ScreenShell" unique_id=496028893]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.025
+anchor_top = 0.015
+anchor_right = 0.975
+anchor_bottom = 0.985
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_aosjl")
+
+[node name="Root" type="VBoxContainer" parent="ScreenShell/OuterMargin" unique_id=25678965]
+layout_mode = 2
+theme_override_constants/separation = 14
