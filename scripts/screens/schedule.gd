@@ -34,12 +34,16 @@ func _ready() -> void:
 	_load_fixtures()
 	_set_initial_date()
 	_build_screen()
+	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_career"), true)
 	_render_calendar()
 	_render_selected_date()
 	print("[ScheduleUI] SCHEDULE_CALENDAR_READY season=", SEASON,
 		" competition=", _competition_id, " fixtures=", _fixtures.size(),
 		" dates=", _fixtures_by_date.size())
 
+
+func _go_back_to_career() -> void:
+	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
 
 func _load_fixtures() -> void:
 	_fixtures.clear()
@@ -75,7 +79,7 @@ func _build_screen() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 18)
 	margin.add_theme_constant_override("margin_right", 18)
-	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_top", 78)
 	margin.add_theme_constant_override("margin_bottom", 18)
 	add_child(margin)
 
@@ -85,11 +89,6 @@ func _build_screen() -> void:
 
 	var header := HBoxContainer.new()
 	root.add_child(header)
-	var back := _make_button("‹", false, Vector2(48, 48))
-	back.pressed.connect(func() -> void:
-		get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
-	)
-	header.add_child(back)
 	var heading := VBoxContainer.new()
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(heading)
