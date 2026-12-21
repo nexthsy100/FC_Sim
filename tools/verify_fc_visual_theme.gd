@@ -25,7 +25,9 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/screens/career_lobby.gd",
 	"res://scripts/screens/schedule.gd",
 	"res://scripts/screens/match_preparation.gd",
-	"res://scripts/screens/match_start.gd"
+	"res://scripts/screens/match_start.gd",
+	"res://scripts/systems/fixture_match_runner.gd",
+	"res://scripts/systems/player_career_stats.gd"
 ]
 const REQUIRED_SCENES := [
 	"res://scenes/game_start.tscn",
