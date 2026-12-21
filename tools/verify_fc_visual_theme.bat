@@ -2,7 +2,7 @@
 setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0.."
 if not exist "Log" mkdir "Log"
-set "LOG=%CD%\Log\fc_visual_theme_verify.txt"
+set "LOG=%CD%\Log\fc_visual_theme_verify_fresh.txt"
 set "GODOT_EXE=%GODOT_EXE%"
 if not defined GODOT_EXE if exist "D:\Godot_v472.exe" set "GODOT_EXE=D:\Godot_v472.exe"
 if not defined GODOT_EXE if exist "D:\Godot_v4.7.2.exe" set "GODOT_EXE=D:\Godot_v4.7.2.exe"
