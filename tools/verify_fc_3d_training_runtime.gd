@@ -145,7 +145,10 @@ func _verify_training_scene(item: Dictionary) -> void:
 			"SCREEN_TRAINING_NAME_%s=%s" % [name, resolved_training_name])
 		_check(bool(game_state.can_train(resolved_training_name).get("success", false)),
 			"SCREEN_TRAINING_ELIGIBILITY_%s" % name)
-		var active := screen.get("active_training") as BaseTraining25D
+		var active_value: Variant = screen.get("active_training")
+		var active := active_value as BaseTraining25D
+		if name == "드리블":
+			print("[DRIBBLE_RUNTIME_DIAGNOSTIC] screen_script=", screen.get_script(), " active_value_type=", type_string(typeof(active_value)), " active_value=", active_value, " stage=", screen.get("stage"), " sfx_bus_index=", AudioServer.get_bus_index("SFX"))
 		_check(active != null, "WORLD_INSTANCE_%s" % name)
 		if active != null:
 			_check(active.is_running, "WORLD_RUNNING_%s" % name)
