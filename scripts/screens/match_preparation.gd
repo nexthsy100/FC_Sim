@@ -98,7 +98,7 @@ func _build_screen() -> void:
 	details.add_child(date_status)
 
 	var prep_note := Label.new()
-	prep_note.text = "경기 시작 시 선택한 경기를 먼저 진행하고, 같은 리그·같은 날짜의 나머지 경기도 Open Football로 자동 시뮬레이션합니다.\n완료된 경기 결과는 일정과 순위표에 반영되며, 이미 완료된 경기는 중복 실행하지 않습니다."
+	prep_note.text = "경기 시작 시 선택한 경기를 먼저 진행하고, 같은 리그·같은 라운드의 나머지 경기도 Open Football로 자동 시뮬레이션합니다.\n완료된 경기 결과는 일정과 순위표에 반영되며, 이미 완료된 경기는 중복 실행하지 않습니다."
 	prep_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	prep_note.add_theme_color_override("font_color", Color("#b8c8d4"))
 	root.add_child(prep_note)
@@ -139,7 +139,7 @@ func _on_start_pressed() -> void:
 		return
 	_start_button.disabled = true
 	_start_button.text = "당일 경기 진행 중..."
-	_status_label.text = "선택한 경기와 같은 리그·날짜의 모든 미완료 경기를 진행하고 있습니다."
+	_status_label.text = "선택한 경기와 같은 리그·라운드의 모든 미완료 경기를 진행하고 있습니다."
 	await get_tree().process_frame
 	var result: Dictionary = FixtureMatchRunner.play_matchday(_fixture_id)
 	if not bool(result.get("success", false)):
@@ -153,7 +153,7 @@ func _on_start_pressed() -> void:
 		return
 
 	var record := PlayerCareerStats.get_match_record(_fixture_id)
-	_status_label.text = "경기일 처리 완료 · 내 경기 %d - %d\n당일 리그 경기 %d개 · 신규 시뮬레이션 %d개 · 기존 완료 %d개\n일정·선수 기록 저장 완료. 순위표는 저장된 전체 결과에서 자동 갱신됩니다." % [
+	_status_label.text = "경기일 처리 완료 · 내 경기 %d - %d\n해당 라운드 경기 %d개 · 신규 시뮬레이션 %d개 · 기존 완료 %d개\n일정·선수 기록 저장 완료. 순위표는 저장된 전체 결과에서 자동 갱신됩니다." % [
 		int(record.get("home_score", 0)), int(record.get("away_score", 0)),
 		int(result.get("total", 0)), int(result.get("processed", 0)),
 		int(result.get("skipped", 0))
