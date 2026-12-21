@@ -6,13 +6,6 @@ use crate::r#match::engine::engine::*;
 use crate::r#match::engine::set_pieces::SetPieces;
 use std::cmp::Ordering;
 
-impl<const W: usize, const H: usize> FootballEngine<W, H> {
-    pub(crate) fn run_penalty_shootout(field: &MatchField, context: &mut MatchContext) {
-        let mut shootout = Shootout::new(field, context.field_home_team_id, context.field_away_team_id);
-        while !shootout.advance_one(field, context) {}
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ShootoutPhase {
     BestOfFive,
