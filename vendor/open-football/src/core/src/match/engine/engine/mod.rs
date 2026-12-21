@@ -304,6 +304,7 @@ mod types;
 // stays reachable as `engine::engine::phase_prof` for the tick loop and the
 // development harnesses that name it directly.
 pub use diagnostics::phase_prof;
+pub use run::lifecycle::{LiveMatchSession, LiveMatchSnapshot, LivePlayerSnapshot};
 #[cfg(feature = "match-logs")]
 pub use diagnostics::state_counters::tackle_stats;
 pub use diagnostics::state_counters::{shot_gate_stats, stuck_exit_stats};
