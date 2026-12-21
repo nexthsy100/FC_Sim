@@ -1,6 +1,5 @@
 //! **The match lifecycle** — the `play()` entry points and the config
-//! they build, plus `play_inner`, the per-state loop that runs the ticks
-//! for one `MatchState` and hands back its stoppage time.
+//! they build, plus the resumable per-state loop that advances one `MatchState`.
 
 use crate::FormationFamiliarity;
 use crate::r#match::engine::engine::run::shootout::Shootout;
@@ -356,15 +355,6 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
     // ───────────────────────────────────────────────────────────────────────
     // Match state loop
     // ───────────────────────────────────────────────────────────────────────
-
-    pub(crate) fn play_inner(
-        field: &mut MatchField,
-        context: &mut MatchContext,
-        match_data: &mut ResultMatchPositionData,
-    ) {
-        let mut runner = PeriodRunner::<W, H>::new(field, context, match_data);
-        while !runner.advance(field, context, match_data, usize::MAX) {}
-    }
 
     /// Celebrate a goal or walk a substitution until its window closes.
     /// Returns `true` when the tick body must be skipped.
@@ -969,7 +959,7 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
     }
 }
 
-/// The per-period mutable state `play_inner` carries between ticks.
+/// The per-period mutable state retained between bounded session advances.
 struct MatchLoopState {
     next_sub_time_ms: u64,
     sub_times_initialized: bool,
