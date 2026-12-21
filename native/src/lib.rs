@@ -516,6 +516,21 @@ impl OpenFootballRuntime {
     }
 
     #[func]
+    fn cancel_live_fixture(&self, session_id: i64) -> GString {
+        if session_id <= 0 {
+            return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"session_id must be positive\"}");
+        }
+        let removed = LIVE_MATCH_SESSIONS.with(|sessions| {
+            sessions.borrow_mut().remove(&(session_id as u64)).is_some()
+        });
+        if removed {
+            GString::from("{\"status\":\"LIVE_MATCH_CANCELLED\"}")
+        } else {
+            GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"Unknown live match session ID\"}")
+        }
+    }
+
+    #[func]
     fn finish_live_fixture(&self, session_id: i64) -> GString {
         if session_id <= 0 {
             return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"session_id must be positive\"}");
