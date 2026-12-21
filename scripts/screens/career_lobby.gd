@@ -356,7 +356,7 @@ func _on_menu_pressed(menu_id: String) -> void:
 		"career":
 			_show_career_records()
 		"training":
-			_show_feature_status("훈련", "훈련 화면은 아직 FC_Sim에 이식되지 않았습니다. 기존 선수 DB 능력치는 변경하지 않는 별도 커리어 성장 시스템으로 연결할 예정입니다.")
+			get_tree().change_scene_to_file("res://scenes/training.tscn")
 		"skills":
 			_show_feature_status("스킬 상점", "스킬 상점 및 스킬 장착 기능은 아직 이식되지 않았습니다.")
 		"transfer":
