@@ -74,6 +74,11 @@ func _run() -> void:
 	GameState.load_error = ""
 
 	_check(GameState.get_training_points() == GameState.TRAINING_POINTS_MAX, "TEMP_TRAINING_POINTS_READY")
+	var low_fitness_state := temporary_player_state.duplicate(true)
+	low_fitness_state["fitness"] = 0
+	PlayerCareerState.player_states[str(native_id)] = low_fitness_state
+	_check(not bool(GameState.can_train("골 결정력").get("success", false)), "LOW_FITNESS_BLOCKED")
+	PlayerCareerState.player_states[str(native_id)] = temporary_player_state
 	for alias in GROWTH_ALIASES:
 		var mapped := GameState._map_attribute_key(alias)
 		_check(not mapped.is_empty() and PlayerCareerGrowth._is_supported_attribute(mapped),
