@@ -95,6 +95,8 @@ func _run_tests() -> void:
 	var keeper_body := Node3D.new()
 	keeper_body.name = "GoalkeeperCollision"
 	collision_training.add_child(keeper_body)
+	# Defer global_transform reads until Godot has completed tree entry for all fixtures.
+	await process_frame
 	collision_training._on_ball_collision_detected(keeper_body)
 	_check(collision_training.keeper_contact_this_shot, "골키퍼 충돌 신호는 선방 접촉으로 기록")
 
