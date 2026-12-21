@@ -1,0 +1,80 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="StyleBoxFlat" id="TopBarStyle"]
+bg_color = Color(0.03, 0.06, 0.08, 0.6)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_left = 22
+corner_radius_bottom_right = 22
+content_margin_left = 18.0
+content_margin_right = 18.0
+content_margin_top = 10.0
+content_margin_bottom = 10.0
+
+[node name="TopBox" type="VBoxContainer"]
+mouse_filter = 2
+anchors_preset = 10
+anchor_right = 1.0
+offset_right = -20.0
+offset_bottom = 130.0
+grow_horizontal = 2
+theme_override_constants/separation = 10
+
+[node name="Bar" type="PanelContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("TopBarStyle")
+
+[node name="Row" type="HBoxContainer" parent="Bar"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="BackButton" type="Button" parent="Bar/Row"]
+layout_mode = 2
+custom_minimum_size = Vector2(150, 0)
+text = "훈련 포기"
+
+[node name="ScoreLabel" type="Label" parent="Bar/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.95, 0.97, 0.96, 1)
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "점수 0"
+
+[node name="ComboLabel" type="Label" parent="Bar/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "콤보 x1"
+
+[node name="TimeLabel" type="Label" parent="Bar/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.95, 0.97, 0.96, 1)
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "45.0초"
+
+[node name="SettingsButton" type="Button" parent="Bar/Row"]
+layout_mode = 2
+custom_minimum_size = Vector2(112, 72)
+text = "⚙ 설정"
+
+[node name="SetupControls" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="StatusLabel" type="Label" parent="."]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "화면을 좌우로 드래그해 슈팅 방향을 조절하고, 임팩트 위치와 슈팅 강도를 설정하세요."
