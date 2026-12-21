@@ -1,6 +1,6 @@
 extends SceneTree
 
-const REQUIRED_METHODS := ["preview_fixture_lineup", "begin_live_fixture", "advance_live_fixture", "get_live_fixture_snapshot", "queue_live_player_action", "cancel_live_fixture", "finish_live_fixture"]
+const REQUIRED_METHODS := ["preview_fixture_lineup", "simulate_fixture_match_data", "simulate_fixture_batch_match_data", "begin_live_fixture", "advance_live_fixture", "get_live_fixture_snapshot", "queue_live_player_action", "cancel_live_fixture", "finish_live_fixture"]
 
 func _initialize() -> void:
 	call_deferred("_run")
