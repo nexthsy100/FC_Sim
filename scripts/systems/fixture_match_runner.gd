@@ -9,9 +9,21 @@ func _ready() -> void:
 
 
 func configure(runtime: Object) -> bool:
-	if runtime == null or not runtime.has_method("simulate_fixture_match_data"):
-		push_error("[FixtureMatchRunner] Native fixture API is unavailable.")
+	if runtime == null:
+		push_error("[FixtureMatchRunner] Native runtime is unavailable.")
 		return false
+	var required_methods := [
+		"simulate_fixture_match_data",
+		"begin_live_fixture",
+		"advance_live_fixture",
+		"get_live_fixture_snapshot",
+		"cancel_live_fixture",
+		"finish_live_fixture"
+	]
+	for method_name in required_methods:
+		if not runtime.has_method(method_name):
+			push_error("[FixtureMatchRunner] Native fixture API missing: " + method_name)
+			return false
 	_runtime = runtime
 	return true
 
