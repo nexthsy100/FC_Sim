@@ -54,6 +54,7 @@ func load_profile() -> bool:
 			load_error = "커리어 선수의 Open Football native_id를 할당할 수 없습니다."
 			profile.clear()
 			return false
+		profile_needs_save = true
 	# Godot JSON may parse large unsigned IDs as floating-point values.
 	# Keep the canonical profile and every native payload integer-typed.
 	profile["native_id"] = stored_native_id
