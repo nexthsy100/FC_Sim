@@ -75,7 +75,7 @@ func _run() -> void:
 	var original_profile_attributes: Dictionary = profile.get("source_attributes", {}).duplicate(true)
 	var original_player_state: Dictionary = player_career_state.get_player_state_by_native_id(native_id).duplicate(true)
 	var original_growth_state: Dictionary = player_career_growth.get_growth_state(native_id).duplicate(true)
-	var original_load_error := game_state.load_error
+	var original_load_error: String = str(game_state.load_error)
 
 	# Use an out-of-season date and an in-memory empty history so every screen can
 	# initialize without changing the user's real training points or session history.
@@ -98,13 +98,13 @@ func _run() -> void:
 	_check(not bool(game_state.can_train("골 결정력").get("success", false)), "LOW_FITNESS_BLOCKED")
 	player_career_state.player_states[str(native_id)] = temporary_player_state
 	for alias in GROWTH_ALIASES:
-		var mapped := game_state._map_attribute_key(alias)
+		var mapped: String = str(game_state._map_attribute_key(alias))
 		_check(not mapped.is_empty() and player_career_growth._is_supported_attribute(mapped),
 			"GROWTH_ALIAS_%s=>%s" % [alias, mapped])
 
 	for item in TRAINING_CASES:
 		var training_name := str(item.get("name", ""))
-		var eligibility := game_state.can_train(training_name)
+		var eligibility: Dictionary = game_state.can_train(training_name)
 		_check(bool(eligibility.get("success", false)),
 			"ELIGIBILITY_%s: %s" % [training_name, str(eligibility.get("reason", ""))])
 		if not bool(eligibility.get("success", false)):
