@@ -5,6 +5,9 @@ const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
 var _fixture: Dictionary = {}
 var _fixture_id := ""
 var _start_button: Button
+var _runtime: Object
+var _lineup_preview: Dictionary = {}
+var _preview_error := ""
 
 
 func _ready() -> void:
@@ -22,7 +25,28 @@ func _ready() -> void:
 	if club_id != str(_fixture.get("home_club_id", "")) and club_id != str(_fixture.get("away_club_id", "")):
 		_show_error("현재 커리어 구단의 경기가 아닙니다.")
 		return
+	_load_open_football_lineup_preview()
 	_build_screen()
+
+
+func _load_open_football_lineup_preview() -> void:
+	if not ClassDB.class_exists("OpenFootballRuntime"):
+		_preview_error = "네이티브 경기 엔진을 찾을 수 없습니다."
+		return
+	_runtime = ClassDB.instantiate("OpenFootballRuntime")
+	if _runtime == null:
+		_preview_error = "네이티브 경기 엔진 생성에 실패했습니다."
+		return
+	if not FixtureMatchRunner.configure(_runtime):
+		_preview_error = "Open Football 경기 API 연결에 실패했습니다."
+		return
+	var result := FixtureMatchRunner.preview_fixture_lineup(_fixture_id)
+	if not bool(result.get("success", false)):
+		_preview_error = str(result.get("error", "선발 명단 조회 실패"))
+		return
+	_lineup_preview = result.get("preview", {})
+	print("[MatchPreparation] OPEN_FOOTBALL_LINEUP_PREVIEW_OK fixture=", _fixture_id,
+		" career_team_id=", result.get("career_team_id", 0), " simulation_started=false")
 
 
 func _build_screen() -> void:
@@ -35,7 +59,7 @@ func _build_screen() -> void:
 	add_child(margin)
 
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 14)
+	root.add_theme_constant_override("separation", 12)
 	margin.add_child(root)
 
 	var header := HBoxContainer.new()
@@ -55,7 +79,7 @@ func _build_screen() -> void:
 	VISUAL_THEME.apply_panel(fixture_card)
 	root.add_child(fixture_card)
 	var details := VBoxContainer.new()
-	details.add_theme_constant_override("separation", 10)
+	details.add_theme_constant_override("separation", 8)
 	fixture_card.add_child(details)
 
 	var competition := Label.new()
@@ -76,12 +100,9 @@ func _build_screen() -> void:
 	var home := TestDatabase.get_team(home_id)
 	var away := TestDatabase.get_team(away_id)
 	var matchup := Label.new()
-	matchup.text = "%s\nvs\n%s" % [
-		str(home.get("name", home_id)),
-		str(away.get("name", away_id))
-	]
+	matchup.text = "%s  vs  %s" % [str(home.get("name", home_id)), str(away.get("name", away_id))]
 	matchup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	matchup.add_theme_font_size_override("font_size", 25)
+	matchup.add_theme_font_size_override("font_size", 22)
 	matchup.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.add_child(matchup)
 
@@ -94,22 +115,27 @@ func _build_screen() -> void:
 	date_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	details.add_child(date_status)
 
-	var player_preview := Label.new()
-	player_preview.text = "내 선수  ·  %s  ·  %s\n경기장 배치 미리보기는 경기 시작 화면에서 확인합니다." % [str(CareerProfile.get_profile().get("name", "선수")), _position_name(str(CareerProfile.get_profile().get("position", "FW")))]
-	player_preview.add_theme_color_override("font_color", Color("#8fcca9"))
-	player_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	root.add_child(player_preview)
+	var lineup_heading := Label.new()
+	lineup_heading.text = "Open Football 선발 명단 · 전술 포지션"
+	lineup_heading.add_theme_font_size_override("font_size", 19)
+	lineup_heading.add_theme_color_override("font_color", Color("#e6c47b"))
+	root.add_child(lineup_heading)
 
-	var prep_note := Label.new()
-	prep_note.text = "다음 화면에서 경기장 배치와 양 팀 선수단을 확인합니다. 경기 진행은 현재 Open Football의 경기 단위 자동 처리 방식이며, 경기 중 사용자 행동 선택 기능은 별도 연결 작업이 남아 있습니다."
-	prep_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	prep_note.add_theme_color_override("font_color", Color("#b8c8d4"))
-	root.add_child(prep_note)
-
-	var note := Label.new()
-	note.text = "경기 준비 완료 · 경기장 배치와 선수단 확인으로 이동합니다."
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	root.add_child(note)
+	if not _preview_error.is_empty():
+		var error_label := Label.new()
+		error_label.text = "선발 명단을 확인할 수 없습니다.\n" + _preview_error
+		error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		error_label.add_theme_color_override("font_color", Color("#ff9b9b"))
+		root.add_child(error_label)
+	else:
+		_add_team_lineup(root, _lineup_preview.get("home", {}), home_id)
+		_add_team_lineup(root, _lineup_preview.get("away", {}), away_id)
+		var preview_note := Label.new()
+		preview_note.text = "표시된 포지션 슬롯은 Open Football 선발 결과입니다. 경기 시뮬레이션은 실행하지 않았습니다."
+		preview_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		preview_note.add_theme_font_size_override("font_size", 12)
+		preview_note.add_theme_color_override("font_color", Color("#a9bdce"))
+		root.add_child(preview_note)
 
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -117,10 +143,58 @@ func _build_screen() -> void:
 
 	_start_button = _make_button("경기 시작 화면  →", true, Vector2(0, 62))
 	_start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_start_button.disabled = not _preview_error.is_empty()
 	_start_button.pressed.connect(func() -> void:
 		get_tree().change_scene_to_file("res://scenes/match_start.tscn")
 	)
 	root.add_child(_start_button)
+
+
+func _add_team_lineup(parent: VBoxContainer, team_preview: Variant, expected_club_id: String) -> void:
+	if not team_preview is Dictionary:
+		return
+	var panel := PanelContainer.new()
+	VISUAL_THEME.apply_panel(panel)
+	parent.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 3)
+	panel.add_child(column)
+	var heading := Label.new()
+	heading.text = "%s  ·  %s  ·  선발 %d명" % [
+		str(team_preview.get("club_name", expected_club_id)),
+		str(team_preview.get("formation", "전술 미확인")),
+		(team_preview.get("starters", []) as Array).size()
+	]
+	heading.add_theme_font_size_override("font_size", 15)
+	column.add_child(heading)
+	var starters: Variant = team_preview.get("starters", [])
+	if not starters is Array:
+		return
+	for starter in starters:
+		if not starter is Dictionary:
+			continue
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		column.add_child(row)
+		var slot := Label.new()
+		slot.text = str(starter.get("position_slot", "슬롯 미확인"))
+		slot.custom_minimum_size.x = 150
+		slot.add_theme_font_size_override("font_size", 12)
+		slot.add_theme_color_override("font_color", Color("#a9bdce"))
+		row.add_child(slot)
+		var position := Label.new()
+		position.text = _position_name(str(starter.get("position_group", "")))
+		position.custom_minimum_size.x = 74
+		position.add_theme_font_size_override("font_size", 12)
+		row.add_child(position)
+		var player_name := Label.new()
+		player_name.text = str(starter.get("name", "이름 미확인"))
+		player_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		player_name.add_theme_font_size_override("font_size", 13)
+		if bool(starter.get("is_career_player", false)):
+			player_name.text += "  · 내 선수"
+			player_name.add_theme_color_override("font_color", Color("#9ed5ae"))
+		row.add_child(player_name)
 
 
 func _show_error(message: String) -> void:
