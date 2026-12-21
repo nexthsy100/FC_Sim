@@ -108,6 +108,10 @@ func _run() -> void:
 		"func advance_live_fixture(",
 		"func get_live_fixture_snapshot(",
 		"func finish_live_fixture(",
+		"func _cancel_live_session(",
+		"career_profile_required_for_live_fixture",
+		"career_player_not_on_pitch_in_initial_live_snapshot",
+		"CAREER_PLAYER_LIVE_SNAPSHOT_CONFIRMED",
 		"PlayerCareerStats.record_completed_fixture(fixture, parsed, true)",
 		"SeasonSchedule.mark_completed(fixture_id, true)",
 		"fixture_already_completed"
@@ -190,6 +194,7 @@ func _run() -> void:
 		"career_player_is_selected_in_a_compatible_slot_for_each_position_group",
 		"CareerPlayerStartingXI",
 		"CareerPlayerPositionSlot",
+		"fn cancel_live_fixture(&self, session_id: i64)",
 		"native_group_for_position(assigned_position)",
 		"kickoff blocked"
 	]:
