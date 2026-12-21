@@ -484,6 +484,65 @@ impl OpenFootballRuntime {
     }
 
     #[func]
+    fn preview_fixture_lineup(&self, match_date: GString, home_club_id: GString, away_club_id: GString, player_states_json: GString) -> GString {
+        let match_date = match_date.to_string();
+        let home_club_id = home_club_id.to_string();
+        let away_club_id = away_club_id.to_string();
+        let player_states_json = player_states_json.to_string();
+        let result = (|| -> Result<serde_json::Value, String> {
+            if home_club_id == away_club_id {
+                return Err(String::from("Home and away clubs must be different"));
+            }
+            let date = NaiveDate::parse_from_str(&match_date, "%Y-%m-%d")
+                .map_err(|error| format!("Invalid fixture date '{match_date}': {error}"))?;
+            let player_states: serde_json::Value = serde_json::from_str(&player_states_json)
+                .map_err(|error| format!("Invalid FC_Sim player state payload: {error}"))?;
+            if !player_states.is_object() {
+                return Err(String::from("FC_Sim player state payload must be a JSON object"));
+            }
+            let home = build_kleague_squad_with_states(&home_club_id, 1, date, &player_states)?;
+            let away = build_kleague_squad_with_states(&away_club_id, 2, date, &player_states)?;
+            let player_doc: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON)
+                .map_err(|error| format!("Could not parse K League player database: {error}"))?;
+            let career = player_states.get("__career_player");
+            let home_preview = lineup_team_preview(&home, &home_club_id, 1, &player_doc, career);
+            let away_preview = lineup_team_preview(&away, &away_club_id, 2, &player_doc, career);
+            let career_native_id = career.and_then(|value| value.get("native_id"))
+                .and_then(|value| value.as_u64()).unwrap_or(0);
+            let career_club_id = career.and_then(|value| value.get("club_id"))
+                .and_then(|value| value.as_str()).unwrap_or("");
+            if career_native_id > 0 {
+                let career_team = if career_club_id == home_club_id { &home_preview }
+                    else if career_club_id == away_club_id { &away_preview }
+                    else { return Err(String::from("Career player club is not part of this fixture")); };
+                let selected = career_team.get("starters").and_then(|value| value.as_array())
+                    .map(|players| players.iter().any(|player| {
+                        player.get("native_id").and_then(|value| value.as_u64()) == Some(career_native_id)
+                            && player.get("is_career_player").and_then(|value| value.as_bool()) == Some(true)
+                    })).unwrap_or(false);
+                if !selected {
+                    return Err(format!("Career player {career_native_id} is not in Open Football starting XI"));
+                }
+            }
+            Ok(serde_json::json!({
+                "status": "LINEUP_PREVIEW_OK",
+                "home": home_preview,
+                "away": away_preview,
+                "career_native_id": career_native_id,
+                "career_club_id": career_club_id,
+                "simulation_started": false
+            }))
+        })();
+        let response = match result {
+            Ok(value) => value,
+            Err(error) => serde_json::json!({"status": "LINEUP_PREVIEW_FAILED", "error": error, "simulation_started": false}),
+        };
+        GString::from(serde_json::to_string(&response).unwrap_or_else(|error| {
+            format!("{{\\"status\\":\\"LINEUP_PREVIEW_FAILED\\",\\"error\\":\\"{}\\"}}", escape_json_string(&error.to_string()))
+        }).as_str())
+    }
+
+    #[func]
     fn begin_live_fixture(&self, fixture_id: GString, match_date: GString, home_club_id: GString, away_club_id: GString, player_states_json: GString) -> GString {
         let fixture_id = fixture_id.to_string();
         let match_date = match_date.to_string();
@@ -1420,6 +1479,49 @@ fn build_kleague_squad_with_states(club_id: &str, team_id: u32, match_date: Naiv
         squad.substitutes.len()
     );
     Ok(squad)
+}
+
+fn lineup_team_preview(
+    squad: &MatchSquad,
+    club_id: &str,
+    team_id: u32,
+    player_doc: &serde_json::Value,
+    career_player: Option<&serde_json::Value>,
+) -> serde_json::Value {
+    let career_native_id = career_player.and_then(|value| value.get("native_id"))
+        .and_then(|value| value.as_u64()).unwrap_or(0);
+    let career_name = career_player.and_then(|value| value.get("name"))
+        .and_then(|value| value.as_str()).unwrap_or("커리어 선수");
+    let rows = player_doc.get("players").and_then(|value| value.as_array());
+    let starters: Vec<serde_json::Value> = squad.main_squad.iter().map(|player| {
+        let native_id = u64::from(player.id);
+        let is_career_player = career_native_id == native_id && career_native_id > 0;
+        let source = rows.and_then(|items| items.iter().find(|row| {
+            row.get("native_id").and_then(|value| value.as_u64()) == Some(native_id)
+        }));
+        let name = if is_career_player {
+            career_name
+        } else {
+            source.and_then(|row| row.get("display_name_ko").or_else(|| row.get("name")))
+                .and_then(|value| value.as_str()).unwrap_or("이름 미확인")
+        };
+        let position = player.tactical_position.current_position;
+        serde_json::json!({
+            "native_id": native_id,
+            "team_id": team_id,
+            "name": name,
+            "position_group": native_group_for_position(position),
+            "position_slot": format!("{:?}", position),
+            "is_career_player": is_career_player
+        })
+    }).collect();
+    serde_json::json!({
+        "club_id": club_id,
+        "team_id": team_id,
+        "club_name": squad.team_name,
+        "formation": squad.tactics.tactic_type.display_name(),
+        "starters": starters
+    })
 }
 
 fn run_kleague_match_data(home_club_id: &str, away_club_id: &str, player_states_json: &str) -> Result<String, String> {
