@@ -13,10 +13,9 @@ func _run() -> void:
 	var match_stats := root.get_node_or_null("PlayerCareerStats")
 	var schedule := root.get_node_or_null("SeasonSchedule")
 	var standings_service := root.get_node_or_null("LeagueStandings")
-	var player_stats := root.get_node_or_null("PlayerCareerStats")
 	_check(database != null and bool(database.get("loaded")), "canonical K League database loaded")
-	_check(profile_service != null and match_stats != null and schedule != null and standings_service != null and player_stats != null, "career, match, schedule and standings services available")
-	if database == null or profile_service == null or match_stats == null or schedule == null or standings_service == null or player_stats == null:
+	_check(profile_service != null and match_stats != null and schedule != null and standings_service != null, "career, match, schedule and standings services available")
+	if database == null or profile_service == null or match_stats == null or schedule == null or standings_service == null:
 		_finish()
 		return
 
@@ -66,15 +65,24 @@ func _run() -> void:
 		_check(screen.get_node_or_null("SafeArea/RootLayout/TabBar/TeamTab") != null and screen.get_node_or_null("SafeArea/RootLayout/TabBar/PlayerTab") != null, "team and personal ranking tabs are scene controls")
 		_check(screen.get_node_or_null("SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll/CategoryBar/GoalsButton") != null, "personal ranking categories are scene-editable")
 		_check(screen.get_node_or_null("SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/PlayerRowsScroll/PlayerRows") != null, "personal ranking list is scene-editable")
+		_check(screen.get_node_or_null("SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/PlayerListHeader") != null, "personal ranking column header exists")
+		_check(screen.get_node_or_null("SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/PlayerRowsScroll/PlayerRows") != null and screen.get_node_or_null("SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/PlayerEmptyLabel") != null, "player ranking list and empty state are available")
+		screen.call("_show_player_tab")
+		await process_frame
+		_check(screen.get_node("SafeArea/RootLayout/PlayerRankingPanel").visible and not screen.get_node("SafeArea/RootLayout/ContentScroll").visible, "personal ranking tab switches to its own content")
+		screen.call("_select_rank_category", "assists")
+		await process_frame
 		_check(screen.get_node_or_null("InfoPopup") != null, "shared popup scene is reused")
 		var summary := screen.get_node_or_null("SafeArea/RootLayout/SummaryPanel/SummaryContent/SummaryText") as Label
 		_check(summary != null and summary.text.contains("K1") and summary.text.contains("14개 구단"), "league and club summary are populated")
 		screen.queue_free()
 
 	var row_scene := load("res://scenes/common/cards/standings_team_row.tscn") as PackedScene
+	var player_row_scene := load("res://scenes/common/cards/player_rank_row.tscn") as PackedScene
+	_check(player_row_scene != null, "editable personal ranking row scene loads")
 	_check(row_scene != null, "reusable standings team row scene loads")
 	var screen_script := FileAccess.get_file_as_string("res://scripts/screens/standings.gd")
-	_check(not screen_script.contains("Button.new()") and not screen_script.contains("Label.new()") and not screen_script.contains("PanelContainer.new()"), "standings controls are not constructed in code")
+	_check(not screen_script.contains("Button.new()") and not screen_script.contains("Label.new()") and not screen_script.contains("PanelContainer.new()") and not screen_script.contains("Button.new()"), "standings controls are not constructed in code")
 	_check(not screen_script.contains("simulate_league_matches") and not screen_script.contains("mark_completed") and not screen_script.contains("record_match") and not screen_script.contains("save_stats"), "standings screen never simulates matches or changes records")
 
 	_check((match_stats.get("matches") as Dictionary).size() == previous_match_count, "match records remain unchanged")
