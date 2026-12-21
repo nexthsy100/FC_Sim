@@ -2,23 +2,22 @@
    Compiling core v1.9.330 (E:\01\FC_Sim\vendor\open-football\src\core)
    Compiling fc_sim_native v0.1.0 (E:\01\FC_Sim\native)
 warning: method `simulate_demo_match` is never used
-   --> src\lib.rs:658:8
+   --> src\lib.rs:709:8
     |
-474 | impl OpenFootballRuntime {
+475 | impl OpenFootballRuntime {
     | ------------------------ method in this implementation
 ...
-658 |     fn simulate_demo_match(&self) -> GString {
+709 |     fn simulate_demo_match(&self) -> GString {
     |        ^^^^^^^^^^^^^^^^^^^
     |
     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: function `run_demo_match` is never used
-    --> src\lib.rs:1409:4
+    --> src\lib.rs:1460:4
      |
-1409 | fn run_demo_match() -> Result<String, String> {
+1460 | fn run_demo_match() -> Result<String, String> {
      |    ^^^^^^^^^^^^^^
 
 warning: `fc_sim_native` (lib) generated 2 warnings
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 30s
-The process cannot access the file because it is being used by another process.
-        0 file(s) copied.
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 23.72s
+        1 file(s) copied.
