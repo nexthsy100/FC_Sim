@@ -32,6 +32,7 @@ var _action_row: HBoxContainer
 var _action_status_label: Label
 var _action_buttons: Dictionary = {}
 var _user_native_id := 0
+var _pre_match_markers: Array[Control] = []
 
 
 func _ready() -> void:
@@ -168,6 +169,83 @@ func _build_screen() -> void:
 	root.add_child(_start_button)
 
 
+func _render_pre_match_lineup(preview: Dictionary, career_team_id: int) -> void:
+	var team: Variant = preview.get("home", {}) if career_team_id == 1 else preview.get("away", {})
+	var starters: Variant = team.get("starters", []) if team is Dictionary else []
+	if not starters is Array or starters.size() != 11:
+		_status_label.text = "Open Football 선발 11명을 표시할 수 없습니다."
+		_start_button.disabled = true
+		return
+	var slot_positions := {
+		"Goalkeeper": Vector2(0.50, 0.91),
+		"Sweeper": Vector2(0.50, 0.79),
+		"DefenderLeft": Vector2(0.16, 0.78),
+		"DefenderCenterLeft": Vector2(0.37, 0.79),
+		"DefenderCenter": Vector2(0.50, 0.79),
+		"DefenderCenterRight": Vector2(0.63, 0.79),
+		"DefenderRight": Vector2(0.84, 0.78),
+		"WingbackLeft": Vector2(0.12, 0.64),
+		"WingbackRight": Vector2(0.88, 0.64),
+		"DefensiveMidfielder": Vector2(0.50, 0.64),
+		"MidfielderLeft": Vector2(0.15, 0.52),
+		"MidfielderCenterLeft": Vector2(0.37, 0.53),
+		"MidfielderCenter": Vector2(0.50, 0.53),
+		"MidfielderCenterRight": Vector2(0.63, 0.53),
+		"MidfielderRight": Vector2(0.85, 0.52),
+		"AttackingMidfielderLeft": Vector2(0.20, 0.35),
+		"AttackingMidfielderCenter": Vector2(0.50, 0.35),
+		"AttackingMidfielderRight": Vector2(0.80, 0.35),
+		"Striker": Vector2(0.50, 0.17),
+		"ForwardLeft": Vector2(0.25, 0.18),
+		"ForwardCenter": Vector2(0.50, 0.17),
+		"ForwardRight": Vector2(0.75, 0.18)
+	}
+	for starter in starters:
+		if not starter is Dictionary:
+			continue
+		var slot := str(starter.get("position_slot", ""))
+		if not slot_positions.has(slot):
+			continue
+		var marker := PanelContainer.new()
+		marker.custom_minimum_size = Vector2(72, 34)
+		var style := StyleBoxFlat.new()
+		var is_career_player := bool(starter.get("is_career_player", false))
+		style.bg_color = Color("#17352d") if is_career_player else Color("#233b4b")
+		style.border_color = Color("#f4d35e") if is_career_player else Color("#dce7ef")
+		style.set_border_width_all(2 if is_career_player else 1)
+		style.set_corner_radius_all(5)
+		marker.add_theme_stylebox_override("panel", style)
+		var label := Label.new()
+		label.text = ("★ " if is_career_player else "") + str(starter.get("name", "선수"))
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", 9)
+		label.add_theme_color_override("font_color", Color("#ffe08a") if is_career_player else Color.WHITE)
+		label.clip_text = true
+		marker.add_child(label)
+		marker.set_meta("pitch_normalized_position", slot_positions[slot])
+		marker.tooltip_text = "%s · %s" % [str(starter.get("name", "선수")), slot]
+		_pitch_stage.add_child(marker)
+		_pre_match_markers.append(marker)
+	_pitch_stage.resized.connect(_position_pre_match_markers)
+	call_deferred("_position_pre_match_markers")
+	print("[MatchStart] PRE_MATCH_LINEUP_RENDERED formation=", str(team.get("formation", "")),
+		" starters=", _pre_match_markers.size(), " simulation_started=false")
+
+
+func _position_pre_match_markers() -> void:
+	if _pitch_stage == null or _pre_match_markers.is_empty():
+		return
+	var texture := load(PITCH_TEXTURE) as Texture2D
+	var fitted_rect := _fitted_pitch_rect(_pitch_stage, texture)
+	for marker in _pre_match_markers:
+		if not is_instance_valid(marker):
+			continue
+		var normalized: Vector2 = marker.get_meta("pitch_normalized_position", Vector2(0.5, 0.5))
+		marker.position = fitted_rect.position + normalized * fitted_rect.size - marker.custom_minimum_size * 0.5
+
+
+
 func _render_live_snapshot(snapshot: Dictionary) -> void:
 	if _pitch_stage == null:
 		return
@@ -234,6 +312,8 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 	var minutes := int(elapsed_seconds / 60)
 	var seconds := elapsed_seconds % 60
 	_clock_label.text = "%s  ·  %02d:%02d" % [str(snapshot.get("period", "경기")), minutes, seconds]
+	for pre_marker in _pre_match_markers:
+		pre_marker.visible = false
 	_update_action_controls(snapshot)
 
 
@@ -330,6 +410,13 @@ func _configure_runtime() -> void:
 		_start_button.text = "실시간 경기 준비 중"
 		_start_button.disabled = true
 		print("[MatchStart] LIVE_MATCH_LOCKED missing_api=", ",".join(PackedStringArray(missing_api)))
+		return
+	var preview_result := FixtureMatchRunner.preview_fixture_lineup(_fixture_id)
+	if bool(preview_result.get("success", false)):
+		_render_pre_match_lineup(preview_result.get("preview", {}), int(preview_result.get("career_team_id", 0)))
+	else:
+		_status_label.text = "선발 배치 미리보기 실패: " + str(preview_result.get("error", "unknown"))
+		_start_button.disabled = true
 		return
 	_status_label.text = "실시간 경기 준비 완료 · 시작 버튼을 누르면 경기가 진행됩니다."
 	_start_button.text = "경기 시작"
