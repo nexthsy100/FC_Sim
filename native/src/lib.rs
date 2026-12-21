@@ -276,7 +276,99 @@ mod fm_position_mapping_tests {
         }
         assert_eq!(native_position_from_fm_code("UNKNOWN"), None);
     }
+    fn career_test_case(group: &str) -> (String, serde_json::Value, serde_json::Value) {
+        use super::{native_group_for_position, native_tactic_from_team, KLEAGUE_PLAYERS_JSON, KLEAGUE_TEAMS_JSON};
+        use open_football_core::Tactics;
+
+        let players_doc: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON).unwrap();
+        let teams_doc: serde_json::Value = serde_json::from_str(KLEAGUE_TEAMS_JSON).unwrap();
+        let players = players_doc["players"].as_array().unwrap();
+        let teams = teams_doc["teams"].as_array().unwrap();
+        for team in teams {
+            let club_id = team["club_id"].as_str().unwrap();
+            let Some(tactic) = native_tactic_from_team(team) else { continue };
+            if !Tactics::new(tactic).positions().iter().any(|slot| native_group_for_position(*slot) == group) {
+                continue;
+            }
+            if let Some(source) = players.iter().find(|row| {
+                row["club_id"].as_str() == Some(club_id)
+                    && row["position"].as_str() == Some(group)
+                    && row["is_real_player"].as_bool() == Some(true)
+            }) {
+                let career = serde_json::json!({
+                    "native_id": 4294110591_u64,
+                    "club_id": club_id,
+                    "name": format!("FC_Sim Career {group}"),
+                    "position": group,
+                    "age": 18,
+                    "shirt_number": 99,
+                    "source_attributes": source["source_attributes"].clone()
+                });
+                return (club_id.to_string(), career, source.clone());
+            }
+        }
+        panic!("No runtime club/roster fixture found for career position group {group}");
+    }
+
+    fn career_state_payload(career: &serde_json::Value, injured: bool, banned: bool) -> serde_json::Value {
+        let id = career["native_id"].as_u64().unwrap();
+        serde_json::json!({
+            "__career_player": career,
+            id.to_string(): {
+                "condition": 9000,
+                "fitness": 9000,
+                "is_injured": injured,
+                "is_banned": banned
+            }
+        })
+    }
+
+    #[test]
+    fn career_player_is_selected_in_a_compatible_slot_for_each_position_group() {
+        use super::{build_kleague_squad_with_states, native_group_for_position, KLEAGUE_PLAYERS_JSON};
+        let groups = ["GK", "DF", "MF", "FW"];
+        let date = chrono::NaiveDate::from_ymd_opt(2027, 3, 1).unwrap();
+        let master_before: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON).unwrap();
+
+        for group in groups {
+            let (club_id, career, _source) = career_test_case(group);
+            let payload = career_state_payload(&career, false, false);
+            let squad = build_kleague_squad_with_states(&club_id, 1, date, &payload)
+                .unwrap_or_else(|error| panic!("career {group} squad failed for {club_id}: {error}"));
+            assert_eq!(squad.main_squad.len(), 11, "XI size for career {group}");
+            let starter = squad.main_squad.iter()
+                .find(|player| player.id == career["native_id"].as_u64().unwrap() as u32)
+                .unwrap_or_else(|| panic!("career {group} player missing from XI for {club_id}"));
+            assert_eq!(native_group_for_position(starter.tactical_position.current_position), group,
+                "career {group} player assigned incompatible slot in {club_id}");
+            let ids: std::collections::HashSet<u32> = squad.main_squad.iter().map(|player| player.id).collect();
+            assert_eq!(ids.len(), 11, "duplicate XI player for career {group}");
+        }
+
+        let master_after: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON).unwrap();
+        assert_eq!(master_before, master_after, "career injection must not mutate frozen master player DB");
+    }
+
+    #[test]
+    fn injured_or_banned_career_player_is_not_forced_into_starting_eleven() {
+        use super::{build_kleague_squad_with_states, KLEAGUE_PLAYERS_JSON};
+        let date = chrono::NaiveDate::from_ymd_opt(2027, 3, 1).unwrap();
+        let (club_id, career, _) = career_test_case("MF");
+
+        for (injured, banned, label) in [(true, false, "injured"), (false, true, "banned")] {
+            let payload = career_state_payload(&career, injured, banned);
+            let error = build_kleague_squad_with_states(&club_id, 1, date, &payload)
+                .expect_err(&format!("{label} career player must not enter starting XI"));
+            assert!(error.contains("did not select the player in the starting XI"),
+                "unexpected {label} exclusion result: {error}");
+        }
+
+        let master_after: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON).unwrap();
+        assert_eq!(master_after["players"].as_array().unwrap().len(), 679,
+            "frozen master player count must remain unchanged");
+    }
 }
+
 
 use chrono::{NaiveDate, NaiveTime};
 use std::cell::RefCell;
