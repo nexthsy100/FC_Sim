@@ -38,8 +38,7 @@ func _run() -> void:
 			missing.append(method_name)
 	if not missing.is_empty():
 		push_error("LIVE_NATIVE_API_FAIL missing_methods=" + ",".join(PackedStringArray(missing)))
-		runtime.free()
-		quit(1)
+			quit(1)
 		return
 	print("LIVE_NATIVE_API_OK class=OpenFootballRuntime methods=", ",".join(PackedStringArray(REQUIRED_METHODS)), " simulation_started=false")
 	runtime.free()
