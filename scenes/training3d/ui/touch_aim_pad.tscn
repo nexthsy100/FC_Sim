@@ -1,10 +1,10 @@
 [gd_scene load_steps=5 format=3]
+[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_mobile_theme"]
 
 [ext_resource type="Script" path="res://scripts/training3d/ui/touch_aim_pad.gd" id="1_aim"]
 [ext_resource type="Texture2D" path="res://assets/ui/touch/aim_pad_base.svg" id="2_base"]
 [ext_resource type="Texture2D" path="res://assets/ui/touch/aim_pad_needle.svg" id="3_needle"]
 
-[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_mobile_theme"]
 
 [node name="AimPad" type="Control"]
 theme = ExtResource("2_mobile_theme")
