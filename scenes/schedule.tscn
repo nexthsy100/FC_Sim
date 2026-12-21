@@ -1,15 +1,212 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=9 format=3]
 
-[ext_resource type="Script" path="res://scripts/screens/schedule.gd" id="1"]
-
-[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_mobile_theme"]
+[ext_resource type="Script" path="res://scripts/screens/schedule.gd" id="1_script"]
+[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/secondary_button.tscn" id="3_secondary"]
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/icon_button.tscn" id="4_icon"]
+[ext_resource type="PackedScene" path="res://scenes/common/popups/confirm_popup.tscn" id="5_popup"]
+[ext_resource type="PackedScene" path="res://scenes/common/cards/calendar_day_button.tscn" id="6_day"]
+[ext_resource type="PackedScene" path="res://scenes/common/cards/schedule_fixture_card.tscn" id="7_fixture"]
+[ext_resource type="Texture2D" path="res://assets/ui/Sample/Sample_BG.png" id="8_background"]
 
 [node name="Schedule" type="Control"]
-theme = ExtResource("2_mobile_theme")
-layout_mode = 3
+theme = ExtResource("2_theme")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("1")
+script = ExtResource("1_script")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+texture = ExtResource("8_background")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="BackButton" parent="." instance=ExtResource("3_secondary")]
+layout_mode = 1
+anchors_preset = 1
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 150.0
+offset_bottom = 68.0
+text = "‹ 뒤로"
+
+[node name="SettingsButton" parent="." instance=ExtResource("4_icon")]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -148.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = 68.0
+
+[node name="SafeArea" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_left = 0.025
+anchor_top = 0.035
+anchor_right = 0.975
+anchor_bottom = 0.985
+offset_top = 62.0
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_right = 4
+
+[node name="RootLayout" type="VBoxContainer" parent="SafeArea"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="VBoxContainer" parent="SafeArea/RootLayout"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Title" type="Label" parent="SafeArea/RootLayout/Header"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "경기 일정"
+
+[node name="Subtitle" type="Label" parent="SafeArea/RootLayout/Header"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.68, 0.77, 0.84, 1)
+text = "2027 시즌 · K1 전체 경기 · 임시 편성"
+
+[node name="FixtureSummary" type="Label" parent="SafeArea/RootLayout"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "등록 경기 0개"
+
+[node name="ContentScroll" type="ScrollContainer" parent="SafeArea/RootLayout"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="CalendarPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
+layout_mode = 2
+
+[node name="CalendarBody" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="MonthNavigation" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PreviousMonth" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/MonthNavigation" instance=ExtResource("3_secondary")]
+layout_mode = 2
+custom_minimum_size = Vector2(54, 48)
+text = "◀"
+
+[node name="MonthTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/MonthNavigation"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "2027년 1월"
+
+[node name="NextMonth" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/MonthNavigation" instance=ExtResource("3_secondary")]
+layout_mode = 2
+custom_minimum_size = Vector2(54, 48)
+text = "▶"
+
+[node name="WeekdayGrid" type="GridContainer" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody"]
+layout_mode = 2
+size_flags_horizontal = 3
+columns = 7
+theme_override_constants/h_separation = 3
+
+[node name="Sunday" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/WeekdayGrid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+text = "일"
+
+[node name="Monday" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/WeekdayGrid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+text = "월"
+
+[node name="Tuesday" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/WeekdayGrid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+text = "화"
+
+[node name="Wednesday" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/WeekdayGrid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+text = "수"
+
+[node name="Thursday" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/WeekdayGrid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+text = "목"
+
+[node name="Friday" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/WeekdayGrid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+text = "금"
+
+[node name="Saturday" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/WeekdayGrid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+text = "토"
+
+[node name="CalendarGrid" type="GridContainer" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody"]
+layout_mode = 2
+size_flags_horizontal = 3
+columns = 7
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 3
+
+[node name="Legend" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.9, 0.78, 0.49, 1)
+autowrap_mode = 3
+text = "● 우리 구단 경기  ·  날짜별 숫자는 해당 날짜의 리그 전체 경기 수"
+
+[node name="SelectedDatePanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
+layout_mode = 2
+
+[node name="SelectedDateContent" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/SelectedDatePanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SelectedDateTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/SelectedDatePanel/SelectedDateContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "선택 날짜"
+
+[node name="SelectedDateStatus" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/SelectedDatePanel/SelectedDateContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "예정 날짜"
+
+[node name="FixtureCards" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/SelectedDatePanel/SelectedDateContent"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="EmptyDate" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/SelectedDatePanel/SelectedDateContent"]
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "이 날짜에 등록된 경기 일정이 없습니다."
+
+[node name="InfoPopup" parent="." instance=ExtResource("5_popup")]
+layout_mode = 1
