@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://ckpdgvloj1tl6"
+
+[deps]
+
+files=["res://docs/data/k_league_2027/paju_official_roster_review.player.translation", "res://docs/data/k_league_2027/paju_official_roster_review.display.translation", "res://docs/data/k_league_2027/paju_official_roster_review.official.translation", "res://docs/data/k_league_2027/paju_official_roster_review.shirt.translation", "res://docs/data/k_league_2027/paju_official_roster_review.official.translation", "res://docs/data/k_league_2027/paju_official_roster_review.current.translation", "res://docs/data/k_league_2027/paju_official_roster_review.fm.translation", "res://docs/data/k_league_2027/paju_official_roster_review.is.translation", "res://docs/data/k_league_2027/paju_official_roster_review.attribute.translation", "res://docs/data/k_league_2027/paju_official_roster_review.fm.translation", "res://docs/data/k_league_2027/paju_official_roster_review.mean.translation"]
+
+source_file="res://docs/data/k_league_2027/paju_official_roster_review.csv"
+dest_files=["res://docs/data/k_league_2027/paju_official_roster_review.player.translation", "res://docs/data/k_league_2027/paju_official_roster_review.display.translation", "res://docs/data/k_league_2027/paju_official_roster_review.official.translation", "res://docs/data/k_league_2027/paju_official_roster_review.shirt.translation", "res://docs/data/k_league_2027/paju_official_roster_review.official.translation", "res://docs/data/k_league_2027/paju_official_roster_review.current.translation", "res://docs/data/k_league_2027/paju_official_roster_review.fm.translation", "res://docs/data/k_league_2027/paju_official_roster_review.is.translation", "res://docs/data/k_league_2027/paju_official_roster_review.attribute.translation", "res://docs/data/k_league_2027/paju_official_roster_review.fm.translation", "res://docs/data/k_league_2027/paju_official_roster_review.mean.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

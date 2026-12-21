@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bhlx1dv1plmsy"
+
+[deps]
+
+files=["res://docs/data/k_league_2027/fm27_korea_league_estimated_players.club.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.league.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.fm.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.name.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.official.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.display.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.positions.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.shirt.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.birth.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.verification.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.profile.translation"]
+
+source_file="res://docs/data/k_league_2027/fm27_korea_league_estimated_players.csv"
+dest_files=["res://docs/data/k_league_2027/fm27_korea_league_estimated_players.club.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.league.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.fm.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.name.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.official.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.display.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.positions.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.shirt.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.birth.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.verification.translation", "res://docs/data/k_league_2027/fm27_korea_league_estimated_players.profile.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
