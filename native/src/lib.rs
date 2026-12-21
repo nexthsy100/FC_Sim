@@ -6,6 +6,30 @@ mod fm_position_mapping_tests {
     use open_football_core::club::team::tactics::MatchTacticType;
 
     #[test]
+    fn career_player_force_selection_flag_is_scoped_to_career_rows() {
+        use super::{build_fm_player_for_selection, KLEAGUE_PLAYERS_JSON};
+
+        let player_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime player DB parses");
+        let real_row = player_doc["players"].as_array()
+            .and_then(|players| players.iter().find(|row| row.get("source_attributes").is_some()))
+            .expect("a source-attribute player exists")
+            .clone();
+
+        let real_player = build_fm_player_for_selection(&real_row, &serde_json::json!({}))
+            .expect("ordinary runtime player builds");
+        assert!(!real_player.is_force_match_selection,
+            "ordinary roster players must not receive the career-only pin");
+
+        let mut career_row = real_row;
+        career_row["is_career_player"] = serde_json::Value::Bool(true);
+        let career_player = build_fm_player_for_selection(&career_row, &serde_json::json!({}))
+            .expect("career-marked player builds");
+        assert!(career_player.is_force_match_selection,
+            "career player must use Open Football's competitive selection pin");
+    }
+
+    #[test]
     fn maps_only_explicit_runtime_team_formations() {
         let cases = [
             ("4-4-2", MatchTacticType::T442),
