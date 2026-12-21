@@ -27,7 +27,10 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/screens/match_preparation.gd",
 	"res://scripts/screens/match_start.gd",
 	"res://scripts/systems/fixture_match_runner.gd",
-	"res://scripts/systems/player_career_stats.gd"
+	"res://scripts/systems/player_career_stats.gd",
+	"res://scripts/systems/test_database.gd",
+	"res://scripts/systems/career_profile.gd",
+	"res://scripts/systems/player_career_state.gd"
 ]
 const REQUIRED_SCENES := [
 	"res://scenes/game_start.tscn",
@@ -154,6 +157,35 @@ func _run() -> void:
 		push_error("FC_VISUAL_THEME_FAIL autoload_missing=TestDatabase")
 		quit(1)
 		return
+	var database_source := FileAccess.get_file_as_string("res://scripts/systems/test_database.gd")
+	var career_profile_source := FileAccess.get_file_as_string("res://scripts/systems/career_profile.gd")
+	var career_state_source := FileAccess.get_file_as_string("res://scripts/systems/player_career_state.gd")
+	for required_source in [
+		[database_source, "func get_next_native_id()", "func is_native_id_registered("],
+		[career_profile_source, '"native_id": native_id', "TestDatabase.get_next_native_id()"],
+		[career_state_source, 'career_profile.get("native_id", 0)', "payload[career_key]"]
+	]:
+		for required_token in required_source.slice(1):
+			if not str(required_source[0]).contains(str(required_token)):
+				push_error("FC_VISUAL_THEME_FAIL career_native_identity_source_missing=" + str(required_token))
+				quit(1)
+				return
+	var next_native_id := int(test_database.call("get_next_native_id"))
+	if next_native_id <= 0 or bool(test_database.call("is_native_id_registered", next_native_id)):
+		push_error("FC_VISUAL_THEME_FAIL career_native_id_allocator_invalid=" + str(next_native_id))
+		quit(1)
+		return
+	var career_profile: Node = root.get_node_or_null("CareerProfile")
+	var career_state: Node = root.get_node_or_null("PlayerCareerState")
+	if career_profile != null and career_state != null:
+		var profile: Dictionary = career_profile.call("get_profile")
+		if not profile.is_empty():
+			var career_native_id := int(profile.get("native_id", 0))
+			var career_payload: Variant = JSON.parse_string(str(career_state.call("get_native_state_payload", [str(profile.get("club_id", ""))])))
+			if career_native_id <= 0 or bool(test_database.call("is_native_id_registered", career_native_id)) or not career_payload is Dictionary or not career_payload.has(str(career_native_id)):
+				push_error("FC_VISUAL_THEME_FAIL career_player_state_identity_missing")
+				quit(1)
+				return
 	var teams: Array = test_database.call("get_teams")
 	var emblem_count := 0
 	for team in teams:
@@ -171,5 +203,5 @@ func _run() -> void:
 		" scripts=", REQUIRED_SCRIPTS.size(), " scenes=", REQUIRED_SCENES.size(),
 		" emblems=", emblem_count, " player_photos=", player_photo_count,
 		" career_menus=", required_menu_ids.size(), " bottom_tabs=", required_tabs.size(),
-		" schedule_calendar=true match_start_flow=true live_match_guard=true live_result_adapter=true")
+		" schedule_calendar=true match_start_flow=true live_match_guard=true live_result_adapter=true career_native_identity=true")
 	quit(0)
