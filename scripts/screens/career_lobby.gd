@@ -17,6 +17,7 @@ const CAREER_MENUS := [
 var _profile: Dictionary = {}
 var _team: Dictionary = {}
 var _club_id := ""
+var _date_subtitle: Label
 
 func _ready() -> void:
 	if not CareerProfile.has_profile():
@@ -30,6 +31,14 @@ func _ready() -> void:
 	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_game_start"), true)
 	print("[CareerUI] CAREER_LOBBY_READY name=", _profile.get("name", ""),
 		" menus=", CAREER_MENUS.size(), " bottom_tabs=3")
+
+func _refresh_career_date_label() -> void:
+	if not is_instance_valid(_date_subtitle):
+		return
+	var current_date := GameState.get_current_date()
+	_date_subtitle.text = "2027 시즌  ·  %s  ·  현재 날짜 %s" % [
+		str(_team.get("league", "리그 미확인")), current_date.replace("-", ".")
+	]
 
 func _build_screen() -> void:
 	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
@@ -55,7 +64,8 @@ func _build_screen() -> void:
 	title.add_theme_font_size_override("font_size", 32)
 	heading.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "2027 시즌  ·  %s" % str(_team.get("league", "리그 미확인"))
+	_date_subtitle = subtitle
+	_refresh_career_date_label()
 	subtitle.add_theme_font_size_override("font_size", 15)
 	subtitle.add_theme_color_override("font_color", Color("#a9bdce"))
 	heading.add_child(subtitle)
@@ -311,6 +321,7 @@ func _get_next_fixture() -> Dictionary:
 	if not SeasonSchedule.loaded:
 		return {}
 	var candidates: Array[Dictionary] = []
+	var current_date := GameState.get_current_date()
 	for value in SeasonSchedule.fixtures.values():
 		if not value is Dictionary:
 			continue
@@ -321,7 +332,8 @@ func _get_next_fixture() -> Dictionary:
 			continue
 		if str(fixture.get("status", "scheduled")) != "scheduled":
 			continue
-		if str(fixture.get("date", "")).length() != 10:
+		var fixture_date := str(fixture.get("date", ""))
+		if fixture_date.length() != 10 or fixture_date < current_date:
 			continue
 		candidates.append(fixture)
 	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -377,6 +389,8 @@ func _rest_training_points() -> void:
 	if not bool(result.get("success", false)):
 		_show_text_dialog("휴식", str(result.get("reason", "휴식을 진행할 수 없습니다.")))
 		return
+	_refresh_career_date_label()
+	print("[CareerUI] CAREER_DATE_REFRESHED current_date=", GameState.get_current_date())
 	_show_text_dialog("휴식 완료", "하루 휴식했습니다.\n훈련 포인트 +10P\n체력 +10\n현재 날짜 %s" % str(result.get("current_date", "")))
 
 func _show_roster() -> void:
