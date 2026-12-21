@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://c2k82aduxxvth"]
 
 [ext_resource type="PackedScene" uid="uid://c4xdsenlaxrrb" path="res://scenes/training3d/shared/training_25d_base_world.tscn" id="1_base"]
-[ext_resource type="Script" uid="uid://bp3pcenyn566d" path="res://scripts/training3d/DribblingTraining25D.gd" id="2_dribble"]
+[ext_resource type="Script" path="res://scripts/training3d/DribblingTraining25D.gd" id="2_dribble"]
 
 [node name="DribblingTraining25D" unique_id=1378096351 instance=ExtResource("1_base")]
 script = ExtResource("2_dribble")
