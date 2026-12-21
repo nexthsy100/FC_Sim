@@ -40,11 +40,23 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_default")
 script = ExtResource("1_script")
 career_panel_style = SubResource("StyleBoxFlat_career")
 
-[node name="PlayerName" type="Label" parent="."]
+[node name="MarkerContent" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="PositionLabel" type="Label" parent="MarkerContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.82, 0.88, 0.94, 1)
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "포지션"
+
+[node name="PlayerName" type="Label" parent="MarkerContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
-text = "포지션\n선수명"
+text = "선수명"
