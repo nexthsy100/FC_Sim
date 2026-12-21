@@ -27,6 +27,7 @@ func _ready() -> void:
 	_club_id = str(_profile.get("club_id", ""))
 	_team = TestDatabase.get_team(_club_id)
 	_build_screen()
+	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_game_start"), true)
 	print("[CareerUI] CAREER_LOBBY_READY name=", _profile.get("name", ""),
 		" menus=", CAREER_MENUS.size(), " bottom_tabs=3")
 
@@ -36,7 +37,7 @@ func _build_screen() -> void:
 	safe_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	safe_margin.add_theme_constant_override("margin_left", 28)
 	safe_margin.add_theme_constant_override("margin_right", 28)
-	safe_margin.add_theme_constant_override("margin_top", 22)
+	safe_margin.add_theme_constant_override("margin_top", 78)
 	safe_margin.add_theme_constant_override("margin_bottom", 22)
 	add_child(safe_margin)
 
@@ -58,9 +59,6 @@ func _build_screen() -> void:
 	subtitle.add_theme_font_size_override("font_size", 15)
 	subtitle.add_theme_color_override("font_color", Color("#a9bdce"))
 	heading.add_child(subtitle)
-	var settings := _make_button("⚙ 설정", false, Vector2(112, 48))
-	settings.pressed.connect(_show_settings)
-	header.add_child(settings)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -439,9 +437,8 @@ func _show_career_records() -> void:
 		lines.append("완료된 실제 경기 기록이 저장되면 이곳에 자동 집계됩니다.")
 	_show_text_dialog("커리어 경기 기록", "\\n".join(lines))
 
-func _show_settings() -> void:
-	_show_text_dialog("설정",
-		"FC_Sim 모바일 화면 설정\n화면 방향: 세로\n기준 해상도: 1080 × 2340\n\n게임 설정 세부 항목은 추후 연결합니다.")
+func _go_back_to_game_start() -> void:
+	get_tree().change_scene_to_file("res://scenes/game_start.tscn")
 
 func _show_feature_status(dialog_title: String, message: String) -> void:
 	_show_text_dialog(dialog_title, message)
