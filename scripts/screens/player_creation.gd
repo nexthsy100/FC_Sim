@@ -42,6 +42,7 @@ const ROLE_OPTIONS := {
 
 func _ready() -> void:
 	_build_screen()
+	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_game_start"), true)
 	_populate_clubs()
 	_update_roles()
 	print("[CareerUI] PLAYER_CREATION_READY clubs=", _clubs.size(), " photo_selection=true")
@@ -52,7 +53,7 @@ func _build_screen() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 42)
 	margin.add_theme_constant_override("margin_right", 42)
-	margin.add_theme_constant_override("margin_top", 26)
+	margin.add_theme_constant_override("margin_top", 78)
 	margin.add_theme_constant_override("margin_bottom", 26)
 	add_child(margin)
 	var root := VBoxContainer.new()
@@ -165,12 +166,6 @@ func _build_screen() -> void:
 	form.add_child(status_label)
 	var actions := HBoxContainer.new()
 	root.add_child(actions)
-	var back := Button.new()
-	back.text = "뒤로"
-	back.custom_minimum_size.y = 52
-	VISUAL_THEME.style_career_button(back, false)
-	back.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/game_start.tscn"))
-	actions.add_child(back)
 	create_button = Button.new()
 	create_button.text = "선수 생성 및 커리어 시작"
 	create_button.custom_minimum_size = Vector2(280, 52)
@@ -178,6 +173,9 @@ func _build_screen() -> void:
 	VISUAL_THEME.style_career_button(create_button, true)
 	create_button.pressed.connect(_create_player)
 	actions.add_child(create_button)
+
+func _go_back_to_game_start() -> void:
+	get_tree().change_scene_to_file("res://scenes/game_start.tscn")
 
 func _load_photo_texture(path: String) -> Texture2D:
 	if path.begins_with("res://"):
