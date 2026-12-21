@@ -1,12 +1,12 @@
 ﻿**********************
 Windows PowerShell transcript start
-Start time: 20261221094007
+Start time: 20261221103854
 Username: DIVERSE-INC\nexthsy
 RunAs User: DIVERSE-INC\nexthsy
 Configuration Name: 
 Machine: NEXTHSY-DIVERSE (Microsoft Windows NT 10.0.26300.0)
 Host Application: powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File E:\01\FC_Sim\tools\import_fc_visual_assets.ps1
-Process ID: 25244
+Process ID: 29044
 PSVersion: 5.1.26100.10248
 PSEdition: Desktop
 PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
@@ -41,5 +41,5 @@ SerializationVersion: 1.1.0.1
 RESULT: PASS; all_asset_files=249; mesh_files=24; match_files=8; ui_images=36; player_images=28; emblem_png=31
 **********************
 Windows PowerShell transcript end
-End time: 20261221094014
+End time: 20261221103940
 **********************
