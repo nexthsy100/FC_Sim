@@ -1,0 +1,45 @@
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards strict)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started 프로젝트 초기화 (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | 파일 구조 스캔 중...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | 전역 클래스 이름을 불러오는 중...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | GDExtensions 검증 중...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | 오토로드 스크립트를 만드는 중...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | 플러그인을 초기화 중...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | 파일 스캔 시작 중...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+WARNING: UID duplicate detected between res://Log/local_20_matches_20261219_222005/shot_lifecycle.csv and res://Log/local_20_matches_20261219_222005/shot_decision_summaries.csv.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1405)
+WARNING: UID duplicate detected between res://Log/local_20_matches_20261219_230052/shot_opportunity_bands.League.translation and res://Log/local_20_matches_20261219_230052/shot_lifecycle.csv.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1405)
+WARNING: UID duplicate detected between res://Log/local_20_matches_20261220_075407/shot_lifecycle.csv and res://Log/local_20_matches_20261220_075407/shot_decision_summaries.csv.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1405)
+WARNING: UID duplicate detected between res://Log/local_20_matches_20261220_075407/summary_20_matches.csv and res://Log/local_20_matches_20261220_075407/shot_opportunity_bands.csv.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1405)
+WARNING: UID duplicate detected between res://Log/local_20_matches_20261220_092350/shot_lifecycle_integrity.csv and res://Log/local_20_matches_20261220_092350/shot_lifecycle.csv.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1405)
+[   0% ] [90m[1m_update_scan_actions[22m | Started 액션 스캔 중... (20 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | failures.csv[39m[0m
+[   4% ] [90m[1m_update_scan_actions[22m | formation_mapping_issues.csv[39m[0m
+[   9% ] [90m[1m_update_scan_actions[22m | goal_accounting_issues.csv[39m[0m
+[  14% ] [90m[1m_update_scan_actions[22m | keeper_beyond_reach_integrity.csv[39m[0m
+[  19% ] [90m[1m_update_scan_actions[22m | shot_lifecycle_integrity.csv[39m[0m
+[  23% ] [90m[1m_update_scan_actions[22m | failures.csv[39m[0m
+[  28% ] [90m[1m_update_scan_actions[22m | formation_mapping_issues.csv[39m[0m
+[  33% ] [90m[1m_update_scan_actions[22m | goal_accounting_issues.csv[39m[0m
+[  38% ] [90m[1m_update_scan_actions[22m | keeper_beyond_reach_integrity.csv[39m[0m
+[  42% ] [90m[1m_update_scan_actions[22m | shot_lifecycle_integrity.csv[39m[0m
+[  47% ] [90m[1m_update_scan_actions[22m | failures.csv[39m[0m
+[  52% ] [90m[1m_update_scan_actions[22m | formation_mapping_issues.csv[39m[0m
+[  57% ] [90m[1m_update_scan_actions[22m | goal_accounting_issues.csv[39m[0m
+[  61% ] [90m[1m_update_scan_actions[22m | keeper_beyond_reach_integrity.csv[39m[0m
+[  66% ] [90m[1m_update_scan_actions[22m | shot_lifecycle_integrity.csv[39m[0m
+[  71% ] [90m[1m_update_scan_actions[22m | failures.csv[39m[0m
+[  76% ] [90m[1m_update_scan_actions[22m | formation_mapping_issues.csv[39m[0m
+[  80% ] [90m[1m_update_scan_actions[22m | goal_accounting_issues.csv[39m[0m
+[  85% ] [90m[1m_update_scan_actions[22m | keeper_beyond_reach_integrity.csv[39m[0m
+[  90% ] [90m[1m_update_scan_actions[22m | shot_lifecycle_integrity.csv[39m[0m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[0m
