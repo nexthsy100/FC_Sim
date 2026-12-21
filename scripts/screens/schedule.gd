@@ -48,6 +48,7 @@ func _ready() -> void:
 	_competition_id = str(_team.get("league", "K1")).to_upper()
 	$BackButton.pressed.connect(_go_back_to_career)
 	$SettingsButton.pressed.connect(_show_settings)
+	simulate_button.pressed.connect(_on_simulate_pressed)
 	previous_button.pressed.connect(_change_month.bind(-1))
 	next_button.pressed.connect(_change_month.bind(1))
 	_load_fixtures()
