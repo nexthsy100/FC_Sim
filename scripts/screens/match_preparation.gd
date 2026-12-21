@@ -290,6 +290,5 @@ func _position_pitch_markers(markers: Control, board: TextureRect) -> void:
 	if fitted_rect.size.x <= 0.0 or fitted_rect.size.y <= 0.0:
 		return
 	for child in markers.get_children():
-		if child is PanelContainer and child.has_meta("pitch_normalized_position"):
-			var normalized: Vector2 = child.get_meta("pitch_normalized_position")
-			child.position = fitted_rect.position + normalized * fitted_rect.size - child.custom_minimum_size * 0.5
+		if child is MatchPlayerMarker and child.visible:
+			child.position = fitted_rect.position + child.normalized_position * fitted_rect.size - child.custom_minimum_size * 0.5
