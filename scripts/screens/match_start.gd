@@ -12,7 +12,7 @@ const REQUIRED_LIVE_API := [
 ]
 
 const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
-const PITCH_TEXTURE := "res://assets/match/pitch/pitch_topdown_68x105.png"
+const PITCH_TEXTURE := "res://assets/ui/GamePlay/Soccer_Tactics_Board.png"
 const PLAYER_RING_TEXTURE := "res://assets/match/markers/selected_player_ring.png"
 
 var _fixture: Dictionary = {}
@@ -98,57 +98,26 @@ func _build_screen() -> void:
 	meta.add_theme_color_override("font_color", Color("#d7b66b"))
 	root.add_child(meta)
 
-	var preview_row := HBoxContainer.new()
-	preview_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	preview_row.add_theme_constant_override("separation", 10)
-	root.add_child(preview_row)
-
-	var pitch_panel := PanelContainer.new()
-	VISUAL_THEME.apply_panel(pitch_panel)
-	pitch_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pitch_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	preview_row.add_child(pitch_panel)
-
-	var pitch_stage := Control.new()
-	pitch_stage.custom_minimum_size = Vector2(220, 350)
-	pitch_panel.add_child(pitch_stage)
+	# Reuse the exact preparation-screen pitch image and its undistorted portrait fit.
+	_pitch_stage = Control.new()
+	_pitch_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pitch_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_pitch_stage.custom_minimum_size = Vector2(0, 420)
+	_pitch_stage.clip_contents = true
+	root.add_child(_pitch_stage)
 	var pitch := TextureRect.new()
 	pitch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pitch.texture = load(PITCH_TEXTURE) as Texture2D if ResourceLoader.exists(PITCH_TEXTURE) else null
 	pitch.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pitch.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	pitch_stage.add_child(pitch)
-	_pitch_stage = pitch_stage
+	pitch.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pitch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pitch_stage.add_child(pitch)
 	_ball_marker = ColorRect.new()
 	_ball_marker.color = Color("#f4d35e")
 	_ball_marker.size = Vector2(9, 9)
 	_ball_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ball_marker.visible = false
 	_pitch_stage.add_child(_ball_marker)
-
-	var info_column := VBoxContainer.new()
-	info_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info_column.add_theme_constant_override("separation", 8)
-	preview_row.add_child(info_column)
-	_add_team_summary(info_column, home, home_id, "홈팀")
-	_add_team_summary(info_column, away, away_id, "원정팀")
-
-	var profile := CareerProfile.get_profile()
-	var player_note := Label.new()
-	player_note.text = "내 선수\n%s  ·  %s\n경기장 배치: 경기 시작 후 실제 엔진 좌표로 표시" % [
-		str(profile.get("name", "선수")),
-		_position_name(str(profile.get("position", "FW")))
-	]
-	player_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	player_note.add_theme_color_override("font_color", Color("#9ed5ae"))
-	root.add_child(player_note)
-
-	var engine_note := Label.new()
-	engine_note.text = "내 선수가 공을 소유하면 Open Football의 기존 패스·슛·드리블 판정으로 행동을 선택할 수 있습니다."
-	engine_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	engine_note.add_theme_font_size_override("font_size", 12)
-	engine_note.add_theme_color_override("font_color", Color("#e6c47b"))
-	root.add_child(engine_note)
 
 	_score_label = Label.new()
 	_score_label.text = "0  -  0"
@@ -203,6 +172,8 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 	var stage_size := _pitch_stage.size
 	if stage_size.x <= 0.0 or stage_size.y <= 0.0:
 		return
+	var pitch_texture := load(PITCH_TEXTURE) as Texture2D
+	var fitted_rect := _fitted_pitch_rect(_pitch_stage, pitch_texture)
 	var career := CareerProfile.get_profile()
 	var user_native_id := int(career.get("native_id", 0))
 	var seen: Dictionary = {}
@@ -242,17 +213,17 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 			marker.visible = bool(player.get("on_pitch", false))
 			# Native coordinates are 840 (pitch length) x 545 (pitch width);
 			# the portrait pitch artwork displays length vertically.
-			var px := clampf(float(player.get("y", 0.0)) / field_height, 0.0, 1.0) * stage_size.x
-			var py := clampf(float(player.get("x", 0.0)) / field_width, 0.0, 1.0) * stage_size.y
-			marker.position = Vector2(px - 13.0, py - 13.0)
+			var px := clampf(float(player.get("y", 0.0)) / field_height, 0.0, 1.0) * fitted_rect.size.x
+			var py := clampf(float(player.get("x", 0.0)) / field_width, 0.0, 1.0) * fitted_rect.size.y
+			marker.position = fitted_rect.position + Vector2(px - 13.0, py - 13.0)
 	for marker_id in _live_markers.keys():
 		if not seen.has(marker_id):
 			(_live_markers[marker_id] as Control).visible = false
 	var ball: Variant = snapshot.get("ball", {})
 	if ball is Dictionary:
-		var bx := clampf(float(ball.get("y", 0.0)) / field_height, 0.0, 1.0) * stage_size.x
-		var by := clampf(float(ball.get("x", 0.0)) / field_width, 0.0, 1.0) * stage_size.y
-		_ball_marker.position = Vector2(bx - 4.5, by - 4.5)
+		var bx := clampf(float(ball.get("y", 0.0)) / field_height, 0.0, 1.0) * fitted_rect.size.x
+		var by := clampf(float(ball.get("x", 0.0)) / field_width, 0.0, 1.0) * fitted_rect.size.y
+		_ball_marker.position = fitted_rect.position + Vector2(bx - 4.5, by - 4.5)
 		_ball_marker.visible = true
 	_score_label.text = "%d  -  %d" % [int(snapshot.get("home_score", 0)), int(snapshot.get("away_score", 0))]
 	var elapsed_seconds := maxi(0, int(int(snapshot.get("match_clock_ms", 0)) / 1000))
@@ -461,3 +432,14 @@ func _make_button(label_text: String, primary: bool, minimum_size: Vector2) -> B
 	button.add_theme_font_size_override("font_size", 17)
 	VISUAL_THEME.style_career_button(button, primary)
 	return button
+
+
+func _fitted_pitch_rect(container: Control, texture: Texture2D) -> Rect2:
+	if texture == null:
+		return Rect2(Vector2.ZERO, container.size)
+	var source_size := texture.get_size()
+	if source_size.x <= 0.0 or source_size.y <= 0.0:
+		return Rect2(Vector2.ZERO, container.size)
+	var scale_factor := minf(container.size.x / source_size.x, container.size.y / source_size.y)
+	var fitted_size := source_size * scale_factor
+	return Rect2((container.size - fitted_size) * 0.5, fitted_size)
