@@ -212,35 +212,7 @@ func _show_player_info() -> void:
 	get_tree().change_scene_to_file("res://scenes/player_info.tscn")
 
 func _show_career_records() -> void:
-	if not PlayerCareerStats.loaded:
-		_show_text_dialog("커리어 기록", "선수 경기 기록 데이터를 불러오지 못했습니다.")
-		return
-	var native_id := int(_profile.get("native_id", 0))
-	var season := PlayerCareerStats.get_player_season_stats(native_id, 2027)
-	var career := PlayerCareerStats.get_player_career_stats(native_id)
-	var lines: Array[String] = [
-		"2027 시즌 기록",
-		"출전  ·  %d경기" % int(season.get("matches_played", 0)),
-		"출전 시간  ·  %d분" % int(season.get("minutes_played", 0)),
-		"득점  ·  %d골" % int(season.get("goals", 0)),
-		"도움  ·  %d개" % int(season.get("assists", 0)),
-		"",
-		"커리어 누적 기록",
-		"출전  ·  %d경기" % int(career.get("matches_played", 0)),
-		"출전 시간  ·  %d분" % int(career.get("minutes_played", 0)),
-		"득점  ·  %d골" % int(career.get("goals", 0)),
-		"도움  ·  %d개" % int(career.get("assists", 0)),
-		"평균 평점  ·  %.2f" % float(career.get("average_match_rating", 0.0)),
-		"슈팅  ·  %d회 (유효 %d회)" % [int(career.get("shots_total", 0)), int(career.get("shots_on_target", 0))],
-		"패스  ·  %d회 성공 / %d회 시도" % [int(career.get("passes_completed", 0)), int(career.get("passes_attempted", 0))],
-		"태클  ·  %d회" % int(career.get("tackles", 0)),
-		"가로채기  ·  %d회" % int(career.get("interceptions", 0)),
-		"경고 / 퇴장  ·  %d / %d" % [int(career.get("yellow_cards", 0)), int(career.get("red_cards", 0))]
-	]
-	if int(career.get("matches_played", 0)) == 0:
-		lines.append("")
-		lines.append("완료된 실제 경기 기록이 저장되면 이곳에 자동 집계됩니다.")
-	_show_text_dialog("커리어 경기 기록", "\n".join(lines))
+	get_tree().change_scene_to_file("res://scenes/personal_records.tscn")
 
 func _go_back_to_game_start() -> void:
 	get_tree().change_scene_to_file("res://scenes/game_start.tscn")
