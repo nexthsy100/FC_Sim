@@ -746,7 +746,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
     }
 
     impl<const W: usize, const H: usize> PeriodRunner<W, H> {
-        pub(crate) fn new(
+        pub fn new(
             field: &mut MatchField,
             context: &mut MatchContext,
             match_data: &ResultMatchPositionData,
@@ -830,10 +830,42 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         }
     }
 
+/// A player readout copied from the authoritative live match field.
+#[derive(Clone, Debug)]
+pub struct LivePlayerSnapshot {
+    pub player_id: u32,
+    pub team_id: u32,
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    pub facing_radians: f32,
+    pub state: String,
+    pub on_pitch: bool,
+}
+
+/// Read-only presentation data copied from one live engine state.
+#[derive(Clone, Debug)]
+pub struct LiveMatchSnapshot {
+    pub status: String,
+    pub match_clock_ms: u64,
+    pub period: String,
+    pub home_score: u8,
+    pub away_score: u8,
+    pub field_width: usize,
+    pub field_height: usize,
+    pub ball_x: f32,
+    pub ball_y: f32,
+    pub ball_z: f32,
+    pub ball_owner_id: Option<u32>,
+    pub players: Vec<LivePlayerSnapshot>,
+    pub is_finished: bool,
+}
+
 /// Owns every mutable object for one match. A caller can advance one bounded
 /// period slice at a time without rebuilding the field, context, RNG, or state
-/// manager. This type remains crate-private until shootouts also become resumable.
-pub(crate) struct LiveMatchSession<const W: usize, const H: usize> {
+/// manager. Public methods expose only bounded stepping, read-only snapshots,
+/// and the canonical final result.
+pub struct LiveMatchSession<const W: usize, const H: usize> {
     field: MatchField,
     context: MatchContext,
     match_position_data: ResultMatchPositionData,
@@ -871,7 +903,7 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
     /// Advance at most tick_budget period-clock iterations or shootout kicks.
     /// A completed period is finalized before returning. Shootout state is
     /// retained between calls and yields after the requested number of kicks.
-    pub(crate) fn advance(&mut self, tick_budget: usize) -> bool {
+    pub fn advance(&mut self, tick_budget: usize) -> bool {
         if self.finished {
             return true;
         }
@@ -942,7 +974,37 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
         }
     }
 
-    pub(crate) fn into_result(self) -> MatchResultRaw {
+    /// Copy a presentation snapshot from the current authoritative engine state.
+    /// Player and ball coordinates are never reconstructed from replay recordings.
+    pub fn snapshot(&self) -> LiveMatchSnapshot {
+        let players = self.field.players.iter().map(|player| LivePlayerSnapshot {
+            player_id: player.id,
+            team_id: player.team_id,
+            x: player.position.x,
+            y: player.position.y,
+            z: player.height,
+            facing_radians: player.velocity.y.atan2(player.velocity.x),
+            state: format!("{:?}", player.state),
+            on_pitch: !player.off_pitch,
+        }).collect();
+        LiveMatchSnapshot {
+            status: if self.finished { "LIVE_MATCH_FINISHED" } else { "LIVE_MATCH_TICK" }.to_string(),
+            match_clock_ms: self.context.total_match_time,
+            period: format!("{:?}", self.context.state.match_state),
+            home_score: self.context.score.home_team.get(),
+            away_score: self.context.score.away_team.get(),
+            field_width: self.field.size.width,
+            field_height: self.field.size.height,
+            ball_x: self.field.ball.position.x,
+            ball_y: self.field.ball.position.y,
+            ball_z: self.field.ball.position.z,
+            ball_owner_id: self.field.ball.current_owner,
+            players,
+            is_finished: self.finished,
+        }
+    }
+
+    pub fn into_result(self) -> MatchResultRaw {
         assert!(self.finished, "cannot build a match result before the final state");
         #[cfg(feature = "match-logs")]
         TransitionGraph::note_final_states(self.field.players.iter().map(|p| p.state));
