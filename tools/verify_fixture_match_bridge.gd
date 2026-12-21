@@ -26,6 +26,8 @@ func _verify() -> void:
 		else:
 			if not runtime.has_method("simulate_fixture_match_data"):
 				failures.append("simulate_fixture_match_data method missing")
+			if not runtime.has_method("simulate_fixture_batch_match_data"):
+				failures.append("simulate_fixture_batch_match_data method missing; rebuild native extension")
 			if not runtime.has_method("integration_status"):
 				failures.append("integration_status method missing")
 			if not FixtureMatchRunner.configure(runtime):
