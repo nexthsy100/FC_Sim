@@ -165,6 +165,28 @@ func _run() -> void:
 		quit(1)
 		return
 	var career_state_source := FileAccess.get_file_as_string("res://scripts/systems/player_career_state.gd")
+	var native_source := FileAccess.get_file_as_string("res://native/src/lib.rs")
+	for required_token in [
+		"func _build_initial_source_attributes(position: String, age: int)",
+		"func _average_attribute(",
+		'"source_attributes"] = _build_initial_source_attributes',
+		'"attributes_frozen="',
+		"payload[\"__career_player\"] = career_profile.duplicate(true)"
+	]:
+		if not career_profile_source.contains(str(required_token)) and not career_state_source.contains(str(required_token)):
+			push_error("FC_VISUAL_THEME_FAIL career_player_attribute_generation_missing=" + str(required_token))
+			quit(1)
+			return
+	for required_token in [
+		'player_states.get("__career_player")',
+		'"CareerPlayerCandidate"',
+		'"CareerPlayerStartingXI"',
+		"kickoff blocked"
+	]:
+		if not native_source.contains(str(required_token)):
+			push_error("FC_VISUAL_THEME_FAIL native_career_player_selection_guard_missing=" + str(required_token))
+			quit(1)
+			return
 	for required_source in [
 		[database_source, "func get_next_native_id()", "func is_native_id_registered("],
 		[career_profile_source, '"native_id": native_id', "TestDatabase.get_next_native_id()"],
@@ -187,8 +209,8 @@ func _run() -> void:
 		if not profile.is_empty():
 			var career_native_id := int(profile.get("native_id", 0))
 			var career_payload: Variant = JSON.parse_string(str(career_state.call("get_native_state_payload", [str(profile.get("club_id", ""))])))
-			if career_native_id <= 0 or bool(test_database.call("is_native_id_registered", career_native_id)) or not career_payload is Dictionary or not career_payload.has(str(career_native_id)):
-				push_error("FC_VISUAL_THEME_FAIL career_player_state_identity_missing")
+			if career_native_id <= 0 or bool(test_database.call("is_native_id_registered", career_native_id)) or not career_payload is Dictionary or not career_payload.has(str(career_native_id)) or not career_payload.has("__career_player") or not profile.has("source_attributes"):
+				push_error("FC_VISUAL_THEME_FAIL career_player_state_identity_or_attributes_missing")
 				quit(1)
 				return
 	var teams: Array = test_database.call("get_teams")
@@ -208,5 +230,5 @@ func _run() -> void:
 		" scripts=", REQUIRED_SCRIPTS.size(), " scenes=", REQUIRED_SCENES.size(),
 		" emblems=", emblem_count, " player_photos=", player_photo_count,
 		" career_menus=", required_menu_ids.size(), " bottom_tabs=", required_tabs.size(),
-		" schedule_calendar=true match_start_flow=true live_match_guard=true live_result_adapter=true career_native_identity=true")
+		" schedule_calendar=true match_start_flow=true live_match_guard=true live_result_adapter=true career_native_identity=true career_attributes_frozen=true native_candidate_and_xi_guard=true")
 	quit(0)
