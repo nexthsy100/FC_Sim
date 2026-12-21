@@ -239,14 +239,8 @@ func _add_career_team_pitch(parent: Control, team_preview: Variant) -> void:
 		name_label.clip_text = true
 		marker.add_child(name_label)
 		var normalized: Vector2 = slot_positions[slot]
-		marker.set_anchor(SIDE_LEFT, normalized.x)
-		marker.set_anchor(SIDE_RIGHT, normalized.x)
-		marker.set_anchor(SIDE_TOP, normalized.y)
-		marker.set_anchor(SIDE_BOTTOM, normalized.y)
-		marker.set_offset(SIDE_LEFT, -39.0)
-		marker.set_offset(SIDE_RIGHT, 39.0)
-		marker.set_offset(SIDE_TOP, -19.0)
-		marker.set_offset(SIDE_BOTTOM, 19.0)
+		var fitted_rect := _fitted_pitch_rect(pitch, board.texture)
+		marker.position = fitted_rect.position + normalized * fitted_rect.size - marker.custom_minimum_size * 0.5
 		marker.tooltip_text = "%s · %s" % [player_name, slot]
 		pitch.add_child(marker)
 
@@ -336,3 +330,14 @@ func _position_name(position: String) -> String:
 			return "공격수"
 		_:
 			return position
+
+
+func _fitted_pitch_rect(container: Control, texture: Texture2D) -> Rect2:
+	if texture == null:
+		return Rect2(Vector2.ZERO, container.size)
+	var source_size := texture.get_size()
+	if source_size.x <= 0.0 or source_size.y <= 0.0:
+		return Rect2(Vector2.ZERO, container.size)
+	var scale_factor := minf(container.size.x / source_size.x, container.size.y / source_size.y)
+	var fitted_size := source_size * scale_factor
+	return Rect2((container.size - fitted_size) * 0.5, fitted_size)
