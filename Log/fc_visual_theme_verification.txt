@@ -1,26 +1,19 @@
-ERROR: Failed to open 'E:/01/FC_Sim/bin/windows/debug/~fc_sim_native.dll'.
-   at: copy (core/io/dir_access.cpp:429)
-ERROR: Error copying library: E:/01/FC_Sim/bin/windows/debug/fc_sim_native.dll
-   at: open_dynamic_library (platform/windows/os_windows.cpp:502)
-ERROR: Can't open GDExtension dynamic library: 'res://fc_sim_native.gdextension'.
-   at: open_library (core/extension/gdextension.cpp:811)
-ERROR: Error loading extension: 'res://fc_sim_native.gdextension'.
-   at: load_extensions (core/extension/gdextension_manager.cpp:333)
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards balanced)
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 [   0% ] [90m[1mfirst_scan_filesystem[22m | Started 프로젝트 초기화 (5 steps)[39m[0m
 [   0% ] [90m[1mfirst_scan_filesystem[22m | 파일 구조 스캔 중...[39m[0m
 [  16% ] [90m[1mfirst_scan_filesystem[22m | 전역 클래스 이름을 불러오는 중...[39m[0m
 [  33% ] [90m[1mfirst_scan_filesystem[22m | GDExtensions 검증 중...[39m[0m
-Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards balanced)
 [  50% ] [90m[1mfirst_scan_filesystem[22m | 오토로드 스크립트를 만드는 중...[39m[0m
 [  66% ] [90m[1mfirst_scan_filesystem[22m | 플러그인을 초기화 중...[39m[0m
 [  83% ] [90m[1mfirst_scan_filesystem[22m | 파일 스캔 시작 중...[39m[0m
 [92m[ DONE ][39m [1mfirst_scan_filesystem[22m
 [0m
-[   0% ] [90m[1mupdate_scripts_classes[22m | Started 전역 클래스를 등록하는 중... (2 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started 전역 클래스를 등록하는 중... (3 steps)[39m[0m
 [   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[  33% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  25% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  50% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
 [92m[ DONE ][39m [1mupdate_scripts_classes[22m
 [0m
 [   0% ] [90m[1m_update_scan_actions[22m | Started 액션 스캔 중... (20 steps)[39m[0m
@@ -60,8 +53,9 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 [TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
 [TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[CareerProfile] PROFILE_LOADED name=d2 club=SUWON_BLUEWINGS
 [PlayerCareerState] loaded players=661 condition_scale=0..10000 fitness_scale=0..10000
 [PlayerCareerStats] loaded matches=0 schema=1
 [SeasonSchedule] loaded fixtures=0 schema=1
 [FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
-FC_VISUAL_THEME_VERIFY_OK assets=14 scripts=4 scenes=3 emblems=28 player_photos=25 career_menus=9 bottom_tabs=3
+FC_VISUAL_THEME_VERIFY_OK assets=14 scripts=5 scenes=4 emblems=28 player_photos=25 career_menus=9 bottom_tabs=3 schedule_calendar=true
