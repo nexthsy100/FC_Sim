@@ -3,10 +3,10 @@ setlocal EnableExtensions
 chcp 65001 >nul
 title FC_Sim League Standings Verification
 
-set "PROJECT=D:\FC\FC_Sim"
-set "GODOT=D:\godot\Godot471.exe"
+set "PROJECT=E:\01\FC_Sim"
+set "GODOT=D:\Godot_v472.exe"
 set "LOG=%PROJECT%\Log\league_standings_verification.txt"
-set "STAGE=initialization"
+set "STAGE=INITIALIZE"
 set "FAIL_CODE=1"
 
 echo ========================================
