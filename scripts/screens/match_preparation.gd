@@ -164,17 +164,18 @@ func _add_career_team_pitch(parent: Control, team_preview: Variant) -> void:
 		parent.add_child(warning)
 		return
 
-	var pitch_frame := AspectRatioContainer.new()
-	pitch_frame.ratio = 2.0 / 3.0
-	pitch_frame.stretch_mode = AspectRatioContainer.STRETCH_FIT
-	pitch_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pitch_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	parent.add_child(pitch_frame)
+	# Use the pitch area itself as the image canvas. AspectRatioContainer can
+	# collapse to a zero-sized child in this dynamic VBox layout on mobile.
+	parent.custom_minimum_size = Vector2(0, 760)
+	parent.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	parent.clip_contents = true
 
 	var pitch := Control.new()
 	pitch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pitch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pitch.clip_contents = true
-	pitch_frame.add_child(pitch)
+	parent.add_child(pitch)
 
 	var board := TextureRect.new()
 	board.texture = preload("res://assets/ui/GamePlay/Soccer_Tactics_Board.png")
@@ -249,7 +250,7 @@ func _add_career_team_pitch(parent: Control, team_preview: Variant) -> void:
 		pitch.add_child(marker)
 
 	print("[MatchPreparation] CAREER_TEAM_PITCH_RENDERED formation=", str(team_preview.get("formation", "")),
-		" starters=", starters.size(), " board_ratio=2:3 fullscreen_area=true simulation_started=false")
+		" starters=", starters.size(), " board_layout=direct_full_rect fullscreen_area=true simulation_started=false")
 
 
 func _add_team_lineup(parent: VBoxContainer, team_preview: Variant, expected_club_id: String) -> void:
