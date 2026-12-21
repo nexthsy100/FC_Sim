@@ -2,38 +2,21 @@ extends Control
 
 const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
 
-# Names and targets are checked against FC's TrainingManager and FC_Sim's
-# frozen CareerProfile attribute contract.
 const TRAINING_CATALOG: Array[Dictionary] = [
-	{"name":"골 결정력", "description":"골문 앞에서 마무리하는 슈팅 훈련", "targets":[{"key":"finishing","label":"골 결정력"},{"key":"positioning","label":"위치 선정"},{"key":"heading","label":"헤더"}]},
-	{"name":"프리킥", "description":"세트피스 정확도와 킥 기술 훈련", "targets":[]},
-	{"name":"중거리 슈팅", "description":"페널티 박스 바깥에서 시도하는 슈팅 훈련", "targets":[{"key":"finishing","label":"골 결정력"}]},
-	{"name":"드리블", "description":"볼 운반과 개인 돌파 기술 훈련", "targets":[]},
-	{"name":"크로스", "description":"측면에서 정확한 패스를 전달하는 훈련", "targets":[{"key":"passing","label":"패스"},{"key":"vision","label":"시야"}]},
-	{"name":"스피드", "description":"가속과 최고 속도를 높이기 위한 훈련", "targets":[{"key":"acceleration","label":"가속력"},{"key":"stamina","label":"지구력"}]},
-	{"name":"근력(스테미너)", "description":"근력과 경기 지속 능력을 위한 피지컬 훈련", "targets":[{"key":"strength","label":"몸싸움"},{"key":"stamina","label":"지구력"}]}
+	{"name":"골 결정력", "description":"3D 필드에서 위치·조준·임팩트·파워를 조절해 5회 슈팅합니다.", "scene":"res://scenes/training/finishing_training_3d.tscn"},
+	{"name":"프리킥", "description":"3D 세트피스에서 수비벽·거리·각도·회전·파워를 조절합니다.", "scene":"res://scenes/training/free_kick_training_3d_v2.tscn"},
+	{"name":"중거리 슈팅", "description":"더 먼 거리에서 타깃 패널과 골 성공 점수를 노립니다.", "scene":"res://scenes/training/long_shooting_training.tscn"},
+	{"name":"드리블", "description":"자동으로 움직이는 공에 맞춰 액션 버튼을 타이밍에 맞게 입력합니다.", "scene":"res://scenes/training/dribbling_training_3d.tscn"},
+	{"name":"크로스", "description":"3D 양궁 표적을 향해 공을 보내 착지 위치에 따라 점수를 얻습니다.", "scene":"res://scenes/training/crossing_training.tscn"},
+	{"name":"스피드", "description":"3D 러닝머신에서 연속 입력으로 게이지를 채우고 최고 속도를 유지합니다.", "scene":"res://scenes/training3d/worlds/speed_training_3d.tscn"},
+	{"name":"근력(스테미너)", "description":"3D 역기와 타이밍 게이지로 근력 훈련을 진행합니다.", "scene":"res://scenes/training3d/worlds/strength_training.tscn"}
 ]
 
-var _profile: Dictionary = {}
-var _native_id: int = 0
-var _growth: Dictionary = {}
-
 func _ready() -> void:
-	if not CareerProfile.has_profile():
-		get_tree().call_deferred("change_scene_to_file", "res://scenes/game_start.tscn")
-		return
-	_profile = CareerProfile.get_profile()
-	_native_id = int(_profile.get("native_id", 0))
-	if not PlayerCareerGrowth.loaded or _native_id <= 0:
-		push_error("[TrainingUI] Career growth data is not ready.")
-		get_tree().call_deferred("change_scene_to_file", "res://scenes/career_lobby.tscn")
-		return
-	_growth = PlayerCareerGrowth.get_growth_state(_native_id)
 	_build_screen()
 	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back"), true)
-	print("[TrainingUI] TRAINING_SCREEN_READY native_id=", _native_id,
-		" catalog=", TRAINING_CATALOG.size(),
-		" recorded_sessions=", int(_growth.get("training_sessions", 0)))
+	print("[TrainingUI] FC_3D_TRAINING_MENU_READY playable=", TRAINING_CATALOG.size(),
+		" source_based=true volley_included=false")
 
 func _build_screen() -> void:
 	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
@@ -50,33 +33,34 @@ func _build_screen() -> void:
 	margin.add_child(root)
 
 	var title := Label.new()
-	title.text = "개인 훈련"
+	title.text = "3D 개인 훈련"
 	title.add_theme_font_size_override("font_size", 30)
 	root.add_child(title)
 
-	var subtitle := Label.new()
-	subtitle.text = "%s 선수의 훈련 분야와 누적 성장 기록" % str(_profile.get("name", "선수"))
-	subtitle.add_theme_font_size_override("font_size", 15)
-	subtitle.add_theme_color_override("font_color", Color("#a9bdce"))
-	root.add_child(subtitle)
-
+	var player := GameState.get_player()
+	var cycle := GameState.get_training_cycle_status()
 	var summary := PanelContainer.new()
 	VISUAL_THEME.apply_panel(summary)
 	var summary_row := HBoxContainer.new()
-	summary_row.add_theme_constant_override("separation", 12)
+	summary_row.add_theme_constant_override("separation", 14)
 	summary.add_child(summary_row)
+	var points := Label.new()
+	points.text = "훈련 포인트  %d / 100P" % GameState.get_training_points()
+	points.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	points.add_theme_font_size_override("font_size", 17)
+	summary_row.add_child(points)
 	var sessions := Label.new()
-	sessions.text = "완료 훈련  %d회" % int(_growth.get("training_sessions", 0))
-	sessions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sessions.text = "최근 3일  %d / 3회" % int(cycle.get("sessions", 0))
 	sessions.add_theme_font_size_override("font_size", 17)
+	sessions.add_theme_color_override("font_color", Color("#8fcca9"))
 	summary_row.add_child(sessions)
-	var total_xp := _get_total_xp()
-	var xp_label := Label.new()
-	xp_label.text = "누적 성장 XP  %d" % total_xp
-	xp_label.add_theme_font_size_override("font_size", 17)
-	xp_label.add_theme_color_override("font_color", Color("#8fcca9"))
-	summary_row.add_child(xp_label)
 	root.add_child(summary)
+
+	var player_label := Label.new()
+	player_label.text = "%s 선수 · %s" % [str(player.get("name", "선수")), str(player.get("position", ""))]
+	player_label.add_theme_font_size_override("font_size", 15)
+	player_label.add_theme_color_override("font_color", Color("#a9bdce"))
+	root.add_child(player_label)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -90,32 +74,20 @@ func _build_screen() -> void:
 	for item in TRAINING_CATALOG:
 		list.add_child(_build_training_card(item))
 
-	var notice := Label.new()
-	notice.text = "현재 단계: 훈련 분야 및 성장 기록 화면 이식. 실제 조작형 훈련과 보상 연결은 다음 단계에서 FC 원본의 결과 처리 규칙을 검증한 뒤 연결합니다. 표시된 XP는 누적 기록이며 원본 능력치나 경기 능력치를 직접 변경하지 않습니다."
-	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	notice.add_theme_font_size_override("font_size", 13)
-	notice.add_theme_color_override("font_color", Color("#d7b66b"))
-	root.add_child(notice)
-
 func _build_training_card(item: Dictionary) -> Control:
 	var panel := PanelContainer.new()
 	VISUAL_THEME.apply_panel(panel)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 5)
+	column.add_theme_constant_override("separation", 6)
 	panel.add_child(column)
 
-	var heading := HBoxContainer.new()
-	column.add_child(heading)
+	var row := HBoxContainer.new()
+	column.add_child(row)
 	var name_label := Label.new()
 	name_label.text = str(item.get("name", "훈련"))
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_label.add_theme_font_size_override("font_size", 19)
-	heading.add_child(name_label)
-	var state_label := Label.new()
-	state_label.text = "누적 XP %d" % _get_training_xp(item)
-	state_label.add_theme_font_size_override("font_size", 14)
-	state_label.add_theme_color_override("font_color", Color("#8fcca9"))
-	heading.add_child(state_label)
+	name_label.add_theme_font_size_override("font_size", 20)
+	row.add_child(name_label)
 
 	var description := Label.new()
 	description.text = str(item.get("description", ""))
@@ -124,48 +96,35 @@ func _build_training_card(item: Dictionary) -> Control:
 	description.add_theme_color_override("font_color", Color("#a9bdce"))
 	column.add_child(description)
 
-	var targets: Array[String] = []
-	var target_items: Array = item.get("targets", [])
-	for target in target_items:
-		if not target is Dictionary:
-			continue
-		var key := str(target.get("key", ""))
-		var label := str(target.get("label", key))
-		var base_value := _get_source_attribute(key)
-		var xp_value := PlayerCareerGrowth.get_attribute_xp(_native_id, key)
-		targets.append("%s  기본 %d  ·  성장 XP %d" % [label, base_value, xp_value])
-	if targets.is_empty():
-		targets.append("성장 능력치 연결 대기 · 원본 능력치 키와의 매핑 검증 필요")
-	var target_label := Label.new()
-	target_label.text = "\n".join(targets)
-	target_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	target_label.add_theme_font_size_override("font_size", 13)
-	column.add_child(target_label)
+	var training_name := str(item.get("name", ""))
+	var availability := GameState.can_train(training_name)
+	var action := Button.new()
+	action.text = "3D 훈련 시작" if bool(availability.get("success", false)) else str(availability.get("reason", "훈련 불가"))
+	action.custom_minimum_size = Vector2(0, 54)
+	action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	action.disabled = not bool(availability.get("success", false))
+	VISUAL_THEME.style_career_button(action, bool(availability.get("success", false)))
+	action.pressed.connect(_start_training.bind(training_name, str(item.get("scene", ""))))
+	column.add_child(action)
 	return panel
 
-func _get_source_attribute(key: String) -> int:
-	var source: Dictionary = _profile.get("source_attributes", {})
-	for group_name in ["technical", "mental", "physical", "goalkeeping"]:
-		var group: Variant = source.get(group_name, {})
-		if group is Dictionary and group.has(key):
-			return int(group.get(key, 0))
-	return 0
+func _start_training(training_name: String, scene_path: String) -> void:
+	var availability := GameState.can_train(training_name)
+	if not bool(availability.get("success", false)):
+		_build_screen_refresh_message(str(availability.get("reason", "훈련할 수 없습니다.")))
+		return
+	if not ResourceLoader.exists(scene_path):
+		_build_screen_refresh_message("3D 훈련 씬을 찾을 수 없습니다: " + scene_path)
+		return
+	get_tree().change_scene_to_file(scene_path)
 
-func _get_training_xp(item: Dictionary) -> int:
-	var total := 0
-	var targets: Array = item.get("targets", [])
-	for target in targets:
-		if target is Dictionary:
-			total += PlayerCareerGrowth.get_attribute_xp(_native_id, str(target.get("key", "")))
-	return total
-
-func _get_total_xp() -> int:
-	var total := 0
-	var raw_xp: Variant = _growth.get("attribute_xp", {})
-	if raw_xp is Dictionary:
-		for value in raw_xp.values():
-			total += int(value)
-	return total
+func _build_screen_refresh_message(message: String) -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "훈련 안내"
+	dialog.dialog_text = message
+	add_child(dialog)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.popup_centered()
 
 func _go_back() -> void:
 	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
