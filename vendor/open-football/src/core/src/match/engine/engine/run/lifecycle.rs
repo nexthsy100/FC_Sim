@@ -101,41 +101,9 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             return Self::play_stub(left_squad, right_squad, &config);
         }
 
-        PhaseProf::init_from_env();
-        let (mut field, mut context, mut match_position_data) =
-            Self::prepare_match(left_squad, right_squad, &config);
-
-        let mut state_manager = StateManager::new();
-
-        // Match kickoff — the home side starts the game with possession on
-        // the centre spot. Without this the ball sits at centre until the
-        // emergency chaser override fires, producing a ~14-second dead
-        // patch.
-        StateManager::kick_off_period(&mut context, &mut field);
-
-        while let Some(state) = state_manager.next(&context.score, context.is_knockout) {
-            context.state.set(state);
-
-            match state {
-                MatchState::PenaltyShootout => Self::run_penalty_shootout(&mut field, &mut context),
-                _ => Self::play_inner(&mut field, &mut context, &mut match_position_data),
-            }
-
-            StateManager::handle_state_finish(&mut context, &mut field);
-        }
-
-        // Whatever the twenty-two were doing when the whistle went. The
-        // transition recorder sees a state a player is still in as one he
-        // never left, which reads identically to a dead end — see
-        // `TransitionGraph::note_final_states`.
-        #[cfg(feature = "match-logs")]
-        TransitionGraph::note_final_states(field.players.iter().map(|p| p.state));
-
-        let result = Self::build_result(field, context, match_position_data);
-        if PhaseProf::enabled() {
-            PhaseProf::report_and_reset("match");
-        }
-        result
+        let mut session = LiveMatchSession::<W, H>::new(left_squad, right_squad, config);
+        while !session.advance(usize::MAX) {}
+        session.into_result()
     }
 
     /// Build the field and context from the two squads: kickoff snapshots,
@@ -870,6 +838,116 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             false
         }
     }
+
+/// Owns every mutable object for one match. A caller can advance one bounded
+/// period slice at a time without rebuilding the field, context, RNG, or state
+/// manager. This type remains crate-private until shootouts also become resumable.
+pub(crate) struct LiveMatchSession<const W: usize, const H: usize> {
+    field: MatchField,
+    context: MatchContext,
+    match_position_data: ResultMatchPositionData,
+    state_manager: StateManager,
+    period_runner: Option<PeriodRunner<W, H>>,
+    finished: bool,
+}
+
+impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
+    pub(crate) fn new(
+        left_squad: MatchSquad,
+        right_squad: MatchSquad,
+        config: MatchEngineConfig,
+    ) -> Self {
+        PhaseProf::init_from_env();
+        let (mut field, mut context, match_position_data) =
+            FootballEngine::<W, H>::prepare_match(left_squad, right_squad, &config);
+
+        let state_manager = StateManager::new();
+        // Preserve the established kickoff setup and RNG ordering.
+        StateManager::kick_off_period(&mut context, &mut field);
+
+        Self {
+            field,
+            context,
+            match_position_data,
+            state_manager,
+            period_runner: None,
+            finished: false,
+        }
+    }
+
+    /// Advance at most tick_budget iterations of the current playing period.
+    /// A completed period is finalized before returning. Penalty shootouts
+    /// still use the legacy synchronous resolver and therefore prevent this
+    /// session from being exposed as a public live API until step 3.
+    pub(crate) fn advance(&mut self, tick_budget: usize) -> bool {
+        if self.finished {
+            return true;
+        }
+
+        loop {
+            if self.period_runner.is_none() {
+                let next = self
+                    .state_manager
+                    .next(&self.context.score, self.context.is_knockout);
+                let Some(next_state) = next else {
+                    self.finished = true;
+                    return true;
+                };
+                self.context.state.set(next_state);
+
+                if next_state == MatchState::PenaltyShootout {
+                    FootballEngine::<W, H>::run_penalty_shootout(
+                        &mut self.field,
+                        &mut self.context,
+                    );
+                    StateManager::handle_state_finish(&mut self.context, &mut self.field);
+                    continue;
+                }
+
+                let runner = PeriodRunner::<W, H>::new(
+                    &self.field,
+                    &mut self.context,
+                    &self.match_position_data,
+                );
+                // Half-time and extra-time interval are zero-tick states.
+                // Their interval hooks have run in PeriodRunner::new.
+                if runner.state.is_none() {
+                    StateManager::handle_state_finish(&mut self.context, &mut self.field);
+                    continue;
+                }
+                self.period_runner = Some(runner);
+            }
+
+            let completed = self.period_runner.as_mut().expect("period runner").advance(
+                &mut self.field,
+                &mut self.context,
+                &mut self.match_position_data,
+                tick_budget,
+            );
+            if completed {
+                self.period_runner = None;
+                StateManager::handle_state_finish(&mut self.context, &mut self.field);
+            }
+            return false;
+        }
+    }
+
+    pub(crate) fn into_result(self) -> MatchResultRaw {
+        assert!(self.finished, "cannot build a match result before the final state");
+        #[cfg(feature = "match-logs")]
+        TransitionGraph::note_final_states(self.field.players.iter().map(|p| p.state));
+
+        let result = FootballEngine::<W, H>::build_result(
+            self.field,
+            self.context,
+            self.match_position_data,
+        );
+        if PhaseProf::enabled() {
+            PhaseProf::report_and_reset("match");
+        }
+        result
+    }
+}
 
 /// The per-period mutable state `play_inner` carries between ticks.
 struct MatchLoopState {
