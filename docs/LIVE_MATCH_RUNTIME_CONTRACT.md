@@ -54,6 +54,18 @@ The vendored Open Football source was inspected directly before changing the run
 - Penalty shootout is currently a discrete resolver (`run_penalty_shootout`), not a tick loop. To make every match phase interruptible, the shootout needs a resumable kick-by-kick state; it must not be hidden inside one unbounded advance call.
 - `MatchField` owns the authoritative live ball and player collection. Snapshot positions must be read from these objects, not from replay recordings or interpolated trajectories.
 
+### Implementation progress (2026-12-21, continued)
+
+**Step 2 — persistent match-session owner added in source (not yet compile-verified).**
+
+- Added crate-private `LiveMatchSession<W, H>`, which owns `MatchField`, `MatchContext`, `ResultMatchPositionData`, `StateManager`, and the active `PeriodRunner`.
+- Session initialization reuses the existing `prepare_match` and kickoff path, retaining the established setup and RNG order.
+- `advance(tick_budget)` advances the current period runner, performs the existing state-manager boundary handling, and carries the same match objects into the next period.
+- Half-time and extra-time interval states execute their existing zero-tick hooks and state transitions without creating a live tick runner.
+- `play_with_config` is now a compatibility loop over `LiveMatchSession`, so the normal full-match entry point and the new incremental period runner share the same lifecycle implementation.
+
+**Important remaining blocker:** penalty shootout still executes as one synchronous resolver inside `LiveMatchSession::advance`. The session therefore remains crate-private and must not be exposed to Godot yet. Step 3 must make the shootout resumable kick-by-kick before the session can serve the live UI. Compilation and deterministic equivalence tests have not been run.
+
 ### Implementation progress (2026-12-21)
 
 **Step 1 — period tick runner extracted in source (not yet compile-verified).**
