@@ -39,11 +39,44 @@ func _run() -> void:
 		push_error("LIVE_NATIVE_LINEUP_FAIL required_autoload_missing")
 		quit(1)
 		return
-	if not bool(career_profile.call("has_profile")) or not bool(season_schedule.get("loaded")) or not bool(player_career_state.get("loaded")):
+	if not bool(season_schedule.get("loaded")) or not bool(player_career_state.get("loaded")) or not TestDatabase.loaded:
 		push_error("LIVE_NATIVE_LINEUP_FAIL required_autoload_not_ready")
 		quit(1)
 		return
 
+	# Disposable in-memory career player; safe mode redirects autoload persistence.
+	var sample_player: Dictionary = {}
+	for candidate in TestDatabase.players:
+		if str(candidate.get("club_id", "")) == "SUWON_BLUEWINGS" and str(candidate.get("position", "")) == "FW":
+			if candidate.get("source_attributes", null) is Dictionary:
+				sample_player = candidate
+				break
+	if sample_player.is_empty():
+		push_error("LIVE_NATIVE_LINEUP_FAIL no_suitable_disposable_player_template")
+		quit(1)
+		return
+	var disposable_native_id := TestDatabase.get_next_native_id()
+	if disposable_native_id <= 0 or disposable_native_id > 4294967295:
+		push_error("LIVE_NATIVE_LINEUP_FAIL disposable_native_id_unavailable")
+		quit(1)
+		return
+	career_profile.set("profile", {
+		"name": "SAFE_VERIFY_PLAYER",
+		"native_id": disposable_native_id,
+		"age": int(sample_player.get("age", 20)),
+		"club_id": "SUWON_BLUEWINGS",
+		"position": "FW",
+		"role": "",
+		"shirt_number": 99,
+		"preferred_foot": "오른발",
+		"photo_path": "",
+		"created_season": 2027,
+		"source_attributes": sample_player.get("source_attributes", {}).duplicate(true)
+	})
+	player_career_state.player_states[str(disposable_native_id)] = {
+		"condition": 9000, "fitness": 9000, "is_injured": false, "is_banned": false
+	}
+	print("LIVE_NATIVE_SAFE_PROFILE_READY native_id=", disposable_native_id, " persistence=isolated")
 	var career: Dictionary = career_profile.call("get_profile")
 	var career_club_id := str(career.get("club_id", ""))
 	var selected_fixture: Dictionary = {}
