@@ -39,25 +39,26 @@ func _ready() -> void:
 		_show_empty_club_state()
 		return
 
-	_all_players = TestDatabase.get_players_for_team(_club_id)
-	_all_players = _all_players.filter(func(player: Dictionary) -> bool:
-		return bool(player.get("is_real_player", true))
-	)
-
-	club_name.text = str(_team.get("name", _club_id))
-	club_emblem.texture = VISUAL_THEME.get_club_emblem(_team)
-	club_emblem.visible = club_emblem.texture != null
 	$BackButton.pressed.connect(_go_back)
 	$SettingsButton.pressed.connect(_show_settings)
 	search_input.text_changed.connect(_refresh_roster)
 	_connect_position_filters()
+
+	_all_players.clear()
+	for player in TestDatabase.get_players_for_team(_club_id):
+		if bool(player.get("is_real_player", true)):
+			_all_players.append(player)
+
+	club_name.text = str(_team.get("name", _club_id))
+	club_emblem.texture = VISUAL_THEME.get_club_emblem(_team)
+	club_emblem.visible = club_emblem.texture != null
 	_refresh_roster()
 	print("[Roster] ROSTER_SCREEN_READY club_id=", _club_id,
 		" real_players=", _all_players.size(), " read_only=true")
 
 func _connect_position_filters() -> void:
 	for filter_spec in FILTERS:
-		var button: Button = $SafeArea/RootLayout/PositionFilters.get_node(str(filter_spec["node"]))
+		var button := $SafeArea/RootLayout/PositionFilters.get_node(str(filter_spec["node"])) as Button
 		button.pressed.connect(_set_position_filter.bind(str(filter_spec["id"])))
 
 func _set_position_filter(position_id: String) -> void:
@@ -82,10 +83,13 @@ func _refresh_roster(_unused_text: String = "") -> void:
 		if not query.is_empty() and not korean_name.to_lower().contains(query) and not english_name.to_lower().contains(query):
 			continue
 
-		var row := PLAYER_ROW_SCENE.instantiate()
-		row.get_node("Row/JerseyNumber").text = "#%02d" % int(player.get("shirt_number", 0))
-		row.get_node("Row/PlayerName").text = korean_name
-		row.get_node("Row/Position").text = position
+		var row := PLAYER_ROW_SCENE.instantiate() as Control
+		var jersey_label := row.get_node("Row/JerseyNumber") as Label
+		var name_label := row.get_node("Row/PlayerName") as Label
+		var position_label := row.get_node("Row/Position") as Label
+		jersey_label.text = "#%02d" % int(player.get("shirt_number", 0))
+		name_label.text = korean_name
+		position_label.text = position
 		roster_rows.add_child(row)
 		visible_count += 1
 
