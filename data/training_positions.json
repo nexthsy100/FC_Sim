@@ -1,0 +1,411 @@
+{
+  "finishing": {
+	"camera": {
+	  "follow_offset": [
+		0,
+		3.5,
+		7.4
+	  ],
+	  "focus_height": 0.1,
+	  "align_to_goal": true,
+	  "focus_distance_ratio": 0.5
+	},
+	"ball_spawn": {
+	  "x_min": -2.25,
+	  "x_max": 2.25,
+	  "z_min": 1.7,
+	  "z_max": 3.6,
+	  "minimum_change_distance": 1,
+	  "fallback_x_offset": 1.45,
+	  "fallback_z_offset": 1.35,
+	  "fallback_min_distance": 0.75,
+	  "player_offset": [
+		0.65,
+		0,
+		1.15
+	  ]
+	},
+	"target_spawn": {
+	  "x_margin": 0.55,
+	  "y_min": 0.65,
+	  "y_max": 2.05,
+	  "minimum_change_distance": 1.25,
+	  "panel_count": 3,
+	  "panel_size": [0.65, 0.65, 0.2],
+	  "minimum_panel_spacing": 0.9,
+	  "size_progression": [
+		{"from_round": 1, "scales": [1.0, 1.0, 1.0]},
+		{"from_round": 3, "scales": [1.0, 0.8, 1.0]},
+		{"from_round": 6, "scales": [1.0, 0.8, 0.65]},
+		{"from_round": 10, "scales": [0.85, 0.65, 0.5]}
+	  ],
+	  "z": -13.5
+	},
+	"position_sets": [
+	  {
+		"id": 1,
+		"ball_position": [
+		  0,
+		  0.18,
+		  3.237
+		],
+		"camera_position": [
+		  0.0,
+		  1,
+		  6
+		],
+		"camera_rotation_degrees": [
+		  0,
+		  0,
+		  0
+		]
+	  },
+	  {
+		"id": 2,
+		"ball_position": [
+		  -9.7,
+		  0.15,
+		  4.8
+		],
+		"camera_position": [
+		  -10.6,
+		  1.3,
+		  6.5
+		],
+		"camera_rotation_degrees": [
+		  -15.3,
+		  -27.0,
+		  0
+		]
+	  },
+	  {
+		"id": 3,
+		"ball_position": [
+		  0,
+		  0,
+		  3.6
+		],
+		"camera_position": [
+		  0,
+		  3.5,
+		  11
+		],
+		"camera_rotation_degrees": [
+		  -12.0334,
+		  0,
+		  0
+		]
+	  },
+	  {
+		"id": 4,
+		"ball_position": [
+		  1,
+		  0,
+		  2.5
+		],
+		"camera_position": [
+		  1.4616,
+		  3.5,
+		  9.8856
+		],
+		"camera_rotation_degrees": [
+		  -12.4378,
+		  3.5763,
+		  0
+		]
+	  },
+	  {
+		"id": 5,
+		"ball_position": [
+		  1.9,
+		  0,
+		  3.3
+		],
+		"camera_position": [
+		  2.7316,
+		  3.5,
+		  10.6531
+		],
+		"camera_rotation_degrees": [
+		  -12.1045,
+		  6.4525,
+		  0
+		]
+	  },
+	  {
+		"id": 6,
+		"ball_position": [
+		  1.6,
+		  0,
+		  1.8
+		],
+		"camera_position": [
+		  2.3697,
+		  3.5,
+		  9.1599
+		],
+		"camera_rotation_degrees": [
+		  -12.6962,
+		  5.97,
+		  0
+		]
+	  },
+	  {
+		"id": 7,
+		"ball_position": [
+		  0.6,
+		  0,
+		  2
+		],
+		"camera_position": [
+		  0.8862,
+		  3.5,
+		  9.3945
+		],
+		"camera_rotation_degrees": [
+		  -12.6442,
+		  2.2168,
+		  0
+		]
+	  },
+	  {
+		"id": 8,
+		"ball_position": [
+		  -0.5,
+		  0,
+		  3
+		],
+		"camera_position": [
+		  -0.7241,
+		  3.5,
+		  10.3966
+		],
+		"camera_rotation_degrees": [
+		  -12.2543,
+		  -1.7357,
+		  0
+		]
+	  },
+	  {
+		"id": 9,
+		"ball_position": [
+		  -1.5,
+		  0,
+		  1.9
+		],
+		"camera_position": [
+		  -2.2174,
+		  3.5,
+		  9.2651
+		],
+		"camera_rotation_degrees": [
+		  -12.6598,
+		  -5.5632,
+		  0
+		]
+	  },
+	  {
+		"id": 10,
+		"ball_position": [
+		  0.2,
+		  0,
+		  1.7
+		],
+		"camera_position": [
+		  0.2974,
+		  3.5,
+		  9.0994
+		],
+		"camera_rotation_degrees": [
+		  -12.7707,
+		  0.7538,
+		  0
+		]
+	  }
+	]
+  },
+  "mid_range": {
+	"camera": {
+	  "follow_offset": [0, 4.2, 9.5],
+	  "focus_height": 0.1,
+	  "align_to_goal": true,
+	  "focus_distance_ratio": 0.5
+	},
+	"ball_spawn": {
+	  "x_min": -2.0,
+	  "x_max": 2.0,
+	  "z_min": 7.8,
+	  "z_max": 9.2,
+	  "minimum_change_distance": 1.0,
+	  "player_offset": [0.65, 0.0, 1.15]
+	},
+	"target_spawn": {
+	  "x_margin": 0.55,
+	  "y_min": 0.65,
+	  "y_max": 2.05,
+	  "minimum_change_distance": 1.25,
+	  "panel_count": 3,
+	  "panel_size": [0.65, 0.65, 0.2],
+	  "minimum_panel_spacing": 0.9,
+	  "size_progression": [
+		{"from_round": 1, "scales": [1.0, 1.0, 1.0]},
+		{"from_round": 3, "scales": [1.0, 0.8, 1.0]},
+		{"from_round": 6, "scales": [1.0, 0.8, 0.65]},
+		{"from_round": 10, "scales": [0.85, 0.65, 0.5]}
+	  ],
+	  "z": -13.5
+	},
+	"position_sets": [
+	  {
+		"id": 1,
+		"ball_position": [0.0, 0.18, 8.0],
+		"camera_position": [0.0, 4.2, 17.5],
+		"camera_rotation_degrees": [-11.4459, 0.0, 0.0]
+	  },
+	  {
+		"id": 2,
+		"ball_position": [-1.5, 0.18, 8.3],
+		"camera_position": [-2.1521, 4.2, 17.7776],
+		"camera_rotation_degrees": [-11.35, -3.9362, 0.0]
+	  },
+	  {
+		"id": 3,
+		"ball_position": [1.5, 0.18, 8.3],
+		"camera_position": [2.1521, 4.2, 17.7776],
+		"camera_rotation_degrees": [-11.35, 3.9362, 0.0]
+	  },
+	  {
+		"id": 4,
+		"ball_position": [-2.0, 0.18, 9.0],
+		"camera_position": [-2.8411, 4.2, 18.4627],
+		"camera_rotation_degrees": [-11.1539, -5.0796, 0.0]
+	  },
+	  {
+		"id": 5,
+		"ball_position": [2.0, 0.18, 9.0],
+		"camera_position": [2.8411, 4.2, 18.4627],
+		"camera_rotation_degrees": [-11.1539, 5.0796, 0.0]
+	  },
+	  {
+		"id": 6,
+		"ball_position": [-1.0, 0.18, 7.8],
+		"camera_position": [-1.4455, 4.2, 17.2895],
+		"camera_rotation_degrees": [-11.4947, -2.688, 0.0]
+	  },
+	  {
+		"id": 7,
+		"ball_position": [1.0, 0.18, 7.8],
+		"camera_position": [1.4455, 4.2, 17.2895],
+		"camera_rotation_degrees": [-11.4947, 2.688, 0.0]
+	  },
+	  {
+		"id": 8,
+		"ball_position": [-0.5, 0.18, 8.8],
+		"camera_position": [-0.713, 4.2, 18.2976],
+		"camera_rotation_degrees": [-11.2284, -1.2844, 0.0]
+	  },
+	  {
+		"id": 9,
+		"ball_position": [0.5, 0.18, 8.8],
+		"camera_position": [0.713, 4.2, 18.2976],
+		"camera_rotation_degrees": [-11.2284, 1.2844, 0.0]
+	  },
+	  {
+		"id": 10,
+		"ball_position": [0.0, 0.18, 9.2],
+		"camera_position": [0.0, 4.2, 18.7],
+		"camera_rotation_degrees": [-11.1249, 0.0, 0.0]
+	  }
+	]
+  },
+  "free_kick": {
+	"camera": {
+	  "follow_offset": [
+		0,
+		4.4,
+		9.5
+	  ],
+	  "focus_height": 0.1,
+	  "align_to_goal": true,
+	  "focus_distance_ratio": 0.5
+	},
+	"set_piece": {
+	  "lateral_distance_factor": 0.45,
+	  "wall_distance_offset": 9.15,
+	  "player_offset": [
+		0.65,
+		0,
+		2.25
+	  ],
+	  "target_position": [
+		0,
+		1.55,
+		-13.53
+	  ],
+	  "spots": [
+		{
+		  "distance": 22,
+		  "angle": 0,
+		  "wall": 4
+		},
+		{
+		  "distance": 20,
+		  "angle": 18,
+		  "wall": 4
+		},
+		{
+		  "distance": 20,
+		  "angle": -18,
+		  "wall": 4
+		},
+		{
+		  "distance": 24,
+		  "angle": 10,
+		  "wall": 5
+		},
+		{
+		  "distance": 24,
+		  "angle": -10,
+		  "wall": 5
+		},
+		{
+		  "distance": 18.5,
+		  "angle": 0,
+		  "wall": 5
+		},
+		{
+		  "distance": 26,
+		  "angle": 28,
+		  "wall": 3
+		},
+		{
+		  "distance": 26,
+		  "angle": -28,
+		  "wall": 3
+		},
+		{
+		  "distance": 27,
+		  "angle": 0,
+		  "wall": 5
+		},
+		{
+		  "distance": 19.5,
+		  "angle": 32,
+		  "wall": 3
+		},
+		{
+		  "distance": 19.5,
+		  "angle": -32,
+		  "wall": 3
+		},
+		{
+		  "distance": 30,
+		  "angle": 0,
+		  "wall": 4
+		}
+	  ],
+	  "wall_center_lerp_factor": 0.55,
+	  "wall_player_spacing": 0.52
+	}
+  }
+}

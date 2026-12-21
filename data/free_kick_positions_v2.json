@@ -1,0 +1,239 @@
+{
+  "schema_version": 2,
+  "training_id": "free_kick",
+  "coordinate_system": {
+    "description": "Godot world coordinates in meters; goal center is X=0 and goal front plane is Z=-13.5. Ball positions are derived from distance and angle by FreeKickTraining25D.",
+    "positive_angle": "Right side of the goal when viewed from the ball",
+    "camera_policy": "For every spot, place the camera 2.8m directly behind the ball on the ball-to-goal-center line, at 1.68m eye height. Aim at the goal center so the ball stays centered in the foreground and the goal/wall remain centered in the portrait composition."
+  },
+  "camera_profile": {
+    "player_height_reference": 1.8,
+    "camera_eye_height": 1.68,
+    "distance_behind_ball": 2.8,
+    "look_target": [
+      0,
+      1.35,
+      -13.5
+    ],
+    "fov_degrees": 52.8,
+    "composition": "Centered ball in lower foreground; centered defensive wall and goal; eye-level view for a 180cm player."
+  },
+  "spots": [
+    {
+      "id": "FK_001",
+      "name": "중앙 기본",
+      "difficulty": 1,
+      "distance": 22,
+      "angle": 0,
+      "wall": 4,
+      "camera_position": [
+        0,
+        1.68,
+        11.3
+      ],
+      "camera_rotation_degrees": [
+        -0.762,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "FK_002",
+      "name": "왼쪽 18도",
+      "difficulty": 2,
+      "distance": 20,
+      "angle": 18,
+      "wall": 4,
+      "camera_position": [
+        3.186,
+        1.68,
+        8.292
+      ],
+      "camera_rotation_degrees": [
+        -0.858,
+        8.318,
+        0
+      ]
+    },
+    {
+      "id": "FK_003",
+      "name": "오른쪽 18도",
+      "difficulty": 2,
+      "distance": 20,
+      "angle": -18,
+      "wall": 4,
+      "camera_position": [
+        -3.186,
+        1.68,
+        8.292
+      ],
+      "camera_rotation_degrees": [
+        -0.858,
+        -8.318,
+        0
+      ]
+    },
+    {
+      "id": "FK_004",
+      "name": "왼쪽 10도 장거리",
+      "difficulty": 2,
+      "distance": 24,
+      "angle": 10,
+      "wall": 5,
+      "camera_position": [
+        2.097,
+        1.68,
+        12.927
+      ],
+      "camera_rotation_degrees": [
+        -0.713,
+        4.537,
+        0
+      ]
+    },
+    {
+      "id": "FK_005",
+      "name": "오른쪽 10도 장거리",
+      "difficulty": 2,
+      "distance": 24,
+      "angle": -10,
+      "wall": 5,
+      "camera_position": [
+        -2.097,
+        1.68,
+        12.927
+      ],
+      "camera_rotation_degrees": [
+        -0.713,
+        -4.537,
+        0
+      ]
+    },
+    {
+      "id": "FK_006",
+      "name": "중앙 근거리",
+      "difficulty": 2,
+      "distance": 18.5,
+      "angle": 0,
+      "wall": 5,
+      "camera_position": [
+        0,
+        1.68,
+        7.8
+      ],
+      "camera_rotation_degrees": [
+        -0.888,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "FK_007",
+      "name": "왼쪽 28도",
+      "difficulty": 3,
+      "distance": 26,
+      "angle": 28,
+      "wall": 3,
+      "camera_position": [
+        6.144,
+        1.68,
+        12.18
+      ],
+      "camera_rotation_degrees": [
+        -0.716,
+        13.456,
+        0
+      ]
+    },
+    {
+      "id": "FK_008",
+      "name": "오른쪽 28도",
+      "difficulty": 3,
+      "distance": 26,
+      "angle": -28,
+      "wall": 3,
+      "camera_position": [
+        -6.144,
+        1.68,
+        12.18
+      ],
+      "camera_rotation_degrees": [
+        -0.716,
+        -13.456,
+        0
+      ]
+    },
+    {
+      "id": "FK_009",
+      "name": "중앙 장거리",
+      "difficulty": 3,
+      "distance": 27,
+      "angle": 0,
+      "wall": 5,
+      "camera_position": [
+        0,
+        1.68,
+        16.3
+      ],
+      "camera_rotation_degrees": [
+        -0.634,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "FK_010",
+      "name": "왼쪽 32도",
+      "difficulty": 4,
+      "distance": 19.5,
+      "angle": 32,
+      "wall": 3,
+      "camera_position": [
+        5.408,
+        1.68,
+        5.732
+      ],
+      "camera_rotation_degrees": [
+        -0.946,
+        15.706,
+        0
+      ]
+    },
+    {
+      "id": "FK_011",
+      "name": "오른쪽 32도",
+      "difficulty": 4,
+      "distance": 19.5,
+      "angle": -32,
+      "wall": 3,
+      "camera_position": [
+        -5.408,
+        1.68,
+        5.732
+      ],
+      "camera_rotation_degrees": [
+        -0.946,
+        -15.706,
+        0
+      ]
+    },
+    {
+      "id": "FK_012",
+      "name": "중앙 최장거리",
+      "difficulty": 4,
+      "distance": 30,
+      "angle": 0,
+      "wall": 4,
+      "camera_position": [
+        0,
+        1.68,
+        19.3
+      ],
+      "camera_rotation_degrees": [
+        -0.576,
+        0,
+        0
+      ]
+    }
+  ]
+}
