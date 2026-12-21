@@ -200,18 +200,7 @@ func _rest_training_points() -> void:
 	_show_text_dialog("휴식 완료", "하루 휴식했습니다.\n훈련 포인트 +10P\n체력 +10\n현재 날짜 %s" % str(result.get("current_date", "")))
 
 func _show_roster() -> void:
-	var players := TestDatabase.get_players_for_team(_club_id)
-	var lines: Array[String] = []
-	for player in players:
-		if not bool(player.get("is_real_player", true)):
-			continue
-		lines.append("#%s  %s  (%s)" % [
-			str(player.get("shirt_number", "-")),
-			TestDatabase.get_player_display_name(player),
-			str(player.get("position", ""))
-		])
-	_show_text_dialog("구단 선수단  ·  %d명" % lines.size(),
-		"\n".join(lines) if not lines.is_empty() else "등록된 선수 데이터가 없습니다.")
+	get_tree().change_scene_to_file("res://scenes/roster.tscn")
 
 func _show_schedule() -> void:
 	get_tree().change_scene_to_file("res://scenes/schedule.tscn")
