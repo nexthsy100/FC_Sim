@@ -1,0 +1,37 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="1_theme"]
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/primary_button.tscn" id="2_primary"]
+
+[node name="FixtureCard" type="PanelContainer"]
+theme = ExtResource("1_theme")
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 124)
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Meta" type="Label" parent="Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.9, 0.78, 0.49, 1)
+text = "K1 · 1라운드"
+
+[node name="Teams" type="Label" parent="Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+autowrap_mode = 3
+text = "홈 구단 vs 원정 구단"
+
+[node name="Result" type="Label" parent="Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.68, 0.83, 0.73, 1)
+text = "경기 예정"
+
+[node name="PrepareButton" parent="Content" instance=ExtResource("2_primary")]
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(0, 52)
+text = "경기 준비"
