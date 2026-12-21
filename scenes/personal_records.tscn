@@ -55,12 +55,12 @@ theme_override_constants/separation = 3
 
 [node name="Title" type="Label" parent="SafeArea/RootLayout/Header"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 33
 text = "개인 기록"
 
 [node name="Subtitle" type="Label" parent="SafeArea/RootLayout/Header"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.68, 0.77, 0.84, 1)
 text = "2027 시즌 · 개인 경기 및 훈련 기록"
 
@@ -79,7 +79,7 @@ layout_mode = 2
 
 [node name="PlayerSummaryText" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerSummary"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 22
 autowrap_mode = 3
 text = "선수 · 구단 · 포지션"
 
@@ -92,13 +92,13 @@ theme_override_constants/separation = 7
 
 [node name="SeasonTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/SeasonPanel/SeasonContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 25
 theme_override_colors/font_color = Color(0.84, 0.71, 0.42, 1)
 text = "2027 시즌 기록"
 
 [node name="SeasonStats" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/SeasonPanel/SeasonContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 21
 autowrap_mode = 3
 text = "출전 0회 · 득점 0골"
 
@@ -111,13 +111,13 @@ theme_override_constants/separation = 7
 
 [node name="CareerTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CareerPanel/CareerContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 25
 theme_override_colors/font_color = Color(0.84, 0.71, 0.42, 1)
 text = "커리어 누적 기록"
 
 [node name="CareerStats" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CareerPanel/CareerContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 21
 autowrap_mode = 3
 text = "출전 0회 · 득점 0골"
 
@@ -130,13 +130,13 @@ theme_override_constants/separation = 7
 
 [node name="MatchTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MatchPanel/MatchContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 25
 theme_override_colors/font_color = Color(0.84, 0.71, 0.42, 1)
 text = "최근 경기 기록"
 
 [node name="MatchHistory" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MatchPanel/MatchContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 20
 autowrap_mode = 3
 text = "완료된 실제 경기 기록이 없습니다."
 
@@ -149,19 +149,19 @@ theme_override_constants/separation = 7
 
 [node name="TrainingTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TrainingPanel/TrainingContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 25
 theme_override_colors/font_color = Color(0.84, 0.71, 0.42, 1)
 text = "훈련 성장 기록"
 
 [node name="TrainingSummary" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TrainingPanel/TrainingContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 21
 autowrap_mode = 3
 text = "총 훈련 0회 · 누적 성장 XP 0"
 
 [node name="TrainingHistory" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TrainingPanel/TrainingContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 20
 autowrap_mode = 3
 text = "아직 저장된 훈련 기록이 없습니다."
 
