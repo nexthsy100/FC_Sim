@@ -18,6 +18,13 @@ var _runtime: Object
 var _start_button: Button
 var _status_label: Label
 var _started := false
+var _live_session_id := 0
+var _live_accumulator := 0.0
+var _pitch_stage: Control
+var _live_markers: Dictionary = {}
+var _ball_marker: ColorRect
+var _score_label: Label
+var _clock_label: Label
 
 
 func _ready() -> void:
@@ -103,7 +110,13 @@ func _build_screen() -> void:
 	pitch.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pitch.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	pitch_stage.add_child(pitch)
-	_add_user_player_marker(pitch_stage)
+	_pitch_stage = pitch_stage
+	_ball_marker = ColorRect.new()
+	_ball_marker.color = Color("#f4d35e")
+	_ball_marker.size = Vector2(9, 9)
+	_ball_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ball_marker.visible = false
+	_pitch_stage.add_child(_ball_marker)
 
 	var info_column := VBoxContainer.new()
 	info_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -123,11 +136,21 @@ func _build_screen() -> void:
 	root.add_child(player_note)
 
 	var engine_note := Label.new()
-	engine_note.text = "현재 경기 엔진은 Open Football이 전체 경기를 자동 처리합니다. 사용자 생성 선수의 엔진 선수 ID/출전 슬롯 연결과 경기 중 행동 선택 UI는 아직 연결 전이며, 이 미리보기 위치가 실제 출전을 의미하지는 않습니다."
+	engine_note.text = "Open Football 실시간 세션의 선수·공 좌표를 경기장에 표시합니다. 경기 중 사용자 행동 선택 UI는 다음 단계에서 연결합니다."
 	engine_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	engine_note.add_theme_font_size_override("font_size", 12)
 	engine_note.add_theme_color_override("font_color", Color("#e6c47b"))
 	root.add_child(engine_note)
+
+	_score_label = Label.new()
+	_score_label.text = "0  -  0"
+	_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_score_label.add_theme_font_size_override("font_size", 24)
+	root.add_child(_score_label)
+	_clock_label = Label.new()
+	_clock_label.text = "경기 시작 전"
+	_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(_clock_label)
 
 	_status_label = Label.new()
 	_status_label.text = "경기 엔진 연결 확인 중..."
@@ -141,49 +164,58 @@ func _build_screen() -> void:
 	root.add_child(_start_button)
 
 
-func _add_user_player_marker(stage: Control) -> void:
-	var profile := CareerProfile.get_profile()
-	var position := str(profile.get("position", "FW"))
-	var normalized_y := 0.5
-	match position:
-		"GK":
-			normalized_y = 0.88
-		"DF":
-			normalized_y = 0.72
-		"MF":
-			normalized_y = 0.50
-		"FW":
-			normalized_y = 0.27
-	var marker := TextureRect.new()
-	marker.texture = load(PLAYER_RING_TEXTURE) as Texture2D if ResourceLoader.exists(PLAYER_RING_TEXTURE) else null
-	marker.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	marker.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	marker.custom_minimum_size = Vector2(38, 38)
-	marker.anchor_left = 0.5
-	marker.anchor_right = 0.5
-	marker.anchor_top = normalized_y
-	marker.anchor_bottom = normalized_y
-	marker.offset_left = -19
-	marker.offset_right = 19
-	marker.offset_top = -19
-	marker.offset_bottom = 19
-	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.add_child(marker)
-	var marker_label := Label.new()
-	marker_label.text = "내 선수"
-	marker_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	marker_label.add_theme_font_size_override("font_size", 12)
-	marker_label.add_theme_color_override("font_color", Color("#ffffff"))
-	marker_label.anchor_left = 0.5
-	marker_label.anchor_right = 0.5
-	marker_label.anchor_top = normalized_y
-	marker_label.anchor_bottom = normalized_y
-	marker_label.offset_left = -50
-	marker_label.offset_right = 50
-	marker_label.offset_top = 18
-	marker_label.offset_bottom = 38
-	marker_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.add_child(marker_label)
+func _render_live_snapshot(snapshot: Dictionary) -> void:
+	if _pitch_stage == null:
+		return
+	var field_width := maxf(float(snapshot.get("field_width", 840.0)), 1.0)
+	var field_height := maxf(float(snapshot.get("field_height", 545.0)), 1.0)
+	var stage_size := _pitch_stage.size
+	if stage_size.x <= 0.0 or stage_size.y <= 0.0:
+		return
+	var career := CareerProfile.get_profile()
+	var user_native_id := int(career.get("native_id", 0))
+	var seen: Dictionary = {}
+	var players: Variant = snapshot.get("players", [])
+	if players is Array:
+		for player in players:
+			if not player is Dictionary:
+				continue
+			var player_id := int(player.get("player_id", 0))
+			if player_id <= 0:
+				continue
+			seen[player_id] = true
+			var marker: Label = _live_markers.get(player_id) as Label
+			if marker == null:
+				marker = Label.new()
+				marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				marker.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				marker.add_theme_font_size_override("font_size", 17)
+				marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				_pitch_stage.add_child(marker)
+				_live_markers[player_id] = marker
+			var team_id := int(player.get("team_id", 0))
+			var is_user := player_id == user_native_id
+			marker.text = "◆" if is_user else "●"
+			marker.tooltip_text = "내 선수" if is_user else ("홈팀" if team_id == 1 else "원정팀")
+			marker.add_theme_color_override("font_color", Color("#ffd166") if is_user else (Color("#f5f5f5") if team_id == 1 else Color("#74c0fc")))
+			marker.visible = bool(player.get("on_pitch", false))
+			var px := clampf(float(player.get("x", 0.0)) / field_width, 0.0, 1.0) * stage_size.x
+			var py := clampf(float(player.get("y", 0.0)) / field_height, 0.0, 1.0) * stage_size.y
+			marker.position = Vector2(px - 11.0, py - 12.0)
+	for marker_id in _live_markers.keys():
+		if not seen.has(marker_id):
+			(_live_markers[marker_id] as Control).visible = false
+	var ball: Variant = snapshot.get("ball", {})
+	if ball is Dictionary:
+		var bx := clampf(float(ball.get("x", 0.0)) / field_width, 0.0, 1.0) * stage_size.x
+		var by := clampf(float(ball.get("y", 0.0)) / field_height, 0.0, 1.0) * stage_size.y
+		_ball_marker.position = Vector2(bx - 4.5, by - 4.5)
+		_ball_marker.visible = true
+	_score_label.text = "%d  -  %d" % [int(snapshot.get("home_score", 0)), int(snapshot.get("away_score", 0))]
+	var elapsed_seconds := maxi(0, int(int(snapshot.get("match_clock_ms", 0)) / 1000))
+	var minutes := int(elapsed_seconds / 60)
+	var seconds := elapsed_seconds % 60
+	_clock_label.text = "%s  ·  %02d:%02d" % [str(snapshot.get("period", "경기")), minutes, seconds]
 
 
 func _add_team_summary(parent: VBoxContainer, team: Dictionary, club_id: String, heading: String) -> void:
@@ -239,24 +271,74 @@ func _configure_runtime() -> void:
 		_start_button.disabled = true
 		print("[MatchStart] LIVE_MATCH_LOCKED missing_api=", ",".join(PackedStringArray(missing_api)))
 		return
-	_status_label.text = "네이티브 실시간 세션 API 확인 완료 · Godot 경기 화면 연결 작업이 남아 있습니다."
-	_start_button.text = "실시간 경기 연결 작업 중"
-	_start_button.disabled = true
+	_status_label.text = "실시간 경기 준비 완료 · 시작 버튼을 누르면 경기가 진행됩니다."
+	_start_button.text = "경기 시작"
+	_start_button.disabled = false
+
+
+func _process(delta: float) -> void:
+	if not _started or _live_session_id <= 0:
+		return
+	_live_accumulator += delta
+	if _live_accumulator < 0.10:
+		return
+	_live_accumulator = 0.0
+	var advanced := FixtureMatchRunner.advance_live_fixture(_live_session_id, 30)
+	if not bool(advanced.get("success", false)):
+		_status_label.text = "경기 진행 오류: " + str(advanced.get("error", "unknown"))
+		_start_button.disabled = true
+		push_error("[MatchStart] LIVE_ADVANCE_FAILED " + str(advanced.get("error", "unknown")))
+		return
+	var snapshot: Dictionary = advanced.get("snapshot", {})
+	_render_live_snapshot(snapshot)
+	if bool(snapshot.get("is_finished", false)):
+		var finished := FixtureMatchRunner.finish_live_fixture(_fixture_id, _live_session_id)
+		if bool(finished.get("success", false)):
+			_live_session_id = 0
+			_status_label.text = "경기 종료 · 결과와 선수 기록 저장 완료"
+			_clock_label.text = "경기 종료"
+			_start_button.text = "일정으로 돌아가기"
+			_start_button.disabled = false
+			_start_button.pressed.disconnect(_on_start_pressed)
+			_start_button.pressed.connect(func() -> void:
+				get_tree().change_scene_to_file("res://scenes/schedule.tscn")
+			)
+		else:
+			_status_label.text = "경기 결과 저장 실패: " + str(finished.get("error", "unknown"))
+			push_error("[MatchStart] LIVE_FINISH_FAILED " + str(finished.get("error", "unknown")))
 
 
 func _on_start_pressed() -> void:
 	if _started or _start_button.disabled or _fixture_id.is_empty():
 		return
-	# Never fall back to the legacy full-match execution path.
-	# The live session API must be implemented and wired before kickoff.
 	for method_name in REQUIRED_LIVE_API:
 		if _runtime == null or not _runtime.has_method(method_name):
 			_status_label.text = "실시간 경기 API가 준비되지 않아 경기를 시작할 수 없습니다."
 			_start_button.disabled = true
 			return
-	_status_label.text = "실시간 경기 세션 어댑터가 아직 연결되지 않았습니다."
+	var started := FixtureMatchRunner.begin_live_fixture(_fixture_id)
+	if not bool(started.get("success", false)):
+		_status_label.text = "경기 시작 실패: " + str(started.get("error", "unknown"))
+		push_error("[MatchStart] LIVE_BEGIN_FAILED " + str(started.get("error", "unknown")))
+		return
+	var snapshot: Dictionary = started.get("snapshot", {})
+	_live_session_id = int(snapshot.get("session_id", 0))
+	if _live_session_id <= 0:
+		_status_label.text = "실시간 세션 ID를 받지 못했습니다."
+		return
+	_started = true
 	_start_button.disabled = true
-	push_warning("[MatchStart] LIVE_MATCH_ADAPTER_NOT_IMPLEMENTED fixture_id=" + _fixture_id)
+	_start_button.text = "경기 진행 중..."
+	_status_label.text = "실시간 경기 진행 중 · 선수 위치가 갱신됩니다."
+	_render_live_snapshot(snapshot)
+	print("[MatchStart] LIVE_MATCH_STARTED fixture_id=", _fixture_id, " session=", _live_session_id)
+
+
+func _exit_tree() -> void:
+	if _live_session_id > 0 and _runtime != null and _runtime.has_method("cancel_live_fixture"):
+		var raw := str(_runtime.call("cancel_live_fixture", _live_session_id))
+		print("[MatchStart] LIVE_MATCH_SCENE_EXIT_CANCEL session=", _live_session_id, " response=", raw)
+		_live_session_id = 0
 
 
 func _position_name(position: String) -> String:
