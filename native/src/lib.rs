@@ -824,6 +824,20 @@ impl OpenFootballRuntime {
     }
 
     #[func]
+    fn simulate_fixture_batch_match_data(&self, fixtures_json: GString, player_states_json: GString) -> GString {
+        match run_fixture_batch_match_data(
+            fixtures_json.to_string().as_str(),
+            player_states_json.to_string().as_str()
+        ) {
+            Ok(data) => GString::from(data.as_str()),
+            Err(error) => GString::from(format!(
+                "{{\"status\":\"BATCH_MATCH_DATA_FAILED\",\"error\":\"{}\"}}",
+                escape_json_string(&error)
+            ).as_str())
+        }
+    }
+
+    #[func]
     fn simulate_demo_match_data(&self) -> GString {
         match run_demo_match_data() {
             Ok(data) => GString::from(data.as_str()),
@@ -1560,23 +1574,74 @@ fn run_kleague_match_data(home_club_id: &str, away_club_id: &str, player_states_
     run_match_data(home, away, date, "fc-sim-kleague-2027", CompetitionKind::League)
 }
 
-fn run_fixture_match_data(fixture_id: &str, match_date: &str, home_club_id: &str, away_club_id: &str, player_states_json: &str) -> Result<String, String> {
+fn run_fixture_match_data_with_states(
+    fixture_id: &str,
+    match_date: &str,
+    home_club_id: &str,
+    away_club_id: &str,
+    player_states: &serde_json::Value,
+) -> Result<String, String> {
     if fixture_id.trim().is_empty() {
         return Err(String::from("Fixture ID must not be empty"));
     }
-    if home_club_id == away_club_id {
-        return Err(String::from("Home and away clubs must be different"));
+    if home_club_id.trim().is_empty() || away_club_id.trim().is_empty() || home_club_id == away_club_id {
+        return Err(String::from("Fixture must contain two different non-empty club IDs"));
     }
     let date = NaiveDate::parse_from_str(match_date, "%Y-%m-%d")
         .map_err(|error| format!("Invalid fixture date '{match_date}': {error}"))?;
+    let home = build_kleague_squad_with_states(home_club_id, 1, date, player_states)?;
+    let away = build_kleague_squad_with_states(away_club_id, 2, date, player_states)?;
+    run_match_data(home, away, date, fixture_id, CompetitionKind::League)
+}
+
+fn run_fixture_match_data(fixture_id: &str, match_date: &str, home_club_id: &str, away_club_id: &str, player_states_json: &str) -> Result<String, String> {
     let player_states: serde_json::Value = serde_json::from_str(player_states_json)
         .map_err(|error| format!("Invalid FC_Sim player state payload: {error}"))?;
     if !player_states.is_object() {
         return Err(String::from("FC_Sim player state payload must be a JSON object"));
     }
-    let home = build_kleague_squad_with_states(home_club_id, 1, date, &player_states)?;
-    let away = build_kleague_squad_with_states(away_club_id, 2, date, &player_states)?;
-    run_match_data(home, away, date, fixture_id, CompetitionKind::League)
+    run_fixture_match_data_with_states(fixture_id, match_date, home_club_id, away_club_id, &player_states)
+}
+
+fn run_fixture_batch_match_data(fixtures_json: &str, player_states_json: &str) -> Result<String, String> {
+    let fixtures: serde_json::Value = serde_json::from_str(fixtures_json)
+        .map_err(|error| format!("Invalid fixture batch JSON: {error}"))?;
+    let fixture_rows = fixtures.as_array()
+        .ok_or_else(|| String::from("Fixture batch must be a JSON array"))?;
+    let player_states: serde_json::Value = serde_json::from_str(player_states_json)
+        .map_err(|error| format!("Invalid FC_Sim player state payload: {error}"))?;
+    if !player_states.is_object() {
+        return Err(String::from("FC_Sim player state payload must be a JSON object"));
+    }
+
+    let mut results = Vec::with_capacity(fixture_rows.len());
+    for (index, fixture) in fixture_rows.iter().enumerate() {
+        let fixture_id = fixture.get("fixture_id").and_then(|v| v.as_str()).unwrap_or("");
+        let match_date = fixture.get("date").and_then(|v| v.as_str()).unwrap_or("");
+        let home_id = fixture.get("home_club_id").and_then(|v| v.as_str()).unwrap_or("");
+        let away_id = fixture.get("away_club_id").and_then(|v| v.as_str()).unwrap_or("");
+        match run_fixture_match_data_with_states(fixture_id, match_date, home_id, away_id, &player_states) {
+            Ok(raw_match_data) => {
+                let match_data: serde_json::Value = serde_json::from_str(&raw_match_data)
+                    .map_err(|error| format!("Could not parse native result for fixture {fixture_id}: {error}"))?;
+                results.push(serde_json::json!({
+                    "index": index,
+                    "fixture_id": fixture_id,
+                    "match_data": match_data
+                }));
+            }
+            Err(error) => results.push(serde_json::json!({
+                "index": index,
+                "fixture_id": fixture_id,
+                "error": error
+            })),
+        }
+    }
+    serde_json::to_string(&serde_json::json!({
+        "status": "BATCH_MATCH_DATA_OK",
+        "fixture_count": fixture_rows.len(),
+        "results": results
+    })).map_err(|error| format!("Could not serialize fixture batch results: {error}"))
 }
 
 fn run_demo_match() -> Result<String, String> {
