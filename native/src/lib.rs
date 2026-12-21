@@ -399,7 +399,9 @@ fn live_snapshot_json(session_id: u64, snapshot: LiveMatchSnapshot) -> String {
         })
     }).collect();
     serde_json::to_string(&serde_json::json!({
-        "session_id": session_id, "status": snapshot.status,
+        "session_id": session_id,
+        "native_thread_id": format!("{:?}", std::thread::current().id()),
+        "status": snapshot.status,
         "match_clock_ms": snapshot.match_clock_ms, "period": snapshot.period,
         "home_score": snapshot.home_score, "away_score": snapshot.away_score,
         "field_width": snapshot.field_width, "field_height": snapshot.field_height,
@@ -495,7 +497,13 @@ impl OpenFootballRuntime {
         }
         let result = LIVE_MATCH_SESSIONS.with(|sessions| {
             let mut sessions = sessions.borrow_mut();
-            let Some(session) = sessions.get_mut(&(session_id as u64)) else { return Err(String::from("Unknown live match session ID")); };
+            let Some(session) = sessions.get_mut(&(session_id as u64)) else {
+                let known_ids: Vec<u64> = sessions.keys().copied().collect();
+                return Err(format!(
+                    "Unknown live match session ID; current_thread={:?}; registry_count={}; known_session_ids={:?}",
+                    std::thread::current().id(), sessions.len(), known_ids
+                ));
+            };
             session.session.advance(tick_budget as usize);
             Ok(live_snapshot_json(session_id as u64, session.session.snapshot()))
         });
