@@ -6,9 +6,11 @@ func _run():
 	var profile=get_root().get_node_or_null("CareerProfile")
 	var db=get_root().get_node_or_null("TestDatabase")
 	var state=get_root().get_node_or_null("PlayerCareerState")
-	_check(profile!=null and db!=null and state!=null,"required career services available")
-	if profile==null or db==null or state==null: _finish(); return
+	var growth=get_root().get_node_or_null("PlayerCareerGrowth")
+	_check(profile!=null and db!=null and state!=null and growth!=null,"required career services available")
+	if profile==null or db==null or state==null or growth==null: _finish(); return
 	_check(db.get("loaded"),"canonical database loaded")
+	_check(growth.get("loaded"),"career training growth ledger loaded")
 	var old: Dictionary=profile.get("profile").duplicate(true)
 	var team: Dictionary=db.call("get_team","FC_SEOUL")
 	_check(not team.is_empty(),"sample club available")
@@ -25,6 +27,8 @@ func _run():
 		await process_frame
 		_check(screen.get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent/ProfileLabels/PlayerName")!=null,"player identity controls are scene nodes")
 		_check(screen.get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/StatusPanel/StatusContent/ConditionBar")!=null,"condition meter is scene node")
+		_check(screen.get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthSummary")!=null,"training growth summary is scene node")
+		_check(screen.get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/XP_finishing")!=null,"per-attribute training EXP is scene-editable")
 		_check(screen.get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_finishing/Value_finishing")!=null,"attribute values are scene nodes")
 		_check(screen.get_node_or_null("BackButton")!=null and screen.get_node_or_null("SettingsButton")!=null,"fixed back and settings controls exist")
 		_check(screen.get_node_or_null("InfoPopup")!=null,"shared popup scene reused")
