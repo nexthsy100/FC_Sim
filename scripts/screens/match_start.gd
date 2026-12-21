@@ -209,16 +209,18 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 			glyph.add_theme_color_override("font_color", Color("#ffd166") if is_user else (Color("#f5f5f5") if team_id == 1 else Color("#74c0fc")))
 			marker.tooltip_text = "내 선수" if is_user else ("홈팀" if team_id == 1 else "원정팀")
 			marker.visible = bool(player.get("on_pitch", false))
-			var px := clampf(float(player.get("x", 0.0)) / field_width, 0.0, 1.0) * stage_size.x
-			var py := clampf(float(player.get("y", 0.0)) / field_height, 0.0, 1.0) * stage_size.y
+			# Native coordinates are 840 (pitch length) x 545 (pitch width);
+			# the portrait pitch artwork displays length vertically.
+			var px := clampf(float(player.get("y", 0.0)) / field_height, 0.0, 1.0) * stage_size.x
+			var py := clampf(float(player.get("x", 0.0)) / field_width, 0.0, 1.0) * stage_size.y
 			marker.position = Vector2(px - 13.0, py - 13.0)
 	for marker_id in _live_markers.keys():
 		if not seen.has(marker_id):
 			(_live_markers[marker_id] as Control).visible = false
 	var ball: Variant = snapshot.get("ball", {})
 	if ball is Dictionary:
-		var bx := clampf(float(ball.get("x", 0.0)) / field_width, 0.0, 1.0) * stage_size.x
-		var by := clampf(float(ball.get("y", 0.0)) / field_height, 0.0, 1.0) * stage_size.y
+		var bx := clampf(float(ball.get("y", 0.0)) / field_height, 0.0, 1.0) * stage_size.x
+		var by := clampf(float(ball.get("x", 0.0)) / field_width, 0.0, 1.0) * stage_size.y
 		_ball_marker.position = Vector2(bx - 4.5, by - 4.5)
 		_ball_marker.visible = true
 	_score_label.text = "%d  -  %d" % [int(snapshot.get("home_score", 0)), int(snapshot.get("away_score", 0))]
