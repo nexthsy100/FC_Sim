@@ -137,11 +137,47 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 	var live_status := str(parsed.get("status", "")) if parsed is Dictionary else ""
 	if not parsed is Dictionary or live_status == "LIVE_MATCH_FAILED" or not live_status.begins_with("LIVE_MATCH_"):
 		return _live_failure("native_begin_failed: " + raw.left(1200))
-	if int(parsed.get("session_id", 0)) <= 0:
+	var session_id := int(parsed.get("session_id", 0))
+	if session_id <= 0:
 		return _live_failure("native_begin_missing_session_id")
+	var career := CareerProfile.get_profile()
+	if career.is_empty():
+		_cancel_live_session(session_id)
+		return _live_failure("career_profile_required_for_live_fixture")
+	var career_club_id := str(career.get("club_id", ""))
+	if career_club_id != home_id and career_club_id != away_id:
+		_cancel_live_session(session_id)
+		return _live_failure("selected_fixture_does_not_include_career_club")
+	var career_native_id := int(career.get("native_id", 0))
+	if career_native_id <= 0:
+		_cancel_live_session(session_id)
+		return _live_failure("career_native_id_invalid")
+	var expected_team_id := 1 if career_club_id == home_id else 2
+	var snapshot_players: Variant = parsed.get("players", [])
+	if not snapshot_players is Array:
+		_cancel_live_session(session_id)
+		return _live_failure("live_snapshot_players_missing")
+	var career_player_found := false
+	for player in snapshot_players:
+		if player is Dictionary and int(player.get("player_id", 0)) == career_native_id:
+			career_player_found = int(player.get("team_id", 0)) == expected_team_id and bool(player.get("on_pitch", false))
+			break
+	if not career_player_found:
+		_cancel_live_session(session_id)
+		return _live_failure("career_player_not_on_pitch_in_initial_live_snapshot")
+	print("[FixtureMatchRunner] CAREER_PLAYER_LIVE_SNAPSHOT_CONFIRMED fixture=", fixture_id,
+		" native_id=", career_native_id, " team_id=", expected_team_id, " on_pitch=true")
 	print("[FixtureMatchRunner] LIVE_FIXTURE_BEGAN id=", fixture_id,
-		" session=", parsed.get("session_id", 0))
+		" session=", session_id)
 	return {"success": true, "fixture": fixture.duplicate(true), "snapshot": parsed}
+
+
+func _cancel_live_session(session_id: int) -> void:
+	if _runtime != null and _runtime.has_method("cancel_live_fixture"):
+		var raw := str(_runtime.call("cancel_live_fixture", session_id))
+		print("[FixtureMatchRunner] LIVE_FIXTURE_CANCELLED session=", session_id, " response=", raw)
+	else:
+		push_error("[FixtureMatchRunner] Native cancel API unavailable; rejected session may remain allocated.")
 
 
 func advance_live_fixture(session_id: int, tick_budget: int = 120) -> Dictionary:
