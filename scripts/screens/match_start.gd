@@ -137,7 +137,7 @@ func _build_screen() -> void:
 	root.add_child(player_note)
 
 	var engine_note := Label.new()
-	engine_note.text = "Open Football 실시간 세션의 선수·공 좌표를 경기장에 표시합니다. 경기 중 사용자 행동 선택 UI는 다음 단계에서 연결합니다."
+	engine_note.text = "Open Football 실시간 세션의 선수·공 좌표를 경기장에 표시합니다. 경기 중 행동 선택 UI(사용자 선수 제어)는 다음 단계에서 연결합니다."
 	engine_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	engine_note.add_theme_font_size_override("font_size", 12)
 	engine_note.add_theme_color_override("font_color", Color("#e6c47b"))
