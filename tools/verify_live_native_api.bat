@@ -11,6 +11,8 @@ if not defined GODOT_EXE for %%G in (godot.exe) do set "GODOT_EXE=%%~$PATH:G"
 
 > "%LOG%" echo [FC_Sim] Live native kickoff identity verification
 >> "%LOG%" echo [INFO] Creates and cancels one live session; advances zero match ticks. No match simulation.
+>> "%LOG%" echo [INFO] Safe verification mode: all career and schedule persistence redirected to isolated filenames.
+set "FC_SIM_SAFE_VERIFY=1"
 echo [0%%] Live native kickoff identity verification
 if not defined GODOT_EXE (
     set "RC=2"
@@ -30,6 +32,7 @@ if not exist "bin\windows\debug\fc_sim_native.dll" (
 echo [25%%] STAGE=GODOT_EXTENSION_LOAD_AND_KICKOFF_CHECK
 echo [INFO] GODOT_EXE=%GODOT_EXE%
 echo [INFO] No match ticks will be advanced.
+echo [INFO] FC_SIM_SAFE_VERIFY=1 (isolated user data writes only)
 "%GODOT_EXE%" --headless --path "%CD%" --script "tools/verify_live_native_api.gd" > "%LOG%" 2>&1
 set "RC=!ERRORLEVEL!"
 if not "!RC!"=="0" (
