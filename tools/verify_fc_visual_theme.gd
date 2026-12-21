@@ -110,7 +110,7 @@ func _run() -> void:
 			push_error("FC_VISUAL_THEME_FAIL fixed_screen_chrome_not_attached=" + str(screen_spec[0]))
 			quit(1)
 			return
-		if str(screen_spec[0]) != "res://scripts/screens/game_start.gd" and not screen_source.contains('margin_top", 78)':
+		if str(screen_spec[0]) != "res://scripts/screens/game_start.gd" and not screen_source.contains('margin_top", 78)'):
 			push_error("FC_VISUAL_THEME_FAIL fixed_top_safe_margin_missing=" + str(screen_spec[0]))
 			quit(1)
 			return
