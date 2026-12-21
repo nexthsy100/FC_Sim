@@ -118,12 +118,14 @@ func _build_player_panel() -> PanelContainer:
 	uniform_overlay.texture = preload("res://assets/Image/Player/uniform_001.png")
 	uniform_overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	uniform_overlay.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	uniform_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	uniform_overlay.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	uniform_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	uniform_overlay.z_index = 1
 	uniform_overlay.modulate = _get_player_uniform_color()
 	uniform_overlay.visible = portrait.texture != null
 	portrait.add_child(uniform_overlay)
+	portrait.resized.connect(_fit_uniform_overlay_to_bottom.bind(portrait, uniform_overlay))
+	_fit_uniform_overlay_to_bottom(portrait, uniform_overlay)
 
 	var details := VBoxContainer.new()
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -192,6 +194,19 @@ func _build_player_panel() -> PanelContainer:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.add_child(note)
 	return panel
+
+func _fit_uniform_overlay_to_bottom(portrait: TextureRect, overlay: TextureRect) -> void:
+	if not is_instance_valid(portrait) or not is_instance_valid(overlay) or overlay.texture == null:
+		return
+	var texture_size := overlay.texture.get_size()
+	if texture_size.x <= 0.0 or texture_size.y <= 0.0 or portrait.size.x <= 0.0:
+		return
+	var fitted_height := portrait.size.x * texture_size.y / texture_size.x
+	overlay.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	overlay.offset_left = 0.0
+	overlay.offset_right = 0.0
+	overlay.offset_top = -fitted_height
+	overlay.offset_bottom = 0.0
 
 func _get_career_player_state() -> Dictionary:
 	var native_id := int(_profile.get("native_id", 0))
