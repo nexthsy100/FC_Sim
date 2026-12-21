@@ -188,6 +188,7 @@ func _render_calendar() -> void:
 		_calendar_grid.remove_child(child)
 		child.queue_free()
 
+	var today := GameState.get_current_date()
 	var first_date := "%04d-%02d-01" % [_displayed_year, _displayed_month]
 	var first_unix := Time.get_unix_time_from_datetime_string(first_date + "T00:00:00")
 	var first_info := Time.get_datetime_dict_from_unix_time(first_unix)
@@ -222,6 +223,9 @@ func _render_calendar() -> void:
 		button.custom_minimum_size = Vector2(0, 70)
 		button.add_theme_font_size_override("font_size", 11)
 		var day_text := str(day)
+		var is_today := date == today
+		if is_today:
+			day_text += "\n오늘"
 		if not day_fixtures.is_empty():
 			day_text += "\n%d경기" % day_fixtures.size()
 			if our_match:
@@ -233,7 +237,7 @@ func _render_calendar() -> void:
 			Color("#f2cb7b") if our_match else Color("#e7edf2"))
 		var selected := date == _selected_date
 		button.add_theme_stylebox_override("normal", _day_style(
-			Color("#285c78") if selected else (Color("#263f4b") if our_match else Color("#172d38"))
+			Color("#285c78") if selected else (Color("#31543f") if is_today else (Color("#263f4b") if our_match else Color("#172d38")))
 		))
 		button.add_theme_stylebox_override("hover", _day_style(Color("#376d88")))
 		button.add_theme_stylebox_override("pressed", _day_style(Color("#397b96")))
@@ -274,6 +278,16 @@ func _render_selected_date() -> void:
 	]
 	heading.add_theme_font_size_override("font_size", 18)
 	_detail_box.add_child(heading)
+	var current_date := GameState.get_current_date()
+	var date_status := Label.new()
+	if _selected_date == current_date:
+		date_status.text = "현재 진행 날짜"
+	elif _selected_date < current_date:
+		date_status.text = "이미 지난 날짜"
+	else:
+		date_status.text = "예정 날짜"
+	date_status.add_theme_color_override("font_color", Color("#8fcca9") if _selected_date == current_date else Color("#a9bdce"))
+	_detail_box.add_child(date_status)
 
 	var rows: Array = _fixtures_by_date.get(_selected_date, [])
 	if rows.is_empty():
