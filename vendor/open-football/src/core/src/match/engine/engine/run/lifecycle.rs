@@ -876,7 +876,7 @@ pub struct LiveMatchSession<const W: usize, const H: usize> {
 }
 
 impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
-    pub(crate) fn new(
+    pub fn new(
         left_squad: MatchSquad,
         right_squad: MatchSquad,
         config: MatchEngineConfig,
