@@ -14,7 +14,7 @@ extends PanelContainer
 
 func set_row_data(row: Dictionary, rank: int, is_current_club: bool,
 		club_emblem: Texture2D, alternate: bool) -> void:
-	rank_label.text = "%d위" % rank
+	rank_label.text = "%d위" % rank if rank > 0 else "—"
 	club_name_label.text = str(row.get("club_name", row.get("club_id", "구단")))
 	points_label.text = "%d점" % int(row.get("points", 0))
 	stats_label.text = "경기 %d  ·  %d승 %d무 %d패  ·  득점 %d  실점 %d  득실 %s%d" % [
