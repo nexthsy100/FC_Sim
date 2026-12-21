@@ -15,7 +15,7 @@ var load_error := ""
 
 func _ready() -> void:
 	if OS.get_environment("FC_SIM_SAFE_VERIFY") == "1":
-		save_path = "user://__fc_sim_safe_verify__/season_schedule.json"
+		save_path = "user://fc_sim_safe_verify_season_schedule.json"
 	load_schedule()
 
 func load_schedule() -> bool:
