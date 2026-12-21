@@ -14,6 +14,7 @@ anchor_bottom = 1.0
 script = ExtResource("1_script")
 
 [node name="BackButton" parent="." instance=ExtResource("3_secondary")]
+z_index = 100
 layout_mode = 1
 anchors_preset = 1
 offset_left = 16.0
@@ -23,6 +24,7 @@ offset_bottom = 68.0
 text = "‹ 뒤로"
 
 [node name="SettingsButton" parent="." instance=ExtResource("4_icon")]
+z_index = 100
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
