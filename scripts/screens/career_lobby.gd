@@ -391,17 +391,7 @@ func _show_standings() -> void:
 		"\n".join(lines) if not lines.is_empty() else "완료된 경기 기록이 없어 현재 순위를 계산할 수 없습니다.")
 
 func _show_player_info() -> void:
-	var lines := [
-		"이름: %s" % str(_profile.get("name", "")),
-		"소속: %s" % str(_team.get("name", _club_id)),
-		"포지션: %s" % _position_name(str(_profile.get("position", "FW"))),
-		"역할: %s" % str(_profile.get("role", "")),
-		"등번호: #%s" % str(_profile.get("shirt_number", 10)),
-		"주발: %s" % str(_profile.get("preferred_foot", "오른발")),
-		"",
-		"선수 생성 프로필은 선수 DB와 분리되어 저장됩니다."
-	]
-	_show_text_dialog("선수 정보", "\n".join(lines))
+	get_tree().change_scene_to_file("res://scenes/player_info.tscn")
 
 func _show_career_records() -> void:
 	var total_matches := PlayerCareerStats.matches.size() if PlayerCareerStats.loaded else 0
