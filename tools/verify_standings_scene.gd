@@ -25,7 +25,7 @@ func _run() -> void:
 	var previous_profile: Dictionary = profile_service.get("profile").duplicate(true)
 	var previous_match_count := (match_stats.get("matches") as Dictionary).size()
 	var previous_fixture_count := (schedule.get("fixtures") as Dictionary).size()
-	var previous_team := database.call("get_team", "FC_SEOUL")
+	var previous_team: Dictionary = database.call("get_team", "FC_SEOUL")
 	_check(not previous_team.is_empty(), "sample K1 club exists in canonical database")
 
 	# Set a temporary in-memory career profile only; never call create_profile/save_profile.
