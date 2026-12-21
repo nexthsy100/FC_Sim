@@ -512,8 +512,8 @@ impl OpenFootballRuntime {
             let career_club_id = career.and_then(|value| value.get("club_id"))
                 .and_then(|value| value.as_str()).unwrap_or("");
             if career_native_id > 0 {
-                let career_team = if career_club_id == home_club_id { &home_preview }
-                    else if career_club_id == away_club_id { &away_preview }
+                let career_team = if career_club_id == home_club_id.as_str() { &home_preview }
+                    else if career_club_id == away_club_id.as_str() { &away_preview }
                     else { return Err(String::from("Career player club is not part of this fixture")); };
                 let selected = career_team.get("starters").and_then(|value| value.as_array())
                     .map(|players| players.iter().any(|player| {
@@ -1518,7 +1518,7 @@ fn lineup_team_preview(
     serde_json::json!({
         "club_id": club_id,
         "team_id": team_id,
-        "club_name": squad.team_name,
+        "club_name": squad.team_name.clone(),
         "formation": squad.tactics.tactic_type.display_name(),
         "starters": starters
     })
