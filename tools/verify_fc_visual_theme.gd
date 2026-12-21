@@ -108,10 +108,14 @@ func _run() -> void:
 		"func _add_career_team_pitch(",
 		"Soccer_Tactics_Board.png",
 		"TextureRect.STRETCH_SCALE",
+		"AspectRatioContainer.new()",
+		"pitch_frame.ratio = 2.0 / 3.0",
+		"Control.SIZE_EXPAND_FILL",
 		"position_slot",
 		"ForwardRight",
 		"AttackingMidfielderCenter",
 		"CAREER_TEAM_PITCH_RENDERED",
+		"board_ratio=2:3 fullscreen_area=true",
 		"starters.size() != 11"
 	]
 	for feature in preparation_pitch_features:
