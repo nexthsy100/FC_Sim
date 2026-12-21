@@ -263,7 +263,7 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 
 func _update_action_controls(snapshot: Dictionary) -> void:
 	var ball: Variant = snapshot.get("ball", {})
-	var owner_id := int(ball.get("owner_id", 0)) if ball is Dictionary else 0
+	var owner_id: int = roundi(float(ball.get("owner_id", 0))) if ball is Dictionary else 0
 	var has_possession := _started and _user_native_id > 0 and owner_id == _user_native_id
 	var profile := CareerProfile.get_profile()
 	var position := str(profile.get("position", "FW"))
