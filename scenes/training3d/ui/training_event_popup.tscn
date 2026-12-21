@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
-
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_mobile_theme"]
+
 
 [node name="TrainingEventPopupLayer" type="CanvasLayer"]
 layer = 127
