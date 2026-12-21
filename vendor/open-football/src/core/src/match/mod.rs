@@ -165,7 +165,7 @@ pub(crate) use state::GameState;
 
 // A match in progress, for harnesses and the worker wire.
 pub use engine::{
-    CoachCard, FootballEngine, LiveMatchSession, LiveMatchSnapshot, LivePlayerSnapshot,
+    CoachCard, FootballEngine, LiveMatchSession, LiveMatchSnapshot, LivePlayerActionError, LivePlayerSnapshot,
     MatchEngineConfig, MatchPlayer, PlayerSide,
 };
 
