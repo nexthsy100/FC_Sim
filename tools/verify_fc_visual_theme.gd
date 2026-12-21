@@ -47,6 +47,23 @@ func _run() -> void:
 			push_error("FC_VISUAL_THEME_FAIL scene_load=" + path)
 			quit(1)
 			return
+	var career_source := FileAccess.get_file_as_string("res://scripts/screens/career_lobby.gd")
+	var required_menu_ids := ["training", "skills", "records", "transfer", "economy", "roster", "injury", "rebirth", "rest"]
+	for menu_id in required_menu_ids:
+		if not career_source.contains('"id": "' + menu_id + '"'):
+			push_error("FC_VISUAL_THEME_FAIL career_menu_missing=" + menu_id)
+			quit(1)
+			return
+	var required_tabs := [
+		'_add_bottom_tab(bottom, "일정", "schedule")',
+		'_add_bottom_tab(bottom, "선수", "player")',
+		'_add_bottom_tab(bottom, "커리어", "career")'
+	]
+	for tab_source in required_tabs:
+		if not career_source.contains(tab_source):
+			push_error("FC_VISUAL_THEME_FAIL career_bottom_tab_missing=" + tab_source)
+			quit(1)
+			return
 	var player_photo_count := 0
 	for index in range(1, 26):
 		var photo_path := "res://assets/Image/Player/CreatePlayer_%03d.png" % index
@@ -75,5 +92,6 @@ func _run() -> void:
 		return
 	print("FC_VISUAL_THEME_VERIFY_OK assets=", REQUIRED_ASSETS.size(),
 		" scripts=", REQUIRED_SCRIPTS.size(), " scenes=", REQUIRED_SCENES.size(),
-		" emblems=", emblem_count, " player_photos=", player_photo_count)
+		" emblems=", emblem_count, " player_photos=", player_photo_count,
+		" career_menus=", required_menu_ids.size(), " bottom_tabs=", required_tabs.size())
 	quit(0)
