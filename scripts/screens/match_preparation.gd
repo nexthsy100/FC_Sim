@@ -1,6 +1,5 @@
 extends Control
 
-const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
 const TACTICS_STORE = preload("res://scripts/systems/match_preparation_tactics.gd")
 
 var _fixture: Dictionary = {}
@@ -15,13 +14,17 @@ var _tactic_controls: Dictionary = {}
 @onready var error_panel: PanelContainer = $ErrorPanel
 @onready var error_message: Label = $ErrorPanel/ErrorColumn/ErrorMessage
 @onready var error_back_button: Button = $ErrorPanel/ErrorColumn/ErrorBackButton
+@onready var back_button: Button = $FixedBackButton
+@onready var settings_button: Button = $FixedSettingsButton
+@onready var settings_dialog: AcceptDialog = $SettingsDialog
 
 
 func _ready() -> void:
+	back_button.pressed.connect(_go_back_to_career)
+	settings_button.pressed.connect(_show_settings)
 	error_back_button.pressed.connect(func() -> void:
 		get_tree().change_scene_to_file("res://scenes/schedule.tscn")
 	)
-	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
 	_fixture_id = SeasonSchedule.get_selected_fixture_id()
 	_fixture = SeasonSchedule.get_fixture(_fixture_id)
 	if _fixture.is_empty():
@@ -38,12 +41,14 @@ func _ready() -> void:
 	_load_open_football_lineup_preview()
 	_tactics = TACTICS_STORE.load_settings()
 	_build_screen()
-	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_career"), true)
 
 
 func _go_back_to_career() -> void:
 	print("[MatchPreparation] BACK_TO_CAREER_HOME")
 	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
+
+func _show_settings() -> void:
+	settings_dialog.popup_centered(Vector2i(680, 820))
 
 func _load_open_football_lineup_preview() -> void:
 	if not ClassDB.class_exists("OpenFootballRuntime"):
@@ -83,8 +88,6 @@ func _build_screen() -> void:
 	_start_button.pressed.connect(func() -> void:
 		get_tree().change_scene_to_file("res://scenes/match_start.tscn")
 	)
-	VISUAL_THEME.apply_panel($SafeArea/RootLayout/FixturePanel)
-	VISUAL_THEME.apply_panel($SafeArea/RootLayout/TacticsPanel)
 
 func _resize_pitch_area(pitch_area: Control) -> void:
 	if not is_instance_valid(pitch_area):
