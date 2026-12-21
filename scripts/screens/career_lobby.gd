@@ -231,6 +231,8 @@ func _get_next_fixture() -> Dictionary:
 			continue
 		if str(fixture.get("status", "scheduled")) != "scheduled":
 			continue
+		if str(fixture.get("date", "")).length() != 10:
+			continue
 		candidates.append(fixture)
 	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("date", "")) < str(b.get("date", ""))
