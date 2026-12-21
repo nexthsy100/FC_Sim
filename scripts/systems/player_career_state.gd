@@ -112,7 +112,11 @@ func get_native_state_payload(club_ids: Array) -> String:
 	var career_club_id := str(career_profile.get("club_id", ""))
 	var career_native_id := int(career_profile.get("native_id", 0))
 	if career_native_id > 0 and career_club_id in club_ids:
-		payload["__career_player"] = career_profile.duplicate(true)
+		var native_career_profile := career_profile.duplicate(true)
+		# Explicitly serialize the canonical native ID as an integer, even when
+		# an older save was parsed as a floating-point Variant by Godot.
+		native_career_profile["native_id"] = career_native_id
+		payload["__career_player"] = native_career_profile
 		var career_key := str(career_native_id)
 		if not player_states.has(career_key):
 			player_states[career_key] = _default_state()
