@@ -1,16 +1,260 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=9 format=3]
 
-[ext_resource type="Script" path="res://scripts/screens/career_lobby.gd" id="1"]
-
-[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_mobile_theme"]
+[ext_resource type="Script" path="res://scripts/screens/career_lobby.gd" id="1_script"]
+[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://assets/ui/Sample/Sample_BG.png" id="3_background"]
+[ext_resource type="Texture2D" path="res://assets/Image/Player/uniform_001.png" id="4_uniform"]
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/primary_button.tscn" id="5_primary"]
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/secondary_button.tscn" id="6_secondary"]
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/icon_button.tscn" id="7_icon"]
+[ext_resource type="PackedScene" path="res://scenes/common/popups/confirm_popup.tscn" id="8_popup"]
 
 [node name="CareerLobby" type="Control"]
-theme = ExtResource("2_mobile_theme")
-layout_mode = 3
+theme = ExtResource("2_theme")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("1")
+script = ExtResource("1_script")
 
+[node name="Background" type="TextureRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+texture = ExtResource("3_background")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="BackButton" parent="." instance=ExtResource("6_secondary")]
+anchors_preset = 1
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 150.0
+offset_bottom = 68.0
+text = "‹ 뒤로"
+
+[node name="SettingsButton" parent="." instance=ExtResource("7_icon")]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -148.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = 68.0
+
+[node name="SafeArea" type="MarginContainer" parent="."]
+anchors_preset = 15
+anchor_left = 0.02
+anchor_top = 0.035
+anchor_right = 0.98
+anchor_bottom = 0.985
+offset_top = 58.0
+
+[node name="RootLayout" type="VBoxContainer" parent="SafeArea"]
+theme_override_constants/separation = 12
+
+[node name="Header" type="VBoxContainer" parent="SafeArea/RootLayout"]
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="SafeArea/RootLayout/Header"]
+theme_override_font_sizes/font_size = 30
+text = "커리어 홈"
+
+[node name="DateSubtitle" type="Label" parent="SafeArea/RootLayout/Header"]
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.66, 0.74, 0.82, 1)
+text = "2027 시즌 · 현재 날짜"
+
+[node name="ContentScroll" type="ScrollContainer" parent="SafeArea/RootLayout"]
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="PlayerPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
+
+[node name="PlayerCard" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel"]
+theme_override_constants/separation = 12
+
+[node name="PortraitSlot" type="TextureRect" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard"]
+custom_minimum_size = Vector2(118, 174)
+expand_mode = 1
+stretch_mode = 5
+clip_contents = true
+
+[node name="UniformOverlay" type="TextureRect" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PortraitSlot"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -59.0
+offset_top = -88.0
+offset_right = 59.0
+texture = ExtResource("4_uniform")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="PlayerDetails" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="ClubRow" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails"]
+theme_override_constants/separation = 7
+
+[node name="ClubEmblem" type="TextureRect" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/ClubRow"]
+custom_minimum_size = Vector2(36, 36)
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ClubName" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/ClubRow"]
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.56, 0.8, 0.66, 1)
+autowrap_mode = 3
+text = "소속 구단"
+
+[node name="PlayerName" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails"]
+theme_override_font_sizes/font_size = 25
+text = "선수 이름"
+
+[node name="PositionRole" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails"]
+autowrap_mode = 3
+text = "포지션 · 역할"
+
+[node name="NumberFoot" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails"]
+theme_override_colors/font_color = Color(0.66, 0.74, 0.82, 1)
+text = "등번호 · 주발"
+
+[node name="ConditionMeter" type="ProgressBar" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails"]
+custom_minimum_size = Vector2(0, 12)
+max_value = 10000.0
+value = 9000.0
+show_percentage = false
+
+[node name="ConditionLabel" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails"]
+theme_override_font_sizes/font_size = 14
+text = "컨디션 90%"
+
+[node name="FitnessMeter" type="ProgressBar" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails"]
+custom_minimum_size = Vector2(0, 12)
+max_value = 10000.0
+value = 9000.0
+show_percentage = false
+
+[node name="FitnessLabel" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails"]
+theme_override_font_sizes/font_size = 14
+text = "경기 체력 90%"
+
+[node name="StatusFlags" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails"]
+theme_override_colors/font_color = Color(1, 0.61, 0.53, 1)
+autowrap_mode = 3
+text = ""
+
+[node name="PlayerNote" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails"]
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.66, 0.74, 0.82, 1)
+autowrap_mode = 3
+text = "커리어 생성 선수 · 원본 선수 DB와 분리 저장"
+
+[node name="NextMatchPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
+
+[node name="NextMatchContent" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/NextMatchPanel"]
+theme_override_constants/separation = 6
+
+[node name="NextMatchTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/NextMatchPanel/NextMatchContent"]
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.84, 0.71, 0.42, 1)
+text = "NEXT MATCH · 다음 경기"
+
+[node name="NextMatchInfo" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/NextMatchPanel/NextMatchContent"]
+autowrap_mode = 3
+text = "경기 일정"
+
+[node name="NextMatchOpponent" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/NextMatchPanel/NextMatchContent"]
+autowrap_mode = 3
+text = "상대 구단"
+
+[node name="PrepareMatchButton" parent="SafeArea/RootLayout/ContentScroll/Content/NextMatchPanel/NextMatchContent" instance=ExtResource("5_primary")]
+custom_minimum_size = Vector2(0, 54)
+text = "경기 준비 →"
+
+[node name="MenuTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content"]
+theme_override_font_sizes/font_size = 21
+text = "커리어 관리"
+
+[node name="MenuGrid" type="GridContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="TrainingButton" parent="SafeArea/RootLayout/ContentScroll/Content/MenuGrid" instance=ExtResource("6_secondary")]
+custom_minimum_size = Vector2(0, 68)
+text = "훈련"
+
+[node name="SkillsButton" parent="SafeArea/RootLayout/ContentScroll/Content/MenuGrid" instance=ExtResource("6_secondary")]
+custom_minimum_size = Vector2(0, 68)
+text = "스킬 상점"
+
+[node name="RecordsButton" parent="SafeArea/RootLayout/ContentScroll/Content/MenuGrid" instance=ExtResource("6_secondary")]
+custom_minimum_size = Vector2(0, 68)
+text = "리그 / 개인 순위"
+
+[node name="TransferButton" parent="SafeArea/RootLayout/ContentScroll/Content/MenuGrid" instance=ExtResource("6_secondary")]
+custom_minimum_size = Vector2(0, 68)
+text = "이적 / 계약"
+
+[node name="EconomyButton" parent="SafeArea/RootLayout/ContentScroll/Content/MenuGrid" instance=ExtResource("6_secondary")]
+custom_minimum_size = Vector2(0, 68)
+text = "선수 자산 / 스폰서"
+
+[node name="RosterButton" parent="SafeArea/RootLayout/ContentScroll/Content/MenuGrid" instance=ExtResource("6_secondary")]
+custom_minimum_size = Vector2(0, 68)
+text = "구단 선수단"
+
+[node name="InjuryButton" parent="SafeArea/RootLayout/ContentScroll/Content/MenuGrid" instance=ExtResource("6_secondary")]
+custom_minimum_size = Vector2(0, 68)
+text = "부상 관리"
+
+[node name="RebirthButton" parent="SafeArea/RootLayout/ContentScroll/Content/MenuGrid" instance=ExtResource("6_secondary")]
+custom_minimum_size = Vector2(0, 68)
+text = "은퇴 / 환생"
+
+[node name="RestButton" parent="SafeArea/RootLayout/ContentScroll/Content/MenuGrid" instance=ExtResource("6_secondary")]
+custom_minimum_size = Vector2(0, 68)
+text = "휴식"
+
+[node name="NewsPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
+
+[node name="NewsContent" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/NewsPanel"]
+theme_override_constants/separation = 5
+
+[node name="NewsTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/NewsPanel/NewsContent"]
+theme_override_font_sizes/font_size = 17
+text = "LEAGUE NEWS · 리그 소식"
+
+[node name="NewsMessage" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/NewsPanel/NewsContent"]
+theme_override_colors/font_color = Color(0.66, 0.74, 0.82, 1)
+autowrap_mode = 3
+text = "리그 뉴스 데이터 연결 대기 중"
+
+[node name="BottomNavigation" type="HBoxContainer" parent="SafeArea/RootLayout"]
+theme_override_constants/separation = 8
+
+[node name="ScheduleTab" parent="SafeArea/RootLayout/BottomNavigation" instance=ExtResource("6_secondary")]
+custom_minimum_size = Vector2(0, 54)
+text = "일정"
+
+[node name="PlayerTab" parent="SafeArea/RootLayout/BottomNavigation" instance=ExtResource("6_secondary")]
+custom_minimum_size = Vector2(0, 54)
+text = "선수"
+
+[node name="CareerTab" parent="SafeArea/RootLayout/BottomNavigation" instance=ExtResource("6_secondary")]
+custom_minimum_size = Vector2(0, 54)
+text = "커리어"
+
+[node name="InfoPopup" parent="." instance=ExtResource("8_popup")]
