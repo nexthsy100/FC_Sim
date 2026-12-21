@@ -41,3 +41,25 @@ Run one selected fixture as an incremental Open Football session. Godot renders 
 - The match-start screen remains locked and explains that the current native API only returns a completed match.
 - It must never fall back to simulate_fixture_match_data or play_matchday.
 - No real match simulation is executed by verification.
+
+
+## Source audit findings (2026-12-21)
+
+The vendored Open Football source was inspected directly before changing the runtime:
+
+- `engine/run/lifecycle.rs::FootballEngine::play_with_config` currently owns setup, the `StateManager`, the period loop, shootout dispatch, final result construction, and profiler reset.
+- `play_inner` is the existing authoritative per-period tick driver. Each live tick runs dead-time handling, coach evaluation, tactical refresh, ball/player AI, medical checks, substitution review, and substitution-window progression in that order.
+- The per-period `MatchLoopState` is currently a local variable created inside `play_inner`; its cadence counters, tick context, event collection, substitution timers, and position-recording cursor are discarded when that period returns. A persistent session must own this state across bounded calls and explicitly recreate it only at period boundaries.
+- `StateManager` is already stateful and advances through first half, half time, second half, extra time, and penalty shootout. Its state and the calls to `handle_state_finish` must remain part of the same session.
+- Penalty shootout is currently a discrete resolver (`run_penalty_shootout`), not a tick loop. To make every match phase interruptible, the shootout needs a resumable kick-by-kick state; it must not be hidden inside one unbounded advance call.
+- `MatchField` owns the authoritative live ball and player collection. Snapshot positions must be read from these objects, not from replay recordings or interpolated trajectories.
+
+### Implementation sequence derived from the audit
+
+1. Extract a period runner that owns `MatchLoopState` and advances at most N authoritative ticks while preserving the existing hook order.
+2. Add a match session owner for `MatchField`, `MatchContext`, `StateManager`, position data, and the current period runner. Handle period transitions without resetting match-level state.
+3. Convert the shootout resolver to resumable kick steps, preserving the existing taker selection, RNG stream, score accounting, and 30-round safety cap.
+4. Make `play_with_config` a compatibility loop over the same session implementation, then add deterministic equivalence tests against the existing full-match result path.
+5. Expose a narrow snapshot DTO from actual field/context state; only then bind Godot begin/advance/snapshot/finish methods and connect the renderer.
+
+No native API or Godot screen was enabled by this audit. The match-start guard remains required until all five stages are implemented and verified.
