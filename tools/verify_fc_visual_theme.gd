@@ -102,6 +102,19 @@ func _run() -> void:
 		push_error("FC_VISUAL_THEME_FAIL match_preparation_to_start_navigation_missing")
 		quit(1)
 		return
+	var preparation_pitch_features := [
+		"func _add_career_team_pitch(",
+		"position_slot",
+		"ForwardRight",
+		"AttackingMidfielderCenter",
+		"CAREER_TEAM_PITCH_RENDERED",
+		"starters.size() != 11"
+	]
+	for feature in preparation_pitch_features:
+		if not preparation_source.contains(feature):
+			push_error("FC_VISUAL_THEME_FAIL match_preparation_pitch_feature_missing=" + feature)
+			quit(1)
+			return
 	var live_runner_source := FileAccess.get_file_as_string("res://scripts/systems/fixture_match_runner.gd")
 	var required_live_runner_features := [
 		"func begin_live_fixture(",
