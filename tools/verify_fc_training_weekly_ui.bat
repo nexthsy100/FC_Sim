@@ -42,7 +42,7 @@ echo [70%%] STAGE=%STAGE%
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto :fail
 
-findstr /i /c:"SCRIPT ERROR:" /c:"Failed to load script" /c:"Invalid call." /c:"Node not found:" "%LOG%" >nul
+findstr /i /c:"SCRIPT ERROR:" /c:"Parse Error:" /c:"Failed to load script" /c:"Invalid call." /c:"Node not found:" "%LOG%" >nul
 if not errorlevel 1 (
   set "STAGE=RUNTIME_ERROR_SCAN"
   set "CAUSE=Godot reported a script/runtime dependency error."
