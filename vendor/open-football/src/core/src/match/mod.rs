@@ -164,7 +164,10 @@ pub use engine::{
 pub(crate) use state::GameState;
 
 // A match in progress, for harnesses and the worker wire.
-pub use engine::{CoachCard, FootballEngine, MatchEngineConfig, MatchPlayer, PlayerSide};
+pub use engine::{
+    CoachCard, FootballEngine, LiveMatchSession, LiveMatchSnapshot, LivePlayerSnapshot,
+    MatchEngineConfig, MatchPlayer, PlayerSide,
+};
 
 // Recording/replay value types.
 pub use result::{
