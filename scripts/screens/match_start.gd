@@ -159,6 +159,7 @@ func _build_screen() -> void:
 	_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_clock_label)
 
+	# 경기 중 행동 선택 UI: 실제 공 소유 상태에 따라 아래 버튼을 활성화한다.
 	var action_title := Label.new()
 	action_title.text = "내 선수 행동"
 	action_title.add_theme_color_override("font_color", Color("#d7b66b"))
