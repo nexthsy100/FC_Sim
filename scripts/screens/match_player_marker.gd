@@ -3,7 +3,8 @@ class_name MatchPlayerMarker
 
 @export var career_panel_style: StyleBox
 
-@onready var player_name_label: Label = $PlayerName
+@onready var position_label: Label = $MarkerContent/PositionLabel
+@onready var player_name_label: Label = $MarkerContent/PlayerName
 
 var normalized_position := Vector2(0.5, 0.5)
 
@@ -11,11 +12,8 @@ func configure(starter: Dictionary, position_value: Vector2) -> void:
 	var is_career_player := bool(starter.get("is_career_player", false))
 	var name_value := str(starter.get("name", "선수"))
 	var position_group := _position_name(str(starter.get("position_group", "")))
-	player_name_label.text = "%s%s\n%s" % [
-		"★ " if is_career_player else "",
-		position_group,
-		name_value
-	]
+	position_label.text = position_group
+	player_name_label.text = ("★ " if is_career_player else "") + name_value
 	if is_career_player and career_panel_style != null:
 		add_theme_stylebox_override("panel", career_panel_style)
 	normalized_position = position_value
