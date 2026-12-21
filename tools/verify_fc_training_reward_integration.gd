@@ -105,15 +105,17 @@ func _run() -> void:
 	}
 	var sunday_cycle: Dictionary = game_state.get_training_cycle_status()
 	_check(str(sunday_cycle.get("window_start", "")) == "2026-01-05"
-		and str(sunday_cycle.get("window_end", "")) == "2026-01-11",
-		"WEEKLY_WINDOW_IS_MONDAY_THROUGH_SUNDAY")
+		and str(sunday_cycle.get("window_end", "")) == "2026-01-11"
+		and str(sunday_cycle.get("next_reset_date", "")) == "2026-01-12",
+		"WEEKLY_WINDOW_IS_MONDAY_THROUGH_SUNDAY_AND_NEXT_RESET_IS_MONDAY")
 	_check(int(sunday_cycle.get("sessions", -1)) == 3
 		and int(sunday_cycle.get("remaining", -1)) == 0,
 		"WEEKLY_THREE_SESSION_LIMIT_COUNTS_CURRENT_WEEK_ONLY")
 	game_state._data["current_date"] = "2026-01-12"
 	var monday_cycle: Dictionary = game_state.get_training_cycle_status()
 	_check(str(monday_cycle.get("window_start", "")) == "2026-01-12"
-		and str(monday_cycle.get("window_end", "")) == "2026-01-18",
+		and str(monday_cycle.get("window_end", "")) == "2026-01-18"
+		and str(monday_cycle.get("next_reset_date", "")) == "2026-01-19",
 		"WEEKLY_RESET_STARTS_ON_NEXT_MONDAY")
 	_check(int(monday_cycle.get("sessions", -1)) == 0
 		and int(monday_cycle.get("remaining", -1)) == 3,
