@@ -91,9 +91,10 @@ func record_match(match_id: String, season: int, home_club_id: String,
 	if persist and not save_stats():
 		matches.erase(normalized_id)
 		return false
-	print("[PlayerCareerStats] MATCH_RECORDED id=", normalized_id,
-		" season=", season, " players=", player_records.size(),
-		" substitutions=", raw_substitutions.size())
+	if persist:
+		print("[PlayerCareerStats] MATCH_RECORDED id=", normalized_id,
+			" season=", season, " players=", player_records.size(),
+			" substitutions=", raw_substitutions.size())
 	return true
 
 
