@@ -6,7 +6,7 @@ const WORLD_SCENE = preload("res://scenes/training3d/worlds/dribbling_training_3
 const ACTION_PROMPT_SCENE = preload("res://scenes/training3d/ui/dribbling_action_prompt.tscn")
 const PROMPT_SIZE := Vector2(460.0, 460.0)
 
-var action_prompt: DribblingActionPrompt
+var action_prompt: Control
 var action_feedback_label: Label
 var current_action_id := ""
 
@@ -55,18 +55,31 @@ func _build_pads(overlay: Control) -> void:
 	action_feedback_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pads_root.add_child(action_feedback_label)
 
-	action_prompt = ACTION_PROMPT_SCENE.instantiate() as DribblingActionPrompt
+	var prompt_instance := ACTION_PROMPT_SCENE.instantiate()
+	if prompt_instance == null:
+		push_error("[DRIBBLING_UI] Action prompt scene could not be instantiated.")
+		return
+	action_prompt = prompt_instance as Control
+	if action_prompt == null:
+		push_error("[DRIBBLING_UI] Action prompt root is not a Control.")
+		prompt_instance.queue_free()
+		return
 	action_prompt.name = "DribblingActionPrompt"
 	action_prompt.visible = false
 	pads_root.add_child(action_prompt)
-	action_prompt.action_pressed.connect(_on_action_button_pressed)
+	if not action_prompt.has_signal("action_pressed"):
+		push_error("[DRIBBLING_UI] Action prompt is missing action_pressed signal.")
+		return
+	action_prompt.connect("action_pressed", Callable(self, "_on_action_button_pressed"))
+	if not action_prompt.has_method("set_action_label") or not action_prompt.has_method("set_progress") or not action_prompt.has_method("set_prompt_visible"):
+		push_error("[DRIBBLING_UI] Action prompt is missing required UI methods.")
 
 func _process(_delta: float) -> void:
 	if not is_instance_valid(action_prompt) or not action_prompt.visible:
 		return
 	if active_training is DribblingTraining25D:
 		var dribbling := active_training as DribblingTraining25D
-		action_prompt.set_progress(dribbling.prompt_elapsed / maxf(dribbling.active_prompt_lifetime, 0.01))
+		action_prompt.call("set_progress", dribbling.prompt_elapsed / maxf(dribbling.active_prompt_lifetime, 0.01))
 
 func _after_stage_built() -> void:
 	if is_instance_valid(status_label):
@@ -78,9 +91,9 @@ func _on_action_prompted(action_id: String, label_text: String) -> void:
 	if not is_instance_valid(action_prompt):
 		return
 	current_action_id = action_id
-	action_prompt.set_action_label(label_text)
-	action_prompt.set_progress(0.0)
-	action_prompt.set_prompt_visible(true)
+	action_prompt.call("set_action_label", label_text)
+	action_prompt.call("set_progress", 0.0)
+	action_prompt.call("set_prompt_visible", true)
 	var slots := [
 		Vector2(0.18, 0.70),
 		Vector2(0.50, 0.76),
@@ -105,7 +118,7 @@ func _on_action_button_pressed() -> void:
 func _on_action_prompt_cleared() -> void:
 	current_action_id = ""
 	if is_instance_valid(action_prompt):
-		action_prompt.set_prompt_visible(false)
+		action_prompt.call("set_prompt_visible", false)
 
 func _on_action_feedback(message: String, result_type: String) -> void:
 	if not is_instance_valid(action_feedback_label):
