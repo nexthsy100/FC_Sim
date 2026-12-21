@@ -132,7 +132,8 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 		return _live_failure("invalid_or_empty_player_state_payload")
 	var raw := str(_runtime.call("begin_live_fixture", fixture_id, match_date, home_id, away_id, state_payload_json))
 	var parsed: Variant = JSON.parse_string(raw)
-	if not parsed is Dictionary or str(parsed.get("status", "")).begins_with("LIVE_MATCH_") == false:
+	var live_status := str(parsed.get("status", "")) if parsed is Dictionary else ""
+	if not parsed is Dictionary or live_status == "LIVE_MATCH_FAILED" or not live_status.begins_with("LIVE_MATCH_"):
 		return _live_failure("native_begin_failed: " + raw.left(1200))
 	if int(parsed.get("session_id", 0)) <= 0:
 		return _live_failure("native_begin_missing_session_id")
