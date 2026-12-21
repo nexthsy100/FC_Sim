@@ -111,7 +111,19 @@ func _build_player_panel() -> PanelContainer:
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	portrait.texture = _load_profile_photo(str(_profile.get("photo_path", "")))
+	portrait.clip_contents = true
 	row.add_child(portrait)
+	var uniform_overlay := TextureRect.new()
+	uniform_overlay.name = "UniformOverlay"
+	uniform_overlay.texture = preload("res://assets/Image/Player/uniform_001.png")
+	uniform_overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	uniform_overlay.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	uniform_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	uniform_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	uniform_overlay.z_index = 1
+	uniform_overlay.modulate = _get_player_uniform_color()
+	uniform_overlay.visible = portrait.texture != null
+	portrait.add_child(uniform_overlay)
 
 	var details := VBoxContainer.new()
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -154,6 +166,25 @@ func _build_player_panel() -> PanelContainer:
 	]
 	number.add_theme_color_override("font_color", Color("#a9bdce"))
 	details.add_child(number)
+	var state := _get_career_player_state()
+	var condition_value := int(state.get("condition", 9000))
+	var fitness_value := int(state.get("fitness", 9000))
+	var state_column := VBoxContainer.new()
+	state_column.add_theme_constant_override("separation", 4)
+	details.add_child(state_column)
+	state_column.add_child(_build_status_meter("컨디션", condition_value))
+	state_column.add_child(_build_status_meter("경기 체력", fitness_value))
+	var status_flags: Array[String] = []
+	if bool(state.get("is_injured", false)):
+		status_flags.append("부상 상태")
+	if bool(state.get("is_banned", false)):
+		status_flags.append("출전 정지")
+	if not status_flags.is_empty():
+		var warning := Label.new()
+		warning.text = " · ".join(status_flags)
+		warning.add_theme_color_override("font_color", Color("#ff9b86"))
+		warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		state_column.add_child(warning)
 	var note := Label.new()
 	note.text = "커리어 생성 선수 · 원본 선수 DB와 분리 저장"
 	note.add_theme_font_size_override("font_size", 12)
@@ -161,6 +192,49 @@ func _build_player_panel() -> PanelContainer:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.add_child(note)
 	return panel
+
+func _get_career_player_state() -> Dictionary:
+	var native_id := int(_profile.get("native_id", 0))
+	if native_id <= 0 or not PlayerCareerState.loaded:
+		return {"condition": 9000, "fitness": 9000, "is_injured": false, "is_banned": false}
+	return PlayerCareerState.get_player_state_by_native_id(native_id)
+
+func _get_player_uniform_color() -> Color:
+	var color_value := str(_team.get("primary_color", "#164A9B")).strip_edges()
+	return Color.from_string(color_value, Color("#164A9B"))
+
+func _build_status_meter(label_text: String, raw_value: int) -> Control:
+	var value := clampi(raw_value, 0, 10000)
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 2)
+	var heading := HBoxContainer.new()
+	var label := Label.new()
+	label.text = label_text
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.add_theme_font_size_override("font_size", 12)
+	heading.add_child(label)
+	var value_label := Label.new()
+	value_label.text = "%d%%" % roundi(float(value) / 100.0)
+	value_label.add_theme_font_size_override("font_size", 12)
+	value_label.add_theme_color_override("font_color", Color("#a9bdce"))
+	heading.add_child(value_label)
+	row.add_child(heading)
+	var bar := ProgressBar.new()
+	bar.min_value = 0
+	bar.max_value = 10000
+	bar.value = value
+	bar.show_percentage = false
+	bar.custom_minimum_size.y = 9
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("#55b98b") if value >= 6500 else (Color("#d7a441") if value >= 3500 else Color("#d65a5a"))
+	fill.set_corner_radius_all(4)
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("#263b55")
+	track.set_corner_radius_all(4)
+	bar.add_theme_stylebox_override("fill", fill)
+	bar.add_theme_stylebox_override("background", track)
+	row.add_child(bar)
+	return row
 
 func _build_next_match_panel() -> PanelContainer:
 	var panel := PanelContainer.new()
