@@ -997,6 +997,7 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
         if self.finished {
             return Err(LivePlayerActionError::MatchFinished);
         }
+        let current_ball_owner = self.field.ball.current_owner;
         let player = self
             .field
             .players
@@ -1006,7 +1007,7 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
         if player.off_pitch {
             return Err(LivePlayerActionError::PlayerNotOnPitch);
         }
-        if self.field.ball.current_owner != Some(player_id) {
+        if current_ball_owner != Some(player_id) {
             return Err(LivePlayerActionError::NotInPossession);
         }
         if player.state.is_committed_action() {
