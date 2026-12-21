@@ -1,15 +1,171 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
-[ext_resource type="Script" path="res://scripts/screens/match_preparation.gd" id="1"]
-
-[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_mobile_theme"]
+[ext_resource type="Script" path="res://scripts/screens/match_preparation.gd" id="1_script"]
+[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://assets/ui/GamePlay/Soccer_Tactics_Board.png" id="3_pitch"]
+[ext_resource type="Script" path="res://scripts/ui/pitch_line_overlay.gd" id="4_lines"]
 
 [node name="MatchPreparation" type="Control"]
-theme = ExtResource("2_mobile_theme")
-layout_mode = 3
+theme = ExtResource("2_theme")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1")
+script = ExtResource("1_script")
+
+[node name="SafeArea" type="MarginContainer" parent="."]
+anchors_preset = 15
+anchor_left = 0.025
+anchor_top = 0.035
+anchor_right = 0.975
+anchor_bottom = 0.985
+offset_top = 58.0
+offset_bottom = -72.0
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_right = 10
+
+[node name="RootLayout" type="VBoxContainer" parent="SafeArea"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="SafeArea/RootLayout"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "경기 준비"
+
+[node name="FixturePanel" type="PanelContainer" parent="SafeArea/RootLayout"]
+layout_mode = 2
+
+[node name="FixtureColumn" type="VBoxContainer" parent="SafeArea/RootLayout/FixturePanel"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Competition" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "K1 · 2027 시즌"
+
+[node name="Date" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "2027-02-23"
+
+[node name="Matchup" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "홈팀 vs 원정팀"
+
+[node name="DateStatus" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+text = "경기 일정"
+
+[node name="PitchHeading" type="Label" parent="SafeArea/RootLayout"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "내 팀 선발 배치"
+
+[node name="PitchArea" type="Control" parent="SafeArea/RootLayout"]
+custom_minimum_size = Vector2(0, 820)
+layout_mode = 2
+size_flags_vertical = 3
+clip_contents = true
+
+[node name="PitchCanvas" type="Control" parent="SafeArea/RootLayout/PitchArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+clip_contents = true
+
+[node name="PitchBoard" type="TextureRect" parent="SafeArea/RootLayout/PitchArea/PitchCanvas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_pitch")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="PitchLines" type="Control" parent="SafeArea/RootLayout/PitchArea/PitchCanvas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("4_lines")
+mouse_filter = 2
+
+[node name="PlayerMarkers" type="Control" parent="SafeArea/RootLayout/PitchArea/PitchCanvas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TacticsPanel" type="PanelContainer" parent="SafeArea/RootLayout"]
+layout_mode = 2
+
+[node name="TacticsColumn" type="VBoxContainer" parent="SafeArea/RootLayout/TacticsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TacticsTitle" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "팀 전술"
+
+[node name="mentality" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="build_up" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="pressing" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="defensive_line" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="width" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="tempo" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="TacticsNote" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+text = "저장한 전술은 다음 경기 시작 시 내 구단의 경기 계획에 반영됩니다."
+
+[node name="StartButton" type="Button" parent="."]
+anchors_preset = 10
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -66.0
+offset_right = -16.0
+offset_bottom = -8.0
+theme_override_font_sizes/font_size = 20
+text = "경기 시작 화면  →"
