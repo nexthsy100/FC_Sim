@@ -65,7 +65,7 @@ func _build_table() -> void:
 		var club := TestDatabase.get_team(club_id)
 		var emblem := VISUAL_THEME.get_club_emblem(club)
 		var item := ROW_SCENE.instantiate()
-		item.set_row_data(row, index + 1, club_id == _club_id, emblem, index % 2 == 1)
+		item.call("set_row_data", row, index + 1, club_id == _club_id, emblem, index % 2 == 1)
 		rows_container.add_child(item)
 	print("[StandingsUI] LEAGUE_TABLE_READY season=", SEASON,
 		" competition=", _league, " clubs=", _standings.size(),
