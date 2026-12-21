@@ -393,89 +393,100 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         context: &mut MatchContext,
         match_data: &mut ResultMatchPositionData,
     ) {
-        let prof_on = PhaseProf::enabled();
+        let mut runner = PeriodRunner::new(field, context, match_data);
+        while !runner.advance(field, context, match_data, usize::MAX) {}
+    }
 
-        // **The interval.**
-        //
-        // `HalfTime` is a state that runs no ticks — `increment_time` returns
-        // false for it on the first call, so the loop below never executes a
-        // body. A change at the break is still worth making: it is the single
-        // most common substitution minute in real football, because it costs
-        // the manager nothing — none of his three windows, and a dressing room
-        // to explain it in.
-        //
-        // It is not MADE here, though. There is no play here to show it in,
-        // so the whistle only opens the interval and the look below spends it
-        // at the first stoppage of the second half, walked on and clipped like
-        // any other change — see [`SubstitutionWindows::open_interval`]. The
-        // coaches reconsider their plans here, so a change of plan is in
-        // force from the second-half kickoff.
-        if context.state.match_state.is_interval() {
-            context.substitution_windows.open_interval();
-            context.give_half_time_talks(field);
-            Self::decide_plans(field, context);
-            return;
+    /// A resumable driver for one playing period. The state that used to be
+    /// local to play_inner now lives as long as the period, so bounded calls
+    /// continue the same tick cadence, event queue, timers, and position cursor.
+    pub(crate) struct PeriodRunner {
+        state: Option<MatchLoopState>,
+    }
+
+    impl PeriodRunner {
+        pub(crate) fn new(
+            field: &MatchField,
+            context: &mut MatchContext,
+            match_data: &ResultMatchPositionData,
+        ) -> Self {
+            // Half-time is a zero-tick state, but its interval hooks still run
+            // exactly once before the state manager advances to the next period.
+            if context.state.match_state.is_interval() {
+                context.substitution_windows.open_interval();
+                context.give_half_time_talks(field);
+                FootballEngine::<W, H>::decide_plans(field, context);
+                return Self { state: None };
+            }
+
+            let initial_t = context.total_match_time;
+            let next_position_record_ms =
+                (initial_t / FootballEngine::<W, H>::POSITION_RECORD_INTERVAL_MS + 1)
+                    * FootballEngine::<W, H>::POSITION_RECORD_INTERVAL_MS;
+            let track_positions = match_data.is_tracking_positions();
+            Self {
+                state: Some(MatchLoopState::new(
+                    field,
+                    context,
+                    next_position_record_ms,
+                    track_positions,
+                )),
+            }
         }
 
-        // Position recording cursor — replaces the per-tick
-        // `timestamp % POSITION_RECORD_INTERVAL_MS == 0` check. Round
-        // the starting timestamp UP to the next multiple of the
-        // recording interval so a half restart preserves the original
-        // 30 ms cadence (the loop increments time *before* the body,
-        // so we never see `t == 0`).
-        let initial_t = context.total_match_time;
-        let next_position_record_ms =
-            (initial_t / Self::POSITION_RECORD_INTERVAL_MS + 1) * Self::POSITION_RECORD_INTERVAL_MS;
-        let track_positions = match_data.is_tracking_positions();
-        let mut state =
-            MatchLoopState::new(field, context, next_position_record_ms, track_positions);
+        /// Advance no more than tick_budget period-clock iterations. Dead-time
+        /// celebration/substitution iterations count toward the budget as well:
+        /// they advance the authoritative match clock even though no live AI tick
+        /// is run. Returns true only once the period has been closed.
+        pub(crate) fn advance(
+            &mut self,
+            field: &mut MatchField,
+            context: &mut MatchContext,
+            match_data: &mut ResultMatchPositionData,
+            tick_budget: usize,
+        ) -> bool {
+            let state = match self.state.as_mut() {
+                Some(state) => state,
+                None => return true,
+            };
+            let prof_on = PhaseProf::enabled();
+            let mut processed = 0usize;
 
-        // The clock running out does not end a period while a penalty is
-        // still to be taken or still travelling — the laws extend it.
-        while context.increment_time() || field.ball.penalty_in_progress(context.current_tick()) {
-            // Post-goal dead time. No ball physics, no AI, no events, no
-            // coach evals — see `MatchContext::dead_ball_until_ms` for why
-            // the pause is load-bearing (it consumed the post-goal hot
-            // window that made goals beget goals).
-            //
-            // What DOES run is the celebration: the ball settling in the
-            // net, the scorer's run, the pile-on, somebody fetching the ball
-            // back. It is a cutscene — no decision inside it can reach a
-            // ball, a duel or the RNG stream — and the restart it performs
-            // at the end of the window leaves precisely the state the old
-            // instant reset left at the start of it. Recording it is the
-            // point: with the tick body skipped outright the replay held
-            // the last pre-goal frame for a minute, which is why the ball
-            // appeared to stop dead on the goal line.
-            if Self::run_dead_time(field, context, match_data, &mut state) {
-                continue;
+            while processed < tick_budget
+                && (context.increment_time()
+                    || field.ball.penalty_in_progress(context.current_tick()))
+            {
+                processed += 1;
+
+                // Post-goal/substitution dead time advances the clock and
+                // presentation state, but intentionally skips all live AI hooks.
+                if FootballEngine::<W, H>::run_dead_time(field, context, match_data, state) {
+                    continue;
+                }
+
+                if context.goal_celebration.is_some() {
+                    GoalSequence::advance(field, context);
+                }
+                if context.substitution_break.is_some() {
+                    SubstitutionBreak::advance_window(field, context);
+                }
+
+                state.begin_tick();
+                FootballEngine::<W, H>::run_coach_evaluation(field, context, state, prof_on);
+                FootballEngine::<W, H>::run_tactical_refresh(field, context, state, prof_on);
+                FootballEngine::<W, H>::run_live_tick(field, context, match_data, state);
+                FootballEngine::<W, H>::run_medical_pass(field, context, match_data, state);
+                FootballEngine::<W, H>::run_substitution_review(context, state);
+                FootballEngine::<W, H>::run_substitution_look(field, context, match_data, state);
             }
 
-            // The window has closed. Any celebration still standing performs
-            // its restart here, BEFORE the first live tick — so play resumes
-            // from the kickoff set-up, exactly as it did when the reset
-            // happened at the far end of the window. It cannot be done inside
-            // the branch above, whose own condition is what keeps the clock
-            // short of the restart instant. A substitution window that is
-            // still open lands its walkers for the same reason.
-            if context.goal_celebration.is_some() {
-                GoalSequence::advance(field, context);
+            if processed < tick_budget {
+                FootballEngine::<W, H>::finish_play_period(field, context);
+                self.state = None;
+                return true;
             }
-            if context.substitution_break.is_some() {
-                SubstitutionBreak::advance_window(field, context);
-            }
-
-            state.begin_tick();
-
-            Self::run_coach_evaluation(field, context, &mut state, prof_on);
-            Self::run_tactical_refresh(field, context, &mut state, prof_on);
-            Self::run_live_tick(field, context, match_data, &mut state);
-            Self::run_medical_pass(field, context, match_data, &mut state);
-            Self::run_substitution_review(context, &mut state);
-            Self::run_substitution_look(field, context, match_data, &mut state);
+            false
         }
-
-        Self::finish_play_period(field, context);
     }
 
     /// Celebrate a goal or walk a substitution until its window closes.
