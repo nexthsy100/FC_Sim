@@ -139,22 +139,9 @@ func _render_calendar() -> void:
 				day_text += "\n완료 %d" % completed_count
 		button.text = day_text
 		button.add_theme_color_override("font_color", Color("#f2cb7b") if our_match else Color("#e7edf2"))
-		var selected := date == _selected_date
-		button.add_theme_stylebox_override("normal", _day_style(Color("#285c78") if selected else (Color("#31543f") if date == today else (Color("#263f4b") if our_match else Color("#172d38")))))
-		button.add_theme_stylebox_override("hover", _day_style(Color("#376d88")))
-		button.add_theme_stylebox_override("pressed", _day_style(Color("#397b96")))
+		button.button_pressed = date == _selected_date
 		button.pressed.connect(_on_day_selected.bind(date))
 		calendar_grid.add_child(button)
-
-func _day_style(color: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_corner_radius_all(6)
-	style.content_margin_left = 1
-	style.content_margin_right = 1
-	style.content_margin_top = 3
-	style.content_margin_bottom = 3
-	return style
 
 func _on_day_selected(date: String) -> void:
 	_selected_date = date
