@@ -1,0 +1,20 @@
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards strict)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[CareerProfile] PROFILE_SAVED name=cf club=SUWON_BLUEWINGS native_id=4294110591
+[CareerProfile] PROFILE_LOADED name=cf club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=23 schema=1
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+LIVE_NATIVE_API_OK class=OpenFootballRuntime methods=begin_live_fixture,advance_live_fixture,get_live_fixture_snapshot,queue_live_player_action,cancel_live_fixture,finish_live_fixture simulation_started=false
+ERROR: Can't free a RefCounted object.
+   at: callp (core/object/object.cpp:781)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tools/verify_live_native_api.gd:45)
+SCRIPT ERROR: Attempted to free a RefCounted object.
+   at: _run (res://tools/verify_live_native_api.gd:45)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tools/verify_live_native_api.gd:45)
