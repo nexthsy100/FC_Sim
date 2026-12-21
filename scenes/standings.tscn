@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/screens/standings.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
@@ -6,7 +6,6 @@
 [ext_resource type="PackedScene" path="res://scenes/common/buttons/icon_button.tscn" id="4_icon"]
 [ext_resource type="PackedScene" path="res://scenes/common/popups/confirm_popup.tscn" id="5_popup"]
 [ext_resource type="Texture2D" path="res://assets/ui/Sample/Sample_BG.png" id="6_background"]
-[ext_resource type="PackedScene" path="res://scenes/common/cards/player_rank_row.tscn" id="7_player_row"]
 
 [node name="Standings" type="Control"]
 theme = ExtResource("2_theme")
@@ -126,21 +125,27 @@ layout_mode=2
 theme_override_constants/separation=6
 
 [node name="GoalsButton" type="Button" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll/CategoryBar"]
+toggle_mode=true
 layout_mode=2
 text="득점"
 [node name="AssistsButton" type="Button" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll/CategoryBar"]
+toggle_mode=true
 layout_mode=2
 text="도움"
 [node name="AppearancesButton" type="Button" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll/CategoryBar"]
+toggle_mode=true
 layout_mode=2
 text="출전"
 [node name="RatingButton" type="Button" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll/CategoryBar"]
+toggle_mode=true
 layout_mode=2
 text="평점"
 [node name="SavesButton" type="Button" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll/CategoryBar"]
+toggle_mode=true
 layout_mode=2
 text="선방"
 [node name="MinutesButton" type="Button" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll/CategoryBar"]
+toggle_mode=true
 layout_mode=2
 text="출전 시간"
 
