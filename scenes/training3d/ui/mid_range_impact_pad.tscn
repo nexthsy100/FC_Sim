@@ -1,0 +1,54 @@
+[gd_scene format=3 uid="uid://fhmylvjnskr"]
+
+[ext_resource type="Script" uid="uid://b43kyx1is02xu" path="res://scripts/training3d/ui/touch_impact_pad.gd" id="1_impact"]
+[ext_resource type="Texture2D" uid="uid://cujh1dx6yj70j" path="res://assets/ui/touch/impact_pad_base.svg" id="2_base"]
+[ext_resource type="Texture2D" uid="uid://ca314kqd44xj8" path="res://assets/ui/touch/impact_marker.svg" id="3_marker"]
+
+[node name="ImpactPad" type="Control" unique_id=324679660]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_impact")
+
+[node name="PadBackground" type="TextureRect" parent="." unique_id=1403083341]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_base")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ContactMarker" type="TextureRect" parent="." unique_id=277982113]
+modulate = Color(1, 1, 1, 0.82)
+z_index = 2
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 0
+offset_left = 844.9
+offset_top = 1061.8
+offset_right = 944.9
+offset_bottom = 1161.8
+mouse_filter = 2
+texture = ExtResource("3_marker")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ModeLabel" type="Label" parent="." unique_id=2048795792]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -49.0
+offset_bottom = -5.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 0.95)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+vertical_alignment = 1
