@@ -183,6 +183,7 @@ func _run() -> void:
 		"is_career_player",
 		"player.is_force_match_selection = true",
 		"CareerPlayerForceSelection",
+		"career_player_force_selection_flag_is_scoped_to_career_rows",
 		"CareerPlayerStartingXI",
 		"CareerPlayerPositionSlot",
 		"native_group_for_position(assigned_position)",
