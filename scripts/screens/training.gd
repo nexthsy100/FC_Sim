@@ -1,7 +1,5 @@
 extends Control
 
-const TRAINING_CARD_SCENE: PackedScene = preload("res://scenes/training_card.tscn")
-
 const TRAINING_CATALOG: Array[Dictionary] = [
 	{"name":"골 결정력", "description":"3D 필드에서 위치·조준·임팩트·파워를 조절해 5회 슈팅합니다.", "scene":"res://scenes/training/finishing_training_3d.tscn"},
 	{"name":"프리킥", "description":"3D 세트피스에서 수비벽·거리·각도·회전·파워를 조절합니다.", "scene":"res://scenes/training/free_kick_training_3d_v2.tscn"},
@@ -47,13 +45,20 @@ func _build_screen() -> void:
 	used_label.text = "이번 주 완료 종목  ·  " + (", ".join(PackedStringArray(used_names)) if not used_names.is_empty() else "없음")
 	player_label.text = "%s 선수 · %s" % [str(player.get("name", "선수")), str(player.get("position", ""))]
 
-	for child in training_list.get_children():
-		child.queue_free()
-	for item in TRAINING_CATALOG:
-		var card := TRAINING_CARD_SCENE.instantiate() as TrainingCard
-		training_list.add_child(card)
-		card.configure(item, cycle)
-		card.training_requested.connect(_start_training)
+	var cards := training_list.get_children()
+	if cards.size() != TRAINING_CATALOG.size():
+		push_error("[TrainingUI] Scene card count mismatch: expected=%d actual=%d" % [
+			TRAINING_CATALOG.size(), cards.size()
+		])
+		return
+	for index in range(TRAINING_CATALOG.size()):
+		var card := cards[index] as TrainingCard
+		if card == null:
+			push_error("[TrainingUI] Invalid training card node at index %d" % index)
+			continue
+		card.configure(TRAINING_CATALOG[index], cycle)
+		if not card.training_requested.is_connected(_start_training):
+			card.training_requested.connect(_start_training)
 
 func _start_training(training_name: String, scene_path: String) -> void:
 	var availability: Dictionary = GameState.can_train(training_name)
