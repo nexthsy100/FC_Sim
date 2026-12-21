@@ -7,6 +7,7 @@ var delete_button: Button
 
 func _ready() -> void:
 	_build_screen()
+	VISUAL_THEME.apply_screen_chrome(self, Callable(), false)
 
 func _build_screen() -> void:
 	VISUAL_THEME.apply_background(self, VISUAL_THEME.START_BACKGROUND)
