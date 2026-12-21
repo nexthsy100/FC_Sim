@@ -139,3 +139,17 @@ No native API or Godot screen was enabled by this audit. The match-start guard r
 **Verification status:** source changes are committed but not yet locally compile-verified. Run `tools/verify_live_match_runtime.bat` after pulling. This remains compile-only and does not execute a match. No match simulation was executed for this step.
 
 **Still incomplete:** event-delta generation, user-controlled-player identity/lineup-slot binding, pitch/player/ball live renderer, legal-window action selection, and end-to-end Godot scene wiring. Do not unlock kickoff until these are implemented and verified.
+
+
+### Verification and adapter hardening (2026-12-21)
+
+**Step 5a compile check:** the user ran `tools/verify_live_match_runtime.bat` after the native finalization implementation. Both `CORE_CARGO_CHECK` and `NATIVE_CARGO_CHECK` passed, ending with `LIVE_MATCH_RUNTIME_COMPILE_CHECK_OK`. The only compiler output was two dead-code warnings for demo-only helpers. This was compile-only; no match was simulated.
+
+**Follow-up source hardening:**
+- Live kickoff now rejects fixtures already marked completed and fixtures with an existing saved player record.
+- Final result commit now has a recovery path for the narrow case where PlayerCareerStats was persisted but SeasonSchedule completion was interrupted. It reconciles the schedule from the existing record rather than consuming/simulating another match.
+- Godot smoke verification now loads the live fixture runner and player career stats scripts, checks all four live adapter methods, validates result-persistence wiring and commit ordering.
+
+**Important player identity finding:** the career-created player is stored separately in `CareerProfile`; `build_kleague_squad_with_states` currently constructs match squads only from real players in `runtime_players.json`. The career player therefore does not yet have a native Open Football player ID or guaranteed formation slot. The match-start preview marker is not proof of selection or participation. This must be solved before the user-controlled player can appear on the live pitch or receive match actions/stats.
+
+**Next implementation priority:** define a persistent, collision-safe native ID for the career player; construct the player's initial Open Football skills from the approved position-average/age-adjustment policy without altering frozen source DB attributes; inject the player into their club's matchday candidate pool; then make lineup-slot selection explicit and verifiable. Keep kickoff locked until the selected XI snapshot confirms the career player's ID and slot. No match simulation was executed during these changes.
