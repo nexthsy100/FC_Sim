@@ -66,18 +66,18 @@ theme_override_constants/separation = 3
 
 [node name="Title" type="Label" parent="SafeArea/RootLayout/Header"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 33
 text = "경기 일정"
 
 [node name="Subtitle" type="Label" parent="SafeArea/RootLayout/Header"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.68, 0.77, 0.84, 1)
 text = "2027 시즌 · K1 전체 경기 · 임시 편성"
 
 [node name="FixtureSummary" type="Label" parent="SafeArea/RootLayout"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 20
 text = "등록 경기 0개"
 
 [node name="ContentScroll" type="ScrollContainer" parent="SafeArea/RootLayout"]
@@ -109,7 +109,7 @@ text = "◀"
 [node name="MonthTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/MonthNavigation"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 27
 horizontal_alignment = 1
 vertical_alignment = 1
 text = "2027년 1월"
@@ -127,43 +127,43 @@ theme_override_constants/h_separation = 3
 
 [node name="Sunday" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/WeekdayGrid"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 text = "일"
 
 [node name="Monday" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/WeekdayGrid"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 text = "월"
 
 [node name="Tuesday" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/WeekdayGrid"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 text = "화"
 
 [node name="Wednesday" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/WeekdayGrid"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 text = "수"
 
 [node name="Thursday" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/WeekdayGrid"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 text = "목"
 
 [node name="Friday" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/WeekdayGrid"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 text = "금"
 
 [node name="Saturday" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/WeekdayGrid"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 text = "토"
 
@@ -176,7 +176,7 @@ theme_override_constants/v_separation = 3
 
 [node name="Legend" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.9, 0.78, 0.49, 1)
 autowrap_mode = 3
 text = "● 우리 구단 경기  ·  날짜별 숫자는 해당 날짜의 리그 전체 경기 수"
@@ -190,12 +190,12 @@ theme_override_constants/separation = 8
 
 [node name="SelectedDateTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/SelectedDatePanel/SelectedDateContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 25
 text = "선택 날짜"
 
 [node name="SelectedDateStatus" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/SelectedDatePanel/SelectedDateContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 19
 text = "예정 날짜"
 
 [node name="FixtureCards" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/SelectedDatePanel/SelectedDateContent"]
