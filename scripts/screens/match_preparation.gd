@@ -121,21 +121,30 @@ func _build_screen() -> void:
 	lineup_heading.add_theme_color_override("font_color", Color("#e6c47b"))
 	root.add_child(lineup_heading)
 
+	var lineup_scroll := ScrollContainer.new()
+	lineup_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lineup_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.add_child(lineup_scroll)
+	var lineup_content := VBoxContainer.new()
+	lineup_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lineup_content.add_theme_constant_override("separation", 8)
+	lineup_scroll.add_child(lineup_content)
+
 	if not _preview_error.is_empty():
 		var error_label := Label.new()
-		error_label.text = "선발 명단을 확인할 수 없습니다.\n" + _preview_error
+		error_label.text = "선발 명단을 확인할 수 없습니다.\\n" + _preview_error
 		error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		error_label.add_theme_color_override("font_color", Color("#ff9b9b"))
-		root.add_child(error_label)
+		lineup_content.add_child(error_label)
 	else:
-		_add_team_lineup(root, _lineup_preview.get("home", {}), home_id)
-		_add_team_lineup(root, _lineup_preview.get("away", {}), away_id)
+		_add_team_lineup(lineup_content, _lineup_preview.get("home", {}), home_id)
+		_add_team_lineup(lineup_content, _lineup_preview.get("away", {}), away_id)
 		var preview_note := Label.new()
 		preview_note.text = "표시된 포지션 슬롯은 Open Football 선발 결과입니다. 경기 시뮬레이션은 실행하지 않았습니다."
 		preview_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		preview_note.add_theme_font_size_override("font_size", 12)
 		preview_note.add_theme_color_override("font_color", Color("#a9bdce"))
-		root.add_child(preview_note)
+		lineup_content.add_child(preview_note)
 
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
