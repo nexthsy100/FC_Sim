@@ -497,13 +497,14 @@ impl OpenFootballRuntime {
         }
         let result = LIVE_MATCH_SESSIONS.with(|sessions| {
             let mut sessions = sessions.borrow_mut();
-            let Some(session) = sessions.get_mut(&(session_id as u64)) else {
+            if !sessions.contains_key(&(session_id as u64)) {
                 let known_ids: Vec<u64> = sessions.keys().copied().collect();
                 return Err(format!(
                     "Unknown live match session ID; current_thread={:?}; registry_count={}; known_session_ids={:?}",
                     std::thread::current().id(), sessions.len(), known_ids
                 ));
-            };
+            }
+            let session = sessions.get_mut(&(session_id as u64)).expect("session checked above");
             session.session.advance(tick_budget as usize);
             Ok(live_snapshot_json(session_id as u64, session.session.snapshot()))
         });
