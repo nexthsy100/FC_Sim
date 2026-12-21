@@ -12,8 +12,15 @@ var _preview_error := ""
 var _tactics: Dictionary = {}
 var _tactic_controls: Dictionary = {}
 
+@onready var error_panel: PanelContainer = $ErrorPanel
+@onready var error_message: Label = $ErrorPanel/ErrorColumn/ErrorMessage
+@onready var error_back_button: Button = $ErrorPanel/ErrorColumn/ErrorBackButton
+
 
 func _ready() -> void:
+	error_back_button.pressed.connect(func() -> void:
+		get_tree().change_scene_to_file("res://scenes/schedule.tscn")
+	)
 	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
 	_fixture_id = SeasonSchedule.get_selected_fixture_id()
 	_fixture = SeasonSchedule.get_fixture(_fixture_id)
@@ -91,25 +98,22 @@ func _add_career_team_pitch(parent: Control, team_preview: Variant) -> void:
 	if not team_preview is Dictionary:
 		return
 	var starters: Variant = team_preview.get("starters", [])
+	var markers_root: Control = parent.get_node("PitchCanvas/PlayerMarkers")
+	var marker_nodes := markers_root.get_children()
 	if not starters is Array or starters.size() != 11:
-		var warning := Label.new()
-		warning.text = "Open Football 선발 11명을 확인할 수 없습니다."
-		warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		warning.add_theme_color_override("font_color", Color("#ffb3a7"))
-		parent.add_child(warning)
+		for marker_node in marker_nodes:
+			(marker_node as Control).visible = false
+		$SafeArea/RootLayout/PitchArea/PitchWarning.visible = true
 		return
 
-	# Use the pitch area itself as the image canvas. AspectRatioContainer can
-	# collapse to a zero-sized child in this dynamic VBox layout on mobile.
+	# Pitch artwork, lines and all eleven marker controls are authored in the scene.
 	parent.custom_minimum_size = Vector2(0, clampf(parent.size.x * 1.42, 680.0, 1120.0))
 	parent.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	parent.clip_contents = true
 
 	var pitch: Control = parent.get_node("PitchCanvas")
-
 	var board: TextureRect = pitch.get_node("PitchBoard")
-
 	var line_overlay: Control = pitch.get_node("PitchLines")
 	line_overlay.configure(board.texture)
 
@@ -137,44 +141,23 @@ func _add_career_team_pitch(parent: Control, team_preview: Variant) -> void:
 		"ForwardCenter": Vector2(0.50, 0.17),
 		"ForwardRight": Vector2(0.75, 0.18)
 	}
-	for starter in starters:
-		if not starter is Dictionary:
+	for index in range(mini(starters.size(), marker_nodes.size())):
+		var starter: Variant = starters[index]
+		var marker := marker_nodes[index] as MatchPlayerMarker
+		if not starter is Dictionary or marker == null:
 			continue
 		var slot := str(starter.get("position_slot", ""))
 		if not slot_positions.has(slot):
+			marker.visible = false
 			continue
-		var marker := PanelContainer.new()
-		marker.custom_minimum_size = Vector2(78, 38)
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("#17352d") if bool(starter.get("is_career_player", false)) else Color("#233b4b")
-		style.border_color = Color("#f4d35e") if bool(starter.get("is_career_player", false)) else Color("#8aa3b5")
-		style.set_border_width_all(2 if bool(starter.get("is_career_player", false)) else 1)
-		style.set_corner_radius_all(6)
-		marker.add_theme_stylebox_override("panel", style)
-		var name_label := Label.new()
-		var player_name := str(starter.get("name", "선수"))
-		var position_group := _position_name(str(starter.get("position_group", "")))
-		name_label.text = "%s%s\\n%s" % [
-			"★ " if bool(starter.get("is_career_player", false)) else "",
-			position_group,
-			player_name
-		]
-		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		name_label.add_theme_font_size_override("font_size", 13)
-		name_label.add_theme_color_override("font_color", Color("#ffe08a") if bool(starter.get("is_career_player", false)) else Color("#ffffff"))
-		name_label.clip_text = true
-		marker.add_child(name_label)
-		var normalized: Vector2 = slot_positions[slot]
-		marker.set_meta("pitch_normalized_position", normalized)
-		marker.tooltip_text = "%s · %s" % [player_name, slot]
-		pitch.get_node("PlayerMarkers").add_child(marker)
+		marker.configure(starter, slot_positions[slot])
+	for index in range(starters.size(), marker_nodes.size()):
+		(marker_nodes[index] as Control).visible = false
 
-	pitch.resized.connect(_position_pitch_markers.bind(pitch.get_node("PlayerMarkers"), board))
-	call_deferred("_position_pitch_markers", pitch.get_node("PlayerMarkers"), board)
+	pitch.resized.connect(_position_pitch_markers.bind(markers_root, board))
+	call_deferred("_position_pitch_markers", markers_root, board)
 	print("[MatchPreparation] CAREER_TEAM_PITCH_RENDERED formation=", str(team_preview.get("formation", "")),
-		" starters=", starters.size(), " board_layout=direct_full_rect fullscreen_area=true simulation_started=false")
-
+		" starters=", starters.size(), " scene_authored_markers=true simulation_started=false")
 
 func _configure_tactics() -> void:
 	var descriptions := {
@@ -203,86 +186,12 @@ func _configure_tactics() -> void:
 		)
 		_tactic_controls[key] = option
 
-func _add_team_lineup(parent: VBoxContainer, team_preview: Variant, expected_club_id: String) -> void:
-	if not team_preview is Dictionary:
-		return
-	var panel := PanelContainer.new()
-	VISUAL_THEME.apply_panel(panel)
-	parent.add_child(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 3)
-	panel.add_child(column)
-	var starter_list: Array = []
-	var starter_data: Variant = team_preview.get("starters", [])
-	if starter_data is Array:
-		starter_list = starter_data
-	var starter_count: int = starter_list.size()
-	var heading := Label.new()
-	heading.text = "%s  ·  %s  ·  선발 %d명" % [
-		str(team_preview.get("club_name", expected_club_id)),
-		str(team_preview.get("formation", "전술 미확인")),
-		starter_count
-	]
-	heading.add_theme_font_size_override("font_size", 18)
-	column.add_child(heading)
-	var starters: Variant = team_preview.get("starters", [])
-	if not starters is Array:
-		return
-	for starter in starters:
-		if not starter is Dictionary:
-			continue
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		column.add_child(row)
-		var slot := Label.new()
-		slot.text = str(starter.get("position_slot", "슬롯 미확인"))
-		slot.custom_minimum_size.x = 150
-		slot.add_theme_font_size_override("font_size", 15)
-		slot.add_theme_color_override("font_color", Color("#a9bdce"))
-		row.add_child(slot)
-		var position := Label.new()
-		position.text = _position_name(str(starter.get("position_group", "")))
-		position.custom_minimum_size.x = 74
-		position.add_theme_font_size_override("font_size", 15)
-		row.add_child(position)
-		var player_name := Label.new()
-		player_name.text = str(starter.get("name", "이름 미확인"))
-		player_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		player_name.add_theme_font_size_override("font_size", 16)
-		if bool(starter.get("is_career_player", false)):
-			player_name.text += "  · 내 선수"
-			player_name.add_theme_color_override("font_color", Color("#9ed5ae"))
-		row.add_child(player_name)
-
-
 func _show_error(message: String) -> void:
-	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(320, 150)
-	add_child(panel)
-	var column := VBoxContainer.new()
-	panel.add_child(column)
-	var label := Label.new()
-	label.text = message
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(label)
-	var back := Button.new()
-	back.text = "일정으로 돌아가기"
-	back.pressed.connect(func() -> void:
-		get_tree().change_scene_to_file("res://scenes/schedule.tscn")
-	)
-	column.add_child(back)
+	$SafeArea.visible = false
+	$StartButton.visible = false
+	error_message.text = message
+	error_panel.visible = true
 	push_warning("[MatchPreparation] " + message)
-
-func _make_button(label_text: String, primary: bool, minimum_size: Vector2) -> Button:
-	var button := Button.new()
-	button.text = label_text
-	button.custom_minimum_size = minimum_size
-	button.add_theme_font_size_override("font_size", 20)
-	VISUAL_THEME.style_career_button(button, primary)
-	return button
-
 
 func _position_name(position: String) -> String:
 	match position:
@@ -316,6 +225,5 @@ func _position_pitch_markers(markers: Control, board: TextureRect) -> void:
 	if fitted_rect.size.x <= 0.0 or fitted_rect.size.y <= 0.0:
 		return
 	for child in markers.get_children():
-		if child is PanelContainer and child.has_meta("pitch_normalized_position"):
-			var normalized: Vector2 = child.get_meta("pitch_normalized_position")
-			child.position = fitted_rect.position + normalized * fitted_rect.size - child.custom_minimum_size * 0.5
+		if child is MatchPlayerMarker and child.visible:
+			child.position = fitted_rect.position + child.normalized_position * fitted_rect.size - child.custom_minimum_size * 0.5

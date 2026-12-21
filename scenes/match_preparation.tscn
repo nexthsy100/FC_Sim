@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/screens/match_preparation.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
 [ext_resource type="Texture2D" path="res://assets/ui/GamePlay/Soccer_Tactics_Board.png" id="3_pitch"]
 [ext_resource type="Script" path="res://scripts/ui/pitch_line_overlay.gd" id="4_lines"]
+[ext_resource type="PackedScene" path="res://scenes/match_player_marker.tscn" id="5_marker"]
 
 [node name="MatchPreparation" type="Control"]
 theme = ExtResource("2_theme")
@@ -114,6 +115,79 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="PlayerMarker01" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+position = Vector2(440, 735)
+visible = true
+
+[node name="PlayerMarker02" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+position = Vector2(240, 620)
+visible = true
+
+[node name="PlayerMarker03" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+position = Vector2(360, 635)
+visible = true
+
+[node name="PlayerMarker04" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+position = Vector2(520, 635)
+visible = true
+
+[node name="PlayerMarker05" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+position = Vector2(680, 635)
+visible = true
+
+[node name="PlayerMarker06" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+position = Vector2(790, 620)
+visible = true
+
+[node name="PlayerMarker07" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+position = Vector2(220, 490)
+visible = true
+
+[node name="PlayerMarker08" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+position = Vector2(440, 490)
+visible = true
+
+[node name="PlayerMarker09" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+position = Vector2(660, 490)
+visible = true
+
+[node name="PlayerMarker10" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+position = Vector2(330, 310)
+visible = true
+
+[node name="PlayerMarker11" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+position = Vector2(550, 310)
+visible = true
+
+
+[node name="PitchWarning" type="Label" parent="SafeArea/RootLayout/PitchArea"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -18.0
+offset_right = 180.0
+offset_bottom = 18.0
+theme_override_colors/font_color = Color(1, 0.7, 0.65, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "Open Football 선발 11명을 확인할 수 없습니다."
 
 [node name="TacticsPanel" type="PanelContainer" parent="SafeArea/RootLayout"]
 layout_mode = 2
@@ -235,3 +309,33 @@ offset_right = -16.0
 offset_bottom = -8.0
 theme_override_font_sizes/font_size = 20
 text = "경기 시작 화면  →"
+
+[node name="ErrorPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -210.0
+offset_top = -100.0
+offset_right = 210.0
+offset_bottom = 100.0
+
+[node name="ErrorColumn" type="VBoxContainer" parent="ErrorPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ErrorMessage" type="Label" parent="ErrorPanel/ErrorColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+text = "경기 준비 정보를 불러올 수 없습니다."
+
+[node name="ErrorBackButton" type="Button" parent="ErrorPanel/ErrorColumn"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "일정으로 돌아가기"
