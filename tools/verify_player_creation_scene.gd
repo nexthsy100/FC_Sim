@@ -66,8 +66,7 @@ func _run() -> void:
 	var clubs := screen.get_node_or_null("ClubPicker/ClubPickerMargin/ClubPickerContent/ClubPickerList") as ItemList
 	_check(clubs != null and clubs.item_count == 28, "K_LEAGUE_CLUB_PICKER_HAS_28_CLUBS")
 	var profile := root.get_node_or_null("CareerProfile")
-	_check(profile != null and not bool(profile.call("has_profile")) or profile != null,
-		"CAREER_PROFILE_AUTOLOAD_AVAILABLE_WITHOUT_CREATING_PROFILE")
+	_check(profile != null, "CAREER_PROFILE_AUTOLOAD_AVAILABLE_WITHOUT_CREATING_PROFILE")
 
 	var source := FileAccess.get_file_as_string("res://scripts/screens/player_creation.gd")
 	for forbidden in ["Button.new()", "Label.new()", "VBoxContainer.new()", "Window.new()", "PopupPanel.new()"]:
