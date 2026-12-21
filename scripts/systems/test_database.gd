@@ -225,3 +225,24 @@ func get_team_ids(league: String = "") -> Array[String]:
 			result.append(str(team.get("club_id", "")))
 	result.sort()
 	return result
+
+
+## Returns a stable, unused Open Football u32 ID for the single career-controlled player.
+func get_next_native_id() -> int:
+	if not loaded:
+		return 0
+	var maximum_id := 0
+	for player in players:
+		maximum_id = maxi(maximum_id, int(player.get("native_id", 0)))
+	if maximum_id >= 4294967295:
+		return 0
+	return maximum_id + 1
+
+
+func is_native_id_registered(native_id: int) -> bool:
+	if native_id <= 0:
+		return false
+	for player in players:
+		if int(player.get("native_id", 0)) == native_id:
+			return true
+	return false
