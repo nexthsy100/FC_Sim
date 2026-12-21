@@ -54,6 +54,18 @@ The vendored Open Football source was inspected directly before changing the run
 - Penalty shootout is currently a discrete resolver (`run_penalty_shootout`), not a tick loop. To make every match phase interruptible, the shootout needs a resumable kick-by-kick state; it must not be hidden inside one unbounded advance call.
 - `MatchField` owns the authoritative live ball and player collection. Snapshot positions must be read from these objects, not from replay recordings or interpolated trajectories.
 
+### Implementation progress (2026-12-21, shootout continuation)
+
+**Step 3 — penalty shootout is now resumable one kick at a time in source (not yet compile-verified).**
+
+- Replaced the borrowed-field shootout object with an owned state object; the authoritative `MatchField` is passed into each kick operation, avoiding a self-referential session.
+- Persisted best-of-five round, home/away kick phase, taker rotation, sudden-death round, pending takers, keepers and score.
+- Added `Shootout::advance_one`, which executes at most one penalty kick and preserves the existing home-then-away order, early termination checks, sudden-death pair behavior and 30-pair safety cap.
+- Integrated the shootout state into `LiveMatchSession`; each bounded advance can yield between kicks, and the shootout score is copied to the match context when the shootout ends.
+- Removed the obsolete synchronous resolver path from the session. The ordinary `play_with_config` compatibility loop now consumes the same resumable session and shootout state.
+
+**Still not verified:** Rust compilation, exact seeded equivalence against the old shootout implementation, regression tests, snapshot DTO, native FFI and Godot adapter. No public live API has been exposed; the match-start guard remains in place.
+
 ### Implementation progress (2026-12-21, continued)
 
 **Step 2 — persistent match-session owner added in source (not yet compile-verified).**
