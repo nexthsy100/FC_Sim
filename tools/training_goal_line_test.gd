@@ -1,6 +1,7 @@
 extends SceneTree
 
 const TrainingScript = preload("res://scripts/training3d/BaseTraining25D.gd")
+const BallScript = preload("res://scripts/training3d/physics/SoccerBall25D.gd")
 
 var failures: int = 0
 
@@ -81,6 +82,50 @@ func _run_tests() -> void:
 		Vector3(0.0, 0.05, front - 0.10)
 	)
 	_check(bool(ground_miss.get("crossed", false)) and not bool(ground_miss.get("goal", true)), "골문 하단 아래 통과는 노골")
+
+	# 골키퍼/골대 충돌 신호와 MissArea 우선순위도 별도 회귀 검사한다.
+	var collision_training = TrainingScript.new()
+	var test_ball = BallScript.new()
+	collision_training.ball = test_ball
+	collision_training.is_running = true
+	test_ball.is_kicked_moving = true
+
+	var keeper_body := Node3D.new()
+	keeper_body.name = "GoalkeeperCollision"
+	collision_training._on_ball_collision_detected(keeper_body)
+	_check(collision_training.keeper_contact_this_shot, "골키퍼 충돌 신호는 선방 접촉으로 기록")
+
+	var frame_body := Node3D.new()
+	frame_body.name = "GoalCollisionCrossbar"
+	collision_training._on_ball_collision_detected(frame_body)
+	_check(collision_training.goal_frame_contact_this_shot, "골대 프레임 충돌 신호는 리바운드 상태로 기록")
+
+	collision_training.reset_round_shot_state()
+	_check(not collision_training.keeper_contact_this_shot and not collision_training.goal_frame_contact_this_shot, "새 슈팅 라운드에서 골키퍼·골대 접촉 상태 초기화")
+
+	collision_training._trigger_miss_area("MissAreaTop")
+	_check(not collision_training.miss_area_triggered_this_shot, "상단 실패 센서는 골라인 판정보다 먼저 노골을 확정하지 않음")
+
+	collision_training.goal_area_entered_this_shot = true
+	collision_training._trigger_miss_area("MissAreaBack")
+	_check(not collision_training.miss_area_triggered_this_shot, "골문 진입 후 뒤쪽 실패 센서는 노골로 덮어쓰지 않음")
+
+	collision_training.goal_area_entered_this_shot = false
+	collision_training.goal_frame_contact_this_shot = true
+	collision_training._trigger_miss_area("MissAreaLeft")
+	_check(not collision_training.miss_area_triggered_this_shot, "골대 프레임 리바운드 중 실패 센서는 판정을 보류")
+
+	collision_training.goal_frame_contact_this_shot = false
+	collision_training._trigger_miss_area("MissAreaLeft")
+	_check(collision_training.miss_area_triggered_this_shot, "일반적인 골문 바깥 진입은 실패 후보로 한 번만 기록")
+	collision_training._trigger_miss_area("MissAreaRight")
+	_check(collision_training.miss_area_triggered_this_shot, "중복 실패 센서 신호는 같은 슈팅에서 재처리하지 않음")
+
+	keeper_body.free()
+	frame_body.free()
+	test_ball.free()
+	collision_training.free()
+	await process_frame
 
 	training.free()
 	await process_frame
