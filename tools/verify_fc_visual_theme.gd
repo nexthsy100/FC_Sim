@@ -66,6 +66,22 @@ func _run() -> void:
 			push_error("FC_VISUAL_THEME_FAIL career_bottom_tab_missing=" + tab_source)
 			quit(1)
 			return
+	var schedule_source := FileAccess.get_file_as_string("res://scripts/screens/schedule.gd")
+	var required_schedule_features := [
+		"SeasonSchedule.get_fixtures(SEASON, _competition_id)",
+		"_fixtures_by_date",
+		"PlayerCareerStats.get_match_record(fixture_id)",
+		"_on_day_selected.bind(date)"
+	]
+	for feature in required_schedule_features:
+		if not schedule_source.contains(feature):
+			push_error("FC_VISUAL_THEME_FAIL schedule_feature_missing=" + feature)
+			quit(1)
+			return
+	if not career_source.contains('get_tree().change_scene_to_file("res://scenes/schedule.tscn")'):
+		push_error("FC_VISUAL_THEME_FAIL career_schedule_navigation_missing")
+		quit(1)
+		return
 	var player_photo_count := 0
 	for index in range(1, 26):
 		var photo_path := "res://assets/Image/Player/CreatePlayer_%03d.png" % index
