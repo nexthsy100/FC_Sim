@@ -298,9 +298,12 @@ func _process(delta: float) -> void:
 	_live_accumulator = 0.0
 	var advanced := FixtureMatchRunner.advance_live_fixture(_live_session_id, 30)
 	if not bool(advanced.get("success", false)):
-		_status_label.text = "경기 진행 오류: " + str(advanced.get("error", "unknown"))
+		var failure_reason := str(advanced.get("error", "unknown"))
+		_started = false
+		_live_accumulator = 0.0
+		_status_label.text = "경기 진행 중단: " + failure_reason
 		_start_button.disabled = true
-		push_error("[MatchStart] LIVE_ADVANCE_FAILED " + str(advanced.get("error", "unknown")))
+		push_error("[MatchStart] LIVE_ADVANCE_FAILED session=" + str(_live_session_id) + " reason=" + failure_reason)
 		return
 	var snapshot: Dictionary = advanced.get("snapshot", {})
 	_render_live_snapshot(snapshot)
@@ -344,7 +347,9 @@ func _on_start_pressed() -> void:
 	_start_button.text = "경기 진행 중..."
 	_status_label.text = "실시간 경기 진행 중 · 선수 위치가 갱신됩니다."
 	_render_live_snapshot(snapshot)
-	print("[MatchStart] LIVE_MATCH_STARTED fixture_id=", _fixture_id, " session=", _live_session_id)
+	print("[MatchStart] LIVE_MATCH_STARTED fixture_id=", _fixture_id,
+		" session=", _live_session_id,
+		" native_thread=", str(snapshot.get("native_thread_id", "unreported")))
 
 
 func _exit_tree() -> void:
