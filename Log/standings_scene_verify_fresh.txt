@@ -1,7 +1,134 @@
 Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards strict)
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-SCRIPT ERROR: Parse Error: The variable type is being inferred from a Variant value, so it will be typed as Variant. (Warning treated as error.)
-   at: GDScript::reload (res://tools/verify_standings_scene.gd:28)
-ERROR: Failed to load script "res://tools/verify_standings_scene.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[CareerProfile] PROFILE_SAVED name=vfvf club=SUWON_BLUEWINGS native_id=4294110591
+[CareerProfile] PROFILE_LOADED name=vfvf club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
+[SeasonSchedule] SOURCE_LOADED path=user://season_schedule.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+[STANDINGS_SCENE_CHECK_OK] canonical K League database loaded
+[STANDINGS_SCENE_CHECK_OK] career, match, schedule and standings services available
+[STANDINGS_SCENE_CHECK_OK] 2027 league divisions contain 14 clubs each
+[STANDINGS_SCENE_CHECK_OK] sample K1 club exists in canonical database
+[LeagueStandings] TABLE_BUILT season=2027 competition=K1 clubs=14 matches_in_table=0
+[STANDINGS_SCENE_CHECK_OK] standings adapter returns all 14 K1 clubs
+[STANDINGS_SCENE_CHECK_OK] standings are ranked consecutively by the canonical tie-break order
+[STANDINGS_SCENE_CHECK_OK] user club is present in the K1 standings
+[STANDINGS_SCENE_CHECK_OK] scene-editable standings screen loads
+[LeagueStandings] TABLE_BUILT season=2027 competition=K1 clubs=14 matches_in_table=0
+SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'Nil'.
+   at: set_row_data (res://scripts/ui/standings_team_row.gd:17)
+   GDScript backtrace (most recent call first):
+       [0] set_row_data (res://scripts/ui/standings_team_row.gd:17)
+       [1] _build_table (res://scripts/screens/standings.gd:68)
+       [2] _ready (res://scripts/screens/standings.gd:35)
+       [3] _run (res://tools/verify_standings_scene.gd:50)
+SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'Nil'.
+   at: set_row_data (res://scripts/ui/standings_team_row.gd:17)
+   GDScript backtrace (most recent call first):
+       [0] set_row_data (res://scripts/ui/standings_team_row.gd:17)
+       [1] _build_table (res://scripts/screens/standings.gd:68)
+       [2] _ready (res://scripts/screens/standings.gd:35)
+       [3] _run (res://tools/verify_standings_scene.gd:50)
+SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'Nil'.
+   at: set_row_data (res://scripts/ui/standings_team_row.gd:17)
+   GDScript backtrace (most recent call first):
+       [0] set_row_data (res://scripts/ui/standings_team_row.gd:17)
+       [1] _build_table (res://scripts/screens/standings.gd:68)
+       [2] _ready (res://scripts/screens/standings.gd:35)
+       [3] _run (res://tools/verify_standings_scene.gd:50)
+SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'Nil'.
+   at: set_row_data (res://scripts/ui/standings_team_row.gd:17)
+   GDScript backtrace (most recent call first):
+       [0] set_row_data (res://scripts/ui/standings_team_row.gd:17)
+       [1] _build_table (res://scripts/screens/standings.gd:68)
+       [2] _ready (res://scripts/screens/standings.gd:35)
+       [3] _run (res://tools/verify_standings_scene.gd:50)
+SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'Nil'.
+   at: set_row_data (res://scripts/ui/standings_team_row.gd:17)
+   GDScript backtrace (most recent call first):
+       [0] set_row_data (res://scripts/ui/standings_team_row.gd:17)
+       [1] _build_table (res://scripts/screens/standings.gd:68)
+       [2] _ready (res://scripts/screens/standings.gd:35)
+       [3] _run (res://tools/verify_standings_scene.gd:50)
+SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'Nil'.
+   at: set_row_data (res://scripts/ui/standings_team_row.gd:17)
+   GDScript backtrace (most recent call first):
+       [0] set_row_data (res://scripts/ui/standings_team_row.gd:17)
+       [1] _build_table (res://scripts/screens/standings.gd:68)
+       [2] _ready (res://scripts/screens/standings.gd:35)
+       [3] _run (res://tools/verify_standings_scene.gd:50)
+SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'Nil'.
+   at: set_row_data (res://scripts/ui/standings_team_row.gd:17)
+   GDScript backtrace (most recent call first):
+       [0] set_row_data (res://scripts/ui/standings_team_row.gd:17)
+       [1] _build_table (res://scripts/screens/standings.gd:68)
+       [2] _ready (res://scripts/screens/standings.gd:35)
+       [3] _run (res://tools/verify_standings_scene.gd:50)
+SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'Nil'.
+   at: set_row_data (res://scripts/ui/standings_team_row.gd:17)
+   GDScript backtrace (most recent call first):
+       [0] set_row_data (res://scripts/ui/standings_team_row.gd:17)
+       [1] _build_table (res://scripts/screens/standings.gd:68)
+       [2] _ready (res://scripts/screens/standings.gd:35)
+       [3] _run (res://tools/verify_standings_scene.gd:50)
+SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'Nil'.
+   at: set_row_data (res://scripts/ui/standings_team_row.gd:17)
+   GDScript backtrace (most recent call first):
+       [0] set_row_data (res://scripts/ui/standings_team_row.gd:17)
+       [1] _build_table (res://scripts/screens/standings.gd:68)
+       [2] _ready (res://scripts/screens/standings.gd:35)
+       [3] _run (res://tools/verify_standings_scene.gd:50)
+SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'Nil'.
+   at: set_row_data (res://scripts/ui/standings_team_row.gd:17)
+   GDScript backtrace (most recent call first):
+       [0] set_row_data (res://scripts/ui/standings_team_row.gd:17)
+       [1] _build_table (res://scripts/screens/standings.gd:68)
+       [2] _ready (res://scripts/screens/standings.gd:35)
+       [3] _run (res://tools/verify_standings_scene.gd:50)
+SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'Nil'.
+   at: set_row_data (res://scripts/ui/standings_team_row.gd:17)
+   GDScript backtrace (most recent call first):
+       [0] set_row_data (res://scripts/ui/standings_team_row.gd:17)
+       [1] _build_table (res://scripts/screens/standings.gd:68)
+       [2] _ready (res://scripts/screens/standings.gd:35)
+       [3] _run (res://tools/verify_standings_scene.gd:50)
+SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'Nil'.
+   at: set_row_data (res://scripts/ui/standings_team_row.gd:17)
+   GDScript backtrace (most recent call first):
+       [0] set_row_data (res://scripts/ui/standings_team_row.gd:17)
+       [1] _build_table (res://scripts/screens/standings.gd:68)
+       [2] _ready (res://scripts/screens/standings.gd:35)
+       [3] _run (res://tools/verify_standings_scene.gd:50)
+SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'Nil'.
+   at: set_row_data (res://scripts/ui/standings_team_row.gd:17)
+   GDScript backtrace (most recent call first):
+       [0] set_row_data (res://scripts/ui/standings_team_row.gd:17)
+       [1] _build_table (res://scripts/screens/standings.gd:68)
+       [2] _ready (res://scripts/screens/standings.gd:35)
+       [3] _run (res://tools/verify_standings_scene.gd:50)
+SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'Nil'.
+   at: set_row_data (res://scripts/ui/standings_team_row.gd:17)
+   GDScript backtrace (most recent call first):
+       [0] set_row_data (res://scripts/ui/standings_team_row.gd:17)
+       [1] _build_table (res://scripts/screens/standings.gd:68)
+       [2] _ready (res://scripts/screens/standings.gd:35)
+       [3] _run (res://tools/verify_standings_scene.gd:50)
+[StandingsUI] LEAGUE_TABLE_READY season=2027 competition=K1 clubs=14 completed_matches=0 user_position=1 read_only=true
+[STANDINGS_SCENE_CHECK_OK] scene-editable standings row container exists
+[STANDINGS_SCENE_CHECK_OK] all 14 clubs populate reusable standings row scenes
+[STANDINGS_SCENE_CHECK_OK] fixed back/settings controls exist
+[STANDINGS_SCENE_CHECK_OK] shared popup scene is reused
+[STANDINGS_SCENE_CHECK_OK] league and club summary are populated
+[STANDINGS_SCENE_CHECK_OK] reusable standings team row scene loads
+[STANDINGS_SCENE_CHECK_OK] standings controls are not constructed in code
+[STANDINGS_SCENE_CHECK_OK] standings screen never simulates matches or changes records
+[STANDINGS_SCENE_CHECK_OK] match records remain unchanged
+[STANDINGS_SCENE_CHECK_OK] season fixtures remain unchanged
+[STANDINGS_SCENE_CHECK_OK] temporary in-memory profile restored without saving
+STANDINGS_SCENE_VERIFY_OK
