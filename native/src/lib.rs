@@ -538,7 +538,7 @@ impl OpenFootballRuntime {
             Err(error) => serde_json::json!({"status": "LINEUP_PREVIEW_FAILED", "error": error, "simulation_started": false}),
         };
         GString::from(serde_json::to_string(&response).unwrap_or_else(|error| {
-            format!("{{\\"status\\":\\"LINEUP_PREVIEW_FAILED\\",\\"error\\":\\"{}\\"}}", escape_json_string(&error.to_string()))
+            format!("{{\"status\":\"LINEUP_PREVIEW_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error.to_string()))
         }).as_str())
     }
 
