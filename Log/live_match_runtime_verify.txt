@@ -1,7 +1,7 @@
 [FC_Sim] Live match runtime compile verification
 [INFO] Match simulation is NOT executed by this script.
    Compiling core v1.9.330 (E:\01\FC_Sim\vendor\open-football\src\core)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.29s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.38s
 [OK] CORE_CARGO_CHECK
    Compiling core v1.9.330 (E:\01\FC_Sim\vendor\open-football\src\core)
     Checking fc_sim_native v0.1.0 (E:\01\FC_Sim\native)
@@ -17,12 +17,12 @@ warning: method `simulate_demo_match` is never used
     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: function `run_demo_match` is never used
-    --> src\lib.rs:1224:4
+    --> src\lib.rs:1232:4
      |
-1224 | fn run_demo_match() -> Result<String, String> {
+1232 | fn run_demo_match() -> Result<String, String> {
      |    ^^^^^^^^^^^^^^
 
 warning: `fc_sim_native` (lib) generated 2 warnings
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.25s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.53s
 [OK] NATIVE_CARGO_CHECK
 LIVE_MATCH_RUNTIME_COMPILE_CHECK_OK
