@@ -12,8 +12,15 @@ var _preview_error := ""
 var _tactics: Dictionary = {}
 var _tactic_controls: Dictionary = {}
 
+@onready var error_panel: PanelContainer = $ErrorPanel
+@onready var error_message: Label = $ErrorPanel/ErrorColumn/ErrorMessage
+@onready var error_back_button: Button = $ErrorPanel/ErrorColumn/ErrorBackButton
+
 
 func _ready() -> void:
+	error_back_button.pressed.connect(func() -> void:
+		get_tree().change_scene_to_file("res://scenes/schedule.tscn")
+	)
 	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
 	_fixture_id = SeasonSchedule.get_selected_fixture_id()
 	_fixture = SeasonSchedule.get_fixture(_fixture_id)
@@ -177,86 +184,12 @@ func _configure_tactics() -> void:
 		)
 		_tactic_controls[key] = option
 
-func _add_team_lineup(parent: VBoxContainer, team_preview: Variant, expected_club_id: String) -> void:
-	if not team_preview is Dictionary:
-		return
-	var panel := PanelContainer.new()
-	VISUAL_THEME.apply_panel(panel)
-	parent.add_child(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 3)
-	panel.add_child(column)
-	var starter_list: Array = []
-	var starter_data: Variant = team_preview.get("starters", [])
-	if starter_data is Array:
-		starter_list = starter_data
-	var starter_count: int = starter_list.size()
-	var heading := Label.new()
-	heading.text = "%s  ·  %s  ·  선발 %d명" % [
-		str(team_preview.get("club_name", expected_club_id)),
-		str(team_preview.get("formation", "전술 미확인")),
-		starter_count
-	]
-	heading.add_theme_font_size_override("font_size", 18)
-	column.add_child(heading)
-	var starters: Variant = team_preview.get("starters", [])
-	if not starters is Array:
-		return
-	for starter in starters:
-		if not starter is Dictionary:
-			continue
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		column.add_child(row)
-		var slot := Label.new()
-		slot.text = str(starter.get("position_slot", "슬롯 미확인"))
-		slot.custom_minimum_size.x = 150
-		slot.add_theme_font_size_override("font_size", 15)
-		slot.add_theme_color_override("font_color", Color("#a9bdce"))
-		row.add_child(slot)
-		var position := Label.new()
-		position.text = _position_name(str(starter.get("position_group", "")))
-		position.custom_minimum_size.x = 74
-		position.add_theme_font_size_override("font_size", 15)
-		row.add_child(position)
-		var player_name := Label.new()
-		player_name.text = str(starter.get("name", "이름 미확인"))
-		player_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		player_name.add_theme_font_size_override("font_size", 16)
-		if bool(starter.get("is_career_player", false)):
-			player_name.text += "  · 내 선수"
-			player_name.add_theme_color_override("font_color", Color("#9ed5ae"))
-		row.add_child(player_name)
-
-
 func _show_error(message: String) -> void:
-	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(320, 150)
-	add_child(panel)
-	var column := VBoxContainer.new()
-	panel.add_child(column)
-	var label := Label.new()
-	label.text = message
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(label)
-	var back := Button.new()
-	back.text = "일정으로 돌아가기"
-	back.pressed.connect(func() -> void:
-		get_tree().change_scene_to_file("res://scenes/schedule.tscn")
-	)
-	column.add_child(back)
+	$SafeArea.visible = false
+	$StartButton.visible = false
+	error_message.text = message
+	error_panel.visible = true
 	push_warning("[MatchPreparation] " + message)
-
-func _make_button(label_text: String, primary: bool, minimum_size: Vector2) -> Button:
-	var button := Button.new()
-	button.text = label_text
-	button.custom_minimum_size = minimum_size
-	button.add_theme_font_size_override("font_size", 20)
-	VISUAL_THEME.style_career_button(button, primary)
-	return button
-
 
 func _position_name(position: String) -> String:
 	match position:
