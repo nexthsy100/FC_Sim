@@ -922,6 +922,7 @@ impl MatchPlayer {
             recovery_ticks: 0,
             stretch_ticks: 0,
             pending_shot_reason: None,
+            pending_user_action: None,
             set_piece_station: None,
             is_force_match_selection,
             birth_date,
