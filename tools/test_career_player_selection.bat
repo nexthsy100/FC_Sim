@@ -7,15 +7,15 @@ set "LOG=%CD%\Log\career_player_selection_test.txt"
 >> "%LOG%" echo [INFO] Unit test only. No match simulation is executed.
 
 echo [0%%] Career player selection regression test
-echo [25%%] STAGE=CAREER_PLAYER_SELECTION_UNIT_TEST
-echo [INFO] Testing career-only force-selection flag scope; no match simulation.
-cargo test --manifest-path "native/Cargo.toml" career_player_force_selection_flag_is_scoped_to_career_rows -- --nocapture >> "%LOG%" 2>&1
+echo [20%%] STAGE=CAREER_PLAYER_SELECTION_TESTS
+echo [INFO] Testing career-only pin, real XI selection, position groups, availability and DB immutability; no match simulation.
+cargo test --manifest-path "native/Cargo.toml" career_player_ -- --nocapture >> "%LOG%" 2>&1
 if errorlevel 1 (
     set "RC=!ERRORLEVEL!"
-    call :fail CAREER_PLAYER_SELECTION_UNIT_TEST !RC!
+    call :fail CAREER_PLAYER_SELECTION_TESTS !RC!
     exit /b !RC!
 )
->> "%LOG%" echo CAREER_PLAYER_SELECTION_UNIT_TEST_OK
+>> "%LOG%" echo CAREER_PLAYER_SELECTION_TESTS_OK
 echo [100%%] CAREER_PLAYER_SELECTION_UNIT_TEST_OK
 echo LOG=%LOG%
 exit /b 0
