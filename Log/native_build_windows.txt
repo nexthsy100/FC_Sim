@@ -1,6 +1,49 @@
 [FC_Sim] Open Football goalkeeper diagnostics patch applied.
-   Compiling core v1.9.330 (E:\01\FC_Sim\vendor\open-football\src\core)
-   Compiling fc_sim_native v0.1.0 (E:\01\FC_Sim\native)
+   Compiling libm v0.2.16
+   Compiling num-traits v0.2.19
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling cpufeatures v0.3.2
+   Compiling crossbeam-utils v0.8.23
+   Compiling rand_core v0.10.1
+   Compiling cfg-if v1.0.5
+   Compiling getrandom v0.4.4
+   Compiling crossbeam-epoch v0.9.21
+   Compiling crossbeam-deque v0.8.8
+   Compiling bytemuck v1.25.2
+   Compiling rayon-core v1.13.0
+   Compiling matrixmultiply v0.3.11
+   Compiling godot-ffi v0.5.6
+   Compiling rawpointer v0.2.1
+   Compiling chacha20 v0.10.2
+   Compiling wide v1.8.0
+   Compiling either v1.19.0
+   Compiling rand v0.10.5
+   Compiling zmij v1.0.23
+   Compiling godot-core v0.5.6
+   Compiling num-integer v0.1.47
+   Compiling num-complex v0.4.6
+   Compiling approx v0.5.1
+   Compiling num-rational v0.4.2
+   Compiling rand_distr v0.6.0
+   Compiling typenum v1.20.1
+   Compiling windows-link v0.2.1
+   Compiling glam v0.32.1
+   Compiling godot-cell v0.5.6
+   Compiling serde_json v1.0.157
+   Compiling chrono v0.4.46
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+   Compiling rayon v1.12.0
+   Compiling itertools v0.15.0
+   Compiling itoa v1.0.19
+   Compiling rustc-hash v2.1.4
+   Compiling memchr v2.8.4
+   Compiling log v0.4.35
+   Compiling deunicode v1.6.2
+   Compiling simba v0.10.2
+   Compiling nalgebra v0.35.0
+   Compiling godot v0.5.6
+   Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
 warning: method `simulate_demo_match` is never used
    --> src\lib.rs:788:8
     |
@@ -13,11 +56,11 @@ warning: method `simulate_demo_match` is never used
     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: function `run_demo_match` is never used
-    --> src\lib.rs:1582:4
+    --> src\lib.rs:1647:4
      |
-1582 | fn run_demo_match() -> Result<String, String> {
+1647 | fn run_demo_match() -> Result<String, String> {
      |    ^^^^^^^^^^^^^^
 
 warning: `fc_sim_native` (lib) generated 2 warnings
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 21.54s
+    Finished `dev` profile [optimized + debuginfo] target(s) in 11m 09s
         1 file(s) copied.
