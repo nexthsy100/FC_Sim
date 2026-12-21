@@ -168,7 +168,7 @@ text="순위"
 layout_mode=2
 size_flags_horizontal=3
 theme_override_font_sizes/font_size=13
-text="선수 · 소속 구단"
+text="선수 · 구단 정보"
 [node name="ValueHeader" type="Label" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/PlayerListHeader"]
 custom_minimum_size=Vector2(54,28)
 layout_mode=2
