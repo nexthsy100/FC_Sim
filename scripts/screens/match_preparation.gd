@@ -186,7 +186,7 @@ func _configure_tactics() -> void:
 		"tempo": ["느리게", "보통", "빠르게", "slow", "normal", "fast"]
 	}
 	for key in ["mentality", "build_up", "pressing", "defensive_line", "width", "tempo"]:
-		var option := get_node("SafeArea/RootLayout/TacticsPanel/TacticsColumn/" + key.capitalize()) as OptionButton
+		var option := get_node("SafeArea/RootLayout/TacticsPanel/TacticsColumn/" + key + "Row/" + key) as OptionButton
 		option.clear()
 		var values: Array = [descriptions[key][3], descriptions[key][4], descriptions[key][5]]
 		var labels: Array = [descriptions[key][0], descriptions[key][1], descriptions[key][2]]
