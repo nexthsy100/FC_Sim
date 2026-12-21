@@ -650,7 +650,6 @@ fn native_position_for_group(group: &str) -> PlayerPositionType {
     }
 }
 
-#[cfg(test)]
 fn native_group_for_position(position: PlayerPositionType) -> &'static str {
     use PlayerPositionType::*;
     match position {
@@ -1136,13 +1135,22 @@ fn build_kleague_squad_with_states(club_id: &str, team_id: u32, match_date: Naiv
         value.get("club_id").and_then(|v| v.as_str()) == Some(club_id)
     }) {
         let career_id = career.get("native_id").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
-        if !squad.main_squad.iter().any(|player| player.id == career_id) {
-            return Err(format!(
+        let career_position = career.get("position").and_then(|v| v.as_str()).unwrap_or("FW");
+        let career_starter = squad.main_squad.iter().find(|player| player.id == career_id)
+            .ok_or_else(|| format!(
                 "Career player {career_id} entered the candidate pool but Open Football did not select the player in the starting XI; kickoff blocked"
+            ))?;
+        let assigned_position = career_starter.tactical_position.current_position;
+        let assigned_group = native_group_for_position(assigned_position);
+        if assigned_group != career_position {
+            return Err(format!(
+                "Career player {career_id} selected in incompatible tactical slot {assigned_position:?} (group {assigned_group}); profile position is {career_position}; kickoff blocked"
             ));
         }
         fc_print!("[FC_Sim][CareerPlayerStartingXI] club={} native_id={} status=STARTING_XI_CONFIRMED selector=OpenFootball::SquadSelector",
             club_id, career_id);
+        fc_print!("[FC_Sim][CareerPlayerPositionSlot] club={} native_id={} profile_position={} assigned_slot={:?} assigned_group={} status=POSITION_GROUP_MATCH",
+            club_id, career_id, career_position, assigned_position, assigned_group);
     }
 
     let mut selected_ids = std::collections::HashSet::new();
