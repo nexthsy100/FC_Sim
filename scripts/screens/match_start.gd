@@ -49,15 +49,19 @@ func _ready() -> void:
 		_show_error("현재 커리어 구단의 경기가 아닙니다.")
 		return
 	_build_screen()
+	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_preparation"), true)
 	_configure_runtime()
 
+
+func _go_back_to_preparation() -> void:
+	get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
 
 func _build_screen() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 18)
 	margin.add_theme_constant_override("margin_right", 18)
-	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_top", 78)
 	margin.add_theme_constant_override("margin_bottom", 16)
 	add_child(margin)
 
@@ -67,11 +71,6 @@ func _build_screen() -> void:
 
 	var header := HBoxContainer.new()
 	root.add_child(header)
-	var back := _make_button("‹", false, Vector2(48, 44))
-	back.pressed.connect(func() -> void:
-		get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
-	)
-	header.add_child(back)
 	var title := Label.new()
 	title.text = "경기 시작"
 	title.add_theme_font_size_override("font_size", 27)
