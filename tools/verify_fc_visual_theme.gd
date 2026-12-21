@@ -232,8 +232,8 @@ func _run() -> void:
 			var profile_attributes_valid := bool(career_profile.call("_has_valid_source_attributes", profile))
 			var profile_id_type := typeof(profile.get("native_id"))
 			var payload_id_type := typeof(payload_career.get("native_id", null))
-			var payload_has_player_state := career_payload is Dictionary and career_payload.has(str(career_native_id))
-			var payload_has_career_profile := career_payload is Dictionary and career_payload.has("__career_player")
+			var payload_has_player_state: bool = career_payload is Dictionary and career_payload.has(str(career_native_id))
+			var payload_has_career_profile: bool = career_payload is Dictionary and career_payload.has("__career_player")
 			var career_id_registered := bool(test_database.call("is_native_id_registered", career_native_id))
 			print("[FCVisualVerify] CAREER_ID_DIAGNOSTIC id=", career_native_id,
 				" profile_type=", type_string(profile_id_type),
