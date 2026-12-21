@@ -46,11 +46,12 @@ func _load_fixtures() -> void:
 	_fixtures_by_date.clear()
 	if not SeasonSchedule.loaded:
 		return
-	_fixtures = SeasonSchedule.get_fixtures(SEASON, _competition_id)
-	for fixture in _fixtures:
+	var registered_fixtures := SeasonSchedule.get_fixtures(SEASON, _competition_id)
+	for fixture in registered_fixtures:
 		var match_date := str(fixture.get("date", ""))
 		if match_date.length() != 10:
 			continue
+		_fixtures.append(fixture)
 		var rows: Array = _fixtures_by_date.get(match_date, [])
 		rows.append(fixture)
 		_fixtures_by_date[match_date] = rows
@@ -169,7 +170,7 @@ func _build_screen() -> void:
 	_detail_box.add_theme_constant_override("separation", 7)
 	detail_panel.add_child(_detail_box)
 
-	if _fixtures.is_empty():
+	if _fixtures_by_date.is_empty():
 		var notice := Label.new()
 		notice.text = "등록된 %s 시즌 일정이 없습니다.\n공식 경기 날짜가 포함된 일정 데이터가 등록되면 달력에 자동 표시됩니다.\n현재는 임의의 경기 날짜를 생성하지 않습니다." % _competition_id
 		notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
