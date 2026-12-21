@@ -2,6 +2,7 @@ extends Node
 ## FC training compatibility adapter. Career attributes remain frozen; rewards go to PlayerCareerGrowth.
 
 const SAVE_PATH := "user://player_career_training.json"
+var save_path: String = SAVE_PATH
 const SCHEMA_VERSION := 1
 const TRAINING_POINTS_MAX := 100
 const TRAINING_POINTS_START := 100
@@ -19,8 +20,8 @@ func _ready() -> void:
 func load_training_state() -> bool:
 	_data = {"schema_version": SCHEMA_VERSION, "native_id": 0, "training_points": TRAINING_POINTS_START, "current_date": "2027-01-01", "history": []}
 	load_error = ""
-	if FileAccess.file_exists(SAVE_PATH):
-		var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if FileAccess.file_exists(save_path):
+		var file := FileAccess.open(save_path, FileAccess.READ)
 		if file == null:
 			load_error = "훈련 데이터 파일을 열 수 없습니다."
 			return false
@@ -46,7 +47,7 @@ func load_training_state() -> bool:
 	return _save()
 
 func _save() -> bool:
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
 		load_error = "훈련 데이터 저장 실패: " + error_string(FileAccess.get_open_error())
 		return false

@@ -3,6 +3,7 @@ extends Node
 ## Frozen FM source attributes remain in TestDatabase and are never modified here.
 
 const SAVE_PATH := "user://player_career_state.json"
+var save_path: String = SAVE_PATH
 const SCHEMA_VERSION := 1
 const DEFAULT_CONDITION := 9000
 const DEFAULT_FITNESS := 9000
@@ -25,8 +26,8 @@ func _ready() -> void:
 func load_state() -> bool:
 	player_states.clear()
 	load_error = ""
-	if FileAccess.file_exists(SAVE_PATH):
-		var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if FileAccess.file_exists(save_path):
+		var file := FileAccess.open(save_path, FileAccess.READ)
 		if file == null:
 			load_error = "선수 상태 저장 파일을 열 수 없습니다."
 			return false
@@ -127,7 +128,7 @@ func get_native_state_payload(club_ids: Array) -> String:
 
 
 func save_state() -> bool:
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
 		load_error = "선수 상태 저장에 실패했습니다: " + error_string(FileAccess.get_open_error())
 		return false

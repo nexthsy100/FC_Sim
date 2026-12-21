@@ -4,6 +4,7 @@ extends Node
 ## match-engine payload is changed until a separately verified attribute mapping exists.
 
 const SAVE_PATH := "user://player_career_growth.json"
+var save_path: String = SAVE_PATH
 const SCHEMA_VERSION := 1
 const MAX_HISTORY := 100
 
@@ -18,8 +19,8 @@ func load_growth() -> bool:
 	players.clear()
 	loaded = false
 	load_error = ""
-	if FileAccess.file_exists(SAVE_PATH):
-		var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if FileAccess.file_exists(save_path):
+		var file := FileAccess.open(save_path, FileAccess.READ)
 		if file == null:
 			load_error = "커리어 성장 데이터 파일을 열 수 없습니다."
 			return false
@@ -142,7 +143,7 @@ func get_attribute_xp(native_id: int, attribute_key: String) -> int:
 	return int(xp.get(attribute_key, 0))
 
 func save_growth() -> bool:
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
 		load_error = "커리어 성장 데이터 저장 실패: " + error_string(FileAccess.get_open_error())
 		return false
