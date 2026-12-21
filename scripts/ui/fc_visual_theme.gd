@@ -74,6 +74,61 @@ static func style_career_button(button: Button, primary: bool = false) -> void:
 	button.add_theme_stylebox_override("pressed", style.duplicate())
 	button.add_theme_stylebox_override("focus", style.duplicate())
 
+static func apply_screen_chrome(target: Control, back_action: Callable = Callable(), show_back: bool = true) -> void:
+	if target == null:
+		return
+	var chrome := Control.new()
+	chrome.name = "FixedScreenChrome"
+	chrome.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	chrome.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chrome.z_index = 1000
+	target.add_child(chrome)
+
+	if show_back and back_action.is_valid():
+		var back := Button.new()
+		back.name = "FixedBackButton"
+		back.text = "‹ 뒤로"
+		back.custom_minimum_size = Vector2(112, 46)
+		back.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		back.offset_left = 16.0
+		back.offset_top = 16.0
+		back.offset_right = 128.0
+		back.offset_bottom = 62.0
+		back.add_theme_font_size_override("font_size", 16)
+		style_career_button(back, false)
+		back.pressed.connect(back_action)
+		chrome.add_child(back)
+
+	var settings := Button.new()
+	settings.name = "FixedSettingsButton"
+	settings.text = "⚙ 설정"
+	settings.custom_minimum_size = Vector2(116, 46)
+	settings.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	settings.offset_left = -132.0
+	settings.offset_top = 16.0
+	settings.offset_right = -16.0
+	settings.offset_bottom = 62.0
+	settings.add_theme_font_size_override("font_size", 16)
+	style_career_button(settings, false)
+	settings.pressed.connect(func() -> void:
+		show_settings_dialog(target)
+	)
+	chrome.add_child(settings)
+
+
+static func show_settings_dialog(target: Control) -> void:
+	if target == null or not is_instance_valid(target):
+		return
+	var dialog := AcceptDialog.new()
+	dialog.title = "설정"
+	dialog.dialog_text = "FC_Sim 게임 설정\n화면 방향: 세로\n기준 해상도: 1080 × 2340\n\n세부 설정 항목은 순차적으로 연결합니다."
+	dialog.ok_button_text = "확인"
+	target.add_child(dialog)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered(Vector2i(680, 820))
+
+
 static func _atlas_style(atlas: Texture2D, region: Rect2) -> StyleBoxTexture:
 	var style := StyleBoxTexture.new()
 	style.texture = atlas
