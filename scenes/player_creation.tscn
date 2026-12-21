@@ -72,13 +72,13 @@ theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="SafeArea/RootLayout"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 34
+theme_override_font_sizes/font_size = 39
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "새 선수 생성"
 
 [node name="Hint" type="Label" parent="SafeArea/RootLayout"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 23
 theme_override_colors/font_color = Color(0.66, 0.74, 0.81, 1)
 autowrap_mode = 3
 text = "커리어 주인공의 사진과 정보를 설정합니다. 실제 선수 DB와 선수 능력치는 변경되지 않습니다."
@@ -132,12 +132,12 @@ theme_override_constants/separation = 8
 
 [node name="PhotoTitle" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoControls"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 29
 text = "선수 사진"
 
 [node name="PhotoStatus" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoControls"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 22
 autowrap_mode = 3
 text = "사진을 선택하지 않으면 기본 이미지를 사용합니다."
 
@@ -267,7 +267,7 @@ selected = 0
 
 [node name="StatusLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 23
 theme_override_colors/font_color = Color(1, 0.69, 0.49, 1)
 autowrap_mode = 3
 
@@ -297,12 +297,12 @@ theme_override_constants/separation = 12
 
 [node name="PhotoPickerTitle" type="Label" parent="PhotoPicker/PhotoPickerMargin/PhotoPickerContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 33
 text = "사용할 선수 사진을 선택하세요"
 
 [node name="PhotoPickerHint" type="Label" parent="PhotoPicker/PhotoPickerMargin/PhotoPickerContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 23
 autowrap_mode = 3
 text = "원본 FC에 포함된 25개 선수 이미지 중 하나를 선택할 수 있습니다."
 
@@ -353,7 +353,7 @@ theme_override_constants/separation = 10
 
 [node name="ClubPickerTitle" type="Label" parent="ClubPicker/ClubPickerMargin/ClubPickerContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 33
 text = "소속 구단 선택"
 
 [node name="ClubPickerList" type="ItemList" parent="ClubPicker/ClubPickerMargin/ClubPickerContent"]
