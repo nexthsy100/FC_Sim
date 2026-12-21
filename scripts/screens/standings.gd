@@ -43,19 +43,19 @@ func _build_table() -> void:
 		return
 
 	var completed_matches := 0
-	var total_points := 0
 	var user_position := 0
 	for row in _standings:
 		completed_matches += int(row.get("played", 0))
-		total_points += int(row.get("points", 0))
 		if str(row.get("club_id", "")) == _club_id:
 			user_position = int(row.get("position", 0))
 	completed_matches = int(completed_matches / 2)
 	subtitle.text = "%d 시즌 · %s 디비전 · 실제 완료 경기 기준" % [SEASON, _league]
-	summary.text = "%s  ·  %d개 구단  ·  %d경기 완료  ·  우리 구단 %s위" % [
-		_league, _standings.size(), completed_matches,
-		str(user_position) if user_position > 0 else "미집계"
-	]
+	if completed_matches == 0:
+		summary.text = "%s  ·  %d개 구단  ·  시즌 시작 전 (완료 경기 없음)" % [_league, _standings.size()]
+	else:
+		summary.text = "%s  ·  %d개 구단  ·  %d경기 완료  ·  우리 구단 %d위" % [
+			_league, _standings.size(), completed_matches, user_position
+		]
 	empty_label.visible = _standings.is_empty()
 	if _standings.is_empty():
 		empty_label.text = "순위표를 계산할 구단 데이터가 없습니다."
@@ -65,7 +65,7 @@ func _build_table() -> void:
 		var club := TestDatabase.get_team(club_id)
 		var emblem := VISUAL_THEME.get_club_emblem(club)
 		var item := ROW_SCENE.instantiate()
-		item.call("set_row_data", row, index + 1, club_id == _club_id, emblem, index % 2 == 1)
+		item.call("set_row_data", row, index + 1 if completed_matches > 0 else 0, club_id == _club_id, emblem, index % 2 == 1)
 		rows_container.add_child(item)
 	print("[StandingsUI] LEAGUE_TABLE_READY season=", SEASON,
 		" competition=", _league, " clubs=", _standings.size(),
