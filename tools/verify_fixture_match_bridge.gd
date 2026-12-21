@@ -31,14 +31,17 @@ func _verify() -> void:
 			if not FixtureMatchRunner.configure(runtime):
 				failures.append("FixtureMatchRunner.configure failed")
 			else:
-				print("[FixtureBridgeTest] RUNNER_CONFIGURED_OK")
+				if not FixtureMatchRunner.has_method("play_matchday"):
+					failures.append("FixtureMatchRunner.play_matchday method missing")
+				else:
+					print("[FixtureBridgeTest] RUNNER_CONFIGURED_OK matchday_api=true")
 	if not failures.is_empty():
 		for failure in failures:
 			push_error("[FixtureBridgeTest] " + failure)
 		print("[FixtureBridgeTest] FIXTURE_MATCH_BRIDGE_FAILED count=", failures.size())
 		get_tree().quit(1)
 		return
-	print("[FixtureBridgeTest] FIXTURE_MATCH_BRIDGE_OK autoloads=4 native_api=true runner_configured=true match_executed=false")
+	print("[FixtureBridgeTest] FIXTURE_MATCH_BRIDGE_OK autoloads=4 native_api=true runner_configured=true matchday_api=true match_executed=false")
 	get_tree().quit(0)
 
 
