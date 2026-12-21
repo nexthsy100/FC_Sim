@@ -55,7 +55,7 @@ if not errorlevel 1 (
   goto :fail
 )
 
-echo [100%%] PASS - original FC visual assets and career screens, all 25 player portraits and 28 club emblems load
+echo [100%%] PASS - visual assets, career menus, portrait screens and schedule calendar resources load
 echo Log: "%LOG_FILE%"
 exit /b 0
 
