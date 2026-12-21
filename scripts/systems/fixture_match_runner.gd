@@ -178,6 +178,7 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 			return _matchday_failure("invalid_or_empty_season_player_state_payload", "")
 
 	for batch_start in range(0, due_fixtures.size(), SIMULATION_BATCH_SIZE):
+		var batch_started_ms := Time.get_ticks_msec()
 		var batch: Array[Dictionary] = []
 		var batch_end := mini(batch_start + SIMULATION_BATCH_SIZE, due_fixtures.size())
 		for index in range(batch_start, batch_end):
@@ -235,13 +236,16 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 					+ " reason=" + SeasonSchedule.load_error, fixture_id)
 			newly_simulated += 1
 			completed += 1
-			print("[FixtureMatchRunner] DATE_SIMULATION_PROGRESS completed=", completed,
-				"/", total, " fixture=", fixture_id,
-				" score=", match_data.get("home_score", 0), "-", match_data.get("away_score", 0))
 
 		if not _flush_simulation_saves():
 			return _matchday_failure("batch_persistence_failed: " + PlayerCareerStats.load_error
 				+ " " + SeasonSchedule.load_error, "")
+		var batch_elapsed_ms := maxi(1, Time.get_ticks_msec() - batch_started_ms)
+		print("[FixtureMatchRunner] DATE_SIMULATION_BATCH_COMPLETE batch=",
+			int(batch_start / SIMULATION_BATCH_SIZE) + 1,
+			" batch_fixtures=", batch.size(), " completed=", completed, "/", total,
+			" elapsed_ms=", batch_elapsed_ms,
+			" batch_matches_per_second=", float(batch.size()) * 1000.0 / float(batch_elapsed_ms))
 		if progress_callback.is_valid():
 			progress_callback.call(completed, total, str(batch.back().get("fixture_id", "")))
 		await get_tree().process_frame
