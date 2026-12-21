@@ -30,6 +30,9 @@ func _subtitle_text() -> String:
 func _history_name() -> String:
 	return "중거리 슛 3D"
 
+func _training_name() -> String:
+	return "중거리 슈팅"
+
 func _kicker_attributes(stats: Dictionary) -> Dictionary:
 	return {
 		"long_shooting": int(stats.get("long_shooting", 60)),
