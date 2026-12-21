@@ -155,7 +155,7 @@ func _start_training(training_name: String, scene_path: String) -> void:
 	if not ResourceLoader.exists(scene_path):
 		_build_screen_refresh_message("3D 훈련 씬을 찾을 수 없습니다: " + scene_path)
 		return
-	get_tree().change_scene_to_file(scene_path)
+	SceneRouter.go(scene_path)
 
 func _build_screen_refresh_message(message: String) -> void:
 	var dialog := AcceptDialog.new()
