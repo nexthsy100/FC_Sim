@@ -2,6 +2,7 @@ extends Control
 
 const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
 const TACTICS_STORE = preload("res://scripts/systems/match_preparation_tactics.gd")
+const MARKER_LAYOUT = preload("res://scripts/systems/player_marker_layout.gd")
 
 var _fixture: Dictionary = {}
 var _fixture_id := ""
@@ -155,6 +156,7 @@ func _add_career_team_pitch(parent: Control, team_preview: Variant) -> void:
 			marker.visible = false
 			continue
 		marker.configure(starter, slot_positions[slot])
+		marker.set_meta("pitch_normalized_position", slot_positions[slot])
 	for index in range(starters.size(), marker_nodes.size()):
 		(marker_nodes[index] as Control).visible = false
 
@@ -228,6 +230,4 @@ func _position_pitch_markers(markers: Control, board: TextureRect) -> void:
 	var fitted_rect := _fitted_pitch_rect(markers, board.texture)
 	if fitted_rect.size.x <= 0.0 or fitted_rect.size.y <= 0.0:
 		return
-	for child in markers.get_children():
-		if child is MatchPlayerMarker and child.visible:
-			child.position = fitted_rect.position + child.normalized_position * fitted_rect.size - child.size * 0.5
+	MARKER_LAYOUT.apply(markers.get_children(), fitted_rect)
