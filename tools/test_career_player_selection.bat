@@ -16,7 +16,7 @@ if errorlevel 1 (
     exit /b !RC!
 )
 >> "%LOG%" echo CAREER_PLAYER_SELECTION_TESTS_OK
-echo [100%%] CAREER_PLAYER_SELECTION_UNIT_TEST_OK
+echo [100%%] CAREER_PLAYER_SELECTION_TESTS_OK
 echo LOG=%LOG%
 exit /b 0
 
