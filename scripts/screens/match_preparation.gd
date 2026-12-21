@@ -168,11 +168,13 @@ func _add_team_lineup(parent: VBoxContainer, team_preview: Variant, expected_clu
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 3)
 	panel.add_child(column)
+	var starter_list: Variant = team_preview.get("starters", [])
+	var starter_count := starter_list.size() if starter_list is Array else 0
 	var heading := Label.new()
 	heading.text = "%s  ·  %s  ·  선발 %d명" % [
 		str(team_preview.get("club_name", expected_club_id)),
 		str(team_preview.get("formation", "전술 미확인")),
-		(team_preview.get("starters", []) as Array).size()
+		starter_count
 	]
 	heading.add_theme_font_size_override("font_size", 15)
 	column.add_child(heading)
