@@ -1,0 +1,150 @@
+{
+  "voice_profile": {
+    "language": "ko-KR",
+    "voice": "Original Korean male football play-by-play commentator",
+    "style": "Energetic, crisp diction, fast but intelligible delivery, expressive pitch variation, explosive goal calls; not an imitation of any real broadcaster",
+    "format": "MP3, 44.1 kHz, mono, normalized loudness, short clean tail"
+  },
+  "lines": [
+    {
+      "id": "goal_01",
+      "category": "goal",
+      "text": "들어갔습니다! 골입니다! 환상적인 마무리예요!",
+      "emotion": "explosive excitement",
+      "pace": "very_fast"
+    },
+    {
+      "id": "goal_02",
+      "category": "goal",
+      "text": "골! 골이에요! 경기장을 뒤흔드는 한 방입니다!",
+      "emotion": "explosive excitement",
+      "pace": "very_fast"
+    },
+    {
+      "id": "goal_03",
+      "category": "goal",
+      "text": "마무리합니다! 골입니다아! 믿을 수 없는 장면이에요!",
+      "emotion": "explosive excitement",
+      "pace": "very_fast"
+    },
+    {
+      "id": "shot_01",
+      "category": "shot",
+      "text": "강하게 때립니다! 골문을 향해 날아갑니다!",
+      "emotion": "high tension",
+      "pace": "fast"
+    },
+    {
+      "id": "shot_02",
+      "category": "shot",
+      "text": "슛! 수비 사이를 뚫고 골문을 노립니다!",
+      "emotion": "high tension",
+      "pace": "fast"
+    },
+    {
+      "id": "dribble_01",
+      "category": "dribble",
+      "text": "직접 몰고 갑니다! 수비수 한 명을 제쳐냅니다!",
+      "emotion": "rising excitement",
+      "pace": "fast"
+    },
+    {
+      "id": "dribble_02",
+      "category": "dribble",
+      "text": "발재간이 좋습니다! 한 명 더 따돌리고 전진합니다!",
+      "emotion": "rising excitement",
+      "pace": "fast"
+    },
+    {
+      "id": "pass_01",
+      "category": "pass",
+      "text": "동료에게 연결합니다! 패스가 정확하게 들어갑니다!",
+      "emotion": "confident energetic",
+      "pace": "fast"
+    },
+    {
+      "id": "pass_02",
+      "category": "pass",
+      "text": "좋은 패스예요! 공격의 흐름을 이어갑니다!",
+      "emotion": "confident energetic",
+      "pace": "fast"
+    },
+    {
+      "id": "cross_01",
+      "category": "cross",
+      "text": "측면에서 올립니다! 문전으로 날카롭게 휘어 들어갑니다!",
+      "emotion": "high tension",
+      "pace": "fast"
+    },
+    {
+      "id": "cross_02",
+      "category": "cross",
+      "text": "크로스 올라갑니다! 중앙에서 기다리는 선수!",
+      "emotion": "anticipation",
+      "pace": "fast"
+    },
+    {
+      "id": "save_01",
+      "category": "save",
+      "text": "막아냈습니다! 골키퍼의 눈부신 선방입니다!",
+      "emotion": "surprised excitement",
+      "pace": "fast"
+    },
+    {
+      "id": "save_02",
+      "category": "save",
+      "text": "몸을 날립니다! 엄청난 반사 신경으로 쳐냅니다!",
+      "emotion": "surprised excitement",
+      "pace": "fast"
+    },
+    {
+      "id": "miss_01",
+      "category": "miss",
+      "text": "아쉽습니다! 좋은 기회를 살리지 못했습니다!",
+      "emotion": "disappointed",
+      "pace": "medium_fast"
+    },
+    {
+      "id": "miss_02",
+      "category": "miss",
+      "text": "골문을 살짝 벗어납니다! 정말 아까운 장면이에요!",
+      "emotion": "disappointed",
+      "pace": "medium_fast"
+    },
+    {
+      "id": "tackle_01",
+      "category": "tackle",
+      "text": "강한 압박으로 공을 빼앗습니다! 수비 성공입니다!",
+      "emotion": "energetic",
+      "pace": "fast"
+    },
+    {
+      "id": "turnover_01",
+      "category": "turnover",
+      "text": "공을 끊어냅니다! 순식간에 공격권이 바뀝니다!",
+      "emotion": "urgent",
+      "pace": "fast"
+    },
+    {
+      "id": "substitution_01",
+      "category": "substitution",
+      "text": "선수 교체입니다! 새로운 활력을 불어넣습니다!",
+      "emotion": "announcer neutral energetic",
+      "pace": "medium_fast"
+    },
+    {
+      "id": "halftime_01",
+      "category": "halftime",
+      "text": "전반전 종료 휘슬이 울립니다! 잠시 숨을 고릅니다.",
+      "emotion": "broadcast neutral",
+      "pace": "medium"
+    },
+    {
+      "id": "fulltime_01",
+      "category": "fulltime",
+      "text": "경기 종료! 오늘의 승부가 마무리됩니다!",
+      "emotion": "strong closing",
+      "pace": "medium_fast"
+    }
+  ]
+}
