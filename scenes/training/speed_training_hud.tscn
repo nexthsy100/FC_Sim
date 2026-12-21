@@ -35,7 +35,7 @@ offset_left = 0.0
 offset_right = 0.0
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 35
 text = "0%"
 
 [node name="Bottom" type="VBoxContainer" parent="."]
@@ -52,7 +52,7 @@ alignment = 2
 custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 34
+theme_override_font_sizes/font_size = 39
 text = "달리기!"
 
 [node name="ResultPanel" type="PanelContainer" parent="."]
@@ -73,17 +73,17 @@ theme_override_constants/separation = 18
 layout_mode = 2
 autowrap_mode = 3
 horizontal_alignment = 1
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 33
 text = "훈련 결과"
 
 [node name="RetryButton" type="Button" parent="ResultPanel/ResultBox"]
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 31
 text = "다시 훈련"
 
 [node name="BackButton" type="Button" parent="ResultPanel/ResultBox"]
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 31
 text = "훈련 목록으로"
