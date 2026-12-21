@@ -98,7 +98,7 @@ func _build_screen() -> void:
 	title.add_theme_font_size_override("font_size", 27)
 	heading.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "%d 시즌  ·  %s 전체 경기" % [SEASON, _competition_id]
+	subtitle.text = "%d 시즌  ·  %s 전체 경기  ·  임시 편성" % [SEASON, _competition_id]
 	subtitle.add_theme_font_size_override("font_size", 13)
 	subtitle.add_theme_color_override("font_color", Color("#a9bdce"))
 	heading.add_child(subtitle)
@@ -304,10 +304,11 @@ func _add_fixture_detail(fixture: Dictionary) -> void:
 	body.add_theme_constant_override("separation", 3)
 	card.add_child(body)
 	var meta := Label.new()
-	meta.text = "%s  ·  %d라운드%s" % [
+	meta.text = "%s  ·  %d라운드%s%s" % [
 		str(fixture.get("competition_id", _competition_id)),
 		int(fixture.get("round_number", 0)),
-		"  ·  우리 구단 경기" if _is_user_fixture(fixture) else ""
+		"  ·  우리 구단 경기" if _is_user_fixture(fixture) else "",
+		"  ·  임시 편성" if str(fixture.get("date_status", "")) == "provisional" else ""
 	]
 	meta.add_theme_font_size_override("font_size", 12)
 	meta.add_theme_color_override("font_color", Color("#e6c47b") if _is_user_fixture(fixture) else Color("#a9bdce"))
