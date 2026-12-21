@@ -1,4 +1,6 @@
 extends "res://scripts/training3d/touch_training_screen.gd"
+
+const GOLD := Color("#D8B76A")
 ## 공 자동 이동 + 원형 리듬 타이밍 액션을 사용하는 드리블 전용 3D 화면.
 
 const WORLD_SCENE = preload("res://scenes/training3d/worlds/dribbling_training_3d_world.tscn")
