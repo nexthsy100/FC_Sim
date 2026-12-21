@@ -1,23 +1,34 @@
 extends Control
 
 const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
-
 const CAREER_MENUS := [
-	{"id": "training", "title": "훈련", "detail": "개인 훈련 및 훈련 일정"},
-	{"id": "skills", "title": "스킬 상점", "detail": "스킬 습득 및 성장"},
-	{"id": "records", "title": "리그 / 개인 순위", "detail": "리그 순위와 개인 기록"},
-	{"id": "transfer", "title": "이적 / 계약", "detail": "이적시장과 계약 관리"},
-	{"id": "economy", "title": "선수 자산 / 스폰서", "detail": "수입, 자산 및 후원"},
-	{"id": "roster", "title": "구단 선수단", "detail": "소속 구단 실제 선수 DB"},
-	{"id": "injury", "title": "부상 관리", "detail": "부상 및 회복 현황"},
-	{"id": "rebirth", "title": "은퇴 / 환생", "detail": "커리어 기록과 다음 선수"},
-	{"id": "rest", "title": "휴식", "detail": "컨디션 및 회복 관리"}
+	{"id":"training","title":"훈련"},{"id":"skills","title":"스킬 상점"},
+	{"id":"records","title":"리그 / 개인 순위"},{"id":"transfer","title":"이적 / 계약"},
+	{"id":"economy","title":"선수 자산 / 스폰서"},{"id":"roster","title":"구단 선수단"},
+	{"id":"injury","title":"부상 관리"},{"id":"rebirth","title":"은퇴 / 환생"},{"id":"rest","title":"휴식"}
 ]
+
+@onready var date_subtitle: Label = $SafeArea/RootLayout/Header/DateSubtitle
+@onready var portrait: TextureRect = $SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PortraitSlot
+@onready var uniform_overlay: TextureRect = $SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PortraitSlot/UniformOverlay
+@onready var club_emblem: TextureRect = $SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/ClubRow/ClubEmblem
+@onready var club_name: Label = $SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/ClubRow/ClubName
+@onready var player_name: Label = $SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/PlayerName
+@onready var position_role: Label = $SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/PositionRole
+@onready var number_foot: Label = $SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/NumberFoot
+@onready var condition_meter: ProgressBar = $SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/ConditionMeter
+@onready var condition_label: Label = $SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/ConditionLabel
+@onready var fitness_meter: ProgressBar = $SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/FitnessMeter
+@onready var fitness_label: Label = $SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/FitnessLabel
+@onready var status_flags: Label = $SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/StatusFlags
+@onready var next_match_info: Label = $SafeArea/RootLayout/ContentScroll/Content/NextMatchPanel/NextMatchContent/NextMatchInfo
+@onready var next_match_opponent: Label = $SafeArea/RootLayout/ContentScroll/Content/NextMatchPanel/NextMatchContent/NextMatchOpponent
+@onready var prepare_match_button: Button = $SafeArea/RootLayout/ContentScroll/Content/NextMatchPanel/NextMatchContent/PrepareMatchButton
+@onready var info_popup: Control = $InfoPopup
 
 var _profile: Dictionary = {}
 var _team: Dictionary = {}
 var _club_id := ""
-var _date_subtitle: Label
 
 func _ready() -> void:
 	if not CareerProfile.has_profile():
@@ -27,295 +38,101 @@ func _ready() -> void:
 	_profile = CareerProfile.get_profile()
 	_club_id = str(_profile.get("club_id", ""))
 	_team = TestDatabase.get_team(_club_id)
-	_build_screen()
-	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_game_start"), true)
-	print("[CareerUI] CAREER_LOBBY_READY name=", _profile.get("name", ""),
-		" menus=", CAREER_MENUS.size(), " bottom_tabs=3")
+	_populate_screen()
+	$BackButton.pressed.connect(_go_back_to_game_start)
+	$SettingsButton.pressed.connect(_show_settings)
+	var menu_root := $SafeArea/RootLayout/ContentScroll/Content/MenuGrid
+	menu_root.get_node("TrainingButton").pressed.connect(_on_menu_pressed.bind("training"))
+	menu_root.get_node("SkillsButton").pressed.connect(_on_menu_pressed.bind("skills"))
+	menu_root.get_node("RecordsButton").pressed.connect(_on_menu_pressed.bind("records"))
+	menu_root.get_node("TransferButton").pressed.connect(_on_menu_pressed.bind("transfer"))
+	menu_root.get_node("EconomyButton").pressed.connect(_on_menu_pressed.bind("economy"))
+	menu_root.get_node("RosterButton").pressed.connect(_on_menu_pressed.bind("roster"))
+	menu_root.get_node("InjuryButton").pressed.connect(_on_menu_pressed.bind("injury"))
+	menu_root.get_node("RebirthButton").pressed.connect(_on_menu_pressed.bind("rebirth"))
+	menu_root.get_node("RestButton").pressed.connect(_on_menu_pressed.bind("rest"))
+	$SafeArea/RootLayout/BottomNavigation/ScheduleTab.pressed.connect(_on_menu_pressed.bind("schedule"))
+	$SafeArea/RootLayout/BottomNavigation/PlayerTab.pressed.connect(_on_menu_pressed.bind("player"))
+	$SafeArea/RootLayout/BottomNavigation/CareerTab.pressed.connect(_on_menu_pressed.bind("career"))
+	var viewport := get_viewport()
+	if viewport and not viewport.size_changed.is_connected(_update_portrait_size):
+		viewport.size_changed.connect(_update_portrait_size)
+	_update_portrait_size()
+	print("[CareerUI] CAREER_LOBBY_READY name=", _profile.get("name", ""), " menus=", CAREER_MENUS.size(), " bottom_tabs=3 scene_editable=true")
 
-func _refresh_career_date_label() -> void:
-	if not is_instance_valid(_date_subtitle):
-		return
-	var current_date := GameState.get_current_date()
-	_date_subtitle.text = "2027 시즌  ·  %s  ·  현재 날짜 %s" % [
-		str(_team.get("league", "리그 미확인")), current_date.replace("-", ".")
-	]
-
-func _build_screen() -> void:
-	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
-	var safe_margin := MarginContainer.new()
-	safe_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	safe_margin.add_theme_constant_override("margin_left", 28)
-	safe_margin.add_theme_constant_override("margin_right", 28)
-	safe_margin.add_theme_constant_override("margin_top", 78)
-	safe_margin.add_theme_constant_override("margin_bottom", 22)
-	add_child(safe_margin)
-
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 10)
-	safe_margin.add_child(root)
-
-	var header := HBoxContainer.new()
-	root.add_child(header)
-	var heading := VBoxContainer.new()
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(heading)
-	var title := Label.new()
-	title.text = "커리어 홈"
-	title.add_theme_font_size_override("font_size", 32)
-	heading.add_child(title)
-	var subtitle := Label.new()
-	_date_subtitle = subtitle
+func _populate_screen() -> void:
 	_refresh_career_date_label()
-	subtitle.add_theme_font_size_override("font_size", 15)
-	subtitle.add_theme_color_override("font_color", Color("#a9bdce"))
-	heading.add_child(subtitle)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(scroll)
-	var content := VBoxContainer.new()
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 12)
-	scroll.add_child(content)
-
-	content.add_child(_build_player_panel())
-	content.add_child(_build_next_match_panel())
-
-	var menu_title := Label.new()
-	menu_title.text = "커리어 관리"
-	menu_title.add_theme_font_size_override("font_size", 21)
-	content.add_child(menu_title)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	content.add_child(grid)
-	for item in CAREER_MENUS:
-		var menu_button := _make_button(str(item.title), false, Vector2(0, 72))
-		menu_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		menu_button.pressed.connect(_on_menu_pressed.bind(str(item.id)))
-		grid.add_child(menu_button)
-
-	content.add_child(_build_news_panel())
-
-	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override("separation", 8)
-	root.add_child(bottom)
-	_add_bottom_tab(bottom, "일정", "schedule")
-	_add_bottom_tab(bottom, "선수", "player")
-	_add_bottom_tab(bottom, "커리어", "career")
-
-func _build_player_panel() -> PanelContainer:
-	var panel := PanelContainer.new()
-	VISUAL_THEME.apply_panel(panel)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	panel.add_child(row)
-
-	var portrait := TextureRect.new()
-	portrait.custom_minimum_size = Vector2(118, 174)
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	club_name.text = str(_team.get("name", "구단 미확인"))
+	club_emblem.texture = VISUAL_THEME.get_club_emblem(_team)
+	club_emblem.visible = club_emblem.texture != null
+	player_name.text = str(_profile.get("name", "선수"))
+	position_role.text = "%s  ·  %s" % [_position_name(str(_profile.get("position", "FW"))), str(_profile.get("role", ""))]
+	number_foot.text = "등번호 #%s  ·  주발 %s" % [str(_profile.get("shirt_number", 10)), str(_profile.get("preferred_foot", "오른발"))]
 	portrait.texture = _load_profile_photo(str(_profile.get("photo_path", "")))
-	portrait.clip_contents = true
-	row.add_child(portrait)
-	var uniform_overlay := TextureRect.new()
-	uniform_overlay.name = "UniformOverlay"
-	uniform_overlay.texture = preload("res://assets/Image/Player/uniform_001.png")
-	uniform_overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	uniform_overlay.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	uniform_overlay.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	uniform_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	uniform_overlay.z_index = 1
 	uniform_overlay.modulate = _get_player_uniform_color()
 	uniform_overlay.visible = portrait.texture != null
-	portrait.add_child(uniform_overlay)
-	portrait.resized.connect(_fit_uniform_overlay_to_bottom.bind(portrait, uniform_overlay))
-	_fit_uniform_overlay_to_bottom(portrait, uniform_overlay)
-
-	var details := VBoxContainer.new()
-	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	details.add_theme_constant_override("separation", 7)
-	row.add_child(details)
-
-	var club_row := HBoxContainer.new()
-	details.add_child(club_row)
-	var emblem := VISUAL_THEME.get_club_emblem(_team)
-	if emblem != null:
-		var emblem_view := TextureRect.new()
-		emblem_view.texture = emblem
-		emblem_view.custom_minimum_size = Vector2(38, 38)
-		emblem_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		emblem_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		club_row.add_child(emblem_view)
-	var club_label := Label.new()
-	club_label.text = str(_team.get("name", "구단 미확인"))
-	club_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	club_label.add_theme_font_size_override("font_size", 17)
-	club_label.add_theme_color_override("font_color", Color("#8fcca9"))
-	club_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	club_row.add_child(club_label)
-
-	var player_name := Label.new()
-	player_name.text = str(_profile.get("name", "선수"))
-	player_name.add_theme_font_size_override("font_size", 27)
-	details.add_child(player_name)
-	var player_details := Label.new()
-	player_details.text = "%s  ·  %s" % [
-		_position_name(str(_profile.get("position", "FW"))),
-		str(_profile.get("role", ""))
-	]
-	player_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	details.add_child(player_details)
-	var number := Label.new()
-	number.text = "등번호 #%s  ·  주발 %s" % [
-		str(_profile.get("shirt_number", 10)),
-		str(_profile.get("preferred_foot", "오른발"))
-	]
-	number.add_theme_color_override("font_color", Color("#a9bdce"))
-	details.add_child(number)
+	_fit_uniform_overlay_to_bottom()
 	var state := _get_career_player_state()
-	var condition_value := int(state.get("condition", 9000))
-	var fitness_value := int(state.get("fitness", 9000))
-	var state_column := VBoxContainer.new()
-	state_column.add_theme_constant_override("separation", 4)
-	details.add_child(state_column)
-	state_column.add_child(_build_status_meter("컨디션", condition_value))
-	state_column.add_child(_build_status_meter("경기 체력", fitness_value))
-	var status_flags: Array[String] = []
-	if bool(state.get("is_injured", false)):
-		status_flags.append("부상 상태")
-	if bool(state.get("is_banned", false)):
-		status_flags.append("출전 정지")
-	if not status_flags.is_empty():
-		var warning := Label.new()
-		warning.text = " · ".join(status_flags)
-		warning.add_theme_color_override("font_color", Color("#ff9b86"))
-		warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		state_column.add_child(warning)
-	var note := Label.new()
-	note.text = "커리어 생성 선수 · 원본 선수 DB와 분리 저장"
-	note.add_theme_font_size_override("font_size", 12)
-	note.add_theme_color_override("font_color", Color("#a9bdce"))
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	details.add_child(note)
-	return panel
+	var condition_value := clampi(int(state.get("condition", 9000)), 0, 10000)
+	var fitness_value := clampi(int(state.get("fitness", 9000)), 0, 10000)
+	condition_meter.value = condition_value
+	condition_label.text = "컨디션 %d%%" % roundi(float(condition_value) / 100.0)
+	fitness_meter.value = fitness_value
+	fitness_label.text = "경기 체력 %d%%" % roundi(float(fitness_value) / 100.0)
+	var flags: Array[String] = []
+	if bool(state.get("is_injured", false)): flags.append("부상 상태")
+	if bool(state.get("is_banned", false)): flags.append("출전 정지")
+	status_flags.text = " · ".join(flags)
+	status_flags.visible = not flags.is_empty()
+	var fixture := _get_next_fixture()
+	prepare_match_button.visible = not fixture.is_empty()
+	if fixture.is_empty():
+		next_match_info.text = "등록된 다음 경기가 없습니다."
+		next_match_opponent.text = "시즌 일정이 등록되면 다음 경기를 이곳에 표시합니다."
+	else:
+		next_match_info.text = "%s  ·  %s라운드  ·  %s" % [str(fixture.get("date", "날짜 미정")), str(fixture.get("round_number", "-")), "홈" if str(fixture.get("home_club_id", "")) == _club_id else "원정"]
+		var opponent_id := str(fixture.get("away_club_id", "")) if str(fixture.get("home_club_id", "")) == _club_id else str(fixture.get("home_club_id", ""))
+		var opponent_team := TestDatabase.get_team(opponent_id)
+		next_match_opponent.text = "%s  vs  %s" % [str(_team.get("name", _club_id)), str(opponent_team.get("name", opponent_id))]
+		if str(fixture.get("status", "scheduled")) == "scheduled":
+			prepare_match_button.pressed.connect(func() -> void:
+				SeasonSchedule.selected_fixture_id = str(fixture.get("fixture_id", ""))
+				get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
+			)
+		else:
+			prepare_match_button.visible = false
 
-func _fit_uniform_overlay_to_bottom(portrait: TextureRect, overlay: TextureRect) -> void:
-	if not is_instance_valid(portrait) or not is_instance_valid(overlay) or overlay.texture == null:
-		return
-	var texture_size := overlay.texture.get_size()
-	if texture_size.x <= 0.0 or texture_size.y <= 0.0 or portrait.size.x <= 0.0:
-		return
+func _show_settings() -> void:
+	_show_text_dialog("설정", "FC_Sim 게임 설정\n화면 방향: 세로\n기준 해상도: 1080 × 2340\n\n세부 설정 항목은 순차적으로 연결합니다.")
+
+func _refresh_career_date_label() -> void:
+	var current_date := GameState.get_current_date()
+	date_subtitle.text = "2027 시즌  ·  %s  ·  현재 날짜 %s" % [str(_team.get("league", "리그 미확인")), current_date.replace("-", ".")]
+
+func _update_portrait_size() -> void:
+	if not is_instance_valid(portrait): return
+	var width := clampf(get_viewport_rect().size.x * 0.32, 200.0, 340.0)
+	portrait.custom_minimum_size = Vector2(width, width * 1.48)
+
+func _fit_uniform_overlay_to_bottom() -> void:
+	if not is_instance_valid(portrait) or not is_instance_valid(uniform_overlay) or uniform_overlay.texture == null: return
+	var texture_size := uniform_overlay.texture.get_size()
+	if texture_size.x <= 0.0 or texture_size.y <= 0.0 or portrait.size.x <= 0.0: return
 	var fitted_height := portrait.size.x * texture_size.y / texture_size.x
-	overlay.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	overlay.offset_left = 0.0
-	overlay.offset_right = 0.0
-	overlay.offset_top = -fitted_height
-	overlay.offset_bottom = 0.0
+	uniform_overlay.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	uniform_overlay.offset_left = 0.0
+	uniform_overlay.offset_right = 0.0
+	uniform_overlay.offset_top = -fitted_height
+	uniform_overlay.offset_bottom = 0.0
 
 func _get_career_player_state() -> Dictionary:
 	var native_id := int(_profile.get("native_id", 0))
 	if native_id <= 0 or not PlayerCareerState.loaded:
-		return {"condition": 9000, "fitness": 9000, "is_injured": false, "is_banned": false}
+		return {"condition":9000,"fitness":9000,"is_injured":false,"is_banned":false}
 	return PlayerCareerState.get_player_state_by_native_id(native_id)
 
 func _get_player_uniform_color() -> Color:
-	var color_value := str(_team.get("primary_color", "#164A9B")).strip_edges()
-	return Color.from_string(color_value, Color("#164A9B"))
-
-func _build_status_meter(label_text: String, raw_value: int) -> Control:
-	var value := clampi(raw_value, 0, 10000)
-	var row := VBoxContainer.new()
-	row.add_theme_constant_override("separation", 2)
-	var heading := HBoxContainer.new()
-	var label := Label.new()
-	label.text = label_text
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.add_theme_font_size_override("font_size", 12)
-	heading.add_child(label)
-	var value_label := Label.new()
-	value_label.text = "%d%%" % roundi(float(value) / 100.0)
-	value_label.add_theme_font_size_override("font_size", 12)
-	value_label.add_theme_color_override("font_color", Color("#a9bdce"))
-	heading.add_child(value_label)
-	row.add_child(heading)
-	var bar := ProgressBar.new()
-	bar.min_value = 0
-	bar.max_value = 10000
-	bar.value = value
-	bar.show_percentage = false
-	bar.custom_minimum_size.y = 9
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("#55b98b") if value >= 6500 else (Color("#d7a441") if value >= 3500 else Color("#d65a5a"))
-	fill.set_corner_radius_all(4)
-	var track := StyleBoxFlat.new()
-	track.bg_color = Color("#263b55")
-	track.set_corner_radius_all(4)
-	bar.add_theme_stylebox_override("fill", fill)
-	bar.add_theme_stylebox_override("background", track)
-	row.add_child(bar)
-	return row
-
-func _build_next_match_panel() -> PanelContainer:
-	var panel := PanelContainer.new()
-	VISUAL_THEME.apply_panel(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
-	panel.add_child(column)
-	var title := Label.new()
-	title.text = "NEXT MATCH  ·  다음 경기"
-	title.add_theme_font_size_override("font_size", 17)
-	title.add_theme_color_override("font_color", Color("#d7b66b"))
-	column.add_child(title)
-	var fixture := _get_next_fixture()
-	var info := Label.new()
-	var opponent := Label.new()
-	opponent.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if fixture.is_empty():
-		info.text = "등록된 시즌 일정이 없습니다."
-		opponent.text = "공식 일정 데이터가 등록되면 이곳에 다음 경기를 표시합니다."
-	else:
-		info.text = "%s  ·  %s라운드  ·  %s" % [
-			str(fixture.get("date", "날짜 미정")),
-			str(fixture.get("round_number", "-")),
-			"홈" if str(fixture.get("home_club_id", "")) == _club_id else "원정"
-		]
-		var opponent_id := str(fixture.get("away_club_id", "")) if str(fixture.get("home_club_id", "")) == _club_id else str(fixture.get("home_club_id", ""))
-		var opponent_team := TestDatabase.get_team(opponent_id)
-		opponent.text = "%s  vs  %s" % [
-			str(_team.get("name", _club_id)),
-			str(opponent_team.get("name", opponent_id))
-		]
-	column.add_child(info)
-	column.add_child(opponent)
-	if not fixture.is_empty() and str(fixture.get("status", "scheduled")) == "scheduled":
-		var prepare_button := _make_button("경기 준비  →", true, Vector2(0, 48))
-		prepare_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		prepare_button.pressed.connect(func() -> void:
-			SeasonSchedule.selected_fixture_id = str(fixture.get("fixture_id", ""))
-			get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
-		)
-		column.add_child(prepare_button)
-	return panel
-
-func _build_news_panel() -> PanelContainer:
-	var panel := PanelContainer.new()
-	VISUAL_THEME.apply_panel(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 5)
-	panel.add_child(column)
-	var title := Label.new()
-	title.text = "LEAGUE NEWS  ·  리그 소식"
-	title.add_theme_font_size_override("font_size", 17)
-	column.add_child(title)
-	var note := Label.new()
-	note.text = "리그 뉴스 데이터 연결 대기 중"
-	note.add_theme_color_override("font_color", Color("#a9bdce"))
-	column.add_child(note)
-	return panel
+	return Color.from_string(str(_team.get("primary_color", "#164A9B")).strip_edges(), Color("#164A9B"))
 
 func _get_next_fixture() -> Dictionary:
 	if not SeasonSchedule.loaded:
@@ -340,20 +157,6 @@ func _get_next_fixture() -> Dictionary:
 		return str(a.get("date", "")) < str(b.get("date", ""))
 	)
 	return candidates[0] if not candidates.is_empty() else {}
-
-func _make_button(label_text: String, primary: bool = false, minimum_size: Vector2 = Vector2(0, 54)) -> Button:
-	var button := Button.new()
-	button.text = label_text
-	button.custom_minimum_size = minimum_size
-	button.add_theme_font_size_override("font_size", 16)
-	VISUAL_THEME.style_career_button(button, primary)
-	return button
-
-func _add_bottom_tab(parent: HBoxContainer, label_text: String, menu_id: String) -> void:
-	var button := _make_button(label_text, false, Vector2(0, 52))
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.pressed.connect(_on_menu_pressed.bind(menu_id))
-	parent.add_child(button)
 
 func _on_menu_pressed(menu_id: String) -> void:
 	match menu_id:
@@ -465,14 +268,7 @@ func _show_feature_status(dialog_title: String, message: String) -> void:
 	_show_text_dialog(dialog_title, message)
 
 func _show_text_dialog(dialog_title: String, message: String) -> void:
-	var dialog := AcceptDialog.new()
-	dialog.title = dialog_title
-	dialog.dialog_text = message
-	dialog.ok_button_text = "확인"
-	add_child(dialog)
-	dialog.confirmed.connect(dialog.queue_free)
-	dialog.canceled.connect(dialog.queue_free)
-	dialog.popup_centered(Vector2i(680, 820))
+	InfoPopup.call("show_popup", dialog_title, message, "확인", "", false, false)
 
 func _load_profile_photo(photo_path: String) -> Texture2D:
 	var path := photo_path
