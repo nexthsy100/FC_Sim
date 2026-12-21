@@ -16,6 +16,33 @@ func configure(runtime: Object) -> bool:
 	return true
 
 
+## Returns the selected fixture's complete league round without running a match.
+## The selected fixture is first; remaining fixtures have stable fixture_id ordering.
+func get_matchday_fixtures(selected_fixture_id: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if not SeasonSchedule.loaded:
+		return result
+	var selected := SeasonSchedule.get_fixture(selected_fixture_id)
+	if selected.is_empty():
+		return result
+	var season := int(selected.get("season", 0))
+	var competition := str(selected.get("competition_id", "")).to_upper()
+	var round_number := int(selected.get("round_number", 0))
+	if season <= 0 or competition.is_empty() or round_number <= 0:
+		return result
+	for fixture in SeasonSchedule.get_fixtures(season, competition):
+		if int(fixture.get("round_number", 0)) == round_number:
+			result.append(fixture)
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_selected := str(a.get("fixture_id", "")) == selected_fixture_id
+		var b_selected := str(b.get("fixture_id", "")) == selected_fixture_id
+		if a_selected != b_selected:
+			return a_selected
+		return str(a.get("fixture_id", "")) < str(b.get("fixture_id", ""))
+	)
+	return result
+
+
 ## Runs the selected fixture first, then every other scheduled fixture in the same
 ## competition and round, even when fixtures have different calendar dates. A failed
 ## fixture stops the batch; committed fixtures are skipped on retry.
@@ -35,18 +62,9 @@ func play_matchday(selected_fixture_id: String) -> Dictionary:
 	if season <= 0 or competition.is_empty() or round_number <= 0:
 		return _matchday_failure("selected_fixture_context_incomplete", selected_fixture_id)
 
-	var matchday: Array[Dictionary] = []
-	for fixture in SeasonSchedule.get_fixtures(season, competition):
-		if int(fixture.get("round_number", 0)) == round_number:
-			matchday.append(fixture)
+	var matchday := get_matchday_fixtures(selected_fixture_id)
 	if matchday.is_empty():
 		return _matchday_failure("no_fixtures_found_for_selected_matchday", selected_fixture_id)
-
-	# The user's selected fixture is always processed first so its result is available
-	# even if a later background fixture fails.
-	matchday.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return str(a.get("fixture_id", "")) == selected_fixture_id
-	)
 
 	var processed := 0
 	var skipped := 0
