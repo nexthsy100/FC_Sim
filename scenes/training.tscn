@@ -1,15 +1,103 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
-[ext_resource type="Script" path="res://scripts/screens/training.gd" id="1"]
-
-[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_mobile_theme"]
+[ext_resource type="Script" path="res://scripts/screens/training.gd" id="1_script"]
+[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://assets/ui/Sample/Sample_BG.png" id="3_background"]
 
 [node name="Training" type="Control"]
-theme = ExtResource("2_mobile_theme")
-layout_mode = 3
+theme = ExtResource("2_theme")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1")
+script = ExtResource("1_script")
+
+[node name="Background" type="TextureRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_background")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="SafeArea" type="MarginContainer" parent="."]
+anchors_preset = 15
+anchor_left = 0.025
+anchor_top = 0.035
+anchor_right = 0.975
+anchor_bottom = 0.985
+offset_top = 58.0
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="RootLayout" type="VBoxContainer" parent="SafeArea"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="SafeArea/RootLayout"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "3D 개인 훈련"
+
+[node name="SummaryPanel" type="PanelContainer" parent="SafeArea/RootLayout"]
+layout_mode = 2
+
+[node name="SummaryColumn" type="VBoxContainer" parent="SafeArea/RootLayout/SummaryPanel"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="SummaryRow" type="HBoxContainer" parent="SafeArea/RootLayout/SummaryPanel/SummaryColumn"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="PointsLabel" type="Label" parent="SafeArea/RootLayout/SummaryPanel/SummaryColumn/SummaryRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "훈련 포인트  0 / 100P"
+
+[node name="SessionsLabel" type="Label" parent="SafeArea/RootLayout/SummaryPanel/SummaryColumn/SummaryRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.56, 0.8, 0.66, 1)
+text = "주간 훈련  0 / 3회"
+
+[node name="RemainingLabel" type="Label" parent="SafeArea/RootLayout/SummaryPanel/SummaryColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "남은 횟수 0회"
+
+[node name="WindowLabel" type="Label" parent="SafeArea/RootLayout/SummaryPanel/SummaryColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.66, 0.74, 0.81, 1)
+text = "이번 주기"
+
+[node name="UsedLabel" type="Label" parent="SafeArea/RootLayout/SummaryPanel/SummaryColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.66, 0.74, 0.81, 1)
+autowrap_mode = 3
+text = "이번 주 완료 종목"
+
+[node name="PlayerLabel" type="Label" parent="SafeArea/RootLayout"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.66, 0.74, 0.81, 1)
+text = "선수 정보"
+
+[node name="TrainingScroll" type="ScrollContainer" parent="SafeArea/RootLayout"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="TrainingList" type="VBoxContainer" parent="SafeArea/RootLayout/TrainingScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
