@@ -757,7 +757,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
 
     impl<const W: usize, const H: usize> PeriodRunner<W, H> {
         pub(crate) fn new(
-            field: &MatchField,
+            field: &mut MatchField,
             context: &mut MatchContext,
             match_data: &ResultMatchPositionData,
         ) -> Self {
@@ -925,7 +925,7 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
                 }
 
                 let runner = PeriodRunner::<W, H>::new(
-                    &self.field,
+                    &mut self.field,
                     &mut self.context,
                     &self.match_position_data,
                 );
