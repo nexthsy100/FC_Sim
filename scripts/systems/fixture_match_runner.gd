@@ -2,6 +2,7 @@ extends Node
 ## Executes registered fixtures through Open Football and commits every result exactly once.
 
 var _runtime: Object
+var _prepared_lineups: Dictionary = {}
 
 
 func _ready() -> void:
@@ -158,6 +159,22 @@ func preview_fixture_lineup(fixture_id: String) -> Dictionary:
 			break
 	if not career_selected:
 		return _live_failure("career_player_not_in_open_football_starting_xi_preview")
+	var prepared_starter_ids: Array[int] = []
+	var prepared_id_set: Dictionary = {}
+	for player in starters:
+		if not player is Dictionary:
+			return _live_failure("native_lineup_preview_contains_invalid_starter")
+		var starter_id := int(player.get("native_id", 0))
+		if starter_id <= 0 or prepared_id_set.has(starter_id):
+			return _live_failure("native_lineup_preview_contains_invalid_or_duplicate_player_id")
+		prepared_id_set[starter_id] = true
+		prepared_starter_ids.append(starter_id)
+	if prepared_starter_ids.size() != 11:
+		return _live_failure("native_lineup_preview_starter_count_invalid")
+	_prepared_lineups[fixture_id] = {
+		"team_id": expected_team_id,
+		"starter_ids": prepared_starter_ids
+	}
 	print("[FixtureMatchRunner] CAREER_PLAYER_LINEUP_PREVIEW_CONFIRMED fixture=", fixture_id,
 		" native_id=", career_native_id, " team_id=", expected_team_id, " starters=11 simulation_started=false")
 	return {"success": true, "preview": parsed, "career_team_id": expected_team_id}
@@ -183,6 +200,14 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 	var match_date := str(fixture.get("date", ""))
 	if home_id.is_empty() or away_id.is_empty() or match_date.is_empty():
 		return _live_failure("fixture_context_incomplete: " + fixture_id)
+	var prepared_lineup: Dictionary = _prepared_lineups.get(fixture_id, {})
+	if prepared_lineup.is_empty():
+		var preview_result := preview_fixture_lineup(fixture_id)
+		if not bool(preview_result.get("success", false)):
+			return preview_result
+		prepared_lineup = _prepared_lineups.get(fixture_id, {})
+	if prepared_lineup.is_empty():
+		return _live_failure("prepared_starting_xi_missing")
 	var state_payload_json := PlayerCareerState.get_native_state_payload([home_id, away_id])
 	var state_payload: Variant = JSON.parse_string(state_payload_json)
 	if not state_payload is Dictionary or state_payload.is_empty():
@@ -212,14 +237,36 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 	if not snapshot_players is Array:
 		_cancel_live_session(session_id)
 		return _live_failure("live_snapshot_players_missing")
-	var career_player_found := false
-	for player in snapshot_players:
-		if player is Dictionary and int(player.get("player_id", 0)) == career_native_id:
-			career_player_found = int(player.get("team_id", 0)) == expected_team_id and bool(player.get("on_pitch", false))
-			break
-	if not career_player_found:
+	var expected_starter_ids: Variant = prepared_lineup.get("starter_ids", [])
+	if int(prepared_lineup.get("team_id", 0)) != expected_team_id or not expected_starter_ids is Array or expected_starter_ids.size() != 11:
 		_cancel_live_session(session_id)
-		return _live_failure("career_player_not_on_pitch_in_initial_live_snapshot")
+		return _live_failure("prepared_starting_xi_context_invalid")
+	var expected_id_set: Dictionary = {}
+	for starter_id in expected_starter_ids:
+		expected_id_set[int(starter_id)] = true
+	var live_starter_ids: Array[int] = []
+	var live_id_set: Dictionary = {}
+	for player in snapshot_players:
+		if player is Dictionary and int(player.get("team_id", 0)) == expected_team_id and bool(player.get("on_pitch", false)):
+			var live_player_id := int(player.get("player_id", 0))
+			live_starter_ids.append(live_player_id)
+			live_id_set[live_player_id] = true
+	var starting_xi_matches := live_starter_ids.size() == 11 and live_id_set.size() == 11
+	if starting_xi_matches:
+		for expected_id in expected_id_set.keys():
+			if not live_id_set.has(expected_id):
+				starting_xi_matches = false
+				break
+	if starting_xi_matches:
+		for live_id in live_id_set.keys():
+			if not expected_id_set.has(live_id):
+				starting_xi_matches = false
+				break
+	if not starting_xi_matches or not expected_id_set.has(career_native_id):
+		_cancel_live_session(session_id)
+		return _live_failure("live_starting_xi_does_not_match_preparation_preview")
+	print("[FixtureMatchRunner] LIVE_STARTING_XI_CONFIRMED fixture=", fixture_id,
+		" team_id=", expected_team_id, " starters=11 preview_match=true")
 	print("[FixtureMatchRunner] CAREER_PLAYER_LIVE_SNAPSHOT_CONFIRMED fixture=", fixture_id,
 		" native_id=", career_native_id, " team_id=", expected_team_id, " on_pitch=true")
 	print("[FixtureMatchRunner] LIVE_FIXTURE_BEGAN id=", fixture_id,
@@ -284,6 +331,7 @@ func finish_live_fixture(fixture_id: String, session_id: int) -> Dictionary:
 		return _live_failure("player_stats_save_failed: " + PlayerCareerStats.load_error)
 	if not SeasonSchedule.mark_completed(fixture_id, true):
 		return _live_failure("stats_saved_schedule_pending: " + SeasonSchedule.load_error)
+	_prepared_lineups.erase(fixture_id)
 	print("[FixtureMatchRunner] LIVE_FIXTURE_RESULT_COMMITTED id=", fixture_id,
 		" score=", parsed.get("home_score", 0), "-", parsed.get("away_score", 0),
 		" players=", parsed.get("player_match_stats", []).size())
