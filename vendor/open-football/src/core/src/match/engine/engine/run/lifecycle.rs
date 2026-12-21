@@ -3,6 +3,7 @@
 //! for one `MatchState` and hands back its stoppage time.
 
 use crate::FormationFamiliarity;
+use crate::r#match::engine::engine::run::shootout::Shootout;
 use crate::r#match::BallZone;
 use crate::r#match::CompetitionKind;
 #[cfg(feature = "match-logs")]
@@ -848,6 +849,7 @@ pub(crate) struct LiveMatchSession<const W: usize, const H: usize> {
     match_position_data: ResultMatchPositionData,
     state_manager: StateManager,
     period_runner: Option<PeriodRunner<W, H>>,
+    shootout: Option<Shootout>,
     finished: bool,
 }
 
@@ -871,6 +873,7 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             match_position_data,
             state_manager,
             period_runner: None,
+            shootout: None,
             finished: false,
         }
     }
@@ -885,6 +888,24 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
         }
 
         loop {
+            if self.shootout.is_some() {
+                for _ in 0..tick_budget {
+                    let completed = {
+                        let shootout = self.shootout.as_mut().expect("shootout session");
+                        shootout.advance_one(&self.field, &mut self.context)
+                    };
+                    if completed {
+                        let (home, away) = self.shootout.as_ref().expect("completed shootout").scores();
+                        self.context.score.home_shootout = home;
+                        self.context.score.away_shootout = away;
+                        self.shootout = None;
+                        StateManager::handle_state_finish(&mut self.context, &mut self.field);
+                        return false;
+                    }
+                }
+                return false;
+            }
+
             if self.period_runner.is_none() {
                 let next = self
                     .state_manager
@@ -896,11 +917,11 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
                 self.context.state.set(next_state);
 
                 if next_state == MatchState::PenaltyShootout {
-                    FootballEngine::<W, H>::run_penalty_shootout(
-                        &mut self.field,
-                        &mut self.context,
-                    );
-                    StateManager::handle_state_finish(&mut self.context, &mut self.field);
+                    self.shootout = Some(Shootout::new(
+                        &self.field,
+                        self.context.field_home_team_id,
+                        self.context.field_away_team_id,
+                    ));
                     continue;
                 }
 
