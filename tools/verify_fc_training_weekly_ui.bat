@@ -42,6 +42,13 @@ echo [70%%] STAGE=%STAGE%
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto :fail
 
+set "STAGE=TRAINING_GOAL_LINE_REGRESSION"
+set "CAUSE=FC goal/no-goal boundary regression tests failed."
+echo [82%%] STAGE=%STAGE%
+"%GODOT_EXE%" --headless --path "%PROJECT%" --script "res://tools/training_goal_line_test.gd" >> "%LOG%" 2>&1
+set "RC=%ERRORLEVEL%"
+if not "%RC%"=="0" goto :fail
+
 set "STAGE=TRAINING_MENU_RUNTIME_SMOKE"
 set "CAUSE=Training menu scene failed to initialize or one of its seven training resources could not load."
 echo [85%%] STAGE=%STAGE%
