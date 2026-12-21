@@ -47,9 +47,10 @@ func load_profile() -> bool:
 		return false
 	profile = value.duplicate(true)
 	var stored_native_id := int(profile.get("native_id", 0))
-	var profile_needs_save := typeof(profile.get("native_id", 0)) != TYPE_INT
+	var profile_needs_save := false
 	if stored_native_id <= 0 or TestDatabase.is_native_id_registered(stored_native_id):
 		stored_native_id = TestDatabase.get_next_native_id()
+		profile_needs_save = true
 		if stored_native_id <= 0:
 			load_error = "커리어 선수의 Open Football native_id를 할당할 수 없습니다."
 			profile.clear()
