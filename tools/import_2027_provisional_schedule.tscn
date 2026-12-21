@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/import_2027_provisional_schedule.gd" id="1"]
+
+[node name="Import2027ProvisionalSchedule" type="Node"]
+script = ExtResource("1")
