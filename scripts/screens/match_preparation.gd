@@ -91,25 +91,20 @@ func _add_career_team_pitch(parent: Control, team_preview: Variant) -> void:
 	if not team_preview is Dictionary:
 		return
 	var starters: Variant = team_preview.get("starters", [])
+	var markers_root: Control = parent.get_node("PitchCanvas/PlayerMarkers")
+	var marker_nodes := markers_root.get_children()
 	if not starters is Array or starters.size() != 11:
-		var warning := Label.new()
-		warning.text = "Open Football 선발 11명을 확인할 수 없습니다."
-		warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		warning.add_theme_color_override("font_color", Color("#ffb3a7"))
-		parent.add_child(warning)
+		$SafeArea/RootLayout/PitchArea/PitchWarning.visible = true
 		return
 
-	# Use the pitch area itself as the image canvas. AspectRatioContainer can
-	# collapse to a zero-sized child in this dynamic VBox layout on mobile.
+	# Pitch artwork, lines and all eleven marker controls are authored in the scene.
 	parent.custom_minimum_size = Vector2(0, clampf(parent.size.x * 1.42, 680.0, 1120.0))
 	parent.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	parent.clip_contents = true
 
 	var pitch: Control = parent.get_node("PitchCanvas")
-
 	var board: TextureRect = pitch.get_node("PitchBoard")
-
 	var line_overlay: Control = pitch.get_node("PitchLines")
 	line_overlay.configure(board.texture)
 
@@ -137,44 +132,23 @@ func _add_career_team_pitch(parent: Control, team_preview: Variant) -> void:
 		"ForwardCenter": Vector2(0.50, 0.17),
 		"ForwardRight": Vector2(0.75, 0.18)
 	}
-	for starter in starters:
-		if not starter is Dictionary:
+	for index in range(mini(starters.size(), marker_nodes.size())):
+		var starter: Variant = starters[index]
+		var marker := marker_nodes[index] as MatchPlayerMarker
+		if not starter is Dictionary or marker == null:
 			continue
 		var slot := str(starter.get("position_slot", ""))
 		if not slot_positions.has(slot):
+			marker.visible = false
 			continue
-		var marker := PanelContainer.new()
-		marker.custom_minimum_size = Vector2(78, 38)
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("#17352d") if bool(starter.get("is_career_player", false)) else Color("#233b4b")
-		style.border_color = Color("#f4d35e") if bool(starter.get("is_career_player", false)) else Color("#8aa3b5")
-		style.set_border_width_all(2 if bool(starter.get("is_career_player", false)) else 1)
-		style.set_corner_radius_all(6)
-		marker.add_theme_stylebox_override("panel", style)
-		var name_label := Label.new()
-		var player_name := str(starter.get("name", "선수"))
-		var position_group := _position_name(str(starter.get("position_group", "")))
-		name_label.text = "%s%s\\n%s" % [
-			"★ " if bool(starter.get("is_career_player", false)) else "",
-			position_group,
-			player_name
-		]
-		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		name_label.add_theme_font_size_override("font_size", 13)
-		name_label.add_theme_color_override("font_color", Color("#ffe08a") if bool(starter.get("is_career_player", false)) else Color("#ffffff"))
-		name_label.clip_text = true
-		marker.add_child(name_label)
-		var normalized: Vector2 = slot_positions[slot]
-		marker.set_meta("pitch_normalized_position", normalized)
-		marker.tooltip_text = "%s · %s" % [player_name, slot]
-		pitch.get_node("PlayerMarkers").add_child(marker)
+		marker.configure(starter, slot_positions[slot])
+	for index in range(starters.size(), marker_nodes.size()):
+		(marker_nodes[index] as Control).visible = false
 
-	pitch.resized.connect(_position_pitch_markers.bind(pitch.get_node("PlayerMarkers"), board))
-	call_deferred("_position_pitch_markers", pitch.get_node("PlayerMarkers"), board)
+	pitch.resized.connect(_position_pitch_markers.bind(markers_root, board))
+	call_deferred("_position_pitch_markers", markers_root, board)
 	print("[MatchPreparation] CAREER_TEAM_PITCH_RENDERED formation=", str(team_preview.get("formation", "")),
-		" starters=", starters.size(), " board_layout=direct_full_rect fullscreen_area=true simulation_started=false")
-
+		" starters=", starters.size(), " scene_authored_markers=true simulation_started=false")
 
 func _configure_tactics() -> void:
 	var descriptions := {
