@@ -1,0 +1,27 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/training/physical/speed_training_3d.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/training3d/worlds/speed_training_3d_world.tscn" id="2_world"]
+
+[node name="Screen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="WorldView" type="SubViewportContainer" parent="."]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="WorldView"]
+handle_input_locally = false
+size = Vector2i(1080, 2340)
+render_target_update_mode = 4
+
+[node name="World" parent="WorldView/SubViewport" instance=ExtResource("2_world")]

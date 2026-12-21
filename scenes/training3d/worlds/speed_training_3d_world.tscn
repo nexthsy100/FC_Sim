@@ -1,0 +1,110 @@
+[gd_scene load_steps=9 format=3]
+
+[sub_resource type="BoxMesh" id="FloorMesh"]
+size = Vector3(12, 0.18, 16)
+
+[sub_resource type="StandardMaterial3D" id="FloorMat"]
+albedo_color = Color(0.075, 0.09, 0.11, 1)
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="DeckMesh"]
+size = Vector3(1.35, 0.22, 3.65)
+
+[sub_resource type="StandardMaterial3D" id="DeckMat"]
+albedo_color = Color(0.12, 0.15, 0.18, 1)
+metallic = 0.55
+roughness = 0.48
+
+[sub_resource type="BoxMesh" id="BeltMesh"]
+size = Vector3(1.08, 0.035, 3.28)
+
+[sub_resource type="StandardMaterial3D" id="BeltMat"]
+albedo_color = Color(0.025, 0.032, 0.04, 1)
+roughness = 0.94
+
+[sub_resource type="CylinderMesh" id="RollerMesh"]
+top_radius = 0.105
+bottom_radius = 0.105
+height = 1.08
+radial_segments = 24
+
+[sub_resource type="StandardMaterial3D" id="MetalMat"]
+albedo_color = Color(0.36, 0.43, 0.49, 1)
+metallic = 0.82
+roughness = 0.28
+
+[node name="World" type="Node3D"]
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.16, -1.2)
+mesh = SubResource("FloorMesh")
+surface_material_override/0 = SubResource("FloorMat")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 3.15, 6.7)
+rotation_degrees = Vector3(-17, 0, 0)
+current = true
+fov = 48.0
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48, -28, 0)
+light_energy = 1.25
+shadow_enabled = true
+
+[node name="FillLight" type="OmniLight3D" parent="."]
+position = Vector3(-2.2, 3.2, 1.0)
+light_energy = 0.7
+omni_range = 8.0
+
+[node name="Treadmill" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+
+[node name="Deck" type="MeshInstance3D" parent="Treadmill"]
+position = Vector3(0, 0.35, -0.25)
+mesh = SubResource("DeckMesh")
+surface_material_override/0 = SubResource("DeckMat")
+
+[node name="Belt" type="MeshInstance3D" parent="Treadmill"]
+position = Vector3(0, 0.48, -0.25)
+mesh = SubResource("BeltMesh")
+surface_material_override/0 = SubResource("BeltMat")
+
+[node name="FrontRoller" type="Node3D" parent="Treadmill"]
+position = Vector3(0, 0.48, 1.42)
+
+[node name="FrontRollerMesh" type="MeshInstance3D" parent="Treadmill/FrontRoller"]
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("RollerMesh")
+surface_material_override/0 = SubResource("MetalMat")
+
+[node name="RearRoller" type="Node3D" parent="Treadmill"]
+position = Vector3(0, 0.48, -1.92)
+
+[node name="RearRollerMesh" type="MeshInstance3D" parent="Treadmill/RearRoller"]
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("RollerMesh")
+surface_material_override/0 = SubResource("MetalMat")
+
+[node name="LeftRail" type="MeshInstance3D" parent="Treadmill"]
+position = Vector3(-0.72, 0.9, -0.55)
+mesh = SubResource("DeckMesh")
+scale = Vector3(0.12, 2.2, 0.1)
+surface_material_override/0 = SubResource("MetalMat")
+
+[node name="RightRail" type="MeshInstance3D" parent="Treadmill"]
+position = Vector3(0.72, 0.9, -0.55)
+mesh = SubResource("DeckMesh")
+scale = Vector3(0.12, 2.2, 0.1)
+surface_material_override/0 = SubResource("MetalMat")
+
+[node name="ConsoleStem" type="MeshInstance3D" parent="Treadmill"]
+position = Vector3(0, 1.12, -1.72)
+mesh = SubResource("DeckMesh")
+scale = Vector3(0.18, 1.8, 0.1)
+surface_material_override/0 = SubResource("MetalMat")
+
+[node name="Console" type="MeshInstance3D" parent="Treadmill"]
+position = Vector3(0, 1.82, -1.68)
+mesh = SubResource("DeckMesh")
+scale = Vector3(0.8, 0.3, 0.12)
+surface_material_override/0 = SubResource("DeckMat")
