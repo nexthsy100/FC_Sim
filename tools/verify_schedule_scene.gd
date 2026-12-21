@@ -42,11 +42,13 @@ func _run() -> void:
 	_check(screen.get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/SelectedDatePanel/SelectedDateContent/FixtureCards") != null, "selected-date fixture area is scene-editable")
 	_check(screen.get_node_or_null("BackButton") != null and screen.get_node_or_null("SettingsButton") != null, "fixed back/settings controls exist")
 	_check(screen.get_node_or_null("InfoPopup") != null, "shared popup scene is reused")
+	_check(screen.get_node_or_null("SafeArea/RootLayout/SimulationPanel/SimulateButton") != null, "bottom simulation action is scene-editable")
+	_check(screen.get_node_or_null("SafeArea/RootLayout/SimulationPanel/SimulationProgress") != null, "simulation progress is scene-editable")
 
 	var displayed: Array = screen.get("_fixtures")
-	_check(displayed.size() == 273, "screen displays all fixtures from the user's competition")
+	_check(displayed.size() == 546, "screen displays K1 and K2 fixtures together")
 	var summary := screen.get_node_or_null("SafeArea/RootLayout/FixtureSummary") as Label
-	_check(summary != null and summary.text.contains("273"), "fixture summary matches authoritative schedule count")
+	_check(summary != null and summary.text.contains("546"), "fixture summary matches authoritative schedule count")
 	var month_grid := screen.get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/CalendarGrid") as GridContainer
 	_check(month_grid != null and month_grid.get_child_count() >= 28, "calendar month cells are populated")
 
@@ -56,7 +58,9 @@ func _run() -> void:
 
 	var script_text := FileAccess.get_file_as_string("res://scripts/screens/schedule.gd")
 	_check(not script_text.contains("Button.new()") and not script_text.contains("Label.new()") and not script_text.contains("PanelContainer.new()"), "schedule controls are not constructed in code")
-	_check(not script_text.contains("simulate_league_matches") and not script_text.contains("skip_schedule_to_date") and not script_text.contains("mark_completed") and not script_text.contains("save_schedule"), "schedule screen never simulates, advances, or edits fixtures")
+	_check(script_text.contains("await FixtureMatchRunner.simulate_until_date"), "schedule delegates date progression to the fixture runner")
+	_check(not script_text.contains("simulate_fixture_match_data"), "schedule screen does not call the native match engine directly")
+	_check(script_text.contains("simulate_button.pressed.connect(_on_simulate_pressed)"), "simulation starts only from the visible user action")
 
 	screen.queue_free()
 	career_profile.set("profile", {})
