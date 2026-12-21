@@ -373,7 +373,8 @@ func mark_completed(fixture_id: String, persist: bool = true) -> bool:
 		fixture["status"] = "scheduled"
 		fixtures[fixture_id] = fixture
 		return false
-	print("[SeasonSchedule] FIXTURE_COMPLETED id=", fixture_id)
+	if persist:
+		print("[SeasonSchedule] FIXTURE_COMPLETED id=", fixture_id)
 	return true
 
 func save_schedule() -> bool:
