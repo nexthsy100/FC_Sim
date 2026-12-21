@@ -127,7 +127,7 @@ func _run() -> void:
 		"func finish_live_fixture(",
 		"func _cancel_live_session(",
 		"career_profile_required_for_live_fixture",
-		"career_player_not_on_pitch_in_initial_live_snapshot",
+		"live_snapshot_players_missing",
 		"_prepared_lineups",
 		"prepared_starter_ids",
 		"live_starting_xi_does_not_match_preparation_preview",
