@@ -27,7 +27,11 @@ func _ready() -> void:
 		return
 	_load_open_football_lineup_preview()
 	_build_screen()
+	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_schedule"), true)
 
+
+func _go_back_to_schedule() -> void:
+	get_tree().change_scene_to_file("res://scenes/schedule.tscn")
 
 func _load_open_football_lineup_preview() -> void:
 	if not ClassDB.class_exists("OpenFootballRuntime"):
@@ -54,7 +58,7 @@ func _build_screen() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 12)
 	margin.add_theme_constant_override("margin_right", 12)
-	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_top", 78)
 	margin.add_theme_constant_override("margin_bottom", 10)
 	add_child(margin)
 
@@ -67,11 +71,6 @@ func _build_screen() -> void:
 	var header := HBoxContainer.new()
 	header.custom_minimum_size.y = 42
 	root.add_child(header)
-	var back := _make_button("‹", false, Vector2(44, 42))
-	back.pressed.connect(func() -> void:
-		get_tree().change_scene_to_file("res://scenes/schedule.tscn")
-	)
-	header.add_child(back)
 	var title := Label.new()
 	title.text = "경기 준비"
 	title.add_theme_font_size_override("font_size", 24)
