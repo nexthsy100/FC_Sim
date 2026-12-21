@@ -4,9 +4,7 @@ const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
 
 var _fixture: Dictionary = {}
 var _fixture_id := ""
-var _runtime: Object
 var _start_button: Button
-var _status_label: Label
 
 
 func _ready() -> void:
@@ -25,7 +23,6 @@ func _ready() -> void:
 		_show_error("현재 커리어 구단의 경기가 아닙니다.")
 		return
 	_build_screen()
-	_configure_runtime()
 
 
 func _build_screen() -> void:
@@ -97,8 +94,14 @@ func _build_screen() -> void:
 	date_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	details.add_child(date_status)
 
+	var player_preview := Label.new()
+	player_preview.text = "내 선수  ·  %s  ·  %s\n경기장 배치 미리보기는 경기 시작 화면에서 확인합니다." % [str(CareerProfile.get_profile().get("name", "선수")), _position_name(str(CareerProfile.get_profile().get("position", "FW")))]
+	player_preview.add_theme_color_override("font_color", Color("#8fcca9"))
+	player_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	root.add_child(player_preview)
+
 	var prep_note := Label.new()
-	prep_note.text = "경기 시작 시 선택한 경기를 먼저 진행하고, 같은 리그·같은 라운드의 나머지 경기도 Open Football로 자동 시뮬레이션합니다.\n완료된 경기 결과는 일정과 순위표에 반영되며, 이미 완료된 경기는 중복 실행하지 않습니다."
+	prep_note.text = "다음 화면에서 경기장 배치와 양 팀 선수단을 확인합니다. 경기 진행은 현재 Open Football의 경기 단위 자동 처리 방식이며, 경기 중 사용자 행동 선택 기능은 별도 연결 작업이 남아 있습니다."
 	prep_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	prep_note.add_theme_color_override("font_color", Color("#b8c8d4"))
 	root.add_child(prep_note)
@@ -107,59 +110,21 @@ func _build_screen() -> void:
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(spacer)
 
-	_status_label = Label.new()
-	_status_label.text = "경기 엔진 연결 확인 중..."
-	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	root.add_child(_status_label)
+	var note := Label.new()
+	note.text = "경기 준비 완료 · 경기장 배치와 선수단 확인으로 이동합니다."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	root.add_child(note)
 
-	_start_button = _make_button("경기 시작", true, Vector2(0, 62))
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(spacer)
+
+	_start_button = _make_button("경기 시작 화면  →", true, Vector2(0, 62))
 	_start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_start_button.disabled = true
-	_start_button.pressed.connect(_on_start_pressed)
+	_start_button.pressed.connect(func() -> void:
+		get_tree().change_scene_to_file("res://scenes/match_start.tscn")
+	)
 	root.add_child(_start_button)
-
-
-func _configure_runtime() -> void:
-	if not ClassDB.class_exists("OpenFootballRuntime"):
-		_status_label.text = "네이티브 경기 엔진을 찾을 수 없습니다."
-		return
-	_runtime = ClassDB.instantiate("OpenFootballRuntime")
-	if _runtime == null:
-		_status_label.text = "네이티브 경기 엔진 생성에 실패했습니다."
-		return
-	if not FixtureMatchRunner.configure(_runtime):
-		_status_label.text = "경기 실행 시스템 연결에 실패했습니다."
-		return
-	_status_label.text = "경기 준비 완료 · 선택한 날짜의 리그 경기를 함께 처리합니다."
-	_start_button.disabled = false
-
-
-func _on_start_pressed() -> void:
-	if _start_button.disabled or _fixture_id.is_empty():
-		return
-	_start_button.disabled = true
-	_start_button.text = "당일 경기 진행 중..."
-	_status_label.text = "선택한 경기와 같은 리그·라운드의 모든 미완료 경기를 진행하고 있습니다."
-	await get_tree().process_frame
-	var result: Dictionary = FixtureMatchRunner.play_matchday(_fixture_id)
-	if not bool(result.get("success", false)):
-		_status_label.text = "일부 경기 처리에 실패했습니다.\n완료 %d / 전체 %d · 실패 경기: %s\nLog를 확인한 뒤 다시 시도하세요." % [
-			int(result.get("processed", 0)) + int(result.get("skipped", 0)),
-			int(result.get("total", 0)),
-			str(result.get("failed_fixture_id", "확인 불가"))
-		]
-		_start_button.text = "남은 경기 재시도"
-		_start_button.disabled = false
-		return
-
-	var record := PlayerCareerStats.get_match_record(_fixture_id)
-	_status_label.text = "경기일 처리 완료 · 내 경기 %d - %d\n해당 라운드 경기 %d개 · 신규 시뮬레이션 %d개 · 기존 완료 %d개\n일정·선수 기록 저장 완료. 순위표는 저장된 전체 결과에서 자동 갱신됩니다." % [
-		int(record.get("home_score", 0)), int(record.get("away_score", 0)),
-		int(result.get("total", 0)), int(result.get("processed", 0)),
-		int(result.get("skipped", 0))
-	]
-	_start_button.text = "경기일 완료"
-	_start_button.disabled = true
 
 
 func _show_error(message: String) -> void:
