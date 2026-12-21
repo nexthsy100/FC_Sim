@@ -1,5 +1,5 @@
 extends Node
-## Executes only fixtures registered in SeasonSchedule and persists their authoritative results.
+## Executes registered fixtures through Open Football and commits every result exactly once.
 
 var _runtime: Object
 
@@ -14,6 +14,80 @@ func configure(runtime: Object) -> bool:
 		return false
 	_runtime = runtime
 	return true
+
+
+## Runs the selected fixture first, then every other scheduled fixture in the same
+## competition on the same calendar date. A failed fixture stops the batch; completed
+## fixtures remain committed and are skipped on retry.
+func play_matchday(selected_fixture_id: String) -> Dictionary:
+	if _runtime == null:
+		return _matchday_failure("native_runtime_not_configured", selected_fixture_id)
+	if not SeasonSchedule.loaded or not PlayerCareerStats.loaded or not PlayerCareerState.loaded:
+		return _matchday_failure("required_autoload_not_ready", selected_fixture_id)
+
+	var selected := SeasonSchedule.get_fixture(selected_fixture_id)
+	if selected.is_empty():
+		return _matchday_failure("unknown_fixture_id: " + selected_fixture_id, selected_fixture_id)
+
+	var season := int(selected.get("season", 0))
+	var competition := str(selected.get("competition_id", "")).to_upper()
+	var match_date := str(selected.get("date", ""))
+	if season <= 0 or competition.is_empty() or match_date.is_empty():
+		return _matchday_failure("selected_fixture_context_incomplete", selected_fixture_id)
+
+	var matchday: Array[Dictionary] = []
+	for fixture in SeasonSchedule.get_fixtures(season, competition):
+		if str(fixture.get("date", "")) == match_date:
+			matchday.append(fixture)
+	if matchday.is_empty():
+		return _matchday_failure("no_fixtures_found_for_selected_matchday", selected_fixture_id)
+
+	# The user's selected fixture is always processed first so its result is available
+	# even if a later background fixture fails.
+	matchday.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("fixture_id", "")) == selected_fixture_id
+	)
+
+	var processed := 0
+	var skipped := 0
+	for fixture in matchday:
+		var fixture_id := str(fixture.get("fixture_id", ""))
+		var had_record := not PlayerCareerStats.get_match_record(fixture_id).is_empty()
+		if not play_fixture(fixture_id):
+			return {
+				"success": false,
+				"total": matchday.size(),
+				"processed": processed,
+				"skipped": skipped,
+				"failed_fixture_id": fixture_id,
+				"error": "matchday_fixture_failed: " + fixture_id
+			}
+		if had_record or str(fixture.get("status", "")) == "completed":
+			skipped += 1
+		else:
+			processed += 1
+		print("[FixtureMatchRunner] MATCHDAY_PROGRESS date=", match_date,
+			" competition=", competition, " completed=", processed + skipped,
+			"/", matchday.size())
+
+	print("[FixtureMatchRunner] MATCHDAY_COMMITTED date=", match_date,
+		" competition=", competition, " total=", matchday.size(),
+		" newly_simulated=", processed, " already_completed=", skipped)
+	return {
+		"success": true,
+		"total": matchday.size(),
+		"processed": processed,
+		"skipped": skipped,
+		"failed_fixture_id": ""
+	}
+
+
+func _matchday_failure(reason: String, fixture_id: String) -> Dictionary:
+	push_error("[FixtureMatchRunner] MATCHDAY_FAILED reason=" + reason)
+	return {
+		"success": false, "total": 0, "processed": 0, "skipped": 0,
+		"failed_fixture_id": fixture_id, "error": reason
+	}
 
 
 func play_fixture(fixture_id: String) -> bool:
@@ -32,7 +106,7 @@ func play_fixture(fixture_id: String) -> bool:
 	if season <= 0 or home_id.is_empty() or away_id.is_empty() or match_date.is_empty():
 		return _fail("fixture_context_incomplete: " + fixture_id)
 
-	# Recovery path: the player result may have been saved before a schedule write failed.
+	# Recovery path: a result may have been saved before its schedule status.
 	var saved_record := PlayerCareerStats.get_match_record(fixture_id)
 	if not saved_record.is_empty():
 		if str(saved_record.get("fixture_id", "")) != fixture_id:
@@ -46,8 +120,7 @@ func play_fixture(fixture_id: String) -> bool:
 	if str(fixture.get("status", "")) == "completed":
 		return _fail("completed_fixture_has_no_saved_player_stats: " + fixture_id)
 
-	# PlayerCareerState already returns a serialized JSON object. Validate it,
-	# then pass that JSON text unchanged to Rust (do not stringify the String again).
+	# PlayerCareerState returns serialized JSON; pass the JSON object text unchanged.
 	var state_payload_json := PlayerCareerState.get_native_state_payload([home_id, away_id])
 	var state_payload: Variant = JSON.parse_string(state_payload_json)
 	if not state_payload is Dictionary:
