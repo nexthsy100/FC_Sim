@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://chwjl5ytfrya8"]
 
 [ext_resource type="PackedScene" uid="uid://c4xdsenlaxrrb" path="res://scenes/training3d/shared/training_25d_base_world.tscn" id="1_base"]
-[ext_resource type="Script" uid="uid://dlp1q5ao4ksxt" path="res://scripts/training3d/FinishingTraining25D.gd" id="2_script"]
+[ext_resource type="Script" path="res://scripts/training3d/FinishingTraining25D.gd" id="2_script"]
 
 [sub_resource type="BoxShape3D" id="Shape_pitch"]
 size = Vector3(2.7, 0.1, 7.5)
