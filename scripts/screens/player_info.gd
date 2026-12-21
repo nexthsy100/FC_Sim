@@ -1,6 +1,5 @@
 extends Control
 ## CareerProfile의 확정 원본 능력치와 선수 상태를 읽기 전용으로 표시한다.
-const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
 const GROUP_PATHS = {"technical":"Technical","mental":"Mental","physical":"Physical","goalkeeping":"Goalkeeping"}
 const GROUP_FIELDS = {"technical":["corners","crossing","dribbling","finishing","first_touch","free_kick_taking","heading","long_shots","long_throws","marking","passing","penalty_taking","tackling","technique"],"mental":["aggression","anticipation","bravery","composure","concentration","decisions","determination","flair","leadership","off_the_ball","positioning","teamwork","vision","work_rate"],"physical":["acceleration","agility","balance","jumping_reach","natural_fitness","pace","stamina","strength"],"goalkeeping":["aerial_reach","command_of_area","communication","eccentricity","handling","kicking","one_on_ones","reflexes","rushing_out","punching","throwing"]}
 const FALLBACK_PHOTO = "res://assets/Image/Player/CreatePlayer_001.png"
@@ -20,7 +19,6 @@ func _ready() -> void:
 	print("[PlayerInfo] PLAYER_INFO_READY scene_editable=true attribute_groups=4")
 
 func _populate() -> void:
-	VISUAL_THEME.apply_background(self,VISUAL_THEME.CAREER_BACKGROUND)
 	$SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent/ProfileLabels/PlayerName.text="%s  #%s"%[str(_profile.get("name","선수")),str(_profile.get("shirt_number",10))]
 	$SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent/ProfileLabels/PlayerMeta.text="%s · %s · %s세"%[_position_name(str(_profile.get("position","FW"))),str(_profile.get("role","역할 미설정")),str(_profile.get("age",18))]
 	$SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent/ProfileLabels/ClubFoot.text="%s · 주발 %s"%[str(_team.get("name",_profile.get("club_id","구단 미확인"))),str(_profile.get("preferred_foot","오른발"))]
