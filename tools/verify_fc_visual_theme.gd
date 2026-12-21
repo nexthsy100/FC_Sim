@@ -227,8 +227,14 @@ func _run() -> void:
 		var profile: Dictionary = career_profile.call("get_profile")
 		if not profile.is_empty():
 			var career_native_id := int(profile.get("native_id", 0))
-			var career_payload: Variant = JSON.parse_string(str(career_state.call("get_native_state_payload", [str(profile.get("club_id", ""))])))
+			var payload_json := str(career_state.call("get_native_state_payload", [str(profile.get("club_id", ""))]))
+			var career_payload: Variant = JSON.parse_string(payload_json)
 			var payload_career: Variant = career_payload.get("__career_player", {}) if career_payload is Dictionary else {}
+			# Godot's JSON parser may expose 32-bit-exceeding JSON integers as float.
+			# Validate the original serialized token, which is what Rust serde_json consumes.
+			var native_id_token_regex := RegEx.new()
+			native_id_token_regex.compile("\\\"native_id\\\"\\s*:\\s*%d([,}])" % career_native_id)
+			var payload_native_id_is_integer_token := native_id_token_regex.search(payload_json) != null
 			var profile_attributes_valid := bool(career_profile.call("_has_valid_source_attributes", profile))
 			var profile_id_type := typeof(profile.get("native_id"))
 			var payload_id_type := typeof(payload_career.get("native_id", null))
@@ -238,11 +244,12 @@ func _run() -> void:
 			print("[FCVisualVerify] CAREER_ID_DIAGNOSTIC id=", career_native_id,
 				" profile_type=", type_string(profile_id_type),
 				" payload_type=", type_string(payload_id_type),
+				" integer_token=", payload_native_id_is_integer_token,
 				" state_key=", payload_has_player_state,
 				" career_profile=", payload_has_career_profile,
 				" id_registered=", career_id_registered,
 				" attributes_valid=", profile_attributes_valid)
-			if career_native_id <= 0 or profile_id_type != TYPE_INT or payload_id_type != TYPE_INT or career_id_registered or not payload_has_player_state or not payload_has_career_profile or not profile_attributes_valid:
+			if career_native_id <= 0 or profile_id_type != TYPE_INT or not payload_native_id_is_integer_token or career_id_registered or not payload_has_player_state or not payload_has_career_profile or not profile_attributes_valid:
 				push_error("FC_VISUAL_THEME_FAIL career_player_state_identity_or_attributes_missing")
 				quit(1)
 				return
