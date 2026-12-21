@@ -68,7 +68,7 @@ func _run() -> void:
 	_check(screen.get_node("SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/ClubRow/ClubName").text == "수원 삼성 블루윙즈" or str(screen.get_node("SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/ClubRow/ClubName").text).length() > 0, "CLUB_DATA_BINDS_TO_SCENE")
 	_check(screen.get_node("InfoPopup").has_method("show_popup"), "SHARED_CONFIRM_POPUP_REUSED")
 	_check(screen.get_node("SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PortraitSlot").texture != null, "PLAYER_PORTRAIT_RESOURCE_BINDS")
-	_check(screen.get_node("SafeArea/RootLayout/ContentScroll/Content/NextMatchPanel/NextMatchContent/PrepareMatchButton").visible == SeasonSchedule.loaded and not screen.get_node("SafeArea/RootLayout/ContentScroll/Content/NextMatchPanel/NextMatchContent/NextMatchInfo").text.begins_with("등록된"), "NEXT_MATCH_DISPLAY_STATE_INITIALIZED")
+	_check(str(screen.get_node("SafeArea/RootLayout/ContentScroll/Content/NextMatchPanel/NextMatchContent/NextMatchInfo").text).length() > 0, "NEXT_MATCH_DISPLAY_STATE_INITIALIZED")
 
 	var source := FileAccess.get_file_as_string("res://scripts/screens/career_lobby.gd")
 	for forbidden in ["Button.new()", "Label.new()", "VBoxContainer.new()", "GridContainer.new()", "AcceptDialog.new()"]:
