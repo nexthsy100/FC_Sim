@@ -137,6 +137,9 @@ func _build_screen() -> void:
 		error_label.add_theme_color_override("font_color", Color("#ff9b9b"))
 		lineup_content.add_child(error_label)
 	else:
+		var career_club_id := str(CareerProfile.get_profile().get("club_id", ""))
+		var career_team_preview: Variant = _lineup_preview.get("home", {}) if career_club_id == home_id else _lineup_preview.get("away", {})
+		_add_career_team_pitch(lineup_content, career_team_preview)
 		_add_team_lineup(lineup_content, _lineup_preview.get("home", {}), home_id)
 		_add_team_lineup(lineup_content, _lineup_preview.get("away", {}), away_id)
 		var preview_note := Label.new()
@@ -157,6 +160,111 @@ func _build_screen() -> void:
 		get_tree().change_scene_to_file("res://scenes/match_start.tscn")
 	)
 	root.add_child(_start_button)
+
+
+func _add_career_team_pitch(parent: VBoxContainer, team_preview: Variant) -> void:
+	if not team_preview is Dictionary:
+		return
+	var starters: Variant = team_preview.get("starters", [])
+	if not starters is Array or starters.size() != 11:
+		return
+	var heading := Label.new()
+	heading.text = "내 팀 선발 배치 · %s" % str(team_preview.get("formation", "전술 미확인"))
+	heading.add_theme_font_size_override("font_size", 19)
+	heading.add_theme_color_override("font_color", Color("#e6c47b"))
+	parent.add_child(heading)
+
+	var pitch := Control.new()
+	pitch.custom_minimum_size = Vector2(300, 430)
+	pitch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pitch.clip_contents = true
+	parent.add_child(pitch)
+	var field := ColorRect.new()
+	field.color = Color("#174b39")
+	field.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pitch.add_child(field)
+	_add_pitch_marking(pitch, Vector2(8, 8), Vector2(284, 414), Color("#a8d5b8"), true)
+	_add_pitch_marking(pitch, Vector2(8, 214), Vector2(284, 2), Color("#a8d5b8"))
+	_add_pitch_marking(pitch, Vector2(92, 8), Vector2(116, 58), Color("#a8d5b8"), true)
+	_add_pitch_marking(pitch, Vector2(92, 364), Vector2(116, 58), Color("#a8d5b8"), true)
+	_add_pitch_marking(pitch, Vector2(132, 204), Vector2(36, 36), Color("#a8d5b8"), true)
+
+	var slot_positions := {
+		"Goalkeeper": Vector2(0.50, 0.91),
+		"Sweeper": Vector2(0.50, 0.79),
+		"DefenderLeft": Vector2(0.16, 0.78),
+		"DefenderCenterLeft": Vector2(0.37, 0.79),
+		"DefenderCenter": Vector2(0.50, 0.79),
+		"DefenderCenterRight": Vector2(0.63, 0.79),
+		"DefenderRight": Vector2(0.84, 0.78),
+		"WingbackLeft": Vector2(0.12, 0.64),
+		"WingbackRight": Vector2(0.88, 0.64),
+		"DefensiveMidfielder": Vector2(0.50, 0.64),
+		"MidfielderLeft": Vector2(0.15, 0.52),
+		"MidfielderCenterLeft": Vector2(0.37, 0.53),
+		"MidfielderCenter": Vector2(0.50, 0.53),
+		"MidfielderCenterRight": Vector2(0.63, 0.53),
+		"MidfielderRight": Vector2(0.85, 0.52),
+		"AttackingMidfielderLeft": Vector2(0.20, 0.35),
+		"AttackingMidfielderCenter": Vector2(0.50, 0.35),
+		"AttackingMidfielderRight": Vector2(0.80, 0.35),
+		"Striker": Vector2(0.50, 0.17),
+		"ForwardLeft": Vector2(0.25, 0.18),
+		"ForwardCenter": Vector2(0.50, 0.17),
+		"ForwardRight": Vector2(0.75, 0.18)
+	}
+	for starter in starters:
+		if not starter is Dictionary:
+			continue
+		var slot := str(starter.get("position_slot", ""))
+		if not slot_positions.has(slot):
+			continue
+		var marker := PanelContainer.new()
+		marker.custom_minimum_size = Vector2(78, 38)
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("#17352d") if bool(starter.get("is_career_player", false)) else Color("#233b4b")
+		style.border_color = Color("#f4d35e") if bool(starter.get("is_career_player", false)) else Color("#8aa3b5")
+		style.set_border_width_all(2 if bool(starter.get("is_career_player", false)) else 1)
+		style.set_corner_radius_all(6)
+		marker.add_theme_stylebox_override("panel", style)
+		var name_label := Label.new()
+		var player_name := str(starter.get("name", "선수"))
+		name_label.text = ("★ " if bool(starter.get("is_career_player", false)) else "") + player_name
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		name_label.add_theme_font_size_override("font_size", 10)
+		name_label.add_theme_color_override("font_color", Color("#ffe08a") if bool(starter.get("is_career_player", false)) else Color("#ffffff"))
+		name_label.clip_text = true
+		marker.add_child(name_label)
+		var normalized: Vector2 = slot_positions[slot]
+		marker.position = Vector2(normalized.x * 300.0 - 39.0, normalized.y * 430.0 - 19.0)
+		marker.tooltip_text = "%s · %s" % [player_name, slot]
+		pitch.add_child(marker)
+	print("[MatchPreparation] CAREER_TEAM_PITCH_RENDERED formation=", str(team_preview.get("formation", "")),
+		" starters=", starters.size(), " simulation_started=false")
+
+
+func _add_pitch_marking(parent: Control, position: Vector2, size: Vector2, color: Color, outline: bool = false) -> void:
+	var marking := ColorRect.new()
+	marking.position = position
+	marking.size = size
+	marking.color = Color(0, 0, 0, 0) if outline else color
+	marking.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if outline:
+		var border := StyleBoxFlat.new()
+		border.bg_color = Color(0, 0, 0, 0)
+		border.border_color = color
+		border.set_border_width_all(2)
+		marking.add_theme_stylebox_override("panel", border)
+		var panel := Panel.new()
+		panel.position = position
+		panel.size = size
+		panel.add_theme_stylebox_override("panel", border)
+		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(panel)
+	else:
+		parent.add_child(marking)
 
 
 func _add_team_lineup(parent: VBoxContainer, team_preview: Variant, expected_club_id: String) -> void:
