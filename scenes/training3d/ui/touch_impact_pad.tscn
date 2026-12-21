@@ -1,0 +1,43 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/training3d/ui/touch_impact_pad.gd" id="1_impact"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch/impact_pad_base.svg" id="2_base"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch/impact_marker.svg" id="3_marker"]
+
+[node name="ImpactPad" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_impact")
+
+[node name="PadBackground" type="TextureRect" parent="."]
+z_index = 1
+visible = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_base")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="ContactMarker" type="TextureRect" parent="."]
+z_index = 2
+custom_minimum_size = Vector2(22, 22)
+offset_right = 22.0
+offset_bottom = 22.0
+texture = ExtResource("3_marker")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+

@@ -1,0 +1,38 @@
+[gd_scene format=3 uid="uid://whjrabitucqx"]
+
+[ext_resource type="PackedScene" uid="uid://fhmylvjnskr" path="res://scenes/training3d/ui/mid_range_impact_pad.tscn" id="2_impact"]
+[ext_resource type="PackedScene" path="res://scenes/training3d/ui/mid_range_charge_pad.tscn" id="3_charge"]
+
+[node name="MidRangeTouchControls" type="Control" unique_id=784234351]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ImpactPad" parent="." unique_id=1758453560 instance=ExtResource("2_impact")]
+custom_minimum_size = Vector2(124, 124)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.044000003
+anchor_top = 0.82600003
+anchor_right = 0.37600002
+anchor_bottom = 0.98
+offset_left = -0.5200043
+offset_top = 1.1599121
+offset_right = -0.08001709
+offset_bottom = -0.19995117
+
+[node name="ShootButton" parent="." unique_id=403041905 instance=ExtResource("3_charge")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.64400005
+anchor_top = 0.83900005
+anchor_right = 0.961
+anchor_bottom = 0.9760001
+offset_left = -0.52008057
+offset_top = -0.26013184
+offset_right = 0.11999512
+offset_bottom = 0.15991211
