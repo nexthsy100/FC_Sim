@@ -1,5 +1,12 @@
 extends Control
-## Match kickoff presentation and the current Open Football fixture-runner entry point.
+## Match kickoff presentation. Live match start stays locked until the native incremental-session API exists.
+
+const REQUIRED_LIVE_API := [
+	"begin_live_fixture",
+	"advance_live_fixture",
+	"get_live_fixture_snapshot",
+	"finish_live_fixture"
+]
 
 const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
 const PITCH_TEXTURE := "res://assets/match/pitch/pitch_topdown_68x105.png"
@@ -220,45 +227,35 @@ func _configure_runtime() -> void:
 		_status_label.text = "네이티브 경기 엔진 생성에 실패했습니다."
 		return
 	if not FixtureMatchRunner.configure(_runtime):
-		_status_label.text = "경기 실행 시스템 연결에 실패했습니다."
+		_status_label.text = "경기 엔진 연결에 실패했습니다."
 		return
-	_status_label.text = "경기 준비 완료 · 선택한 경기와 같은 리그 라운드를 처리할 수 있습니다."
+	var missing_api: Array[String] = []
+	for method_name in REQUIRED_LIVE_API:
+		if not _runtime.has_method(method_name):
+			missing_api.append(method_name)
+	if not missing_api.is_empty():
+		_status_label.text = "실시간 경기 세션 API가 아직 준비되지 않았습니다.\n현재 엔진은 경기를 한 번에 끝까지 처리하므로, 리플레이 방식의 경기는 시작하지 않습니다.\n미구현 API: " + ", ".join(missing_api)
+		_start_button.text = "실시간 경기 준비 중"
+		_start_button.disabled = true
+		print("[MatchStart] LIVE_MATCH_LOCKED missing_api=", ",".join(missing_api))
+		return
+	_status_label.text = "실시간 경기 세션 연결 완료 · 선택 경기만 진행합니다."
 	_start_button.disabled = false
 
 
 func _on_start_pressed() -> void:
 	if _started or _start_button.disabled or _fixture_id.is_empty():
 		return
-	_started = true
+	# Never fall back to simulate_fixture_match_data/play_matchday here.
+	# The live session API must be implemented and wired before kickoff.
+	for method_name in REQUIRED_LIVE_API:
+		if _runtime == null or not _runtime.has_method(method_name):
+			_status_label.text = "실시간 경기 API가 준비되지 않아 경기를 시작할 수 없습니다."
+			_start_button.disabled = true
+			return
+	_status_label.text = "실시간 경기 세션 어댑터가 아직 연결되지 않았습니다."
 	_start_button.disabled = true
-	_start_button.text = "경기 진행 중..."
-	_status_label.text = "선택한 경기부터 같은 리그·라운드의 미완료 경기를 처리하고 있습니다."
-	await get_tree().process_frame
-	var result: Dictionary = FixtureMatchRunner.play_matchday(_fixture_id)
-	if not bool(result.get("success", false)):
-		_started = false
-		_status_label.text = "경기 처리 실패\n완료 %d / 전체 %d\n실패 경기: %s\n오류: %s" % [
-			int(result.get("processed", 0)) + int(result.get("skipped", 0)),
-			int(result.get("total", 0)),
-			str(result.get("failed_fixture_id", "확인 불가")),
-			str(result.get("error", "원인 확인 필요"))
-		]
-		_start_button.text = "남은 경기 재시도"
-		_start_button.disabled = false
-		return
-
-	var record := PlayerCareerStats.get_match_record(_fixture_id)
-	_status_label.text = "경기일 처리 완료\n내 구단 경기 %d - %d\n라운드 경기 %d개 · 신규 처리 %d개 · 기존 완료 %d개\n일정·선수 기록 저장 및 순위표 갱신 완료" % [
-		int(record.get("home_score", 0)), int(record.get("away_score", 0)),
-		int(result.get("total", 0)), int(result.get("processed", 0)),
-		int(result.get("skipped", 0))
-	]
-	_start_button.text = "커리어 홈으로"
-	_start_button.disabled = false
-	_start_button.pressed.disconnect(_on_start_pressed)
-	_start_button.pressed.connect(func() -> void:
-		get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
-	)
+	push_warning("[MatchStart] LIVE_MATCH_ADAPTER_NOT_IMPLEMENTED fixture_id=" + _fixture_id)
 
 
 func _position_name(position: String) -> String:
