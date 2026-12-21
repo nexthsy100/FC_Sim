@@ -1,6 +1,7 @@
 extends SceneTree
 
 var failures: Array[String] = []
+var game_state: Node
 const EXPECTED_SCENES: Array[String] = [
 	"res://scenes/training/finishing_training_3d.tscn",
 	"res://scenes/training/free_kick_training_3d_v2.tscn",
@@ -29,6 +30,11 @@ func _collect_buttons(node: Node, output: Array[Button]) -> void:
 
 func _run() -> void:
 	print("[TRAINING_MENU_RUNTIME] read_only=true training_session_started=false match_simulation=false")
+	game_state = root.get_node_or_null("GameState")
+	_check(game_state != null, "GAME_STATE_AUTOLOAD_AVAILABLE")
+	if game_state == null:
+		_finish()
+		return
 	var packed := load("res://scenes/training.tscn") as PackedScene
 	_check(packed != null, "TRAINING_MENU_PACKED_SCENE_LOADS")
 	if packed == null:
@@ -74,7 +80,7 @@ func _run() -> void:
 		_collect_buttons(card, action_buttons)
 		_check(name_label != null and action_buttons.size() == 1, "TRAINING_CARD_%d_HAS_NAME_AND_ACTION" % (index + 1))
 		if name_label != null and action_buttons.size() == 1:
-			var availability: Dictionary = GameState.can_train(name_label.text)
+			var availability: Dictionary = game_state.call("can_train", name_label.text)
 			_check(action_buttons[0].disabled == not bool(availability.get("success", false)),
 				"TRAINING_CARD_%d_BUTTON_MATCHES_AVAILABILITY" % (index + 1))
 			_check(action_buttons[0].custom_minimum_size.y >= 54.0,
@@ -84,7 +90,7 @@ func _run() -> void:
 		var resource := ResourceLoader.load(scene_path)
 		_check(resource is PackedScene, "TRAINING_SCENE_RESOURCE_LOADS:" + scene_path)
 
-	var cycle: Dictionary = GameState.get_training_cycle_status()
+	var cycle: Dictionary = game_state.call("get_training_cycle_status")
 	_check(cycle.has("sessions") and cycle.has("remaining") and cycle.has("next_reset_date"),
 		"WEEKLY_STATUS_AVAILABLE_TO_RUNTIME_MENU")
 
