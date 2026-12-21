@@ -165,7 +165,8 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 		" native_batch_api=", _runtime.has_method("simulate_fixture_batch_match_data"))
 
 	var state_payload_json := "{}"
-	if not due_fixtures.is_empty():
+	var has_native_batch_api := _runtime.has_method("simulate_fixture_batch_match_data")
+	if not due_fixtures.is_empty() and has_native_batch_api:
 		var club_ids: Array[String] = []
 		var seen_clubs: Dictionary = {}
 		for fixture in due_fixtures:
@@ -209,10 +210,12 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 		else:
 			for fixture in batch:
 				var fixture_id := str(fixture.get("fixture_id", ""))
+				var fixture_home := str(fixture.get("home_club_id", ""))
+				var fixture_away := str(fixture.get("away_club_id", ""))
+				var fixture_state_payload := PlayerCareerState.get_native_state_payload([fixture_home, fixture_away])
 				var raw := str(_runtime.call("simulate_fixture_match_data",
-					fixture_id, str(fixture.get("date", "")),
-					str(fixture.get("home_club_id", "")), str(fixture.get("away_club_id", "")),
-					state_payload_json))
+					fixture_id, str(fixture.get("date", "")), fixture_home, fixture_away,
+					fixture_state_payload))
 				var match_data: Variant = JSON.parse_string(raw)
 				result_by_id[fixture_id] = {"fixture_id": fixture_id, "match_data": match_data}
 
