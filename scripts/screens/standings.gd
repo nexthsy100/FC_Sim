@@ -12,6 +12,8 @@ const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
 @onready var empty_label: Label = $SafeArea/RootLayout/ContentScroll/Content/StandingsPanel/StandingsContent/EmptyLabel
 @onready var popup: Control = $InfoPopup
 @onready var team_panel: Control = $SafeArea/RootLayout/ContentScroll/Content/StandingsPanel
+@onready var team_scroll: ScrollContainer = $SafeArea/RootLayout/ContentScroll
+@onready var table_heading: Control = $SafeArea/RootLayout/TableHeading
 @onready var player_panel: Control = $SafeArea/RootLayout/PlayerRankingPanel
 @onready var player_rows: VBoxContainer = $SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/PlayerRowsScroll/PlayerRows
 @onready var player_empty: Label = $SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/PlayerEmptyLabel
@@ -92,12 +94,16 @@ func _build_table() -> void:
 
 func _show_team_tab() -> void:
 	team_panel.visible = true
+	team_scroll.visible = true
+	table_heading.visible = true
 	player_panel.visible = false
 	$SafeArea/RootLayout/TabBar/TeamTab.button_pressed = true
 	$SafeArea/RootLayout/TabBar/PlayerTab.button_pressed = false
 
 func _show_player_tab() -> void:
 	team_panel.visible = false
+	team_scroll.visible = false
+	table_heading.visible = false
 	player_panel.visible = true
 	$SafeArea/RootLayout/TabBar/TeamTab.button_pressed = false
 	$SafeArea/RootLayout/TabBar/PlayerTab.button_pressed = true
