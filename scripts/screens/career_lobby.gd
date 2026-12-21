@@ -74,13 +74,6 @@ func _build_screen() -> void:
 	content.add_child(_build_player_panel())
 	content.add_child(_build_next_match_panel())
 
-	var match_button := _make_button("경기 엔진 진단  →", true, Vector2(0, 64))
-	match_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	match_button.pressed.connect(func() -> void:
-		get_tree().change_scene_to_file("res://scenes/main.tscn")
-	)
-	content.add_child(match_button)
-
 	var menu_title := Label.new()
 	menu_title.text = "커리어 관리"
 	menu_title.add_theme_font_size_override("font_size", 21)
@@ -201,6 +194,14 @@ func _build_next_match_panel() -> PanelContainer:
 		]
 	column.add_child(info)
 	column.add_child(opponent)
+	if not fixture.is_empty() and str(fixture.get("status", "scheduled")) == "scheduled":
+		var prepare_button := _make_button("경기 준비  →", true, Vector2(0, 48))
+		prepare_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		prepare_button.pressed.connect(func() -> void:
+			SeasonSchedule.selected_fixture_id = str(fixture.get("fixture_id", ""))
+			get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
+		)
+		column.add_child(prepare_button)
 	return panel
 
 func _build_news_panel() -> PanelContainer:
