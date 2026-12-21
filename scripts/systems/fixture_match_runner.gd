@@ -3,6 +3,7 @@ extends Node
 
 var _runtime: Object
 var _prepared_lineups: Dictionary = {}
+const SIMULATION_BATCH_SIZE := 3
 
 
 func _ready() -> void:
@@ -112,6 +113,171 @@ func play_matchday(selected_fixture_id: String) -> Dictionary:
 		"skipped": skipped,
 		"failed_fixture_id": ""
 	}
+
+
+## Simulates every K1/K2 fixture dated on or before the selected career date.
+## Native results and save files are handled in small batches to reduce bridge and disk overhead.
+func simulate_until_date(target_date: String, progress_callback: Callable = Callable()) -> Dictionary:
+	if _runtime == null:
+		return _matchday_failure("native_runtime_not_configured", "")
+	if not SeasonSchedule.loaded or not PlayerCareerStats.loaded or not PlayerCareerState.loaded:
+		return _matchday_failure("required_autoload_not_ready", "")
+	if target_date.length() != 10:
+		return _matchday_failure("invalid_target_date: " + target_date, "")
+	var current_date := GameState.get_current_date()
+	if target_date < current_date:
+		return _matchday_failure("target_date_before_current_career_date", "")
+
+	var due_fixtures: Array[Dictionary] = []
+	var recovered := 0
+	var already_completed := 0
+	for fixture in SeasonSchedule.get_fixtures(2027):
+		var fixture_date := str(fixture.get("date", ""))
+		if fixture_date.length() != 10 or fixture_date > target_date:
+			continue
+		var fixture_id := str(fixture.get("fixture_id", ""))
+		var saved_record := PlayerCareerStats.get_match_record(fixture_id)
+		var status := str(fixture.get("status", "scheduled"))
+		if status == "completed":
+			if saved_record.is_empty():
+				return _matchday_failure("completed_fixture_has_no_saved_player_stats: " + fixture_id, fixture_id)
+			already_completed += 1
+			continue
+		if not saved_record.is_empty():
+			if str(saved_record.get("fixture_id", "")) != fixture_id:
+				return _matchday_failure("saved_match_record_fixture_mismatch: " + fixture_id, fixture_id)
+			if not SeasonSchedule.mark_completed(fixture_id, false):
+				return _matchday_failure("schedule_reconcile_failed: " + SeasonSchedule.load_error, fixture_id)
+			recovered += 1
+			continue
+		due_fixtures.append(fixture)
+
+	var total := already_completed + recovered + due_fixtures.size()
+	var completed := already_completed + recovered
+	var newly_simulated := 0
+	var started_ms := Time.get_ticks_msec()
+	if progress_callback.is_valid():
+		progress_callback.call(completed, total, "준비 중")
+	print("[FixtureMatchRunner] DATE_SIMULATION_BATCH_START target_date=", target_date,
+		" K1_K2=true due=", due_fixtures.size(), " already_completed=", already_completed,
+		" recovered=", recovered, " batch_size=", SIMULATION_BATCH_SIZE,
+		" native_batch_api=", _runtime.has_method("simulate_fixture_batch_match_data"))
+
+	var state_payload_json := "{}"
+	if not due_fixtures.is_empty():
+		var club_ids: Array[String] = []
+		var seen_clubs: Dictionary = {}
+		for fixture in due_fixtures:
+			for club_id in [str(fixture.get("home_club_id", "")), str(fixture.get("away_club_id", ""))]:
+				if not club_id.is_empty() and not seen_clubs.has(club_id):
+					seen_clubs[club_id] = true
+					club_ids.append(club_id)
+		state_payload_json = PlayerCareerState.get_native_state_payload(club_ids)
+		var state_payload: Variant = JSON.parse_string(state_payload_json)
+		if not state_payload is Dictionary or state_payload.is_empty():
+			return _matchday_failure("invalid_or_empty_season_player_state_payload", "")
+
+	for batch_start in range(0, due_fixtures.size(), SIMULATION_BATCH_SIZE):
+		var batch: Array[Dictionary] = []
+		var batch_end := mini(batch_start + SIMULATION_BATCH_SIZE, due_fixtures.size())
+		for index in range(batch_start, batch_end):
+			var fixture := due_fixtures[index]
+			batch.append({
+				"fixture_id": str(fixture.get("fixture_id", "")),
+				"date": str(fixture.get("date", "")),
+				"home_club_id": str(fixture.get("home_club_id", "")),
+				"away_club_id": str(fixture.get("away_club_id", ""))
+			})
+
+		var result_by_id: Dictionary = {}
+		if _runtime.has_method("simulate_fixture_batch_match_data"):
+			var raw := str(_runtime.call("simulate_fixture_batch_match_data",
+				JSON.stringify(batch), state_payload_json))
+			var parsed: Variant = JSON.parse_string(raw)
+			if not parsed is Dictionary or str(parsed.get("status", "")) != "BATCH_MATCH_DATA_OK":
+				_flush_simulation_saves()
+				return _matchday_failure("native_fixture_batch_failed: " + raw.left(1200), "")
+			var rows: Variant = parsed.get("results", [])
+			if not rows is Array or rows.size() != batch.size():
+				_flush_simulation_saves()
+				return _matchday_failure("native_fixture_batch_result_count_mismatch", "")
+			for row in rows:
+				if row is Dictionary:
+					result_by_id[str(row.get("fixture_id", ""))] = row
+		else:
+			for fixture in batch:
+				var fixture_id := str(fixture.get("fixture_id", ""))
+				var raw := str(_runtime.call("simulate_fixture_match_data",
+					fixture_id, str(fixture.get("date", "")),
+					str(fixture.get("home_club_id", "")), str(fixture.get("away_club_id", "")),
+					state_payload_json))
+				var match_data: Variant = JSON.parse_string(raw)
+				result_by_id[fixture_id] = {"fixture_id": fixture_id, "match_data": match_data}
+
+		for fixture in due_fixtures.slice(batch_start, batch_end):
+			var fixture_id := str(fixture.get("fixture_id", ""))
+			var native_row: Variant = result_by_id.get(fixture_id, {})
+			if not native_row is Dictionary or native_row.has("error"):
+				_flush_simulation_saves()
+				return _matchday_failure("fixture_simulation_failed id=" + fixture_id
+					+ " reason=" + str(native_row.get("error", "missing_native_result")), fixture_id)
+			var match_data: Variant = native_row.get("match_data", {})
+			if not match_data is Dictionary or str(match_data.get("status", "")) != "MATCH_DATA_OK":
+				_flush_simulation_saves()
+				return _matchday_failure("fixture_match_data_invalid id=" + fixture_id, fixture_id)
+			if not PlayerCareerStats.record_completed_fixture(fixture, match_data, false):
+				_flush_simulation_saves()
+				return _matchday_failure("player_stats_commit_failed id=" + fixture_id
+					+ " reason=" + PlayerCareerStats.load_error, fixture_id)
+			if not SeasonSchedule.mark_completed(fixture_id, false):
+				_flush_simulation_saves()
+				return _matchday_failure("schedule_commit_failed id=" + fixture_id
+					+ " reason=" + SeasonSchedule.load_error, fixture_id)
+			newly_simulated += 1
+			completed += 1
+			print("[FixtureMatchRunner] DATE_SIMULATION_PROGRESS completed=", completed,
+				"/", total, " fixture=", fixture_id,
+				" score=", match_data.get("home_score", 0), "-", match_data.get("away_score", 0))
+
+		if not _flush_simulation_saves():
+			return _matchday_failure("batch_persistence_failed: " + PlayerCareerStats.load_error
+				+ " " + SeasonSchedule.load_error, "")
+		if progress_callback.is_valid():
+			progress_callback.call(completed, total, str(batch.back().get("fixture_id", "")))
+		await get_tree().process_frame
+
+	if not _flush_simulation_saves():
+		return _matchday_failure("final_persistence_failed: " + PlayerCareerStats.load_error
+			+ " " + SeasonSchedule.load_error, "")
+	if not GameState.set_current_date(target_date):
+		return _matchday_failure("career_date_save_failed: " + GameState.load_error, "")
+	var elapsed_ms := maxi(1, Time.get_ticks_msec() - started_ms)
+	var result := {
+		"success": true,
+		"target_date": target_date,
+		"total": total,
+		"processed": newly_simulated,
+		"skipped": already_completed,
+		"recovered": recovered,
+		"elapsed_ms": elapsed_ms,
+		"matches_per_second": float(newly_simulated) * 1000.0 / float(elapsed_ms)
+	}
+	print("[FixtureMatchRunner] DATE_SIMULATION_COMMITTED date=", target_date,
+		" total=", total, " simulated=", newly_simulated,
+		" skipped=", already_completed, " recovered=", recovered,
+		" elapsed_ms=", elapsed_ms,
+		" matches_per_second=", result["matches_per_second"])
+	if progress_callback.is_valid():
+		progress_callback.call(total, total, "완료")
+	return result
+
+
+func _flush_simulation_saves() -> bool:
+	if not PlayerCareerStats.save_stats():
+		return false
+	if not SeasonSchedule.save_schedule():
+		return false
+	return true
 
 
 func _matchday_failure(reason: String, fixture_id: String) -> Dictionary:
