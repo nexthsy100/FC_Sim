@@ -15,7 +15,7 @@ var _tactic_controls: Dictionary = {}
 
 func _ready() -> void:
 	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
-	_fixture_id = SeasonSchedule.selected_fixture_id
+	_fixture_id = SeasonSchedule.get_selected_fixture_id()
 	_fixture = SeasonSchedule.get_fixture(_fixture_id)
 	if _fixture.is_empty():
 		_show_error("선택한 경기 일정을 찾을 수 없습니다.")
