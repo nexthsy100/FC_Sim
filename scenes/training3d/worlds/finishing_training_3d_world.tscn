@@ -1,0 +1,89 @@
+[gd_scene format=3 uid="uid://chwjl5ytfrya8"]
+
+[ext_resource type="PackedScene" uid="uid://c4xdsenlaxrrb" path="res://scenes/training3d/shared/training_25d_base_world.tscn" id="1_base"]
+[ext_resource type="Script" uid="uid://dlp1q5ao4ksxt" path="res://scripts/training3d/FinishingTraining25D.gd" id="2_script"]
+
+[sub_resource type="BoxShape3D" id="Shape_pitch"]
+size = Vector3(2.7, 0.1, 7.5)
+
+[sub_resource type="StandardMaterial3D" id="Mat_line"]
+albedo_color = Color(0.92, 0.96, 0.91, 0.95)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="Mesh_penalty_front"]
+material = SubResource("Mat_line")
+size = Vector3(64.705, 0.01, 0.2)
+
+[sub_resource type="BoxShape3D" id="Shape_goal_net"]
+size = Vector3(7.32, 2.44, 0.08)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4q3jq"]
+size = Vector3(7.32, 2.44, 0.08)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_kdykw"]
+size = Vector3(0.48461914, 1.8428955, 0.12594604)
+
+[sub_resource type="BoxMesh" id="Mesh_finishing_target"]
+size = Vector3(0.65, 0.65, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="Mat_finishing_target"]
+transparency = 1
+albedo_color = Color(1, 0.22, 0.22, 0.85)
+
+[node name="FinishingTraining25D" unique_id=985302822 instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+
+[node name="PitchCollision" parent="Pitch" parent_id_path=PackedInt32Array(339173347) index="1" unique_id=452397978]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, -10.135258)
+
+[node name="PitchCollision2" type="CollisionShape3D" parent="Pitch" parent_id_path=PackedInt32Array(339173347) index="2" unique_id=2126167680]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 17.669273, -0.2, -10.135258)
+shape = SubResource("Shape_pitch")
+
+[node name="PitchCollision3" type="CollisionShape3D" parent="Pitch" parent_id_path=PackedInt32Array(339173347) index="3" unique_id=1692941578]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, -17.454735, -0.2, -10.135258)
+shape = SubResource("Shape_pitch")
+
+[node name="PenaltyBoxFront" type="MeshInstance3D" parent="Pitch/PenaltyBoxFront" parent_id_path=PackedInt32Array(1981881036) index="0" unique_id=1060271478]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.010981621, -16.501135)
+mesh = SubResource("Mesh_penalty_front")
+
+[node name="NetCollision4" type="CollisionShape3D" parent="Goal/GoalCollision" parent_id_path=PackedInt32Array(1310994475) index="5" unique_id=267547241]
+transform = Transform3D(1, 0, 0, 0, 0.15132384, -0.98848426, 0, 0.98848426, 0.15132384, 0, 2.256814, -14.769544)
+shape = SubResource("Shape_goal_net")
+
+[node name="NetCollision2" type="CollisionShape3D" parent="Goal/GoalCollision" parent_id_path=PackedInt32Array(1310994475) index="6" unique_id=1179722079]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 3.710754, 1.22, -17.182455)
+shape = SubResource("BoxShape3D_4q3jq")
+
+[node name="NetCollision3" type="CollisionShape3D" parent="Goal/GoalCollision" parent_id_path=PackedInt32Array(1310994475) index="7" unique_id=1430201875]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.74163, 1.22, -17.182455)
+shape = SubResource("BoxShape3D_4q3jq")
+
+[node name="CollisionShape3D" parent="Goal/MissAreas/MissAreaTop" parent_id_path=PackedInt32Array(1270015232) index="0" unique_id=1480806946]
+# 위쪽 실패 영역은 크로스바 위쪽에만 위치시켜 골문 유효 공간과 겹치지 않게 한다.
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="SoccerBall25D" parent="." index="4" unique_id=1272668833]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 3.237)
+
+[node name="ShadowMesh" parent="SoccerBall25D" index="2" unique_id=609724677]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="CollisionShape3D" parent="Goalkeeper25D" parent_id_path=PackedInt32Array(218503006) index="0" unique_id=1652151996]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.002319336, 0.92150635, 0.011367798)
+shape = SubResource("BoxShape3D_kdykw")
+
+[node name="Camera3D" parent="." index="8" unique_id=386323161]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 6)
+
+[node name="OmniLight3D2" type="OmniLight3D" parent="." index="10" unique_id=2104949604]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.75363255, 7.998201, 5.2496243)
+light_energy = 16.0
+light_indirect_energy = 2.085
+omni_range = 17.448317
+
+[node name="TargetMarker" type="MeshInstance3D" parent="." index="11" unique_id=1168701335]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 1.5, -13.5)
+mesh = SubResource("Mesh_finishing_target")
+surface_material_override/0 = SubResource("Mat_finishing_target")
