@@ -334,6 +334,17 @@ func _add_fixture_detail(fixture: Dictionary) -> void:
 	result.add_theme_color_override("font_color", Color("#9ed5ae") if not record.is_empty() else Color("#a9bdce"))
 	body.add_child(result)
 
+	if _is_user_fixture(fixture) and str(fixture.get("status", "scheduled")) == "scheduled":
+		var prepare := _make_button("경기 준비  →", true, Vector2(0, 46))
+		prepare.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		prepare.pressed.connect(_open_match_preparation.bind(fixture_id))
+		body.add_child(prepare)
+
+
+func _open_match_preparation(fixture_id: String) -> void:
+	SeasonSchedule.selected_fixture_id = fixture_id
+	get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
+
 
 func _is_user_fixture(fixture: Dictionary) -> bool:
 	return str(fixture.get("home_club_id", "")) == _club_id or str(fixture.get("away_club_id", "")) == _club_id
