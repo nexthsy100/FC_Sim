@@ -256,13 +256,24 @@ func _add_team_lineup(parent: VBoxContainer, team_preview: Variant, expected_clu
 
 
 func _show_error(message: String) -> void:
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.custom_minimum_size = Vector2(320, 150)
+	add_child(panel)
+	var column := VBoxContainer.new()
+	panel.add_child(column)
 	var label := Label.new()
 	label.text = message
-	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(label)
-	push_error("[MatchPreparation] " + message)
-
+	column.add_child(label)
+	var back := Button.new()
+	back.text = "일정으로 돌아가기"
+	back.pressed.connect(func() -> void:
+		get_tree().change_scene_to_file("res://scenes/schedule.tscn")
+	)
+	column.add_child(back)
+	push_warning("[MatchPreparation] " + message)
 
 func _make_button(label_text: String, primary: bool, minimum_size: Vector2) -> Button:
 	var button := Button.new()
