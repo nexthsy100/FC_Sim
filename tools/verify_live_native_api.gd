@@ -43,14 +43,23 @@ func _run() -> void:
 		return
 	print("LIVE_NATIVE_API_OK class=OpenFootballRuntime methods=", ", ".join(PackedStringArray(REQUIRED_METHODS)), " simulation_started=false")
 
+	# SceneTree --script verification does not guarantee compile-time autoload
+	# symbol resolution. Resolve the project autoloads dynamically after startup.
+	var scene_root := get_root()
+	var career_profile: Node = scene_root.get_node_or_null("CareerProfile")
+	var season_schedule: Node = scene_root.get_node_or_null("SeasonSchedule")
+	var player_career_state: Node = scene_root.get_node_or_null("PlayerCareerState")
+
 	# Exercise the read-only selector preview with the saved career profile.
 	# This builds both squads and reads the selected XI; it never creates a live
 	# session, advances a tick, or runs a match simulation.
-	if CareerProfile.has_profile() and SeasonSchedule.loaded and PlayerCareerState.loaded:
-		var career := CareerProfile.get_profile()
+	if career_profile != null and season_schedule != null and player_career_state != null \
+	and bool(career_profile.call("has_profile")) \
+	and bool(season_schedule.get("loaded")) and bool(player_career_state.get("loaded")):
+		var career: Dictionary = career_profile.call("get_profile")
 		var career_club_id := str(career.get("club_id", ""))
 		var selected_fixture: Dictionary = {}
-		for fixture in SeasonSchedule.get_fixtures(2027):
+		for fixture in season_schedule.call("get_fixtures", 2027):
 			if str(fixture.get("status", "")) == "completed":
 				continue
 			if career_club_id == str(fixture.get("home_club_id", "")) or career_club_id == str(fixture.get("away_club_id", "")):
@@ -59,7 +68,7 @@ func _run() -> void:
 		if not selected_fixture.is_empty():
 			var home_id := str(selected_fixture.get("home_club_id", ""))
 			var away_id := str(selected_fixture.get("away_club_id", ""))
-			var state_payload := PlayerCareerState.get_native_state_payload([home_id, away_id])
+			var state_payload: Dictionary = player_career_state.call("get_native_state_payload", [home_id, away_id])
 			var raw := str(runtime.call("preview_fixture_lineup", str(selected_fixture.get("date", "")), home_id, away_id, state_payload))
 			var preview: Variant = JSON.parse_string(raw)
 			if not preview is Dictionary or str(preview.get("status", "")) != "LINEUP_PREVIEW_OK":
