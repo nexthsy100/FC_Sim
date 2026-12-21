@@ -68,7 +68,7 @@ func _run() -> void:
 		if not selected_fixture.is_empty():
 			var home_id := str(selected_fixture.get("home_club_id", ""))
 			var away_id := str(selected_fixture.get("away_club_id", ""))
-			var state_payload: Dictionary = player_career_state.call("get_native_state_payload", [home_id, away_id])
+			var state_payload: String = str(player_career_state.call("get_native_state_payload", [home_id, away_id]))
 			var raw := str(runtime.call("preview_fixture_lineup", str(selected_fixture.get("date", "")), home_id, away_id, state_payload))
 			var preview: Variant = JSON.parse_string(raw)
 			if not preview is Dictionary or str(preview.get("status", "")) != "LINEUP_PREVIEW_OK":
