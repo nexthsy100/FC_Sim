@@ -13,8 +13,6 @@ static func apply(markers: Array, fitted_rect: Rect2) -> void:
 		var normalized := Vector2(0.5, 0.5)
 		if marker.has_meta("pitch_normalized_position"):
 			normalized = marker.get_meta("pitch_normalized_position")
-		elif "normalized_position" in marker:
-			normalized = marker.normalized_position
 		var marker_size := marker.size
 		var desired := fitted_rect.position + normalized * fitted_rect.size - marker_size * 0.5
 		var min_position := fitted_rect.position
