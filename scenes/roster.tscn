@@ -1,11 +1,10 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/screens/roster.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://scenes/common/buttons/secondary_button.tscn" id="3_secondary"]
 [ext_resource type="PackedScene" path="res://scenes/common/buttons/icon_button.tscn" id="4_icon"]
 [ext_resource type="PackedScene" path="res://scenes/common/popups/confirm_popup.tscn" id="5_popup"]
-[ext_resource type="PackedScene" path="res://scenes/common/cards/roster_player_row.tscn" id="6_row"]
 [ext_resource type="Texture2D" path="res://assets/ui/Sample/Sample_BG.png" id="7_background"]
 
 [node name="Roster" type="Control"]
