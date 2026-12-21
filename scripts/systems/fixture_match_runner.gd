@@ -13,6 +13,7 @@ func configure(runtime: Object) -> bool:
 		push_error("[FixtureMatchRunner] Native runtime is unavailable.")
 		return false
 	var required_methods := [
+		"preview_fixture_lineup",
 		"simulate_fixture_match_data",
 		"begin_live_fixture",
 		"advance_live_fixture",
@@ -118,6 +119,48 @@ func _matchday_failure(reason: String, fixture_id: String) -> Dictionary:
 		"success": false, "total": 0, "processed": 0, "skipped": 0,
 		"failed_fixture_id": fixture_id, "error": reason
 	}
+
+
+## Uses the production Open Football squad selector only; no live session or match tick is created.
+func preview_fixture_lineup(fixture_id: String) -> Dictionary:
+	if _runtime == null or not _runtime.has_method("preview_fixture_lineup"):
+		return _live_failure("native_preview_fixture_lineup_api_missing")
+	if not SeasonSchedule.loaded or not PlayerCareerState.loaded or not CareerProfile.has_profile():
+		return _live_failure("required_autoload_or_career_profile_not_ready")
+	var fixture := SeasonSchedule.get_fixture(fixture_id)
+	if fixture.is_empty():
+		return _live_failure("unknown_fixture_id: " + fixture_id)
+	var home_id := str(fixture.get("home_club_id", ""))
+	var away_id := str(fixture.get("away_club_id", ""))
+	var match_date := str(fixture.get("date", ""))
+	if home_id.is_empty() or away_id.is_empty() or match_date.is_empty():
+		return _live_failure("fixture_context_incomplete: " + fixture_id)
+	var state_payload_json := PlayerCareerState.get_native_state_payload([home_id, away_id])
+	var state_payload: Variant = JSON.parse_string(state_payload_json)
+	if not state_payload is Dictionary or state_payload.is_empty():
+		return _live_failure("invalid_or_empty_player_state_payload")
+	var raw := str(_runtime.call("preview_fixture_lineup", match_date, home_id, away_id, state_payload_json))
+	var parsed: Variant = JSON.parse_string(raw)
+	if not parsed is Dictionary or str(parsed.get("status", "")) != "LINEUP_PREVIEW_OK":
+		return _live_failure("native_lineup_preview_failed: " + raw.left(1200))
+	var career := CareerProfile.get_profile()
+	var career_club_id := str(career.get("club_id", ""))
+	var expected_team_id := 1 if career_club_id == home_id else 2
+	var team_preview: Variant = parsed.get("home", {}) if expected_team_id == 1 else parsed.get("away", {})
+	var starters: Variant = team_preview.get("starters", []) if team_preview is Dictionary else []
+	if not starters is Array or starters.size() != 11:
+		return _live_failure("native_lineup_preview_did_not_return_eleven_career_team_starters")
+	var career_native_id := int(career.get("native_id", 0))
+	var career_selected := false
+	for player in starters:
+		if player is Dictionary and int(player.get("native_id", 0)) == career_native_id and bool(player.get("is_career_player", false)):
+			career_selected = true
+			break
+	if not career_selected:
+		return _live_failure("career_player_not_in_open_football_starting_xi_preview")
+	print("[FixtureMatchRunner] CAREER_PLAYER_LINEUP_PREVIEW_CONFIRMED fixture=", fixture_id,
+		" native_id=", career_native_id, " team_id=", expected_team_id, " starters=11 simulation_started=false")
+	return {"success": true, "preview": parsed, "career_team_id": expected_team_id}
 
 
 ## Starts one fixture as an incremental live session. Does not execute a full match.
