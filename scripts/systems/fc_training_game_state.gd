@@ -157,8 +157,12 @@ func can_train(training_name: String) -> Dictionary:
 		return {"success": false, "reason": "커리어 데이터가 없습니다."}
 	if not SeasonSchedule.loaded:
 		return {"success": false, "reason": "시즌 일정 데이터가 준비되지 않았습니다."}
+	if not PlayerCareerState.loaded:
+		return {"success": false, "reason": "선수 컨디션 데이터가 준비되지 않았습니다."}
 	if is_match_today():
 		return {"success": false, "reason": "오늘은 경기일이라 훈련할 수 없습니다."}
+	if int(get_player().get("fitness", 0)) < TRAINING_POINTS_COST:
+		return {"success": false, "reason": "선수 체력이 부족합니다. 휴식 후 다시 훈련하세요."}
 	if not PLAYABLE_TRAINING.has(_canonical_training_name(training_name)):
 		return {"success": false, "reason": "선택할 수 없는 훈련입니다."}
 	var cycle := get_training_cycle_status()
