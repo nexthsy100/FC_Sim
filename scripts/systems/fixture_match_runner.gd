@@ -226,10 +226,11 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 				_flush_simulation_saves()
 				return _matchday_failure("fixture_simulation_failed id=" + fixture_id
 					+ " reason=" + str(native_row.get("error", "missing_native_result")), fixture_id)
-			var match_data: Variant = native_row.get("match_data", {})
-			if not match_data is Dictionary or str(match_data.get("status", "")) != "MATCH_DATA_OK":
+			var match_data_value: Variant = native_row.get("match_data", {})
+			if not match_data_value is Dictionary or str(match_data_value.get("status", "")) != "MATCH_DATA_OK":
 				_flush_simulation_saves()
 				return _matchday_failure("fixture_match_data_invalid id=" + fixture_id, fixture_id)
+			var match_data: Dictionary = match_data_value
 			if not PlayerCareerStats.record_completed_fixture(fixture, match_data, false):
 				_flush_simulation_saves()
 				return _matchday_failure("player_stats_commit_failed id=" + fixture_id
