@@ -94,8 +94,17 @@ func get_player_state_by_native_id(native_id: int) -> Dictionary:
 func set_player_state_by_native_id(native_id: int, state: Dictionary) -> bool:
 	if native_id <= 0 or not loaded:
 		return false
-	player_states[str(native_id)] = _sanitize_state(state)
-	return save_state()
+	var key := str(native_id)
+	var had_previous := player_states.has(key)
+	var previous_state: Dictionary = player_states.get(key, {}).duplicate(true)
+	player_states[key] = _sanitize_state(state)
+	if not save_state():
+		if had_previous:
+			player_states[key] = previous_state
+		else:
+			player_states.erase(key)
+		return false
+	return true
 
 
 func get_native_state_payload(club_ids: Array) -> String:

@@ -40,11 +40,11 @@ func _remove_test_files() -> void:
 		DirAccess.remove_absolute(test_dir_abs)
 
 func _run() -> void:
-	var game_state = root.get_node_or_null("GameState")
-	var career_profile = root.get_node_or_null("CareerProfile")
-	var career_state = root.get_node_or_null("PlayerCareerState")
-	var growth = root.get_node_or_null("PlayerCareerGrowth")
-	var season_schedule = root.get_node_or_null("SeasonSchedule")
+	var game_state: Variant = root.get_node_or_null("GameState")
+	var career_profile: Variant = root.get_node_or_null("CareerProfile")
+	var career_state: Variant = root.get_node_or_null("PlayerCareerState")
+	var growth: Variant = root.get_node_or_null("PlayerCareerGrowth")
+	var season_schedule: Variant = root.get_node_or_null("SeasonSchedule")
 	_check(game_state != null and career_profile != null and career_state != null
 		and growth != null and season_schedule != null, "AUTOLOADS_AVAILABLE")
 	if not failures.is_empty():
@@ -189,6 +189,45 @@ func _run() -> void:
 	_check(rollback_saved_player is Dictionary
 		and int(rollback_saved_player.get("players", {}).get(str(native_id), {}).get("fitness", -1)) == 8500,
 		"ROLLBACK_PLAYER_STATE_FILE_RESTORED")
+	var rollback_saved_growth: Variant = _read_json(GROWTH_FILE)
+	_check(rollback_saved_growth is Dictionary
+		and int(rollback_saved_growth.get("players", {}).get(str(native_id), {}).get("training_sessions", -1))
+			== int(rollback_growth_before.get("training_sessions", 0)),
+		"ROLLBACK_GROWTH_FILE_UNCHANGED")
+
+	# Failure before training-state mutation: a player-state write error must not
+	# leave the in-memory fitness value changed by set_player_state_by_native_id.
+	growth.save_path = GROWTH_FILE
+	var state_failure_data := {
+		"schema_version": game_state.SCHEMA_VERSION,
+		"native_id": native_id,
+		"training_points": 40,
+		"current_date": "2026-01-15",
+		"history": []
+	}
+	game_state._data = state_failure_data.duplicate(true)
+	var state_failure_player := career_state.get_player_state_by_native_id(native_id)
+	state_failure_player["fitness"] = 8200
+	career_state.player_states[str(native_id)] = state_failure_player
+	growth.players = original_growth_players.duplicate(true)
+	_check(career_state.save_state(), "STATE_FAILURE_BASELINE_SAVED")
+	var expected_state_failure_data: Dictionary = game_state._data.duplicate(true)
+	var expected_state_failure_player: Dictionary = career_state.get_player_state_by_native_id(native_id)
+	var expected_state_failure_growth: Dictionary = growth.get_growth_state(native_id)
+	career_state.save_path = BLOCKED_GROWTH_FILE
+	var state_failed_reward: Dictionary = game_state.complete_training_reward(
+		25, "dribbling", 8, "first_touch", 4, 5,
+		{"training": "드리블", "category": "기술", "grade": "C", "score": 60}
+	)
+	_check(not bool(state_failed_reward.get("success", false)),
+		"PLAYER_STATE_SAVE_FAILURE_REPORTED")
+	_check(career_state.get_player_state_by_native_id(native_id) == expected_state_failure_player,
+		"PLAYER_STATE_SAVE_FAILURE_ROLLS_BACK_MEMORY")
+	_check(game_state._data == expected_state_failure_data,
+		"PLAYER_STATE_SAVE_FAILURE_LEAVES_TRAINING_DATA_UNCHANGED")
+	_check(growth.get_growth_state(native_id) == expected_state_failure_growth,
+		"PLAYER_STATE_SAVE_FAILURE_LEAVES_GROWTH_UNCHANGED")
+	career_state.save_path = PLAYER_STATE_FILE
 
 	_check(career_profile.get_profile().get("source_attributes", {}) == original_attributes,
 		"FROZEN_SOURCE_ATTRIBUTES_UNCHANGED")
