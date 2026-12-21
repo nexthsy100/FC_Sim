@@ -180,6 +180,9 @@ func _run() -> void:
 	for required_token in [
 		'player_states.get("__career_player")',
 		"CareerPlayerCandidate",
+		"is_career_player",
+		"player.is_force_match_selection = true",
+		"CareerPlayerForceSelection",
 		"CareerPlayerStartingXI",
 		"CareerPlayerPositionSlot",
 		"native_group_for_position(assigned_position)",
