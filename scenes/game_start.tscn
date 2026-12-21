@@ -1,16 +1,111 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=9 format=3]
 
-[ext_resource type="Script" path="res://scripts/screens/game_start.gd" id="1"]
-
-[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_mobile_theme"]
+[ext_resource type="Script" path="res://scripts/screens/game_start.gd" id="1_script"]
+[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://assets/ui/GameStart/Gamestart_BG_01.png" id="3_background"]
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/primary_button.tscn" id="4_primary"]
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/secondary_button.tscn" id="5_secondary"]
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/danger_button.tscn" id="6_danger"]
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/icon_button.tscn" id="7_icon"]
+[ext_resource type="PackedScene" path="res://scenes/common/popups/confirm_popup.tscn" id="8_confirm_popup"]
 
 [node name="GameStart" type="Control"]
-theme = ExtResource("2_mobile_theme")
-layout_mode = 3
+theme = ExtResource("2_theme")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1")
+script = ExtResource("1_script")
 
+[node name="Background" type="TextureRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_background")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="SafeArea" type="MarginContainer" parent="."]
+anchor_left = 0.025
+anchor_top = 0.015
+anchor_right = 0.975
+anchor_bottom = 0.985
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="RootLayout" type="VBoxContainer" parent="SafeArea"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="SafeArea/RootLayout"]
+layout_mode = 2
+alignment = 2
+
+[node name="SettingsButton" parent="SafeArea/RootLayout/Header" instance=ExtResource("7_icon")]
+layout_mode = 2
+
+[node name="MainLayout" type="VBoxContainer" parent="SafeArea/RootLayout"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="TopSpacer" type="Control" parent="SafeArea/RootLayout/MainLayout"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="LogoPanel" type="VBoxContainer" parent="SafeArea/RootLayout/MainLayout"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Logo" type="Label" parent="SafeArea/RootLayout/MainLayout/LogoPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 68
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.65)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 3
+text = "WORLD\nSTRIKER"
+horizontal_alignment = 1
+
+[node name="Tagline" type="Label" parent="SafeArea/RootLayout/MainLayout/LogoPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.89, 0.93, 0.96, 1)
+text = "DREAM · CHALLENGE · VICTORY"
+horizontal_alignment = 1
+
+[node name="ActionButtons" type="VBoxContainer" parent="SafeArea/RootLayout/MainLayout"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="ContinueButton" parent="SafeArea/RootLayout/MainLayout/ActionButtons" instance=ExtResource("4_primary")]
+layout_mode = 2
+text = "이어하기"
+
+[node name="DeleteButton" parent="SafeArea/RootLayout/MainLayout/ActionButtons" instance=ExtResource("6_danger")]
+layout_mode = 2
+text = "커리어 삭제"
+
+[node name="NewCareerButton" parent="SafeArea/RootLayout/MainLayout/ActionButtons" instance=ExtResource("4_primary")]
+layout_mode = 2
+text = "새 커리어 시작"
+
+[node name="DebugButton" parent="SafeArea/RootLayout/MainLayout/ActionButtons" instance=ExtResource("5_secondary")]
+layout_mode = 2
+text = "경기 엔진 진단"
+
+[node name="BottomSpacer" type="Control" parent="SafeArea/RootLayout/MainLayout"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ConfirmPopup" parent="." instance=ExtResource("8_confirm_popup")]
