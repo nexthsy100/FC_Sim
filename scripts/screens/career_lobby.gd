@@ -206,18 +206,7 @@ func _show_schedule() -> void:
 	get_tree().change_scene_to_file("res://scenes/schedule.tscn")
 
 func _show_standings() -> void:
-	var league := str(_team.get("league", "K1")).to_upper()
-	var rows := LeagueStandings.get_table(2027, league)
-	var lines: Array[String] = []
-	for row in rows:
-		lines.append("%d위  %s  |  %d경기  %d승 %d무 %d패  |  승점 %d" % [
-			int(row.get("position", 0)), str(row.get("club_name", "")),
-			int(row.get("played", 0)), int(row.get("won", 0)),
-			int(row.get("drawn", 0)), int(row.get("lost", 0)),
-			int(row.get("points", 0))
-		])
-	_show_text_dialog("%s 리그 순위" % league,
-		"\n".join(lines) if not lines.is_empty() else "완료된 경기 기록이 없어 현재 순위를 계산할 수 없습니다.")
+	get_tree().change_scene_to_file("res://scenes/standings.tscn")
 
 func _show_player_info() -> void:
 	get_tree().change_scene_to_file("res://scenes/player_info.tscn")
