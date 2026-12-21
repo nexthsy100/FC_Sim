@@ -1,6 +1,6 @@
 extends SceneTree
 ## Runtime smoke test for all seven FC-origin 3D training screens.
-## Temporarily swaps GameState data in memory only. No reward/session is completed or saved.
+## Temporarily swaps game_state data in memory only. No reward/session is completed or saved.
 
 const TRAINING_CASES: Array[Dictionary] = [
 	{"name":"골 결정력", "training_name":"골 결정력", "path":"res://scenes/training/finishing_training_3d.tscn", "kind":"field", "training_id":"finishing"},
@@ -19,6 +19,12 @@ const GROWTH_ALIASES: Array[String] = [
 ]
 
 var failures: Array[String] = []
+var career_profile: Node
+var game_state: Node
+var season_schedule: Node
+var player_career_state: Node
+var player_career_growth: Node
+
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -31,76 +37,88 @@ func _check(condition: bool, label: String) -> void:
 		push_error("[TRAINING_CHECK_FAILED] " + label)
 
 func _run() -> void:
+	career_profile = root.get_node_or_null("CareerProfile")
+	game_state = root.get_node_or_null("GameState")
+	season_schedule = root.get_node_or_null("SeasonSchedule")
+	player_career_state = root.get_node_or_null("PlayerCareerState")
+	player_career_growth = root.get_node_or_null("PlayerCareerGrowth")
+	_check(career_profile != null and game_state != null and season_schedule != null
+		and player_career_state != null and player_career_growth != null,
+		"AUTOLOAD_NODES_AVAILABLE")
+	if failures.size() > 0:
+		_finish()
+		return
+
 	print("[FC_3D_TRAINING_RUNTIME_VERIFY] Godot=", Engine.get_version_info().string)
 	print("[FC_3D_TRAINING_RUNTIME_VERIFY] No match simulation. No training reward/session save.")
 
-	if not CareerProfile.has_profile():
+	if not career_profile.has_profile():
 		_check(false, "CAREER_PROFILE_NOT_AVAILABLE")
 		_finish()
 		return
-	if not GameState.loaded:
-		_check(false, "TRAINING_STATE_NOT_LOADED: " + str(GameState.load_error))
+	if not game_state.loaded:
+		_check(false, "TRAINING_STATE_NOT_LOADED: " + str(game_state.load_error))
 		_finish()
 		return
-	if not SeasonSchedule.loaded:
-		_check(false, "SEASON_SCHEDULE_NOT_LOADED: " + str(SeasonSchedule.load_error))
+	if not season_schedule.loaded:
+		_check(false, "SEASON_SCHEDULE_NOT_LOADED: " + str(season_schedule.load_error))
 		_finish()
 		return
-	if not PlayerCareerState.loaded or not PlayerCareerGrowth.loaded:
+	if not player_career_state.loaded or not player_career_growth.loaded:
 		_check(false, "CAREER_STATE_OR_GROWTH_NOT_LOADED")
 		_finish()
 		return
 
-	var profile: Dictionary = CareerProfile.get_profile()
+	var profile: Dictionary = career_profile.get_profile()
 	var native_id := int(profile.get("native_id", 0))
-	var original_training_data: Dictionary = GameState._data.duplicate(true)
+	var original_training_data: Dictionary = game_state._data.duplicate(true)
 	var original_profile_attributes: Dictionary = profile.get("source_attributes", {}).duplicate(true)
-	var original_player_state: Dictionary = PlayerCareerState.get_player_state_by_native_id(native_id).duplicate(true)
-	var original_growth_state: Dictionary = PlayerCareerGrowth.get_growth_state(native_id).duplicate(true)
-	var original_load_error := GameState.load_error
+	var original_player_state: Dictionary = player_career_state.get_player_state_by_native_id(native_id).duplicate(true)
+	var original_growth_state: Dictionary = player_career_growth.get_growth_state(native_id).duplicate(true)
+	var original_load_error := game_state.load_error
 
 	# Use an out-of-season date and an in-memory empty history so every screen can
 	# initialize without changing the user's real training points or session history.
-	GameState._data = {
-		"schema_version": GameState.SCHEMA_VERSION,
+	game_state._data = {
+		"schema_version": game_state.SCHEMA_VERSION,
 		"native_id": native_id,
-		"training_points": GameState.TRAINING_POINTS_MAX,
+		"training_points": game_state.TRAINING_POINTS_MAX,
 		"current_date": "2026-01-01",
 		"history": []
 	}
 	var temporary_player_state := original_player_state.duplicate(true)
-	temporary_player_state["fitness"] = PlayerCareerState.MAX_VALUE
-	PlayerCareerState.player_states[str(native_id)] = temporary_player_state
-	GameState.load_error = ""
+	temporary_player_state["fitness"] = player_career_state.MAX_VALUE
+	player_career_state.player_states[str(native_id)] = temporary_player_state
+	game_state.load_error = ""
 
-	_check(GameState.get_training_points() == GameState.TRAINING_POINTS_MAX, "TEMP_TRAINING_POINTS_READY")
+	_check(game_state.get_training_points() == game_state.TRAINING_POINTS_MAX, "TEMP_TRAINING_POINTS_READY")
 	var low_fitness_state := temporary_player_state.duplicate(true)
 	low_fitness_state["fitness"] = 0
-	PlayerCareerState.player_states[str(native_id)] = low_fitness_state
-	_check(not bool(GameState.can_train("골 결정력").get("success", false)), "LOW_FITNESS_BLOCKED")
-	PlayerCareerState.player_states[str(native_id)] = temporary_player_state
+	player_career_state.player_states[str(native_id)] = low_fitness_state
+	_check(not bool(game_state.can_train("골 결정력").get("success", false)), "LOW_FITNESS_BLOCKED")
+	player_career_state.player_states[str(native_id)] = temporary_player_state
 	for alias in GROWTH_ALIASES:
-		var mapped := GameState._map_attribute_key(alias)
-		_check(not mapped.is_empty() and PlayerCareerGrowth._is_supported_attribute(mapped),
+		var mapped := game_state._map_attribute_key(alias)
+		_check(not mapped.is_empty() and player_career_growth._is_supported_attribute(mapped),
 			"GROWTH_ALIAS_%s=>%s" % [alias, mapped])
 
 	for item in TRAINING_CASES:
 		var training_name := str(item.get("name", ""))
-		var eligibility := GameState.can_train(training_name)
+		var eligibility := game_state.can_train(training_name)
 		_check(bool(eligibility.get("success", false)),
 			"ELIGIBILITY_%s: %s" % [training_name, str(eligibility.get("reason", ""))])
 		if not bool(eligibility.get("success", false)):
 			continue
 		await _verify_training_scene(item)
 
-	GameState._data = original_training_data
-	GameState.load_error = original_load_error
-	PlayerCareerState.player_states[str(native_id)] = original_player_state.duplicate(true)
-	_check(CareerProfile.get_profile().get("source_attributes", {}) == original_profile_attributes,
+	game_state._data = original_training_data
+	game_state.load_error = original_load_error
+	player_career_state.player_states[str(native_id)] = original_player_state.duplicate(true)
+	_check(career_profile.get_profile().get("source_attributes", {}) == original_profile_attributes,
 		"FROZEN_SOURCE_ATTRIBUTES_UNCHANGED")
-	_check(PlayerCareerState.get_player_state_by_native_id(native_id) == original_player_state,
+	_check(player_career_state.get_player_state_by_native_id(native_id) == original_player_state,
 		"PLAYER_CONDITION_UNCHANGED")
-	_check(PlayerCareerGrowth.get_growth_state(native_id) == original_growth_state,
+	_check(player_career_growth.get_growth_state(native_id) == original_growth_state,
 		"GROWTH_LEDGER_UNCHANGED")
 	_finish()
 
@@ -123,9 +141,9 @@ func _verify_training_scene(item: Dictionary) -> void:
 	var kind := str(item.get("kind", ""))
 	if kind == "field" or kind == "dribble":
 		var resolved_training_name := str(screen.call("_training_name"))
-		_check(GameState._canonical_training_name(resolved_training_name) == str(item.get("training_name", "")),
+		_check(game_state._canonical_training_name(resolved_training_name) == str(item.get("training_name", "")),
 			"SCREEN_TRAINING_NAME_%s=%s" % [name, resolved_training_name])
-		_check(bool(GameState.can_train(resolved_training_name).get("success", false)),
+		_check(bool(game_state.can_train(resolved_training_name).get("success", false)),
 			"SCREEN_TRAINING_ELIGIBILITY_%s" % name)
 		var active := screen.get("active_training") as BaseTraining25D
 		_check(active != null, "WORLD_INSTANCE_%s" % name)
