@@ -23,9 +23,7 @@ var _tactic_controls: Dictionary = {}
 func _ready() -> void:
 	back_button.pressed.connect(_go_back_to_career)
 	settings_button.pressed.connect(_show_settings)
-	error_back_button.pressed.connect(func() -> void:
-		get_tree().change_scene_to_file("res://scenes/schedule.tscn")
-	)
+	error_back_button.pressed.connect(_go_back_to_career)
 	_fixture_id = SeasonSchedule.get_selected_fixture_id()
 	_fixture = SeasonSchedule.get_fixture(_fixture_id)
 	if _fixture.is_empty():
