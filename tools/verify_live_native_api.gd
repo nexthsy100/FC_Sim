@@ -35,18 +35,19 @@ func _run() -> void:
 	var career_profile: Node = scene_root.get_node_or_null("CareerProfile")
 	var season_schedule: Node = scene_root.get_node_or_null("SeasonSchedule")
 	var player_career_state: Node = scene_root.get_node_or_null("PlayerCareerState")
-	if career_profile == null or season_schedule == null or player_career_state == null:
+	var test_database: Node = scene_root.get_node_or_null("TestDatabase")
+	if career_profile == null or season_schedule == null or player_career_state == null or test_database == null:
 		push_error("LIVE_NATIVE_LINEUP_FAIL required_autoload_missing")
 		quit(1)
 		return
-	if not bool(season_schedule.get("loaded")) or not bool(player_career_state.get("loaded")) or not TestDatabase.loaded:
+	if not bool(season_schedule.get("loaded")) or not bool(player_career_state.get("loaded")) or not bool(test_database.get("loaded")):
 		push_error("LIVE_NATIVE_LINEUP_FAIL required_autoload_not_ready")
 		quit(1)
 		return
 
 	# Disposable in-memory career player; safe mode redirects autoload persistence.
 	var sample_player: Dictionary = {}
-	for candidate in TestDatabase.players:
+	for candidate in test_database.get("players"):
 		if str(candidate.get("club_id", "")) == "SUWON_BLUEWINGS" and str(candidate.get("position", "")) == "FW":
 			if candidate.get("source_attributes", null) is Dictionary:
 				sample_player = candidate
@@ -55,7 +56,7 @@ func _run() -> void:
 		push_error("LIVE_NATIVE_LINEUP_FAIL no_suitable_disposable_player_template")
 		quit(1)
 		return
-	var disposable_native_id := TestDatabase.get_next_native_id()
+	var disposable_native_id := int(test_database.call("get_next_native_id"))
 	if disposable_native_id <= 0 or disposable_native_id > 4294967295:
 		push_error("LIVE_NATIVE_LINEUP_FAIL disposable_native_id_unavailable")
 		quit(1)
