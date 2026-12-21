@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/screens/schedule.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/common/buttons/icon_button.tscn" id="4_icon"]
 [ext_resource type="PackedScene" path="res://scenes/common/popups/confirm_popup.tscn" id="5_popup"]
 [ext_resource type="Texture2D" path="res://assets/ui/Sample/Sample_BG.png" id="8_background"]
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/primary_button.tscn" id="9_primary"]
 
 [node name="Schedule" type="Control"]
 theme = ExtResource("2_theme")
@@ -207,6 +208,26 @@ layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 3
 text = "이 날짜에 등록된 경기 일정이 없습니다."
+
+[node name="SimulationPanel" type="VBoxContainer" parent="SafeArea/RootLayout"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="SimulationStatus" type="Label" parent="SafeArea/RootLayout/SimulationPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "선택한 날짜까지 K1·K2 전체 경기를 진행합니다."
+autowrap_mode = 3
+
+[node name="SimulationProgress" type="ProgressBar" parent="SafeArea/RootLayout/SimulationPanel"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+show_percentage = false
+value = 0.0
+
+[node name="SimulateButton" parent="SafeArea/RootLayout/SimulationPanel" instance=ExtResource("9_primary")]
+layout_mode = 2
+text = "시뮬레이션 진행"
 
 [node name="InfoPopup" parent="." instance=ExtResource("5_popup")]
 layout_mode = 1
