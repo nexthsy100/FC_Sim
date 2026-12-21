@@ -1,6 +1,7 @@
 extends Control
 
 const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
+const TACTICS_STORE = preload("res://scripts/systems/match_preparation_tactics.gd")
 
 var _fixture: Dictionary = {}
 var _fixture_id := ""
@@ -8,6 +9,8 @@ var _start_button: Button
 var _runtime: Object
 var _lineup_preview: Dictionary = {}
 var _preview_error := ""
+var _tactics: Dictionary = {}
+var _tactic_controls: Dictionary = {}
 
 
 func _ready() -> void:
@@ -26,6 +29,7 @@ func _ready() -> void:
 		_show_error("현재 커리어 구단의 경기가 아닙니다.")
 		return
 	_load_open_football_lineup_preview()
+	_tactics = TACTICS_STORE.load_settings()
 	_build_screen()
 	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_career"), true)
 
@@ -63,18 +67,25 @@ func _build_screen() -> void:
 	margin.add_theme_constant_override("margin_bottom", 10)
 	add_child(margin)
 
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_child(scroll)
+
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 8)
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	margin.add_child(root)
+	root.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	scroll.add_child(root)
 
 	var header := HBoxContainer.new()
 	header.custom_minimum_size.y = 42
 	root.add_child(header)
 	var title := Label.new()
 	title.text = "경기 준비"
-	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_font_size_override("font_size", 28)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 
@@ -91,12 +102,12 @@ func _build_screen() -> void:
 		int(_fixture.get("round_number", 0))
 	]
 	competition.add_theme_color_override("font_color", Color("#e6c47b"))
-	competition.add_theme_font_size_override("font_size", 11)
+	competition.add_theme_font_size_override("font_size", 16)
 	details.add_child(competition)
 
 	var date := Label.new()
 	date.text = str(_fixture.get("date", "날짜 미정"))
-	date.add_theme_font_size_override("font_size", 13)
+	date.add_theme_font_size_override("font_size", 17)
 	details.add_child(date)
 
 	var home_id := str(_fixture.get("home_club_id", ""))
@@ -106,7 +117,7 @@ func _build_screen() -> void:
 	var matchup := Label.new()
 	matchup.text = "%s  vs  %s" % [str(home.get("name", home_id)), str(away.get("name", away_id))]
 	matchup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	matchup.add_theme_font_size_override("font_size", 17)
+	matchup.add_theme_font_size_override("font_size", 21)
 	matchup.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.add_child(matchup)
 
@@ -117,14 +128,15 @@ func _build_screen() -> void:
 	else:
 		date_status.text = "경기 일정"
 	date_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	date_status.add_theme_font_size_override("font_size", 10)
+	date_status.add_theme_font_size_override("font_size", 15)
 	details.add_child(date_status)
 
 	var pitch_heading := Label.new()
 	pitch_heading.text = "내 팀 선발 배치 · Open Football 전술 포지션"
-	pitch_heading.add_theme_font_size_override("font_size", 14)
+	pitch_heading.add_theme_font_size_override("font_size", 19)
 	pitch_heading.add_theme_color_override("font_color", Color("#e6c47b"))
 	root.add_child(pitch_heading)
+	_add_tactics_panel(root)
 
 	var pitch_area := Control.new()
 	pitch_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -239,7 +251,7 @@ func _add_career_team_pitch(parent: Control, team_preview: Variant) -> void:
 		]
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		name_label.add_theme_font_size_override("font_size", 9)
+		name_label.add_theme_font_size_override("font_size", 13)
 		name_label.add_theme_color_override("font_color", Color("#ffe08a") if bool(starter.get("is_career_player", false)) else Color("#ffffff"))
 		name_label.clip_text = true
 		marker.add_child(name_label)
@@ -252,6 +264,61 @@ func _add_career_team_pitch(parent: Control, team_preview: Variant) -> void:
 	call_deferred("_position_pitch_markers", pitch, board)
 	print("[MatchPreparation] CAREER_TEAM_PITCH_RENDERED formation=", str(team_preview.get("formation", "")),
 		" starters=", starters.size(), " board_layout=direct_full_rect fullscreen_area=true simulation_started=false")
+
+
+func _add_tactics_panel(parent: VBoxContainer) -> void:
+	var panel := PanelContainer.new()
+	VISUAL_THEME.apply_panel(panel)
+	parent.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 7)
+	panel.add_child(column)
+	var heading := Label.new()
+	heading.text = "팀 전술"
+	heading.add_theme_font_size_override("font_size", 20)
+	heading.add_theme_color_override("font_color", Color("#e6c47b"))
+	column.add_child(heading)
+	var descriptions := {
+		"mentality": ["팀 성향", ["수비적", "균형", "공격적"], ["defensive", "balanced", "attacking"]],
+		"build_up": ["공격 전개", ["빠른 역습", "균형", "점유 중심"], ["counter", "balanced", "possession"]],
+		"pressing": ["압박 강도", ["낮은 압박", "보통", "강한 압박"], ["low", "normal", "high"]],
+		"defensive_line": ["수비 라인", ["낮게", "보통", "높게"], ["low", "normal", "high"]],
+		"width": ["공격 폭", ["좁게", "보통", "넓게"], ["narrow", "normal", "wide"]],
+		"tempo": ["경기 템포", ["느리게", "보통", "빠르게"], ["slow", "normal", "fast"]]
+	}
+	for key in ["mentality", "build_up", "pressing", "defensive_line", "width", "tempo"]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		column.add_child(row)
+		var label := Label.new()
+		label.text = descriptions[key][0]
+		label.custom_minimum_size.x = 112
+		label.add_theme_font_size_override("font_size", 16)
+		row.add_child(label)
+		var option := OptionButton.new()
+		option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		option.add_theme_font_size_override("font_size", 16)
+		var labels: Array = descriptions[key][1]
+		var values: Array = descriptions[key][2]
+		var default_value := "balanced" if key in ["mentality", "build_up"] else "normal"
+		for i in range(labels.size()):
+			option.add_item(str(labels[i]))
+			option.set_item_metadata(i, str(values[i]))
+			if str(values[i]) == str(_tactics.get(key, default_value)):
+				option.select(i)
+		option.item_selected.connect(func(index: int) -> void:
+			_tactics[key] = str(option.get_item_metadata(index))
+			if TACTICS_STORE.save_settings(_tactics):
+				print("[MatchPreparation] TACTIC_SAVED key=", key, " value=", _tactics[key])
+		)
+		row.add_child(option)
+		_tactic_controls[key] = option
+	var note := Label.new()
+	note.text = "저장한 전술은 다음 경기 시작 시 내 구단의 경기 계획에 반영됩니다."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_font_size_override("font_size", 14)
+	note.add_theme_color_override("font_color", Color("#b8c8d5"))
+	column.add_child(note)
 
 
 func _add_team_lineup(parent: VBoxContainer, team_preview: Variant, expected_club_id: String) -> void:
@@ -274,7 +341,7 @@ func _add_team_lineup(parent: VBoxContainer, team_preview: Variant, expected_clu
 		str(team_preview.get("formation", "전술 미확인")),
 		starter_count
 	]
-	heading.add_theme_font_size_override("font_size", 15)
+	heading.add_theme_font_size_override("font_size", 18)
 	column.add_child(heading)
 	var starters: Variant = team_preview.get("starters", [])
 	if not starters is Array:
@@ -288,18 +355,18 @@ func _add_team_lineup(parent: VBoxContainer, team_preview: Variant, expected_clu
 		var slot := Label.new()
 		slot.text = str(starter.get("position_slot", "슬롯 미확인"))
 		slot.custom_minimum_size.x = 150
-		slot.add_theme_font_size_override("font_size", 12)
+		slot.add_theme_font_size_override("font_size", 15)
 		slot.add_theme_color_override("font_color", Color("#a9bdce"))
 		row.add_child(slot)
 		var position := Label.new()
 		position.text = _position_name(str(starter.get("position_group", "")))
 		position.custom_minimum_size.x = 74
-		position.add_theme_font_size_override("font_size", 12)
+		position.add_theme_font_size_override("font_size", 15)
 		row.add_child(position)
 		var player_name := Label.new()
 		player_name.text = str(starter.get("name", "이름 미확인"))
 		player_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		player_name.add_theme_font_size_override("font_size", 13)
+		player_name.add_theme_font_size_override("font_size", 16)
 		if bool(starter.get("is_career_player", false)):
 			player_name.text += "  · 내 선수"
 			player_name.add_theme_color_override("font_color", Color("#9ed5ae"))
@@ -319,7 +386,7 @@ func _make_button(label_text: String, primary: bool, minimum_size: Vector2) -> B
 	var button := Button.new()
 	button.text = label_text
 	button.custom_minimum_size = minimum_size
-	button.add_theme_font_size_override("font_size", 17)
+	button.add_theme_font_size_override("font_size", 20)
 	VISUAL_THEME.style_career_button(button, primary)
 	return button
 

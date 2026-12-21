@@ -1404,7 +1404,41 @@ fn build_kleague_squad_with_states(club_id: &str, team_id: u32, match_date: Naiv
     let tactic_source = "runtime_teams.formation_or_tactic";
     let selected_tactics = Tactics::new(selected_tactic);
     let tactical_style = selected_tactics.tactical_style();
-    let native_coach_card = native_coach_card_from_tactics(&selected_tactics);
+    let mut native_coach_card = native_coach_card_from_tactics(&selected_tactics);
+    if let Some(match_tactics) = player_states.get("__match_tactics").filter(|value| {
+        value.get("club_id").and_then(|v| v.as_str()) == Some(club_id)
+    }) {
+        let dial = |key: &str, values: &[(&str, f32)], fallback: f32| -> f32 {
+            let selected = match_tactics.get(key).and_then(|v| v.as_str()).unwrap_or("");
+            values.iter().find(|(name, _)| *name == selected).map(|(_, value)| *value).unwrap_or(fallback)
+        };
+        let mut press = dial("pressing", &[("low", 0.25), ("normal", 0.55), ("high", 0.90)], native_coach_card.preference.press);
+        let mut line = dial("defensive_line", &[("low", 0.25), ("normal", 0.50), ("high", 0.80)], native_coach_card.preference.block_height);
+        let width = dial("width", &[("narrow", 0.25), ("normal", 0.50), ("wide", 0.80)], 0.50);
+        let mut tempo = dial("tempo", &[("slow", 0.25), ("normal", 0.50), ("fast", 0.80)], 0.50);
+        let build_up = match_tactics.get("build_up").and_then(|v| v.as_str()).unwrap_or("balanced");
+        let directness = match build_up {
+            "counter" => { tempo = tempo.max(0.70); 0.85 },
+            "possession" => 0.25,
+            _ => 0.50,
+        };
+        let mentality = match_tactics.get("mentality").and_then(|v| v.as_str()).unwrap_or("balanced");
+        let mut commitment = selected_tactics.commitment();
+        match mentality {
+            "attacking" => { press += 0.10; line += 0.12; commitment += 0.15; },
+            "defensive" => { press -= 0.10; line -= 0.15; commitment -= 0.15; },
+            _ => {}
+        }
+        let compactness = if mentality == "defensive" { 0.78 } else if mentality == "attacking" { 0.45 } else { selected_tactics.compactness() };
+        native_coach_card.preference = GamePlan::from_dials([
+            line.clamp(0.0, 1.0), press.clamp(0.0, 1.0), compactness.clamp(0.0, 1.0),
+            width, tempo.clamp(0.0, 1.0), directness, commitment.clamp(0.0, 1.0),
+        ]);
+        fc_print!("[FC_Sim][CareerTeamTacticsApplied] club={} mentality={} build_up={} pressing={:.2} defensive_line={:.2} width={:.2} tempo={:.2} directness={:.2} commitment={:.2}",
+            club_id, mentality, build_up, native_coach_card.preference.press,
+            native_coach_card.preference.block_height, width, native_coach_card.preference.tempo,
+            directness, native_coach_card.preference.commitment);
+    }
     if selected_tactics.positions().len() != 11 {
         return Err(format!(
             "{club_id} formation {} does not define eleven Open Football slots",
