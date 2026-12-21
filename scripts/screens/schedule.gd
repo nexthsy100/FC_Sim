@@ -275,7 +275,7 @@ func _add_fixture_card(fixture: Dictionary) -> void:
 	fixture_cards.add_child(card)
 
 func _open_match_preparation(fixture_id: String) -> void:
-	SeasonSchedule.selected_fixture_id = fixture_id
+	SeasonSchedule.set_selected_fixture_id(fixture_id)
 	get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
 
 func _is_user_fixture(fixture: Dictionary) -> bool:
