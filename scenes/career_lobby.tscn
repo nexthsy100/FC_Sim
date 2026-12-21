@@ -94,7 +94,6 @@ theme_override_constants/separation = 12
 [node name="PlayerPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
 layout_mode = 2
 theme_override_styles/panel = SubResource("PanelStyle")
-layout_mode = 2
 
 [node name="PlayerCard" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel"]
 layout_mode = 2
@@ -200,7 +199,6 @@ text = "커리어 생성 선수 · 원본 선수 DB와 분리 저장"
 [node name="NextMatchPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
 layout_mode = 2
 theme_override_styles/panel = SubResource("PanelStyle")
-layout_mode = 2
 
 [node name="NextMatchContent" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/NextMatchPanel"]
 layout_mode = 2
@@ -287,7 +285,6 @@ text = "휴식"
 [node name="NewsPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
 layout_mode = 2
 theme_override_styles/panel = SubResource("PanelStyle")
-layout_mode = 2
 
 [node name="NewsContent" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/NewsPanel"]
 layout_mode = 2
