@@ -443,7 +443,7 @@ use open_football_core::r#match::{
     CompetitionKind, FixtureContext, FootballEngine, MatchEngineConfig, MatchSquad,
 };
 use open_football_core::r#match::squad::selection::SelectionContext;
-use open_football_core::r#match::player::state::UserActionCommand;
+use open_football_core::r#match::engine::player::state::UserActionCommand;
 use open_football_core::shared::fullname::FullName;
 use open_football_core::{
     MatchRuntime, PersonAttributes, PlayerAttributes, PlayerCollection, PlayerPositionType,
