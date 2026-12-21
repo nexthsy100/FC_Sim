@@ -107,6 +107,15 @@ var _sfx_voice_index := 0
 
 
 func _setup_dribbling_audio() -> void:
+	# FC_Sim does not ship a separate default_bus_layout.tres yet.
+	# Create the expected SFX bus before assigning the generated audio players.
+	if AudioServer.get_bus_index("SFX") < 0:
+		AudioServer.add_bus()
+		var sfx_bus_index := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(sfx_bus_index, "SFX")
+		AudioServer.set_bus_send(sfx_bus_index, "Master")
+		print("[DRIBBLING_AUDIO] SFX bus created")
+
 	_sfx_streams = {
 		"prompt": _make_sfx([660.0, 880.0], 0.13, 0.22),
 		"perfect": _make_sfx([880.0, 1174.7, 1568.0], 0.24, 0.24),
