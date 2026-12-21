@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/screens/match_preparation.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
 [ext_resource type="Texture2D" path="res://assets/ui/GamePlay/Soccer_Tactics_Board.png" id="3_pitch"]
 [ext_resource type="Script" path="res://scripts/ui/pitch_line_overlay.gd" id="4_lines"]
+[ext_resource type="PackedScene" path="res://scenes/match_player_marker.tscn" id="5_marker"]
 
 [node name="MatchPreparation" type="Control"]
 theme = ExtResource("2_theme")
@@ -114,6 +115,50 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="PlayerMarker01" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+visible = true
+
+[node name="PlayerMarker02" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+visible = false
+
+[node name="PlayerMarker03" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+visible = false
+
+[node name="PlayerMarker04" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+visible = false
+
+[node name="PlayerMarker05" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+visible = false
+
+[node name="PlayerMarker06" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+visible = false
+
+[node name="PlayerMarker07" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+visible = false
+
+[node name="PlayerMarker08" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+visible = false
+
+[node name="PlayerMarker09" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+visible = false
+
+[node name="PlayerMarker10" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+visible = false
+
+[node name="PlayerMarker11" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+layout_mode = 0
+visible = false
 
 [node name="TacticsPanel" type="PanelContainer" parent="SafeArea/RootLayout"]
 layout_mode = 2
