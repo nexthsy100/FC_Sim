@@ -351,7 +351,7 @@ text = "경기 준비 정보를 불러올 수 없습니다."
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
-text = "일정으로 돌아가기"
+text = "커리어 홈으로 돌아가기"
 
 
 [node name="FixedBackButton" type="Button" parent="."]
