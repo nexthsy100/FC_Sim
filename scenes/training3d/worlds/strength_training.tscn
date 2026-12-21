@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cip4sj2myqlie"]
 
-[ext_resource type="Script" uid="uid://bs06imlceixwb" path="res://scripts/training/physical/strength_training.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/training/physical/strength_training.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://scenes/training3d/worlds/strength_training_world.tscn" id="2_world"]
 
 [node name="Screen" type="Control" unique_id=1903918205]
