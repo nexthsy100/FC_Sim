@@ -14,15 +14,25 @@ func _check(condition: bool, label: String) -> void:
 
 func _run() -> void:
 	print("[CAREER_HOME_VERIFY] isolated_user_data=true profile_write=false match_simulation=false training_session=false")
-	_check(TestDatabase.loaded, "TEST_DATABASE_LOADED")
-	_check(TestDatabase.get_teams().size() == 28, "K_LEAGUE_TEAMS_28")
-	_check(CareerProfile != null, "CAREER_PROFILE_AUTOLOAD_AVAILABLE")
-	if not TestDatabase.loaded or TestDatabase.get_team("SUWON_BLUEWINGS").is_empty():
+	# SceneTree verifier scripts do not receive autoload singleton identifiers at compile time.
+	# Resolve autoloads from the root node instead, matching the project runtime.
+	var database := root.get_node_or_null("TestDatabase")
+	var career_profile := root.get_node_or_null("CareerProfile")
+	_check(database != null, "TEST_DATABASE_AUTOLOAD_AVAILABLE")
+	_check(career_profile != null, "CAREER_PROFILE_AUTOLOAD_AVAILABLE")
+	if database == null or career_profile == null:
+		_finish()
+		return
+	_check(bool(database.get("loaded")), "TEST_DATABASE_LOADED")
+	var teams: Array = database.call("get_teams")
+	_check(teams.size() == 28, "K_LEAGUE_TEAMS_28")
+	var test_team: Dictionary = database.call("get_team", "SUWON_BLUEWINGS")
+	if not bool(database.get("loaded")) or test_team.is_empty():
 		_finish()
 		return
 
 	# 메모리 안에서만 임시 프로필을 구성한다. 저장 함수는 호출하지 않는다.
-	CareerProfile.profile = {
+	career_profile.set("profile", {
 		"name": "씬 검증 선수",
 		"native_id": 0,
 		"age": 20,
@@ -32,7 +42,7 @@ func _run() -> void:
 		"shirt_number": 99,
 		"preferred_foot": "오른발",
 		"photo_path": "res://assets/Image/Player/CreatePlayer_001.png"
-	}
+	})
 	var packed := load("res://scenes/career_lobby.tscn") as PackedScene
 	_check(packed != null, "CAREER_HOME_SCENE_RESOURCE_LOADS")
 	if packed == null:
@@ -78,7 +88,7 @@ func _run() -> void:
 	_check(not source.contains("CareerProfile.create_profile("), "CAREER_HOME_DOES_NOT_CREATE_PROFILE")
 
 	screen.queue_free()
-	CareerProfile.profile.clear()
+	career_profile.set("profile", {})
 	await process_frame
 	_finish()
 
