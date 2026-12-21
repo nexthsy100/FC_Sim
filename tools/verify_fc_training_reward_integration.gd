@@ -89,6 +89,36 @@ func _run() -> void:
 	career_state.load_error = ""
 	growth.load_error = ""
 
+	# Weekly reset contract: Monday through Sunday, exactly three sessions;
+	# the following Monday starts a fresh allowance without deleting history.
+	game_state._data = {
+		"schema_version": game_state.SCHEMA_VERSION,
+		"native_id": native_id,
+		"training_points": 100,
+		"current_date": "2026-01-11",
+		"history": [
+			{"date": "2026-01-04", "training": "골 결정력"},
+			{"date": "2026-01-05", "training": "프리킥"},
+			{"date": "2026-01-07", "training": "드리블"},
+			{"date": "2026-01-11", "training": "크로스"}
+		]
+	}
+	var sunday_cycle: Dictionary = game_state.get_training_cycle_status()
+	_check(str(sunday_cycle.get("window_start", "")) == "2026-01-05"
+		and str(sunday_cycle.get("window_end", "")) == "2026-01-11",
+		"WEEKLY_WINDOW_IS_MONDAY_THROUGH_SUNDAY")
+	_check(int(sunday_cycle.get("sessions", -1)) == 3
+		and int(sunday_cycle.get("remaining", -1)) == 0,
+		"WEEKLY_THREE_SESSION_LIMIT_COUNTS_CURRENT_WEEK_ONLY")
+	game_state._data["current_date"] = "2026-01-12"
+	var monday_cycle: Dictionary = game_state.get_training_cycle_status()
+	_check(str(monday_cycle.get("window_start", "")) == "2026-01-12"
+		and str(monday_cycle.get("window_end", "")) == "2026-01-18",
+		"WEEKLY_RESET_STARTS_ON_NEXT_MONDAY")
+	_check(int(monday_cycle.get("sessions", -1)) == 0
+		and int(monday_cycle.get("remaining", -1)) == 3,
+		"WEEKLY_ALLOWANCE_RESETS_TO_THREE_ON_MONDAY")
+
 	# Success path: all three services write only to the disposable test directory.
 	game_state._data = {
 		"schema_version": game_state.SCHEMA_VERSION,
