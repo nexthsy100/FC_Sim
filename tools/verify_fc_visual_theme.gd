@@ -98,11 +98,15 @@ func _run() -> void:
 		quit(1)
 		return
 	var match_start_source := FileAccess.get_file_as_string("res://scripts/screens/match_start.gd")
-	for feature in ["FixtureMatchRunner.play_matchday(_fixture_id)", "PITCH_TEXTURE", "PLAYER_RING_TEXTURE", "경기 중 행동 선택 UI"]:
+	for feature in ["REQUIRED_LIVE_API", "begin_live_fixture", "advance_live_fixture", "get_live_fixture_snapshot", "finish_live_fixture", "PITCH_TEXTURE", "PLAYER_RING_TEXTURE", "경기 중 행동 선택 UI"]:
 		if not match_start_source.contains(feature):
 			push_error("FC_VISUAL_THEME_FAIL match_start_feature_missing=" + feature)
 			quit(1)
 			return
+	if match_start_source.contains("FixtureMatchRunner.play_matchday(_fixture_id)") or match_start_source.contains("simulate_fixture_match_data"):
+		push_error("FC_VISUAL_THEME_FAIL legacy_full_match_execution_still_in_match_start")
+		quit(1)
+		return
 	if not career_source.contains('res://scenes/match_preparation.tscn') or not career_source.contains("SeasonSchedule.selected_fixture_id"):
 		push_error("FC_VISUAL_THEME_FAIL career_home_match_preparation_entry_missing")
 		quit(1)
