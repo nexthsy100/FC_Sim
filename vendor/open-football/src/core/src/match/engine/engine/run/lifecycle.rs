@@ -861,6 +861,18 @@ pub struct LiveMatchSnapshot {
     pub is_finished: bool,
 }
 
+/// Why a live player action could not be queued.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LivePlayerActionError {
+    MatchFinished,
+    PlayerNotFound,
+    PlayerNotOnPitch,
+    NotInPossession,
+    CommittedAction,
+    ActionUnsupportedForPosition,
+    ActionAlreadyPending,
+}
+
 /// Owns every mutable object for one match. A caller can advance one bounded
 /// period slice at a time without rebuilding the field, context, RNG, or state
 /// manager. Public methods expose only bounded stepping, read-only snapshots,
@@ -972,6 +984,54 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             }
             return false;
         }
+    }
+
+    /// Queue a user intent for the controlled player. The command is consumed
+    /// by the next full AI decision tick; the engine's existing state handler
+    /// still decides and executes the resulting football action.
+    pub fn queue_player_action(
+        &mut self,
+        player_id: u32,
+        command: crate::r#match::player::state::UserActionCommand,
+    ) -> Result<(), LivePlayerActionError> {
+        if self.finished {
+            return Err(LivePlayerActionError::MatchFinished);
+        }
+        let player = self
+            .field
+            .players
+            .iter_mut()
+            .find(|player| player.id == player_id)
+            .ok_or(LivePlayerActionError::PlayerNotFound)?;
+        if player.off_pitch {
+            return Err(LivePlayerActionError::PlayerNotOnPitch);
+        }
+        if self.field.ball.current_owner != Some(player_id) {
+            return Err(LivePlayerActionError::NotInPossession);
+        }
+        if player.state.is_committed_action() {
+            return Err(LivePlayerActionError::CommittedAction);
+        }
+        if player.pending_user_action.is_some() {
+            return Err(LivePlayerActionError::ActionAlreadyPending);
+        }
+        let group = player.tactical_position.current_position.position_group();
+        let supported = match (group, command) {
+            (crate::PlayerFieldPositionGroup::Defender, crate::r#match::player::state::UserActionCommand::Pass)
+            | (crate::PlayerFieldPositionGroup::Defender, crate::r#match::player::state::UserActionCommand::Shoot)
+            | (crate::PlayerFieldPositionGroup::Midfielder, crate::r#match::player::state::UserActionCommand::Pass)
+            | (crate::PlayerFieldPositionGroup::Midfielder, crate::r#match::player::state::UserActionCommand::Shoot)
+            | (crate::PlayerFieldPositionGroup::Midfielder, crate::r#match::player::state::UserActionCommand::Dribble)
+            | (crate::PlayerFieldPositionGroup::Forward, crate::r#match::player::state::UserActionCommand::Pass)
+            | (crate::PlayerFieldPositionGroup::Forward, crate::r#match::player::state::UserActionCommand::Shoot)
+            | (crate::PlayerFieldPositionGroup::Forward, crate::r#match::player::state::UserActionCommand::Dribble) => true,
+            _ => false,
+        };
+        if !supported {
+            return Err(LivePlayerActionError::ActionUnsupportedForPosition);
+        }
+        player.pending_user_action = Some(command);
+        Ok(())
     }
 
     /// Copy a presentation snapshot from the current authoritative engine state.
