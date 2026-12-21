@@ -583,7 +583,7 @@ impl MatchPlayer {
     pub fn refresh_skill_reads(&mut self, minute: u32) {
         static HOME_SKILL_REFRESH_DIAG: AtomicU64 = AtomicU64::new(0);
         let refresh_index = HOME_SKILL_REFRESH_DIAG.fetch_add(1, Ordering::Relaxed);
-        if refresh_index < 1024 {
+        if refresh_index < 8 {
             println!("[FC_Sim][HomeAdvantageSkillRefresh] player_id={} team_id={} minute={} object_ptr={:#x} crowd={:.5} cache_current_before={}",
                 self.id, self.team_id, minute, self as *const MatchPlayer as usize,
                 self.crowd_arousal, self.skill_reads_at(minute).is_some());
@@ -598,7 +598,7 @@ impl MatchPlayer {
         static HOME_SKILL_REFRESH_PRICED_DIAG: AtomicU64 = AtomicU64::new(0);
         let refresh_priced_index =
             HOME_SKILL_REFRESH_PRICED_DIAG.fetch_add(1, Ordering::Relaxed);
-        if refresh_priced_index < 44 {
+        if refresh_priced_index < 8 {
             println!(
                 "[FC_Sim][HomeAdvantageSkillRefreshPriced] player_id={} team_id={} minute={} live_crowd={:.5} bands_crowd={:.5} condition={} cache_current_before=false",
                 self.id, self.team_id, minute, self.crowd_arousal, bands.crowd_multiplier(),
