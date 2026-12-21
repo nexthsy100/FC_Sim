@@ -3,11 +3,11 @@ extends SceneTree
 ## Temporarily swaps GameState data in memory only. No reward/session is completed or saved.
 
 const TRAINING_CASES: Array[Dictionary] = [
-	{"name":"골 결정력", "path":"res://scenes/training/finishing_training_3d.tscn", "kind":"field", "training_id":"finishing"},
-	{"name":"프리킥", "path":"res://scenes/training/free_kick_training_3d_v2.tscn", "kind":"field", "training_id":"free_kick"},
-	{"name":"중거리 슈팅", "path":"res://scenes/training/long_shooting_training.tscn", "kind":"field", "training_id":"mid_range"},
-	{"name":"드리블", "path":"res://scenes/training/dribbling_training_3d.tscn", "kind":"dribble", "training_id":"dribbling"},
-	{"name":"크로스", "path":"res://scenes/training/crossing_training.tscn", "kind":"field", "training_id":"crossing"},
+	{"name":"골 결정력", "training_name":"골 결정력", "path":"res://scenes/training/finishing_training_3d.tscn", "kind":"field", "training_id":"finishing"},
+	{"name":"프리킥", "training_name":"프리킥", "path":"res://scenes/training/free_kick_training_3d_v2.tscn", "kind":"field", "training_id":"free_kick"},
+	{"name":"중거리 슈팅", "training_name":"중거리 슈팅", "path":"res://scenes/training/long_shooting_training.tscn", "kind":"field", "training_id":"mid_range"},
+	{"name":"드리블", "training_name":"드리블", "path":"res://scenes/training/dribbling_training_3d.tscn", "kind":"dribble", "training_id":"dribbling"},
+	{"name":"크로스", "training_name":"크로스", "path":"res://scenes/training/crossing_training.tscn", "kind":"field", "training_id":"crossing"},
 	{"name":"스피드", "path":"res://scenes/training3d/worlds/speed_training_3d.tscn", "kind":"speed"},
 	{"name":"근력(스테미너)", "path":"res://scenes/training3d/worlds/strength_training.tscn", "kind":"strength"}
 ]
@@ -113,6 +113,11 @@ func _verify_training_scene(item: Dictionary) -> void:
 
 	var kind := str(item.get("kind", ""))
 	if kind == "field" or kind == "dribble":
+		var resolved_training_name := str(screen.call("_training_name"))
+		_check(GameState._canonical_training_name(resolved_training_name) == str(item.get("training_name", "")),
+			"SCREEN_TRAINING_NAME_%s=%s" % [name, resolved_training_name])
+		_check(bool(GameState.can_train(resolved_training_name).get("success", false)),
+			"SCREEN_TRAINING_ELIGIBILITY_%s" % name)
 		var active := screen.get("active_training") as BaseTraining25D
 		_check(active != null, "WORLD_INSTANCE_%s" % name)
 		if active != null:
