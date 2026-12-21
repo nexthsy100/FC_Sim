@@ -49,6 +49,7 @@ func _ready() -> void:
 		$SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll/CategoryBar.get_node(category_buttons[key]).pressed.connect(_select_rank_category.bind(key))
 	_build_table()
 	_build_player_rankings()
+	_select_rank_category("goals")
 	_show_team_tab()
 
 func _build_table() -> void:
@@ -111,6 +112,9 @@ func _show_player_tab() -> void:
 
 func _select_rank_category(category: String) -> void:
 	_active_rank_category = category
+	var button_names := {"goals":"GoalsButton","assists":"AssistsButton","appearances":"AppearancesButton","rating":"RatingButton","saves":"SavesButton","minutes":"MinutesButton"}
+	for key in button_names:
+		$SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll/CategoryBar.get_node(button_names[key]).button_pressed = key == category
 	_render_player_rankings()
 
 func _build_player_rankings() -> void:
