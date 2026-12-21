@@ -159,7 +159,10 @@ func get_training_cycle_status() -> Dictionary:
 		var canonical := _canonical_training_name(str(entry.get("training", "")))
 		if not canonical.is_empty() and not used_names.has(canonical):
 			used_names.append(canonical)
-	return {"window_start": window_start, "window_end": _next_calendar_date(next_monday.substr(0, 10)),
+	var sunday_info := Time.get_datetime_dict_from_unix_time(
+		Time.get_unix_time_from_datetime_string(next_monday + "T00:00:00") - 86400)
+	var window_end := "%04d-%02d-%02d" % [sunday_info.year, sunday_info.month, sunday_info.day]
+	return {"window_start": window_start, "window_end": window_end,
 		"sessions": sessions, "remaining": maxi(0, TRAINING_CYCLE_MAX_SESSIONS - sessions),
 		"used_names": used_names, "reset_day": "월요일"}
 
