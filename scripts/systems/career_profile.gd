@@ -1,7 +1,7 @@
 extends Node
 ## 사용자 생성 커리어 주인공을 선수 DB와 분리해 저장한다.
 
-const SAVE_PATH := "user://career_profile.json"
+var save_path: String = "user://career_profile.json"
 const SCHEMA_VERSION := 1
 const TECHNICAL_KEYS := ["corners","crossing","dribbling","finishing","first_touch","free_kick_taking","heading","long_shots","long_throws","marking","passing","penalty_taking","tackling","technique"]
 const MENTAL_KEYS := ["aggression","anticipation","bravery","composure","concentration","decisions","determination","flair","leadership","off_the_ball","positioning","teamwork","vision","work_rate"]
@@ -13,6 +13,8 @@ var loaded := false
 var load_error := ""
 
 func _ready() -> void:
+	if OS.get_environment("FC_SIM_SAFE_VERIFY") == "1":
+		save_path = "user://__fc_sim_safe_verify__/career_profile.json"
 	load_profile()
 
 func has_profile() -> bool:
@@ -22,9 +24,9 @@ func load_profile() -> bool:
 	loaded = true
 	load_error = ""
 	profile.clear()
-	if not FileAccess.file_exists(SAVE_PATH):
+	if not FileAccess.file_exists(save_path):
 		return true
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var file := FileAccess.open(save_path, FileAccess.READ)
 	if file == null:
 		load_error = "커리어 프로필 파일을 열 수 없습니다."
 		return false
@@ -168,7 +170,7 @@ func _average_attribute(samples: Array[Dictionary], group_name: String, key: Str
 	return clampi(roundi(total / float(count) + age_adjustment), 1, 99)
 
 func save_profile() -> bool:
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
 		load_error = "커리어 프로필 저장 실패: " + error_string(FileAccess.get_open_error())
 		return false
@@ -180,8 +182,8 @@ func save_profile() -> bool:
 
 func delete_profile() -> bool:
 	profile.clear()
-	if FileAccess.file_exists(SAVE_PATH):
-		var error := DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	if FileAccess.file_exists(save_path):
+		var error := DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 		if error != OK:
 			load_error = "커리어 프로필 삭제 실패: " + error_string(error)
 			return false
