@@ -46,10 +46,18 @@ func play_fixture(fixture_id: String) -> bool:
 	if str(fixture.get("status", "")) == "completed":
 		return _fail("completed_fixture_has_no_saved_player_stats: " + fixture_id)
 
-	var state_payload := PlayerCareerState.get_native_state_payload([home_id, away_id])
+	# PlayerCareerState already returns a serialized JSON object. Validate it,
+	# then pass that JSON text unchanged to Rust (do not stringify the String again).
+	var state_payload_json := PlayerCareerState.get_native_state_payload([home_id, away_id])
+	var state_payload: Variant = JSON.parse_string(state_payload_json)
+	if not state_payload is Dictionary:
+		return _fail("invalid_player_state_payload: expected JSON object")
+	if state_payload.is_empty():
+		return _fail("empty_player_state_payload: no eligible players for fixture")
+
 	var payload := str(_runtime.call(
 		"simulate_fixture_match_data",
-		fixture_id, match_date, home_id, away_id, JSON.stringify(state_payload)
+		fixture_id, match_date, home_id, away_id, state_payload_json
 	))
 	var parsed: Variant = JSON.parse_string(payload)
 	if not parsed is Dictionary or str(parsed.get("status", "")) != "MATCH_DATA_OK":
