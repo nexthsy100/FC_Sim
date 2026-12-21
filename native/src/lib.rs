@@ -314,7 +314,7 @@ mod fm_position_mapping_tests {
         let id = career["native_id"].as_u64().unwrap();
         serde_json::json!({
             "__career_player": career,
-            id.to_string(): {
+            (id.to_string()): {
                 "condition": 9000,
                 "fitness": 9000,
                 "is_injured": injured,
@@ -357,8 +357,10 @@ mod fm_position_mapping_tests {
 
         for (injured, banned, label) in [(true, false, "injured"), (false, true, "banned")] {
             let payload = career_state_payload(&career, injured, banned);
-            let error = build_kleague_squad_with_states(&club_id, 1, date, &payload)
-                .expect_err(&format!("{label} career player must not enter starting XI"));
+            let error = match build_kleague_squad_with_states(&club_id, 1, date, &payload) {
+                Ok(_) => panic!("{label} career player was incorrectly selected"),
+                Err(error) => error,
+            };
             assert!(error.contains("did not select the player in the starting XI"),
                 "unexpected {label} exclusion result: {error}");
         }
