@@ -14,7 +14,9 @@ const REQUIRED_ASSETS := [
 	"res://assets/Mesh/Object/FreeKick_Mannequin_01/FreeKick_Mannequin_01_Mat.tres",
 	"res://assets/Mesh/Object/FreeKick_Mannequin_01/mesh_Default_albedo.png",
 	"res://assets/Mesh/Object/FreeKick_Mannequin_01/mesh_Default_normal.png",
-	"res://assets/Mesh/Object/FreeKick_Mannequin_01/mesh_Default_orm.png"
+	"res://assets/Mesh/Object/FreeKick_Mannequin_01/mesh_Default_orm.png",
+	"res://assets/match/pitch/pitch_topdown_68x105.png",
+	"res://assets/match/markers/selected_player_ring.png"
 ]
 const REQUIRED_SCRIPTS := [
 	"res://scripts/ui/fc_visual_theme.gd",
@@ -22,14 +24,16 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/screens/player_creation.gd",
 	"res://scripts/screens/career_lobby.gd",
 	"res://scripts/screens/schedule.gd",
-	"res://scripts/screens/match_preparation.gd"
+	"res://scripts/screens/match_preparation.gd",
+	"res://scripts/screens/match_start.gd"
 ]
 const REQUIRED_SCENES := [
 	"res://scenes/game_start.tscn",
 	"res://scenes/player_creation.tscn",
 	"res://scenes/career_lobby.tscn",
 	"res://scenes/schedule.tscn",
-	"res://scenes/match_preparation.tscn"
+	"res://scenes/match_preparation.tscn",
+	"res://scenes/match_start.tscn"
 ]
 
 func _initialize() -> void:
@@ -89,8 +93,18 @@ func _run() -> void:
 		quit(1)
 		return
 	var preparation_source := FileAccess.get_file_as_string("res://scripts/screens/match_preparation.gd")
-	if not preparation_source.contains("FixtureMatchRunner.play_fixture(_fixture_id)") or not preparation_source.contains("SeasonSchedule.selected_fixture_id"):
-		push_error("FC_VISUAL_THEME_FAIL match_preparation_fixture_runner_link_missing")
+	if not preparation_source.contains('res://scenes/match_start.tscn') or not preparation_source.contains("SeasonSchedule.selected_fixture_id"):
+		push_error("FC_VISUAL_THEME_FAIL match_preparation_to_start_navigation_missing")
+		quit(1)
+		return
+	var match_start_source := FileAccess.get_file_as_string("res://scripts/screens/match_start.gd")
+	for feature in ["FixtureMatchRunner.play_matchday(_fixture_id)", "PITCH_TEXTURE", "PLAYER_RING_TEXTURE", "경기 중 행동 선택 UI"]:
+		if not match_start_source.contains(feature):
+			push_error("FC_VISUAL_THEME_FAIL match_start_feature_missing=" + feature)
+			quit(1)
+			return
+	if not career_source.contains('res://scenes/match_preparation.tscn') or not career_source.contains("SeasonSchedule.selected_fixture_id"):
+		push_error("FC_VISUAL_THEME_FAIL career_home_match_preparation_entry_missing")
 		quit(1)
 		return
 	var player_photo_count := 0
@@ -123,5 +137,5 @@ func _run() -> void:
 		" scripts=", REQUIRED_SCRIPTS.size(), " scenes=", REQUIRED_SCENES.size(),
 		" emblems=", emblem_count, " player_photos=", player_photo_count,
 		" career_menus=", required_menu_ids.size(), " bottom_tabs=", required_tabs.size(),
-		" schedule_calendar=true")
+		" schedule_calendar=true match_start_flow=true")
 	quit(0)
