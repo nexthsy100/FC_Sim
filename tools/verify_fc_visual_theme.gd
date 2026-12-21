@@ -107,7 +107,7 @@ func _run() -> void:
 	var preparation_pitch_features := [
 		"func _add_career_team_pitch(",
 		"Soccer_Tactics_Board.png",
-		"TextureRect.STRETCH_SCALE",
+		"TextureRect.STRETCH_KEEP_ASPECT_CENTERED",
 		"AspectRatioContainer.new()",
 		"pitch_frame.ratio = 2.0 / 3.0",
 		"Control.SIZE_EXPAND_FILL",
