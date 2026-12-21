@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [sub_resource type="StyleBoxFlat" id="TopBarStyle"]
 bg_color = Color(0.03, 0.06, 0.08, 0.6)
@@ -11,7 +11,10 @@ content_margin_right = 18.0
 content_margin_top = 10.0
 content_margin_bottom = 10.0
 
+[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_mobile_theme"]
+
 [node name="TopBox" type="VBoxContainer"]
+theme = ExtResource("2_mobile_theme")
 mouse_filter = 2
 anchors_preset = 10
 anchor_right = 1.0
