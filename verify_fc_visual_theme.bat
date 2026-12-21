@@ -44,7 +44,7 @@ if not "%EXIT_CODE%"=="0" goto :fail
 
 echo [90%%] Checking success and error markers
 set "STAGE=LOG_MARKER_CHECK"
-findstr /c:"FC_VISUAL_THEME_VERIFY_OK assets=14 scripts=4 scenes=3 emblems=28 player_photos=25" "%LOG_FILE%" >nul
+findstr /c:"FC_VISUAL_THEME_VERIFY_OK assets=14 scripts=4 scenes=3 emblems=28 player_photos=25 career_menus=9 bottom_tabs=3" "%LOG_FILE%" >nul
 if errorlevel 1 (
   set "EXIT_CODE=4"
   goto :fail
