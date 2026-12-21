@@ -21,7 +21,6 @@ func _ready() -> void:
 
 func _populate() -> void:
 	VISUAL_THEME.apply_background(self,VISUAL_THEME.CAREER_BACKGROUND)
-	var base="SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent"
 	$SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent/ProfileLabels/PlayerName.text="%s  #%s"%[str(_profile.get("name","선수")),str(_profile.get("shirt_number",10))]
 	$SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent/ProfileLabels/PlayerMeta.text="%s · %s · %s세"%[_position_name(str(_profile.get("position","FW"))),str(_profile.get("role","역할 미설정")),str(_profile.get("age",18))]
 	$SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent/ProfileLabels/ClubFoot.text="%s · 주발 %s"%[str(_team.get("name",_profile.get("club_id","구단 미확인"))),str(_profile.get("preferred_foot","오른발"))]
@@ -70,7 +69,7 @@ func _populate_growth() -> void:
 	$SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthSummary.text = "누적 훈련 %d회 · 능력치별 축적 EXP (확정 능력치는 변경되지 않음)" % sessions
 	for group in GROUP_FIELDS:
 		for field in GROUP_FIELDS[group]:
-			var label := get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/XP_%s" % field) as Label
+			var label := get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_%s/XP_%s" % [field, field]) as Label
 			if label:
 				label.text = "%d EXP" % int(xp.get(field, 0))
 
