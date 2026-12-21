@@ -3,6 +3,10 @@ extends Node
 
 const SAVE_PATH := "user://career_profile.json"
 const SCHEMA_VERSION := 1
+const TECHNICAL_KEYS := ["corners","crossing","dribbling","finishing","first_touch","free_kick_taking","heading","long_shots","long_throws","marking","passing","penalty_taking","tackling","technique"]
+const MENTAL_KEYS := ["aggression","anticipation","bravery","composure","concentration","decisions","determination","flair","leadership","off_the_ball","positioning","teamwork","vision","work_rate"]
+const PHYSICAL_KEYS := ["acceleration","agility","balance","jumping_reach","natural_fitness","pace","stamina","strength"]
+const GOALKEEPING_KEYS := ["aerial_reach","command_of_area","communication","eccentricity","handling","kicking","one_on_ones","reflexes","rushing_out","punching","throwing"]
 
 var profile: Dictionary = {}
 var loaded := false
@@ -53,12 +57,18 @@ func load_profile() -> bool:
 		profile["age"] = clampi(int(profile.get("age", 18)), 16, 45)
 		if not save_profile():
 			return false
-	elif not profile.has("age"):
-		profile["age"] = 18
+	else:
+		profile["age"] = clampi(int(profile.get("age", 18)), 16, 45)
+	if not _has_valid_source_attributes(profile):
+		profile["source_attributes"] = _build_initial_source_attributes(str(profile.get("position", "FW")), int(profile.get("age", 18)))
+		if profile["source_attributes"].is_empty():
+			load_error = "커리어 선수의 초기 능력치를 생성할 수 없습니다."
+			profile.clear()
+			return false
 		if not save_profile():
 			return false
 	print("[CareerProfile] PROFILE_LOADED name=", player_name, " club=", club_id,
-		" native_id=", stored_native_id)
+		" native_id=", stored_native_id, " attributes_frozen=", _has_valid_source_attributes(profile))
 	return true
 
 func create_profile(data: Dictionary) -> bool:
@@ -88,7 +98,72 @@ func create_profile(data: Dictionary) -> bool:
 		"photo_path": str(data.get("photo_path", "")),
 		"created_season": 2027
 	}
+	profile["source_attributes"] = _build_initial_source_attributes(position, int(profile["age"]))
+	if profile["source_attributes"].is_empty():
+		profile.clear()
+		load_error = "포지션 평균 기반 초기 능력치 생성에 실패했습니다."
+		return false
 	return save_profile()
+
+func _has_valid_source_attributes(value: Dictionary) -> bool:
+	var attributes: Variant = value.get("source_attributes", null)
+	if not attributes is Dictionary:
+		return false
+	for group_spec in [{"name":"technical","keys":TECHNICAL_KEYS},{"name":"mental","keys":MENTAL_KEYS},{"name":"physical","keys":PHYSICAL_KEYS}]:
+		var group: Variant = attributes.get(group_spec["name"], null)
+		if not group is Dictionary:
+			return false
+		for key in group_spec["keys"]:
+			if not group.has(key) or float(group[key]) < 1.0 or float(group[key]) > 99.0:
+				return false
+	var goalkeeper: Variant = attributes.get("goalkeeping", null)
+	if not goalkeeper is Dictionary:
+		return false
+	if str(value.get("position", "FW")) == "GK":
+		for key in GOALKEEPING_KEYS:
+			if not goalkeeper.has(key) or float(goalkeeper[key]) < 1.0 or float(goalkeeper[key]) > 99.0:
+				return false
+	elif not goalkeeper.is_empty():
+		return false
+	return true
+
+func _build_initial_source_attributes(position: String, age: int) -> Dictionary:
+	if not TestDatabase.loaded:
+		return {}
+	var samples: Array[Dictionary] = []
+	for player in TestDatabase.players:
+		if not bool(player.get("is_real_player", true)) or str(player.get("position", "")) != position:
+			continue
+		var attributes: Variant = player.get("source_attributes", null)
+		if attributes is Dictionary:
+			samples.append(attributes)
+	if samples.is_empty():
+		return {}
+	var result := {"technical": {}, "mental": {}, "physical": {}, "goalkeeping": {}}
+	var physical_adjustment := clampf((24.0 - float(age)) * 0.45, -8.0, 3.6)
+	var mental_adjustment := clampf((27.0 - float(age)) * 0.25, -4.5, 2.75)
+	for key in TECHNICAL_KEYS:
+		result["technical"][key] = _average_attribute(samples, "technical", key, 0.0)
+	for key in MENTAL_KEYS:
+		result["mental"][key] = _average_attribute(samples, "mental", key, mental_adjustment)
+	for key in PHYSICAL_KEYS:
+		result["physical"][key] = _average_attribute(samples, "physical", key, physical_adjustment)
+	if position == "GK":
+		for key in GOALKEEPING_KEYS:
+			result["goalkeeping"][key] = _average_attribute(samples, "goalkeeping", key, mental_adjustment)
+	return result
+
+func _average_attribute(samples: Array[Dictionary], group_name: String, key: String, age_adjustment: float) -> int:
+	var total := 0.0
+	var count := 0
+	for attributes in samples:
+		var group: Variant = attributes.get(group_name, null)
+		if group is Dictionary and group.has(key):
+			total += float(group[key])
+			count += 1
+	if count == 0:
+		return 0
+	return clampi(roundi(total / float(count) + age_adjustment), 1, 99)
 
 func save_profile() -> bool:
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
