@@ -112,6 +112,10 @@ func _build_screen() -> void:
 	pitch.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pitch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pitch_stage.add_child(pitch)
+	var line_overlay := preload("res://scripts/ui/pitch_line_overlay.gd").new()
+	line_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line_overlay.configure(pitch.texture)
+	_pitch_stage.add_child(line_overlay)
 	_ball_marker = ColorRect.new()
 	_ball_marker.color = Color("#f4d35e")
 	_ball_marker.size = Vector2(9, 9)
