@@ -52,26 +52,29 @@ func _load_open_football_lineup_preview() -> void:
 func _build_screen() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 22)
-	margin.add_theme_constant_override("margin_right", 22)
-	margin.add_theme_constant_override("margin_top", 22)
-	margin.add_theme_constant_override("margin_bottom", 22)
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
 	add_child(margin)
 
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 12)
+	root.add_theme_constant_override("separation", 8)
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	margin.add_child(root)
 
 	var header := HBoxContainer.new()
+	header.custom_minimum_size.y = 42
 	root.add_child(header)
-	var back := _make_button("‹", false, Vector2(48, 48))
+	var back := _make_button("‹", false, Vector2(44, 42))
 	back.pressed.connect(func() -> void:
 		get_tree().change_scene_to_file("res://scenes/schedule.tscn")
 	)
 	header.add_child(back)
 	var title := Label.new()
 	title.text = "경기 준비"
-	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_font_size_override("font_size", 24)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 
@@ -79,7 +82,7 @@ func _build_screen() -> void:
 	VISUAL_THEME.apply_panel(fixture_card)
 	root.add_child(fixture_card)
 	var details := VBoxContainer.new()
-	details.add_theme_constant_override("separation", 8)
+	details.add_theme_constant_override("separation", 3)
 	fixture_card.add_child(details)
 
 	var competition := Label.new()
@@ -88,11 +91,12 @@ func _build_screen() -> void:
 		int(_fixture.get("round_number", 0))
 	]
 	competition.add_theme_color_override("font_color", Color("#e6c47b"))
+	competition.add_theme_font_size_override("font_size", 11)
 	details.add_child(competition)
 
 	var date := Label.new()
 	date.text = str(_fixture.get("date", "날짜 미정"))
-	date.add_theme_font_size_override("font_size", 19)
+	date.add_theme_font_size_override("font_size", 13)
 	details.add_child(date)
 
 	var home_id := str(_fixture.get("home_club_id", ""))
@@ -102,7 +106,7 @@ func _build_screen() -> void:
 	var matchup := Label.new()
 	matchup.text = "%s  vs  %s" % [str(home.get("name", home_id)), str(away.get("name", away_id))]
 	matchup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	matchup.add_theme_font_size_override("font_size", 22)
+	matchup.add_theme_font_size_override("font_size", 17)
 	matchup.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.add_child(matchup)
 
@@ -113,47 +117,33 @@ func _build_screen() -> void:
 	else:
 		date_status.text = "경기 일정"
 	date_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	date_status.add_theme_font_size_override("font_size", 10)
 	details.add_child(date_status)
 
-	var lineup_heading := Label.new()
-	lineup_heading.text = "Open Football 선발 명단 · 전술 포지션"
-	lineup_heading.add_theme_font_size_override("font_size", 19)
-	lineup_heading.add_theme_color_override("font_color", Color("#e6c47b"))
-	root.add_child(lineup_heading)
+	var pitch_heading := Label.new()
+	pitch_heading.text = "내 팀 선발 배치 · Open Football 전술 포지션"
+	pitch_heading.add_theme_font_size_override("font_size", 14)
+	pitch_heading.add_theme_color_override("font_color", Color("#e6c47b"))
+	root.add_child(pitch_heading)
 
-	var lineup_scroll := ScrollContainer.new()
-	lineup_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	lineup_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root.add_child(lineup_scroll)
-	var lineup_content := VBoxContainer.new()
-	lineup_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lineup_content.add_theme_constant_override("separation", 8)
-	lineup_scroll.add_child(lineup_content)
+	var pitch_area := Control.new()
+	pitch_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pitch_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(pitch_area)
 
 	if not _preview_error.is_empty():
 		var error_label := Label.new()
 		error_label.text = "선발 명단을 확인할 수 없습니다.\\n" + _preview_error
 		error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		error_label.add_theme_color_override("font_color", Color("#ff9b9b"))
-		lineup_content.add_child(error_label)
+		error_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		pitch_area.add_child(error_label)
 	else:
 		var career_club_id := str(CareerProfile.get_profile().get("club_id", ""))
 		var career_team_preview: Variant = _lineup_preview.get("home", {}) if career_club_id == home_id else _lineup_preview.get("away", {})
-		_add_career_team_pitch(lineup_content, career_team_preview)
-		_add_team_lineup(lineup_content, _lineup_preview.get("home", {}), home_id)
-		_add_team_lineup(lineup_content, _lineup_preview.get("away", {}), away_id)
-		var preview_note := Label.new()
-		preview_note.text = "표시된 포지션 슬롯은 Open Football 선발 결과입니다. 경기 시뮬레이션은 실행하지 않았습니다."
-		preview_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		preview_note.add_theme_font_size_override("font_size", 12)
-		preview_note.add_theme_color_override("font_color", Color("#a9bdce"))
-		lineup_content.add_child(preview_note)
+		_add_career_team_pitch(pitch_area, career_team_preview)
 
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(spacer)
-
-	_start_button = _make_button("경기 시작 화면  →", true, Vector2(0, 62))
+	_start_button = _make_button("경기 시작 화면  →", true, Vector2(0, 54))
 	_start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_start_button.disabled = not _preview_error.is_empty()
 	_start_button.pressed.connect(func() -> void:
@@ -162,23 +152,30 @@ func _build_screen() -> void:
 	root.add_child(_start_button)
 
 
-func _add_career_team_pitch(parent: VBoxContainer, team_preview: Variant) -> void:
+func _add_career_team_pitch(parent: Control, team_preview: Variant) -> void:
 	if not team_preview is Dictionary:
 		return
 	var starters: Variant = team_preview.get("starters", [])
 	if not starters is Array or starters.size() != 11:
+		var warning := Label.new()
+		warning.text = "Open Football 선발 11명을 확인할 수 없습니다."
+		warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		warning.add_theme_color_override("font_color", Color("#ffb3a7"))
+		parent.add_child(warning)
 		return
-	var heading := Label.new()
-	heading.text = "내 팀 선발 배치 · %s" % str(team_preview.get("formation", "전술 미확인"))
-	heading.add_theme_font_size_override("font_size", 19)
-	heading.add_theme_color_override("font_color", Color("#e6c47b"))
-	parent.add_child(heading)
+
+	var pitch_frame := AspectRatioContainer.new()
+	pitch_frame.ratio = 2.0 / 3.0
+	pitch_frame.stretch_mode = AspectRatioContainer.STRETCH_FIT
+	pitch_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pitch_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	parent.add_child(pitch_frame)
 
 	var pitch := Control.new()
-	pitch.custom_minimum_size = Vector2(300, 430)
-	pitch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pitch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pitch.clip_contents = true
-	parent.add_child(pitch)
+	pitch_frame.add_child(pitch)
+
 	var board := TextureRect.new()
 	board.texture = preload("res://assets/ui/GamePlay/Soccer_Tactics_Board.png")
 	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -228,7 +225,7 @@ func _add_career_team_pitch(parent: VBoxContainer, team_preview: Variant) -> voi
 		var name_label := Label.new()
 		var player_name := str(starter.get("name", "선수"))
 		var position_group := _position_name(str(starter.get("position_group", "")))
-		name_label.text = "%s%s\n%s" % [
+		name_label.text = "%s%s\\n%s" % [
 			"★ " if bool(starter.get("is_career_player", false)) else "",
 			position_group,
 			player_name
@@ -240,11 +237,19 @@ func _add_career_team_pitch(parent: VBoxContainer, team_preview: Variant) -> voi
 		name_label.clip_text = true
 		marker.add_child(name_label)
 		var normalized: Vector2 = slot_positions[slot]
-		marker.position = Vector2(normalized.x * 300.0 - 39.0, normalized.y * 430.0 - 19.0)
+		marker.set_anchor(SIDE_LEFT, normalized.x)
+		marker.set_anchor(SIDE_RIGHT, normalized.x)
+		marker.set_anchor(SIDE_TOP, normalized.y)
+		marker.set_anchor(SIDE_BOTTOM, normalized.y)
+		marker.set_offset(SIDE_LEFT, -39.0)
+		marker.set_offset(SIDE_RIGHT, 39.0)
+		marker.set_offset(SIDE_TOP, -19.0)
+		marker.set_offset(SIDE_BOTTOM, 19.0)
 		marker.tooltip_text = "%s · %s" % [player_name, slot]
 		pitch.add_child(marker)
+
 	print("[MatchPreparation] CAREER_TEAM_PITCH_RENDERED formation=", str(team_preview.get("formation", "")),
-		" starters=", starters.size(), " simulation_started=false")
+		" starters=", starters.size(), " board_ratio=2:3 fullscreen_area=true simulation_started=false")
 
 
 func _add_team_lineup(parent: VBoxContainer, team_preview: Variant, expected_club_id: String) -> void:
