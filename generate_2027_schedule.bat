@@ -33,6 +33,7 @@ set "STAGE=godot_schedule_generation"
 set "FAIL_CODE=%ERRORLEVEL%"
 if not "%FAIL_CODE%"=="0" goto :fail
 
+set "FAIL_CODE=1"
 echo [80%%] Checking import markers...
 set "STAGE=marker_K1_PROVISIONAL_SCHEDULE_IMPORTED"
 findstr /L /C:"K1_PROVISIONAL_SCHEDULE_IMPORTED" "%LOG%" >nul
