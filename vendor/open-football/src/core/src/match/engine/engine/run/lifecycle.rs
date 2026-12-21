@@ -393,100 +393,8 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         context: &mut MatchContext,
         match_data: &mut ResultMatchPositionData,
     ) {
-        let mut runner = PeriodRunner::new(field, context, match_data);
+        let mut runner = PeriodRunner::<W, H>::new(field, context, match_data);
         while !runner.advance(field, context, match_data, usize::MAX) {}
-    }
-
-    /// A resumable driver for one playing period. The state that used to be
-    /// local to play_inner now lives as long as the period, so bounded calls
-    /// continue the same tick cadence, event queue, timers, and position cursor.
-    pub(crate) struct PeriodRunner {
-        state: Option<MatchLoopState>,
-    }
-
-    impl PeriodRunner {
-        pub(crate) fn new(
-            field: &MatchField,
-            context: &mut MatchContext,
-            match_data: &ResultMatchPositionData,
-        ) -> Self {
-            // Half-time is a zero-tick state, but its interval hooks still run
-            // exactly once before the state manager advances to the next period.
-            if context.state.match_state.is_interval() {
-                context.substitution_windows.open_interval();
-                context.give_half_time_talks(field);
-                FootballEngine::<W, H>::decide_plans(field, context);
-                return Self { state: None };
-            }
-
-            let initial_t = context.total_match_time;
-            let next_position_record_ms =
-                (initial_t / FootballEngine::<W, H>::POSITION_RECORD_INTERVAL_MS + 1)
-                    * FootballEngine::<W, H>::POSITION_RECORD_INTERVAL_MS;
-            let track_positions = match_data.is_tracking_positions();
-            Self {
-                state: Some(MatchLoopState::new(
-                    field,
-                    context,
-                    next_position_record_ms,
-                    track_positions,
-                )),
-            }
-        }
-
-        /// Advance no more than tick_budget period-clock iterations. Dead-time
-        /// celebration/substitution iterations count toward the budget as well:
-        /// they advance the authoritative match clock even though no live AI tick
-        /// is run. Returns true only once the period has been closed.
-        pub(crate) fn advance(
-            &mut self,
-            field: &mut MatchField,
-            context: &mut MatchContext,
-            match_data: &mut ResultMatchPositionData,
-            tick_budget: usize,
-        ) -> bool {
-            let state = match self.state.as_mut() {
-                Some(state) => state,
-                None => return true,
-            };
-            let prof_on = PhaseProf::enabled();
-            let mut processed = 0usize;
-
-            while processed < tick_budget
-                && (context.increment_time()
-                    || field.ball.penalty_in_progress(context.current_tick()))
-            {
-                processed += 1;
-
-                // Post-goal/substitution dead time advances the clock and
-                // presentation state, but intentionally skips all live AI hooks.
-                if FootballEngine::<W, H>::run_dead_time(field, context, match_data, state) {
-                    continue;
-                }
-
-                if context.goal_celebration.is_some() {
-                    GoalSequence::advance(field, context);
-                }
-                if context.substitution_break.is_some() {
-                    SubstitutionBreak::advance_window(field, context);
-                }
-
-                state.begin_tick();
-                FootballEngine::<W, H>::run_coach_evaluation(field, context, state, prof_on);
-                FootballEngine::<W, H>::run_tactical_refresh(field, context, state, prof_on);
-                FootballEngine::<W, H>::run_live_tick(field, context, match_data, state);
-                FootballEngine::<W, H>::run_medical_pass(field, context, match_data, state);
-                FootballEngine::<W, H>::run_substitution_review(context, state);
-                FootballEngine::<W, H>::run_substitution_look(field, context, match_data, state);
-            }
-
-            if processed < tick_budget {
-                FootballEngine::<W, H>::finish_play_period(field, context);
-                self.state = None;
-                return true;
-            }
-            false
-        }
     }
 
     /// Celebrate a goal or walk a substitution until its window closes.
@@ -870,6 +778,98 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         SubstitutionBreak::finish_window(field, context);
     }
 }
+
+    /// A resumable driver for one playing period. The state that used to be
+    /// local to play_inner now lives as long as the period, so bounded calls
+    /// continue the same tick cadence, event queue, timers, and position cursor.
+    pub(crate) struct PeriodRunner<const W: usize, const H: usize> {
+        state: Option<MatchLoopState>,
+    }
+
+    impl<const W: usize, const H: usize> PeriodRunner<W, H> {
+        pub(crate) fn new(
+            field: &MatchField,
+            context: &mut MatchContext,
+            match_data: &ResultMatchPositionData,
+        ) -> Self {
+            // Half-time is a zero-tick state, but its interval hooks still run
+            // exactly once before the state manager advances to the next period.
+            if context.state.match_state.is_interval() {
+                context.substitution_windows.open_interval();
+                context.give_half_time_talks(field);
+                FootballEngine::<W, H>::decide_plans(field, context);
+                return Self { state: None };
+            }
+
+            let initial_t = context.total_match_time;
+            let next_position_record_ms =
+                (initial_t / FootballEngine::<W, H>::POSITION_RECORD_INTERVAL_MS + 1)
+                    * FootballEngine::<W, H>::POSITION_RECORD_INTERVAL_MS;
+            let track_positions = match_data.is_tracking_positions();
+            Self {
+                state: Some(MatchLoopState::new(
+                    field,
+                    context,
+                    next_position_record_ms,
+                    track_positions,
+                )),
+            }
+        }
+
+        /// Advance no more than tick_budget period-clock iterations. Dead-time
+        /// celebration/substitution iterations count toward the budget as well:
+        /// they advance the authoritative match clock even though no live AI tick
+        /// is run. Returns true only once the period has been closed.
+        pub(crate) fn advance(
+            &mut self,
+            field: &mut MatchField,
+            context: &mut MatchContext,
+            match_data: &mut ResultMatchPositionData,
+            tick_budget: usize,
+        ) -> bool {
+            let state = match self.state.as_mut() {
+                Some(state) => state,
+                None => return true,
+            };
+            let prof_on = PhaseProf::enabled();
+            let mut processed = 0usize;
+
+            while processed < tick_budget
+                && (context.increment_time()
+                    || field.ball.penalty_in_progress(context.current_tick()))
+            {
+                processed += 1;
+
+                // Post-goal/substitution dead time advances the clock and
+                // presentation state, but intentionally skips all live AI hooks.
+                if FootballEngine::<W, H>::run_dead_time(field, context, match_data, state) {
+                    continue;
+                }
+
+                if context.goal_celebration.is_some() {
+                    GoalSequence::advance(field, context);
+                }
+                if context.substitution_break.is_some() {
+                    SubstitutionBreak::advance_window(field, context);
+                }
+
+                state.begin_tick();
+                FootballEngine::<W, H>::run_coach_evaluation(field, context, state, prof_on);
+                FootballEngine::<W, H>::run_tactical_refresh(field, context, state, prof_on);
+                FootballEngine::<W, H>::run_live_tick(field, context, match_data, state);
+                FootballEngine::<W, H>::run_medical_pass(field, context, match_data, state);
+                FootballEngine::<W, H>::run_substitution_review(context, state);
+                FootballEngine::<W, H>::run_substitution_look(field, context, match_data, state);
+            }
+
+            if processed < tick_budget {
+                FootballEngine::<W, H>::finish_play_period(field, context);
+                self.state = None;
+                return true;
+            }
+            false
+        }
+    }
 
 /// The per-period mutable state `play_inner` carries between ticks.
 struct MatchLoopState {
