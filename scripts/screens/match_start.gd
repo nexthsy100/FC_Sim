@@ -267,9 +267,10 @@ func _update_action_controls(snapshot: Dictionary) -> void:
 	var has_possession := _started and _user_native_id > 0 and owner_id == _user_native_id
 	var profile := CareerProfile.get_profile()
 	var position := str(profile.get("position", "FW"))
+	var can_outfield := position == "DF" or position == "MF" or position == "FW"
 	var can_dribble := position == "MF" or position == "FW"
 	for action in _action_buttons.keys():
-		var allowed := action != "dribble" or can_dribble
+		var allowed := can_outfield and (action != "dribble" or can_dribble)
 		var button := _action_buttons[action] as Button
 		button.disabled = not has_possession or not allowed
 	if has_possession:
