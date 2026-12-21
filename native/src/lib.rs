@@ -377,6 +377,7 @@ mod fm_position_mapping_tests {
         let master: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON).unwrap();
         let existing_id = master["players"].as_array().unwrap()[0]["native_id"].as_u64().unwrap() as u32;
         let career_id = career["native_id"].as_u64().unwrap() as u32;
+        let expected_public_id = format!("CAREER_{career_id}");
         let metadata_json = build_player_metadata_json_with_extra(
             &[existing_id, career_id],
             Some(&career),
@@ -385,7 +386,7 @@ mod fm_position_mapping_tests {
         assert_eq!(metadata.as_array().unwrap().len(), 2);
         assert!(metadata.as_array().unwrap().iter().any(|row|
             row["native_id"].as_u64() == Some(career_id as u64)
-                && row["player_id"].as_str() == Some(&format!("CAREER_{career_id}"))
+                && row["player_id"].as_str() == Some(expected_public_id.as_str())
                 && row["club_id"].as_str() == Some(club_id.as_str())
         ));
         let master_after: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON).unwrap();
