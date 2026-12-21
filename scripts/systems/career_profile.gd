@@ -14,7 +14,7 @@ var load_error := ""
 
 func _ready() -> void:
 	if OS.get_environment("FC_SIM_SAFE_VERIFY") == "1":
-		save_path = "user://__fc_sim_safe_verify__/career_profile.json"
+		save_path = "user://fc_sim_safe_verify_career_profile.json"
 	load_profile()
 
 func has_profile() -> bool:
