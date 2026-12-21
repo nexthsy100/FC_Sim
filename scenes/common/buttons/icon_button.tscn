@@ -17,7 +17,7 @@ corner_radius_bottom_left = 10
 [node name="IconButton" type="Button"]
 theme = ExtResource("1_theme")
 custom_minimum_size = Vector2(132, 54)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 25
 theme_override_styles/normal = SubResource("ButtonStyle")
 theme_override_styles/hover = SubResource("ButtonStyle")
 theme_override_styles/pressed = SubResource("ButtonStyle")
