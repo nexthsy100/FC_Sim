@@ -6,11 +6,11 @@ const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
 # frozen CareerProfile attribute contract. Volley training is intentionally absent.
 const TRAINING_CATALOG: Array[Dictionary] = [
 	{"name":"골 결정력", "description":"골문 앞에서 마무리하는 슈팅 훈련", "targets":[{"key":"finishing","label":"골 결정력"}]},
-	{"name":"프리킥", "description":"세트피스 정확도와 킥 기술 훈련", "targets":[{"key":"free_kick_taking","label":"프리킥"}]},
-	{"name":"중거리 슈팅", "description":"페널티 박스 바깥에서 시도하는 슈팅 훈련", "targets":[{"key":"long_shots","label":"중거리 슈팅"}]},
-	{"name":"드리블", "description":"볼 운반과 개인 돌파 기술 훈련", "targets":[{"key":"dribbling","label":"드리블"},{"key":"first_touch","label":"퍼스트 터치"}]},
-	{"name":"크로스", "description":"측면에서 정확한 패스를 전달하는 훈련", "targets":[{"key":"crossing","label":"크로스"},{"key":"passing","label":"패스"}]},
-	{"name":"스피드", "description":"가속과 최고 속도를 높이기 위한 훈련", "targets":[{"key":"acceleration","label":"가속력"},{"key":"pace","label":"주력"}]},
+	{"name":"프리킥", "description":"세트피스 정확도와 킥 기술 훈련", "targets":[]},
+	{"name":"중거리 슈팅", "description":"페널티 박스 바깥에서 시도하는 슈팅 훈련", "targets":[{"key":"finishing","label":"골 결정력"}]},
+	{"name":"드리블", "description":"볼 운반과 개인 돌파 기술 훈련", "targets":[]},
+	{"name":"크로스", "description":"측면에서 정확한 패스를 전달하는 훈련", "targets":[{"key":"passing","label":"패스"},{"key":"vision","label":"시야"}]},
+	{"name":"스피드", "description":"가속과 최고 속도를 높이기 위한 훈련", "targets":[{"key":"acceleration","label":"가속력"},{"key":"stamina","label":"지구력"}]},
 	{"name":"근력(스테미너)", "description":"근력과 경기 지속 능력을 위한 피지컬 훈련", "targets":[{"key":"strength","label":"몸싸움"},{"key":"stamina","label":"지구력"}]}
 ]
 
@@ -135,6 +135,8 @@ func _build_training_card(item: Dictionary) -> Control:
 		var base_value := _get_source_attribute(key)
 		var xp_value := PlayerCareerGrowth.get_attribute_xp(_native_id, key)
 		targets.append("%s  기본 %d  ·  성장 XP %d" % [label, base_value, xp_value])
+	if targets.is_empty():
+		targets.append("성장 능력치 연결 대기 · 원본 능력치 키와의 매핑 검증 필요")
 	var target_label := Label.new()
 	target_label.text = "\n".join(targets)
 	target_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
