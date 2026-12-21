@@ -20,12 +20,14 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/ui/fc_visual_theme.gd",
 	"res://scripts/screens/game_start.gd",
 	"res://scripts/screens/player_creation.gd",
-	"res://scripts/screens/career_lobby.gd"
+	"res://scripts/screens/career_lobby.gd",
+	"res://scripts/screens/schedule.gd"
 ]
 const REQUIRED_SCENES := [
 	"res://scenes/game_start.tscn",
 	"res://scenes/player_creation.tscn",
-	"res://scenes/career_lobby.tscn"
+	"res://scenes/career_lobby.tscn",
+	"res://scenes/schedule.tscn"
 ]
 
 func _initialize() -> void:
@@ -93,5 +95,6 @@ func _run() -> void:
 	print("FC_VISUAL_THEME_VERIFY_OK assets=", REQUIRED_ASSETS.size(),
 		" scripts=", REQUIRED_SCRIPTS.size(), " scenes=", REQUIRED_SCENES.size(),
 		" emblems=", emblem_count, " player_photos=", player_photo_count,
-		" career_menus=", required_menu_ids.size(), " bottom_tabs=", required_tabs.size())
+		" career_menus=", required_menu_ids.size(), " bottom_tabs=", required_tabs.size(),
+		" schedule_calendar=true")
 	quit(0)
