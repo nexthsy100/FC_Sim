@@ -1,4 +1,6 @@
 extends Node
+
+const MatchPreparationTactics = preload("res://scripts/systems/match_preparation_tactics.gd")
 ## Executes registered fixtures through Open Football and commits every result exactly once.
 
 var _runtime: Object
@@ -389,6 +391,24 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 	var state_payload: Variant = JSON.parse_string(state_payload_json)
 	if not state_payload is Dictionary or state_payload.is_empty():
 		return _live_failure("invalid_or_empty_player_state_payload")
+	var selected_tactics := MatchPreparationTactics.load_settings()
+	var career_profile := CareerProfile.get_profile()
+	var career_club_id := str(career_profile.get("club_id", ""))
+	state_payload["__match_tactics"] = {
+		"club_id": career_club_id,
+		"mentality": str(selected_tactics.get("mentality", "balanced")),
+		"build_up": str(selected_tactics.get("build_up", "balanced")),
+		"pressing": str(selected_tactics.get("pressing", "normal")),
+		"defensive_line": str(selected_tactics.get("defensive_line", "normal")),
+		"width": str(selected_tactics.get("width", "normal")),
+		"tempo": str(selected_tactics.get("tempo", "normal"))
+	}
+	state_payload_json = JSON.stringify(state_payload)
+	print("[FixtureMatchRunner] CAREER_TEAM_TACTICS_ATTACHED club=", career_club_id,
+		" mentality=", selected_tactics.get("mentality", "balanced"),
+		" pressing=", selected_tactics.get("pressing", "normal"),
+		" defensive_line=", selected_tactics.get("defensive_line", "normal"),
+		" simulation_started=false")
 	var raw := str(_runtime.call("begin_live_fixture", fixture_id, match_date, home_id, away_id, state_payload_json))
 	var parsed: Variant = JSON.parse_string(raw)
 	var live_status := str(parsed.get("status", "")) if parsed is Dictionary else ""
