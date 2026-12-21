@@ -19,11 +19,11 @@ const GROWTH_ALIASES: Array[String] = [
 ]
 
 var failures: Array[String] = []
-var career_profile: Node
-var game_state: Node
-var season_schedule: Node
-var player_career_state: Node
-var player_career_growth: Node
+var career_profile: Variant
+var game_state: Variant
+var season_schedule: Variant
+var player_career_state: Variant
+var player_career_growth: Variant
 
 
 func _initialize() -> void:
