@@ -43,7 +43,7 @@ text = "메인으로"
 [node name="Score" type="Label" parent="Margin/Content/Header"]
 size_flags_horizontal = 3
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 31
 text = "FC_Sim Demo"
 horizontal_alignment = 1
 
