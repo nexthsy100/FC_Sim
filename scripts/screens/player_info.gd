@@ -69,7 +69,6 @@ func _populate_growth() -> void:
 	var sessions := int(growth.get("training_sessions", 0))
 	$SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthSummary.text = "누적 훈련 %d회 · 능력치별 축적 EXP (확정 능력치는 변경되지 않음)" % sessions
 	for group in GROUP_FIELDS:
-		var panel_name := str(GROUP_PATHS[group])
 		for field in GROUP_FIELDS[group]:
 			var label := get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/XP_%s" % field) as Label
 			if label:
