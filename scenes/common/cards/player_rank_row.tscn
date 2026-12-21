@@ -1,0 +1,37 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="1_theme"]
+[node name="PlayerRankRow" type="PanelContainer"]
+theme=ExtResource("1_theme")
+custom_minimum_size=Vector2(0,76)
+size_flags_horizontal=3
+[node name="Content" type="HBoxContainer" parent="."]
+layout_mode=2
+theme_override_constants/separation=10
+[node name="Rank" type="Label" parent="Content"]
+custom_minimum_size=Vector2(32,52)
+layout_mode=2
+theme_override_font_sizes/font_size=17
+horizontal_alignment=1
+vertical_alignment=1
+text="1"
+[node name="PlayerInfo" type="VBoxContainer" parent="Content"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_constants/separation=3
+[node name="PlayerName" type="Label" parent="Content/PlayerInfo"]
+layout_mode=2
+theme_override_font_sizes/font_size=17
+text="선수 이름"
+[node name="TeamName" type="Label" parent="Content/PlayerInfo"]
+layout_mode=2
+theme_override_font_sizes/font_size=13
+theme_override_colors/font_color=Color(0.68,0.77,0.82,1)
+text="소속 구단"
+[node name="Value" type="Label" parent="Content"]
+layout_mode=2
+custom_minimum_size=Vector2(54,52)
+theme_override_font_sizes/font_size=19
+theme_override_colors/font_color=Color(0.91,0.78,0.48,1)
+horizontal_alignment=2
+vertical_alignment=1
+text="0"

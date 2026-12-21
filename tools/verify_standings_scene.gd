@@ -13,9 +13,10 @@ func _run() -> void:
 	var match_stats := root.get_node_or_null("PlayerCareerStats")
 	var schedule := root.get_node_or_null("SeasonSchedule")
 	var standings_service := root.get_node_or_null("LeagueStandings")
+	var player_stats := root.get_node_or_null("PlayerCareerStats")
 	_check(database != null and bool(database.get("loaded")), "canonical K League database loaded")
-	_check(profile_service != null and match_stats != null and schedule != null and standings_service != null, "career, match, schedule and standings services available")
-	if database == null or profile_service == null or match_stats == null or schedule == null or standings_service == null:
+	_check(profile_service != null and match_stats != null and schedule != null and standings_service != null and player_stats != null, "career, match, schedule and standings services available")
+	if database == null or profile_service == null or match_stats == null or schedule == null or standings_service == null or player_stats == null:
 		_finish()
 		return
 
@@ -62,6 +63,9 @@ func _run() -> void:
 			_check(rank_label != null and club_label != null and points_label != null and stats_label != null, "standings row labels are initialized")
 			_check(rank_label != null and rank_label.text == "—" and club_label != null and not club_label.text.is_empty() and points_label != null and points_label.text == "0점", "unplayed-season row values render correctly")
 		_check(screen.get_node_or_null("BackButton") != null and screen.get_node_or_null("SettingsButton") != null, "fixed back/settings controls exist")
+		_check(screen.get_node_or_null("SafeArea/RootLayout/TabBar/TeamTab") != null and screen.get_node_or_null("SafeArea/RootLayout/TabBar/PlayerTab") != null, "team and personal ranking tabs are scene controls")
+		_check(screen.get_node_or_null("SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll/CategoryBar/GoalsButton") != null, "personal ranking categories are scene-editable")
+		_check(screen.get_node_or_null("SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/PlayerRowsScroll/PlayerRows") != null, "personal ranking list is scene-editable")
 		_check(screen.get_node_or_null("InfoPopup") != null, "shared popup scene is reused")
 		var summary := screen.get_node_or_null("SafeArea/RootLayout/SummaryPanel/SummaryContent/SummaryText") as Label
 		_check(summary != null and summary.text.contains("K1") and summary.text.contains("14개 구단"), "league and club summary are populated")
