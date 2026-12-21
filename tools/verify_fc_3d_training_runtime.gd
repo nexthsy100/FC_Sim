@@ -148,7 +148,27 @@ func _verify_training_scene(item: Dictionary) -> void:
 		var active_value: Variant = screen.get("active_training")
 		var active := active_value as BaseTraining25D
 		if name == "드리블":
-			print("[DRIBBLE_RUNTIME_DIAGNOSTIC] screen_script=", screen.get_script(), " active_value_type=", type_string(typeof(active_value)), " active_value=", active_value, " stage=", screen.get("stage"), " sfx_bus_index=", AudioServer.get_bus_index("SFX"))
+			var screen_script: Script = screen.get_script()
+			var training_points: int = int(game_state.get_training_points())
+			var screen_eligibility: Dictionary = game_state.can_train(resolved_training_name)
+			var stage_value: Variant = screen.get("stage")
+			var result_panel_value: Variant = screen.get("result_panel")
+			var prompt_value: Variant = screen.get("action_prompt")
+			var child_names: Array[String] = []
+			for child in screen.get_children():
+				child_names.append(str(child.name))
+			print("[DRIBBLE_RUNTIME_DIAGNOSTIC] script=", screen_script,
+				" script_valid=", screen_script != null,
+				" training_name=", resolved_training_name,
+				" eligibility=", screen_eligibility,
+				" training_points=", training_points,
+				" active_type=", type_string(typeof(active_value)),
+				" active_valid=", is_instance_valid(active_value),
+				" stage_type=", type_string(typeof(stage_value)),
+				" result_panel_type=", type_string(typeof(result_panel_value)),
+				" prompt_type=", type_string(typeof(prompt_value)),
+				" sfx_bus_index=", AudioServer.get_bus_index("SFX"),
+				" children=", child_names)
 		_check(active != null, "WORLD_INSTANCE_%s" % name)
 		if active != null:
 			_check(active.is_running, "WORLD_RUNNING_%s" % name)
