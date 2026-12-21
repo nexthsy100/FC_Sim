@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/screens/training.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
 [ext_resource type="Texture2D" path="res://assets/ui/Sample/Sample_BG.png" id="3_background"]
+[ext_resource type="PackedScene" path="res://scenes/training_card.tscn" id="4_training_card"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_header_button"]
 bg_color = Color(0.12, 0.19, 0.27, 0.96)
@@ -142,3 +143,31 @@ horizontal_scroll_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
+
+[node name="FinishingCard" parent="SafeArea/RootLayout/TrainingScroll/TrainingList" instance=ExtResource("4_training_card")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="FreeKickCard" parent="SafeArea/RootLayout/TrainingScroll/TrainingList" instance=ExtResource("4_training_card")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LongShootingCard" parent="SafeArea/RootLayout/TrainingScroll/TrainingList" instance=ExtResource("4_training_card")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DribblingCard" parent="SafeArea/RootLayout/TrainingScroll/TrainingList" instance=ExtResource("4_training_card")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CrossingCard" parent="SafeArea/RootLayout/TrainingScroll/TrainingList" instance=ExtResource("4_training_card")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SpeedCard" parent="SafeArea/RootLayout/TrainingScroll/TrainingList" instance=ExtResource("4_training_card")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="StrengthCard" parent="SafeArea/RootLayout/TrainingScroll/TrainingList" instance=ExtResource("4_training_card")]
+layout_mode = 2
+size_flags_horizontal = 3
