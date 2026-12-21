@@ -878,10 +878,9 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
         }
     }
 
-    /// Advance at most tick_budget iterations of the current playing period.
-    /// A completed period is finalized before returning. Penalty shootouts
-    /// still use the legacy synchronous resolver and therefore prevent this
-    /// session from being exposed as a public live API until step 3.
+    /// Advance at most tick_budget period-clock iterations or shootout kicks.
+    /// A completed period is finalized before returning. Shootout state is
+    /// retained between calls and yields after the requested number of kicks.
     pub(crate) fn advance(&mut self, tick_budget: usize) -> bool {
         if self.finished {
             return true;
