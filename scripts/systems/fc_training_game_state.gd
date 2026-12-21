@@ -163,6 +163,7 @@ func get_training_cycle_status() -> Dictionary:
 		Time.get_unix_time_from_datetime_string(next_monday + "T00:00:00") - 86400)
 	var window_end := "%04d-%02d-%02d" % [sunday_info.year, sunday_info.month, sunday_info.day]
 	return {"window_start": window_start, "window_end": window_end,
+		"next_reset_date": next_monday,
 		"sessions": sessions, "remaining": maxi(0, TRAINING_CYCLE_MAX_SESSIONS - sessions),
 		"used_names": used_names, "reset_day": "월요일"}
 
