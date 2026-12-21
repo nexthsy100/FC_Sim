@@ -229,7 +229,20 @@ func _run() -> void:
 			var career_native_id := int(profile.get("native_id", 0))
 			var career_payload: Variant = JSON.parse_string(str(career_state.call("get_native_state_payload", [str(profile.get("club_id", ""))])))
 			var payload_career: Variant = career_payload.get("__career_player", {}) if career_payload is Dictionary else {}
-			if career_native_id <= 0 or typeof(profile.get("native_id")) != TYPE_INT or typeof(payload_career.get("native_id", null)) != TYPE_INT or bool(test_database.call("is_native_id_registered", career_native_id)) or not career_payload is Dictionary or not career_payload.has(str(career_native_id)) or not career_payload.has("__career_player") or not bool(career_profile.call("_has_valid_source_attributes", profile)):
+			var profile_attributes_valid := bool(career_profile.call("_has_valid_source_attributes", profile))
+			var profile_id_type := typeof(profile.get("native_id"))
+			var payload_id_type := typeof(payload_career.get("native_id", null))
+			var payload_has_player_state := career_payload is Dictionary and career_payload.has(str(career_native_id))
+			var payload_has_career_profile := career_payload is Dictionary and career_payload.has("__career_player")
+			var career_id_registered := bool(test_database.call("is_native_id_registered", career_native_id))
+			print("[FCVisualVerify] CAREER_ID_DIAGNOSTIC id=", career_native_id,
+				" profile_type=", type_string(profile_id_type),
+				" payload_type=", type_string(payload_id_type),
+				" state_key=", payload_has_player_state,
+				" career_profile=", payload_has_career_profile,
+				" id_registered=", career_id_registered,
+				" attributes_valid=", profile_attributes_valid)
+			if career_native_id <= 0 or profile_id_type != TYPE_INT or payload_id_type != TYPE_INT or career_id_registered or not payload_has_player_state or not payload_has_career_profile or not profile_attributes_valid:
 				push_error("FC_VISUAL_THEME_FAIL career_player_state_identity_or_attributes_missing")
 				quit(1)
 				return
