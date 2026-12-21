@@ -68,6 +68,9 @@ func _run() -> void:
 		"current_date": "2026-01-01",
 		"history": []
 	}
+	var temporary_player_state := original_player_state.duplicate(true)
+	temporary_player_state["fitness"] = PlayerCareerState.MAX_VALUE
+	PlayerCareerState.player_states[str(native_id)] = temporary_player_state
 	GameState.load_error = ""
 
 	_check(GameState.get_training_points() == GameState.TRAINING_POINTS_MAX, "TEMP_TRAINING_POINTS_READY")
@@ -87,6 +90,7 @@ func _run() -> void:
 
 	GameState._data = original_training_data
 	GameState.load_error = original_load_error
+	PlayerCareerState.player_states[str(native_id)] = original_player_state.duplicate(true)
 	_check(CareerProfile.get_profile().get("source_attributes", {}) == original_profile_attributes,
 		"FROZEN_SOURCE_ATTRIBUTES_UNCHANGED")
 	_check(PlayerCareerState.get_player_state_by_native_id(native_id) == original_player_state,
