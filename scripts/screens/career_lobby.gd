@@ -368,9 +368,16 @@ func _on_menu_pressed(menu_id: String) -> void:
 		"rebirth":
 			_show_feature_status("은퇴 / 환생", "은퇴 및 환생 시스템은 아직 이식되지 않았습니다.")
 		"rest":
-			_show_feature_status("휴식", "휴식과 컨디션 회복 시스템은 아직 이식되지 않았습니다.")
+			_rest_training_points()
 		_:
 			_show_feature_status("커리어 메뉴", "선택한 메뉴를 준비 중입니다.")
+
+func _rest_training_points() -> void:
+	var result: Dictionary = GameState.rest_training_points()
+	if not bool(result.get("success", false)):
+		_show_text_dialog("휴식", str(result.get("reason", "휴식을 진행할 수 없습니다.")))
+		return
+	_show_text_dialog("휴식 완료", "하루 휴식했습니다.\n훈련 포인트 +10P\n체력 +10\n현재 날짜 %s" % str(result.get("current_date", "")))
 
 func _show_roster() -> void:
 	var players := TestDatabase.get_players_for_team(_club_id)
