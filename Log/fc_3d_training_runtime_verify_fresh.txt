@@ -20,6 +20,12 @@ WARNING: UID duplicate detected between res://Log/local_20_matches_20261220_0754
    at: _process_file_system (editor/file_system/editor_file_system.cpp:1405)
 WARNING: UID duplicate detected between res://Log/local_20_matches_20261220_092350/shot_lifecycle_integrity.csv and res://Log/local_20_matches_20261220_092350/shot_lifecycle.csv.
    at: _process_file_system (editor/file_system/editor_file_system.cpp:1405)
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started 전역 클래스를 등록하는 중... (3 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  25% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  50% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
 [   0% ] [90m[1m_update_scan_actions[22m | Started 액션 스캔 중... (20 steps)[39m[0m
 [   0% ] [90m[1m_update_scan_actions[22m | failures.csv[39m[0m
 [   4% ] [90m[1m_update_scan_actions[22m | formation_mapping_issues.csv[39m[0m
@@ -145,57 +151,60 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [TRAINING_CHECK_OK] GROWTH_ALIAS_jumping=>jumping_reach
 [TRAINING_CHECK_OK] GROWTH_ALIAS_short_passing=>passing
 [TRAINING_CHECK_OK] GROWTH_ALIAS_long_passing=>passing
+[TRAINING_CHECK_OK] TRAINING_DATE_ADVANCE_MONTH_BOUNDARY
+[TRAINING_CHECK_OK] TRAINING_DATE_ADVANCE_LEAP_YEAR
+[TRAINING_CHECK_OK] TRAINING_DATE_ADVANCE_YEAR_BOUNDARY
 [TRAINING_CHECK_OK] ELIGIBILITY_골 결정력: 
 WARNING: res://scenes/training/finishing_training_3d.tscn:3 - ext_resource, invalid UID: uid://7d4r4xb56l7m - using text path instead: res://scripts/training3d/finishing_training_3d_screen.gd
    at: load (scene/resources/resource_format_text.cpp:501)
    GDScript backtrace (most recent call first):
-       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:128)
-       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
+       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:135)
+       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:119)
 WARNING: res://scenes/training3d/ui/free_kick_impact_pad.tscn:3 - ext_resource, invalid UID: uid://b43kyx1is02xu - using text path instead: res://scripts/training3d/ui/touch_impact_pad.gd
    at: load (scene/resources/resource_format_text.cpp:501)
    GDScript backtrace (most recent call first):
-       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:128)
-       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
+       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:135)
+       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:119)
 WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:3 - ext_resource, invalid UID: uid://3h7twm8f6byf - using text path instead: res://scripts/training3d/BaseTraining25D.gd
    at: load (scene/resources/resource_format_text.cpp:501)
    GDScript backtrace (most recent call first):
-       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:128)
-       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
+       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:135)
+       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:119)
 WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:5 - ext_resource, invalid UID: uid://dguxnwy7atog0 - using text path instead: res://scripts/training3d/physics/SoccerBall25D.gd
    at: load (scene/resources/resource_format_text.cpp:501)
    GDScript backtrace (most recent call first):
-       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:128)
-       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
+       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:135)
+       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:119)
 WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:8 - ext_resource, invalid UID: uid://dycvs1hdrtrux - using text path instead: res://scripts/training3d/entities/Player25D.gd
    at: load (scene/resources/resource_format_text.cpp:501)
    GDScript backtrace (most recent call first):
-       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:128)
-       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
+       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:135)
+       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:119)
 WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:9 - ext_resource, invalid UID: uid://cvxly2cgrl8ti - using text path instead: res://scripts/training3d/entities/Goalkeeper25D.gd
    at: load (scene/resources/resource_format_text.cpp:501)
    GDScript backtrace (most recent call first):
-       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:128)
-       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
+       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:135)
+       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:119)
 WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:12 - ext_resource, invalid UID: uid://butc0hohvlelr - using text path instead: res://scripts/training3d/physics/KickReticle25D.gd
    at: load (scene/resources/resource_format_text.cpp:501)
    GDScript backtrace (most recent call first):
-       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:128)
-       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
+       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:135)
+       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:119)
 WARNING: res://scenes/training3d/worlds/finishing_training_3d_world.tscn:4 - ext_resource, invalid UID: uid://dlp1q5ao4ksxt - using text path instead: res://scripts/training3d/FinishingTraining25D.gd
    at: load (scene/resources/resource_format_text.cpp:501)
    GDScript backtrace (most recent call first):
-       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:128)
-       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
+       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:135)
+       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:119)
 WARNING: res://scenes/training3d/ui/finishing_impact_pad.tscn:3 - ext_resource, invalid UID: uid://b43kyx1is02xu - using text path instead: res://scripts/training3d/ui/touch_impact_pad.gd
    at: load (scene/resources/resource_format_text.cpp:501)
    GDScript backtrace (most recent call first):
-       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:128)
-       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
+       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:135)
+       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:119)
 WARNING: res://scenes/training/finishing_training_3d.tscn:4 - ext_resource, invalid UID: uid://clrkj3lohdwe - using text path instead: res://scripts/ui/mobile_safe_area_margin.gd
    at: load (scene/resources/resource_format_text.cpp:501)
    GDScript backtrace (most recent call first):
-       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:128)
-       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
+       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:135)
+       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:119)
 [TRAINING_POSITION_TABLE] training=finishing camera_offset=(0.0, 3.5, 7.4) focus_height=0.10 align_to_goal=true
 [BALL_RESET][ENTER] script=res://scripts/training3d/FinishingTraining25D.gd training=finishing round=1 ball_valid=true player_valid=true ball_path=/root/Screen/Stage/ViewportFrame/@SubViewportContainer@3/@SubViewport@4/FinishingTraining25D/SoccerBall25D player_path=/root/Screen/Stage/ViewportFrame/@SubViewportContainer@3/@SubViewport@4/FinishingTraining25D/Player25D
 [BALL_RESET][REQUEST] training=finishing round=1 set_index=0 set_id=1 table_count=10 selected_ball=[0.0, 0.18, 3.237] requested_spawn=(0.0, 0.18, 3.237) previous_spawn=(999.0, 0.0, 999.0) ball_before=(0.0, 0.15, 3.237) local_before=(0.0, 0.15, 3.237) parent=/root/Screen/Stage/ViewportFrame/@SubViewportContainer@3/@SubViewport@4/FinishingTraining25D
@@ -222,9 +231,9 @@ WARNING: res://scenes/training/finishing_training_3d.tscn:4 - ext_resource, inva
 WARNING: res://scenes/training3d/worlds/free_kick_training_3d_world_v2.tscn:4 - ext_resource, invalid UID: uid://breuwp0fo6twl - using text path instead: res://scripts/training3d/FreeKickTraining25D_v2.gd
    at: load (scene/resources/resource_format_text.cpp:501)
    GDScript backtrace (most recent call first):
-       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:128)
-       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
-       [2] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:219)
+       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:135)
+       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:119)
+       [2] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:226)
 [FREEKICK-UI-V2] build_screen 시작 | viewport=(2340.0, 2340.0)
 [TRAINING_POSITION_TABLE] training=free_kick camera_offset=(0.0, 4.4, 9.5) focus_height=0.10 align_to_goal=true
 [FREE_KICK_V2] spot=FK_001 index=1/12 ball=(0.0, 0.0, 8.5) camera=(0.0, 1.68, 11.3) wall_z=-0.65 wall_center_x=0.00
@@ -251,9 +260,9 @@ WARNING: res://scenes/training3d/worlds/free_kick_training_3d_world_v2.tscn:4 - 
 WARNING: res://scenes/training3d/ui/mid_range_impact_pad.tscn:3 - ext_resource, invalid UID: uid://b43kyx1is02xu - using text path instead: res://scripts/training3d/ui/touch_impact_pad.gd
    at: load (scene/resources/resource_format_text.cpp:501)
    GDScript backtrace (most recent call first):
-       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:128)
-       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
-       [2] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:219)
+       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:135)
+       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:119)
+       [2] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:226)
 [TRAINING_POSITION_TABLE] training=mid_range camera_offset=(0.0, 4.2, 9.5) focus_height=0.10 align_to_goal=true
 [BALL_RESET][ENTER] script=res://scripts/training3d/MidRangeTraining25D.gd training=mid_range round=1 ball_valid=true player_valid=true ball_path=/root/Screen/Stage/ViewportFrame/@SubViewportContainer@22/@SubViewport@23/MidRangeTraining25D/SoccerBall25D player_path=/root/Screen/Stage/ViewportFrame/@SubViewportContainer@22/@SubViewport@23/MidRangeTraining25D/Player25D
 [BALL_RESET][REQUEST] training=mid_range round=1 set_index=0 set_id=1 table_count=10 selected_ball=[0.0, 0.18, 8.0] requested_spawn=(0.0, 0.18, 8.0) previous_spawn=(999.0, 0.0, 999.0) ball_before=(0.0, 0.15, 3.237) local_before=(0.0, 0.15, 3.237) parent=/root/Screen/Stage/ViewportFrame/@SubViewportContainer@22/@SubViewport@23/MidRangeTraining25D
@@ -278,9 +287,9 @@ WARNING: res://scenes/training3d/ui/mid_range_impact_pad.tscn:3 - ext_resource, 
 WARNING: res://scenes/training3d/worlds/dribbling_training_3d_world.tscn:4 - ext_resource, invalid UID: uid://bp3pcenyn566d - using text path instead: res://scripts/training3d/DribblingTraining25D.gd
    at: load (scene/resources/resource_format_text.cpp:501)
    GDScript backtrace (most recent call first):
-       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:128)
-       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
-       [2] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:219)
+       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:135)
+       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:119)
+       [2] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:226)
 [DRIBBLING_AUDIO] SFX bus created
 [TRAINING_POSITION_TABLE] training=dribbling camera_offset=(0.0, 3.5, 7.4) focus_height=0.10 align_to_goal=true
 [TRAINING_CHECK_OK] SCREEN_TRAINING_NAME_드리블=드리블 3D
@@ -302,15 +311,15 @@ WARNING: res://scenes/training3d/worlds/dribbling_training_3d_world.tscn:4 - ext
 WARNING: res://scenes/training3d/worlds/crossing_training_3d_world.tscn:4 - ext_resource, invalid UID: uid://moiwejh70py8 - using text path instead: res://scripts/training3d/CrossingTraining25D.gd
    at: load (scene/resources/resource_format_text.cpp:501)
    GDScript backtrace (most recent call first):
-       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:128)
-       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
-       [2] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:219)
+       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:135)
+       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:119)
+       [2] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:226)
 WARNING: res://scenes/training3d/ui/crossing_impact_pad.tscn:3 - ext_resource, invalid UID: uid://b43kyx1is02xu - using text path instead: res://scripts/training3d/ui/touch_impact_pad.gd
    at: load (scene/resources/resource_format_text.cpp:501)
    GDScript backtrace (most recent call first):
-       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:128)
-       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
-       [2] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:219)
+       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:135)
+       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:119)
+       [2] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:226)
 [TRAINING_CHECK_OK] SCREEN_TRAINING_NAME_크로스=크로스
 [TRAINING_CHECK_OK] SCREEN_TRAINING_ELIGIBILITY_크로스
 [TRAINING_CHECK_OK] WORLD_INSTANCE_크로스
@@ -339,9 +348,9 @@ WARNING: res://scenes/training3d/ui/crossing_impact_pad.tscn:3 - ext_resource, i
 WARNING: res://scenes/training3d/worlds/strength_training.tscn:3 - ext_resource, invalid UID: uid://bs06imlceixwb - using text path instead: res://scripts/training/physical/strength_training.gd
    at: load (scene/resources/resource_format_text.cpp:501)
    GDScript backtrace (most recent call first):
-       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:128)
-       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:112)
-       [2] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:219)
+       [0] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:135)
+       [1] _run (res://tools/verify_fc_3d_training_runtime.gd:119)
+       [2] _verify_training_scene (res://tools/verify_fc_3d_training_runtime.gd:226)
 [TRAINING_CHECK_OK] STRENGTH_ROUND_RUNNING
 [TRAINING_CHECK_OK] STRENGTH_TIMING_BUTTON
 [TRAINING_CHECK_OK] STRENGTH_GAUGE
