@@ -625,7 +625,7 @@ func _on_training_ended(grade: String, final_score: int, xp: int, stat_key: Stri
 	_set_pads_visible(false)
 	if is_instance_valid(retry_button):
 		retry_button.disabled = true
-		retry_button.text = "3일 내 동일 훈련 불가"
+		retry_button.text = "이번 주 동일 훈련 완료"
 	result_panel.visible = true
 	var growth_lines: Array[String] = []
 	for gain in last_growth_summary.get("gains", []):
