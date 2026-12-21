@@ -79,9 +79,17 @@ func _run() -> void:
 
 	var row_scene := load("res://scenes/common/cards/standings_team_row.tscn") as PackedScene
 	var player_row_scene := load("res://scenes/common/cards/player_rank_row.tscn") as PackedScene
-	_check(player_row_scene != null, "reusable personal ranking row scene loads")
-	var player_row_scene := load("res://scenes/common/cards/player_rank_row.tscn") as PackedScene
-	_check(player_row_scene != null, "editable personal ranking row scene loads")
+	_check(player_row_scene != null, "team-table styled personal ranking row scene loads")
+	if player_row_scene != null:
+		var player_row := player_row_scene.instantiate()
+		_check(player_row.get_node_or_null("Content/TopLine/Rank") != null
+			and player_row.get_node_or_null("Content/TopLine/Emblem") != null
+			and player_row.get_node_or_null("Content/TopLine/PlayerName") != null
+			and player_row.get_node_or_null("Content/TopLine/Value") != null
+			and player_row.get_node_or_null("Content/StatsLine") != null,
+			"personal ranking row matches the two-line team standings layout")
+		player_row.free()
+	_check(FileAccess.file_exists("res://scripts/ui/player_rank_row.gd"), "personal ranking row presentation is scene-script separated")
 	_check(row_scene != null, "reusable standings team row scene loads")
 	var screen_script := FileAccess.get_file_as_string("res://scripts/screens/standings.gd")
 	_check(not screen_script.contains("Button.new()") and not screen_script.contains("Label.new()") and not screen_script.contains("PanelContainer.new()") and not screen_script.contains("Button.new()") and not screen_script.contains("Button.new()"), "standings controls are not constructed in code")
