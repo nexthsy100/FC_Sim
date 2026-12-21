@@ -1,0 +1,101 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/standings_team_row.gd" id="1_script"]
+[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
+
+[sub_resource type="StyleBoxFlat" id="NormalPanel"]
+bg_color = Color(0.11, 0.17, 0.2, 1)
+border_color = Color(0.2, 0.27, 0.3, 1)
+border_width_bottom = 1
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="AlternatePanel"]
+bg_color = Color(0.13, 0.2, 0.23, 1)
+border_color = Color(0.2, 0.27, 0.3, 1)
+border_width_bottom = 1
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="CurrentPanel"]
+bg_color = Color(0.17, 0.25, 0.27, 1)
+border_color = Color(0.9, 0.78, 0.49, 1)
+border_width_left = 3
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+
+[node name="StandingsTeamRow" type="PanelContainer"]
+theme = ExtResource("2_theme")
+custom_minimum_size = Vector2(0, 94)
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("NormalPanel")
+script = ExtResource("1_script")
+normal_panel = SubResource("NormalPanel")
+alternate_panel = SubResource("AlternatePanel")
+current_club_panel = SubResource("CurrentPanel")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="TopLine" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Rank" type="Label" parent="Content/TopLine"]
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "1위"
+
+[node name="Emblem" type="TextureRect" parent="Content/TopLine"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ClubName" type="Label" parent="Content/TopLine"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+vertical_alignment = 1
+text_overrun_behavior = 3
+text = "구단명"
+
+[node name="Points" type="Label" parent="Content/TopLine"]
+custom_minimum_size = Vector2(54, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 2
+vertical_alignment = 1
+text = "0점"
+
+[node name="StatsLine" type="Label" parent="Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.68, 0.77, 0.82, 1)
+autowrap_mode = 3
+text = "경기 0 · 0승 0무 0패 · 득점 0 실점 0 득실 0"
