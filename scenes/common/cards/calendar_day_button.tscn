@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="1_theme"]
+
+[node name="CalendarDayButton" type="Button"]
+theme = ExtResource("1_theme")
+custom_minimum_size = Vector2(0, 78)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "1"
