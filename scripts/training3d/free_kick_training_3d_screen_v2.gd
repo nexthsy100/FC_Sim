@@ -1,5 +1,7 @@
 extends "res://scripts/training3d/touch_training_screen.gd"
 
+const GOLD := Color("#D8B76A")
+
 
 func _as_float(value: Variant, fallback: float = 0.0) -> float:
 	if value is int:
