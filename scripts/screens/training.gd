@@ -16,7 +16,7 @@ func _ready() -> void:
 	_build_screen()
 	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back"), true)
 	print("[TrainingUI] FC_3D_TRAINING_MENU_READY playable=", TRAINING_CATALOG.size(),
-		" source_based=true volley_included=false")
+		" source_based=true")
 
 func _build_screen() -> void:
 	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
