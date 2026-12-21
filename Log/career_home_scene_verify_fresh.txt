@@ -1,0 +1,67 @@
+[FC_Sim] Career Home scene verification
+[INFO] Uses isolated user data. No career profile is saved. No training or match simulation.
+[RUN_AT] 2026-12-21 21:24:46.01
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards strict)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[CareerProfile] PROFILE_SAVED name=vfvf club=SUWON_BLUEWINGS native_id=4294110591
+[CareerProfile] PROFILE_LOADED name=vfvf club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
+[SeasonSchedule] SOURCE_LOADED path=user://season_schedule.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+[CAREER_HOME_VERIFY] isolated_user_data=true profile_write=false match_simulation=false training_session=false
+[CAREER_HOME_CHECK_OK] TEST_DATABASE_AUTOLOAD_AVAILABLE
+[CAREER_HOME_CHECK_OK] CAREER_PROFILE_AUTOLOAD_AVAILABLE
+[CAREER_HOME_CHECK_OK] TEST_DATABASE_LOADED
+[CAREER_HOME_CHECK_OK] K_LEAGUE_TEAMS_28
+SCRIPT ERROR: Parse Error: Identifier "InfoPopup" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/career_lobby.gd:274)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tools/verify_career_home_scene.gd:46)
+ERROR: Failed to load script "res://scripts/screens/career_lobby.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tools/verify_career_home_scene.gd:46)
+[CAREER_HOME_CHECK_OK] CAREER_HOME_SCENE_RESOURCE_LOADS
+[CAREER_HOME_CHECK_OK] CAREER_HOME_SCENE_INSTANTIATES
+[CAREER_HOME_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/Header/DateSubtitle
+[CAREER_HOME_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PortraitSlot
+[CAREER_HOME_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/ClubRow/ClubEmblem
+[CAREER_HOME_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/ConditionMeter
+[CAREER_HOME_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/FitnessMeter
+[CAREER_HOME_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/ContentScroll/Content/NextMatchPanel/NextMatchContent/PrepareMatchButton
+[CAREER_HOME_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/ContentScroll/Content/MenuGrid
+[CAREER_HOME_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/BottomNavigation
+[CAREER_HOME_CHECK_OK] SCENE_NODE_READY:InfoPopup
+[CAREER_HOME_CHECK_OK] CAREER_MENU_BUTTONS_9
+[CAREER_HOME_CHECK_OK] BOTTOM_TABS_3
+ERROR: [CAREER_HOME_CHECK_FAILED] PROFILE_DATA_BINDS_TO_SCENE
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _check (res://tools/verify_career_home_scene.gd:13)
+       [1] _run (res://tools/verify_career_home_scene.gd:77)
+[CAREER_HOME_CHECK_OK] CLUB_DATA_BINDS_TO_SCENE
+[CAREER_HOME_CHECK_OK] SHARED_CONFIRM_POPUP_REUSED
+ERROR: [CAREER_HOME_CHECK_FAILED] PLAYER_PORTRAIT_RESOURCE_BINDS
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _check (res://tools/verify_career_home_scene.gd:13)
+       [1] _run (res://tools/verify_career_home_scene.gd:80)
+[CAREER_HOME_CHECK_OK] NEXT_MATCH_DISPLAY_STATE_INITIALIZED
+[CAREER_HOME_CHECK_OK] NO_RUNTIME_UI_CONSTRUCTION:Button.new()
+[CAREER_HOME_CHECK_OK] NO_RUNTIME_UI_CONSTRUCTION:Label.new()
+[CAREER_HOME_CHECK_OK] NO_RUNTIME_UI_CONSTRUCTION:VBoxContainer.new()
+[CAREER_HOME_CHECK_OK] NO_RUNTIME_UI_CONSTRUCTION:GridContainer.new()
+[CAREER_HOME_CHECK_OK] NO_RUNTIME_UI_CONSTRUCTION:AcceptDialog.new()
+[CAREER_HOME_CHECK_OK] DIALOGS_USE_SHARED_POPUP_SCENE
+[CAREER_HOME_CHECK_OK] EXISTING_CAREER_PROFILE_FLOW_PRESERVED
+[CAREER_HOME_CHECK_OK] CAREER_HOME_DOES_NOT_CREATE_PROFILE
+[CAREER_HOME_SCENE_VERIFY_FAILED] failures=2
+[FAILURE] PROFILE_DATA_BINDS_TO_SCENE
+[FAILURE] PLAYER_PORTRAIT_RESOURCE_BINDS
+[FAIL] STAGE=GODOT_HEADLESS_CAREER_HOME_VERIFY EXIT_CODE=1 CAUSE=Career Home scene failed resource, parse, or runtime checks.
