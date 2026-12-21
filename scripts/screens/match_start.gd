@@ -2,6 +2,7 @@ extends Control
 ## Match kickoff screen driven by incremental Open Football snapshots.
 
 const REQUIRED_LIVE_API := [
+	"preview_fixture_lineup",
 	"begin_live_fixture",
 	"advance_live_fixture",
 	"get_live_fixture_snapshot",
