@@ -64,7 +64,7 @@ The vendored Open Football source was inspected directly before changing the run
 - Integrated the shootout state into `LiveMatchSession`; each bounded advance can yield between kicks, and the shootout score is copied to the match context when the shootout ends.
 - Removed the obsolete synchronous resolver path from the session. The ordinary `play_with_config` compatibility loop now consumes the same resumable session and shootout state.
 
-**Still not verified:** Rust compilation, exact seeded equivalence against the old shootout implementation, regression tests, snapshot DTO, native FFI and Godot adapter. No public live API has been exposed; the match-start guard remains in place.
+**Still not verified:** Rust compilation, exact seeded equivalence against the old shootout implementation, regression tests, snapshot DTO, native FFI and Godot adapter. No public live API has been exposed; the match-start guard remains in place. A targeted local compile-only script is now available at `tools/verify_live_match_runtime.bat`; it runs `cargo check` for the Open Football core and native bridge, does not execute match simulation, and prints `STAGE`, `EXIT_CODE`, cause and the last 35 log lines on failure.
 
 ### Implementation progress (2026-12-21, continued)
 
