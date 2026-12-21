@@ -234,13 +234,14 @@ func _configure_runtime() -> void:
 		if not _runtime.has_method(method_name):
 			missing_api.append(method_name)
 	if not missing_api.is_empty():
-		_status_label.text = "실시간 경기 세션 API가 아직 준비되지 않았습니다.\n현재 엔진은 경기를 한 번에 끝까지 처리하므로, 리플레이 방식의 경기는 시작하지 않습니다.\n미구현 API: " + ", ".join(missing_api)
+		_status_label.text = "실시간 경기 세션 API가 아직 준비되지 않았습니다.\n현재 엔진은 경기를 한 번에 끝까지 처리하므로, 리플레이 방식의 경기는 시작하지 않습니다.\n미구현 API: " + ", ".join(PackedStringArray(missing_api))
 		_start_button.text = "실시간 경기 준비 중"
 		_start_button.disabled = true
-		print("[MatchStart] LIVE_MATCH_LOCKED missing_api=", ",".join(missing_api))
+		print("[MatchStart] LIVE_MATCH_LOCKED missing_api=", ",".join(PackedStringArray(missing_api)))
 		return
-	_status_label.text = "실시간 경기 세션 연결 완료 · 선택 경기만 진행합니다."
-	_start_button.disabled = false
+	_status_label.text = "네이티브 실시간 세션 API 확인 완료 · Godot 경기 화면 연결 작업이 남아 있습니다."
+	_start_button.text = "실시간 경기 연결 작업 중"
+	_start_button.disabled = true
 
 
 func _on_start_pressed() -> void:
