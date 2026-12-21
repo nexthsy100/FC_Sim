@@ -3,6 +3,11 @@ extends SceneTree
 const TrainingScript = preload("res://scripts/training3d/BaseTraining25D.gd")
 const BallScript = preload("res://scripts/training3d/physics/SoccerBall25D.gd")
 
+# Prevent BaseTraining25D._ready() from binding a full playable world or starting training.
+class GoalRegressionFixture extends "res://scripts/training3d/BaseTraining25D.gd":
+	func _ready() -> void:
+		pass
+
 var failures: int = 0
 
 func _initialize() -> void:
@@ -84,7 +89,7 @@ func _run_tests() -> void:
 	_check(bool(ground_miss.get("crossed", false)) and not bool(ground_miss.get("goal", true)), "골문 하단 아래 통과는 노골")
 
 	# 골키퍼/골대 충돌 신호와 MissArea 우선순위도 별도 회귀 검사한다.
-	var collision_training = TrainingScript.new()
+	var collision_training = GoalRegressionFixture.new()
 	root.add_child(collision_training)
 	var test_ball = BallScript.new()
 	collision_training.add_child(test_ball)
