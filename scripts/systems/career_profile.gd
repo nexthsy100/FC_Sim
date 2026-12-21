@@ -47,18 +47,20 @@ func load_profile() -> bool:
 		return false
 	profile = value.duplicate(true)
 	var stored_native_id := int(profile.get("native_id", 0))
+	var profile_needs_save := typeof(profile.get("native_id", 0)) != TYPE_INT
 	if stored_native_id <= 0 or TestDatabase.is_native_id_registered(stored_native_id):
 		stored_native_id = TestDatabase.get_next_native_id()
 		if stored_native_id <= 0:
 			load_error = "커리어 선수의 Open Football native_id를 할당할 수 없습니다."
 			profile.clear()
 			return false
-		profile["native_id"] = stored_native_id
-		profile["age"] = clampi(int(profile.get("age", 18)), 16, 45)
-		if not save_profile():
-			return false
-	else:
-		profile["age"] = clampi(int(profile.get("age", 18)), 16, 45)
+		profile_needs_save = true
+	# Godot JSON may parse large unsigned IDs as floating-point values.
+	# Keep the canonical profile and every native payload integer-typed.
+	profile["native_id"] = stored_native_id
+	profile["age"] = clampi(int(profile.get("age", 18)), 16, 45)
+	if profile_needs_save and not save_profile():
+		return false
 	if not _has_valid_source_attributes(profile):
 		profile["source_attributes"] = _build_initial_source_attributes(str(profile.get("position", "FW")), int(profile.get("age", 18)))
 		if profile["source_attributes"].is_empty():
