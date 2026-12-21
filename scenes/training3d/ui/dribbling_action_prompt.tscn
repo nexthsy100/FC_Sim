@@ -1,0 +1,21 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/training3d/ui/DribblingActionPrompt.gd" id="1_script"]
+
+[node name="DribblingActionPrompt" type="Control"]
+custom_minimum_size = Vector2(460, 460)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 460.0
+offset_bottom = 460.0
+mouse_filter = 1
+script = ExtResource("1_script")
+
+[node name="CircularRhythmButton" type="Button" parent="."]
+custom_minimum_size = Vector2(260, 260)
+layout_mode = 0
+offset_left = 100.0
+offset_top = 100.0
+offset_right = 360.0
+offset_bottom = 360.0
+text = "TAP"

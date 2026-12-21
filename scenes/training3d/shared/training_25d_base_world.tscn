@@ -1,0 +1,317 @@
+[gd_scene format=3 uid="uid://c4xdsenlaxrrb"]
+
+[ext_resource type="Script" uid="uid://3h7twm8f6byf" path="res://scripts/training3d/BaseTraining25D.gd" id="1_base"]
+[ext_resource type="Shader" uid="uid://cpdnd8cy2tkos" path="res://assets/Mesh/Ground/Shader/GroundGrass.gdshader" id="2_0pjgc"]
+[ext_resource type="Script" uid="uid://dguxnwy7atog0" path="res://scripts/training3d/physics/SoccerBall25D.gd" id="2_ball"]
+[ext_resource type="Material" uid="uid://cjp7f8nmau55l" path="res://assets/Image/BackGround/Training_Center_001_Mat.tres" id="2_tftng"]
+[ext_resource type="ArrayMesh" uid="uid://ckffttfba7ggn" path="res://assets/Mesh/Object/Ball/Ball_001.fbx" id="3_bbbhr"]
+[ext_resource type="Script" uid="uid://dycvs1hdrtrux" path="res://scripts/training3d/entities/Player25D.gd" id="3_player"]
+[ext_resource type="Script" uid="uid://cvxly2cgrl8ti" path="res://scripts/training3d/entities/Goalkeeper25D.gd" id="4_keeper"]
+[ext_resource type="Texture2D" uid="uid://b4k3ma070is6b" path="res://assets/Image/Texture/Ground/Grass_001_Tex.jpg" id="4_tgy58"]
+[ext_resource type="Texture2D" uid="uid://cbre6tmm2b5li" path="res://assets/Image/Player/Player_001.png" id="5_2l82r"]
+[ext_resource type="Script" uid="uid://butc0hohvlelr" path="res://scripts/training3d/physics/KickReticle25D.gd" id="5_reticle"]
+[ext_resource type="Texture2D" uid="uid://darw6ul1hqmg4" path="res://assets/Image/Texture/Ground/Grass_001_Nor.png" id="5_ssrq4"]
+[ext_resource type="ArrayMesh" uid="uid://b0bhphrk3lk51" path="res://assets/Mesh/Object/FreeKick_Mannequin_01/FreeKick_Mannequin_01.fbx" id="7_bbbhr"]
+[ext_resource type="Material" uid="uid://phvwu0vtjqax" path="res://assets/Mesh/Object/FreeKick_Mannequin_01/FreeKick_Mannequin_01_Mat.tres" id="8_0vod0"]
+[ext_resource type="ArrayMesh" uid="uid://b1nrx0mgf03gd" path="res://assets/Mesh/Object/GoalPost/GoalPost_001.fbx" id="10_yyhw6"]
+[ext_resource type="Material" uid="uid://b7iq0o713mxuk" path="res://assets/Mesh/Object/GoalPost/GoalPost_001_Mat.tres" id="11_0pjgc"]
+
+[sub_resource type="Environment" id="Environment_training"]
+background_mode = 1
+background_color = Color(0.055, 0.085, 0.12, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.72, 0.78, 0.86, 1)
+ambient_light_energy = 0.7
+
+[sub_resource type="StandardMaterial3D" id="Mat_grass"]
+albedo_color = Color(0.13, 0.48, 0.21, 1)
+roughness = 0.72
+
+[sub_resource type="PlaneMesh" id="Mesh_pitch"]
+material = SubResource("Mat_grass")
+size = Vector2(36, 60)
+
+[sub_resource type="BoxShape3D" id="Shape_pitch"]
+size = Vector3(36, 0.4, 60)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tftng"]
+render_priority = 0
+shader = ExtResource("2_0pjgc")
+shader_parameter/grass_detail_tex = ExtResource("4_tgy58")
+shader_parameter/use_detail_tex = true
+shader_parameter/grass_normal_tex = ExtResource("5_ssrq4")
+shader_parameter/use_normal_tex = true
+shader_parameter/grass_light = Color(0.1329458, 0.32526898, 0.07855489, 1)
+shader_parameter/grass_dark = Color(0.11010756, 0.2874673, 0.081493504, 1)
+shader_parameter/worn_tint = Color(0.16, 0.13, 0.08, 1)
+shader_parameter/stripe_mode = 0
+shader_parameter/stripe_count = 25.57
+shader_parameter/stripe_contrast = 1.0
+shader_parameter/stripe_softness = 0.0010000000475
+shader_parameter/field_width = 8.105
+shader_parameter/field_length = 81.56
+shader_parameter/detail_tiling = 0.5
+shader_parameter/detail_strength = 0.45
+shader_parameter/wear_amount = 0.25
+shader_parameter/fade_start_dist = 10.0
+shader_parameter/fade_end_dist = 35.0
+shader_parameter/near_roughness = 0.85
+shader_parameter/far_roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="Mat_line"]
+albedo_color = Color(0.92, 0.96, 0.91, 0.95)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="Mesh_goal_line"]
+material = SubResource("Mat_line")
+size = Vector3(7.32, 0.018, 0.055)
+
+[sub_resource type="BoxMesh" id="Mesh_penalty_side"]
+material = SubResource("Mat_line")
+size = Vector3(0.055, 0.018, 16.5)
+
+[sub_resource type="BoxMesh" id="Mesh_penalty_front"]
+material = SubResource("Mat_line")
+size = Vector3(30, 0.018, 0.055)
+
+[sub_resource type="BoxMesh" id="Mesh_six_side"]
+material = SubResource("Mat_line")
+size = Vector3(0.055, 0.018, 5.5)
+
+[sub_resource type="BoxMesh" id="Mesh_six_front"]
+material = SubResource("Mat_line")
+size = Vector3(18.32, 0.018, 0.055)
+
+[sub_resource type="CylinderShape3D" id="Shape_goal_post"]
+height = 2.44
+radius = 0.06
+
+[sub_resource type="CylinderShape3D" id="Shape_goal_crossbar"]
+height = 7.44
+radius = 0.06
+
+[sub_resource type="BoxShape3D" id="Shape_goal_net"]
+size = Vector3(7.32, 2.44, 0.08)
+
+[sub_resource type="BoxShape3D" id="Shape_goal_area"]
+size = Vector3(6.98, 2.16, 2.1)
+
+[sub_resource type="BoxShape3D" id="Shape_miss_left"]
+size = Vector3(14.1, 2.65, 3)
+
+[sub_resource type="BoxShape3D" id="Shape_miss_right"]
+size = Vector3(14.1, 2.65, 3)
+
+[sub_resource type="BoxShape3D" id="Shape_miss_top"]
+size = Vector3(36, 1.4, 3)
+
+[sub_resource type="SphereShape3D" id="Shape_ball"]
+radius = 0.11
+
+[sub_resource type="StandardMaterial3D" id="Mat_shadow"]
+transparency = 1
+albedo_color = Color(0.04, 0.08, 0.05, 0.42)
+
+[sub_resource type="CylinderMesh" id="Mesh_shadow"]
+material = SubResource("Mat_shadow")
+top_radius = 0.116
+bottom_radius = 0.116
+height = 0.012
+
+[sub_resource type="CapsuleShape3D" id="Shape_player"]
+radius = 0.28
+height = 1.78
+
+[sub_resource type="QuadMesh" id="QuadMesh_rgi6s"]
+size = Vector2(0.5, 1.2)
+
+[sub_resource type="StandardMaterial3D" id="Mat_player"]
+transparency = 1
+albedo_texture = ExtResource("5_2l82r")
+albedo_texture_force_srgb = true
+
+[sub_resource type="CapsuleShape3D" id="Shape_keeper"]
+radius = 0.3
+height = 1.88
+
+[sub_resource type="StandardMaterial3D" id="Mat_trajectory"]
+shading_mode = 0
+albedo_color = Color(0.18, 0.92, 1, 1)
+
+[sub_resource type="ImmediateMesh" id="Mesh_trajectory"]
+
+[node name="Training25DWorld" type="Node3D" unique_id=1420530768]
+script = ExtResource("1_base")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=313067407]
+environment = SubResource("Environment_training")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1686719869]
+transform = Transform3D(0.9694704, 0.15096551, -0.1932271, -0.06105598, 0.9118092, 0.40604955, 0.2374857, -0.3818553, 0.8931893, 0, 0, -0.007151127)
+light_color = Color(1, 1, 0.6392157, 1)
+light_energy = 0.2
+shadow_enabled = true
+
+[node name="Pitch" type="StaticBody3D" parent="." unique_id=339173347]
+
+[node name="BG" type="MeshInstance3D" parent="Pitch" unique_id=675819309]
+transform = Transform3D(3.518, 0, 0, 0, -2.2336518e-08, -1.503, 0, 0.511, -6.569822e-08, 0.296, -9.56, -50)
+mesh = SubResource("Mesh_pitch")
+surface_material_override/0 = ExtResource("2_tftng")
+
+[node name="PitchCollision" type="CollisionShape3D" parent="Pitch" unique_id=452397978]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, -1)
+shape = SubResource("Shape_pitch")
+
+[node name="PitchMesh" type="MeshInstance3D" parent="Pitch" unique_id=750124998]
+transform = Transform3D(6.0905833, 0, 0, 0, 1, 0, 0, 0, 4.176838, 0.023726463, 9.536743e-07, 0.0028514862)
+material_override = SubResource("ShaderMaterial_tftng")
+mesh = SubResource("Mesh_pitch")
+
+[node name="GoalLine" type="MeshInstance3D" parent="Pitch" unique_id=1137756272]
+transform = Transform3D(4.358179, -0.029287769, 0.85827374, 0, 0.9994183, 0.034104194, -0.19333105, -0.03346077, 0.98056287, 20.925098, 84.52286, 70.960815)
+mesh = SubResource("Mesh_goal_line")
+
+[node name="PenaltyBoxLeft" type="MeshInstance3D" parent="Pitch" unique_id=1456574995]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0.012, -5.25)
+mesh = SubResource("Mesh_penalty_side")
+
+[node name="PenaltyBoxRight" type="MeshInstance3D" parent="Pitch" unique_id=1859235202]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0.012, -5.25)
+mesh = SubResource("Mesh_penalty_side")
+
+[node name="PenaltyBoxFront" type="MeshInstance3D" parent="Pitch" unique_id=1981881036]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 3)
+mesh = SubResource("Mesh_penalty_front")
+
+[node name="SixYardLeft" type="MeshInstance3D" parent="Pitch" unique_id=352068218]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.16, 0.014, -10.75)
+mesh = SubResource("Mesh_six_side")
+
+[node name="SixYardRight" type="MeshInstance3D" parent="Pitch" unique_id=588372702]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.16, 0.014, -10.75)
+mesh = SubResource("Mesh_six_side")
+
+[node name="SixYardFront" type="MeshInstance3D" parent="Pitch" unique_id=1089316532]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.014, -8)
+mesh = SubResource("Mesh_six_front")
+
+[node name="Goal" type="Node3D" parent="." unique_id=874968375]
+
+[node name="GoalCollision" type="StaticBody3D" parent="Goal" unique_id=1310994475]
+
+[node name="GoalPost001" type="MeshInstance3D" parent="Goal/GoalCollision" unique_id=2048775408]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0, -14.839247)
+mesh = ExtResource("10_yyhw6")
+surface_material_override/0 = ExtResource("11_0pjgc")
+
+[node name="LeftPostCollision" type="CollisionShape3D" parent="Goal/GoalCollision" unique_id=393445079]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.66, 1.22, -13.5)
+shape = SubResource("Shape_goal_post")
+
+[node name="RightPostCollision" type="CollisionShape3D" parent="Goal/GoalCollision" unique_id=1326269662]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.66, 1.22, -13.5)
+shape = SubResource("Shape_goal_post")
+
+[node name="CrossbarCollision" type="CollisionShape3D" parent="Goal/GoalCollision" unique_id=1038078828]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 2.44, -13.5)
+shape = SubResource("Shape_goal_crossbar")
+
+[node name="NetCollision" type="CollisionShape3D" parent="Goal/GoalCollision" unique_id=1512878558]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.22, -15.5)
+shape = SubResource("Shape_goal_net")
+
+[node name="GoalArea" type="Area3D" parent="Goal" unique_id=1687533639]
+collision_layer = 0
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Goal/GoalArea" unique_id=387020594]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.22, -14.45)
+shape = SubResource("Shape_goal_area")
+
+[node name="MissAreas" type="Node3D" parent="Goal" unique_id=448135799]
+
+[node name="MissAreaLeft" type="Area3D" parent="Goal/MissAreas" unique_id=193633039]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.05, 1.325, -11.95)
+collision_layer = 0
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Goal/MissAreas/MissAreaLeft" unique_id=1915008487]
+shape = SubResource("Shape_miss_left")
+
+[node name="MissAreaRight" type="Area3D" parent="Goal/MissAreas" unique_id=1177179957]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.05, 1.325, -11.95)
+collision_layer = 0
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Goal/MissAreas/MissAreaRight" unique_id=1628030899]
+shape = SubResource("Shape_miss_right")
+
+[node name="MissAreaTop" type="Area3D" parent="Goal/MissAreas" unique_id=1270015232]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.45, -11.95)
+collision_layer = 0
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Goal/MissAreas/MissAreaTop" unique_id=1480806946]
+shape = SubResource("Shape_miss_top")
+
+[node name="SoccerBall25D" type="RigidBody3D" parent="." unique_id=1272668833]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.13285111, 2.2)
+script = ExtResource("2_ball")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SoccerBall25D" unique_id=342468036]
+shape = SubResource("Shape_ball")
+
+[node name="BallMesh" type="MeshInstance3D" parent="SoccerBall25D" unique_id=1953775716]
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
+mesh = ExtResource("3_bbbhr")
+
+[node name="ShadowMesh" type="MeshInstance3D" parent="SoccerBall25D" unique_id=609724677]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.095, 0)
+mesh = SubResource("Mesh_shadow")
+
+[node name="Player25D" type="CharacterBody3D" parent="." unique_id=1030970269]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 0, 3)
+visible = false
+script = ExtResource("3_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player25D" unique_id=1366277894]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.89, 0)
+shape = SubResource("Shape_player")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="Player25D" unique_id=1814849228]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6115133, 0)
+mesh = SubResource("QuadMesh_rgi6s")
+surface_material_override/0 = SubResource("Mat_player")
+
+[node name="Goalkeeper25D" type="CharacterBody3D" parent="." unique_id=218503006]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -12.9)
+visible = false
+script = ExtResource("4_keeper")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Goalkeeper25D" unique_id=1652151996]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.94, 0)
+shape = SubResource("Shape_keeper")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="Goalkeeper25D" unique_id=381382045]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92814225, 0)
+mesh = ExtResource("7_bbbhr")
+surface_material_override/0 = ExtResource("8_0vod0")
+
+[node name="KickReticle25D" type="Node3D" parent="." unique_id=946198630]
+script = ExtResource("5_reticle")
+
+[node name="Trajectory" type="MeshInstance3D" parent="KickReticle25D" unique_id=966619500]
+material_override = SubResource("Mat_trajectory")
+mesh = SubResource("Mesh_trajectory")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=386323161]
+transform = Transform3D(0.9998477, 0.00033504158, 0.017449189, 0, 0.9998157, -0.019197444, -0.017452406, 0.01919452, 0.9996634, 0.289, 0.545, 3.797)
+current = true
+fov = 52.8
+
+[node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=333018295]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.75363255, 4.1422997, -10.107079)
+light_energy = 16.0
+light_indirect_energy = 2.085
+omni_range = 17.448317
