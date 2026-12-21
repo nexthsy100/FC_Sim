@@ -371,6 +371,26 @@ mod fm_position_mapping_tests {
     }
 
     #[test]
+    fn lineup_preview_reports_open_football_slot_and_career_identity() {
+        use super::{build_kleague_squad_with_states, lineup_team_preview, KLEAGUE_PLAYERS_JSON};
+        let date = chrono::NaiveDate::from_ymd_opt(2027, 3, 1).unwrap();
+        let (club_id, career, _) = career_test_case("MF");
+        let payload = career_state_payload(&career, false, false);
+        let squad = build_kleague_squad_with_states(&club_id, 1, date, &payload)
+            .expect("production squad selector builds preview XI");
+        let player_doc: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON).unwrap();
+        let preview = lineup_team_preview(&squad, &club_id, 1, &player_doc, Some(&career));
+        let starters = preview["starters"].as_array().expect("preview starters array");
+        assert_eq!(starters.len(), 11, "preview must expose the native starting XI");
+        let career_id = career["native_id"].as_u64().unwrap();
+        let career_row = starters.iter().find(|row| row["native_id"].as_u64() == Some(career_id))
+            .expect("career player must appear in preview");
+        assert_eq!(career_row["is_career_player"], true);
+        assert_eq!(career_row["position_group"], "MF");
+        assert!(!career_row["position_slot"].as_str().unwrap_or("").is_empty());
+    }
+
+    #[test]
     fn final_metadata_includes_career_player_without_mutating_master_db() {
         use super::{build_player_metadata_json_with_extra, KLEAGUE_PLAYERS_JSON};
         let (club_id, career, _) = career_test_case("MF");
