@@ -1017,18 +1017,7 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             return Err(LivePlayerActionError::ActionAlreadyPending);
         }
         let group = player.tactical_position.current_position.position_group();
-        let supported = match (group, command) {
-            (crate::PlayerFieldPositionGroup::Defender, crate::r#match::player::state::UserActionCommand::Pass)
-            | (crate::PlayerFieldPositionGroup::Defender, crate::r#match::player::state::UserActionCommand::Shoot)
-            | (crate::PlayerFieldPositionGroup::Midfielder, crate::r#match::player::state::UserActionCommand::Pass)
-            | (crate::PlayerFieldPositionGroup::Midfielder, crate::r#match::player::state::UserActionCommand::Shoot)
-            | (crate::PlayerFieldPositionGroup::Midfielder, crate::r#match::player::state::UserActionCommand::Dribble)
-            | (crate::PlayerFieldPositionGroup::Forward, crate::r#match::player::state::UserActionCommand::Pass)
-            | (crate::PlayerFieldPositionGroup::Forward, crate::r#match::player::state::UserActionCommand::Shoot)
-            | (crate::PlayerFieldPositionGroup::Forward, crate::r#match::player::state::UserActionCommand::Dribble) => true,
-            _ => false,
-        };
-        if !supported {
+        if command.destination(group).is_none() {
             return Err(LivePlayerActionError::ActionUnsupportedForPosition);
         }
         player.pending_user_action = Some(command);
