@@ -17,6 +17,8 @@ var foot_select: OptionButton
 var status_label: Label
 var create_button: Button
 var photo_preview: TextureRect
+var uniform_preview: TextureRect
+var _selected_uniform_color := Color("#164A9B")
 var photo_status: Label
 var photo_picker: Window
 var photo_grid: GridContainer
@@ -89,6 +91,17 @@ func _build_screen() -> void:
 	photo_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	photo_preview.texture = _load_photo_texture(DEFAULT_PLAYER_PHOTO)
 	photo_section.add_child(photo_preview)
+	uniform_preview = TextureRect.new()
+	uniform_preview.name = "UniformOverlay"
+	uniform_preview.texture = preload("res://assets/Image/Player/uniform_001.png")
+	uniform_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	uniform_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	uniform_preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	uniform_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	uniform_preview.z_index = 1
+	uniform_preview.modulate = _selected_uniform_color
+	uniform_preview.visible = photo_preview.texture != null
+	photo_preview.add_child(uniform_preview)
 	var photo_controls := VBoxContainer.new()
 	photo_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	photo_controls.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -269,6 +282,8 @@ func _confirm_photo_selection() -> void:
 		return
 	selected_photo_path = pending_photo_path
 	photo_preview.texture = pending_photo_texture
+	if is_instance_valid(uniform_preview):
+		uniform_preview.visible = true
 	photo_status.text = selected_photo_path.get_file()
 	status_label.text = ""
 	photo_picker.hide()
@@ -278,6 +293,8 @@ func _reset_photo() -> void:
 	pending_photo_path = ""
 	pending_photo_texture = null
 	photo_preview.texture = _load_photo_texture(DEFAULT_PLAYER_PHOTO)
+	if is_instance_valid(uniform_preview):
+		uniform_preview.visible = photo_preview.texture != null
 	photo_status.text = "기본 선수 이미지를 사용합니다."
 	status_label.text = ""
 
@@ -353,6 +370,7 @@ func _on_club_picker_item_clicked(index: int, _at_position: Vector2, _mouse_butt
 		str(_clubs[index].get("league", "")),
 		str(_clubs[index].get("name", ""))
 	]
+	_apply_selected_club_visuals(_clubs[index])
 	club_picker_popup.hide()
 	status_label.text = ""
 
@@ -388,10 +406,22 @@ func _populate_clubs() -> void:
 			str(_clubs[preferred].get("league", "")),
 			str(_clubs[preferred].get("name", ""))
 		]
+		_apply_selected_club_visuals(_clubs[preferred])
 	else:
 		club_picker_button.text = "구단 목록 없음"
 		club_picker_button.disabled = true
 	print("[CareerUI] CLUB_PICKER_READY count=", _clubs.size(), " selected=", _selected_club_id())
+
+func _apply_selected_club_visuals(team: Dictionary) -> void:
+	var emblem := VISUAL_THEME.get_club_emblem(team)
+	club_picker_button.icon = emblem
+	club_picker_button.expand_icon = true
+	club_picker_button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var color_value := str(team.get("primary_color", "#164A9B"))
+	_selected_uniform_color = Color.from_string(color_value, Color("#164A9B"))
+	if is_instance_valid(uniform_preview):
+		uniform_preview.modulate = _selected_uniform_color
+		uniform_preview.visible = photo_preview.texture != null
 
 func _update_roles() -> void:
 	if not is_instance_valid(role_select):
