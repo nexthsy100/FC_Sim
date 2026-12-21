@@ -106,10 +106,6 @@ func _build_screen() -> void:
 	prep_note.add_theme_color_override("font_color", Color("#b8c8d4"))
 	root.add_child(prep_note)
 
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(spacer)
-
 	var note := Label.new()
 	note.text = "경기 준비 완료 · 경기장 배치와 선수단 확인으로 이동합니다."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -143,3 +139,19 @@ func _make_button(label_text: String, primary: bool, minimum_size: Vector2) -> B
 	button.add_theme_font_size_override("font_size", 17)
 	VISUAL_THEME.style_career_button(button, primary)
 	return button
+
+
+func _position_name(position: String) -> String:
+	match position:
+		" GK":
+			return "골키퍼"
+		"GK":
+			return "골키퍼"
+		"DF":
+			return "수비수"
+		"MF":
+			return "미드필더"
+		"FW":
+			return "공격수"
+		_:
+			return position
