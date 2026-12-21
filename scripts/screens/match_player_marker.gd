@@ -18,6 +18,8 @@ func configure(starter: Dictionary, position_value: Vector2) -> void:
 		add_theme_stylebox_override("panel", career_panel_style)
 	normalized_position = position_value
 	tooltip_text = "%s · %s" % [name_value, str(starter.get("position_slot", ""))]
+	custom_minimum_size = Vector2(78, 42)
+	size = Vector2(78, 42)
 	visible = true
 
 func set_normalized_position(value: Vector2) -> void:
