@@ -17,8 +17,8 @@ func configure(runtime: Object) -> bool:
 
 
 ## Runs the selected fixture first, then every other scheduled fixture in the same
-## competition on the same calendar date. A failed fixture stops the batch; completed
-## fixtures remain committed and are skipped on retry.
+## competition and round, even when fixtures have different calendar dates. A failed
+## fixture stops the batch; committed fixtures are skipped on retry.
 func play_matchday(selected_fixture_id: String) -> Dictionary:
 	if _runtime == null:
 		return _matchday_failure("native_runtime_not_configured", selected_fixture_id)
@@ -31,13 +31,13 @@ func play_matchday(selected_fixture_id: String) -> Dictionary:
 
 	var season := int(selected.get("season", 0))
 	var competition := str(selected.get("competition_id", "")).to_upper()
-	var match_date := str(selected.get("date", ""))
-	if season <= 0 or competition.is_empty() or match_date.is_empty():
+	var round_number := int(selected.get("round_number", 0))
+	if season <= 0 or competition.is_empty() or round_number <= 0:
 		return _matchday_failure("selected_fixture_context_incomplete", selected_fixture_id)
 
 	var matchday: Array[Dictionary] = []
 	for fixture in SeasonSchedule.get_fixtures(season, competition):
-		if str(fixture.get("date", "")) == match_date:
+		if int(fixture.get("round_number", 0)) == round_number:
 			matchday.append(fixture)
 	if matchday.is_empty():
 		return _matchday_failure("no_fixtures_found_for_selected_matchday", selected_fixture_id)
@@ -66,11 +66,11 @@ func play_matchday(selected_fixture_id: String) -> Dictionary:
 			skipped += 1
 		else:
 			processed += 1
-		print("[FixtureMatchRunner] MATCHDAY_PROGRESS date=", match_date,
+		print("[FixtureMatchRunner] MATCHDAY_PROGRESS round=", round_number,
 			" competition=", competition, " completed=", processed + skipped,
 			"/", matchday.size())
 
-	print("[FixtureMatchRunner] MATCHDAY_COMMITTED date=", match_date,
+	print("[FixtureMatchRunner] MATCHDAY_COMMITTED round=", round_number,
 		" competition=", competition, " total=", matchday.size(),
 		" newly_simulated=", processed, " already_completed=", skipped)
 	return {
