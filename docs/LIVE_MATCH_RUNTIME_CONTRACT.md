@@ -54,6 +54,18 @@ The vendored Open Football source was inspected directly before changing the run
 - Penalty shootout is currently a discrete resolver (`run_penalty_shootout`), not a tick loop. To make every match phase interruptible, the shootout needs a resumable kick-by-kick state; it must not be hidden inside one unbounded advance call.
 - `MatchField` owns the authoritative live ball and player collection. Snapshot positions must be read from these objects, not from replay recordings or interpolated trajectories.
 
+### Implementation progress (2026-12-21)
+
+**Step 1 — period tick runner extracted in source (not yet compile-verified).**
+
+- `play_inner` now delegates to a `PeriodRunner<W, H>` that owns the existing `MatchLoopState`.
+- `PeriodRunner::advance(..., tick_budget)` bounds period-clock iterations and retains tick parity, tactical/coach cadence, event collection, substitution/medical timers, and the position-recording cursor across calls.
+- Dead-time celebration/substitution iterations count against the budget because they advance the authoritative match clock, while preserving the existing behavior of skipping live AI hooks.
+- Half-time remains a zero-tick state; its interval hooks run once when the runner is created.
+- The legacy `play_inner` entry point drives the runner with an effectively unbounded budget, preserving its synchronous caller contract.
+
+**Not yet verified:** Rust compilation, deterministic equivalence, cross-period session ownership, resumable shootout, native FFI, snapshot serialization, and Godot rendering. This change does not expose a live-match API and does not unlock the match-start screen.
+
 ### Implementation sequence derived from the audit
 
 1. Extract a period runner that owns `MatchLoopState` and advances at most N authoritative ticks while preserving the existing hook order.
