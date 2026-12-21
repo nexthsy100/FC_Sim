@@ -51,9 +51,9 @@ func _build_screen() -> void:
 		child.queue_free()
 	for item in TRAINING_CATALOG:
 		var card := TRAINING_CARD_SCENE.instantiate() as TrainingCard
+		training_list.add_child(card)
 		card.configure(item, cycle)
 		card.training_requested.connect(_start_training)
-		training_list.add_child(card)
 
 func _start_training(training_name: String, scene_path: String) -> void:
 	var availability: Dictionary = GameState.can_train(training_name)
