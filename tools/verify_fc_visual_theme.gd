@@ -115,7 +115,7 @@ func _run() -> void:
 			quit(1)
 			return
 	var stats_source := FileAccess.get_file_as_string("res://scripts/systems/player_career_stats.gd")
-	if not stats_source.contains("func record_completed_fixture(") or not stats_source.contains('match_data.get("status", "") != "MATCH_DATA_OK"') or not stats_source.contains("return record_match(fixture_id, season, home_club_id, away_club_id, match_data, persist)"):
+	if not stats_source.contains("func record_completed_fixture(") or not stats_source.contains('str(match_data.get("status", "")) != "MATCH_DATA_OK"') or not stats_source.contains("return record_match(fixture_id, season, home_club_id, away_club_id, match_data, persist)"):
 		push_error("FC_VISUAL_THEME_FAIL live_result_persistence_contract_missing")
 		quit(1)
 		return
