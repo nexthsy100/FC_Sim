@@ -964,7 +964,7 @@ fn run_kleague_match_data(home_club_id: &str, away_club_id: &str, player_states_
     }
     let home = build_kleague_squad_with_states(home_club_id, 1, date, &player_states)?;
     let away = build_kleague_squad_with_states(away_club_id, 2, date, &player_states)?;
-    run_match_data(home, away, date, "fc-sim-kleague-2027")
+    run_match_data(home, away, date, "fc-sim-kleague-2027", CompetitionKind::League)
 }
 
 fn run_fixture_match_data(fixture_id: &str, match_date: &str, home_club_id: &str, away_club_id: &str, player_states_json: &str) -> Result<String, String> {
