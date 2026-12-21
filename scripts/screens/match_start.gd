@@ -268,9 +268,10 @@ func _update_action_controls(snapshot: Dictionary) -> void:
 	var position := str(profile.get("position", "FW"))
 	var can_outfield := position == "DF" or position == "MF" or position == "FW"
 	var can_dribble := position == "MF" or position == "FW"
-	for action in _action_buttons.keys():
-		var allowed := can_outfield and (action != "dribble" or can_dribble)
-		var button := _action_buttons[action] as Button
+	for action_key in _action_buttons.keys():
+		var action_name: String = str(action_key)
+		var allowed: bool = can_outfield and (action_name != "dribble" or can_dribble)
+		var button: Button = _action_buttons[action_key] as Button
 		button.disabled = not has_possession or not allowed
 	if has_possession:
 		_action_status_label.text = "공 소유 중 · 행동을 선택하세요."
