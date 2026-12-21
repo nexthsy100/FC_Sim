@@ -10,6 +10,29 @@ const DEFAULT_IMPORT_PATH := "user://incoming/fixtures_2027.json"
 
 var fixtures: Dictionary = {}
 var selected_fixture_id := ""
+const SELECTED_FIXTURE_PATH := "user://selected_career_fixture.json"
+
+func set_selected_fixture_id(fixture_id: String) -> void:
+	selected_fixture_id = fixture_id.strip_edges()
+	var file := FileAccess.open(SELECTED_FIXTURE_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify({"fixture_id": selected_fixture_id}))
+		file.close()
+	print("[SeasonSchedule] SELECTED_FIXTURE_SET id=", selected_fixture_id)
+
+func get_selected_fixture_id() -> String:
+	if not selected_fixture_id.is_empty():
+		return selected_fixture_id
+	if not FileAccess.file_exists(SELECTED_FIXTURE_PATH):
+		return ""
+	var file := FileAccess.open(SELECTED_FIXTURE_PATH, FileAccess.READ)
+	if file == null:
+		return ""
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if parsed is Dictionary:
+		selected_fixture_id = str(parsed.get("fixture_id", ""))
+	return selected_fixture_id
 var loaded := false
 var load_error := ""
 
