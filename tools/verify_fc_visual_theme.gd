@@ -209,7 +209,7 @@ func _run() -> void:
 		if not profile.is_empty():
 			var career_native_id := int(profile.get("native_id", 0))
 			var career_payload: Variant = JSON.parse_string(str(career_state.call("get_native_state_payload", [str(profile.get("club_id", ""))])))
-			if career_native_id <= 0 or bool(test_database.call("is_native_id_registered", career_native_id)) or not career_payload is Dictionary or not career_payload.has(str(career_native_id)) or not career_payload.has("__career_player") or not profile.has("source_attributes"):
+			if career_native_id <= 0 or bool(test_database.call("is_native_id_registered", career_native_id)) or not career_payload is Dictionary or not career_payload.has(str(career_native_id)) or not career_payload.has("__career_player") or not bool(career_profile.call("_has_valid_source_attributes", profile)):
 				push_error("FC_VISUAL_THEME_FAIL career_player_state_identity_or_attributes_missing")
 				quit(1)
 				return
