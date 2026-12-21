@@ -133,6 +133,10 @@ func _on_simulate_pressed() -> void:
 		simulation_status.text = "진행 실패: " + str(result.get("error", "원인을 확인할 수 없습니다."))
 		push_error("[ScheduleUI] DATE_SIMULATION_UI_FAILED " + str(result))
 	_update_simulation_controls()
+	if bool(result.get("success", false)):
+		simulation_status.text = "완료 · %d경기 진행 · %d경기 기존 완료 · %.1f초" % [
+			int(result.get("processed", 0)), int(result.get("skipped", 0)),
+			float(result.get("elapsed_ms", 0)) / 1000.0]
 
 func _load_fixtures() -> void:
 	_fixtures.clear()
@@ -285,3 +289,4 @@ func _change_month(offset: int) -> void:
 		_displayed_year += 1
 	_render_calendar()
 	_render_selected_date()
+	_update_simulation_controls()
