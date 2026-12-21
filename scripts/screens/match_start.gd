@@ -5,6 +5,7 @@ const REQUIRED_LIVE_API := [
 	"begin_live_fixture",
 	"advance_live_fixture",
 	"get_live_fixture_snapshot",
+	"cancel_live_fixture",
 	"finish_live_fixture"
 ]
 
