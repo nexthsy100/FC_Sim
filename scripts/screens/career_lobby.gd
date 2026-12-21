@@ -271,7 +271,7 @@ func _show_feature_status(dialog_title: String, message: String) -> void:
 	_show_text_dialog(dialog_title, message)
 
 func _show_text_dialog(dialog_title: String, message: String) -> void:
-	InfoPopup.call("show_popup", dialog_title, message, "확인", "", false, false)
+	info_popup.call("show_popup", dialog_title, message, "확인", "", false, false)
 
 func _load_profile_photo(photo_path: String) -> Texture2D:
 	var path := photo_path
