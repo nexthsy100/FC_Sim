@@ -8,6 +8,7 @@ const IMPORT_DATA_TYPE := "FC_SIM_AUTHORITATIVE_FIXTURES"
 const DEFAULT_IMPORT_PATH := "user://incoming/fixtures_2027.json"
 
 var fixtures: Dictionary = {}
+var selected_fixture_id := ""
 var loaded := false
 var load_error := ""
 
