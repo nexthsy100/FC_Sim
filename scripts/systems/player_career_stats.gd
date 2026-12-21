@@ -2,7 +2,7 @@ extends Node
 ## FC_Sim-owned season/career statistics.
 ## Open Football remains the source of match events and player match records.
 
-const SAVE_PATH := "user://player_career_stats.json"
+var save_path: String = "user://player_career_stats.json"
 const SCHEMA_VERSION := 1
 
 var matches: Dictionary = {}
@@ -11,14 +11,16 @@ var load_error := ""
 
 
 func _ready() -> void:
+	if OS.get_environment("FC_SIM_SAFE_VERIFY") == "1":
+		save_path = "user://__fc_sim_safe_verify__/player_career_stats.json"
 	load_stats()
 
 
 func load_stats() -> bool:
 	matches.clear()
 	load_error = ""
-	if FileAccess.file_exists(SAVE_PATH):
-		var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if FileAccess.file_exists(save_path):
+		var file := FileAccess.open(save_path, FileAccess.READ)
 		if file == null:
 			load_error = "선수 경기 기록 파일을 열 수 없습니다."
 			return false
@@ -183,7 +185,7 @@ func _aggregate_player(native_id: int, season: int, all_seasons: bool) -> Dictio
 
 
 func save_stats() -> bool:
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
 		load_error = "선수 경기 기록 저장 실패: " + error_string(FileAccess.get_open_error())
 		return false
