@@ -1515,7 +1515,7 @@ impl PlayerMatchState {
 
 #[cfg(test)]
 mod state_id_tests {
-    use super::PlayerState;
+    use super::{PlayerState, UserActionCommand};
     use crate::r#match::defenders::states::DefenderState;
     use crate::r#match::forwarders::states::ForwardState;
     use crate::r#match::goalkeepers::states::state::GoalkeeperState;
@@ -1691,4 +1691,52 @@ mod state_id_tests {
         assert!(!PlayerState::Goalkeeper(GoalkeeperState::Standing).is_committed_action());
         assert!(!PlayerState::Goalkeeper(GoalkeeperState::TakeBall).is_committed_action());
     }
+    #[test]
+    fn user_action_destinations_match_supported_role_states() {
+        use crate::PlayerFieldPositionGroup::{Defender, Forward, Goalkeeper, Midfielder};
+
+        assert_eq!(
+            UserActionCommand::Pass.destination(Defender),
+            Some(PlayerState::Defender(DefenderState::Passing))
+        );
+        assert_eq!(
+            UserActionCommand::Shoot.destination(Defender),
+            Some(PlayerState::Defender(DefenderState::Shooting))
+        );
+        assert_eq!(
+            UserActionCommand::Dribble.destination(Defender),
+            None
+        );
+
+        assert_eq!(
+            UserActionCommand::Pass.destination(Midfielder),
+            Some(PlayerState::Midfielder(MidfielderState::Passing))
+        );
+        assert_eq!(
+            UserActionCommand::Shoot.destination(Midfielder),
+            Some(PlayerState::Midfielder(MidfielderState::Shooting))
+        );
+        assert_eq!(
+            UserActionCommand::Dribble.destination(Midfielder),
+            Some(PlayerState::Midfielder(MidfielderState::Dribbling))
+        );
+
+        assert_eq!(
+            UserActionCommand::Pass.destination(Forward),
+            Some(PlayerState::Forward(ForwardState::Passing))
+        );
+        assert_eq!(
+            UserActionCommand::Shoot.destination(Forward),
+            Some(PlayerState::Forward(ForwardState::Shooting))
+        );
+        assert_eq!(
+            UserActionCommand::Dribble.destination(Forward),
+            Some(PlayerState::Forward(ForwardState::Dribbling))
+        );
+
+        for command in [UserActionCommand::Pass, UserActionCommand::Shoot, UserActionCommand::Dribble] {
+            assert_eq!(command.destination(Goalkeeper), None);
+        }
+    }
+
 }
