@@ -259,8 +259,14 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+struct LiveMatchEntry {
+    session: LiveMatchSession<840, 545>,
+    home_player_ids: Vec<u32>,
+    away_player_ids: Vec<u32>,
+}
+
 thread_local! {
-    static LIVE_MATCH_SESSIONS: RefCell<HashMap<u64, LiveMatchSession<840, 545>>> =
+    static LIVE_MATCH_SESSIONS: RefCell<HashMap<u64, LiveMatchEntry>> =
         RefCell::new(HashMap::new());
 }
 static NEXT_LIVE_MATCH_SESSION_ID: AtomicU64 = AtomicU64::new(1);
@@ -349,13 +355,16 @@ impl OpenFootballRuntime {
             if !player_states.is_object() { return Err(String::from("FC_Sim player state payload must be a JSON object")); }
             let home = build_kleague_squad_with_states(&home_club_id, 1, date, &player_states)?;
             let away = build_kleague_squad_with_states(&away_club_id, 2, date, &player_states)?;
+            let home_player_ids: Vec<u32> = home.main_squad.iter().chain(home.substitutes.iter()).map(|player| player.id).collect();
+            let away_player_ids: Vec<u32> = away.main_squad.iter().chain(away.substitutes.iter()).map(|player| player.id).collect();
             let fixture = FixtureContext::new(&fixture_id, date, CompetitionKind::League, false);
             let mut config = MatchEngineConfig::for_fixture(&fixture, false);
             config.seed = Some(fixture.seed);
             let session = LiveMatchSession::<840, 545>::new(home, away, config);
             let session_id = NEXT_LIVE_MATCH_SESSION_ID.fetch_add(1, Ordering::Relaxed);
             let snapshot = session.snapshot();
-            LIVE_MATCH_SESSIONS.with(|sessions| { sessions.borrow_mut().insert(session_id, session); });
+            let entry = LiveMatchEntry { session, home_player_ids, away_player_ids };
+            LIVE_MATCH_SESSIONS.with(|sessions| { sessions.borrow_mut().insert(session_id, entry); });
             Ok(live_snapshot_json(session_id, snapshot))
         })();
         GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))).as_str())
@@ -369,8 +378,8 @@ impl OpenFootballRuntime {
         let result = LIVE_MATCH_SESSIONS.with(|sessions| {
             let mut sessions = sessions.borrow_mut();
             let Some(session) = sessions.get_mut(&(session_id as u64)) else { return Err(String::from("Unknown live match session ID")); };
-            session.advance(tick_budget as usize);
-            Ok(live_snapshot_json(session_id as u64, session.snapshot()))
+            session.session.advance(tick_budget as usize);
+            Ok(live_snapshot_json(session_id as u64, session.session.snapshot()))
         });
         GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))).as_str())
     }
@@ -383,9 +392,99 @@ impl OpenFootballRuntime {
         let result = LIVE_MATCH_SESSIONS.with(|sessions| {
             let sessions = sessions.borrow();
             let Some(session) = sessions.get(&(session_id as u64)) else { return Err(String::from("Unknown live match session ID")); };
-            Ok(live_snapshot_json(session_id as u64, session.snapshot()))
+            Ok(live_snapshot_json(session_id as u64, session.session.snapshot()))
         });
         GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))).as_str())
+    }
+
+    #[func]
+    fn finish_live_fixture(&self, session_id: i64) -> GString {
+        if session_id <= 0 {
+            return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"session_id must be positive\"}");
+        }
+        let result = LIVE_MATCH_SESSIONS.with(|sessions| -> Result<String, String> {
+            let mut sessions = sessions.borrow_mut();
+            let entry = sessions.get(&(session_id as u64))
+                .ok_or_else(|| String::from("Unknown live match session ID"))?;
+            if !entry.session.snapshot().is_finished {
+                return Err(String::from("Cannot finish live fixture before the final whistle"));
+            }
+            let entry = sessions.remove(&(session_id as u64))
+                .ok_or_else(|| String::from("Live match session disappeared during finish"))?;
+            let home_ids = entry.home_player_ids;
+            let away_ids = entry.away_player_ids;
+            let home_set: std::collections::HashSet<u32> = home_ids.iter().copied().collect();
+            let all_ids: Vec<u32> = home_ids.iter().chain(away_ids.iter()).copied().collect();
+            let result = entry.session.into_result();
+            let score = result.score.as_ref()
+                .ok_or_else(|| String::from("Open Football returned no final score"))?;
+            let metadata: serde_json::Value = serde_json::from_str(&build_player_metadata_json(&all_ids)?)
+                .map_err(|error| format!("Could not parse final player metadata: {error}"))?;
+            let mut player_records = Vec::with_capacity(all_ids.len());
+            for player_id in all_ids.iter().copied() {
+                let stats = result.player_stats.get(&player_id);
+                let physical = result.physical_snapshots.get(&player_id);
+                let minutes_played = physical
+                    .map(|snapshot| snapshot.minutes_played.round().clamp(0.0, 65535.0) as u16)
+                    .or_else(|| stats.map(|line| line.minutes_played))
+                    .unwrap_or(0);
+                let team_id = if home_set.contains(&player_id) { 1 } else { 2 };
+                player_records.push(serde_json::json!({
+                    "native_id": player_id, "team_id": team_id,
+                    "appeared": minutes_played > 0 || physical.is_some(),
+                    "minutes_played": minutes_played,
+                    "goals": stats.map(|line| line.goals).unwrap_or(0),
+                    "assists": stats.map(|line| line.assists).unwrap_or(0),
+                    "own_goals": stats.map(|line| line.own_goals).unwrap_or(0),
+                    "shots_total": stats.map(|line| line.shots_total).unwrap_or(0),
+                    "shots_on_target": stats.map(|line| line.shots_on_target).unwrap_or(0),
+                    "passes_attempted": stats.map(|line| line.passes_attempted).unwrap_or(0),
+                    "passes_completed": stats.map(|line| line.passes_completed).unwrap_or(0),
+                    "tackles": stats.map(|line| line.tackles).unwrap_or(0),
+                    "interceptions": stats.map(|line| line.interceptions).unwrap_or(0),
+                    "saves": stats.map(|line| line.saves).unwrap_or(0),
+                    "fouls": stats.map(|line| line.fouls).unwrap_or(0),
+                    "yellow_cards": stats.map(|line| line.yellow_cards).unwrap_or(0),
+                    "red_cards": stats.map(|line| line.red_cards).unwrap_or(0),
+                    "match_rating": stats.map(|line| line.match_rating).unwrap_or(0.0),
+                    "xg": stats.map(|line| line.xg).unwrap_or(0.0),
+                    "key_passes": stats.map(|line| line.key_passes).unwrap_or(0),
+                    "progressive_passes": stats.map(|line| line.progressive_passes).unwrap_or(0),
+                    "successful_dribbles": stats.map(|line| line.successful_dribbles).unwrap_or(0),
+                    "attempted_dribbles": stats.map(|line| line.attempted_dribbles).unwrap_or(0),
+                    "injury_recorded": physical.and_then(|snapshot| snapshot.injury).is_some(),
+                    "starting_condition": physical.map(|snapshot| snapshot.starting_condition).unwrap_or(0),
+                    "final_match_energy": physical.map(|snapshot| snapshot.final_match_energy).unwrap_or(0)
+                }));
+            }
+            let substitutions: Vec<serde_json::Value> = result.substitutions.iter().map(|sub| {
+                serde_json::json!({
+                    "team_id": sub.team_id,
+                    "player_out_native_id": sub.player_out_id,
+                    "player_in_native_id": sub.player_in_id,
+                    "match_time_ms": sub.match_time_ms,
+                    "reason": format!("{:?}", sub.reason)
+                })
+            }).collect();
+            let payload = serde_json::json!({
+                "status": "MATCH_DATA_OK",
+                "schema_version": 9,
+                "field_width": 840,
+                "field_height": 545,
+                "home_score": score.home_team.get(),
+                "away_score": score.away_team.get(),
+                "duration_ms": result.match_time_ms,
+                "players": metadata,
+                "player_match_stats": player_records,
+                "substitutions": substitutions
+            });
+            serde_json::to_string(&payload)
+                .map_err(|error| format!("Could not serialize completed live fixture: {error}"))
+        });
+        GString::from(result.unwrap_or_else(|error| format!(
+            "{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}",
+            escape_json_string(&error)
+        )).as_str())
     }
 
     fn simulate_demo_match(&self) -> GString {
