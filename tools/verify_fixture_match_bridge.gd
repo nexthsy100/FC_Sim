@@ -33,7 +33,26 @@ func _verify() -> void:
 			else:
 				if not FixtureMatchRunner.has_method("play_matchday"):
 					failures.append("FixtureMatchRunner.play_matchday method missing")
+				elif not FixtureMatchRunner.has_method("get_matchday_fixtures"):
+					failures.append("FixtureMatchRunner.get_matchday_fixtures method missing")
 				else:
+					var k1_fixtures := SeasonSchedule.get_fixtures(2027, "K1")
+					if k1_fixtures.size() != 273:
+						failures.append("K1 fixture count expected=273 actual=%d" % k1_fixtures.size())
+					else:
+						var selected_id := str(k1_fixtures[0].get("fixture_id", ""))
+						var round_fixtures := FixtureMatchRunner.get_matchday_fixtures(selected_id)
+						var selected := SeasonSchedule.get_fixture(selected_id)
+						if round_fixtures.size() != 7:
+							failures.append("K1 round fixture count expected=7 actual=%d" % round_fixtures.size())
+						elif str(round_fixtures[0].get("fixture_id", "")) != selected_id:
+							failures.append("selected fixture is not ordered first")
+						else:
+							for fixture in round_fixtures:
+								if str(fixture.get("competition_id", "")) != "K1" or int(fixture.get("round_number", 0)) != int(selected.get("round_number", -1)):
+									failures.append("matchday contains a different competition or round")
+									break
+							print("[FixtureBridgeTest] MATCHDAY_PLAN_OK league=K1 fixtures=7 selected_first=true simulation_executed=false")
 					print("[FixtureBridgeTest] RUNNER_CONFIGURED_OK matchday_api=true")
 	if not failures.is_empty():
 		for failure in failures:
