@@ -1,5 +1,5 @@
 extends Control
-## Match kickoff presentation. Live match start stays locked until the native incremental-session API exists.
+## Match kickoff screen driven by incremental Open Football snapshots.
 
 const REQUIRED_LIVE_API := [
 	"begin_live_fixture",
