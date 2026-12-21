@@ -53,6 +53,14 @@ func _run() -> void:
 		var row_container := screen.get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/StandingsPanel/StandingsContent/Rows") as VBoxContainer
 		_check(row_container != null, "scene-editable standings row container exists")
 		_check(row_container != null and row_container.get_child_count() == 14, "all 14 clubs populate reusable standings row scenes")
+		if row_container != null and row_container.get_child_count() == 14:
+			var first_row := row_container.get_child(0)
+			var rank_label := first_row.get_node_or_null("Content/TopLine/Rank") as Label
+			var club_label := first_row.get_node_or_null("Content/TopLine/ClubName") as Label
+			var points_label := first_row.get_node_or_null("Content/TopLine/Points") as Label
+			var stats_label := first_row.get_node_or_null("Content/StatsLine") as Label
+			_check(rank_label != null and club_label != null and points_label != null and stats_label != null, "standings row labels are initialized")
+			_check(rank_label != null and rank_label.text == "—" and club_label != null and not club_label.text.is_empty() and points_label != null and points_label.text == "0점", "unplayed-season row values render correctly")
 		_check(screen.get_node_or_null("BackButton") != null and screen.get_node_or_null("SettingsButton") != null, "fixed back/settings controls exist")
 		_check(screen.get_node_or_null("InfoPopup") != null, "shared popup scene is reused")
 		var summary := screen.get_node_or_null("SafeArea/RootLayout/SummaryPanel/SummaryContent/SummaryText") as Label
