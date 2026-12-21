@@ -1,5 +1,23 @@
 [FC_Sim] Open Football goalkeeper diagnostics patch applied.
    Compiling core v1.9.330 (E:\01\FC_Sim\vendor\open-football\src\core)
    Compiling fc_sim_native v0.1.0 (E:\01\FC_Sim\native)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 50.77s
+warning: method `simulate_demo_match` is never used
+   --> src\lib.rs:490:8
+    |
+330 | impl OpenFootballRuntime {
+    | ------------------------ method in this implementation
+...
+490 |     fn simulate_demo_match(&self) -> GString {
+    |        ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `run_demo_match` is never used
+    --> src\lib.rs:1172:4
+     |
+1172 | fn run_demo_match() -> Result<String, String> {
+     |    ^^^^^^^^^^^^^^
+
+warning: `fc_sim_native` (lib) generated 2 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.52s
         1 file(s) copied.
