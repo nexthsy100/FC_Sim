@@ -101,6 +101,19 @@ The vendored Open Football source was inspected directly before changing the run
 No native API or Godot screen was enabled by this audit. The match-start guard remains required until all five stages are implemented and verified.
 
 
+### Implementation progress (2026-12-21, first native live-session bridge)
+
+**Step 4b — native begin/advance/snapshot methods are now wired to the persistent core session (compile verification pending).**
+
+- Exposed `LiveMatchSession::new` publicly so the native crate can construct the same persistent Open Football session.
+- Added a Godot-main-thread session registry keyed by monotonically increasing IDs. It uses thread-local storage so the engine session does not need to satisfy cross-thread `Send/Sync` constraints.
+- Added Godot methods `begin_live_fixture`, `advance_live_fixture`, and `get_live_fixture_snapshot`.
+- The methods validate fixture identity/date and require the player-state payload to be a JSON object; begin builds both K League squads and initializes the seeded fixture session once.
+- Advance delegates to the existing bounded core `advance(tick_budget)`; it does not call the full-match compatibility method.
+- Snapshot JSON includes live ball/player coordinates and current score/clock from the core DTO. The `events` array is currently empty because an event-delta queue has not yet been implemented.
+
+**Still incomplete:** `finish_live_fixture` and canonical result serialization, event deltas, user-action input, Godot match renderer, and end-to-end UI wiring. The match-start guard must remain locked. The new native bridge has not yet been compiled or runtime-tested; run `tools/verify_live_match_runtime.bat` after pulling. No match simulation was executed during this source change.
+
 ### Implementation progress (2026-12-21, public core snapshot DTO)
 
 **Step 4a — the resumable session and authoritative read-only snapshot are now exposed from the Open Football core crate.**
