@@ -55,10 +55,22 @@ func _save() -> bool:
 	load_error = ""
 	return true
 
+func _ensure_profile_binding() -> void:
+	var native_id := int(CareerProfile.get_profile().get("native_id", 0))
+	if native_id <= 0 or int(_data.get("native_id", 0)) == native_id:
+		return
+	_data = {"schema_version": SCHEMA_VERSION, "native_id": native_id,
+		"training_points": TRAINING_POINTS_START,
+		"current_date": str(CareerProfile.get_profile().get("current_date", "2027-01-01")),
+		"history": []}
+	_save()
+
 func get_current_date() -> String:
+	_ensure_profile_binding()
 	return str(_data.get("current_date", "2027-01-01"))
 
 func get_player() -> Dictionary:
+	_ensure_profile_binding()
 	var profile := CareerProfile.get_profile()
 	var attributes: Dictionary = profile.get("source_attributes", {})
 	var stats: Dictionary = {}
@@ -92,6 +104,7 @@ func get_player() -> Dictionary:
 	}
 
 func get_training_points() -> int:
+	_ensure_profile_binding()
 	return clampi(int(_data.get("training_points", TRAINING_POINTS_START)), 0, TRAINING_POINTS_MAX)
 
 func is_match_today() -> bool:
