@@ -28,6 +28,15 @@ func _collect_buttons(node: Node, output: Array[Button]) -> void:
 	for child in node.get_children():
 		_collect_buttons(child, output)
 
+func _find_first_type(node: Node, target_type: Variant) -> Node:
+	if is_instance_of(node, target_type):
+		return node
+	for child in node.get_children():
+		var found := _find_first_type(child, target_type)
+		if found != null:
+			return found
+	return null
+
 func _run() -> void:
 	print("[TRAINING_MENU_RUNTIME] read_only=true training_session_started=false match_simulation=false")
 	game_state = root.get_node_or_null("GameState")
@@ -49,7 +58,7 @@ func _run() -> void:
 	root.add_child(menu)
 	await process_frame
 
-	var scroll := menu.find_child("ScrollContainer", true, false) as ScrollContainer
+	var scroll := _find_first_type(menu, ScrollContainer) as ScrollContainer
 	_check(scroll != null, "TRAINING_CARD_SCROLL_CONTAINER_READY")
 	if scroll == null:
 		menu.queue_free()
