@@ -27,6 +27,7 @@ func _populate() -> void:
 	$SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent/ProfileLabels/ClubFoot.text="%s · 주발 %s"%[str(_team.get("name",_profile.get("club_id","구단 미확인"))),str(_profile.get("preferred_foot","오른발"))]
 	$SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent/Portrait.texture=_load_photo(str(_profile.get("photo_path","")))
 	_populate_status()
+	_populate_growth()
 	var attrs: Variant=_profile.get("source_attributes",{})
 	if not attrs is Dictionary: attrs={}
 	for group_key in GROUP_FIELDS:
@@ -59,6 +60,20 @@ func _populate_status() -> void:
 	var label: Label=$SafeArea/RootLayout/ContentScroll/Content/StatusPanel/StatusContent/StatusFlags
 	label.text=" · ".join(flags) if flags.size()>0 else "현재 부상 및 출전 정지 없음"
 	label.add_theme_color_override("font_color",Color("#ff9b86") if flags.size()>0 else Color("#8fcca9"))
+
+
+func _populate_growth() -> void:
+	var native_id := int(_profile.get("native_id", 0))
+	var growth: Dictionary = PlayerCareerGrowth.get_growth_state(native_id) if PlayerCareerGrowth.loaded else {}
+	var xp: Dictionary = growth.get("attribute_xp", {})
+	var sessions := int(growth.get("training_sessions", 0))
+	$SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthSummary.text = "누적 훈련 %d회 · 능력치별 축적 EXP (확정 능력치는 변경되지 않음)" % sessions
+	for group in GROUP_FIELDS:
+		var panel_name := str(GROUP_PATHS[group])
+		for field in GROUP_FIELDS[group]:
+			var label := get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/XP_%s" % field) as Label
+			if label:
+				label.text = "%d EXP" % int(xp.get(field, 0))
 
 func _load_photo(path: String) -> Texture2D:
 	var target=path if not path.is_empty() else FALLBACK_PHOTO
