@@ -97,6 +97,34 @@ func _run() -> void:
 		push_error("FC_VISUAL_THEME_FAIL match_preparation_to_start_navigation_missing")
 		quit(1)
 		return
+	var live_runner_source := FileAccess.get_file_as_string("res://scripts/systems/fixture_match_runner.gd")
+	var required_live_runner_features := [
+		"func begin_live_fixture(",
+		"func advance_live_fixture(",
+		"func get_live_fixture_snapshot(",
+		"func finish_live_fixture(",
+		"PlayerCareerStats.record_completed_fixture(fixture, parsed, true)",
+		"SeasonSchedule.mark_completed(fixture_id, true)",
+		"fixture_already_completed"
+	]
+	for feature in required_live_runner_features:
+		if not live_runner_source.contains(feature):
+			push_error("FC_VISUAL_THEME_FAIL live_runner_feature_missing=" + feature)
+			quit(1)
+			return
+	var stats_source := FileAccess.get_file_as_string("res://scripts/systems/player_career_stats.gd")
+	if not stats_source.contains("func record_completed_fixture(") or not stats_source.contains('"status", "MATCH_DATA_OK"'):
+		push_error("FC_VISUAL_THEME_FAIL live_result_persistence_contract_missing")
+		quit(1)
+		return
+	# Result persistence must happen before schedule completion, so a crash can
+	# be recovered without simulating or committing the fixture twice.
+	var record_pos := live_runner_source.find("PlayerCareerStats.record_completed_fixture(fixture, parsed, true)")
+	var schedule_pos := live_runner_source.find("SeasonSchedule.mark_completed(fixture_id, true)", record_pos)
+	if record_pos < 0 or schedule_pos < record_pos:
+		push_error("FC_VISUAL_THEME_FAIL live_result_commit_order_invalid")
+		quit(1)
+		return
 	var match_start_source := FileAccess.get_file_as_string("res://scripts/screens/match_start.gd")
 	for feature in ["REQUIRED_LIVE_API", "begin_live_fixture", "advance_live_fixture", "get_live_fixture_snapshot", "finish_live_fixture", "PITCH_TEXTURE", "PLAYER_RING_TEXTURE", "경기 중 행동 선택 UI"]:
 		if not match_start_source.contains(feature):
@@ -141,5 +169,5 @@ func _run() -> void:
 		" scripts=", REQUIRED_SCRIPTS.size(), " scenes=", REQUIRED_SCENES.size(),
 		" emblems=", emblem_count, " player_photos=", player_photo_count,
 		" career_menus=", required_menu_ids.size(), " bottom_tabs=", required_tabs.size(),
-		" schedule_calendar=true match_start_flow=true live_match_guard=true")
+		" schedule_calendar=true match_start_flow=true live_match_guard=true live_result_adapter=true")
 	quit(0)
