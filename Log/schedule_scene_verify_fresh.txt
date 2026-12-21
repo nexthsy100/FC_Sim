@@ -1,0 +1,32 @@
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards strict)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[CareerProfile] PROFILE_SAVED name=vfvf club=SUWON_BLUEWINGS native_id=4294110591
+[CareerProfile] PROFILE_LOADED name=vfvf club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
+[SeasonSchedule] SOURCE_LOADED path=user://season_schedule.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+[SCHEDULE_SCENE_CHECK_OK] 2027 K League database loaded
+[SCHEDULE_SCENE_CHECK_OK] authoritative SeasonSchedule loaded
+[SCHEDULE_SCENE_CHECK_OK] career and date services available
+[SCHEDULE_SCENE_CHECK_OK] K1 schedule contains 273 imported fixtures
+[SCHEDULE_SCENE_CHECK_OK] canonical K1/K2 fixture registry remains 546 records
+[SCHEDULE_SCENE_CHECK_OK] scene-editable schedule scene loads
+[ScheduleUI] SCHEDULE_CALENDAR_READY season=2027 competition=K1 fixtures=273 dates=78 read_only=true
+[SCHEDULE_SCENE_CHECK_OK] schedule header is scene-editable
+[SCHEDULE_SCENE_CHECK_OK] calendar grid is scene-editable
+[SCHEDULE_SCENE_CHECK_OK] selected-date fixture area is scene-editable
+[SCHEDULE_SCENE_CHECK_OK] fixed back/settings controls exist
+[SCHEDULE_SCENE_CHECK_OK] shared popup scene is reused
+[SCHEDULE_SCENE_CHECK_OK] screen displays all fixtures from the user's competition
+[SCHEDULE_SCENE_CHECK_OK] fixture summary matches authoritative schedule count
+[SCHEDULE_SCENE_CHECK_OK] calendar month cells are populated
+[SCHEDULE_SCENE_CHECK_OK] reusable calendar day and fixture card scenes load
+[SCHEDULE_SCENE_CHECK_OK] schedule controls are not constructed in code
+[SCHEDULE_SCENE_CHECK_OK] schedule screen never simulates, advances, or edits fixtures
+SCHEDULE_SCENE_VERIFY_OK
