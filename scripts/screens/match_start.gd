@@ -5,6 +5,7 @@ const REQUIRED_LIVE_API := [
 	"begin_live_fixture",
 	"advance_live_fixture",
 	"get_live_fixture_snapshot",
+	"queue_live_player_action",
 	"cancel_live_fixture",
 	"finish_live_fixture"
 ]
@@ -26,6 +27,11 @@ var _live_markers: Dictionary = {}
 var _ball_marker: ColorRect
 var _score_label: Label
 var _clock_label: Label
+var _action_row: HBoxContainer
+var _action_status_label: Label
+var _action_buttons: Dictionary = {}
+var _user_native_id := 0
+var _action_pending := false
 
 
 func _ready() -> void:
@@ -36,6 +42,7 @@ func _ready() -> void:
 		_show_error("경기 일정 또는 커리어 프로필을 찾을 수 없습니다.")
 		return
 	var profile := CareerProfile.get_profile()
+	_user_native_id = int(profile.get("native_id", 0))
 	var club_id := str(profile.get("club_id", ""))
 	if club_id != str(_fixture.get("home_club_id", "")) and club_id != str(_fixture.get("away_club_id", "")):
 		_show_error("현재 커리어 구단의 경기가 아닙니다.")
@@ -137,7 +144,7 @@ func _build_screen() -> void:
 	root.add_child(player_note)
 
 	var engine_note := Label.new()
-	engine_note.text = "Open Football 실시간 세션의 선수·공 좌표를 경기장에 표시합니다. 경기 중 행동 선택 UI(사용자 선수 제어)는 다음 단계에서 연결합니다."
+	engine_note.text = "내 선수가 공을 소유하면 Open Football의 기존 패스·슛·드리블 판정으로 행동을 선택할 수 있습니다."
 	engine_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	engine_note.add_theme_font_size_override("font_size", 12)
 	engine_note.add_theme_color_override("font_color", Color("#e6c47b"))
@@ -152,6 +159,27 @@ func _build_screen() -> void:
 	_clock_label.text = "경기 시작 전"
 	_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_clock_label)
+
+	var action_title := Label.new()
+	action_title.text = "내 선수 행동"
+	action_title.add_theme_color_override("font_color", Color("#d7b66b"))
+	root.add_child(action_title)
+	_action_row = HBoxContainer.new()
+	_action_row.add_theme_constant_override("separation", 8)
+	root.add_child(_action_row)
+	for action in ["pass", "shoot", "dribble"]:
+		var action_label := {"pass": "패스", "shoot": "슛", "dribble": "드리블"}[action]
+		var action_button := _make_button(action_label, false, Vector2(0, 48))
+		action_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		action_button.disabled = true
+		action_button.pressed.connect(_on_user_action_pressed.bind(action))
+		_action_row.add_child(action_button)
+		_action_buttons[action] = action_button
+	_action_status_label = Label.new()
+	_action_status_label.text = "내 선수가 공을 소유하면 행동을 선택할 수 있습니다."
+	_action_status_label.add_theme_font_size_override("font_size", 12)
+	_action_status_label.add_theme_color_override("font_color", Color("#a9bdce"))
+	root.add_child(_action_status_label)
 
 	_status_label = Label.new()
 	_status_label.text = "경기 엔진 연결 확인 중..."
@@ -229,6 +257,45 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 	var minutes := int(elapsed_seconds / 60)
 	var seconds := elapsed_seconds % 60
 	_clock_label.text = "%s  ·  %02d:%02d" % [str(snapshot.get("period", "경기")), minutes, seconds]
+	_update_action_controls(snapshot)
+
+
+func _update_action_controls(snapshot: Dictionary) -> void:
+	_action_pending = false
+	var ball: Variant = snapshot.get("ball", {})
+	var owner_id := int(ball.get("owner_id", 0)) if ball is Dictionary else 0
+	var has_possession := _started and _user_native_id > 0 and owner_id == _user_native_id
+	var profile := CareerProfile.get_profile()
+	var position := str(profile.get("position", "FW"))
+	var can_dribble := position == "MF" or position == "FW"
+	for action in _action_buttons.keys():
+		var allowed := action != "dribble" or can_dribble
+		var button := _action_buttons[action] as Button
+		button.disabled = not has_possession or not allowed
+	if has_possession:
+		_action_status_label.text = "공 소유 중 · 행동을 선택하세요."
+	else:
+		_action_status_label.text = "내 선수가 공을 소유하면 행동을 선택할 수 있습니다."
+
+
+func _on_user_action_pressed(action: String) -> void:
+	if not _started or _live_session_id <= 0 or _runtime == null or _user_native_id <= 0:
+		return
+	if not _runtime.has_method("queue_live_player_action"):
+		_action_status_label.text = "사용자 행동 API가 준비되지 않았습니다."
+		return
+	var raw := str(_runtime.call("queue_live_player_action", _live_session_id, _user_native_id, action))
+	var response: Variant = JSON.parse_string(raw)
+	if response is Dictionary and str(response.get("status", "")) == "LIVE_ACTION_QUEUED":
+		_action_pending = true
+		for button in _action_buttons.values():
+			(button as Button).disabled = true
+		var labels := {"pass": "패스", "shoot": "슛", "dribble": "드리블"}
+		_action_status_label.text = "%s 명령 전달 · 엔진 판정 대기" % str(labels.get(action, action))
+	else:
+		var reason := str(response.get("error", raw)) if response is Dictionary else raw
+		_action_status_label.text = "행동 요청 거부: " + reason
+
 
 
 func _add_team_summary(parent: VBoxContainer, team: Dictionary, club_id: String, heading: String) -> void:
