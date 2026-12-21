@@ -322,6 +322,7 @@ func finish_live_fixture(fixture_id: String, session_id: int) -> Dictionary:
 		if str(fixture.get("status", "")) != "completed":
 			if not SeasonSchedule.mark_completed(fixture_id, true):
 				return _live_failure("schedule_reconcile_failed: " + SeasonSchedule.load_error)
+		_prepared_lineups.erase(fixture_id)
 		return {"success": true, "result": saved_record, "recovered": true}
 	var raw := str(_runtime.call("finish_live_fixture", session_id))
 	var parsed: Variant = JSON.parse_string(raw)
