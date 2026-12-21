@@ -10,109 +10,12 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [  83% ] [90m[1mfirst_scan_filesystem[22m | 파일 스캔 시작 중...[39m[0m
 [92m[ DONE ][39m [1mfirst_scan_filesystem[22m
 [0m
-WARNING: UID duplicate detected between res://Log/local_20_matches_20261219_222005/shot_lifecycle.csv and res://Log/local_20_matches_20261219_222005/shot_decision_summaries.csv.
-   at: _process_file_system (editor/file_system/editor_file_system.cpp:1405)
-WARNING: UID duplicate detected between res://Log/local_20_matches_20261219_230052/shot_opportunity_bands.League.translation and res://Log/local_20_matches_20261219_230052/shot_lifecycle.csv.
-   at: _process_file_system (editor/file_system/editor_file_system.cpp:1405)
-WARNING: UID duplicate detected between res://Log/local_20_matches_20261220_075407/shot_lifecycle.csv and res://Log/local_20_matches_20261220_075407/shot_decision_summaries.csv.
-   at: _process_file_system (editor/file_system/editor_file_system.cpp:1405)
-WARNING: UID duplicate detected between res://Log/local_20_matches_20261220_075407/summary_20_matches.csv and res://Log/local_20_matches_20261220_075407/shot_opportunity_bands.csv.
-   at: _process_file_system (editor/file_system/editor_file_system.cpp:1405)
-WARNING: UID duplicate detected between res://Log/local_20_matches_20261220_092350/shot_lifecycle_integrity.csv and res://Log/local_20_matches_20261220_092350/shot_lifecycle.csv.
-   at: _process_file_system (editor/file_system/editor_file_system.cpp:1405)
-[   0% ] [90m[1m_update_scan_actions[22m | Started 액션 스캔 중... (20 steps)[39m[0m
-[   0% ] [90m[1m_update_scan_actions[22m | failures.csv[39m[0m
-[   4% ] [90m[1m_update_scan_actions[22m | formation_mapping_issues.csv[39m[0m
-[   9% ] [90m[1m_update_scan_actions[22m | goal_accounting_issues.csv[39m[0m
-[  14% ] [90m[1m_update_scan_actions[22m | keeper_beyond_reach_integrity.csv[39m[0m
-[  19% ] [90m[1m_update_scan_actions[22m | shot_lifecycle_integrity.csv[39m[0m
-[  23% ] [90m[1m_update_scan_actions[22m | failures.csv[39m[0m
-[  28% ] [90m[1m_update_scan_actions[22m | formation_mapping_issues.csv[39m[0m
-[  33% ] [90m[1m_update_scan_actions[22m | goal_accounting_issues.csv[39m[0m
-[  38% ] [90m[1m_update_scan_actions[22m | keeper_beyond_reach_integrity.csv[39m[0m
-[  42% ] [90m[1m_update_scan_actions[22m | shot_lifecycle_integrity.csv[39m[0m
-[  47% ] [90m[1m_update_scan_actions[22m | failures.csv[39m[0m
-[  52% ] [90m[1m_update_scan_actions[22m | formation_mapping_issues.csv[39m[0m
-[  57% ] [90m[1m_update_scan_actions[22m | goal_accounting_issues.csv[39m[0m
-[  61% ] [90m[1m_update_scan_actions[22m | keeper_beyond_reach_integrity.csv[39m[0m
-[  66% ] [90m[1m_update_scan_actions[22m | shot_lifecycle_integrity.csv[39m[0m
-[  71% ] [90m[1m_update_scan_actions[22m | failures.csv[39m[0m
-[  76% ] [90m[1m_update_scan_actions[22m | formation_mapping_issues.csv[39m[0m
-[  80% ] [90m[1m_update_scan_actions[22m | goal_accounting_issues.csv[39m[0m
-[  85% ] [90m[1m_update_scan_actions[22m | keeper_beyond_reach_integrity.csv[39m[0m
-[  90% ] [90m[1m_update_scan_actions[22m | shot_lifecycle_integrity.csv[39m[0m
-[92m[ DONE ][39m [1m_update_scan_actions[22m
-[0m
 [   0% ] [90m[1mloading_editor_layout[22m | Started 편집기를 불러오는 중 (5 steps)[39m[0m
 [   0% ] [90m[1mloading_editor_layout[22m | 편집기 레이아웃을 불러오는 중...[39m[0m
 [  16% ] [90m[1mloading_editor_layout[22m | 독을 불러오는 중...[39m[0m
 [  33% ] [90m[1mloading_editor_layout[22m | 씬을 다시 여는 중...[39m[0m
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:3 - ext_resource, invalid UID: uid://3h7twm8f6byf - using text path instead: res://scripts/training3d/BaseTraining25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:5 - ext_resource, invalid UID: uid://dguxnwy7atog0 - using text path instead: res://scripts/training3d/physics/SoccerBall25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:8 - ext_resource, invalid UID: uid://dycvs1hdrtrux - using text path instead: res://scripts/training3d/entities/Player25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:9 - ext_resource, invalid UID: uid://cvxly2cgrl8ti - using text path instead: res://scripts/training3d/entities/Goalkeeper25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:12 - ext_resource, invalid UID: uid://butc0hohvlelr - using text path instead: res://scripts/training3d/physics/KickReticle25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/worlds/crossing_training_3d_world.tscn:4 - ext_resource, invalid UID: uid://moiwejh70py8 - using text path instead: res://scripts/training3d/CrossingTraining25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:3 - ext_resource, invalid UID: uid://3h7twm8f6byf - using text path instead: res://scripts/training3d/BaseTraining25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:5 - ext_resource, invalid UID: uid://dguxnwy7atog0 - using text path instead: res://scripts/training3d/physics/SoccerBall25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:8 - ext_resource, invalid UID: uid://dycvs1hdrtrux - using text path instead: res://scripts/training3d/entities/Player25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:9 - ext_resource, invalid UID: uid://cvxly2cgrl8ti - using text path instead: res://scripts/training3d/entities/Goalkeeper25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:12 - ext_resource, invalid UID: uid://butc0hohvlelr - using text path instead: res://scripts/training3d/physics/KickReticle25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/worlds/dribbling_training_3d_world.tscn:4 - ext_resource, invalid UID: uid://bp3pcenyn566d - using text path instead: res://scripts/training3d/DribblingTraining25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:3 - ext_resource, invalid UID: uid://3h7twm8f6byf - using text path instead: res://scripts/training3d/BaseTraining25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:5 - ext_resource, invalid UID: uid://dguxnwy7atog0 - using text path instead: res://scripts/training3d/physics/SoccerBall25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:8 - ext_resource, invalid UID: uid://dycvs1hdrtrux - using text path instead: res://scripts/training3d/entities/Player25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:9 - ext_resource, invalid UID: uid://cvxly2cgrl8ti - using text path instead: res://scripts/training3d/entities/Goalkeeper25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:12 - ext_resource, invalid UID: uid://butc0hohvlelr - using text path instead: res://scripts/training3d/physics/KickReticle25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/worlds/finishing_training_3d_world.tscn:4 - ext_resource, invalid UID: uid://dlp1q5ao4ksxt - using text path instead: res://scripts/training3d/FinishingTraining25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:3 - ext_resource, invalid UID: uid://3h7twm8f6byf - using text path instead: res://scripts/training3d/BaseTraining25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:5 - ext_resource, invalid UID: uid://dguxnwy7atog0 - using text path instead: res://scripts/training3d/physics/SoccerBall25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:8 - ext_resource, invalid UID: uid://dycvs1hdrtrux - using text path instead: res://scripts/training3d/entities/Player25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:9 - ext_resource, invalid UID: uid://cvxly2cgrl8ti - using text path instead: res://scripts/training3d/entities/Goalkeeper25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:12 - ext_resource, invalid UID: uid://butc0hohvlelr - using text path instead: res://scripts/training3d/physics/KickReticle25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/worlds/free_kick_training_3d_world_v2.tscn:4 - ext_resource, invalid UID: uid://breuwp0fo6twl - using text path instead: res://scripts/training3d/FreeKickTraining25D_v2.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
 [  50% ] [90m[1mloading_editor_layout[22m | 중앙 편집기 레이아웃을 불러오는 중...[39m[0m
 [  66% ] [90m[1mloading_editor_layout[22m | 플러그인 창 레이아웃을 불러오는 중...[39m[0m
-WARNING: res://scenes/training3d/ui/free_kick_impact_pad.tscn:3 - ext_resource, invalid UID: uid://b43kyx1is02xu - using text path instead: res://scripts/training3d/ui/touch_impact_pad.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:3 - ext_resource, invalid UID: uid://3h7twm8f6byf - using text path instead: res://scripts/training3d/BaseTraining25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:5 - ext_resource, invalid UID: uid://dguxnwy7atog0 - using text path instead: res://scripts/training3d/physics/SoccerBall25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:8 - ext_resource, invalid UID: uid://dycvs1hdrtrux - using text path instead: res://scripts/training3d/entities/Player25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:9 - ext_resource, invalid UID: uid://cvxly2cgrl8ti - using text path instead: res://scripts/training3d/entities/Goalkeeper25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:12 - ext_resource, invalid UID: uid://butc0hohvlelr - using text path instead: res://scripts/training3d/physics/KickReticle25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/worlds/finishing_training_3d_world.tscn:4 - ext_resource, invalid UID: uid://dlp1q5ao4ksxt - using text path instead: res://scripts/training3d/FinishingTraining25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-WARNING: res://scenes/training3d/ui/finishing_impact_pad.tscn:3 - ext_resource, invalid UID: uid://b43kyx1is02xu - using text path instead: res://scripts/training3d/ui/touch_impact_pad.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
 [  83% ] [90m[1mloading_editor_layout[22m | 편집기 레이아웃이 준비되었습니다.[39m[0m
 [92m[ DONE ][39m [1mloading_editor_layout[22m
 [0m
@@ -138,7 +41,7 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [TRAINING_REWARD_CHECK_OK] WEEKLY_ALLOWANCE_RESETS_TO_THREE_ON_MONDAY
 [TRAINING_REWARD_CHECK_OK] SUCCESS_BASELINE_PLAYER_STATE_SAVED
 [TRAINING_REWARD_CHECK_OK] SUCCESS_BASELINE_GROWTH_SAVED
-[PlayerCareerGrowth] TRAINING_PROGRESS_RECORDED native_id=4294110591 session=training_4294110591_891943 attributes=2
+[PlayerCareerGrowth] TRAINING_PROGRESS_RECORDED native_id=4294110591 session=training_4294110591_932505 attributes=2
 [TRAINING_REWARD_CHECK_OK] SUCCESS_REWARD_COMMITTED: 
 [TRAINING_REWARD_CHECK_OK] SUCCESS_TRAINING_POINTS_20_TO_15
 [TRAINING_REWARD_CHECK_OK] SUCCESS_FITNESS_9000_TO_7800
@@ -287,76 +190,12 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [TRAINING_MENU_RUNTIME_CHECK_OK] TRAINING_CARD_7_HAS_NAME_AND_ACTION
 [TRAINING_MENU_RUNTIME_CHECK_OK] TRAINING_CARD_7_BUTTON_MATCHES_AVAILABILITY
 [TRAINING_MENU_RUNTIME_CHECK_OK] TRAINING_CARD_7_TOUCH_TARGET_SIZE
-WARNING: res://scenes/training/finishing_training_3d.tscn:3 - ext_resource, invalid UID: uid://7d4r4xb56l7m - using text path instead: res://scripts/training3d/finishing_training_3d_screen.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-   GDScript backtrace (most recent call first):
-       [0] _run (res://tools/verify_fc_training_menu_runtime.gd:99)
-WARNING: res://scenes/training3d/ui/free_kick_impact_pad.tscn:3 - ext_resource, invalid UID: uid://b43kyx1is02xu - using text path instead: res://scripts/training3d/ui/touch_impact_pad.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-   GDScript backtrace (most recent call first):
-       [0] _run (res://tools/verify_fc_training_menu_runtime.gd:99)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:3 - ext_resource, invalid UID: uid://3h7twm8f6byf - using text path instead: res://scripts/training3d/BaseTraining25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-   GDScript backtrace (most recent call first):
-       [0] _run (res://tools/verify_fc_training_menu_runtime.gd:99)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:5 - ext_resource, invalid UID: uid://dguxnwy7atog0 - using text path instead: res://scripts/training3d/physics/SoccerBall25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-   GDScript backtrace (most recent call first):
-       [0] _run (res://tools/verify_fc_training_menu_runtime.gd:99)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:8 - ext_resource, invalid UID: uid://dycvs1hdrtrux - using text path instead: res://scripts/training3d/entities/Player25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-   GDScript backtrace (most recent call first):
-       [0] _run (res://tools/verify_fc_training_menu_runtime.gd:99)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:9 - ext_resource, invalid UID: uid://cvxly2cgrl8ti - using text path instead: res://scripts/training3d/entities/Goalkeeper25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-   GDScript backtrace (most recent call first):
-       [0] _run (res://tools/verify_fc_training_menu_runtime.gd:99)
-WARNING: res://scenes/training3d/shared/training_25d_base_world.tscn:12 - ext_resource, invalid UID: uid://butc0hohvlelr - using text path instead: res://scripts/training3d/physics/KickReticle25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-   GDScript backtrace (most recent call first):
-       [0] _run (res://tools/verify_fc_training_menu_runtime.gd:99)
-WARNING: res://scenes/training3d/worlds/finishing_training_3d_world.tscn:4 - ext_resource, invalid UID: uid://dlp1q5ao4ksxt - using text path instead: res://scripts/training3d/FinishingTraining25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-   GDScript backtrace (most recent call first):
-       [0] _run (res://tools/verify_fc_training_menu_runtime.gd:99)
-WARNING: res://scenes/training3d/ui/finishing_impact_pad.tscn:3 - ext_resource, invalid UID: uid://b43kyx1is02xu - using text path instead: res://scripts/training3d/ui/touch_impact_pad.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-   GDScript backtrace (most recent call first):
-       [0] _run (res://tools/verify_fc_training_menu_runtime.gd:99)
-WARNING: res://scenes/training/finishing_training_3d.tscn:4 - ext_resource, invalid UID: uid://clrkj3lohdwe - using text path instead: res://scripts/ui/mobile_safe_area_margin.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-   GDScript backtrace (most recent call first):
-       [0] _run (res://tools/verify_fc_training_menu_runtime.gd:99)
 [TRAINING_MENU_RUNTIME_CHECK_OK] TRAINING_SCENE_RESOURCE_LOADS:res://scenes/training/finishing_training_3d.tscn
-WARNING: res://scenes/training3d/worlds/free_kick_training_3d_world_v2.tscn:4 - ext_resource, invalid UID: uid://breuwp0fo6twl - using text path instead: res://scripts/training3d/FreeKickTraining25D_v2.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-   GDScript backtrace (most recent call first):
-       [0] _run (res://tools/verify_fc_training_menu_runtime.gd:99)
 [TRAINING_MENU_RUNTIME_CHECK_OK] TRAINING_SCENE_RESOURCE_LOADS:res://scenes/training/free_kick_training_3d_v2.tscn
-WARNING: res://scenes/training3d/ui/mid_range_impact_pad.tscn:3 - ext_resource, invalid UID: uid://b43kyx1is02xu - using text path instead: res://scripts/training3d/ui/touch_impact_pad.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-   GDScript backtrace (most recent call first):
-       [0] _run (res://tools/verify_fc_training_menu_runtime.gd:99)
 [TRAINING_MENU_RUNTIME_CHECK_OK] TRAINING_SCENE_RESOURCE_LOADS:res://scenes/training/long_shooting_training.tscn
-WARNING: res://scenes/training3d/worlds/dribbling_training_3d_world.tscn:4 - ext_resource, invalid UID: uid://bp3pcenyn566d - using text path instead: res://scripts/training3d/DribblingTraining25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-   GDScript backtrace (most recent call first):
-       [0] _run (res://tools/verify_fc_training_menu_runtime.gd:99)
 [TRAINING_MENU_RUNTIME_CHECK_OK] TRAINING_SCENE_RESOURCE_LOADS:res://scenes/training/dribbling_training_3d.tscn
-WARNING: res://scenes/training3d/worlds/crossing_training_3d_world.tscn:4 - ext_resource, invalid UID: uid://moiwejh70py8 - using text path instead: res://scripts/training3d/CrossingTraining25D.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-   GDScript backtrace (most recent call first):
-       [0] _run (res://tools/verify_fc_training_menu_runtime.gd:99)
-WARNING: res://scenes/training3d/ui/crossing_impact_pad.tscn:3 - ext_resource, invalid UID: uid://b43kyx1is02xu - using text path instead: res://scripts/training3d/ui/touch_impact_pad.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-   GDScript backtrace (most recent call first):
-       [0] _run (res://tools/verify_fc_training_menu_runtime.gd:99)
 [TRAINING_MENU_RUNTIME_CHECK_OK] TRAINING_SCENE_RESOURCE_LOADS:res://scenes/training/crossing_training.tscn
 [TRAINING_MENU_RUNTIME_CHECK_OK] TRAINING_SCENE_RESOURCE_LOADS:res://scenes/training3d/worlds/speed_training_3d.tscn
-WARNING: res://scenes/training3d/worlds/strength_training.tscn:3 - ext_resource, invalid UID: uid://bs06imlceixwb - using text path instead: res://scripts/training/physical/strength_training.gd
-   at: load (scene/resources/resource_format_text.cpp:501)
-   GDScript backtrace (most recent call first):
-       [0] _run (res://tools/verify_fc_training_menu_runtime.gd:99)
 [TRAINING_MENU_RUNTIME_CHECK_OK] TRAINING_SCENE_RESOURCE_LOADS:res://scenes/training3d/worlds/strength_training.tscn
 [TRAINING_MENU_RUNTIME_CHECK_OK] WEEKLY_STATUS_AVAILABLE_TO_RUNTIME_MENU
 [FC_TRAINING_MENU_RUNTIME_VERIFY_OK] cards=7 scene_resources=7 training_session_started=false match_simulation=false
