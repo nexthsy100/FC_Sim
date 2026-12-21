@@ -5,7 +5,7 @@ const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
 # Names and targets are checked against FC's TrainingManager and FC_Sim's
 # frozen CareerProfile attribute contract. Volley training is intentionally absent.
 const TRAINING_CATALOG: Array[Dictionary] = [
-	{"name":"골 결정력", "description":"골문 앞에서 마무리하는 슈팅 훈련", "targets":[{"key":"finishing","label":"골 결정력"}]},
+	{"name":"골 결정력", "description":"골문 앞에서 마무리하는 슈팅 훈련", "targets":[{"key":"finishing","label":"골 결정력"},{"key":"positioning","label":"위치 선정"},{"key":"heading","label":"헤더"}]},
 	{"name":"프리킥", "description":"세트피스 정확도와 킥 기술 훈련", "targets":[]},
 	{"name":"중거리 슈팅", "description":"페널티 박스 바깥에서 시도하는 슈팅 훈련", "targets":[{"key":"finishing","label":"골 결정력"}]},
 	{"name":"드리블", "description":"볼 운반과 개인 돌파 기술 훈련", "targets":[]},
