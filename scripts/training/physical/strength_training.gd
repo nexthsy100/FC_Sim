@@ -65,6 +65,7 @@ var hint_label: Label
 var timing_button: Button
 var result_panel: PanelContainer
 var result_label: Label
+var retry_button: Button
 var combo_feedback_label: Label
 var combo_feedback_tween: Tween
 var gauge_control: Control
@@ -160,10 +161,10 @@ func build_screen() -> void:
 	result_label = _make_label("훈련 결과", 21)
 	result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	result_box.add_child(result_label)
-	var retry := Button.new()
-	retry.text = "다시 훈련"
-	retry.pressed.connect(_retry_training)
-	result_box.add_child(retry)
+	retry_button = Button.new()
+	retry_button.text = "다시 훈련"
+	retry_button.pressed.connect(_retry_training)
+	result_box.add_child(retry_button)
 	var back := Button.new()
 	back.text = "훈련 목록으로"
 	back.pressed.connect(func(): SceneRouter.go("res://scenes/training.tscn"))
@@ -488,6 +489,9 @@ func _finish_round() -> void:
 		growth_text = "\n능력치 성장 EXP가 누적되었습니다."
 	result_label.text = "%s 훈련 결과\n등급 %s   총점 %d\n노란색 적중 %d회   붉은색 적중 %d회   실패 %d회\n전체 성공률 %.1f%%   노란색 적중률 %.1f%%\n최고 콤보 x%d   총 입력 %d회\nEXP +%d%s" % [training_title, grade, score, yellow_hits, red_hits, misses, ratio * 100.0, perfect_ratio * 100.0, best_combo, attempts, xp, growth_text]
 	result_panel.visible = true
+	if is_instance_valid(retry_button):
+		retry_button.disabled = true
+		retry_button.text = "3일 내 동일 훈련 불가"
 	hint_label.text = "훈련 종료"
 	if is_instance_valid(combo_feedback_label):
 		combo_feedback_label.visible = false
