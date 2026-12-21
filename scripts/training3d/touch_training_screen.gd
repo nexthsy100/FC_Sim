@@ -53,6 +53,7 @@ var charge_button: Control
 var aim_layer: Control
 var result_panel: Control
 var result_label: Label
+var retry_button: Button
 var last_growth_summary: Dictionary = {}
 
 var score_label: Label
@@ -473,7 +474,7 @@ func _build_result_panel(overlay: Control) -> void:
 	content.add_theme_constant_override("separation", 16)
 	panel.add_child(content)
 	result_label = add_label(content, "훈련 결과", 20, GOLD)
-	add_button(content, "다시 훈련", _retry_training, true)
+	retry_button = add_button(content, "다시 훈련", _retry_training, true)
 	add_button(content, "훈련 목록으로", func(): SceneRouter.go("res://scenes/training.tscn"))
 
 func _connect_handler_signals() -> void:
@@ -622,6 +623,9 @@ func _on_training_ended(grade: String, final_score: int, xp: int, stat_key: Stri
 		result_label.text = "보상 저장에 실패했습니다.\n커리어 데이터가 변경되지 않았습니다.\n훈련 목록으로 돌아가 다시 확인해 주세요."
 		return
 	_set_pads_visible(false)
+	if is_instance_valid(retry_button):
+		retry_button.disabled = true
+		retry_button.text = "3일 내 동일 훈련 불가"
 	result_panel.visible = true
 	var growth_lines: Array[String] = []
 	for gain in last_growth_summary.get("gains", []):
