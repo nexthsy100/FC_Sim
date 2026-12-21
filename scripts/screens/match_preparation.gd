@@ -64,7 +64,7 @@ func _build_screen() -> void:
 	margin.add_theme_constant_override("margin_left", 12)
 	margin.add_theme_constant_override("margin_right", 12)
 	margin.add_theme_constant_override("margin_top", 78)
-	margin.add_theme_constant_override("margin_bottom", 10)
+	margin.add_theme_constant_override("margin_bottom", 94)
 	add_child(margin)
 
 	var scroll := ScrollContainer.new()
@@ -132,15 +132,18 @@ func _build_screen() -> void:
 	details.add_child(date_status)
 
 	var pitch_heading := Label.new()
-	pitch_heading.text = "내 팀 선발 배치 · Open Football 전술 포지션"
+	pitch_heading.text = "내 팀 선발 배치"
 	pitch_heading.add_theme_font_size_override("font_size", 19)
 	pitch_heading.add_theme_color_override("font_color", Color("#e6c47b"))
 	root.add_child(pitch_heading)
-	_add_tactics_panel(root)
 
+	# The pitch is the main visual area. Tactical controls follow it, matching
+	# the portrait reference layout; the start action remains fixed at the bottom.
 	var pitch_area := Control.new()
 	pitch_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pitch_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pitch_area.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	pitch_area.custom_minimum_size = Vector2(0, 900)
+	pitch_area.resized.connect(_resize_pitch_area.bind(pitch_area))
 	root.add_child(pitch_area)
 
 	if not _preview_error.is_empty():
@@ -155,13 +158,28 @@ func _build_screen() -> void:
 		var career_team_preview: Variant = _lineup_preview.get("home", {}) if career_club_id == home_id else _lineup_preview.get("away", {})
 		_add_career_team_pitch(pitch_area, career_team_preview)
 
-	_start_button = _make_button("경기 시작 화면  →", true, Vector2(0, 54))
+	_add_tactics_panel(root)
+
+	_start_button = _make_button("경기 시작 화면  →", true, Vector2(0, 58))
+	_start_button.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_start_button.offset_left = 16
+	_start_button.offset_right = -16
+	_start_button.offset_top = -78
+	_start_button.offset_bottom = -12
 	_start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_start_button.disabled = not _preview_error.is_empty()
 	_start_button.pressed.connect(func() -> void:
 		get_tree().change_scene_to_file("res://scenes/match_start.tscn")
 	)
-	root.add_child(_start_button)
+	add_child(_start_button)
+
+
+func _resize_pitch_area(pitch_area: Control) -> void:
+	if not is_instance_valid(pitch_area):
+		return
+	var target_height := clampf(pitch_area.size.x * 1.42, 680.0, 1120.0)
+	if not is_equal_approx(pitch_area.custom_minimum_size.y, target_height):
+		pitch_area.custom_minimum_size.y = target_height
 
 
 func _add_career_team_pitch(parent: Control, team_preview: Variant) -> void:
@@ -178,7 +196,7 @@ func _add_career_team_pitch(parent: Control, team_preview: Variant) -> void:
 
 	# Use the pitch area itself as the image canvas. AspectRatioContainer can
 	# collapse to a zero-sized child in this dynamic VBox layout on mobile.
-	parent.custom_minimum_size = Vector2(0, 760)
+	parent.custom_minimum_size = Vector2(0, clampf(parent.size.x * 1.42, 680.0, 1120.0))
 	parent.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	parent.clip_contents = true
