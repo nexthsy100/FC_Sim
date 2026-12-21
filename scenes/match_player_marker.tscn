@@ -1,8 +1,12 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3 uid="uid://bcn8x0s4g3ayi"]
 
-[ext_resource type="Script" path="res://scripts/screens/match_player_marker.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://cfmva16cqcjnm" path="res://scripts/screens/match_player_marker.gd" id="1_script"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_default"]
+content_margin_left = 5.0
+content_margin_top = 3.0
+content_margin_right = 5.0
+content_margin_bottom = 3.0
 bg_color = Color(0.137, 0.231, 0.294, 1)
 border_width_left = 1
 border_width_top = 1
@@ -13,12 +17,12 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_career"]
 content_margin_left = 5.0
 content_margin_top = 3.0
 content_margin_right = 5.0
 content_margin_bottom = 3.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_career"]
 bg_color = Color(0.09, 0.208, 0.176, 1)
 border_width_left = 2
 border_width_top = 2
@@ -29,34 +33,32 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
-content_margin_left = 5.0
-content_margin_top = 3.0
-content_margin_right = 5.0
-content_margin_bottom = 3.0
 
-[node name="MatchPlayerMarker" type="PanelContainer"]
+[node name="MatchPlayerMarker" type="PanelContainer" unique_id=1318700238]
 custom_minimum_size = Vector2(78, 42)
+offset_right = 140.0
+offset_bottom = 77.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_default")
 script = ExtResource("1_script")
 career_panel_style = SubResource("StyleBoxFlat_career")
 
-[node name="MarkerContent" type="VBoxContainer" parent="."]
+[node name="MarkerContent" type="VBoxContainer" parent="." unique_id=1362825287]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="PositionLabel" type="Label" parent="MarkerContent"]
+[node name="PositionLabel" type="Label" parent="MarkerContent" unique_id=46513470]
 layout_mode = 2
-theme_override_font_sizes/font_size = 10
 theme_override_colors/font_color = Color(0.82, 0.88, 0.94, 1)
+theme_override_font_sizes/font_size = 20
+text = "포지션"
 horizontal_alignment = 1
 vertical_alignment = 1
-text = "포지션"
 
-[node name="PlayerName" type="Label" parent="MarkerContent"]
+[node name="PlayerName" type="Label" parent="MarkerContent" unique_id=1814006792]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 25
+text = "선수명"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
-text = "선수명"
