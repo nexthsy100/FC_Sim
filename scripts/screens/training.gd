@@ -19,88 +19,27 @@ func _ready() -> void:
 		" weekly_limit=3 reset=MONDAY source_based=true")
 
 func _build_screen() -> void:
-	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 82)
-	margin.add_theme_constant_override("margin_bottom", 24)
-	add_child(margin)
-
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 12)
-	margin.add_child(root)
-
-	var title := Label.new()
-	title.text = "3D 개인 훈련"
-	title.add_theme_font_size_override("font_size", 30)
-	root.add_child(title)
-
-	var player := GameState.get_player()
+	VISUAL_THEME.apply_panel($SafeArea/RootLayout/SummaryPanel)
+	var player: Dictionary = GameState.get_player()
 	var cycle: Dictionary = GameState.get_training_cycle_status()
-	var summary := PanelContainer.new()
-	VISUAL_THEME.apply_panel(summary)
-	var summary_column := VBoxContainer.new()
-	summary_column.add_theme_constant_override("separation", 7)
-	summary.add_child(summary_column)
 
-	var summary_row := HBoxContainer.new()
-	summary_row.add_theme_constant_override("separation", 14)
-	summary_column.add_child(summary_row)
-	var points := Label.new()
-	points.text = "훈련 포인트  %d / 100P" % GameState.get_training_points()
-	points.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	points.add_theme_font_size_override("font_size", 17)
-	summary_row.add_child(points)
-
-	var sessions := Label.new()
-	sessions.text = "주간 훈련  %d / 3회" % int(cycle.get("sessions", 0))
-	sessions.add_theme_font_size_override("font_size", 17)
-	sessions.add_theme_color_override("font_color", Color("#8fcca9"))
-	summary_row.add_child(sessions)
-
-	var remaining := Label.new()
-	remaining.text = "남은 횟수 %d회" % int(cycle.get("remaining", 0))
-	remaining.add_theme_font_size_override("font_size", 15)
-	summary_column.add_child(remaining)
+	$SafeArea/RootLayout/SummaryPanel/SummaryColumn/SummaryRow/PointsLabel.text = "훈련 포인트  %d / 100P" % GameState.get_training_points()
+	$SafeArea/RootLayout/SummaryPanel/SummaryColumn/SummaryRow/SessionsLabel.text = "주간 훈련  %d / 3회" % int(cycle.get("sessions", 0))
+	$SafeArea/RootLayout/SummaryPanel/SummaryColumn/RemainingLabel.text = "남은 횟수 %d회" % int(cycle.get("remaining", 0))
 
 	var window_start := str(cycle.get("window_start", ""))
 	var window_end := str(cycle.get("window_end", ""))
 	var next_reset := str(cycle.get("next_reset_date", ""))
-	var window_label := Label.new()
-	window_label.text = "이번 주기  %s ~ %s   ·   다음 갱신 %s(월)" % [
+	$SafeArea/RootLayout/SummaryPanel/SummaryColumn/WindowLabel.text = "이번 주기  %s ~ %s   ·   다음 갱신 %s(월)" % [
 		window_start.replace("-", "."), window_end.replace("-", "."), next_reset.replace("-", ".")
 	]
-	window_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	window_label.add_theme_font_size_override("font_size", 14)
-	window_label.add_theme_color_override("font_color", Color("#a9bdce"))
-	summary_column.add_child(window_label)
-
 	var used_names: Array = cycle.get("used_names", [])
-	var used_label := Label.new()
-	used_label.text = "이번 주 완료 종목  ·  " + (", ".join(PackedStringArray(used_names)) if not used_names.is_empty() else "없음")
-	used_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	used_label.add_theme_font_size_override("font_size", 14)
-	used_label.add_theme_color_override("font_color", Color("#a9bdce"))
-	summary_column.add_child(used_label)
-	root.add_child(summary)
+	$SafeArea/RootLayout/SummaryPanel/SummaryColumn/UsedLabel.text = "이번 주 완료 종목  ·  " + (", ".join(PackedStringArray(used_names)) if not used_names.is_empty() else "없음")
+	$SafeArea/RootLayout/PlayerLabel.text = "%s 선수 · %s" % [str(player.get("name", "선수")), str(player.get("position", ""))]
 
-	var player_label := Label.new()
-	player_label.text = "%s 선수 · %s" % [str(player.get("name", "선수")), str(player.get("position", ""))]
-	player_label.add_theme_font_size_override("font_size", 15)
-	player_label.add_theme_color_override("font_color", Color("#a9bdce"))
-	root.add_child(player_label)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(scroll)
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 10)
-	scroll.add_child(list)
-
+	var list: VBoxContainer = $SafeArea/RootLayout/TrainingScroll/TrainingList
+	for child in list.get_children():
+		child.queue_free()
 	for item in TRAINING_CATALOG:
 		list.add_child(_build_training_card(item, cycle))
 
