@@ -244,6 +244,7 @@ func complete_training_reward(earned_exp: int, stat_key: String, earned_stat_xp:
 		if amount > 0:
 			growth_items.append({"key": str(key), "xp": amount})
 			total_growth_xp += amount
+	var session_date := get_current_date()
 	var old_data := _data.duplicate(true)
 	var old_player_state := PlayerCareerState.get_player_state_by_native_id(native_id)
 	var next_player_state := old_player_state.duplicate(true)
@@ -252,20 +253,22 @@ func complete_training_reward(earned_exp: int, stat_key: String, earned_stat_xp:
 		return {"success": false, "reason": "훈련 후 체력 저장에 실패했습니다.", "growth": {}}
 	_data["training_points"] = maxi(0, get_training_points() - fitness_cost)
 	var history := history_entry.duplicate(true)
-	history["date"] = get_current_date()
+	history["date"] = session_date
 	history["stat_xp_earned"] = total_growth_xp
 	history["training_points_cost"] = fitness_cost
 	history["native_id"] = native_id
 	var entries: Array = _data.get("history", [])
 	entries.append(history)
 	_data["history"] = entries
+	# FC 원본과 동일하게 훈련을 마치면 다음 커리어 날짜로 이동한다.
+	_data["current_date"] = _next_calendar_date(session_date)
 	if not _save():
 		_data = old_data
 		PlayerCareerState.set_player_state_by_native_id(native_id, old_player_state)
 		return {"success": false, "reason": load_error, "growth": {}}
 	var session_id := "training_%d_%d" % [native_id, Time.get_ticks_usec()]
 	var record := PlayerCareerGrowth.record_training_session(native_id, session_id, training_name,
-		growth_items, {"date": get_current_date(), "grade": str(history.get("grade", "")),
+		growth_items, {"date": session_date, "grade": str(history.get("grade", "")),
 		"score": int(history.get("score", 0)), "xp": earned_exp, "result_data": history.get("result_data", {})})
 	if not bool(record.get("success", false)):
 		_data = old_data
@@ -276,7 +279,7 @@ func complete_training_reward(earned_exp: int, stat_key: String, earned_stat_xp:
 	for item in growth_items:
 		growth_entries.append({"key": item.get("key", ""), "xp": item.get("xp", 0)})
 	return {"success": true, "growth": {"gains": [], "growth_entries": growth_entries,
-		"stat_xp_earned": total_growth_xp}}
+		"stat_xp_earned": total_growth_xp}, "current_date": get_current_date()}
 
 func consume_training_points(cost: int) -> Dictionary:
 	if not loaded or not CareerProfile.has_profile():
@@ -289,6 +292,13 @@ func consume_training_points(cost: int) -> Dictionary:
 		_data = old_data
 		return {"success": false, "reason": load_error}
 	return {"success": true, "training_points": get_training_points()}
+
+func _next_calendar_date(date_value: String) -> String:
+	if date_value.length() != 10:
+		return date_value
+	var date_unix := Time.get_unix_time_from_datetime_string(date_value + "T00:00:00") + 86400
+	var next_date := Time.get_datetime_dict_from_unix_time(date_unix)
+	return "%04d-%02d-%02d" % [next_date.year, next_date.month, next_date.day]
 
 func rest_training_points() -> Dictionary:
 	if not loaded or not CareerProfile.has_profile():
@@ -303,9 +313,7 @@ func rest_training_points() -> Dictionary:
 	new_state["fitness"] = mini(10000, int(new_state.get("fitness", 9000)) + 1000)
 	var old_data := _data.duplicate(true)
 	_data["training_points"] = mini(TRAINING_POINTS_MAX, get_training_points() + 10)
-	var date_unix := Time.get_unix_time_from_datetime_string(get_current_date() + "T00:00:00") + 86400
-	var next_date := Time.get_datetime_dict_from_unix_time(date_unix)
-	_data["current_date"] = "%04d-%02d-%02d" % [next_date.year, next_date.month, next_date.day]
+	_data["current_date"] = _next_calendar_date(get_current_date())
 	if not PlayerCareerState.set_player_state_by_native_id(native_id, new_state) or not _save():
 		_data = old_data
 		PlayerCareerState.set_player_state_by_native_id(native_id, old_state)
