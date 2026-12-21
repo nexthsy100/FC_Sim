@@ -43,6 +43,7 @@ var hint_label: Label
 var action_button: Button
 var result_panel: PanelContainer
 var result_label: Label
+var retry_button: Button
 var front_roller: Node3D
 var rear_roller: Node3D
 var training_camera: Camera3D
@@ -94,13 +95,13 @@ func build_screen() -> void:
 	action_button = hud.get_node("Bottom/ActionButton") as Button
 	result_panel = hud.get_node("ResultPanel") as PanelContainer
 	result_label = hud.get_node("ResultPanel/ResultBox/ResultLabel") as Label
-	var retry := hud.get_node("ResultPanel/ResultBox/RetryButton") as Button
+	retry_button = hud.get_node("ResultPanel/ResultBox/RetryButton") as Button
 	var back := hud.get_node("ResultPanel/ResultBox/BackButton") as Button
 
 	gauge_control.draw.connect(_draw_gauge)
 	action_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	action_button.pressed.connect(_on_run_pressed)
-	retry.pressed.connect(_retry_training)
+	retry_button.pressed.connect(_retry_training)
 	back.pressed.connect(func(): SceneRouter.go("res://scenes/training.tscn"))
 
 	_start_round()
@@ -316,6 +317,9 @@ func _finish_round() -> void:
 		growth_text = "\n능력치 성장 EXP가 누적되었습니다."
 	result_label.text = "스피드 훈련 결과\n등급 %s   총점 %d\n최고 속도 유지 %.1f초\n버튼 입력 %d회\nEXP +%d%s" % [_get_grade(), roundi(score), full_gauge_time, presses, xp, growth_text]
 	result_panel.visible = true
+	if is_instance_valid(retry_button):
+		retry_button.disabled = true
+		retry_button.text = "3일 내 동일 훈련 불가"
 	hint_label.text = "훈련 종료"
 
 func _get_grade() -> String:
