@@ -108,6 +108,89 @@ func _matchday_failure(reason: String, fixture_id: String) -> Dictionary:
 	}
 
 
+## Starts one fixture as an incremental live session. Does not execute a full match.
+func begin_live_fixture(fixture_id: String) -> Dictionary:
+	if _runtime == null:
+		return _live_failure("native_runtime_not_configured")
+	if not _runtime.has_method("begin_live_fixture"):
+		return _live_failure("native_begin_live_fixture_api_missing")
+	if not SeasonSchedule.loaded or not PlayerCareerState.loaded:
+		return _live_failure("required_autoload_not_ready")
+	var fixture := SeasonSchedule.get_fixture(fixture_id)
+	if fixture.is_empty():
+		return _live_failure("unknown_fixture_id: " + fixture_id)
+	if str(fixture.get("status", "")) == "completed" or not PlayerCareerStats.get_match_record(fixture_id).is_empty():
+		return _live_failure("fixture_already_completed: " + fixture_id)
+	var home_id := str(fixture.get("home_club_id", ""))
+	var away_id := str(fixture.get("away_club_id", ""))
+	var match_date := str(fixture.get("date", ""))
+	if home_id.is_empty() or away_id.is_empty() or match_date.is_empty():
+		return _live_failure("fixture_context_incomplete: " + fixture_id)
+	var state_payload_json := PlayerCareerState.get_native_state_payload([home_id, away_id])
+	var state_payload: Variant = JSON.parse_string(state_payload_json)
+	if not state_payload is Dictionary or state_payload.is_empty():
+		return _live_failure("invalid_or_empty_player_state_payload")
+	var raw := str(_runtime.call("begin_live_fixture", fixture_id, match_date, home_id, away_id, state_payload_json))
+	var parsed: Variant = JSON.parse_string(raw)
+	if not parsed is Dictionary or str(parsed.get("status", "")).begins_with("LIVE_MATCH_") == false:
+		return _live_failure("native_begin_failed: " + raw.left(1200))
+	if int(parsed.get("session_id", 0)) <= 0:
+		return _live_failure("native_begin_missing_session_id")
+	print("[FixtureMatchRunner] LIVE_FIXTURE_BEGAN id=", fixture_id,
+		" session=", parsed.get("session_id", 0))
+	return {"success": true, "fixture": fixture.duplicate(true), "snapshot": parsed}
+
+
+func advance_live_fixture(session_id: int, tick_budget: int = 120) -> Dictionary:
+	if _runtime == null or not _runtime.has_method("advance_live_fixture"):
+		return _live_failure("native_advance_live_fixture_api_missing")
+	if session_id <= 0 or tick_budget <= 0:
+		return _live_failure("invalid_live_advance_arguments")
+	var raw := str(_runtime.call("advance_live_fixture", session_id, tick_budget))
+	var parsed: Variant = JSON.parse_string(raw)
+	if not parsed is Dictionary or str(parsed.get("status", "")) == "LIVE_MATCH_FAILED":
+		return _live_failure("native_advance_failed: " + raw.left(1200))
+	return {"success": true, "snapshot": parsed}
+
+
+func get_live_fixture_snapshot(session_id: int) -> Dictionary:
+	if _runtime == null or not _runtime.has_method("get_live_fixture_snapshot") or session_id <= 0:
+		return _live_failure("native_snapshot_api_or_session_invalid")
+	var raw := str(_runtime.call("get_live_fixture_snapshot", session_id))
+	var parsed: Variant = JSON.parse_string(raw)
+	if not parsed is Dictionary or str(parsed.get("status", "")) == "LIVE_MATCH_FAILED":
+		return _live_failure("native_snapshot_failed: " + raw.left(1200))
+	return {"success": true, "snapshot": parsed}
+
+
+## Commits only the selected fixture after the native session reaches its final whistle.
+func finish_live_fixture(fixture_id: String, session_id: int) -> Dictionary:
+	if _runtime == null or not _runtime.has_method("finish_live_fixture"):
+		return _live_failure("native_finish_live_fixture_api_missing")
+	if not SeasonSchedule.loaded or not PlayerCareerStats.loaded:
+		return _live_failure("required_autoload_not_ready")
+	var fixture := SeasonSchedule.get_fixture(fixture_id)
+	if fixture.is_empty():
+		return _live_failure("unknown_fixture_id: " + fixture_id)
+	var raw := str(_runtime.call("finish_live_fixture", session_id))
+	var parsed: Variant = JSON.parse_string(raw)
+	if not parsed is Dictionary or str(parsed.get("status", "")) != "MATCH_DATA_OK":
+		return _live_failure("native_finish_failed: " + raw.left(1200))
+	if not PlayerCareerStats.record_completed_fixture(fixture, parsed, true):
+		return _live_failure("player_stats_save_failed: " + PlayerCareerStats.load_error)
+	if not SeasonSchedule.mark_completed(fixture_id, true):
+		return _live_failure("stats_saved_schedule_pending: " + SeasonSchedule.load_error)
+	print("[FixtureMatchRunner] LIVE_FIXTURE_RESULT_COMMITTED id=", fixture_id,
+		" score=", parsed.get("home_score", 0), "-", parsed.get("away_score", 0),
+		" players=", parsed.get("player_match_stats", []).size())
+	return {"success": true, "result": parsed}
+
+
+func _live_failure(reason: String) -> Dictionary:
+	push_error("[FixtureMatchRunner] LIVE_FIXTURE_FAILED reason=" + reason)
+	return {"success": false, "error": reason}
+
+
 func play_fixture(fixture_id: String) -> bool:
 	if _runtime == null:
 		return _fail("native_runtime_not_configured")
