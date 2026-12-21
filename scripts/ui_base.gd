@@ -3,6 +3,8 @@ extends Control
 const TEXT_COLOR := Color("#F3F5F2")
 const MUTED_COLOR := Color("#AAB8B5")
 const GOLD_COLOR := Color("#D8B76A")
+# Compatibility alias used by imported FC training screens.
+const GOLD := GOLD_COLOR
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
