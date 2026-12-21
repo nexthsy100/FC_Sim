@@ -9,9 +9,6 @@ class_name MatchPlayerMarker
 var normalized_position := Vector2(0.5, 0.5)
 
 func configure(starter: Dictionary, position_value: Vector2) -> void:
-	# Keep the marker at the exact scene-authored dimensions on every screen.
-	custom_minimum_size = Vector2(78, 42)
-	size = Vector2(78, 42)
 	var is_career_player := bool(starter.get("is_career_player", false))
 	var name_value := str(starter.get("name", "선수"))
 	var position_group := _position_name(str(starter.get("position_group", "")))
@@ -21,6 +18,9 @@ func configure(starter: Dictionary, position_value: Vector2) -> void:
 		add_theme_stylebox_override("panel", career_panel_style)
 	normalized_position = position_value
 	tooltip_text = "%s · %s" % [name_value, str(starter.get("position_slot", ""))]
+	# Apply dimensions after text assignment so long names cannot enlarge the marker.
+	custom_minimum_size = Vector2(78, 42)
+	size = Vector2(78, 42)
 	visible = true
 
 func set_normalized_position(value: Vector2) -> void:
