@@ -5,16 +5,24 @@ set "STAGE=INIT"
 set "EXIT_CODE=0"
 set "LOG_DIR=%~dp0Log"
 set "LOG_FILE=%LOG_DIR%\fc_visual_theme_verification.txt"
-set "GODOT=D:\godot\Godot471.exe"
+set "GODOT=D:\Godot_v472.exe"
 
 if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
-echo [0%%] FC original visual theme verification starting
+> "%LOG_FILE%" echo FC visual theme verification log - Godot 4.7.2
+ echo [0%%] FC original visual theme verification starting
 if not exist "%GODOT%" (
   set "STAGE=GODOT_NOT_FOUND"
   set "EXIT_CODE=2"
   goto :fail
 )
 
+echo [10%%] Godot executable found: "%GODOT%"
+"%GODOT%" --version >> "%LOG_FILE%" 2>&1
+if errorlevel 1 (
+  set "STAGE=GODOT_VERSION_CHECK"
+  set "EXIT_CODE=2"
+  goto :fail
+)
 echo [15%%] Checking verification script
 set "STAGE=SCRIPT_CHECK"
 if not exist "tools\verify_fc_visual_theme.gd" (
