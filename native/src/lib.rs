@@ -983,7 +983,7 @@ fn run_fixture_match_data(fixture_id: &str, match_date: &str, home_club_id: &str
     }
     let home = build_kleague_squad_with_states(home_club_id, 1, date, &player_states)?;
     let away = build_kleague_squad_with_states(away_club_id, 2, date, &player_states)?;
-    run_match_data(home, away, date, fixture_id)
+    run_match_data(home, away, date, fixture_id, CompetitionKind::League)
 }
 
 fn run_demo_match() -> Result<String, String> {
@@ -1014,7 +1014,7 @@ fn run_demo_match_data() -> Result<String, String> {
         .ok_or_else(|| String::from("Invalid K League fixture date"))?;
     let home = build_kleague_squad("SUWON_BLUEWINGS", 1, date)?;
     let away = build_kleague_squad("FC_SEOUL", 2, date)?;
-    run_match_data(home, away, date, "fc-sim-kleague-2027-data")
+    run_match_data(home, away, date, "fc-sim-kleague-2027-data", CompetitionKind::Friendly)
 }
 
 fn build_player_metadata_json(player_ids: &[u32]) -> Result<String, String> {
@@ -1072,7 +1072,7 @@ fn build_player_metadata_json(player_ids: &[u32]) -> Result<String, String> {
 }
 
 
-fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_id: &str) -> Result<String, String> {
+fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_id: &str, competition_kind: CompetitionKind) -> Result<String, String> {
     let home_player_ids: Vec<u32> = home.main_squad.iter().chain(home.substitutes.iter()).map(|player| player.id).collect();
     let away_player_ids: Vec<u32> = away.main_squad.iter().chain(away.substitutes.iter()).map(|player| player.id).collect();
     let home_player_set: std::collections::HashSet<u32> = home_player_ids.iter().copied().collect();
@@ -1091,7 +1091,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     MidfielderCensus::reset();
     helper_diag::HelperDiag::reset();
     time_band_diag::TimeBandDiag::reset();
-    let fixture = FixtureContext::new(fixture_id, date, CompetitionKind::Friendly, false);
+    let fixture = FixtureContext::new(fixture_id, date, competition_kind, false);
     let mut config = MatchEngineConfig::for_fixture(&fixture, true);
     config.seed = Some(fixture.seed);
     config.match_recordings = true;
