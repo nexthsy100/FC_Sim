@@ -131,25 +131,37 @@ func _canonical_training_name(training_name: String) -> String:
 	if value.contains("근력") or value.contains("웨이트"): return "근력(스테미너)"
 	return value
 
+func _get_monday_of_week(date_value: String) -> String:
+	if date_value.length() != 10:
+		return date_value
+	var date_unix := Time.get_unix_time_from_datetime_string(date_value + "T00:00:00")
+	var date_info := Time.get_datetime_dict_from_unix_time(date_unix)
+	# Godot weekday: Sunday=0 ... Saturday=6. Monday is the weekly reset anchor.
+	var days_since_monday := (int(date_info.get("weekday", 1)) + 6) % 7
+	var monday_info := Time.get_datetime_dict_from_unix_time(date_unix - days_since_monday * 86400)
+	return "%04d-%02d-%02d" % [monday_info.year, monday_info.month, monday_info.day]
+
 func get_training_cycle_status() -> Dictionary:
 	var today := get_current_date()
-	var today_unix := Time.get_unix_time_from_datetime_string(today + "T00:00:00")
-	var start_info := Time.get_datetime_dict_from_unix_time(today_unix - 2 * 86400)
-	var window_start := "%04d-%02d-%02d" % [start_info.year, start_info.month, start_info.day]
+	var window_start := _get_monday_of_week(today)
+	var next_monday := _next_calendar_date(window_start)
+	for _day in range(6):
+		next_monday = _next_calendar_date(next_monday)
 	var used_names: Array[String] = []
 	var sessions := 0
 	for entry in _data.get("history", []):
 		if not entry is Dictionary:
 			continue
 		var entry_date := str(entry.get("date", "")).substr(0, 10)
-		if entry_date < window_start or entry_date > today:
+		if entry_date < window_start or entry_date >= next_monday:
 			continue
 		sessions += 1
 		var canonical := _canonical_training_name(str(entry.get("training", "")))
 		if not canonical.is_empty() and not used_names.has(canonical):
 			used_names.append(canonical)
-	return {"window_start": window_start, "window_end": today, "sessions": sessions,
-		"remaining": maxi(0, TRAINING_CYCLE_MAX_SESSIONS - sessions), "used_names": used_names}
+	return {"window_start": window_start, "window_end": _next_calendar_date(next_monday.substr(0, 10)),
+		"sessions": sessions, "remaining": maxi(0, TRAINING_CYCLE_MAX_SESSIONS - sessions),
+		"used_names": used_names, "reset_day": "월요일"}
 
 func can_train(training_name: String) -> Dictionary:
 	if not loaded:
@@ -168,9 +180,9 @@ func can_train(training_name: String) -> Dictionary:
 		return {"success": false, "reason": "선택할 수 없는 훈련입니다."}
 	var cycle := get_training_cycle_status()
 	if int(cycle.get("sessions", 0)) >= TRAINING_CYCLE_MAX_SESSIONS:
-		return {"success": false, "reason": "최근 3일 동안 가능한 훈련 3회를 모두 사용했습니다."}
+		return {"success": false, "reason": "이번 주 훈련 3회를 모두 사용했습니다. 다음 월요일에 훈련 횟수가 갱신됩니다."}
 	if cycle.get("used_names", []).has(_canonical_training_name(training_name)):
-		return {"success": false, "reason": "최근 3일 주기에는 이미 진행한 훈련입니다."}
+		return {"success": false, "reason": "이번 주에 이미 진행한 훈련입니다. 다음 월요일에 다시 선택할 수 있습니다."}
 	if get_training_points() < TRAINING_POINTS_COST:
 		return {"success": false, "reason": "훈련 포인트가 부족합니다. 휴식이 필요합니다."}
 	return {"success": true, "remaining": int(cycle.get("remaining", 0))}
