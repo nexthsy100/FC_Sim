@@ -3,8 +3,10 @@ setlocal EnableExtensions
 chcp 65001 >nul
 title FC_Sim 2027 K1 K2 Schedule Generation
 
-set "PROJECT=E:\01\FC_Sim"
-set "GODOT=D:\Godot_v472.exe"
+set "PROJECT=%~dp0"
+set "GODOT="
+if exist "D:\godot\Godot_v472.exe" set "GODOT=D:\godot\Godot_v472.exe"
+if not defined GODOT if exist "D:\Godot_v472.exe" set "GODOT=D:\Godot_v472.exe"
 set "LOG=%PROJECT%\Log\generate_2027_schedule_latest.txt"
 set "STAGE=initialization"
 set "FAIL_CODE=1"
@@ -24,8 +26,9 @@ if errorlevel 1 goto :fail
 type nul > "%LOG%"
 
 set "STAGE=check_godot_executable"
+if not defined GODOT goto :fail
 if not exist "%GODOT%" goto :fail
-echo [10%%] Godot 4.7.2 found.
+echo [10%%] Godot 4.7.2 found: %GODOT%
 
 echo [20%%] Generating 39-round K1 and K2 calendars...
 set "STAGE=godot_schedule_generation"
