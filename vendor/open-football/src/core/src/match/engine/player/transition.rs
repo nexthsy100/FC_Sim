@@ -29,6 +29,8 @@ pub enum TransitionSource {
     /// A set-piece teleport forced a state (the corner centre-back
     /// push-up that lands directly in `AttackingCorner`).
     SetPiece,
+    /// A live user action requested for the controlled player.
+    UserCommand,
 }
 
 impl TransitionSource {
@@ -41,6 +43,7 @@ impl TransitionSource {
             TransitionSource::Reset => "reset",
             TransitionSource::Substitution => "substitution",
             TransitionSource::SetPiece => "set_piece",
+            TransitionSource::UserCommand => "user_command",
         }
     }
 
@@ -54,6 +57,7 @@ impl TransitionSource {
             TransitionSource::Reset => "gray60",
             TransitionSource::Substitution => "green4",
             TransitionSource::SetPiece => "orange3",
+            TransitionSource::UserCommand => "purple",
         }
     }
 }
@@ -220,7 +224,7 @@ mod recorder {
     // `BAND_WIDTH` wide (snapshot-pinned by `compact_id_snapshot`).
     const BAND_WIDTH: u16 = 25;
     const DENSE_STATES: usize = 1 + 4 * BAND_WIDTH as usize; // 101
-    const NUM_SOURCES: usize = 6;
+    const NUM_SOURCES: usize = 7;
     const EDGE_BITS: usize = DENSE_STATES * DENSE_STATES * NUM_SOURCES;
     const SEEN_WORDS: usize = EDGE_BITS.div_ceil(64);
     static SEEN_BITS: [AtomicU64; SEEN_WORDS] = [const { AtomicU64::new(0) }; SEEN_WORDS];
