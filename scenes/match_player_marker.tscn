@@ -36,6 +36,7 @@ content_margin_bottom = 3.0
 
 [node name="MatchPlayerMarker" type="PanelContainer"]
 custom_minimum_size = Vector2(78, 42)
+size = Vector2(78, 42)
 theme_override_styles/panel = SubResource("StyleBoxFlat_default")
 script = ExtResource("1_script")
 career_panel_style = SubResource("StyleBoxFlat_career")
@@ -50,6 +51,7 @@ theme_override_font_sizes/font_size = 10
 theme_override_colors/font_color = Color(0.82, 0.88, 0.94, 1)
 horizontal_alignment = 1
 vertical_alignment = 1
+clip_text = true
 text = "포지션"
 
 [node name="PlayerName" type="Label" parent="MarkerContent"]
@@ -58,5 +60,5 @@ theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 horizontal_alignment = 1
 vertical_alignment = 1
-autowrap_mode = 3
+clip_text = true
 text = "선수명"
