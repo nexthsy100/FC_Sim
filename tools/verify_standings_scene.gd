@@ -79,10 +79,12 @@ func _run() -> void:
 
 	var row_scene := load("res://scenes/common/cards/standings_team_row.tscn") as PackedScene
 	var player_row_scene := load("res://scenes/common/cards/player_rank_row.tscn") as PackedScene
+	_check(player_row_scene != null, "reusable personal ranking row scene loads")
+	var player_row_scene := load("res://scenes/common/cards/player_rank_row.tscn") as PackedScene
 	_check(player_row_scene != null, "editable personal ranking row scene loads")
 	_check(row_scene != null, "reusable standings team row scene loads")
 	var screen_script := FileAccess.get_file_as_string("res://scripts/screens/standings.gd")
-	_check(not screen_script.contains("Button.new()") and not screen_script.contains("Label.new()") and not screen_script.contains("PanelContainer.new()") and not screen_script.contains("Button.new()"), "standings controls are not constructed in code")
+	_check(not screen_script.contains("Button.new()") and not screen_script.contains("Label.new()") and not screen_script.contains("PanelContainer.new()") and not screen_script.contains("Button.new()") and not screen_script.contains("Button.new()"), "standings controls are not constructed in code")
 	_check(not screen_script.contains("simulate_league_matches") and not screen_script.contains("mark_completed") and not screen_script.contains("record_match") and not screen_script.contains("save_stats"), "standings screen never simulates matches or changes records")
 
 	_check((match_stats.get("matches") as Dictionary).size() == previous_match_count, "match records remain unchanged")
