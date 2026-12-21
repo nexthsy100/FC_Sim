@@ -358,7 +358,7 @@ impl OpenFootballRuntime {
             LIVE_MATCH_SESSIONS.with(|sessions| { sessions.borrow_mut().insert(session_id, session); });
             Ok(live_snapshot_json(session_id, snapshot))
         })();
-        GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))))
+        GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))).as_str())
     }
 
     #[func]
@@ -372,7 +372,7 @@ impl OpenFootballRuntime {
             session.advance(tick_budget as usize);
             Ok(live_snapshot_json(session_id as u64, session.snapshot()))
         });
-        GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))))
+        GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))).as_str())
     }
 
     #[func]
@@ -385,7 +385,7 @@ impl OpenFootballRuntime {
             let Some(session) = sessions.get(&(session_id as u64)) else { return Err(String::from("Unknown live match session ID")); };
             Ok(live_snapshot_json(session_id as u64, session.snapshot()))
         });
-        GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))))
+        GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))).as_str())
     }
 
     fn simulate_demo_match(&self) -> GString {
