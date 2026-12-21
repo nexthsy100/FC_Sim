@@ -380,11 +380,13 @@ func submit_action(action_id: String) -> void:
 		_resolve_action(false)
 		return
 	var timing_error := absf(prompt_elapsed - active_prompt_target_time)
-	var player_data := GameState.get_player()
-	var technical := GameData.get_equipped_skill_level(player_data, "technical")
-	var first_touch := GameData.get_equipped_skill_level(player_data, "first_touch")
-	var trickster := GameData.get_equipped_skill_level(player_data, "trickster") if active_action_id == "feint" else 0
-	var press_proven := GameData.get_equipped_skill_level(player_data, "press_proven")
+	var game_state: Node = get_node("/root/GameState")
+	var game_data: Node = get_node("/root/GameData")
+	var player_data: Dictionary = game_state.call("get_player")
+	var technical := int(game_data.call("get_equipped_skill_level", player_data, "technical"))
+	var first_touch := int(game_data.call("get_equipped_skill_level", player_data, "first_touch"))
+	var trickster := int(game_data.call("get_equipped_skill_level", player_data, "trickster")) if active_action_id == "feint" else 0
+	var press_proven := int(game_data.call("get_equipped_skill_level", player_data, "press_proven"))
 	var perfect_limit := clampf(PERFECT_WINDOW - _as_float(current_difficulty - 1) * 0.010 + _as_float(technical) * 0.012 + _as_float(first_touch) * 0.008 + _as_float(trickster) * 0.015, 0.075, 0.24)
 	var good_limit := clampf(GOOD_WINDOW - _as_float(current_difficulty - 1) * 0.018 + _as_float(technical) * 0.012 + _as_float(first_touch) * 0.010 + _as_float(press_proven) * 0.020, 0.16, 0.48)
 	if timing_error <= perfect_limit:
@@ -395,9 +397,11 @@ func submit_action(action_id: String) -> void:
 		_resolve_action(false)
 
 func _get_dribble_skill_score_multiplier() -> float:
-	var player_data := GameState.get_player()
-	var rapid := GameData.get_equipped_skill_level(player_data, "rapid")
-	var quick_step := GameData.get_equipped_skill_level(player_data, "quick_step")
+	var game_state: Node = get_node("/root/GameState")
+	var game_data: Node = get_node("/root/GameData")
+	var player_data: Dictionary = game_state.call("get_player")
+	var rapid := int(game_data.call("get_equipped_skill_level", player_data, "rapid"))
+	var quick_step := int(game_data.call("get_equipped_skill_level", player_data, "quick_step"))
 	return 1.0 + _as_float(rapid) * 0.025 + _as_float(quick_step) * 0.020
 
 func _resolve_action(success: bool, judgement: String = "MISS") -> void:
