@@ -230,10 +230,15 @@ func _add_career_team_pitch(parent: VBoxContainer, team_preview: Variant) -> voi
 		marker.add_theme_stylebox_override("panel", style)
 		var name_label := Label.new()
 		var player_name := str(starter.get("name", "선수"))
-		name_label.text = ("★ " if bool(starter.get("is_career_player", false)) else "") + player_name
+		var position_group := _position_name(str(starter.get("position_group", "")))
+		name_label.text = "%s%s\n%s" % [
+			"★ " if bool(starter.get("is_career_player", false)) else "",
+			position_group,
+			player_name
+		]
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		name_label.add_theme_font_size_override("font_size", 10)
+		name_label.add_theme_font_size_override("font_size", 9)
 		name_label.add_theme_color_override("font_color", Color("#ffe08a") if bool(starter.get("is_career_player", false)) else Color("#ffffff"))
 		name_label.clip_text = true
 		marker.add_child(name_label)
