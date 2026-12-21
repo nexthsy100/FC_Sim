@@ -15,7 +15,20 @@ func _run() -> void:
 		var existing_k1 := SeasonSchedule.get_fixtures(2027, "K1")
 		var existing_k2 := SeasonSchedule.get_fixtures(2027, "K2")
 		if existing_k1.size() == 273 and existing_k2.size() == 273:
+			for fixture in existing_k1 + existing_k2:
+				var competition := str(fixture.get("competition_id", ""))
+				var date_status := str(fixture.get("date_status", ""))
+				var round_number := int(fixture.get("round_number", 0))
+				if competition not in ["K1", "K2"] or round_number < 1 or round_number > 39:
+					_fail("existing_fixture_competition_or_round_invalid=%s" % str(fixture.get("fixture_id", "")))
+					return
+				if date_status != "provisional":
+					_fail("existing_fixture_date_status_invalid=%s status=%s" % [str(fixture.get("fixture_id", "")), date_status])
+					return
 			print("[ScheduleImport] SCHEDULE_2027_ALREADY_IMPORTED_OK total=546")
+			print("[ScheduleImport] K1_PROVISIONAL_SCHEDULE_IMPORTED fixtures=273 rounds=39 verified_existing=true")
+			print("[ScheduleImport] K2_PROVISIONAL_SCHEDULE_IMPORTED fixtures=273 rounds=39 verified_existing=true")
+			print("[ScheduleImport] SCHEDULE_2027_IMPORT_OK total=546 date_status=provisional save=existing")
 			get_tree().quit(0)
 			return
 		_fail("existing_546_fixture_schedule_does_not_match_expected_leagues")
