@@ -37,7 +37,7 @@ var _pre_match_markers: Array[Control] = []
 
 func _ready() -> void:
 	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
-	_fixture_id = SeasonSchedule.selected_fixture_id
+	_fixture_id = SeasonSchedule.get_selected_fixture_id()
 	_fixture = SeasonSchedule.get_fixture(_fixture_id)
 	if _fixture.is_empty() or not CareerProfile.has_profile():
 		_show_error("경기 일정 또는 커리어 프로필을 찾을 수 없습니다.")
