@@ -3,7 +3,7 @@ extends Node
 ## never fabricated here. Fixture IDs are stable for a season/competition/round/pairing.
 
 var save_path: String = "user://season_schedule.json"
-const BUNDLED_save_path := "res://data/k_league_2027/season_schedule_2027.json"
+const BUNDLED_SAVE_PATH := "res://data/k_league_2027/season_schedule_2027.json"
 const SCHEMA_VERSION := 1
 const IMPORT_DATA_TYPE := "FC_SIM_AUTHORITATIVE_FIXTURES"
 const DEFAULT_IMPORT_PATH := "user://incoming/fixtures_2027.json"
@@ -21,7 +21,7 @@ func _ready() -> void:
 func load_schedule() -> bool:
 	fixtures.clear()
 	load_error = ""
-	var source_path := save_path if FileAccess.file_exists(save_path) else BUNDLED_save_path
+	var source_path := save_path if FileAccess.file_exists(save_path) else BUNDLED_SAVE_PATH
 	if FileAccess.file_exists(source_path):
 		var file := FileAccess.open(source_path, FileAccess.READ)
 		if file == null:
@@ -36,8 +36,8 @@ func load_schedule() -> bool:
 		if not rows is Dictionary:
 			load_error = "시즌 일정 파일에 fixtures가 없습니다: " + source_path
 			return false
-		if rows.is_empty() and source_path == save_path and FileAccess.file_exists(BUNDLED_save_path):
-			var bundled_file := FileAccess.open(BUNDLED_save_path, FileAccess.READ)
+		if rows.is_empty() and source_path == save_path and FileAccess.file_exists(BUNDLED_SAVE_PATH):
+			var bundled_file := FileAccess.open(BUNDLED_SAVE_PATH, FileAccess.READ)
 			if bundled_file == null:
 				load_error = "공유 시즌 일정 파일을 열 수 없습니다."
 				return false
@@ -52,7 +52,7 @@ func load_schedule() -> bool:
 				return false
 			if not bundled_rows.is_empty():
 				rows = bundled_rows
-				source_path = BUNDLED_save_path
+				source_path = BUNDLED_SAVE_PATH
 		fixtures = rows.duplicate(true)
 		print("[SeasonSchedule] SOURCE_LOADED path=", source_path)
 	loaded = true
@@ -397,16 +397,16 @@ func export_bundled_schedule() -> bool:
 	if k1.size() != 273 or k2.size() != 273:
 		load_error = "공유 일정 내보내기에는 K1/K2 각 273경기가 필요합니다."
 		return false
-	if FileAccess.file_exists(BUNDLED_save_path):
-		load_error = "공유 일정 파일이 이미 존재하여 덮어쓰기를 거부합니다: " + BUNDLED_save_path
+	if FileAccess.file_exists(BUNDLED_SAVE_PATH):
+		load_error = "공유 일정 파일이 이미 존재하여 덮어쓰기를 거부합니다: " + BUNDLED_SAVE_PATH
 		return false
-	var file := FileAccess.open(BUNDLED_save_path, FileAccess.WRITE)
+	var file := FileAccess.open(BUNDLED_SAVE_PATH, FileAccess.WRITE)
 	if file == null:
 		load_error = "공유 일정 파일 생성 실패: " + error_string(FileAccess.get_open_error())
 		return false
 	file.store_string(JSON.stringify({"schema_version": SCHEMA_VERSION, "fixtures": fixtures}, "\t"))
 	file.close()
-	print("[SeasonSchedule] BUNDLED_SCHEDULE_EXPORTED path=", BUNDLED_save_path,
+	print("[SeasonSchedule] BUNDLED_SCHEDULE_EXPORTED path=", BUNDLED_SAVE_PATH,
 		" total=", fixtures.size(), " K1=", k1.size(), " K2=", k2.size())
 	return true
 
