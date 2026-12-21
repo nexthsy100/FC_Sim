@@ -239,11 +239,12 @@ func _add_career_team_pitch(parent: Control, team_preview: Variant) -> void:
 		name_label.clip_text = true
 		marker.add_child(name_label)
 		var normalized: Vector2 = slot_positions[slot]
-		var fitted_rect := _fitted_pitch_rect(pitch, board.texture)
-		marker.position = fitted_rect.position + normalized * fitted_rect.size - marker.custom_minimum_size * 0.5
+		marker.set_meta("pitch_normalized_position", normalized)
 		marker.tooltip_text = "%s · %s" % [player_name, slot]
 		pitch.add_child(marker)
 
+	pitch.resized.connect(_position_pitch_markers.bind(pitch, board))
+	call_deferred("_position_pitch_markers", pitch, board)
 	print("[MatchPreparation] CAREER_TEAM_PITCH_RENDERED formation=", str(team_preview.get("formation", "")),
 		" starters=", starters.size(), " board_layout=direct_full_rect fullscreen_area=true simulation_started=false")
 
@@ -341,3 +342,15 @@ func _fitted_pitch_rect(container: Control, texture: Texture2D) -> Rect2:
 	var scale_factor := minf(container.size.x / source_size.x, container.size.y / source_size.y)
 	var fitted_size := source_size * scale_factor
 	return Rect2((container.size - fitted_size) * 0.5, fitted_size)
+
+
+func _position_pitch_markers(pitch: Control, board: TextureRect) -> void:
+	if not is_instance_valid(pitch) or not is_instance_valid(board):
+		return
+	var fitted_rect := _fitted_pitch_rect(pitch, board.texture)
+	if fitted_rect.size.x <= 0.0 or fitted_rect.size.y <= 0.0:
+		return
+	for child in pitch.get_children():
+		if child is PanelContainer and child.has_meta("pitch_normalized_position"):
+			var normalized: Vector2 = child.get_meta("pitch_normalized_position")
+			child.position = fitted_rect.position + normalized * fitted_rect.size - child.custom_minimum_size * 0.5
