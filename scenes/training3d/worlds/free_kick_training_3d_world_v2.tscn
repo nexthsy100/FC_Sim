@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://b5dm4oqjb3qps"]
 
 [ext_resource type="PackedScene" uid="uid://c4xdsenlaxrrb" path="res://scenes/training3d/shared/training_25d_base_world.tscn" id="1_base"]
-[ext_resource type="Script" uid="uid://breuwp0fo6twl" path="res://scripts/training3d/FreeKickTraining25D_v2.gd" id="2_script"]
+[ext_resource type="Script" path="res://scripts/training3d/FreeKickTraining25D_v2.gd" id="2_script"]
 [ext_resource type="Material" uid="uid://skie0b5bnsyx" path="res://assets/Mesh/Object/FreeKick_Mannequin_01/FreeKick_Mannequin_02_Mat.tres" id="3_amaxw"]
 [ext_resource type="ArrayMesh" uid="uid://b0bhphrk3lk51" path="res://assets/Mesh/Object/FreeKick_Mannequin_01/FreeKick_Mannequin_01.fbx" id="3_i3cmo"]
 

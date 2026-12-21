@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bh35nfwdp1vub"]
 
-[ext_resource type="Script" uid="uid://b43kyx1is02xu" path="res://scripts/training3d/ui/touch_impact_pad.gd" id="1_impact"]
+[ext_resource type="Script" path="res://scripts/training3d/ui/touch_impact_pad.gd" id="1_impact"]
 [ext_resource type="Texture2D" uid="uid://cujh1dx6yj70j" path="res://assets/ui/touch/impact_pad_base.svg" id="2_base"]
 [ext_resource type="Texture2D" uid="uid://ca314kqd44xj8" path="res://assets/ui/touch/impact_marker.svg" id="3_marker"]
 
