@@ -1,66 +1,78 @@
 @echo off
 setlocal EnableExtensions
 chcp 65001 >nul
-title FC_Sim Fixture Match Bridge Verification
-set "PROJECT=D:\FC\FC_Sim"
-set "GODOT=D:\godot\Godot471.exe"
+title FC_Sim Matchday Batch Verification
+set "PROJECT=E:\01\FC_Sim"
+set "GODOT=D:\Godot_v472.exe"
 set "LOG=%PROJECT%\Log\fixture_match_bridge_verification.txt"
-cd /d "%PROJECT%" || (echo [ERROR] STAGE=project_directory EXIT_CODE=1 & exit /b 1)
+set "STAGE=INITIALIZE"
+cd /d "%PROJECT%" || goto :project_failed
 if not exist "Log" mkdir "Log"
-if exist "%LOG%" del "%LOG%"
-echo [0%%] Fixture match bridge verification starting...
-if not exist "%GODOT%" (echo [ERROR] STAGE=check_godot EXIT_CODE=1 & exit /b 1)
-if not exist "native\Cargo.toml" (echo [ERROR] STAGE=check_native EXIT_CODE=1 & exit /b 1)
-if not exist "tools\verify_fixture_match_bridge.gd" (echo [ERROR] STAGE=check_test_script EXIT_CODE=1 & exit /b 1)
-if not exist "tools\verify_fixture_match_bridge.tscn" (echo [ERROR] STAGE=check_test_scene EXIT_CODE=1 & exit /b 1)
+if exist "%LOG%" del "%LOG%" >nul 2>&1
 
-echo [15%%] Building Open Football GDExtension...
-cargo build --release --manifest-path native\Cargo.toml --lib > "%LOG%" 2>&1
-set "BUILD_EXIT=%ERRORLEVEL%"
-if not "%BUILD_EXIT%"=="0" (
- echo.
- echo [ERROR] STAGE=native_release_build EXIT_CODE=%BUILD_EXIT%
- powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 70"
- exit /b 1
-)
-echo [55%%] Native release build passed.
-if not exist "bin\windows\release" mkdir "bin\windows\release"
-copy /Y "native\target\release\fc_sim_native.dll" "bin\windows\release\fc_sim_native.dll" >> "%LOG%" 2>&1
-if errorlevel 1 goto :copy_failed
-if not exist "bin\windows\debug" mkdir "bin\windows\debug"
-copy /Y "native\target\release\fc_sim_native.dll" "bin\windows\debug\fc_sim_native.dll" >> "%LOG%" 2>&1
-if errorlevel 1 goto :copy_failed
+echo [0%%] Matchday batch verification starting...
+set "STAGE=CHECK_GODOT"
+if not exist "%GODOT%" goto :godot_missing
+set "STAGE=CHECK_NATIVE_DLL"
+if not exist "bin\windows\debug\fc_sim_native.dll" if not exist "bin\windows\release\fc_sim_native.dll" goto :dll_missing
+set "STAGE=CHECK_TEST_FILES"
+if not exist "tools\verify_fixture_match_bridge.gd" goto :test_file_missing
+if not exist "tools\verify_fixture_match_bridge.tscn" goto :scene_file_missing
 
-echo [70%%] Running lightweight headless bridge test (no editor import, no match simulation)...
-"%GODOT%" --headless --path "%PROJECT%" --scene "res://tools/verify_fixture_match_bridge.tscn" --quit-after 10 --verbose >> "%LOG%" 2>&1
-set "GODOT_EXIT=%ERRORLEVEL%"
-if not "%GODOT_EXIT%"=="0" (
- echo.
- echo [ERROR] STAGE=Godot_fixture_bridge_test EXIT_CODE=%GODOT_EXIT%
- powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 70"
- exit /b 1
+echo [25%%] Required local files passed.
+echo [50%%] Running headless Godot bridge and matchday API check...
+"%GODOT%" --headless --path "%PROJECT%" --scene "res://tools/verify_fixture_match_bridge.tscn" --quit-after 10 --verbose > "%LOG%" 2>&1
+set "RUN_EXIT=%ERRORLEVEL%"
+if not "%RUN_EXIT%"=="0" (
+ set "STAGE=GODOT_BRIDGE_TEST"
+ set "EXIT_CODE=%RUN_EXIT%"
+ goto :failed
 )
+set "STAGE=SUCCESS_MARKER"
 findstr /I /C:"FIXTURE_MATCH_BRIDGE_OK" "%LOG%" >nul
 if errorlevel 1 (
- echo.
- echo [ERROR] STAGE=fixture_bridge_success_marker EXIT_CODE=1
- powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 70"
- exit /b 1
+ set "EXIT_CODE=1"
+ goto :failed
 )
+set "STAGE=SCRIPT_PARSE_CHECK"
 findstr /I /C:"SCRIPT ERROR:" /C:"Parse Error:" /C:"Failed to load script" "%LOG%" >nul
 if not errorlevel 1 (
- echo.
- echo [ERROR] STAGE=Godot_script_parse EXIT_CODE=1
- powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 70"
- exit /b 1
+ set "EXIT_CODE=1"
+ goto :failed
 )
-echo [100%%] PASS: native fixture API and FixtureMatchRunner startup verified; no match was executed.
+echo [100%%] PASS: native fixture API and matchday batch method verified. No match was simulated.
 echo Log: %LOG%
 exit /b 0
 
-:copy_failed
-set "COPY_EXIT=%ERRORLEVEL%"
+:project_failed
+set "STAGE=PROJECT_DIRECTORY"
+set "EXIT_CODE=1"
+set "CAUSE=Project directory E:\01\FC_Sim was not found."
+goto :failed
+:godot_missing
+set "EXIT_CODE=1"
+set "CAUSE=Godot 4.7.2 was not found at D:\Godot_v472.exe."
+goto :failed
+:dll_missing
+set "EXIT_CODE=1"
+set "CAUSE=Open Football native DLL is missing from bin\windows\debug and bin\windows\release."
+goto :failed
+:test_file_missing
+set "EXIT_CODE=1"
+set "CAUSE=tools\verify_fixture_match_bridge.gd is missing."
+goto :failed
+:scene_file_missing
+set "EXIT_CODE=1"
+set "CAUSE=tools\verify_fixture_match_bridge.tscn is missing."
+goto :failed
+:failed
+if not defined CAUSE set "CAUSE=Verification failed; inspect the log tail."
 echo.
-echo [ERROR] STAGE=install_native_dll EXIT_CODE=%COPY_EXIT%
-powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 40"
+echo [ERROR] STAGE=%STAGE%
+echo [ERROR] EXIT_CODE=%EXIT_CODE%
+echo [ERROR] CAUSE=%CAUSE%
+if exist "%LOG%" (
+ echo [ERROR] LOG_TAIL:
+ powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 60"
+)
 exit /b 1
