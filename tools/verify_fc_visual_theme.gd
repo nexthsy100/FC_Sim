@@ -179,7 +179,7 @@ func _run() -> void:
 		"func _average_attribute(",
 		'"source_attributes"] = _build_initial_source_attributes',
 		"attributes_frozen=",
-		"payload[\"__career_player\"] = career_profile.duplicate(true)"
+		"profile[\"native_id\"] = stored_native_id"
 	]:
 		if not career_profile_source.contains(str(required_token)) and not career_state_source.contains(str(required_token)):
 			push_error("FC_VISUAL_THEME_FAIL career_player_attribute_generation_missing=" + str(required_token))
@@ -209,7 +209,7 @@ func _run() -> void:
 	for required_source in [
 		[database_source, "func get_next_native_id()", "func is_native_id_registered("],
 		[career_profile_source, '"native_id": native_id', "TestDatabase.get_next_native_id()"],
-		[career_state_source, 'career_profile.get("native_id", 0)', "payload[career_key]"]
+		[career_state_source, 'career_profile.get("native_id", 0)', 'native_career_profile["native_id"] = career_native_id', "payload[career_key]"]
 	]:
 		for required_token in required_source.slice(1):
 			if not str(required_source[0]).contains(str(required_token)):
@@ -228,7 +228,8 @@ func _run() -> void:
 		if not profile.is_empty():
 			var career_native_id := int(profile.get("native_id", 0))
 			var career_payload: Variant = JSON.parse_string(str(career_state.call("get_native_state_payload", [str(profile.get("club_id", ""))])))
-			if career_native_id <= 0 or bool(test_database.call("is_native_id_registered", career_native_id)) or not career_payload is Dictionary or not career_payload.has(str(career_native_id)) or not career_payload.has("__career_player") or not bool(career_profile.call("_has_valid_source_attributes", profile)):
+			var payload_career: Variant = career_payload.get("__career_player", {}) if career_payload is Dictionary else {}
+			if career_native_id <= 0 or typeof(profile.get("native_id")) != TYPE_INT or typeof(payload_career.get("native_id", null)) != TYPE_INT or bool(test_database.call("is_native_id_registered", career_native_id)) or not career_payload is Dictionary or not career_payload.has(str(career_native_id)) or not career_payload.has("__career_player") or not bool(career_profile.call("_has_valid_source_attributes", profile)):
 				push_error("FC_VISUAL_THEME_FAIL career_player_state_identity_or_attributes_missing")
 				quit(1)
 				return
