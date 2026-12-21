@@ -255,12 +255,41 @@ mod fm_position_mapping_tests {
 }
 
 use chrono::{NaiveDate, NaiveTime};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+thread_local! {
+    static LIVE_MATCH_SESSIONS: RefCell<HashMap<u64, LiveMatchSession<840, 545>>> =
+        RefCell::new(HashMap::new());
+}
+static NEXT_LIVE_MATCH_SESSION_ID: AtomicU64 = AtomicU64::new(1);
+
+fn live_snapshot_json(session_id: u64, snapshot: LiveMatchSnapshot) -> String {
+    let players: Vec<serde_json::Value> = snapshot.players.into_iter().map(|player| {
+        serde_json::json!({
+            "player_id": player.player_id, "team_id": player.team_id,
+            "x": player.x, "y": player.y, "z": player.z,
+            "facing_radians": player.facing_radians, "state": player.state,
+            "on_pitch": player.on_pitch
+        })
+    }).collect();
+    serde_json::to_string(&serde_json::json!({
+        "session_id": session_id, "status": snapshot.status,
+        "match_clock_ms": snapshot.match_clock_ms, "period": snapshot.period,
+        "home_score": snapshot.home_score, "away_score": snapshot.away_score,
+        "field_width": snapshot.field_width, "field_height": snapshot.field_height,
+        "ball": {"x": snapshot.ball_x, "y": snapshot.ball_y, "z": snapshot.ball_z, "owner_id": snapshot.ball_owner_id},
+        "players": players, "events": [], "is_finished": snapshot.is_finished
+    })).unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error.to_string())))
+}
+
 use godot::prelude::*;
 use open_football_core::club::player::builder::PlayerBuilder;
 use open_football_core::club::player::{PlayerPosition, PlayerPositions};
 use open_football_core::club::team::tactics::MatchTacticType;
 use open_football_core::r#match::{
-    engine::{CoachCard, GamePlan},
+    engine::{CoachCard, GamePlan, LiveMatchSession, LiveMatchSnapshot},
     CompetitionKind, FixtureContext, FootballEngine, MatchEngineConfig, MatchSquad,
 };
 use open_football_core::r#match::squad::selection::SelectionContext;
@@ -304,6 +333,62 @@ impl OpenFootballRuntime {
     }
 
     #[func]
+    #[func]
+    fn begin_live_fixture(&self, fixture_id: GString, match_date: GString, home_club_id: GString, away_club_id: GString, player_states_json: GString) -> GString {
+        let fixture_id = fixture_id.to_string();
+        let match_date = match_date.to_string();
+        let home_club_id = home_club_id.to_string();
+        let away_club_id = away_club_id.to_string();
+        let player_states_json = player_states_json.to_string();
+        let result = (|| -> Result<String, String> {
+            if fixture_id.trim().is_empty() { return Err(String::from("Fixture ID must not be empty")); }
+            if home_club_id == away_club_id { return Err(String::from("Home and away clubs must be different")); }
+            let date = NaiveDate::parse_from_str(&match_date, "%Y-%m-%d")
+                .map_err(|error| format!("Invalid fixture date '{match_date}': {error}"))?;
+            let player_states: serde_json::Value = serde_json::from_str(&player_states_json)
+                .map_err(|error| format!("Invalid FC_Sim player state payload: {error}"))?;
+            if !player_states.is_object() { return Err(String::from("FC_Sim player state payload must be a JSON object")); }
+            let home = build_kleague_squad_with_states(&home_club_id, 1, date, &player_states)?;
+            let away = build_kleague_squad_with_states(&away_club_id, 2, date, &player_states)?;
+            let fixture = FixtureContext::new(&fixture_id, date, CompetitionKind::League, false);
+            let mut config = MatchEngineConfig::for_fixture(&fixture, false);
+            config.seed = Some(fixture.seed);
+            let session = LiveMatchSession::<840, 545>::new(home, away, config);
+            let session_id = NEXT_LIVE_MATCH_SESSION_ID.fetch_add(1, Ordering::Relaxed);
+            let snapshot = session.snapshot();
+            LIVE_MATCH_SESSIONS.with(|sessions| { sessions.borrow_mut().insert(session_id, session); });
+            Ok(live_snapshot_json(session_id, snapshot))
+        })();
+        GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))))
+    }
+
+    #[func]
+    fn advance_live_fixture(&self, session_id: i64, tick_budget: i64) -> GString {
+        if session_id <= 0 || tick_budget <= 0 {
+            return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"session_id and tick_budget must be positive\"}");
+        }
+        let result = LIVE_MATCH_SESSIONS.with(|sessions| {
+            let mut sessions = sessions.borrow_mut();
+            let Some(session) = sessions.get_mut(&(session_id as u64)) else { return Err(String::from("Unknown live match session ID")); };
+            session.advance(tick_budget as usize);
+            Ok(live_snapshot_json(session_id as u64, session.snapshot()))
+        });
+        GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))))
+    }
+
+    #[func]
+    fn get_live_fixture_snapshot(&self, session_id: i64) -> GString {
+        if session_id <= 0 {
+            return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"session_id must be positive\"}");
+        }
+        let result = LIVE_MATCH_SESSIONS.with(|sessions| {
+            let sessions = sessions.borrow();
+            let Some(session) = sessions.get(&(session_id as u64)) else { return Err(String::from("Unknown live match session ID")); };
+            Ok(live_snapshot_json(session_id as u64, session.snapshot()))
+        });
+        GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))))
+    }
+
     fn simulate_demo_match(&self) -> GString {
         match run_demo_match() {
             Ok(report) => GString::from(report.as_str()),
