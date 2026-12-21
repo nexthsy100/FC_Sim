@@ -30,7 +30,7 @@ use crate::r#match::player::diagnostics::defender_census::BackLine;
 #[cfg(feature = "match-logs")]
 use crate::r#match::player::diagnostics::motion_diag::{self, M_PER_UNIT};
 use crate::r#match::player::memory::PlayerMemory;
-use crate::r#match::player::state::{PlayerMatchState, PlayerState};
+use crate::r#match::player::state::{PlayerMatchState, PlayerState, UserActionCommand};
 use crate::r#match::player::statistics::MatchPlayerStatistics;
 use crate::r#match::player::strategies::players::ops::effective_skill::SkillBands;
 use crate::r#match::player::strategies::players::ops::skill_composites as sc;
@@ -244,6 +244,8 @@ pub struct MatchPlayer {
     /// per-match shot-reason log shows which code path fired the shot.
     /// Cleared after consumption.
     pub pending_shot_reason: Option<&'static str>,
+    /// One queued user action, consumed by the next full AI decision tick.
+    pub pending_user_action: Option<UserActionCommand>,
 
     /// Where this player has been told to stand for the corner that is
     /// being taken, if one is. Written by the corner set-up teleport
@@ -818,6 +820,7 @@ impl MatchPlayer {
             recovery_ticks: 0,
             stretch_ticks: 0,
             pending_shot_reason: None,
+            pending_user_action: None,
             set_piece_station: None,
             is_force_match_selection: player.is_force_match_selection,
             birth_date: player.birth_date,
