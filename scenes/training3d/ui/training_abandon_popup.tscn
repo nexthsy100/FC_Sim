@@ -1,8 +1,8 @@
 [gd_scene load_steps=3 format=3]
+[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_mobile_theme"]
 
 [ext_resource type="Script" path="res://scripts/training3d/training_abandon_popup.gd" id="1"]
 
-[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_mobile_theme"]
 
 [node name="TrainingAbandonPopup" type="Control"]
 theme = ExtResource("2_mobile_theme")
