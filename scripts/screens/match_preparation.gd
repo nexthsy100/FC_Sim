@@ -49,7 +49,7 @@ func _load_open_football_lineup_preview() -> void:
 	if not FixtureMatchRunner.configure(_runtime):
 		_preview_error = "Open Football 경기 API 연결에 실패했습니다."
 		return
-	var result := FixtureMatchRunner.preview_fixture_lineup(_fixture_id)
+	var result: Dictionary = FixtureMatchRunner.preview_fixture_lineup(_fixture_id)
 	if not bool(result.get("success", false)):
 		_preview_error = str(result.get("error", "선발 명단 조회 실패"))
 		return

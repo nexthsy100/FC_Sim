@@ -393,9 +393,9 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 		return _live_failure("invalid_or_empty_player_state_payload")
 	var selected_tactics := MatchPreparationTactics.load_settings()
 	var career_profile := CareerProfile.get_profile()
-	var career_club_id := str(career_profile.get("club_id", ""))
+	var tactics_club_id := str(career_profile.get("club_id", ""))
 	state_payload["__match_tactics"] = {
-		"club_id": career_club_id,
+		"club_id": tactics_club_id,
 		"mentality": str(selected_tactics.get("mentality", "balanced")),
 		"build_up": str(selected_tactics.get("build_up", "balanced")),
 		"pressing": str(selected_tactics.get("pressing", "normal")),
@@ -404,7 +404,7 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 		"tempo": str(selected_tactics.get("tempo", "normal"))
 	}
 	state_payload_json = JSON.stringify(state_payload)
-	print("[FixtureMatchRunner] CAREER_TEAM_TACTICS_ATTACHED club=", career_club_id,
+	print("[FixtureMatchRunner] CAREER_TEAM_TACTICS_ATTACHED club=", tactics_club_id,
 		" mentality=", selected_tactics.get("mentality", "balanced"),
 		" pressing=", selected_tactics.get("pressing", "normal"),
 		" defensive_line=", selected_tactics.get("defensive_line", "normal"),
