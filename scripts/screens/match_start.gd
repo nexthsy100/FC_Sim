@@ -127,7 +127,7 @@ func _build_screen() -> void:
 
 	var profile := CareerProfile.get_profile()
 	var player_note := Label.new()
-	player_note.text = "내 선수\n%s  ·  %s\n경기장 배치: 포지션 기반 미리보기" % [
+	player_note.text = "내 선수\n%s  ·  %s\n경기장 배치: 경기 시작 후 실제 엔진 좌표로 표시" % [
 		str(profile.get("name", "선수")),
 		_position_name(str(profile.get("position", "FW")))
 	]
