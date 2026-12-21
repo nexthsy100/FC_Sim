@@ -57,11 +57,11 @@ layout_mode=2
 theme_override_constants/separation=3
 [node name="Title" type="Label" parent="SafeArea/RootLayout/Header"]
 layout_mode=2
-theme_override_font_sizes/font_size=28
+theme_override_font_sizes/font_size=33
 text="선수 정보"
 [node name="Subtitle" type="Label" parent="SafeArea/RootLayout/Header"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.68,0.77,0.84,1)
 text="나의 선수 프로필과 능력치"
 [node name="ContentScroll" type="ScrollContainer" parent="SafeArea/RootLayout"]
@@ -88,7 +88,7 @@ size_flags_horizontal=3
 theme_override_constants/separation=6
 [node name="PlayerName" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent/ProfileLabels"]
 layout_mode=2
-theme_override_font_sizes/font_size=23
+theme_override_font_sizes/font_size=28
 text="선수 이름"
 [node name="PlayerMeta" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent/ProfileLabels"]
 layout_mode=2
@@ -105,7 +105,7 @@ layout_mode=2
 theme_override_constants/separation=7
 [node name="StatusTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/StatusPanel/StatusContent"]
 layout_mode=2
-theme_override_font_sizes/font_size=20
+theme_override_font_sizes/font_size=25
 text="현재 선수 상태"
 [node name="ConditionRow" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/StatusPanel/StatusContent"]
 layout_mode=2
@@ -148,7 +148,7 @@ layout_mode=2
 theme_override_constants/separation=7
 [node name="GrowthTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent"]
 layout_mode=2
-theme_override_font_sizes/font_size=20
+theme_override_font_sizes/font_size=25
 text="훈련 성장 EXP"
 [node name="GrowthSummary" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent"]
 layout_mode=2
@@ -165,11 +165,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_corners"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="코너킥"
 [node name="XP_corners" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_corners"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_crossing" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -177,11 +177,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_crossing"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="크로스"
 [node name="XP_crossing" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_crossing"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_dribbling" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -189,11 +189,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_dribbling"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="드리블"
 [node name="XP_dribbling" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_dribbling"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_finishing" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -201,11 +201,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_finishing"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="골 결정력"
 [node name="XP_finishing" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_finishing"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_first_touch" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -213,11 +213,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_first_touch"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="퍼스트 터치"
 [node name="XP_first_touch" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_first_touch"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_free_kick_taking" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -225,11 +225,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_free_kick_taking"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="프리킥"
 [node name="XP_free_kick_taking" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_free_kick_taking"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_heading" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -237,11 +237,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_heading"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="헤더"
 [node name="XP_heading" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_heading"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_long_shots" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -249,11 +249,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_long_shots"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="중거리 슛"
 [node name="XP_long_shots" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_long_shots"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_long_throws" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -261,11 +261,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_long_throws"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="장거리 스로인"
 [node name="XP_long_throws" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_long_throws"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_marking" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -273,11 +273,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_marking"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="대인 방어"
 [node name="XP_marking" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_marking"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_passing" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -285,11 +285,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_passing"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="패스"
 [node name="XP_passing" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_passing"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_penalty_taking" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -297,11 +297,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_penalty_taking"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="페널티킥"
 [node name="XP_penalty_taking" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_penalty_taking"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_tackling" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -309,11 +309,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_tackling"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="태클"
 [node name="XP_tackling" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_tackling"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_technique" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -321,11 +321,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_technique"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="개인기"
 [node name="XP_technique" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_technique"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_aggression" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -333,11 +333,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_aggression"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="적극성"
 [node name="XP_aggression" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_aggression"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_anticipation" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -345,11 +345,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_anticipation"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="예측력"
 [node name="XP_anticipation" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_anticipation"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_bravery" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -357,11 +357,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_bravery"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="대담성"
 [node name="XP_bravery" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_bravery"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_composure" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -369,11 +369,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_composure"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="침착성"
 [node name="XP_composure" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_composure"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_concentration" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -381,11 +381,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_concentration"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="집중력"
 [node name="XP_concentration" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_concentration"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_decisions" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -393,11 +393,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_decisions"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="판단력"
 [node name="XP_decisions" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_decisions"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_determination" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -405,11 +405,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_determination"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="승부욕"
 [node name="XP_determination" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_determination"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_flair" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -417,11 +417,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_flair"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="천재성"
 [node name="XP_flair" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_flair"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_leadership" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -429,11 +429,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_leadership"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="리더십"
 [node name="XP_leadership" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_leadership"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_off_the_ball" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -441,11 +441,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_off_the_ball"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="오프 더 볼"
 [node name="XP_off_the_ball" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_off_the_ball"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_positioning" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -453,11 +453,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_positioning"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="위치 선정"
 [node name="XP_positioning" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_positioning"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_teamwork" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -465,11 +465,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_teamwork"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="팀워크"
 [node name="XP_teamwork" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_teamwork"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_vision" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -477,11 +477,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_vision"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="시야"
 [node name="XP_vision" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_vision"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_work_rate" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -489,11 +489,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_work_rate"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="활동량"
 [node name="XP_work_rate" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_work_rate"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_acceleration" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -501,11 +501,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_acceleration"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="순간 속도"
 [node name="XP_acceleration" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_acceleration"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_agility" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -513,11 +513,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_agility"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="민첩성"
 [node name="XP_agility" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_agility"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_balance" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -525,11 +525,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_balance"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="균형 감각"
 [node name="XP_balance" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_balance"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_jumping_reach" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -537,11 +537,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_jumping_reach"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="점프력"
 [node name="XP_jumping_reach" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_jumping_reach"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_natural_fitness" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -549,11 +549,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_natural_fitness"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="타고난 체력"
 [node name="XP_natural_fitness" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_natural_fitness"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_pace" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -561,11 +561,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_pace"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="주력"
 [node name="XP_pace" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_pace"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_stamina" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -573,11 +573,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_stamina"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="지구력"
 [node name="XP_stamina" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_stamina"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_strength" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -585,11 +585,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_strength"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="몸싸움"
 [node name="XP_strength" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_strength"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_aerial_reach" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -597,11 +597,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_aerial_reach"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="공중 장악"
 [node name="XP_aerial_reach" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_aerial_reach"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_command_of_area" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -609,11 +609,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_command_of_area"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="페널티 박스 장악"
 [node name="XP_command_of_area" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_command_of_area"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_communication" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -621,11 +621,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_communication"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="수비 조율"
 [node name="XP_communication" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_communication"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_eccentricity" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -633,11 +633,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_eccentricity"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="기행"
 [node name="XP_eccentricity" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_eccentricity"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_handling" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -645,11 +645,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_handling"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="볼 핸들링"
 [node name="XP_handling" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_handling"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_kicking" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -657,11 +657,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_kicking"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="킥"
 [node name="XP_kicking" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_kicking"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_one_on_ones" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -669,11 +669,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_one_on_ones"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="일대일 방어"
 [node name="XP_one_on_ones" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_one_on_ones"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_reflexes" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -681,11 +681,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_reflexes"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="반사 신경"
 [node name="XP_reflexes" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_reflexes"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_rushing_out" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -693,11 +693,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_rushing_out"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="돌진"
 [node name="XP_rushing_out" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_rushing_out"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_punching" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -705,11 +705,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_punching"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="펀칭"
 [node name="XP_punching" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_punching"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 [node name="Growth_throwing" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid"]
@@ -717,11 +717,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_throwing"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="던지기"
 [node name="XP_throwing" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_throwing"]
 layout_mode=2
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 theme_override_colors/font_color=Color(0.55,0.82,0.67,1)
 text="0 EXP"
 
@@ -732,7 +732,7 @@ layout_mode=2
 theme_override_constants/separation=7
 [node name="TechnicalTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent"]
 layout_mode=2
-theme_override_font_sizes/font_size=20
+theme_override_font_sizes/font_size=25
 text="기술 능력치"
 [node name="TechnicalGrid" type="GridContainer" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent"]
 layout_mode=2
@@ -745,11 +745,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_corners"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="코너킥"
 [node name="Value_corners" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_corners"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_crossing" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid"]
@@ -757,11 +757,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_crossing"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="크로스"
 [node name="Value_crossing" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_crossing"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_dribbling" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid"]
@@ -769,11 +769,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_dribbling"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="드리블"
 [node name="Value_dribbling" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_dribbling"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_finishing" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid"]
@@ -781,11 +781,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_finishing"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="골 결정력"
 [node name="Value_finishing" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_finishing"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_first_touch" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid"]
@@ -793,11 +793,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_first_touch"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="퍼스트 터치"
 [node name="Value_first_touch" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_first_touch"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_free_kick_taking" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid"]
@@ -805,11 +805,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_free_kick_taking"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="프리킥"
 [node name="Value_free_kick_taking" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_free_kick_taking"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_heading" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid"]
@@ -817,11 +817,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_heading"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="헤더"
 [node name="Value_heading" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_heading"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_long_shots" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid"]
@@ -829,11 +829,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_long_shots"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="중거리 슛"
 [node name="Value_long_shots" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_long_shots"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_long_throws" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid"]
@@ -841,11 +841,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_long_throws"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="장거리 스로인"
 [node name="Value_long_throws" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_long_throws"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_marking" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid"]
@@ -853,11 +853,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_marking"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="대인 방어"
 [node name="Value_marking" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_marking"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_passing" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid"]
@@ -865,11 +865,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_passing"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="패스"
 [node name="Value_passing" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_passing"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_penalty_taking" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid"]
@@ -877,11 +877,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_penalty_taking"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="페널티킥"
 [node name="Value_penalty_taking" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_penalty_taking"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_tackling" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid"]
@@ -889,11 +889,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_tackling"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="태클"
 [node name="Value_tackling" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_tackling"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_technique" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid"]
@@ -901,11 +901,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_technique"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="개인기"
 [node name="Value_technique" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_technique"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="MentalPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
@@ -915,7 +915,7 @@ layout_mode=2
 theme_override_constants/separation=7
 [node name="MentalTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent"]
 layout_mode=2
-theme_override_font_sizes/font_size=20
+theme_override_font_sizes/font_size=25
 text="정신 능력치"
 [node name="MentalGrid" type="GridContainer" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent"]
 layout_mode=2
@@ -928,11 +928,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_aggression"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="적극성"
 [node name="Value_aggression" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_aggression"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_anticipation" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid"]
@@ -940,11 +940,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_anticipation"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="예측력"
 [node name="Value_anticipation" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_anticipation"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_bravery" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid"]
@@ -952,11 +952,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_bravery"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="대담성"
 [node name="Value_bravery" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_bravery"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_composure" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid"]
@@ -964,11 +964,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_composure"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="침착성"
 [node name="Value_composure" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_composure"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_concentration" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid"]
@@ -976,11 +976,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_concentration"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="집중력"
 [node name="Value_concentration" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_concentration"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_decisions" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid"]
@@ -988,11 +988,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_decisions"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="판단력"
 [node name="Value_decisions" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_decisions"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_determination" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid"]
@@ -1000,11 +1000,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_determination"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="승부욕"
 [node name="Value_determination" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_determination"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_flair" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid"]
@@ -1012,11 +1012,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_flair"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="천재성"
 [node name="Value_flair" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_flair"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_leadership" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid"]
@@ -1024,11 +1024,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_leadership"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="리더십"
 [node name="Value_leadership" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_leadership"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_off_the_ball" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid"]
@@ -1036,11 +1036,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_off_the_ball"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="오프 더 볼"
 [node name="Value_off_the_ball" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_off_the_ball"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_positioning" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid"]
@@ -1048,11 +1048,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_positioning"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="위치 선정"
 [node name="Value_positioning" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_positioning"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_teamwork" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid"]
@@ -1060,11 +1060,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_teamwork"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="팀워크"
 [node name="Value_teamwork" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_teamwork"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_vision" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid"]
@@ -1072,11 +1072,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_vision"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="시야"
 [node name="Value_vision" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_vision"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_work_rate" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid"]
@@ -1084,11 +1084,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_work_rate"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="활동량"
 [node name="Value_work_rate" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/MentalPanel/MentalContent/MentalGrid/Row_work_rate"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="PhysicalPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
@@ -1098,7 +1098,7 @@ layout_mode=2
 theme_override_constants/separation=7
 [node name="PhysicalTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent"]
 layout_mode=2
-theme_override_font_sizes/font_size=20
+theme_override_font_sizes/font_size=25
 text="신체 능력치"
 [node name="PhysicalGrid" type="GridContainer" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent"]
 layout_mode=2
@@ -1111,11 +1111,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid/Row_acceleration"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="순간 속도"
 [node name="Value_acceleration" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid/Row_acceleration"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_agility" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid"]
@@ -1123,11 +1123,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid/Row_agility"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="민첩성"
 [node name="Value_agility" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid/Row_agility"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_balance" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid"]
@@ -1135,11 +1135,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid/Row_balance"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="균형 감각"
 [node name="Value_balance" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid/Row_balance"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_jumping_reach" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid"]
@@ -1147,11 +1147,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid/Row_jumping_reach"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="점프력"
 [node name="Value_jumping_reach" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid/Row_jumping_reach"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_natural_fitness" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid"]
@@ -1159,11 +1159,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid/Row_natural_fitness"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="타고난 체력"
 [node name="Value_natural_fitness" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid/Row_natural_fitness"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_pace" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid"]
@@ -1171,11 +1171,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid/Row_pace"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="주력"
 [node name="Value_pace" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid/Row_pace"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_stamina" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid"]
@@ -1183,11 +1183,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid/Row_stamina"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="지구력"
 [node name="Value_stamina" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid/Row_stamina"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_strength" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid"]
@@ -1195,11 +1195,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid/Row_strength"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="몸싸움"
 [node name="Value_strength" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PhysicalPanel/PhysicalContent/PhysicalGrid/Row_strength"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="GoalkeepingPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
@@ -1209,7 +1209,7 @@ layout_mode=2
 theme_override_constants/separation=7
 [node name="GoalkeepingTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent"]
 layout_mode=2
-theme_override_font_sizes/font_size=20
+theme_override_font_sizes/font_size=25
 text="골키퍼 능력치"
 [node name="GoalkeepingGrid" type="GridContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent"]
 layout_mode=2
@@ -1222,11 +1222,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_aerial_reach"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="공중 장악"
 [node name="Value_aerial_reach" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_aerial_reach"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_command_of_area" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid"]
@@ -1234,11 +1234,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_command_of_area"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="페널티 박스 장악"
 [node name="Value_command_of_area" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_command_of_area"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_communication" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid"]
@@ -1246,11 +1246,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_communication"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="수비 조율"
 [node name="Value_communication" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_communication"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_eccentricity" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid"]
@@ -1258,11 +1258,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_eccentricity"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="기행"
 [node name="Value_eccentricity" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_eccentricity"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_handling" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid"]
@@ -1270,11 +1270,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_handling"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="볼 핸들링"
 [node name="Value_handling" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_handling"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_kicking" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid"]
@@ -1282,11 +1282,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_kicking"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="킥"
 [node name="Value_kicking" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_kicking"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_one_on_ones" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid"]
@@ -1294,11 +1294,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_one_on_ones"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="일대일 방어"
 [node name="Value_one_on_ones" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_one_on_ones"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_reflexes" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid"]
@@ -1306,11 +1306,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_reflexes"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="반사 신경"
 [node name="Value_reflexes" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_reflexes"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_rushing_out" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid"]
@@ -1318,11 +1318,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_rushing_out"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="돌진"
 [node name="Value_rushing_out" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_rushing_out"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_punching" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid"]
@@ -1330,11 +1330,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_punching"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="펀칭"
 [node name="Value_punching" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_punching"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="Row_throwing" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid"]
@@ -1342,11 +1342,11 @@ layout_mode=2
 [node name="Name" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_throwing"]
 layout_mode=2
 size_flags_horizontal=3
-theme_override_font_sizes/font_size=14
+theme_override_font_sizes/font_size=19
 text="던지기"
 [node name="Value_throwing" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/GoalkeepingPanel/GoalkeepingContent/GoalkeepingGrid/Row_throwing"]
 layout_mode=2
-theme_override_font_sizes/font_size=15
+theme_override_font_sizes/font_size=20
 theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="InfoPopup" parent="." instance=ExtResource("5_popup")]
