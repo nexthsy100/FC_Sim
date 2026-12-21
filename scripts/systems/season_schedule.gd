@@ -151,6 +151,8 @@ func import_schedule(season: int, rows: Array, persist: bool = true) -> bool:
 			"fixture_id": fixture_id, "season": season,
 			"competition_id": competition_id, "round_number": round_number,
 			"date": match_date, "home_club_id": home_id, "away_club_id": away_id,
+			"date_status": str(row.get("date_status", "confirmed")),
+			"date_basis": str(row.get("date_basis", "")),
 			"status": "scheduled"
 		}
 	var previous := fixtures.duplicate(true)
