@@ -52,8 +52,9 @@ func _run() -> void:
 			quit(1)
 			return
 	for path in REQUIRED_SCRIPTS:
-		if load(path) == null:
-			push_error("FC_VISUAL_THEME_FAIL script_load=" + path)
+		var loaded_script: Variant = load(path)
+		if loaded_script == null or (loaded_script is GDScript and not loaded_script.can_instantiate()):
+			push_error("FC_VISUAL_THEME_FAIL script_load_or_parse=" + path)
 			quit(1)
 			return
 	for path in REQUIRED_SCENES:
