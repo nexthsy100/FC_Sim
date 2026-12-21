@@ -251,17 +251,11 @@ func _add_career_team_pitch(parent: VBoxContainer, team_preview: Variant) -> voi
 
 
 func _add_pitch_marking(parent: Control, position: Vector2, size: Vector2, color: Color, outline: bool = false) -> void:
-	var marking := ColorRect.new()
-	marking.position = position
-	marking.size = size
-	marking.color = Color(0, 0, 0, 0) if outline else color
-	marking.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if outline:
 		var border := StyleBoxFlat.new()
 		border.bg_color = Color(0, 0, 0, 0)
 		border.border_color = color
 		border.set_border_width_all(2)
-		marking.add_theme_stylebox_override("panel", border)
 		var panel := Panel.new()
 		panel.position = position
 		panel.size = size
@@ -269,6 +263,11 @@ func _add_pitch_marking(parent: Control, position: Vector2, size: Vector2, color
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		parent.add_child(panel)
 	else:
+		var marking := ColorRect.new()
+		marking.position = position
+		marking.size = size
+		marking.color = color
+		marking.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		parent.add_child(marking)
 
 
