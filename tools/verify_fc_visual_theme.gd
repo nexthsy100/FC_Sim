@@ -16,7 +16,8 @@ const REQUIRED_ASSETS := [
 	"res://assets/Mesh/Object/FreeKick_Mannequin_01/mesh_Default_normal.png",
 	"res://assets/Mesh/Object/FreeKick_Mannequin_01/mesh_Default_orm.png",
 	"res://assets/match/pitch/pitch_topdown_68x105.png",
-	"res://assets/match/markers/selected_player_ring.png"
+	"res://assets/match/markers/selected_player_ring.png",
+	"res://assets/ui/GamePlay/Soccer_Tactics_Board.png"
 ]
 const REQUIRED_SCRIPTS := [
 	"res://scripts/ui/fc_visual_theme.gd",
@@ -104,6 +105,8 @@ func _run() -> void:
 		return
 	var preparation_pitch_features := [
 		"func _add_career_team_pitch(",
+		"Soccer_Tactics_Board.png",
+		"TextureRect.STRETCH_SCALE",
 		"position_slot",
 		"ForwardRight",
 		"AttackingMidfielderCenter",
