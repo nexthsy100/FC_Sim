@@ -230,5 +230,4 @@ func _position_pitch_markers(markers: Control, board: TextureRect) -> void:
 		return
 	for child in markers.get_children():
 		if child is MatchPlayerMarker and child.visible:
-			child.size = Vector2(78, 42)
 			child.position = fitted_rect.position + child.normalized_position * fitted_rect.size - child.size * 0.5
