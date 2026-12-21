@@ -27,11 +27,12 @@ func _ready() -> void:
 		return
 	_load_open_football_lineup_preview()
 	_build_screen()
-	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_schedule"), true)
+	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_career"), true)
 
 
-func _go_back_to_schedule() -> void:
-	get_tree().change_scene_to_file("res://scenes/schedule.tscn")
+func _go_back_to_career() -> void:
+	print("[MatchPreparation] BACK_TO_CAREER_HOME")
+	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
 
 func _load_open_football_lineup_preview() -> void:
 	if not ClassDB.class_exists("OpenFootballRuntime"):
