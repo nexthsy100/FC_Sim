@@ -3,7 +3,7 @@ setlocal EnableExtensions
 chcp 65001 >nul
 title FC_Sim 2027 K1 K2 Schedule Generation
 
-set "PROJECT=%~dp0"
+for %%I in ("%~dp0.") do set "PROJECT=%%~fI"
 set "GODOT="
 if exist "D:\godot\Godot_v472.exe" set "GODOT=D:\godot\Godot_v472.exe"
 if not defined GODOT if exist "D:\Godot_v472.exe" set "GODOT=D:\Godot_v472.exe"
