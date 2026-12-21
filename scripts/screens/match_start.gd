@@ -247,7 +247,7 @@ func _configure_runtime() -> void:
 func _on_start_pressed() -> void:
 	if _started or _start_button.disabled or _fixture_id.is_empty():
 		return
-	# Never fall back to simulate_fixture_match_data/play_matchday here.
+	# Never fall back to the legacy full-match execution path.
 	# The live session API must be implemented and wired before kickoff.
 	for method_name in REQUIRED_LIVE_API:
 		if _runtime == null or not _runtime.has_method(method_name):
