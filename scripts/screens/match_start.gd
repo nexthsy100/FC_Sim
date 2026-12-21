@@ -31,7 +31,6 @@ var _action_row: HBoxContainer
 var _action_status_label: Label
 var _action_buttons: Dictionary = {}
 var _user_native_id := 0
-var _action_pending := false
 
 
 func _ready() -> void:
@@ -167,8 +166,9 @@ func _build_screen() -> void:
 	_action_row = HBoxContainer.new()
 	_action_row.add_theme_constant_override("separation", 8)
 	root.add_child(_action_row)
+	var action_labels := {"pass": "패스", "shoot": "슛", "dribble": "드리블"}
 	for action in ["pass", "shoot", "dribble"]:
-		var action_label := {"pass": "패스", "shoot": "슛", "dribble": "드리블"}[action]
+		var action_label := str(action_labels.get(action, action))
 		var action_button := _make_button(action_label, false, Vector2(0, 48))
 		action_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		action_button.disabled = true
@@ -261,7 +261,6 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 
 
 func _update_action_controls(snapshot: Dictionary) -> void:
-	_action_pending = false
 	var ball: Variant = snapshot.get("ball", {})
 	var owner_id := int(ball.get("owner_id", 0)) if ball is Dictionary else 0
 	var has_possession := _started and _user_native_id > 0 and owner_id == _user_native_id
@@ -288,7 +287,6 @@ func _on_user_action_pressed(action: String) -> void:
 	var raw := str(_runtime.call("queue_live_player_action", _live_session_id, _user_native_id, action))
 	var response: Variant = JSON.parse_string(raw)
 	if response is Dictionary and str(response.get("status", "")) == "LIVE_ACTION_QUEUED":
-		_action_pending = true
 		for button in _action_buttons.values():
 			(button as Button).disabled = true
 		var labels := {"pass": "패스", "shoot": "슛", "dribble": "드리블"}
