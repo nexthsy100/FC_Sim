@@ -1,6 +1,5 @@
 extends "res://scripts/training3d/touch_training_screen.gd"
 
-const GOLD := Color("#D8B76A")
 
 
 func _as_float(value: Variant, fallback: float = 0.0) -> float:
@@ -123,7 +122,7 @@ func _build_setup_controls(top: VBoxContainer) -> void:
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_theme_stylebox_override("panel", _overlay_box(0.6))
 	top.add_child(panel)
-	spot_label = add_label(panel, "프리킥 위치", 17, GOLD)
+	spot_label = add_label(panel, "프리킥 위치", 17, Color("#D8B76A"))
 	spot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	extra_controls.append(panel)
 
