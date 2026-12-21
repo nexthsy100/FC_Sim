@@ -179,16 +179,13 @@ func _add_career_team_pitch(parent: VBoxContainer, team_preview: Variant) -> voi
 	pitch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pitch.clip_contents = true
 	parent.add_child(pitch)
-	var field := ColorRect.new()
-	field.color = Color("#174b39")
-	field.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pitch.add_child(field)
-	_add_pitch_marking(pitch, Vector2(8, 8), Vector2(284, 414), Color("#a8d5b8"), true)
-	_add_pitch_marking(pitch, Vector2(8, 214), Vector2(284, 2), Color("#a8d5b8"))
-	_add_pitch_marking(pitch, Vector2(92, 8), Vector2(116, 58), Color("#a8d5b8"), true)
-	_add_pitch_marking(pitch, Vector2(92, 364), Vector2(116, 58), Color("#a8d5b8"), true)
-	_add_pitch_marking(pitch, Vector2(132, 204), Vector2(36, 36), Color("#a8d5b8"), true)
+	var board := TextureRect.new()
+	board.texture = preload("res://assets/ui/GamePlay/Soccer_Tactics_Board.png")
+	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	board.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	board.stretch_mode = TextureRect.STRETCH_SCALE
+	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pitch.add_child(board)
 
 	var slot_positions := {
 		"Goalkeeper": Vector2(0.50, 0.91),
@@ -248,27 +245,6 @@ func _add_career_team_pitch(parent: VBoxContainer, team_preview: Variant) -> voi
 		pitch.add_child(marker)
 	print("[MatchPreparation] CAREER_TEAM_PITCH_RENDERED formation=", str(team_preview.get("formation", "")),
 		" starters=", starters.size(), " simulation_started=false")
-
-
-func _add_pitch_marking(parent: Control, position: Vector2, size: Vector2, color: Color, outline: bool = false) -> void:
-	if outline:
-		var border := StyleBoxFlat.new()
-		border.bg_color = Color(0, 0, 0, 0)
-		border.border_color = color
-		border.set_border_width_all(2)
-		var panel := Panel.new()
-		panel.position = position
-		panel.size = size
-		panel.add_theme_stylebox_override("panel", border)
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		parent.add_child(panel)
-	else:
-		var marking := ColorRect.new()
-		marking.position = position
-		marking.size = size
-		marking.color = color
-		marking.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		parent.add_child(marking)
 
 
 func _add_team_lineup(parent: VBoxContainer, team_preview: Variant, expected_club_id: String) -> void:
