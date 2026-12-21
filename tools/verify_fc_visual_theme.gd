@@ -170,7 +170,7 @@ func _run() -> void:
 		"func _build_initial_source_attributes(position: String, age: int)",
 		"func _average_attribute(",
 		'"source_attributes"] = _build_initial_source_attributes',
-		'"attributes_frozen="',
+		"attributes_frozen=",
 		"payload[\"__career_player\"] = career_profile.duplicate(true)"
 	]:
 		if not career_profile_source.contains(str(required_token)) and not career_state_source.contains(str(required_token)):
