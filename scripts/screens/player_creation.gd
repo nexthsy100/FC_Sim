@@ -9,6 +9,7 @@ var club_select: OptionButton
 var position_select: OptionButton
 var role_select: OptionButton
 var number_input: SpinBox
+var age_input: SpinBox
 var foot_select: OptionButton
 var status_label: Label
 var create_button: Button
@@ -125,6 +126,12 @@ func _build_screen() -> void:
 	position_select.item_selected.connect(func(_i): _update_roles())
 	role_select = OptionButton.new()
 	_add_field(form, "선수 역할", role_select)
+	age_input = SpinBox.new()
+	age_input.min_value = 16
+	age_input.max_value = 45
+	age_input.value = 18
+	age_input.step = 1
+	_add_field(form, "나이", age_input)
 	number_input = SpinBox.new()
 	number_input.min_value = 1
 	number_input.max_value = 99
@@ -350,6 +357,7 @@ func _create_player() -> void:
 		"club_id": _selected_club_id(),
 		"position": position,
 		"role": role_select.get_item_text(role_select.selected),
+		"age": int(age_input.value),
 		"shirt_number": int(number_input.value),
 		"preferred_foot": foot_select.get_item_text(foot_select.selected),
 		"photo_path": selected_photo_path
