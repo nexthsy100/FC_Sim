@@ -9,7 +9,7 @@ set "LOG=%CD%\Log\career_player_selection_test.txt"
 echo [0%%] Career player selection regression test
 echo [25%%] STAGE=CAREER_PLAYER_SELECTION_UNIT_TEST
 echo [INFO] Testing career-only force-selection flag scope; no match simulation.
-cargo test --manifest-path "native/Cargo.toml" career_player_force_selection_flag_is_scoped_to_career_rows -- --exact --nocapture >> "%LOG%" 2>&1
+cargo test --manifest-path "native/Cargo.toml" career_player_force_selection_flag_is_scoped_to_career_rows -- --nocapture >> "%LOG%" 2>&1
 if errorlevel 1 (
     set "RC=!ERRORLEVEL!"
     call :fail CAREER_PLAYER_SELECTION_UNIT_TEST !RC!
