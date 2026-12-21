@@ -30,6 +30,9 @@ func _subtitle_text() -> String:
 func _history_name() -> String:
 	return "크로스 3D"
 
+func _training_name() -> String:
+	return "크로스"
+
 func _history_category() -> String:
 	return "훈련"
 
