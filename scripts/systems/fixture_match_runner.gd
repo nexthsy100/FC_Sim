@@ -119,8 +119,10 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 	var fixture := SeasonSchedule.get_fixture(fixture_id)
 	if fixture.is_empty():
 		return _live_failure("unknown_fixture_id: " + fixture_id)
-	if str(fixture.get("status", "")) == "completed" or not PlayerCareerStats.get_match_record(fixture_id).is_empty():
+	if str(fixture.get("status", "")) == "completed":
 		return _live_failure("fixture_already_completed: " + fixture_id)
+	if not PlayerCareerStats.get_match_record(fixture_id).is_empty():
+		return _live_failure("fixture_has_saved_result_reconcile_schedule_before_live_start: " + fixture_id)
 	var home_id := str(fixture.get("home_club_id", ""))
 	var away_id := str(fixture.get("away_club_id", ""))
 	var match_date := str(fixture.get("date", ""))
@@ -173,6 +175,16 @@ func finish_live_fixture(fixture_id: String, session_id: int) -> Dictionary:
 	var fixture := SeasonSchedule.get_fixture(fixture_id)
 	if fixture.is_empty():
 		return _live_failure("unknown_fixture_id: " + fixture_id)
+	# Recover the narrow crash window where player stats were saved but the
+	# schedule completion flag was not. Never consume a second native result.
+	var saved_record := PlayerCareerStats.get_match_record(fixture_id)
+	if not saved_record.is_empty():
+		if str(saved_record.get("fixture_id", "")) != fixture_id:
+			return _live_failure("saved_match_record_fixture_mismatch")
+		if str(fixture.get("status", "")) != "completed":
+			if not SeasonSchedule.mark_completed(fixture_id, true):
+				return _live_failure("schedule_reconcile_failed: " + SeasonSchedule.load_error)
+		return {"success": true, "result": saved_record, "recovered": true}
 	var raw := str(_runtime.call("finish_live_fixture", session_id))
 	var parsed: Variant = JSON.parse_string(raw)
 	if not parsed is Dictionary or str(parsed.get("status", "")) != "MATCH_DATA_OK":
