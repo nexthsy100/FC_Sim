@@ -13,7 +13,7 @@ if exist "%LOG%" del /q "%LOG%" >nul 2>&1
 echo [0%%] FC weekly training UI verification
 echo [INFO] PROJECT=%PROJECT%
 echo [INFO] GODOT_EXE=%GODOT_EXE%
-echo [INFO] No match simulation. Test uses source contracts and isolated weekly calculations.
+echo [INFO] No match simulation. Test uses isolated weekly calculations and read-only menu runtime smoke; no training session or match simulation.
 if not exist "%GODOT_EXE%" (
   set "STAGE=GODOT_NOT_FOUND"
   set "CAUSE=Godot 4.7.2 executable was not found."
@@ -39,6 +39,13 @@ set "STAGE=TRAINING_WEEKLY_UI_CONTRACT"
 set "CAUSE=Weekly training menu display contract failed."
 echo [70%%] STAGE=%STAGE%
 "%GODOT_EXE%" --headless --path "%PROJECT%" --script "res://tools/verify_fc_training_weekly_ui.gd" >> "%LOG%" 2>&1
+set "RC=%ERRORLEVEL%"
+if not "%RC%"=="0" goto :fail
+
+set "STAGE=TRAINING_MENU_RUNTIME_SMOKE"
+set "CAUSE=Training menu scene failed to initialize or one of its seven training resources could not load."
+echo [85%%] STAGE=%STAGE%
+"%GODOT_EXE%" --headless --path "%PROJECT%" --script "res://tools/verify_fc_training_menu_runtime.gd" >> "%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto :fail
 
