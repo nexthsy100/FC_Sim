@@ -14,6 +14,7 @@ const REQUIRED_LIVE_API := [
 const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
 const PITCH_TEXTURE := "res://assets/ui/GamePlay/Soccer_Tactics_Board.png"
 const PLAYER_RING_TEXTURE := "res://assets/match/markers/selected_player_ring.png"
+const PLAYER_MARKER_SCENE := preload("res://scenes/match_player_marker.tscn")
 
 var _fixture: Dictionary = {}
 var _fixture_id := ""
@@ -205,26 +206,12 @@ func _render_pre_match_lineup(preview: Dictionary, career_team_id: int) -> void:
 		var slot := str(starter.get("position_slot", ""))
 		if not slot_positions.has(slot):
 			continue
-		var marker := PanelContainer.new()
-		marker.custom_minimum_size = Vector2(72, 34)
-		var style := StyleBoxFlat.new()
-		var is_career_player := bool(starter.get("is_career_player", false))
-		style.bg_color = Color("#17352d") if is_career_player else Color("#233b4b")
-		style.border_color = Color("#f4d35e") if is_career_player else Color("#dce7ef")
-		style.set_border_width_all(2 if is_career_player else 1)
-		style.set_corner_radius_all(5)
-		marker.add_theme_stylebox_override("panel", style)
-		var label := Label.new()
-		label.text = ("★ " if is_career_player else "") + str(starter.get("name", "선수"))
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override("font_size", 9)
-		label.add_theme_color_override("font_color", Color("#ffe08a") if is_career_player else Color.WHITE)
-		label.clip_text = true
-		marker.add_child(label)
-		marker.set_meta("pitch_normalized_position", slot_positions[slot])
-		marker.tooltip_text = "%s · %s" % [str(starter.get("name", "선수")), slot]
+		var marker := PLAYER_MARKER_SCENE.instantiate() as MatchPlayerMarker
+		if marker == null:
+			continue
 		_pitch_stage.add_child(marker)
+		marker.configure(starter, slot_positions[slot])
+		marker.set_meta("pitch_normalized_position", slot_positions[slot])
 		_pre_match_markers.append(marker)
 	_pitch_stage.resized.connect(_position_pre_match_markers)
 	call_deferred("_position_pre_match_markers")
@@ -241,7 +228,8 @@ func _position_pre_match_markers() -> void:
 		if not is_instance_valid(marker):
 			continue
 		var normalized: Vector2 = marker.get_meta("pitch_normalized_position", Vector2(0.5, 0.5))
-		marker.position = fitted_rect.position + normalized * fitted_rect.size - marker.custom_minimum_size * 0.5
+		marker.size = Vector2(78, 42)
+		marker.position = fitted_rect.position + normalized * fitted_rect.size - marker.size * 0.5
 
 
 
