@@ -1021,7 +1021,7 @@ fn build_kleague_squad_with_states(club_id: &str, team_id: u32, match_date: Naiv
         .and_then(|value| value.parse::<u32>().ok())
         .filter(|value| *value > 0)
         .ok_or_else(|| format!("{club_id} has invalid official_team_id: {official_team_id}"))?;
-    let roster: Vec<serde_json::Value> = player_doc.get("players").and_then(|v| v.as_array())
+    let mut roster: Vec<serde_json::Value> = player_doc.get("players").and_then(|v| v.as_array())
         .ok_or_else(|| String::from("K League player list is missing"))?
         .iter()
         .filter(|player| {
@@ -1030,6 +1030,46 @@ fn build_kleague_squad_with_states(club_id: &str, team_id: u32, match_date: Naiv
         })
         .cloned()
         .collect();
+    // Keep the user-created career profile outside the frozen master DB and
+    // inject it only into the selected club's matchday candidate pool.
+    if let Some(career) = player_states.get("__career_player").filter(|value| {
+        value.get("club_id").and_then(|v| v.as_str()) == Some(club_id)
+    }) {
+        let career_id = career.get("native_id").and_then(|v| v.as_u64())
+            .filter(|value| *value > 0 && *value <= u32::MAX as u64)
+            .ok_or_else(|| format!("Career player for {club_id} has an invalid native_id"))?;
+        if roster.iter().any(|row| row.get("native_id").and_then(|v| v.as_u64()) == Some(career_id)) {
+            return Err(format!("Career player native_id {career_id} collides with frozen roster for {club_id}"));
+        }
+        let attributes = career.get("source_attributes")
+            .ok_or_else(|| format!("Career player {career_id} has no frozen source_attributes"))?;
+        let position = career.get("position").and_then(|v| v.as_str()).unwrap_or("FW");
+        let fm_positions: Vec<&str> = match position {
+            "GK" => vec!["GK"],
+            "DF" => vec!["DC", "DL", "DR"],
+            "MF" => vec!["DM", "MC", "AMC", "ML", "MR"],
+            "FW" => vec!["ST", "FL", "FC", "FR"],
+            _ => return Err(format!("Career player {career_id} has unsupported position {position}")),
+        };
+        roster.push(serde_json::json!({
+            "player_id": format!("CAREER_{career_id}"),
+            "native_id": career_id,
+            "club_id": club_id,
+            "name": career.get("name").and_then(|v| v.as_str()).unwrap_or("Career Player"),
+            "display_name_ko": career.get("name").and_then(|v| v.as_str()).unwrap_or("Career Player"),
+            "position": position,
+            "fm_positions": fm_positions,
+            "age": career.get("age").and_then(|v| v.as_u64()).unwrap_or(18),
+            "shirt_number": career.get("shirt_number").and_then(|v| v.as_u64()).unwrap_or(99),
+            "is_real_player": true,
+            "source_attributes": attributes,
+            "fm_ca": 50,
+            "fm_pa": 60,
+            "stats": {}
+        }));
+        fc_print!("[FC_Sim][CareerPlayerCandidate] club={} native_id={} name={} position={} source=CareerProfile", club_id, career_id,
+            career.get("name").and_then(|v| v.as_str()).unwrap_or("Career Player"), position);
+    }
     if roster.len() < 11 {
         return Err(format!(
             "{club_id} has only {} real registered players; synthetic placeholders are excluded from match squads",
@@ -1091,6 +1131,18 @@ fn build_kleague_squad_with_states(club_id: &str, team_id: u32, match_date: Naiv
             "Open Football selector returned {} starters for {club_id}, expected 11",
             squad.main_squad.len()
         ));
+    }
+    if let Some(career) = player_states.get("__career_player").filter(|value| {
+        value.get("club_id").and_then(|v| v.as_str()) == Some(club_id)
+    }) {
+        let career_id = career.get("native_id").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+        if !squad.main_squad.iter().any(|player| player.id == career_id) {
+            return Err(format!(
+                "Career player {career_id} entered the candidate pool but Open Football did not select the player in the starting XI; kickoff blocked"
+            ));
+        }
+        fc_print!("[FC_Sim][CareerPlayerStartingXI] club={} native_id={} status=STARTING_XI_CONFIRMED selector=OpenFootball::SquadSelector",
+            club_id, career_id);
     }
 
     let mut selected_ids = std::collections::HashSet::new();
