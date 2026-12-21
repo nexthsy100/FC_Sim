@@ -112,6 +112,7 @@ func get_native_state_payload(club_ids: Array) -> String:
 	var career_club_id := str(career_profile.get("club_id", ""))
 	var career_native_id := int(career_profile.get("native_id", 0))
 	if career_native_id > 0 and career_club_id in club_ids:
+		payload["__career_player"] = career_profile.duplicate(true)
 		var career_key := str(career_native_id)
 		if not player_states.has(career_key):
 			player_states[career_key] = _default_state()
