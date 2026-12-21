@@ -192,16 +192,19 @@ func _render_player_rankings() -> void:
 	)
 	player_description.text = "%d 시즌 · %s · 실제 완료 경기 기록 · %d명" % [SEASON, str(category_labels.get(_active_rank_category, "개인 순위")), sorted.size()]
 	var shown := 0
+	var current_native_id := int(_profile.get("native_id", 0))
 	for row in sorted:
 		var value := float(row.get(field, 0))
 		if value <= 0.0:
 			continue
 		var item := PLAYER_ROW_SCENE.instantiate()
 		player_rows.add_child(item)
-		item.get_node("Content/Rank").text = str(shown + 1)
-		item.get_node("Content/PlayerInfo/PlayerName").text = str(row.get("player_name", "선수")) + (" · " + str(row.get("position", "")) if not str(row.get("position", "")).is_empty() else "")
-		item.get_node("Content/PlayerInfo/TeamName").text = str(row.get("club_name", "구단"))
-		item.get_node("Content/Value").text = "%.2f" % value if _active_rank_category == "rating" else str(int(value))
+		var club_data := TestDatabase.get_team(str(row.get("club_id", "")))
+		var emblem := VISUAL_THEME.get_club_emblem(club_data)
+		var value_text := "%.2f" % value if _active_rank_category == "rating" else str(int(value))
+		item.call("set_row_data", row, shown + 1, value_text, emblem,
+			shown % 2 == 1, int(row.get("native_id", 0)) == current_native_id,
+			_active_rank_category)
 		shown += 1
 		if shown >= 50:
 			break
