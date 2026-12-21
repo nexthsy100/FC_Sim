@@ -83,7 +83,7 @@ func _run() -> void:
 	var source := FileAccess.get_file_as_string("res://scripts/screens/career_lobby.gd")
 	for forbidden in ["Button.new()", "Label.new()", "VBoxContainer.new()", "GridContainer.new()", "AcceptDialog.new()"]:
 		_check(not source.contains(forbidden), "NO_RUNTIME_UI_CONSTRUCTION:" + forbidden)
-	_check(source.contains('InfoPopup.call("show_popup"'), "DIALOGS_USE_SHARED_POPUP_SCENE")
+	_check(source.contains('info_popup.call("show_popup"'), "DIALOGS_USE_SHARED_POPUP_SCENE")
 	_check(source.contains("CareerProfile.get_profile()"), "EXISTING_CAREER_PROFILE_FLOW_PRESERVED")
 	_check(not source.contains("CareerProfile.create_profile("), "CAREER_HOME_DOES_NOT_CREATE_PROFILE")
 
