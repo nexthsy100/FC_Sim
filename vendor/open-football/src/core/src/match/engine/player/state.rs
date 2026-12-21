@@ -581,33 +581,7 @@ impl PlayerMatchState {
             && !player.off_pitch
             && !player.state.is_committed_action()
         {
-            let destination = match (player_position_group, command) {
-                (PlayerFieldPositionGroup::Defender, UserActionCommand::Pass) => {
-                    Some(PlayerState::Defender(DefenderState::Passing))
-                }
-                (PlayerFieldPositionGroup::Defender, UserActionCommand::Shoot) => {
-                    Some(PlayerState::Defender(DefenderState::Shooting))
-                }
-                (PlayerFieldPositionGroup::Midfielder, UserActionCommand::Pass) => {
-                    Some(PlayerState::Midfielder(MidfielderState::Passing))
-                }
-                (PlayerFieldPositionGroup::Midfielder, UserActionCommand::Shoot) => {
-                    Some(PlayerState::Midfielder(MidfielderState::Shooting))
-                }
-                (PlayerFieldPositionGroup::Midfielder, UserActionCommand::Dribble) => {
-                    Some(PlayerState::Midfielder(MidfielderState::Dribbling))
-                }
-                (PlayerFieldPositionGroup::Forward, UserActionCommand::Pass) => {
-                    Some(PlayerState::Forward(ForwardState::Passing))
-                }
-                (PlayerFieldPositionGroup::Forward, UserActionCommand::Shoot) => {
-                    Some(PlayerState::Forward(ForwardState::Shooting))
-                }
-                (PlayerFieldPositionGroup::Forward, UserActionCommand::Dribble) => {
-                    Some(PlayerState::Forward(ForwardState::Dribbling))
-                }
-                _ => None,
-            };
+            let destination = command.destination(player_position_group);
             if let Some(destination) = destination {
                 if command == UserActionCommand::Shoot {
                     player.pending_shot_reason = Some("USER_COMMAND");
