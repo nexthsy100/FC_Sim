@@ -32,7 +32,7 @@ theme_override_constants/separation = 18
 
 [node name="Title" type="Label" parent="Margin/Content"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 34
+theme_override_font_sizes/font_size = 39
 text = "FC_Sim"
 horizontal_alignment = 1
 
