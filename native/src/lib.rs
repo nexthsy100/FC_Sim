@@ -963,7 +963,7 @@ fn build_fm_player_for_selection(
     let height = row.get("height_cm").and_then(|v| v.as_u64()).unwrap_or(180).clamp(130, 220) as u8;
     let weight = row.get("weight_kg").and_then(|v| v.as_u64()).unwrap_or(75).clamp(35, 150) as u8;
 
-    let player = PlayerBuilder::new()
+    let mut player = PlayerBuilder::new()
         .id(player_id)
         .full_name(FullName::new(String::from("K-League"), name.to_string()))
         .birth_date(birth_date)
@@ -997,6 +997,14 @@ fn build_fm_player_for_selection(
         })
         .build()
         .map_err(|error| format!("Could not build FM player {name} ({player_id}): {error}"))?;
+
+    // Open Football's native manager-pin is honored only in competitive
+    // fixtures and only after the normal availability/eligibility gates.
+    // Apply it exclusively to the user-created career profile row.
+    if row.get("is_career_player").and_then(|value| value.as_bool()) == Some(true) {
+        player.is_force_match_selection = true;
+        fc_print!("[FC_Sim][CareerPlayerForceSelection] player={} native_id={} enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY", name, player_id);
+    }
 
     Ok(player)
 }
@@ -1061,6 +1069,7 @@ fn build_kleague_squad_with_states(club_id: &str, team_id: u32, match_date: Naiv
             "age": career.get("age").and_then(|v| v.as_u64()).unwrap_or(18),
             "shirt_number": career.get("shirt_number").and_then(|v| v.as_u64()).unwrap_or(99),
             "is_real_player": true,
+            "is_career_player": true,
             "source_attributes": attributes,
             "fm_ca": 50,
             "fm_pa": 60,
