@@ -21,13 +21,15 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/screens/game_start.gd",
 	"res://scripts/screens/player_creation.gd",
 	"res://scripts/screens/career_lobby.gd",
-	"res://scripts/screens/schedule.gd"
+	"res://scripts/screens/schedule.gd",
+	"res://scripts/screens/match_preparation.gd"
 ]
 const REQUIRED_SCENES := [
 	"res://scenes/game_start.tscn",
 	"res://scenes/player_creation.tscn",
 	"res://scenes/career_lobby.tscn",
-	"res://scenes/schedule.tscn"
+	"res://scenes/schedule.tscn",
+	"res://scenes/match_preparation.tscn"
 ]
 
 func _initialize() -> void:
@@ -80,6 +82,15 @@ func _run() -> void:
 			return
 	if not career_source.contains('get_tree().change_scene_to_file("res://scenes/schedule.tscn")'):
 		push_error("FC_VISUAL_THEME_FAIL career_schedule_navigation_missing")
+		quit(1)
+		return
+	if not schedule_source.contains('_open_match_preparation.bind(fixture_id)'):
+		push_error("FC_VISUAL_THEME_FAIL schedule_match_preparation_entry_missing")
+		quit(1)
+		return
+	var preparation_source := FileAccess.get_file_as_string("res://scripts/screens/match_preparation.gd")
+	if not preparation_source.contains("FixtureMatchRunner.play_fixture(_fixture_id)") or not preparation_source.contains("SeasonSchedule.selected_fixture_id"):
+		push_error("FC_VISUAL_THEME_FAIL match_preparation_fixture_runner_link_missing")
 		quit(1)
 		return
 	var player_photo_count := 0
