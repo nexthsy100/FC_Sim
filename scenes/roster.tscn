@@ -64,7 +64,7 @@ theme_override_constants/separation = 4
 
 [node name="Title" type="Label" parent="SafeArea/RootLayout/Header"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 29
+theme_override_font_sizes/font_size = 34
 text = "구단 선수단"
 
 [node name="ClubRow" type="HBoxContainer" parent="SafeArea/RootLayout/Header"]
@@ -80,13 +80,13 @@ stretch_mode = 5
 [node name="ClubName" type="Label" parent="SafeArea/RootLayout/Header/ClubRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 25
 vertical_alignment = 1
 text = "소속 구단"
 
 [node name="SquadSummary" type="Label" parent="SafeArea/RootLayout"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 21
 theme_override_colors/font_color = Color(0.67, 0.78, 0.86, 1)
 text = "선수단 현황"
 
@@ -145,7 +145,7 @@ text = "검색 결과가 없습니다."
 
 [node name="FooterNote" type="Label" parent="SafeArea/RootLayout"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.61, 0.7, 0.77, 1)
 autowrap_mode = 3
 text = "2027 런타임 선수 데이터 · 선수 정보 전용 화면"
