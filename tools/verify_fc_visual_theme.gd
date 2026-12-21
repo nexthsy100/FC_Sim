@@ -24,6 +24,7 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/screens/game_start.gd",
 	"res://scripts/screens/player_creation.gd",
 	"res://scripts/screens/career_lobby.gd",
+	"res://scripts/screens/player_info.gd",
 	"res://scripts/screens/schedule.gd",
 	"res://scripts/screens/match_preparation.gd",
 	"res://scripts/screens/match_start.gd",
@@ -37,6 +38,7 @@ const REQUIRED_SCENES := [
 	"res://scenes/game_start.tscn",
 	"res://scenes/player_creation.tscn",
 	"res://scenes/career_lobby.tscn",
+	"res://scenes/player_info.tscn",
 	"res://scenes/schedule.tscn",
 	"res://scenes/match_preparation.tscn",
 	"res://scenes/match_start.tscn"
@@ -77,6 +79,39 @@ func _run() -> void:
 	for tab_source in required_tabs:
 		if not career_source.contains(tab_source):
 			push_error("FC_VISUAL_THEME_FAIL career_bottom_tab_missing=" + tab_source)
+			quit(1)
+			return
+	var theme_source := FileAccess.get_file_as_string("res://scripts/ui/fc_visual_theme.gd")
+	for feature in [
+		"static func apply_screen_chrome(",
+		"FixedScreenChrome",
+		"FixedBackButton",
+		"FixedSettingsButton",
+		"Control.PRESET_TOP_LEFT",
+		"Control.PRESET_TOP_RIGHT",
+		"static func show_settings_dialog("
+	]:
+		if not theme_source.contains(feature):
+			push_error("FC_VISUAL_THEME_FAIL fixed_screen_chrome_feature_missing=" + feature)
+			quit(1)
+			return
+	var chrome_screens := [
+		["res://scripts/screens/game_start.gd", "VISUAL_THEME.apply_screen_chrome(self, Callable(), false)"],
+		["res://scripts/screens/player_creation.gd", 'VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_game_start"), true)'],
+		["res://scripts/screens/career_lobby.gd", 'VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_game_start"), true)'],
+		["res://scripts/screens/player_info.gd", 'VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_career"), true)'],
+		["res://scripts/screens/schedule.gd", 'VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_career"), true)'],
+		["res://scripts/screens/match_preparation.gd", 'VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_schedule"), true)'],
+		["res://scripts/screens/match_start.gd", 'VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_preparation"), true)']
+	]
+	for screen_spec in chrome_screens:
+		var screen_source := FileAccess.get_file_as_string(str(screen_spec[0]))
+		if not screen_source.contains(str(screen_spec[1])):
+			push_error("FC_VISUAL_THEME_FAIL fixed_screen_chrome_not_attached=" + str(screen_spec[0]))
+			quit(1)
+			return
+		if str(screen_spec[0]) != "res://scripts/screens/game_start.gd" and not screen_source.contains('margin_top", 78)':
+			push_error("FC_VISUAL_THEME_FAIL fixed_top_safe_margin_missing=" + str(screen_spec[0]))
 			quit(1)
 			return
 	var schedule_source := FileAccess.get_file_as_string("res://scripts/screens/schedule.gd")
@@ -295,5 +330,5 @@ func _run() -> void:
 		" scripts=", REQUIRED_SCRIPTS.size(), " scenes=", REQUIRED_SCENES.size(),
 		" emblems=", emblem_count, " player_photos=", player_photo_count,
 		" career_menus=", required_menu_ids.size(), " bottom_tabs=", required_tabs.size(),
-		" schedule_calendar=true match_start_flow=true live_match_guard=true live_result_adapter=true career_native_identity=true career_attributes_frozen=true native_candidate_and_xi_guard=true")
+		" schedule_calendar=true match_start_flow=true live_match_guard=true live_result_adapter=true career_native_identity=true career_attributes_frozen=true native_candidate_and_xi_guard=true fixed_screen_chrome=true settings_top_right=true back_top_left=true")
 	quit(0)
