@@ -66,7 +66,7 @@ theme_override_constants/separation = 8
 [node name="Rank" type="Label" parent="Content/TopLine"]
 custom_minimum_size = Vector2(42, 42)
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
 vertical_alignment = 1
 text = "1위"
@@ -80,7 +80,7 @@ stretch_mode = 5
 [node name="PlayerName" type="Label" parent="Content/TopLine"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 23
 vertical_alignment = 1
 text_overrun_behavior = 3
 text = "선수 이름"
@@ -88,14 +88,14 @@ text = "선수 이름"
 [node name="Value" type="Label" parent="Content/TopLine"]
 custom_minimum_size = Vector2(66, 42)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 23
 horizontal_alignment = 2
 vertical_alignment = 1
 text = "0"
 
 [node name="StatsLine" type="Label" parent="Content"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 19
 theme_override_colors/font_color = Color(0.68, 0.77, 0.82, 1)
 autowrap_mode = 3
 text = "소속 구단 · 출전 0경기 · 득점 0 · 도움 0"
