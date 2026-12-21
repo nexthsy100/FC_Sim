@@ -67,11 +67,18 @@ func _build_screen() -> void:
 	margin.add_theme_constant_override("margin_bottom", 10)
 	add_child(margin)
 
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_child(scroll)
+
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 8)
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	margin.add_child(root)
+	root.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	scroll.add_child(root)
 
 	var header := HBoxContainer.new()
 	header.custom_minimum_size.y = 42
