@@ -41,5 +41,52 @@ func _run() -> void:
 		push_error("LIVE_NATIVE_API_FAIL missing_methods=" + ",".join(PackedStringArray(missing)))
 		quit(1)
 		return
-	print("LIVE_NATIVE_API_OK class=OpenFootballRuntime methods=", ",".join(PackedStringArray(REQUIRED_METHODS)), " simulation_started=false")
+	print("LIVE_NATIVE_API_OK class=OpenFootballRuntime methods=", ", ".join(PackedStringArray(REQUIRED_METHODS)), " simulation_started=false")
+
+	# Exercise the read-only selector preview with the saved career profile.
+	# This builds both squads and reads the selected XI; it never creates a live
+	# session, advances a tick, or runs a match simulation.
+	if CareerProfile.has_profile() and SeasonSchedule.loaded and PlayerCareerState.loaded:
+		var career := CareerProfile.get_profile()
+		var career_club_id := str(career.get("club_id", ""))
+		var selected_fixture: Dictionary = {}
+		for fixture in SeasonSchedule.get_fixtures(2027):
+			if str(fixture.get("status", "")) == "completed":
+				continue
+			if career_club_id == str(fixture.get("home_club_id", "")) or career_club_id == str(fixture.get("away_club_id", "")):
+				selected_fixture = fixture
+				break
+		if not selected_fixture.is_empty():
+			var home_id := str(selected_fixture.get("home_club_id", ""))
+			var away_id := str(selected_fixture.get("away_club_id", ""))
+			var state_payload := PlayerCareerState.get_native_state_payload([home_id, away_id])
+			var raw := str(runtime.call("preview_fixture_lineup", str(selected_fixture.get("date", "")), home_id, away_id, state_payload))
+			var preview: Variant = JSON.parse_string(raw)
+			if not preview is Dictionary or str(preview.get("status", "")) != "LINEUP_PREVIEW_OK":
+				push_error("LIVE_NATIVE_LINEUP_PREVIEW_FAIL response=" + raw.left(1200))
+				quit(1)
+				return
+			var career_team_id := 1 if career_club_id == home_id else 2
+			var career_team: Variant = preview.get("home", {}) if career_team_id == 1 else preview.get("away", {})
+			var starters: Variant = career_team.get("starters", []) if career_team is Dictionary else []
+			var career_native_id := int(career.get("native_id", 0))
+			var career_slot := ""
+			var selected := false
+			if starters is Array:
+				for player in starters:
+					if player is Dictionary and int(player.get("native_id", 0)) == career_native_id:
+						selected = bool(player.get("is_career_player", false))
+						career_slot = str(player.get("position_slot", ""))
+						break
+			if not selected or starters.size() != 11 or career_slot.is_empty():
+				push_error("LIVE_NATIVE_LINEUP_PREVIEW_FAIL career_player_not_in_valid_starting_xi native_id=" + str(career_native_id))
+				quit(1)
+				return
+			print("LIVE_NATIVE_LINEUP_PREVIEW_OK fixture=", str(selected_fixture.get("fixture_id", "")),
+				" native_id=", career_native_id, " team_id=", career_team_id,
+				" starters=11 position_slot=", career_slot, " simulation_started=false")
+		else:
+			print("LIVE_NATIVE_LINEUP_PREVIEW_SKIPPED reason=no_uncompleted_fixture_for_career_club")
+	else:
+		print("LIVE_NATIVE_LINEUP_PREVIEW_SKIPPED reason=career_or_schedule_autoload_not_ready")
 	quit(0)
