@@ -46,6 +46,15 @@ pub enum PlayerState {
     Forward(ForwardState),
 }
 
+/// A user-requested football action. The existing role state machine remains
+/// responsible for deciding whether and how the action is actually carried out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UserActionCommand {
+    Pass,
+    Shoot,
+    Dribble,
+}
+
 impl PlayerState {
     /// Closing a man down or going in on him — what makes a carry past him
     /// a take-on rather than a run past somebody who was standing there.
