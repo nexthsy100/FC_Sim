@@ -38,6 +38,7 @@ func _ready() -> void:
 	_profile = CareerProfile.get_profile()
 	_team = TestDatabase.get_team(str(_profile.get("club_id", "")))
 	_build_screen()
+	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_career"), true)
 
 func _build_screen() -> void:
 	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
@@ -45,7 +46,7 @@ func _build_screen() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 24)
 	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_top", 78)
 	margin.add_theme_constant_override("margin_bottom", 18)
 	add_child(margin)
 	var root := VBoxContainer.new()
@@ -64,13 +65,6 @@ func _build_screen() -> void:
 	subtitle.text = "나의 선수 프로필과 능력치"
 	subtitle.add_theme_color_override("font_color", Color("#a9bdce"))
 	title_box.add_child(subtitle)
-	var back := Button.new()
-	back.text = "뒤로"
-	back.custom_minimum_size = Vector2(96, 46)
-	back.pressed.connect(func() -> void:
-		get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
-	)
-	header.add_child(back)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -85,6 +79,9 @@ func _build_screen() -> void:
 	_build_attribute_panels(content)
 	print("[PlayerInfo] PLAYER_INFO_READY native_id=", int(_profile.get("native_id", 0)),
 		" attribute_groups=", ATTRIBUTE_GROUPS.size())
+
+func _go_back_to_career() -> void:
+	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
 
 func _make_panel() -> PanelContainer:
 	var panel := PanelContainer.new()
