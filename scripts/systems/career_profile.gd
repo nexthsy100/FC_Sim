@@ -42,7 +42,23 @@ func load_profile() -> bool:
 		load_error = "커리어 선수 이름이 비어 있습니다."
 		return false
 	profile = value.duplicate(true)
-	print("[CareerProfile] PROFILE_LOADED name=", player_name, " club=", club_id)
+	var stored_native_id := int(profile.get("native_id", 0))
+	if stored_native_id <= 0 or TestDatabase.is_native_id_registered(stored_native_id):
+		stored_native_id = TestDatabase.get_next_native_id()
+		if stored_native_id <= 0:
+			load_error = "커리어 선수의 Open Football native_id를 할당할 수 없습니다."
+			profile.clear()
+			return false
+		profile["native_id"] = stored_native_id
+		profile["age"] = clampi(int(profile.get("age", 18)), 16, 45)
+		if not save_profile():
+			return false
+	elif not profile.has("age"):
+		profile["age"] = 18
+		if not save_profile():
+			return false
+	print("[CareerProfile] PROFILE_LOADED name=", player_name, " club=", club_id,
+		" native_id=", stored_native_id)
 	return true
 
 func create_profile(data: Dictionary) -> bool:
@@ -56,8 +72,14 @@ func create_profile(data: Dictionary) -> bool:
 	if position not in ["GK", "DF", "MF", "FW"] or number < 1 or number > 99:
 		load_error = "포지션 또는 등번호가 올바르지 않습니다."
 		return false
+	var native_id := TestDatabase.get_next_native_id()
+	if native_id <= 0 or TestDatabase.is_native_id_registered(native_id):
+		load_error = "커리어 선수의 고유 native_id를 할당할 수 없습니다."
+		return false
 	profile = {
 		"name": player_name,
+		"native_id": native_id,
+		"age": clampi(int(data.get("age", 18)), 16, 45),
 		"club_id": club_id,
 		"position": position,
 		"role": str(data.get("role", "")),
@@ -76,7 +98,7 @@ func save_profile() -> bool:
 	file.store_string(JSON.stringify({"schema_version": SCHEMA_VERSION, "profile": profile}, "\t"))
 	file.close()
 	load_error = ""
-	print("[CareerProfile] PROFILE_SAVED name=", profile.get("name", ""), " club=", profile.get("club_id", ""))
+	print("[CareerProfile] PROFILE_SAVED name=", profile.get("name", ""), " club=", profile.get("club_id", ""), " native_id=", profile.get("native_id", 0))
 	return true
 
 func delete_profile() -> bool:
