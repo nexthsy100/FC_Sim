@@ -186,6 +186,11 @@ func _add_career_team_pitch(parent: Control, team_preview: Variant) -> void:
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pitch.add_child(board)
 
+	var line_overlay := preload("res://scripts/ui/pitch_line_overlay.gd").new()
+	line_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line_overlay.configure(board.texture)
+	pitch.add_child(line_overlay)
+
 	var slot_positions := {
 		"Goalkeeper": Vector2(0.50, 0.91),
 		"Sweeper": Vector2(0.50, 0.79),
