@@ -229,6 +229,8 @@ func _get_next_fixture() -> Dictionary:
 		var fixture: Dictionary = value
 		if str(fixture.get("home_club_id", "")) != _club_id and str(fixture.get("away_club_id", "")) != _club_id:
 			continue
+		if int(fixture.get("season", 0)) != 2027 or str(fixture.get("competition_id", "")).to_upper() != str(_team.get("league", "K1")).to_upper():
+			continue
 		if str(fixture.get("status", "scheduled")) != "scheduled":
 			continue
 		if str(fixture.get("date", "")).length() != 10:
