@@ -70,6 +70,38 @@ func get_current_date() -> String:
 	_ensure_profile_binding()
 	return str(_data.get("current_date", "2027-01-01"))
 
+
+func set_current_date(date_value: String) -> bool:
+	if not loaded or date_value.length() != 10:
+		load_error = "커리어 날짜 형식이 올바르지 않습니다."
+		return false
+	var parts := date_value.split("-")
+	if parts.size() != 3 or not parts[0].is_valid_int() or not parts[1].is_valid_int() or not parts[2].is_valid_int():
+		load_error = "커리어 날짜 형식이 올바르지 않습니다."
+		return false
+	var year := int(parts[0])
+	var month := int(parts[1])
+	var day := int(parts[2])
+	if year < 2027 or month < 1 or month > 12 or day < 1:
+		load_error = "커리어 날짜 범위를 벗어났습니다."
+		return false
+	var unix_time := Time.get_unix_time_from_datetime_string(date_value + "T00:00:00")
+	var parsed_date := Time.get_datetime_dict_from_unix_time(unix_time)
+	if int(parsed_date.get("year", 0)) != year or int(parsed_date.get("month", 0)) != month or int(parsed_date.get("day", 0)) != day:
+		load_error = "존재하지 않는 커리어 날짜입니다."
+		return false
+	var previous := str(_data.get("current_date", "2027-01-01"))
+	if date_value < previous:
+		load_error = "커리어 날짜를 과거로 되돌릴 수 없습니다."
+		return false
+	_data["current_date"] = date_value
+	if not _save():
+		_data["current_date"] = previous
+		return false
+	load_error = ""
+	print("[GameState] CAREER_DATE_ADVANCED from=", previous, " to=", date_value)
+	return true
+
 func get_player() -> Dictionary:
 	_ensure_profile_binding()
 	var profile := CareerProfile.get_profile()
