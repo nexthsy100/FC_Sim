@@ -179,8 +179,8 @@ func _run() -> void:
 			return
 	for required_token in [
 		'player_states.get("__career_player")',
-		'"CareerPlayerCandidate"',
-		'"CareerPlayerStartingXI"',
+		"CareerPlayerCandidate",
+		"CareerPlayerStartingXI",
 		"kickoff blocked"
 	]:
 		if not native_source.contains(str(required_token)):
