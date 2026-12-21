@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/screens/standings.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/common/buttons/icon_button.tscn" id="4_icon"]
 [ext_resource type="PackedScene" path="res://scenes/common/popups/confirm_popup.tscn" id="5_popup"]
 [ext_resource type="Texture2D" path="res://assets/ui/Sample/Sample_BG.png" id="6_background"]
+[ext_resource type="PackedScene" path="res://scenes/common/cards/player_rank_row.tscn" id="7_player_row"]
 
 [node name="Standings" type="Control"]
 theme = ExtResource("2_theme")
@@ -84,6 +85,86 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 text = "K1 · 14개 구단 · 0경기 완료"
+
+[node name="TabBar" type="HBoxContainer" parent="SafeArea/RootLayout"]
+layout_mode=2
+theme_override_constants/separation=8
+
+[node name="TeamTab" type="Button" parent="SafeArea/RootLayout/TabBar"]
+custom_minimum_size=Vector2(0,48)
+layout_mode=2
+size_flags_horizontal=3
+toggle_mode=true
+button_pressed=true
+theme_override_font_sizes/font_size=17
+text="팀 순위"
+
+[node name="PlayerTab" type="Button" parent="SafeArea/RootLayout/TabBar"]
+custom_minimum_size=Vector2(0,48)
+layout_mode=2
+size_flags_horizontal=3
+toggle_mode=true
+theme_override_font_sizes/font_size=17
+text="개인 순위"
+
+[node name="PlayerRankingPanel" type="PanelContainer" parent="SafeArea/RootLayout"]
+layout_mode=2
+visible=false
+
+[node name="PlayerRankingContent" type="VBoxContainer" parent="SafeArea/RootLayout/PlayerRankingPanel"]
+layout_mode=2
+theme_override_constants/separation=8
+
+[node name="CategoryScroll" type="ScrollContainer" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent"]
+custom_minimum_size=Vector2(0,48)
+layout_mode=2
+horizontal_scroll_mode=1
+vertical_scroll_mode=0
+
+[node name="CategoryBar" type="HBoxContainer" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll"]
+layout_mode=2
+theme_override_constants/separation=6
+
+[node name="GoalsButton" type="Button" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll/CategoryBar"]
+layout_mode=2
+text="득점"
+[node name="AssistsButton" type="Button" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll/CategoryBar"]
+layout_mode=2
+text="도움"
+[node name="AppearancesButton" type="Button" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll/CategoryBar"]
+layout_mode=2
+text="출전"
+[node name="RatingButton" type="Button" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll/CategoryBar"]
+layout_mode=2
+text="평점"
+[node name="SavesButton" type="Button" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll/CategoryBar"]
+layout_mode=2
+text="선방"
+[node name="MinutesButton" type="Button" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll/CategoryBar"]
+layout_mode=2
+text="출전 시간"
+
+[node name="RankingDescription" type="Label" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent"]
+layout_mode=2
+theme_override_font_sizes/font_size=14
+theme_override_colors/font_color=Color(0.68,0.77,0.82,1)
+text="2027 시즌 · 실제 완료 경기 기록 기준"
+
+[node name="PlayerRowsScroll" type="ScrollContainer" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent"]
+layout_mode=2
+size_flags_vertical=3
+horizontal_scroll_mode=0
+[node name="PlayerRows" type="VBoxContainer" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/PlayerRowsScroll"]
+layout_mode=2
+size_flags_horizontal=3
+theme_override_constants/separation=6
+
+[node name="PlayerEmptyLabel" type="Label" parent="SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent"]
+layout_mode=2
+theme_override_font_sizes/font_size=15
+horizontal_alignment=1
+autowrap_mode=3
+text="완료된 경기 기록이 없어 개인 순위가 아직 집계되지 않았습니다."
 
 [node name="TableHeading" type="HBoxContainer" parent="SafeArea/RootLayout"]
 layout_mode = 2
