@@ -1,5 +1,6 @@
 extends Control
 
+const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
 const TACTICS_STORE = preload("res://scripts/systems/match_preparation_tactics.gd")
 
 var _fixture: Dictionary = {}
@@ -88,6 +89,8 @@ func _build_screen() -> void:
 	_start_button.pressed.connect(func() -> void:
 		get_tree().change_scene_to_file("res://scenes/match_start.tscn")
 	)
+	VISUAL_THEME.apply_panel($SafeArea/RootLayout/FixturePanel)
+	VISUAL_THEME.apply_panel($SafeArea/RootLayout/TacticsPanel)
 
 func _resize_pitch_area(pitch_area: Control) -> void:
 	if not is_instance_valid(pitch_area):
