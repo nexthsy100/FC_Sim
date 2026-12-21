@@ -17,6 +17,9 @@ const FIXTURE_CARD_SCENE: PackedScene = preload("res://scenes/common/cards/sched
 @onready var fixture_cards: VBoxContainer = $SafeArea/RootLayout/ContentScroll/Content/SelectedDatePanel/SelectedDateContent/FixtureCards
 @onready var empty_date: Label = $SafeArea/RootLayout/ContentScroll/Content/SelectedDatePanel/SelectedDateContent/EmptyDate
 @onready var info_popup: Control = $InfoPopup
+@onready var simulation_status: Label = $SafeArea/RootLayout/SimulationPanel/SimulationStatus
+@onready var simulation_progress: ProgressBar = $SafeArea/RootLayout/SimulationPanel/SimulationProgress
+@onready var simulate_button: Button = $SafeArea/RootLayout/SimulationPanel/SimulateButton
 
 var _profile: Dictionary = {}
 var _team: Dictionary = {}
@@ -27,6 +30,8 @@ var _fixtures_by_date: Dictionary = {}
 var _selected_date := ""
 var _displayed_year := SEASON
 var _displayed_month := 1
+var _runtime: Object
+var _simulation_busy := false
 
 func _ready() -> void:
 	if not CareerProfile.has_profile():
@@ -47,13 +52,16 @@ func _ready() -> void:
 	next_button.pressed.connect(_change_month.bind(1))
 	_load_fixtures()
 	_set_initial_date()
+	_configure_simulation_runtime()
 	_render_calendar()
 	_render_selected_date()
-	subtitle.text = "%d 시즌 · %s 전체 경기 · 임시 편성" % [SEASON, _competition_id]
-	fixture_summary.text = "등록 경기 %d개 · 일정은 임시 편성이며 공식 확정 일정이 아닙니다." % _fixtures.size()
+	_update_simulation_controls()
+	subtitle.text = "%d 시즌 · K1/K2 전체 경기 · 임시 편성" % SEASON
+	fixture_summary.text = "등록 경기 %d개 · K1/K2 전체 일정 · 공식 확정 일정 아님" % _fixtures.size()
+	_update_simulation_controls()
 	print("[ScheduleUI] SCHEDULE_CALENDAR_READY season=", SEASON,
 		" competition=", _competition_id, " fixtures=", _fixtures.size(),
-		" dates=", _fixtures_by_date.size(), " read_only=true")
+		" dates=", _fixtures_by_date.size(), " date_simulation=true simulation_started=false")
 
 func _go_back_to_career() -> void:
 	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
@@ -61,12 +69,76 @@ func _go_back_to_career() -> void:
 func _show_settings() -> void:
 	info_popup.call("show_popup", "설정", "게임 설정은 공통 설정 화면에서 제공합니다.", "확인", "", false, false)
 
+
+func _configure_simulation_runtime() -> void:
+	if not ClassDB.class_exists("OpenFootballRuntime"):
+		GDExtensionManager.load_extension("res://fc_sim_native.gdextension")
+	if not ClassDB.class_exists("OpenFootballRuntime"):
+		simulation_status.text = "네이티브 경기 엔진을 사용할 수 없습니다."
+		simulate_button.disabled = true
+		return
+	_runtime = ClassDB.instantiate("OpenFootballRuntime")
+	if _runtime == null or not FixtureMatchRunner.configure(_runtime):
+		simulation_status.text = "경기 엔진 연결에 실패했습니다."
+		simulate_button.disabled = true
+		return
+	simulation_status.text = "선택한 날짜까지 K1·K2 전체 경기를 진행합니다."
+
+
+func _update_simulation_controls() -> void:
+	if _simulation_busy:
+		simulate_button.disabled = true
+		return
+	var current_date := GameState.get_current_date()
+	var is_past := _selected_date < current_date
+	simulate_button.disabled = is_past or _runtime == null
+	if is_past:
+		simulation_status.text = "이미 진행한 날짜입니다. 현재 날짜: " + current_date
+	elif _runtime != null:
+		simulation_status.text = "선택 날짜까지 K1·K2 리그의 미완료 경기를 진행합니다."
+
+
+func _on_simulation_progress(completed: int, total: int, fixture_label: String) -> void:
+	simulation_progress.max_value = maxi(1, total)
+	simulation_progress.value = completed
+	simulation_status.text = "시뮬레이션 %d / %d%s" % [completed, total,
+		(" · " + fixture_label) if not fixture_label.is_empty() else ""]
+
+
+func _on_simulate_pressed() -> void:
+	if _simulation_busy or _runtime == null:
+		return
+	if _selected_date < GameState.get_current_date():
+		_update_simulation_controls()
+		return
+	_simulation_busy = true
+	simulate_button.disabled = true
+	simulation_progress.value = 0
+	simulation_status.text = "시뮬레이션을 준비하고 있습니다."
+	var result: Dictionary = await FixtureMatchRunner.simulate_until_date(
+		_selected_date, Callable(self, "_on_simulation_progress"))
+	_simulation_busy = false
+	if bool(result.get("success", false)):
+		_load_fixtures()
+		_render_calendar()
+		_render_selected_date()
+		simulation_status.text = "완료 · %d경기 진행 · %d경기 기존 완료 · %.1f초" % [
+			int(result.get("processed", 0)), int(result.get("skipped", 0)),
+			float(result.get("elapsed_ms", 0)) / 1000.0]
+		simulation_progress.max_value = maxi(1, int(result.get("total", 0)))
+		simulation_progress.value = int(result.get("total", 0))
+		print("[ScheduleUI] DATE_SIMULATION_UI_COMPLETE ", result)
+	else:
+		simulation_status.text = "진행 실패: " + str(result.get("error", "원인을 확인할 수 없습니다."))
+		push_error("[ScheduleUI] DATE_SIMULATION_UI_FAILED " + str(result))
+	_update_simulation_controls()
+
 func _load_fixtures() -> void:
 	_fixtures.clear()
 	_fixtures_by_date.clear()
 	if not SeasonSchedule.loaded:
 		return
-	for fixture in SeasonSchedule.get_fixtures(SEASON, _competition_id):
+	for fixture in SeasonSchedule.get_fixtures(SEASON):
 		var match_date := str(fixture.get("date", ""))
 		if match_date.length() != 10:
 			continue
@@ -147,6 +219,7 @@ func _on_day_selected(date: String) -> void:
 	_selected_date = date
 	_render_calendar()
 	_render_selected_date()
+	_update_simulation_controls()
 
 func _render_selected_date() -> void:
 	for child in fixture_cards.get_children():
@@ -177,7 +250,7 @@ func _add_fixture_card(fixture: Dictionary) -> void:
 	var fixture_id := str(fixture.get("fixture_id", ""))
 	var record := PlayerCareerStats.get_match_record(fixture_id) if PlayerCareerStats.loaded else {}
 	meta.text = "%s · %d라운드%s%s" % [
-		_competition_id, int(fixture.get("round_number", 0)),
+		str(fixture.get("competition_id", "")), int(fixture.get("round_number", 0)),
 		" · 우리 구단 경기" if _is_user_fixture(fixture) else "",
 		" · 임시 편성" if str(fixture.get("date_status", "")) == "provisional" else ""
 	]
@@ -188,7 +261,7 @@ func _add_fixture_card(fixture: Dictionary) -> void:
 		result.text = "완료 처리됨 · 경기 기록 확인 필요"
 	else:
 		result.text = "경기 예정"
-	if _is_user_fixture(fixture) and str(fixture.get("status", "scheduled")) == "scheduled":
+	if _is_user_fixture(fixture) and str(fixture.get("status", "scheduled")) == "scheduled" and record.is_empty():
 		prepare.visible = true
 		prepare.pressed.connect(_open_match_preparation.bind(fixture_id))
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
