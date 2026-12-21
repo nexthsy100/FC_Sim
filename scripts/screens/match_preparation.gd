@@ -181,7 +181,8 @@ func _add_career_team_pitch(parent: Control, team_preview: Variant) -> void:
 	board.texture = preload("res://assets/ui/GamePlay/Soccer_Tactics_Board.png")
 	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	board.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	board.stretch_mode = TextureRect.STRETCH_SCALE
+	# Keep the source pitch image proportions; never stretch vertically.
+	board.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pitch.add_child(board)
 
