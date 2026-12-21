@@ -15,6 +15,7 @@ const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
 const PITCH_TEXTURE := "res://assets/ui/GamePlay/Soccer_Tactics_Board.png"
 const PLAYER_RING_TEXTURE := "res://assets/match/markers/selected_player_ring.png"
 const PLAYER_MARKER_SCENE := preload("res://scenes/match_player_marker.tscn")
+const MARKER_LAYOUT = preload("res://scripts/systems/player_marker_layout.gd")
 
 var _fixture: Dictionary = {}
 var _fixture_id := ""
@@ -224,11 +225,7 @@ func _position_pre_match_markers() -> void:
 		return
 	var texture := load(PITCH_TEXTURE) as Texture2D
 	var fitted_rect := _fitted_pitch_rect(_pitch_stage, texture)
-	for marker in _pre_match_markers:
-		if not is_instance_valid(marker):
-			continue
-		var normalized: Vector2 = marker.get_meta("pitch_normalized_position", Vector2(0.5, 0.5))
-		marker.position = fitted_rect.position + normalized * fitted_rect.size - marker.size * 0.5
+	MARKER_LAYOUT.apply(_pre_match_markers, fitted_rect)
 
 
 
