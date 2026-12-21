@@ -143,8 +143,6 @@ func _make_button(label_text: String, primary: bool, minimum_size: Vector2) -> B
 
 func _position_name(position: String) -> String:
 	match position:
-		" GK":
-			return "골키퍼"
 		"GK":
 			return "골키퍼"
 		"DF":
