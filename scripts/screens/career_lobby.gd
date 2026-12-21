@@ -262,7 +262,7 @@ func _show_career_records() -> void:
 	if int(career.get("matches_played", 0)) == 0:
 		lines.append("")
 		lines.append("완료된 실제 경기 기록이 저장되면 이곳에 자동 집계됩니다.")
-	_show_text_dialog("커리어 경기 기록", "\\n".join(lines))
+	_show_text_dialog("커리어 경기 기록", "\n".join(lines))
 
 func _go_back_to_game_start() -> void:
 	get_tree().change_scene_to_file("res://scenes/game_start.tscn")
