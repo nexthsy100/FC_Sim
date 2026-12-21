@@ -36,40 +36,36 @@ corner_radius_bottom_left = 6
 
 [node name="MatchPlayerMarker" type="PanelContainer" unique_id=1318700238]
 custom_minimum_size = Vector2(78, 42)
+clip_contents = true
 offset_right = 78.0
 offset_bottom = 42.0
-clip_contents = true
 theme_override_styles/panel = SubResource("StyleBoxFlat_default")
 script = ExtResource("1_script")
 career_panel_style = SubResource("StyleBoxFlat_career")
 
 [node name="MarkerContent" type="VBoxContainer" parent="." unique_id=1362825287]
-layout_mode = 2
 clip_contents = true
+layout_mode = 2
 theme_override_constants/separation = 0
 
 [node name="PositionLabel" type="Label" parent="MarkerContent" unique_id=46513470]
+custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.88, 0.94, 1)
-custom_minimum_size = Vector2(0, 14)
-size_flags_horizontal = 1
-clip_text = true
-autowrap_mode = 0
-text_overrun_behavior = 3
 theme_override_font_sizes/font_size = 10
 text = "포지션"
 horizontal_alignment = 1
 vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="PlayerName" type="Label" parent="MarkerContent" unique_id=1814006792]
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-custom_minimum_size = Vector2(0, 18)
-size_flags_horizontal = 1
-clip_text = true
-autowrap_mode = 0
-text_overrun_behavior = 3
 theme_override_font_sizes/font_size = 12
 text = "선수명"
 horizontal_alignment = 1
 vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
