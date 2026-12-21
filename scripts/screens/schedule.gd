@@ -62,7 +62,10 @@ func _load_fixtures() -> void:
 
 
 func _set_initial_date() -> void:
-	if not _fixtures_by_date.is_empty():
+	var career_date := GameState.get_current_date()
+	if career_date.begins_with("%04d-" % SEASON):
+		_selected_date = career_date
+	elif not _fixtures_by_date.is_empty():
 		var dates: Array = _fixtures_by_date.keys()
 		dates.sort()
 		_selected_date = str(dates[0])
