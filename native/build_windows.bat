@@ -1,14 +1,75 @@
 @echo off
-setlocal
-cd /d "%~dp0"
-if errorlevel 1 exit /b 1
+setlocal EnableExtensions
+chcp 65001 >nul
+title FC_Sim Native Windows Build
+set "PROJECT=%~dp0.."
+set "NATIVE=%~dp0"
+set "LOG=%PROJECT%\Log\native_build_windows.txt"
+set "STAGE=INITIALIZE"
+set "EXIT_CODE=1"
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "apply_open_football_diagnostics.ps1"
-if errorlevel 1 exit /b 1
+cd /d "%NATIVE%" || (
+ set "STAGE=ENTER_NATIVE_DIRECTORY"
+ set "CAUSE=Could not enter the native directory."
+ goto :failed
+)
+if not exist "%PROJECT%\Log" mkdir "%PROJECT%\Log"
+if exist "%LOG%" del "%LOG%" >nul 2>&1
 
-cargo build
-if errorlevel 1 exit /b 1
+echo [0%%] FC_Sim native Windows build starting...
+set "STAGE=CHECK_CARGO"
+where cargo >nul 2>&1
+if errorlevel 1 (
+ set "CAUSE=Rust Cargo was not found in PATH."
+ goto :failed
+)
+
+echo [15%%] Applying Open Football diagnostic source preparation...
+set "STAGE=APPLY_OPEN_FOOTBALL_DIAGNOSTICS"
+powershell -NoProfile -ExecutionPolicy Bypass -File "apply_open_football_diagnostics.ps1" >> "%LOG%" 2>&1
+set "EXIT_CODE=%ERRORLEVEL%"
+if not "%EXIT_CODE%"=="0" (
+ set "CAUSE=Open Football diagnostic source preparation failed."
+ goto :failed
+)
+
+echo [45%%] Compiling native extension (debug)...
+set "STAGE=CARGO_BUILD"
+cargo build >> "%LOG%" 2>&1
+set "EXIT_CODE=%ERRORLEVEL%"
+if not "%EXIT_CODE%"=="0" (
+ set "CAUSE=Cargo build failed. Review compiler output in the log tail."
+ goto :failed
+)
+
+echo [85%%] Copying fc_sim_native.dll...
+set "STAGE=COPY_NATIVE_DLL"
 if not exist "..\bin\windows\debug" mkdir "..\bin\windows\debug"
-copy /Y "target\debug\fc_sim_native.dll" "..\bin\windows\debug\fc_sim_native.dll"
-if errorlevel 1 exit /b 1
-echo Native extension built. Open FC_Sim in Godot 4.7.1.
+copy /Y "target\debug\fc_sim_native.dll" "..\bin\windows\debug\fc_sim_native.dll" >> "%LOG%" 2>&1
+set "EXIT_CODE=%ERRORLEVEL%"
+if not "%EXIT_CODE%"=="0" (
+ set "CAUSE=Compiled DLL could not be copied to bin\windows\debug."
+ goto :failed
+)
+if not exist "..\bin\windows\debug\fc_sim_native.dll" (
+ set "EXIT_CODE=1"
+ set "CAUSE=Native DLL is missing after copy."
+ goto :failed
+)
+
+echo [100%%] PASS: Native extension built and copied.
+echo Log: %LOG%
+exit /b 0
+
+:failed
+if not defined CAUSE set "CAUSE=Native build failed; inspect the log tail."
+echo.
+echo [ERROR] STAGE=%STAGE%
+echo [ERROR] EXIT_CODE=%EXIT_CODE%
+echo [ERROR] CAUSE=%CAUSE%
+echo [ERROR] LOG=%LOG%
+if exist "%LOG%" (
+ echo [ERROR] LOG_TAIL:
+ powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%LOG%' -Tail 60"
+)
+exit /b %EXIT_CODE%
