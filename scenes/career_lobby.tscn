@@ -72,12 +72,12 @@ theme_override_constants/separation = 4
 
 [node name="Title" type="Label" parent="SafeArea/RootLayout/Header"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 35
 text = "커리어 홈"
 
 [node name="DateSubtitle" type="Label" parent="SafeArea/RootLayout/Header"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 21
 theme_override_colors/font_color = Color(0.66, 0.74, 0.82, 1)
 text = "2027 시즌 · 현재 날짜"
 
@@ -139,14 +139,14 @@ stretch_mode = 5
 [node name="ClubName" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails/ClubRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 22
 theme_override_colors/font_color = Color(0.56, 0.8, 0.66, 1)
 autowrap_mode = 3
 text = "소속 구단"
 
 [node name="PlayerName" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 30
 text = "선수 이름"
 
 [node name="PositionRole" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails"]
@@ -168,7 +168,7 @@ show_percentage = false
 
 [node name="ConditionLabel" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 19
 text = "컨디션 90%"
 
 [node name="FitnessMeter" type="ProgressBar" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails"]
@@ -180,7 +180,7 @@ show_percentage = false
 
 [node name="FitnessLabel" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 19
 text = "경기 체력 90%"
 
 [node name="StatusFlags" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails"]
@@ -191,7 +191,7 @@ text = ""
 
 [node name="PlayerNote" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/PlayerPanel/PlayerCard/PlayerDetails"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 17
 theme_override_colors/font_color = Color(0.66, 0.74, 0.82, 1)
 autowrap_mode = 3
 text = "커리어 생성 선수 · 원본 선수 DB와 분리 저장"
@@ -206,7 +206,7 @@ theme_override_constants/separation = 6
 
 [node name="NextMatchTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/NextMatchPanel/NextMatchContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 23
 theme_override_colors/font_color = Color(0.84, 0.71, 0.42, 1)
 text = "NEXT MATCH · 다음 경기"
 
@@ -227,7 +227,7 @@ text = "경기 준비 →"
 
 [node name="MenuTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 26
 text = "커리어 관리"
 
 [node name="MenuGrid" type="GridContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
@@ -292,7 +292,7 @@ theme_override_constants/separation = 5
 
 [node name="NewsTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/NewsPanel/NewsContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 22
 text = "LEAGUE NEWS · 리그 소식"
 
 [node name="NewsMessage" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/NewsPanel/NewsContent"]
