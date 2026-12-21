@@ -138,7 +138,7 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [TRAINING_REWARD_CHECK_OK] WEEKLY_ALLOWANCE_RESETS_TO_THREE_ON_MONDAY
 [TRAINING_REWARD_CHECK_OK] SUCCESS_BASELINE_PLAYER_STATE_SAVED
 [TRAINING_REWARD_CHECK_OK] SUCCESS_BASELINE_GROWTH_SAVED
-[PlayerCareerGrowth] TRAINING_PROGRESS_RECORDED native_id=4294110591 session=training_4294110591_877298 attributes=2
+[PlayerCareerGrowth] TRAINING_PROGRESS_RECORDED native_id=4294110591 session=training_4294110591_1091436 attributes=2
 [TRAINING_REWARD_CHECK_OK] SUCCESS_REWARD_COMMITTED: 
 [TRAINING_REWARD_CHECK_OK] SUCCESS_TRAINING_POINTS_20_TO_15
 [TRAINING_REWARD_CHECK_OK] SUCCESS_FITNESS_9000_TO_7800
@@ -192,6 +192,39 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [TRAINING_WEEKLY_UI_CHECK_OK] GAME_STATE_EXPOSES_NEXT_MONDAY_DATE
 [TRAINING_WEEKLY_UI_CHECK_OK] OLD_ROLLING_THREE_DAY_LABEL_REMOVED
 [FC_TRAINING_WEEKLY_UI_VERIFY_OK] weekly_limit=3 reset=MONDAY used_names=true availability_bound=true match_simulation=false
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards strict)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[CareerProfile] PROFILE_SAVED name=nhg club=SUWON_BLUEWINGS native_id=4294110591
+[CareerProfile] PROFILE_LOADED name=nhg club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
+[SeasonSchedule] SOURCE_LOADED path=user://season_schedule.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+[FINISHING_DEBUG] GOAL_LINE_CHECK | previous=(0.0, 1.4, -13.4) current=(0.0, 1.4, -13.6) crossing=(0.0, 1.4, -13.5) opening_valid=true area_confirmed=true frame_contact=false goal=true
+[TRAINING_GOAL_TEST] PASS: 정상적인 골문 중앙 슛은 득점
+[FINISHING_DEBUG] GOAL_LINE_CHECK | previous=(0.0, 2.5, -13.4) current=(0.0, 2.0, -13.6) crossing=(0.0, 2.25, -13.5) opening_valid=true area_confirmed=true frame_contact=false goal=true
+[TRAINING_GOAL_TEST] PASS: 상단 센서 높이에서 하강해 골라인 유효 높이로 통과하면 득점
+[FINISHING_DEBUG] GOAL_LINE_CHECK | previous=(0.0, 2.5, -13.4) current=(0.0, 2.5, -13.6) crossing=(0.0, 2.5, -13.5) opening_valid=false area_confirmed=false frame_contact=false goal=false
+[TRAINING_GOAL_TEST] PASS: 골라인에서 크로스바 위면 노골
+[FINISHING_DEBUG] GOAL_LINE_CHECK | previous=(3.6, 1.4, -13.4) current=(3.6, 1.4, -13.6) crossing=(3.6, 1.4, -13.5) opening_valid=false area_confirmed=false frame_contact=false goal=false
+[TRAINING_GOAL_TEST] PASS: 골라인에서 포스트 바깥이면 노골
+[FINISHING_DEBUG] GOAL_FRAME_REBOUND_PENDING | crossing=(0.0, 2.5, -13.5) current=(0.0, 2.5, -13.6) area_confirmed=false
+[TRAINING_GOAL_TEST] PASS: 골대 프레임 접촉 후에는 튕김 궤적 재검사
+[TRAINING_GOAL_TEST] PASS: 골라인 뒤쪽에서 하강만 한 공은 득점으로 오판하지 않음
+[FINISHING_DEBUG] GOAL_LINE_CHECK | previous=(0.0, 2.4, -13.55) current=(0.0, 2.0, -13.7) crossing=(0.0, 2.0, -13.7) opening_valid=true area_confirmed=true frame_contact=true goal=true
+[TRAINING_GOAL_TEST] PASS: 골대 프레임 충돌 후 골문 안쪽 재진입은 득점
+[FINISHING_DEBUG] GOAL_LINE_CHECK | previous=(0.0, 2.29, -13.4) current=(0.0, 2.29, -13.6) crossing=(0.0, 2.29, -13.5) opening_valid=true area_confirmed=true frame_contact=false goal=true
+[TRAINING_GOAL_TEST] PASS: 크로스바 아래 유효 높이 경계는 득점
+[FINISHING_DEBUG] GOAL_LINE_CHECK | previous=(0.0, 0.09, -13.4) current=(0.0, 0.09, -13.6) crossing=(0.0, 0.09, -13.5) opening_valid=true area_confirmed=true frame_contact=false goal=true
+[TRAINING_GOAL_TEST] PASS: 골문 하단 유효 높이 경계는 득점
+[FINISHING_DEBUG] GOAL_LINE_CHECK | previous=(0.0, 0.05, -13.4) current=(0.0, 0.05, -13.6) crossing=(0.0, 0.05, -13.5) opening_valid=false area_confirmed=false frame_contact=false goal=false
+[TRAINING_GOAL_TEST] PASS: 골문 하단 아래 통과는 노골
+[TRAINING_GOAL_TEST] ALL PASS
 Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards strict)
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
