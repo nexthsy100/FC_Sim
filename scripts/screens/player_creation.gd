@@ -1,27 +1,30 @@
 extends Control
 
 const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
+const PHOTO_CHOICE_SCENE: PackedScene = preload("res://scenes/common/buttons/photo_choice_button.tscn")
 const DEFAULT_PLAYER_PHOTO := "res://assets/Image/Player/CreatePlayer_001.png"
 const PLAYER_PHOTO_COUNT := 25
 
-var name_input: LineEdit
-var club_select: OptionButton
-var club_picker_popup: PopupPanel
-var club_picker_list: ItemList
-var club_picker_button: Button
-var position_select: OptionButton
-var role_select: OptionButton
-var number_input: SpinBox
-var age_input: SpinBox
-var foot_select: OptionButton
-var status_label: Label
-var create_button: Button
-var photo_preview: TextureRect
-var uniform_preview: TextureRect
+@onready var name_input: LineEdit = $SafeArea/RootLayout/FormScroll/FormPanel/Form/NameField/NameInput
+@onready var club_select: OptionButton = $SafeArea/RootLayout/FormScroll/FormPanel/Form/ClubField/ClubSelect
+@onready var club_picker_popup: PopupPanel = $ClubPicker
+@onready var club_picker_list: ItemList = $ClubPicker/ClubPickerMargin/ClubPickerContent/ClubPickerList
+@onready var club_picker_button: Button = $SafeArea/RootLayout/FormScroll/FormPanel/Form/ClubField/ClubPickerButton
+@onready var position_select: OptionButton = $SafeArea/RootLayout/FormScroll/FormPanel/Form/PositionField/PositionSelect
+@onready var role_select: OptionButton = $SafeArea/RootLayout/FormScroll/FormPanel/Form/RoleField/RoleSelect
+@onready var number_input: SpinBox = $SafeArea/RootLayout/FormScroll/FormPanel/Form/NumberField/NumberInput
+@onready var age_input: SpinBox = $SafeArea/RootLayout/FormScroll/FormPanel/Form/AgeField/AgeInput
+@onready var foot_select: OptionButton = $SafeArea/RootLayout/FormScroll/FormPanel/Form/FootField/FootSelect
+@onready var status_label: Label = $SafeArea/RootLayout/FormScroll/FormPanel/Form/StatusLabel
+@onready var create_button: Button = $SafeArea/RootLayout/CreateButton
+@onready var photo_preview: TextureRect = $SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoPreview
+@onready var uniform_preview: TextureRect = $SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoPreview/UniformOverlay
+@onready var photo_status: Label = $SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoControls/PhotoStatus
+@onready var photo_picker: PopupPanel = $PhotoPicker
+@onready var photo_grid: GridContainer = $PhotoPicker/PhotoPickerMargin/PhotoPickerContent/PhotoPickerScroll/PhotoGrid
+@onready var settings_popup: Control = $SettingsPopup
+
 var _selected_uniform_color := Color("#164A9B")
-var photo_status: Label
-var photo_picker: Window
-var photo_grid: GridContainer
 var pending_photo_path := ""
 var pending_photo_texture: Texture2D
 var selected_photo_path := ""
@@ -41,141 +44,35 @@ const ROLE_OPTIONS := {
 }
 
 func _ready() -> void:
-	_build_screen()
-	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_game_start"), true)
+	$BackButton.pressed.connect(_go_back_to_game_start)
+	$SettingsButton.pressed.connect(_show_settings)
+	$SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoControls/SelectPhotoButton.pressed.connect(_open_photo_picker)
+	$SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoControls/ResetPhotoButton.pressed.connect(_reset_photo)
+	$PhotoPicker/PhotoPickerMargin/PhotoPickerContent/PhotoPickerActions/PhotoPickerCancel.pressed.connect(photo_picker.hide)
+	$PhotoPicker/PhotoPickerMargin/PhotoPickerContent/PhotoPickerActions/PhotoPickerConfirm.pressed.connect(_confirm_photo_selection)
+	club_picker_button.pressed.connect(_open_club_picker)
+	club_picker_list.item_clicked.connect(_on_club_picker_item_clicked)
+	position_select.item_selected.connect(func(_i): _update_roles())
+	create_button.pressed.connect(_create_player)
+	photo_preview.texture = _load_photo_texture(DEFAULT_PLAYER_PHOTO)
+	uniform_preview.visible = photo_preview.texture != null
 	_populate_clubs()
 	_update_roles()
-	print("[CareerUI] PLAYER_CREATION_READY clubs=", _clubs.size(), " photo_selection=true")
-
-func _build_screen() -> void:
-	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 42)
-	margin.add_theme_constant_override("margin_right", 42)
-	margin.add_theme_constant_override("margin_top", 78)
-	margin.add_theme_constant_override("margin_bottom", 26)
-	add_child(margin)
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 12)
-	margin.add_child(root)
-	var header := Label.new()
-	header.text = "새 선수 생성"
-	header.add_theme_font_size_override("font_size", 34)
-	root.add_child(header)
-	var hint := Label.new()
-	hint.text = "커리어 주인공의 사진과 정보를 설정합니다. 실제 선수 DB와 선수 능력치는 변경되지 않습니다."
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.add_theme_color_override("font_color", Color("#a9bdce"))
-	root.add_child(hint)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(scroll)
-	var form_panel := PanelContainer.new()
-	form_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	VISUAL_THEME.apply_panel(form_panel)
-	scroll.add_child(form_panel)
-	var form := VBoxContainer.new()
-	form.custom_minimum_size.x = 620
-	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	form.add_theme_constant_override("separation", 12)
-	form_panel.add_child(form)
-
-	var photo_section := HBoxContainer.new()
-	photo_section.add_theme_constant_override("separation", 18)
-	form.add_child(photo_section)
-	photo_preview = TextureRect.new()
-	photo_preview.name = "PlayerPhotoPreview"
-	photo_preview.custom_minimum_size = Vector2(160, 236)
-	photo_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	photo_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	photo_preview.texture = _load_photo_texture(DEFAULT_PLAYER_PHOTO)
-	photo_section.add_child(photo_preview)
-	uniform_preview = TextureRect.new()
-	uniform_preview.name = "UniformOverlay"
-	uniform_preview.texture = preload("res://assets/Image/Player/uniform_001.png")
-	uniform_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	uniform_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	uniform_preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	uniform_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	uniform_preview.z_index = 1
-	uniform_preview.modulate = _selected_uniform_color
-	uniform_preview.visible = photo_preview.texture != null
-	photo_preview.add_child(uniform_preview)
-	var photo_controls := VBoxContainer.new()
-	photo_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	photo_controls.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	photo_controls.add_theme_constant_override("separation", 8)
-	photo_section.add_child(photo_controls)
-	var photo_title := Label.new()
-	photo_title.text = "선수 사진"
-	photo_title.add_theme_font_size_override("font_size", 22)
-	photo_controls.add_child(photo_title)
-	photo_status = Label.new()
-	photo_status.text = "사진을 선택하지 않으면 기본 이미지를 사용합니다."
-	photo_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	photo_controls.add_child(photo_status)
-	var photo_button := Button.new()
-	photo_button.text = "사진 선택"
-	photo_button.custom_minimum_size.y = 46
-	VISUAL_THEME.style_career_button(photo_button, false)
-	photo_button.pressed.connect(_open_photo_picker)
-	photo_controls.add_child(photo_button)
-	var reset_photo := Button.new()
-	reset_photo.text = "기본 사진으로 초기화"
-	reset_photo.custom_minimum_size.y = 42
-	VISUAL_THEME.style_career_button(reset_photo, false)
-	reset_photo.pressed.connect(_reset_photo)
-	photo_controls.add_child(reset_photo)
-	_build_photo_picker()
-
-	name_input = LineEdit.new()
-	_add_field(form, "선수 이름", name_input)
-	name_input.placeholder_text = "이름 입력"
-	_build_club_picker(form)
-	position_select = OptionButton.new()
-	_add_field(form, "포지션", position_select)
-	for item in POSITION_OPTIONS:
-		position_select.add_item(item.label)
-	position_select.select(3)
-	position_select.item_selected.connect(func(_i): _update_roles())
-	role_select = OptionButton.new()
-	_add_field(form, "선수 역할", role_select)
-	age_input = SpinBox.new()
-	age_input.min_value = 16
-	age_input.max_value = 45
-	age_input.value = 18
-	age_input.step = 1
-	_add_field(form, "나이", age_input)
-	number_input = SpinBox.new()
-	number_input.min_value = 1
-	number_input.max_value = 99
-	number_input.value = 10
-	number_input.step = 1
-	_add_field(form, "등번호", number_input)
-	foot_select = OptionButton.new()
-	foot_select.add_item("오른발")
-	foot_select.add_item("왼발")
-	foot_select.add_item("양발")
-	foot_select.select(0)
-	_add_field(form, "주발", foot_select)
-	status_label = Label.new()
-	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status_label.add_theme_color_override("font_color", Color("#ffb17d"))
-	form.add_child(status_label)
-	var actions := HBoxContainer.new()
-	root.add_child(actions)
-	create_button = Button.new()
-	create_button.text = "선수 생성 및 커리어 시작"
-	create_button.custom_minimum_size = Vector2(280, 52)
-	create_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	VISUAL_THEME.style_career_button(create_button, true)
-	create_button.pressed.connect(_create_player)
-	actions.add_child(create_button)
+	print("[CareerUI] PLAYER_CREATION_READY clubs=", _clubs.size(), " photo_selection=true scene_editable=true")
 
 func _go_back_to_game_start() -> void:
 	get_tree().change_scene_to_file("res://scenes/game_start.tscn")
+
+func _show_settings() -> void:
+	settings_popup.call(
+		"show_popup",
+		"설정",
+		"FC_Sim 게임 설정\n화면 방향: 세로\n기준 해상도: 1080 × 2340\n\n세부 설정 항목은 순차적으로 연결합니다.",
+		"확인",
+		"",
+		false,
+		false
+	)
 
 func _load_photo_texture(path: String) -> Texture2D:
 	if path.begins_with("res://"):
@@ -188,76 +85,21 @@ func _load_photo_texture(path: String) -> Texture2D:
 		return null
 	return ImageTexture.create_from_image(image)
 
-func _build_photo_picker() -> void:
-	photo_picker = Window.new()
-	photo_picker.title = "선수 이미지 선택"
-	photo_picker.size = Vector2i(760, 820)
-	photo_picker.min_size = Vector2i(420, 480)
-	photo_picker.transient = true
-	photo_picker.exclusive = true
-	photo_picker.visible = false
-	add_child(photo_picker)
-
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 12)
-	margin.add_theme_constant_override("margin_right", 12)
-	margin.add_theme_constant_override("margin_top", 12)
-	margin.add_theme_constant_override("margin_bottom", 12)
-	photo_picker.add_child(margin)
-
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 10)
-	margin.add_child(content)
-	var heading := Label.new()
-	heading.text = "사용할 선수 사진을 선택하세요"
-	heading.add_theme_font_size_override("font_size", 22)
-	content.add_child(heading)
-	var hint := Label.new()
-	hint.text = "원본 FC에 포함된 25개 선수 이미지 중 하나를 선택할 수 있습니다."
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	content.add_child(hint)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content.add_child(scroll)
-	photo_grid = GridContainer.new()
-	photo_grid.columns = 5
-	photo_grid.add_theme_constant_override("h_separation", 8)
-	photo_grid.add_theme_constant_override("v_separation", 8)
-	photo_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(photo_grid)
-
+func _populate_photo_picker() -> void:
+	for child in photo_grid.get_children():
+		child.queue_free()
 	for i in range(1, PLAYER_PHOTO_COUNT + 1):
 		var path := "res://assets/Image/Player/CreatePlayer_%03d.png" % i
 		var texture := _load_photo_texture(path)
 		if texture == null:
 			push_warning("[CareerUI] Player portrait missing: " + path)
 			continue
-		var tile := TextureButton.new()
-		tile.custom_minimum_size = Vector2(124, 178)
-		tile.ignore_texture_size = true
-		tile.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_COVERED
+		var tile := PHOTO_CHOICE_SCENE.instantiate() as TextureButton
 		tile.texture_normal = texture
 		tile.tooltip_text = "선수 사진 %02d" % i
 		tile.set_meta("photo_path", path)
 		tile.pressed.connect(_stage_photo_selection.bind(path, texture, tile))
 		photo_grid.add_child(tile)
-
-	var actions := HBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_END
-	actions.add_theme_constant_override("separation", 8)
-	content.add_child(actions)
-	var cancel := Button.new()
-	cancel.text = "취소"
-	cancel.custom_minimum_size = Vector2(110, 48)
-	cancel.pressed.connect(func(): photo_picker.hide())
-	actions.add_child(cancel)
-	var confirm := Button.new()
-	confirm.text = "선택 완료"
-	confirm.custom_minimum_size = Vector2(130, 48)
-	confirm.pressed.connect(_confirm_photo_selection)
-	actions.add_child(confirm)
 
 func _open_photo_picker() -> void:
 	pending_photo_path = selected_photo_path
@@ -280,8 +122,7 @@ func _confirm_photo_selection() -> void:
 		return
 	selected_photo_path = pending_photo_path
 	photo_preview.texture = pending_photo_texture
-	if is_instance_valid(uniform_preview):
-		uniform_preview.visible = true
+	uniform_preview.visible = true
 	photo_status.text = selected_photo_path.get_file()
 	status_label.text = ""
 	photo_picker.hide()
@@ -291,74 +132,15 @@ func _reset_photo() -> void:
 	pending_photo_path = ""
 	pending_photo_texture = null
 	photo_preview.texture = _load_photo_texture(DEFAULT_PLAYER_PHOTO)
-	if is_instance_valid(uniform_preview):
-		uniform_preview.visible = photo_preview.texture != null
+	uniform_preview.visible = photo_preview.texture != null
 	photo_status.text = "기본 선수 이미지를 사용합니다."
 	status_label.text = ""
 
-func _add_field(parent: VBoxContainer, label_text: String, control: Control) -> void:
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
-	var label := Label.new()
-	label.text = label_text
-	box.add_child(label)
-	control.custom_minimum_size.y = 44
-	box.add_child(control)
-	parent.add_child(box)
-
-
-func _build_club_picker(parent: VBoxContainer) -> void:
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
-	var label := Label.new()
-	label.text = "소속 구단"
-	box.add_child(label)
-	club_picker_button = Button.new()
-	club_picker_button.text = "구단 목록 불러오는 중..."
-	club_picker_button.custom_minimum_size = Vector2(0, 48)
-	club_picker_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	club_picker_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	club_picker_button.focus_mode = Control.FOCUS_ALL
-	VISUAL_THEME.style_career_button(club_picker_button, false)
-	club_picker_button.pressed.connect(_open_club_picker)
-	box.add_child(club_picker_button)
-	parent.add_child(box)
-
-	club_picker_popup = PopupPanel.new()
-	club_picker_popup.size = Vector2i(560, 620)
-	club_picker_popup.min_size = Vector2i(320, 360)
-	add_child(club_picker_popup)
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 12)
-	margin.add_theme_constant_override("margin_right", 12)
-	margin.add_theme_constant_override("margin_top", 12)
-	margin.add_theme_constant_override("margin_bottom", 12)
-	club_picker_popup.add_child(margin)
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 8)
-	margin.add_child(content)
-	var heading := Label.new()
-	heading.text = "소속 구단 선택"
-	heading.add_theme_font_size_override("font_size", 20)
-	content.add_child(heading)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content.add_child(scroll)
-	club_picker_list = ItemList.new()
-	club_picker_list.select_mode = ItemList.SELECT_SINGLE
-	club_picker_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	club_picker_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	club_picker_list.item_clicked.connect(_on_club_picker_item_clicked)
-	scroll.add_child(club_picker_list)
-
-
 func _open_club_picker() -> void:
-	if club_picker_popup == null or _clubs.is_empty():
+	if _clubs.is_empty():
 		status_label.text = "구단 목록을 불러오지 못했습니다."
 		return
 	club_picker_popup.popup_centered()
-
 
 func _on_club_picker_item_clicked(index: int, _at_position: Vector2, _mouse_button_index: int) -> void:
 	if index < 0 or index >= _clubs.size():
@@ -372,15 +154,11 @@ func _on_club_picker_item_clicked(index: int, _at_position: Vector2, _mouse_butt
 	club_picker_popup.hide()
 	status_label.text = ""
 
-
-
 func _populate_clubs() -> void:
 	_clubs = TestDatabase.get_teams()
 	_clubs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("name", "")) < str(b.get("name", ""))
 	)
-	if club_select == null:
-		club_select = OptionButton.new()
 	club_select.clear()
 	club_picker_list.clear()
 	var preferred := 0
@@ -408,6 +186,7 @@ func _populate_clubs() -> void:
 	else:
 		club_picker_button.text = "구단 목록 없음"
 		club_picker_button.disabled = true
+	_populate_photo_picker()
 	print("[CareerUI] CLUB_PICKER_READY count=", _clubs.size(), " selected=", _selected_club_id())
 
 func _apply_selected_club_visuals(team: Dictionary) -> void:
@@ -417,13 +196,10 @@ func _apply_selected_club_visuals(team: Dictionary) -> void:
 	club_picker_button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var color_value := str(team.get("primary_color", "#164A9B"))
 	_selected_uniform_color = Color.from_string(color_value, Color("#164A9B"))
-	if is_instance_valid(uniform_preview):
-		uniform_preview.modulate = _selected_uniform_color
-		uniform_preview.visible = photo_preview.texture != null
+	uniform_preview.modulate = _selected_uniform_color
+	uniform_preview.visible = photo_preview.texture != null
 
 func _update_roles() -> void:
-	if not is_instance_valid(role_select):
-		return
 	role_select.clear()
 	var index := position_select.selected
 	var position := str(POSITION_OPTIONS[index].id) if index >= 0 else "FW"
