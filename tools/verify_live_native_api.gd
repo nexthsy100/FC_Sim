@@ -1,6 +1,7 @@
 extends SceneTree
 
 const REQUIRED_METHODS := [
+	"preview_fixture_lineup",
 	"begin_live_fixture",
 	"advance_live_fixture",
 	"get_live_fixture_snapshot",
