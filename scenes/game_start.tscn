@@ -68,7 +68,7 @@ theme_override_constants/separation = 10
 
 [node name="Logo" type="Label" parent="SafeArea/RootLayout/MainLayout/LogoPanel"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 68
+theme_override_font_sizes/font_size = 73
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.65)
 theme_override_constants/shadow_offset_x = 2
@@ -78,7 +78,7 @@ horizontal_alignment = 1
 
 [node name="Tagline" type="Label" parent="SafeArea/RootLayout/MainLayout/LogoPanel"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 25
 theme_override_colors/font_color = Color(0.89, 0.93, 0.96, 1)
 text = "DREAM · CHALLENGE · VICTORY"
 horizontal_alignment = 1
