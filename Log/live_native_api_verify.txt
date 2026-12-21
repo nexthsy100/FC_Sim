@@ -6,7 +6,7 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [CareerProfile] PROFILE_SAVED name=cf club=SUWON_BLUEWINGS native_id=4294110591
 [CareerProfile] PROFILE_LOADED name=cf club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
 [PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
-[PlayerCareerStats] loaded matches=23 schema=1
+[PlayerCareerStats] loaded matches=25 schema=1
 [SeasonSchedule] loaded fixtures=546 schema=1
 [FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
 LIVE_NATIVE_API_OK class=OpenFootballRuntime methods=begin_live_fixture,advance_live_fixture,get_live_fixture_snapshot,queue_live_player_action,cancel_live_fixture,finish_live_fixture simulation_started=false
