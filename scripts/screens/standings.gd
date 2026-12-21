@@ -49,6 +49,8 @@ func _build_table() -> void:
 		if str(row.get("club_id", "")) == _club_id:
 			user_position = int(row.get("position", 0))
 	completed_matches = int(completed_matches / 2)
+	if completed_matches == 0:
+		user_position = 0
 	subtitle.text = "%d 시즌 · %s 디비전 · 실제 완료 경기 기준" % [SEASON, _league]
 	if completed_matches == 0:
 		summary.text = "%s  ·  %d개 구단  ·  시즌 시작 전 (완료 경기 없음)" % [_league, _standings.size()]
@@ -65,8 +67,8 @@ func _build_table() -> void:
 		var club := TestDatabase.get_team(club_id)
 		var emblem := VISUAL_THEME.get_club_emblem(club)
 		var item := ROW_SCENE.instantiate()
-		item.call("set_row_data", row, index + 1 if completed_matches > 0 else 0, club_id == _club_id, emblem, index % 2 == 1)
 		rows_container.add_child(item)
+		item.call("set_row_data", row, index + 1 if completed_matches > 0 else 0, club_id == _club_id, emblem, index % 2 == 1)
 	print("[StandingsUI] LEAGUE_TABLE_READY season=", SEASON,
 		" competition=", _league, " clubs=", _standings.size(),
 		" completed_matches=", completed_matches, " user_position=", user_position,
