@@ -16,7 +16,7 @@ func _ready() -> void:
 	_build_screen()
 	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back"), true)
 	print("[TrainingUI] FC_3D_TRAINING_MENU_READY playable=", TRAINING_CATALOG.size(),
-		" source_based=true")
+		" weekly_limit=3 reset=MONDAY source_based=true")
 
 func _build_screen() -> void:
 	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
@@ -38,22 +38,52 @@ func _build_screen() -> void:
 	root.add_child(title)
 
 	var player := GameState.get_player()
-	var cycle := GameState.get_training_cycle_status()
+	var cycle: Dictionary = GameState.get_training_cycle_status()
 	var summary := PanelContainer.new()
 	VISUAL_THEME.apply_panel(summary)
+	var summary_column := VBoxContainer.new()
+	summary_column.add_theme_constant_override("separation", 7)
+	summary.add_child(summary_column)
+
 	var summary_row := HBoxContainer.new()
 	summary_row.add_theme_constant_override("separation", 14)
-	summary.add_child(summary_row)
+	summary_column.add_child(summary_row)
 	var points := Label.new()
 	points.text = "훈련 포인트  %d / 100P" % GameState.get_training_points()
 	points.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	points.add_theme_font_size_override("font_size", 17)
 	summary_row.add_child(points)
+
 	var sessions := Label.new()
-	sessions.text = "최근 3일  %d / 3회" % int(cycle.get("sessions", 0))
+	sessions.text = "주간 훈련  %d / 3회" % int(cycle.get("sessions", 0))
 	sessions.add_theme_font_size_override("font_size", 17)
 	sessions.add_theme_color_override("font_color", Color("#8fcca9"))
 	summary_row.add_child(sessions)
+
+	var remaining := Label.new()
+	remaining.text = "남은 횟수 %d회" % int(cycle.get("remaining", 0))
+	remaining.add_theme_font_size_override("font_size", 15)
+	summary_column.add_child(remaining)
+
+	var window_start := str(cycle.get("window_start", ""))
+	var window_end := str(cycle.get("window_end", ""))
+	var next_reset := str(cycle.get("next_reset_date", ""))
+	var window_label := Label.new()
+	window_label.text = "이번 주기  %s ~ %s   ·   다음 갱신 %s(월)" % [
+		window_start.replace("-", "."), window_end.replace("-", "."), next_reset.replace("-", ".")
+	]
+	window_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	window_label.add_theme_font_size_override("font_size", 14)
+	window_label.add_theme_color_override("font_color", Color("#a9bdce"))
+	summary_column.add_child(window_label)
+
+	var used_names: Array = cycle.get("used_names", [])
+	var used_label := Label.new()
+	used_label.text = "이번 주 완료 종목  ·  " + (", ".join(PackedStringArray(used_names)) if not used_names.is_empty() else "없음")
+	used_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	used_label.add_theme_font_size_override("font_size", 14)
+	used_label.add_theme_color_override("font_color", Color("#a9bdce"))
+	summary_column.add_child(used_label)
 	root.add_child(summary)
 
 	var player_label := Label.new()
@@ -72,9 +102,9 @@ func _build_screen() -> void:
 	scroll.add_child(list)
 
 	for item in TRAINING_CATALOG:
-		list.add_child(_build_training_card(item))
+		list.add_child(_build_training_card(item, cycle))
 
-func _build_training_card(item: Dictionary) -> Control:
+func _build_training_card(item: Dictionary, cycle: Dictionary) -> Control:
 	var panel := PanelContainer.new()
 	VISUAL_THEME.apply_panel(panel)
 	var column := VBoxContainer.new()
@@ -89,6 +119,16 @@ func _build_training_card(item: Dictionary) -> Control:
 	name_label.add_theme_font_size_override("font_size", 20)
 	row.add_child(name_label)
 
+	var training_name := str(item.get("name", ""))
+	var used_names: Array = cycle.get("used_names", [])
+	var already_used := used_names.has(training_name)
+	if already_used:
+		var completed_label := Label.new()
+		completed_label.text = "이번 주 완료"
+		completed_label.add_theme_font_size_override("font_size", 13)
+		completed_label.add_theme_color_override("font_color", Color("#8fcca9"))
+		row.add_child(completed_label)
+
 	var description := Label.new()
 	description.text = str(item.get("description", ""))
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -96,8 +136,7 @@ func _build_training_card(item: Dictionary) -> Control:
 	description.add_theme_color_override("font_color", Color("#a9bdce"))
 	column.add_child(description)
 
-	var training_name := str(item.get("name", ""))
-	var availability := GameState.can_train(training_name)
+	var availability: Dictionary = GameState.can_train(training_name)
 	var action := Button.new()
 	action.text = "3D 훈련 시작" if bool(availability.get("success", false)) else str(availability.get("reason", "훈련 불가"))
 	action.custom_minimum_size = Vector2(0, 54)
@@ -109,7 +148,7 @@ func _build_training_card(item: Dictionary) -> Control:
 	return panel
 
 func _start_training(training_name: String, scene_path: String) -> void:
-	var availability := GameState.can_train(training_name)
+	var availability: Dictionary = GameState.can_train(training_name)
 	if not bool(availability.get("success", false)):
 		_build_screen_refresh_message(str(availability.get("reason", "훈련할 수 없습니다.")))
 		return
