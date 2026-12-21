@@ -228,7 +228,6 @@ func _position_pre_match_markers() -> void:
 		if not is_instance_valid(marker):
 			continue
 		var normalized: Vector2 = marker.get_meta("pitch_normalized_position", Vector2(0.5, 0.5))
-		marker.size = Vector2(78, 42)
 		marker.position = fitted_rect.position + normalized * fitted_rect.size - marker.size * 0.5
 
 
