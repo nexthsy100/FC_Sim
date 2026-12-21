@@ -6,6 +6,9 @@ const PLAYER_PHOTO_COUNT := 25
 
 var name_input: LineEdit
 var club_select: OptionButton
+var club_picker_popup: PopupPanel
+var club_picker_list: ItemList
+var club_picker_button: Button
 var position_select: OptionButton
 var role_select: OptionButton
 var number_input: SpinBox
@@ -116,8 +119,7 @@ func _build_screen() -> void:
 	name_input = LineEdit.new()
 	_add_field(form, "선수 이름", name_input)
 	name_input.placeholder_text = "이름 입력"
-	club_select = OptionButton.new()
-	_add_field(form, "소속 구단", club_select)
+	_build_club_picker(form)
 	position_select = OptionButton.new()
 	_add_field(form, "포지션", position_select)
 	for item in POSITION_OPTIONS:
@@ -289,26 +291,107 @@ func _add_field(parent: VBoxContainer, label_text: String, control: Control) -> 
 	box.add_child(control)
 	parent.add_child(box)
 
+
+func _build_club_picker(parent: VBoxContainer) -> void:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	var label := Label.new()
+	label.text = "소속 구단"
+	box.add_child(label)
+	club_picker_button = Button.new()
+	club_picker_button.text = "구단 목록 불러오는 중..."
+	club_picker_button.custom_minimum_size = Vector2(0, 48)
+	club_picker_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	club_picker_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	club_picker_button.focus_mode = Control.FOCUS_ALL
+	VISUAL_THEME.style_career_button(club_picker_button, false)
+	club_picker_button.pressed.connect(_open_club_picker)
+	box.add_child(club_picker_button)
+	parent.add_child(box)
+
+	club_picker_popup = PopupPanel.new()
+	club_picker_popup.size = Vector2i(560, 620)
+	club_picker_popup.min_size = Vector2i(320, 360)
+	add_child(club_picker_popup)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_bottom", 12)
+	club_picker_popup.add_child(margin)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	margin.add_child(content)
+	var heading := Label.new()
+	heading.text = "소속 구단 선택"
+	heading.add_theme_font_size_override("font_size", 20)
+	content.add_child(heading)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(scroll)
+	club_picker_list = ItemList.new()
+	club_picker_list.select_mode = ItemList.SELECT_SINGLE
+	club_picker_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	club_picker_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	club_picker_list.item_clicked.connect(_on_club_picker_item_clicked)
+	scroll.add_child(club_picker_list)
+
+
+func _open_club_picker() -> void:
+	if club_picker_popup == null or _clubs.is_empty():
+		status_label.text = "구단 목록을 불러오지 못했습니다."
+		return
+	club_picker_popup.popup_centered()
+
+
+func _on_club_picker_item_clicked(index: int, _at_position: Vector2, _mouse_button_index: int) -> void:
+	if index < 0 or index >= _clubs.size():
+		return
+	club_select.select(index)
+	club_picker_button.text = "[%s] %s" % [
+		str(_clubs[index].get("league", "")),
+		str(_clubs[index].get("name", ""))
+	]
+	club_picker_popup.hide()
+	status_label.text = ""
+
+
+
 func _populate_clubs() -> void:
 	_clubs = TestDatabase.get_teams()
 	_clubs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("name", "")) < str(b.get("name", ""))
 	)
-	for team in _clubs:
-		var league := str(team.get("league", ""))
-		club_select.add_item("[%s] %s" % [league, team.get("name", "")])
-		var item_index := club_select.item_count - 1
-		club_select.set_item_metadata(item_index, str(team.get("club_id", "")))
+	if club_select == null:
+		club_select = OptionButton.new()
+	club_select.clear()
+	club_picker_list.clear()
+	var preferred := 0
+	for i in range(_clubs.size()):
+		var team: Dictionary = _clubs[i]
+		var club_id := str(team.get("club_id", ""))
+		var display_name := "[%s] %s" % [str(team.get("league", "")), str(team.get("name", ""))]
+		club_select.add_item(display_name)
+		club_select.set_item_metadata(i, club_id)
+		club_picker_list.add_item(display_name)
 		var emblem := VISUAL_THEME.get_club_emblem(team)
 		if emblem != null:
-			club_select.set_item_icon(item_index, emblem)
-	var preferred := club_select.get_item_index(0)
-	for i in range(club_select.item_count):
-		if str(club_select.get_item_metadata(i)) == "SUWON_BLUEWINGS":
+			club_select.set_item_icon(i, emblem)
+			club_picker_list.set_item_icon(i, emblem)
+		if club_id == "SUWON_BLUEWINGS":
 			preferred = i
-			break
-	if preferred >= 0:
+	if not _clubs.is_empty():
 		club_select.select(preferred)
+		club_picker_list.select(preferred)
+		club_picker_button.text = "[%s] %s" % [
+			str(_clubs[preferred].get("league", "")),
+			str(_clubs[preferred].get("name", ""))
+		]
+	else:
+		club_picker_button.text = "구단 목록 없음"
+		club_picker_button.disabled = true
+	print("[CareerUI] CLUB_PICKER_READY count=", _clubs.size(), " selected=", _selected_club_id())
 
 func _update_roles() -> void:
 	if not is_instance_valid(role_select):
