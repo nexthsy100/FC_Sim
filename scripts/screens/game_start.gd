@@ -5,6 +5,8 @@ extends Control
 @onready var settings_button: Button = $SafeArea/RootLayout/Header/SettingsButton
 @onready var confirm_popup: Control = $ConfirmPopup
 
+var _pending_popup_action := ""
+
 func _ready() -> void:
 	continue_button.visible = CareerProfile.has_profile()
 	delete_button.visible = CareerProfile.has_profile()
@@ -13,7 +15,7 @@ func _ready() -> void:
 	$SafeArea/RootLayout/MainLayout/ActionButtons/NewCareerButton.pressed.connect(_start_new_career)
 	$SafeArea/RootLayout/MainLayout/ActionButtons/DebugButton.pressed.connect(_open_match_diagnostics)
 	settings_button.pressed.connect(_show_settings)
-	confirm_popup.connect("confirmed", _confirm_delete_career)
+	confirm_popup.connect("confirmed", _on_popup_confirmed)
 	print("[CareerUI] GAME_START_READY has_profile=", CareerProfile.has_profile())
 
 func _continue_career() -> void:
@@ -30,6 +32,7 @@ func _open_match_diagnostics() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 func _show_delete_confirmation() -> void:
+	_pending_popup_action = "delete_career"
 	confirm_popup.call(
 		"show_popup",
 		"커리어 삭제",
@@ -40,13 +43,8 @@ func _show_delete_confirmation() -> void:
 		true
 	)
 
-func _confirm_delete_career() -> void:
-	if CareerProfile.delete_profile():
-		get_tree().reload_current_scene()
-	else:
-		push_error("[CareerUI] " + CareerProfile.load_error)
-
 func _show_settings() -> void:
+	_pending_popup_action = ""
 	confirm_popup.call(
 		"show_popup",
 		"설정",
@@ -56,3 +54,12 @@ func _show_settings() -> void:
 		false,
 		false
 	)
+
+func _on_popup_confirmed() -> void:
+	if _pending_popup_action != "delete_career":
+		return
+	_pending_popup_action = ""
+	if CareerProfile.delete_profile():
+		get_tree().reload_current_scene()
+	else:
+		push_error("[CareerUI] " + CareerProfile.load_error)
