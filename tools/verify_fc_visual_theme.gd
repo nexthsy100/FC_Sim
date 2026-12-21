@@ -135,11 +135,15 @@ func _run() -> void:
 		quit(1)
 		return
 	var match_start_source := FileAccess.get_file_as_string("res://scripts/screens/match_start.gd")
-	for feature in ["REQUIRED_LIVE_API", "begin_live_fixture", "advance_live_fixture", "get_live_fixture_snapshot", "finish_live_fixture", "PITCH_TEXTURE", "PLAYER_RING_TEXTURE", "경기 중 행동 선택 UI"]:
+	for feature in ["REQUIRED_LIVE_API", "begin_live_fixture", "advance_live_fixture", "get_live_fixture_snapshot", "finish_live_fixture", "PITCH_TEXTURE", "PLAYER_RING_TEXTURE", "경기 중 행동 선택 UI", "func _render_live_snapshot(snapshot: Dictionary)", "func _process(delta: float)", "FixtureMatchRunner.advance_live_fixture(_live_session_id, 30)", "CAREER_PLAYER_LIVE_SNAPSHOT_CONFIRMED", "LIVE_MATCH_STARTED", "cancel_live_fixture"]:
 		if not match_start_source.contains(feature):
 			push_error("FC_VISUAL_THEME_FAIL match_start_feature_missing=" + feature)
 			quit(1)
 			return
+	if match_start_source.contains("_add_user_player_marker(") or match_start_source.contains("포지션 기반 미리보기"):
+		push_error("FC_VISUAL_THEME_FAIL static_position_preview_still_used")
+		quit(1)
+		return
 	if match_start_source.contains("FixtureMatchRunner.play_matchday(_fixture_id)") or match_start_source.contains('"simulate_fixture_match_data"'):
 		push_error("FC_VISUAL_THEME_FAIL legacy_full_match_execution_still_in_match_start")
 		quit(1)
