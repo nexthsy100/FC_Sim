@@ -1,0 +1,28 @@
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards strict)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[CareerProfile] PROFILE_SAVED name=vfvf club=SUWON_BLUEWINGS native_id=4294110591
+[CareerProfile] PROFILE_LOADED name=vfvf club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
+[SeasonSchedule] SOURCE_LOADED path=user://season_schedule.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+[ROSTER_SCENE_CHECK_OK] 2027 canonical player database loaded
+[ROSTER_SCENE_CHECK_OK] CareerProfile autoload available
+[ROSTER_SCENE_CHECK_OK] sample club has real players
+[ROSTER_SCENE_CHECK_OK] roster scene resource loads
+[Roster] ROSTER_SCREEN_READY club_id=FC_SEOUL real_players=22 read_only=true
+[ROSTER_SCENE_CHECK_OK] club header exists
+[ROSTER_SCENE_CHECK_OK] search input is scene-editable
+[ROSTER_SCENE_CHECK_OK] position filters are scene-editable
+[ROSTER_SCENE_CHECK_OK] roster list container exists
+[ROSTER_SCENE_CHECK_OK] real player rows populated from canonical DB
+[ROSTER_SCENE_CHECK_OK] squad count matches real player rows
+[ROSTER_SCENE_CHECK_OK] reusable roster row scene loads
+[ROSTER_SCENE_CHECK_OK] roster UI controls are not built in code
+[ROSTER_SCENE_CHECK_OK] roster screen does not mutate player or career records
+ROSTER_SCENE_VERIFY_OK
