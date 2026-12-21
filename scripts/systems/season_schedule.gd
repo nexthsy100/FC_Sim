@@ -34,6 +34,23 @@ func load_schedule() -> bool:
 		if not rows is Dictionary:
 			load_error = "시즌 일정 파일에 fixtures가 없습니다: " + source_path
 			return false
+		if rows.is_empty() and source_path == SAVE_PATH and FileAccess.file_exists(BUNDLED_SAVE_PATH):
+			var bundled_file := FileAccess.open(BUNDLED_SAVE_PATH, FileAccess.READ)
+			if bundled_file == null:
+				load_error = "공유 시즌 일정 파일을 열 수 없습니다."
+				return false
+			var bundled_parsed: Variant = JSON.parse_string(bundled_file.get_as_text())
+			bundled_file.close()
+			if not bundled_parsed is Dictionary or int(bundled_parsed.get("schema_version", 0)) != SCHEMA_VERSION:
+				load_error = "공유 시즌 일정 파일 스키마가 올바르지 않습니다."
+				return false
+			var bundled_rows: Variant = bundled_parsed.get("fixtures", null)
+			if not bundled_rows is Dictionary:
+				load_error = "공유 시즌 일정 파일에 fixtures가 없습니다."
+				return false
+			if not bundled_rows.is_empty():
+				rows = bundled_rows
+				source_path = BUNDLED_SAVE_PATH
 		fixtures = rows.duplicate(true)
 		print("[SeasonSchedule] SOURCE_LOADED path=", source_path)
 	loaded = true
