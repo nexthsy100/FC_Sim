@@ -4,6 +4,7 @@ extends Node
 var _runtime: Object
 var _prepared_lineups: Dictionary = {}
 const SIMULATION_BATCH_SIZE := 3
+const SIMULATION_SAVE_INTERVAL := 12
 
 
 func _ready() -> void:
@@ -237,7 +238,8 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 			newly_simulated += 1
 			completed += 1
 
-		if not _flush_simulation_saves():
+		var should_flush := newly_simulated % SIMULATION_SAVE_INTERVAL == 0 or batch_end >= due_fixtures.size()
+		if should_flush and not _flush_simulation_saves():
 			return _matchday_failure("batch_persistence_failed: " + PlayerCareerStats.load_error
 				+ " " + SeasonSchedule.load_error, "")
 		var batch_elapsed_ms := maxi(1, Time.get_ticks_msec() - batch_started_ms)
@@ -245,7 +247,8 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 			int(batch_start / SIMULATION_BATCH_SIZE) + 1,
 			" batch_fixtures=", batch.size(), " completed=", completed, "/", total,
 			" elapsed_ms=", batch_elapsed_ms,
-			" batch_matches_per_second=", float(batch.size()) * 1000.0 / float(batch_elapsed_ms))
+			" batch_matches_per_second=", float(batch.size()) * 1000.0 / float(batch_elapsed_ms),
+			" save_flushed=", should_flush)
 		if progress_callback.is_valid():
 			progress_callback.call(completed, total, str(batch.back().get("fixture_id", "")))
 		await get_tree().process_frame
