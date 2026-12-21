@@ -98,7 +98,7 @@ func _run() -> void:
 		"history": []
 	}
 	career_state.player_states = original_player_states.duplicate(true)
-	var success_state := career_state.get_player_state_by_native_id(native_id)
+	var success_state: Dictionary = career_state.get_player_state_by_native_id(native_id)
 	success_state["fitness"] = 9000
 	career_state.player_states[str(native_id)] = success_state
 	growth.players = original_growth_players.duplicate(true)
@@ -156,7 +156,7 @@ func _run() -> void:
 		"history": []
 	}
 	game_state._data = rollback_data.duplicate(true)
-	var rollback_state := career_state.get_player_state_by_native_id(native_id)
+	var rollback_state: Dictionary = career_state.get_player_state_by_native_id(native_id)
 	rollback_state["fitness"] = 8500
 	career_state.player_states[str(native_id)] = rollback_state
 	growth.players = original_growth_players.duplicate(true)
@@ -206,7 +206,7 @@ func _run() -> void:
 		"history": []
 	}
 	game_state._data = state_failure_data.duplicate(true)
-	var state_failure_player := career_state.get_player_state_by_native_id(native_id)
+	var state_failure_player: Dictionary = career_state.get_player_state_by_native_id(native_id)
 	state_failure_player["fitness"] = 8200
 	career_state.player_states[str(native_id)] = state_failure_player
 	growth.players = original_growth_players.duplicate(true)
