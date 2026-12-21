@@ -15,6 +15,8 @@ var loaded := false
 var load_error := ""
 
 func _ready() -> void:
+	if OS.get_environment("FC_SIM_SAFE_VERIFY") == "1":
+		save_path = "user://__fc_sim_safe_verify__/player_career_training.json"
 	load_training_state()
 
 func load_training_state() -> bool:
