@@ -113,7 +113,14 @@ func _run() -> void:
 		quit(1)
 		return
 
-	var live_players: Variant = begin_result.get("players", [])
+	var snapshot_raw := str(runtime.call("get_live_fixture_snapshot", session_id))
+	var initial_snapshot: Variant = JSON.parse_string(snapshot_raw)
+	if not initial_snapshot is Dictionary or str(initial_snapshot.get("status", "")) == "LIVE_MATCH_FAILED":
+		var cleanup_raw := str(runtime.call("cancel_live_fixture", session_id))
+		push_error("LIVE_NATIVE_INITIAL_SNAPSHOT_FAIL response=" + snapshot_raw.left(1200) + " cleanup=" + cleanup_raw.left(300))
+		quit(1)
+		return
+	var live_players: Variant = initial_snapshot.get("players", [])
 	var live_ids: Dictionary = {}
 	if live_players is Array:
 		for player in live_players:
@@ -138,11 +145,12 @@ func _run() -> void:
 	# Always dispose of the session, including on an XI mismatch.
 	var cancel_raw := str(runtime.call("cancel_live_fixture", session_id))
 	var cancel_result: Variant = JSON.parse_string(cancel_raw)
-	if not cancel_result is Dictionary or str(cancel_result.get("status", "")).contains("FAILED"):
+	if not cancel_result is Dictionary or str(cancel_result.get("status", "")) != "LIVE_MATCH_CANCELLED":
 		push_error("LIVE_NATIVE_CANCEL_FAIL session_id=" + str(session_id) + " response=" + cancel_raw.left(1200))
 		quit(1)
 		return
 	print("LIVE_NATIVE_SESSION_CANCELLED session_id=", session_id, " ticks_advanced=0")
+	print("LIVE_NATIVE_INITIAL_SNAPSHOT_OK status=", str(initial_snapshot.get("status", "")), " players=", live_players.size() if live_players is Array else 0)
 	if not lineup_matches:
 		push_error("LIVE_NATIVE_STARTING_XI_FAIL fixture=" + fixture_id + " expected=11 actual=" + str(live_ids.size()) + " career_native_id=" + str(career_native_id))
 		quit(1)
