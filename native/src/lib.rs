@@ -369,6 +369,28 @@ mod fm_position_mapping_tests {
         assert_eq!(master_after["players"].as_array().unwrap().len(), 679,
             "frozen master player count must remain unchanged");
     }
+
+    #[test]
+    fn final_metadata_includes_career_player_without_mutating_master_db() {
+        use super::{build_player_metadata_json_with_extra, KLEAGUE_PLAYERS_JSON};
+        let (club_id, career, _) = career_test_case("MF");
+        let master: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON).unwrap();
+        let existing_id = master["players"].as_array().unwrap()[0]["native_id"].as_u64().unwrap() as u32;
+        let career_id = career["native_id"].as_u64().unwrap() as u32;
+        let metadata_json = build_player_metadata_json_with_extra(
+            &[existing_id, career_id],
+            Some(&career),
+        ).expect("metadata should include both master and career player");
+        let metadata: serde_json::Value = serde_json::from_str(&metadata_json).unwrap();
+        assert_eq!(metadata.as_array().unwrap().len(), 2);
+        assert!(metadata.as_array().unwrap().iter().any(|row|
+            row["native_id"].as_u64() == Some(career_id as u64)
+                && row["player_id"].as_str() == Some(&format!("CAREER_{career_id}"))
+                && row["club_id"].as_str() == Some(club_id.as_str())
+        ));
+        let master_after: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON).unwrap();
+        assert_eq!(master, master_after, "career metadata must not mutate frozen master DB");
+    }
 }
 
 
