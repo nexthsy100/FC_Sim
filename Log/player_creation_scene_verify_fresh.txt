@@ -1,0 +1,53 @@
+[FC_Sim] Player Creation scene verification
+[INFO] Read-only scene/runtime checks. No profile is created. No training or match simulation.
+[RUN_AT] 2026-12-21 21:16:55.63
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards strict)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[CareerProfile] PROFILE_SAVED name=vfvf club=SUWON_BLUEWINGS native_id=4294110591
+[CareerProfile] PROFILE_LOADED name=vfvf club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
+[SeasonSchedule] SOURCE_LOADED path=user://season_schedule.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+[PLAYER_CREATION_VERIFY] read_only=true profile_creation=false match_simulation=false training_session=false
+[PLAYER_CREATION_CHECK_OK] RESOURCE_LOADS:res://scenes/player_creation.tscn
+[PLAYER_CREATION_CHECK_OK] RESOURCE_LOADS:res://scenes/common/buttons/photo_choice_button.tscn
+[PLAYER_CREATION_CHECK_OK] RESOURCE_LOADS:res://scenes/common/buttons/primary_button.tscn
+[PLAYER_CREATION_CHECK_OK] RESOURCE_LOADS:res://scenes/common/buttons/secondary_button.tscn
+[PLAYER_CREATION_CHECK_OK] RESOURCE_LOADS:res://scenes/common/popups/confirm_popup.tscn
+[PLAYER_CREATION_CHECK_OK] RESOURCE_LOADS:res://assets/ui/Sample/Sample_BG.png
+[PLAYER_CREATION_CHECK_OK] RESOURCE_LOADS:res://assets/ui/panels/panel_default.png
+[PLAYER_CREATION_CHECK_OK] RESOURCE_LOADS:res://assets/Image/Player/uniform_001.png
+[PLAYER_CREATION_CHECK_OK] ALL_25_ORIGINAL_PLAYER_PORTRAITS_LOAD
+[PLAYER_CREATION_CHECK_OK] PLAYER_CREATION_SCENE_INSTANTIATES
+[CareerUI] CLUB_PICKER_READY count=28 selected=SUWON_BLUEWINGS
+[CareerUI] PLAYER_CREATION_READY clubs=28 photo_selection=true scene_editable=true
+[PLAYER_CREATION_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/Title
+[PLAYER_CREATION_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/FormScroll/FormPanel/Form/PhotoSection/PhotoPreview
+[PLAYER_CREATION_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/FormScroll/FormPanel/Form/NameField/NameInput
+[PLAYER_CREATION_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/FormScroll/FormPanel/Form/ClubField/ClubPickerButton
+[PLAYER_CREATION_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/FormScroll/FormPanel/Form/PositionField/PositionSelect
+[PLAYER_CREATION_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/FormScroll/FormPanel/Form/RoleField/RoleSelect
+[PLAYER_CREATION_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/FormScroll/FormPanel/Form/AgeField/AgeInput
+[PLAYER_CREATION_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/FormScroll/FormPanel/Form/NumberField/NumberInput
+[PLAYER_CREATION_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/FormScroll/FormPanel/Form/FootField/FootSelect
+[PLAYER_CREATION_CHECK_OK] SCENE_NODE_READY:SafeArea/RootLayout/CreateButton
+[PLAYER_CREATION_CHECK_OK] SCENE_NODE_READY:PhotoPicker/PhotoPickerMargin/PhotoPickerContent/PhotoPickerScroll/PhotoGrid
+[PLAYER_CREATION_CHECK_OK] SCENE_NODE_READY:ClubPicker/ClubPickerMargin/ClubPickerContent/ClubPickerList
+[PLAYER_CREATION_CHECK_OK] SCENE_NODE_READY:SettingsPopup
+[PLAYER_CREATION_CHECK_OK] PHOTO_CHOICES_ARE_SCENE_INSTANCES_COUNT_25
+[PLAYER_CREATION_CHECK_OK] K_LEAGUE_CLUB_PICKER_HAS_28_CLUBS
+[PLAYER_CREATION_CHECK_OK] CAREER_PROFILE_AUTOLOAD_AVAILABLE_WITHOUT_CREATING_PROFILE
+[PLAYER_CREATION_CHECK_OK] NO_RUNTIME_SCREEN_WIDGET_CONSTRUCTION:Button.new()
+[PLAYER_CREATION_CHECK_OK] NO_RUNTIME_SCREEN_WIDGET_CONSTRUCTION:Label.new()
+[PLAYER_CREATION_CHECK_OK] NO_RUNTIME_SCREEN_WIDGET_CONSTRUCTION:VBoxContainer.new()
+[PLAYER_CREATION_CHECK_OK] NO_RUNTIME_SCREEN_WIDGET_CONSTRUCTION:Window.new()
+[PLAYER_CREATION_CHECK_OK] NO_RUNTIME_SCREEN_WIDGET_CONSTRUCTION:PopupPanel.new()
+[PLAYER_CREATION_CHECK_OK] PHOTO_TILES_USE_EDITABLE_SCENE_RESOURCE
+[PLAYER_CREATION_CHECK_OK] EXISTING_PROFILE_CREATION_FLOW_PRESERVED
+[PLAYER_CREATION_SCENE_VERIFY_OK] portraits=25 clubs=28 editable_controls=true profile_created=false match_simulation=false
