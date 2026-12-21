@@ -184,24 +184,34 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 			if player_id <= 0:
 				continue
 			seen[player_id] = true
-			var marker: Label = _live_markers.get(player_id) as Label
+			var marker: TextureRect = _live_markers.get(player_id) as TextureRect
 			if marker == null:
-				marker = Label.new()
-				marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				marker.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-				marker.add_theme_font_size_override("font_size", 17)
+				marker = TextureRect.new()
+				marker.size = Vector2(26, 26)
+				marker.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				marker.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				var glyph := Label.new()
+				glyph.name = "Glyph"
+				glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				glyph.add_theme_font_size_override("font_size", 16)
+				glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				marker.add_child(glyph)
 				_pitch_stage.add_child(marker)
 				_live_markers[player_id] = marker
 			var team_id := int(player.get("team_id", 0))
 			var is_user := player_id == user_native_id
-			marker.text = "◆" if is_user else "●"
+			marker.texture = load(PLAYER_RING_TEXTURE) as Texture2D if is_user and ResourceLoader.exists(PLAYER_RING_TEXTURE) else null
+			var glyph := marker.get_node("Glyph") as Label
+			glyph.text = "◆" if is_user else "●"
+			glyph.add_theme_color_override("font_color", Color("#ffd166") if is_user else (Color("#f5f5f5") if team_id == 1 else Color("#74c0fc")))
 			marker.tooltip_text = "내 선수" if is_user else ("홈팀" if team_id == 1 else "원정팀")
-			marker.add_theme_color_override("font_color", Color("#ffd166") if is_user else (Color("#f5f5f5") if team_id == 1 else Color("#74c0fc")))
 			marker.visible = bool(player.get("on_pitch", false))
 			var px := clampf(float(player.get("x", 0.0)) / field_width, 0.0, 1.0) * stage_size.x
 			var py := clampf(float(player.get("y", 0.0)) / field_height, 0.0, 1.0) * stage_size.y
-			marker.position = Vector2(px - 11.0, py - 12.0)
+			marker.position = Vector2(px - 13.0, py - 13.0)
 	for marker_id in _live_markers.keys():
 		if not seen.has(marker_id):
 			(_live_markers[marker_id] as Control).visible = false
