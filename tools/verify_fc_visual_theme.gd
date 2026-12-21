@@ -181,6 +181,8 @@ func _run() -> void:
 		'player_states.get("__career_player")',
 		"CareerPlayerCandidate",
 		"CareerPlayerStartingXI",
+		"CareerPlayerPositionSlot",
+		"native_group_for_position(assigned_position)",
 		"kickoff blocked"
 	]:
 		if not native_source.contains(str(required_token)):
