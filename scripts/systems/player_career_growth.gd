@@ -75,10 +75,7 @@ func _sanitize_record(value: Dictionary) -> Dictionary:
 	}
 
 func _is_supported_attribute(key: String) -> bool:
-	return key in CareerProfile.TECHNICAL_KEYS \
-		or key in CareerProfile.MENTAL_KEYS \
-		or key in CareerProfile.PHYSICAL_KEYS \
-		or key in CareerProfile.GOALKEEPING_KEYS
+	return key in CareerProfile.TECHNICAL_KEYS or key in CareerProfile.MENTAL_KEYS or key in CareerProfile.PHYSICAL_KEYS or key in CareerProfile.GOALKEEPING_KEYS
 
 func record_training_session(native_id: int, session_id: String, training_name: String,
 		growth_items: Array, result_summary: Dictionary = {}) -> Dictionary:
