@@ -129,3 +129,58 @@
 - 위 요구사항과 구현 불변조건을 문서화했다.
 - 소스 변경 및 DLL 빌드는 아직 수행하지 않았다.
 - 다음 구현 작업은 A단계의 시간 소비처 분류이며, 분류가 끝나기 전에는 시간 상수나 물리 적분을 변경하지 않는다.
+
+## 10. 시간 소비처 A단계 분류 결과 (소스 확인)
+
+기준 소스는 현재 브랜치의 Open Football 코드이며, 아래 분류는 실제 호출부를 확인한 정적 조사다.
+
+### 10.1 단일 시계에 결합된 현재 구조
+- `MatchContext::increment_time()`은 엔진 반복 1회마다 `MatchTime`과 `total_match_time`을 동일하게 10ms 증가시킨다.
+- `current_tick()`은 `total_match_time / 10`으로 파생된다. 즉, 현재는 경기 시계 tick과 엔진/물리 tick이 같은 값이다.
+- `PeriodRunner::advance()`는 반복 1회마다 `increment_time()`을 호출하고, 그 뒤 해당 tick의 데드타임/라이브 처리 여부를 결정한다. period 종료 역시 이 시계가 45분(+추가시간)에 도달하는지로 결정된다.
+- `LiveMatchSnapshot.match_clock_ms`는 `context.total_match_time`을 직접 반환한다. 별도 시계를 추가하면 이 API의 의미를 명시적으로 유지해야 한다.
+
+### 10.2 시간 소비처 분류
+| 소비처 | 확인된 코드/동작 | 분리 시 기준 |
+|---|---|---|
+| 선수 이동·가속·감속 | Light Tick의 `move_to()`, Full Tick의 선수 업데이트 | **물리 시간**. 10ms 물리 step당 실제 거리 유지 |
+| 공 이동·충돌·슛 궤적 | Light/Full Tick의 ball update 및 물리 처리 | **물리 시간**. 10ms 물리 step 유지 |
+| 선수 AI/상태머신 | Full Tick에서 실행, Light Tick은 이동만 수행 | 물리 tick cadence 보존. AI 재평가를 임의로 3배 호출하지 않음 |
+| 선수 체력·피로 | `ConditionProcessor::process`가 Full Tick의 선수 처리 경로에서 호출됨. 누적치는 tick 단위 | 별도 검증 필요. 실제 벽시계 운동량과 표시 경기 진행률을 각각 반영하도록 입력·누적 단위를 분리 |
+| 경기 종료·하프 경계 | `increment_time()`의 `MatchTime` / period 길이 비교 | **표시 경기 시계** |
+| 추가시간 산정 | `note_tick`의 PlayingTime tally, referee add-back, restart wait | 표시 경기 시계 단위로 환산하되, 물리 dead-ball 경과량과 중복 계상 금지 |
+| 골 직후/교체 데드타임 | `dead_ball_until_ms`와 `total_match_time` 비교 | 표시 경기 시계. 실제 컷신 대기 시간을 별도 물리 적분으로 계산할지 정책 확정 필요 |
+| 부상 치료/재개 대기 | `current_tick()` + `MATCH_TIME_INCREMENT_MS`로 만료 tick 계산 | 실제 치료/대기 시간을 유지할지, 표시 경기 시간으로 압축할지 이벤트별 결정 필요 |
+| 전술·코치·교체·의료 타이머 | `context.time.time` 및 `total_match_time` 기반의 1~15분 타이머 | 표시 경기 시계. 호출 빈도는 물리 AI cadence 유지 |
+| 최근 골/실점·어드밴티지·볼 phase | `current_tick()` 기반 tick 만료/최근성 | 각 창이 '실제 반응시간'인지 '경기 내 시간'인지 소유자별로 재분류 필요 |
+| 통계·이벤트·리플레이 좌표 | `total_match_time` 타임스탬프 | 경기 리플레이/방송 타임라인은 표시 시계. 물리 분석 로그에는 물리 elapsed time 별도 보존 |
+| closing-stage/경기 진행률 | `time.time`, `total_match_time` 기반 2/3 지점·분 단위 계산 | 표시 경기 시계 |
+| 경기 기록 tally | `note_tick`에 10ms 전달 | 표시 경기 시계 단위로 환산 |
+
+### 10.3 이번 조사에서 확인한 핵심 위험
+1. `MATCH_TIME_INCREMENT_MS`는 단순 표시용 상수가 아니다. stoppage ledger, injury treatment, restart wait, tick-based windows 등 여러 계산이 이 값에 의존한다.
+2. `current_tick()`을 물리 tick으로 바꾸기만 하면, 현재 `current_tick`을 쓰는 모든 쿨다운/최근성/상태 만료가 기존보다 3배 느려지거나 빨라지는 문제가 생긴다. 반대로 이를 경기 tick으로 유지하면 물리 시간 기준 이벤트가 3배 빨라진다.
+3. `context.time.time`과 `total_match_time`은 현재 같은 시간축이지만 사용처가 다르다. period clock, match-global clock, tick index, physics elapsed를 각각 명시적인 타입/필드로 분리해야 한다.
+4. Light Tick은 이동을 수행하지만 `in_state_time`과 피로 계산을 건드리지 않는다. 이 구분은 성능/밸런스 의도이므로 물리 step 수를 바꾸면서 Light/Full 비율이나 Full Tick 횟수를 임의로 바꾸면 안 된다.
+5. 현재 condition/fatigue 모델은 velocity 기반 75% + activity intensity 25%이며, `match_progress`에 따라 후반 피로/회복 계수가 변한다. 따라서 물리 elapsed를 체력 공식에 단순 대입하거나 표시 진행률을 삭제하면 서로 다른 효과가 섞인다.
+6. `note_tick`의 dead-ball tally는 경기의 추가시간을 결정하는 핵심이므로, 물리 10ms를 표시 30ms로 바꿀 때 dead-ball credit과 restart tally도 같은 비율로 변환해야 한다. 반면 실제 벽시계상 dead-ball duration은 10ms 그대로 별도 기록해야 한다.
+
+### 10.4 안전한 구현 설계
+- `physics_elapsed_ms`: 엔진 물리 step마다 +10ms. 선수/공 적분, 물리 기반 속도 측정, 물리 로그의 기준.
+- `match_clock_elapsed_ms`: 물리 step마다 +30ms. `MatchTime`, period 종료, 경기 진행률, 방송/리플레이 타임스탬프의 기준.
+- `physics_tick`: `physics_elapsed_ms / 10`. 실제 반응시간 기준의 tick window와 진단에 사용.
+- `match_tick`: `match_clock_elapsed_ms / 10`. 경기 시간 기준으로 작성된 기존 쿨다운/타이머를 점진적으로 이관할 때 사용.
+- `note_tick`은 두 시간값을 모두 받도록 변경한다. PlayingTime tally/referee add-back은 표시 경기 시계 기준, 실제 dead-ball elapsed는 물리 시계 기준으로 기록한다.
+- `current_tick()`의 의미를 바꾸지 말고, 호출부를 명시적인 `physics_tick()` 또는 `match_tick()`으로 교체한 뒤 마지막에 기존 API를 제거한다.
+- fatigue는 별도 검증 전까지 상수를 조정하지 않는다. 한 하프에서 (a) 이동 거리, (b) 속도 분포, (c) 피로 누적, (d) 표시 경기 진행률을 동시에 수집해 '물리 운동량'과 '90분 경기 피로 곡선'을 분리해서 확인한다.
+- 라이브 스냅샷은 기존 `match_clock_ms` 의미를 유지하고, 필요한 경우 `physics_elapsed_ms`를 추가하되 기존 클라이언트 계약을 깨지 않는다.
+
+### 10.5 다음 구현 게이트
+현재는 A단계에서 핵심 시계·호출 경로를 분류했다. 아직 시간 필드, tick 변환, native ABI 또는 DLL은 수정하지 않았다.
+다음 구현 전 추가로 확인할 사항:
+- `MatchTime` 내부의 minute/period transition semantics와 state manager reset 지점.
+- `ConditionContext` 생성부 및 condition processor 호출 cadence, match_progress 산출부.
+- `current_tick()`를 참조하는 ball/player state의 모든 expiry field가 실제 시간인지 경기 시간인지.
+- Native/GDExtension snapshot JSON의 필드 계약 및 Godot UI가 `match_clock_ms`를 소비하는 방식.
+
+이 항목 확인 전에는 시간축 필드를 코드에 추가하지 않는다. 잘못된 분리는 단순 표시 오류가 아니라 경기 AI·피로·부상·추가시간을 동시에 변경할 수 있다.
