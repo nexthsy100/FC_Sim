@@ -9,3 +9,9 @@ ERROR: Failed to load script "res://tools/run_season1_local.gd" with error "Pars
 [PlayerCareerStats] loaded matches=0 schema=1
 [SeasonSchedule] SOURCE_LOADED path=res://data/k_league_2027/season_schedule_2027.json
 [SeasonSchedule] loaded fixtures=546 schema=1
+ERROR: BUG: Unreferenced static string to 0: servers
+ERROR: BUG: Unreferenced static string to 0: Variant
+WARNING: A Thread object is being destroyed without its completion having been realized.
+ERROR: 7 RID allocations of type '23NavMeshGeometryParser2D' were leaked at exit.
+ERROR: 6 RID allocations of type '23NavMeshGeometryParser3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools11BucketLargeE
