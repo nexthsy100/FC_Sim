@@ -499,3 +499,9 @@
 - Rust 컴파일과 단위 테스트는 아직 실행하지 않음. GitHub Actions도 실행하지 않음.
 - Godot 실시간 경기는 실행하지 않음. 실제 선수 이동거리/속도와 150초 하프 길이는 런타임 로그로 아직 확인되지 않았다.
 - 다음 검증은 Rust 최소 테스트 및 native DLL 빌드 후, 사용자 승인하에 짧은 실시간 fixture를 실행하여 wall elapsed, simulation elapsed, match clock, player displacement를 함께 기록하는 방식으로 진행한다.
+
+### 경계 tick 보정
+- `increment_time()`은 현재 period clock이 종료 시각에 도달했는지 먼저 확인한다.
+- 마지막 180ms clock step은 period 종료 시각에 맞춰 clamp하고 해당 iteration의 물리 처리를 실행한다.
+- 다음 iteration에서 period 종료를 반환하므로 종료 시각 이후의 phantom clock tick을 만들지 않는다.
+- 시뮬레이션 elapsed 카운터는 실제 period iteration body에 진입했을 때만 증가한다. 마지막 period 경계 확인용 호출은 simulation/physics elapsed에 포함되지 않는다.
