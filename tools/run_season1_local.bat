@@ -7,11 +7,15 @@ if errorlevel 1 (
 )
 
 echo [0%%] Season 1 local simulation setup
-set "GODOT_EXE=D:\godot\Godot_v472.exe"
-if not exist "%GODOT_EXE%" set "GODOT_EXE=D:\Godot_v472.exe"
+
+rem Respect an explicitly supplied GODOT_EXE so the project can move between PCs.
+if not defined GODOT_EXE (
+  set "GODOT_EXE=D:\godot\Godot_v472.exe"
+  if not exist "!GODOT_EXE!" set "GODOT_EXE=D:\Godot_v472.exe"
+)
 if not exist "%GODOT_EXE%" (
-  echo [FAIL] STAGE=GODOT_DISCOVERY EXIT_CODE=2 CAUSE=Godot 4.7.2 executable not found
-  echo [INFO] Set GODOT_EXE to your Godot_v472.exe path and retry.
+  echo [FAIL] STAGE=GODOT_DISCOVERY EXIT_CODE=2 CAUSE=Godot executable not found
+  echo [INFO] Set GODOT_EXE to the full path of Godot_v472.exe and retry.
   exit /b 2
 )
 
@@ -46,7 +50,7 @@ goto :native_build_ready
 :skip_native_build
 echo [5%%] STAGE=REUSE_EXISTING_RELEASE_DLL
 if not exist "%CD%\dll\fc_sim_native.dll" (
-  echo [FAIL] STAGE=REUSE_EXISTING_RELEASE_DLL EXIT_CODE=5 CAUSE=Existing Release DLL is missing; run native\\build_season1_release.bat explicitly
+  echo [FAIL] STAGE=REUSE_EXISTING_RELEASE_DLL EXIT_CODE=5 CAUSE=Existing Release DLL is missing; run native\build_season1_release.bat explicitly
   exit /b 5
 )
 if not exist "%CD%\dll\fc_sim_native.gdextension" (
@@ -73,17 +77,21 @@ if not "%FC_SIM_SEASON1_SMOKE_FIXTURE_ID%"=="" (
 echo [INFO] RUN_ID=%RUN_ID%
 echo [INFO] LOG=%LOG_FILE%
 echo [INFO] REPORT_DIR=%LOG_DIR%
+echo [INFO] POWERSHELL_CAPTURE=VERSION_2
 powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_season1_local.ps1"
 set "EXIT_CODE=%ERRORLEVEL%"
 if not "%EXIT_CODE%"=="0" (
   echo.
-  if not "%FC_SIM_SEASON1_SMOKE_FIXTURE_ID%"=="" (
-    echo [FAIL] STAGE=SINGLE_FIXTURE_SMOKE EXIT_CODE=%EXIT_CODE% CAUSE=90-minute fixture smoke test failed
+  echo [FAIL] STAGE=POWERSHELL_CAPTURE_RUNNER EXIT_CODE=%EXIT_CODE% CAUSE=Capture runner returned a non-zero code; inspect the specific GODOT/POWERSHELL error below.
+  echo [INFO] LOG=%LOG_FILE%
+  if exist "%LOG_FILE%" (
+    echo [INFO] LOG_SIZE_BYTES:
+    for %%F in ("%LOG_FILE%") do echo %%~zF
+    echo [INFO] LOG_TAIL:
+    powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG_FILE%' -Tail 80"
   ) else (
-    echo [FAIL] STAGE=OPEN_FOOTBALL_SEASON_SIMULATION EXIT_CODE=%EXIT_CODE% CAUSE=Godot season runner failed
+    echo [FAIL] STAGE=LOG_READ EXIT_CODE=12 CAUSE=Expected log file was not created
   )
-  echo [INFO] LOG_TAIL:
-  powershell -NoProfile -Command "if (Test-Path -LiteralPath '%LOG_FILE%') { Get-Content -LiteralPath '%LOG_FILE%' -Tail 60 }"
   exit /b %EXIT_CODE%
 )
 
