@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0.."
 if errorlevel 1 (
   echo [FAIL] STAGE=REPO_ROOT EXIT_CODE=%ERRORLEVEL% CAUSE=Cannot enter repository root
@@ -26,15 +26,23 @@ set "LOG_DIR=%CD%\Log\season1_local_%RUN_ID%"
 set "LOG_FILE=%CD%\Log\season1_local_%RUN_ID%.txt"
 if not exist "%CD%\Log" mkdir "%CD%\Log"
 if errorlevel 1 (
-  echo [FAIL] STAGE=LOG_DIRECTORY EXIT_CODE=%ERRORLEVEL% CAUSE=Cannot create Log directory
+  echo [FAIL] STAGE=LOG_DIRECTORY EXIT_CODE=!ERRORLEVEL! CAUSE=Cannot create Log directory
   exit /b 4
 )
 
-echo [5%%] STAGE=GODOT_VERSION
+echo [5%%] STAGE=RELEASE_NATIVE_BUILD
+call "native\\build_season1_release.bat"
+if errorlevel 1 (
+  set "EXIT_CODE=!ERRORLEVEL!"
+  echo [FAIL] STAGE=RELEASE_NATIVE_BUILD EXIT_CODE=!EXIT_CODE! CAUSE=Open Football release extension build failed
+  exit /b !EXIT_CODE!
+)
+
+echo [8%%] STAGE=GODOT_VERSION
 "%GODOT_EXE%" --version
 if errorlevel 1 (
   set "EXIT_CODE=%ERRORLEVEL%"
-  echo [FAIL] STAGE=GODOT_VERSION EXIT_CODE=%EXIT_CODE% CAUSE=Godot version command failed
+  echo [FAIL] STAGE=GODOT_VERSION EXIT_CODE=!ERRORLEVEL! CAUSE=Godot version command failed
   exit /b %EXIT_CODE%
 )
 
