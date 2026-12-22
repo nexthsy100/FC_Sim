@@ -191,7 +191,7 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 			marker.texture = load(PLAYER_RING_TEXTURE) as Texture2D if is_user and ResourceLoader.exists(PLAYER_RING_TEXTURE) else null
 			var glyph := marker.get_node("Glyph") as Label
 			glyph.text = "◆" if is_user else "●"
-			glyph.add_theme_color_override("font_color", Color("#ffd166") if is_user else (Color("#f5f5f5") if team_id == 1 else Color("#74c0fc")))
+			glyph.add_theme_color_override("font_color", Color("#f5f5f5") if team_id == 1 else Color("#74c0fc"))
 			marker.tooltip_text = "내 선수" if is_user else ("홈팀" if team_id == 1 else "원정팀")
 			marker.visible = bool(player.get("on_pitch", false))
 			# Native coordinates are 840 (pitch length) x 545 (pitch width);
