@@ -7,7 +7,7 @@ const MATCH_DATA_PATH := "user://match_data_latest.json"
 @onready var play_button: Button = $Margin/Content/Controls/Play
 @onready var timeline: HSlider = $Margin/Content/Timeline
 @onready var speed_option: OptionButton = $Margin/Content/Controls/Speed
-@onready var pitch_view: Control = $Margin/Content/PitchPanel/PitchView
+@onready var pitch_view: Control = $Margin/Content/PitchPanel/PitchView/Players
 
 var _frames: Array = []
 var _playhead := 0.0
