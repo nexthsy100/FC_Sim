@@ -350,7 +350,7 @@ mod fm_position_mapping_tests {
     }
 
     #[test]
-    fn accepts_godot_float_native_id_through_selection_and_lineup_preview() {
+    fn career_player_accepts_godot_float_native_id_through_selection_and_lineup_preview() {
         use super::{build_kleague_squad_with_states, lineup_team_preview, KLEAGUE_PLAYERS_JSON};
         let date = chrono::NaiveDate::from_ymd_opt(2027, 3, 1).unwrap();
         let (club_id, mut career, _) = career_test_case("MF");
