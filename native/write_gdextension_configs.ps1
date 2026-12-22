@@ -12,7 +12,7 @@ if (-not (Test-Path -LiteralPath $resolvedDllDirectory -PathType Container)) {
 
 $config = @'
 [configuration]
-entry_symbol = "gdextension_init"
+entry_symbol = "gdext_rust_init"
 compatibility_minimum = "4.2"
 reloadable = false
 
