@@ -24,6 +24,15 @@ var _started := false
 var _live_session_id := 0
 var _live_accumulator := 0.0
 var _live_markers: Dictionary = {}
+var _motion_diag_last_wall_ms := 0
+var _motion_diag_last_match_clock_ms := -1
+var _motion_diag_last_player_position := Vector2.ZERO
+var _motion_diag_last_ball_position := Vector2.ZERO
+var _motion_diag_last_player_valid := false
+var _motion_diag_last_ball_valid := false
+var _motion_diag_advance_total_ms := 0.0
+var _motion_diag_advance_max_ms := 0.0
+var _motion_diag_advance_batches := 0
 @onready var _start_button: Button = $SafeArea/Content/StartButton
 @onready var _status_label: Label = $SafeArea/Content/Status
 @onready var _pitch_stage: Control = $SafeArea/Content/PitchStage
@@ -291,7 +300,12 @@ func _process(delta: float) -> void:
 	# advances 180 ms inside Rust, independently of player/ball movement.
 	while _live_accumulator >= 0.10 and _started and _live_session_id > 0:
 		_live_accumulator -= 0.10
+		var advance_started_usec := Time.get_ticks_usec()
 		var advanced := FixtureMatchRunner.advance_live_fixture(_live_session_id, 10)
+		var advance_elapsed_ms := float(Time.get_ticks_usec() - advance_started_usec) / 1000.0
+		_motion_diag_advance_total_ms += advance_elapsed_ms
+		_motion_diag_advance_max_ms = maxf(_motion_diag_advance_max_ms, advance_elapsed_ms)
+		_motion_diag_advance_batches += 1
 		if not bool(advanced.get("success", false)):
 			var failure_reason := str(advanced.get("error", "unknown"))
 			_started = false
@@ -302,6 +316,7 @@ func _process(delta: float) -> void:
 			return
 		var snapshot: Dictionary = advanced.get("snapshot", {})
 		_render_live_snapshot(snapshot)
+		_log_live_motion_diagnostics(snapshot)
 		if bool(snapshot.get("is_finished", false)):
 			var finished := FixtureMatchRunner.finish_live_fixture(_fixture_id, _live_session_id)
 			_started = false
@@ -319,6 +334,74 @@ func _process(delta: float) -> void:
 				_status_label.text = "경기 결과 저장 실패: " + str(finished.get("error", "unknown"))
 				push_error("[MatchStart] LIVE_FINISH_FAILED " + str(finished.get("error", "unknown")))
 			return
+
+
+func _log_live_motion_diagnostics(snapshot: Dictionary) -> void:
+	# Low-volume runtime sampling: one line per second, no match simulation is
+	# started by this diagnostic itself. Coordinates stay in native field units
+	# until Open Football's exact unit scale is confirmed.
+	var now_ms := Time.get_ticks_msec()
+	if _motion_diag_last_wall_ms > 0 and now_ms - _motion_diag_last_wall_ms < 1000:
+		return
+
+	var elapsed_seconds := 0.0
+	if _motion_diag_last_wall_ms > 0:
+		elapsed_seconds = float(now_ms - _motion_diag_last_wall_ms) / 1000.0
+
+	var current_match_clock_ms := int(snapshot.get("match_clock_ms", 0))
+	var player_found := false
+	var player_position := Vector2.ZERO
+	var players: Variant = snapshot.get("players", [])
+	if players is Array:
+		for player in players:
+			if player is Dictionary and int(player.get("player_id", 0)) == _user_native_id:
+				player_position = Vector2(float(player.get("x", 0.0)), float(player.get("y", 0.0)))
+				player_found = true
+				break
+
+	var ball_found := false
+	var ball_position := Vector2.ZERO
+	var ball: Variant = snapshot.get("ball", {})
+	if ball is Dictionary and not ball.is_empty():
+		ball_position = Vector2(float(ball.get("x", 0.0)), float(ball.get("y", 0.0)))
+		ball_found = true
+
+	var player_speed_text := "n/a"
+	if elapsed_seconds > 0.0 and player_found and _motion_diag_last_player_valid:
+		player_speed_text = "%.2f" % (player_position.distance_to(_motion_diag_last_player_position) / elapsed_seconds)
+	var ball_speed_text := "n/a"
+	if elapsed_seconds > 0.0 and ball_found and _motion_diag_last_ball_valid:
+		ball_speed_text = "%.2f" % (ball_position.distance_to(_motion_diag_last_ball_position) / elapsed_seconds)
+	var match_clock_rate_text := "n/a"
+	if elapsed_seconds > 0.0 and _motion_diag_last_match_clock_ms >= 0:
+		match_clock_rate_text = "%.1f" % (float(current_match_clock_ms - _motion_diag_last_match_clock_ms) / elapsed_seconds)
+
+	var average_advance_ms := 0.0
+	if _motion_diag_advance_batches > 0:
+		average_advance_ms = _motion_diag_advance_total_ms / float(_motion_diag_advance_batches)
+	print("[MatchMotionDiag] wall_elapsed_s=%.2f match_clock_ms=%d match_clock_ms_per_wall_s=%s player_id=%d player_xy=%s player_native_units_per_s=%s ball_xy=%s ball_native_units_per_s=%s advance_batches=%d advance_avg_ms=%.2f advance_max_ms=%.2f" % [
+		elapsed_seconds,
+		current_match_clock_ms,
+		match_clock_rate_text,
+		_user_native_id,
+		str(player_position) if player_found else "unavailable",
+		player_speed_text,
+		str(ball_position) if ball_found else "unavailable",
+		ball_speed_text,
+		_motion_diag_advance_batches,
+		average_advance_ms,
+		_motion_diag_advance_max_ms
+	])
+
+	_motion_diag_last_wall_ms = now_ms
+	_motion_diag_last_match_clock_ms = current_match_clock_ms
+	_motion_diag_last_player_position = player_position
+	_motion_diag_last_ball_position = ball_position
+	_motion_diag_last_player_valid = player_found
+	_motion_diag_last_ball_valid = ball_found
+	_motion_diag_advance_total_ms = 0.0
+	_motion_diag_advance_max_ms = 0.0
+	_motion_diag_advance_batches = 0
 
 
 func _on_start_pressed() -> void:
