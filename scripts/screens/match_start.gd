@@ -374,7 +374,8 @@ func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
 	if all_stationary:
 		for player_id in current_positions:
 			var previous: Variant = _motion_diag_last_all_positions.get(player_id)
-			if not previous is Vector2 or (current_positions[player_id] as Vector2).distance_to(previous) > FULL_FREEZE_POSITION_EPSILON:
+			var current_position: Vector2 = current_positions[player_id]
+			if not previous is Vector2 or current_position.distance_to(previous) > FULL_FREEZE_POSITION_EPSILON:
 				all_stationary = false
 				break
 	if all_stationary and ball_position.distance_to(_motion_diag_last_all_ball_position) > FULL_FREEZE_POSITION_EPSILON:
