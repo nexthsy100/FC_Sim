@@ -25,12 +25,24 @@ if errorlevel 1 (
  goto :failed
 )
 
-echo [15%%] Applying Open Football diagnostic source preparation...
-set "STAGE=APPLY_OPEN_FOOTBALL_DIAGNOSTICS"
-powershell -NoProfile -ExecutionPolicy Bypass -File "apply_open_football_diagnostics.ps1" >> "%LOG%" 2>&1
-set "EXIT_CODE=%ERRORLEVEL%"
-if not "%EXIT_CODE%"=="0" (
- set "CAUSE=Open Football diagnostic source preparation failed."
+echo [15%%] Verifying committed Open Football diagnostics source...
+set "STAGE=VERIFY_NATIVE_SOURCE"
+findstr /C:"FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01" "src\lib.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Season 1 native build identity is missing from native\src\lib.rs."
+ goto :failed
+)
+findstr /C:"[FC_Sim][NativeEngineStage]" "src\lib.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=NativeEngineStage instrumentation is missing from native\src\lib.rs."
+ goto :failed
+)
+findstr /C:"stage=SESSION_ADVANCE_ENTER" "%PROJECT%\vendor\open-football\src\core\src\match\engine\engine\run\lifecycle.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Open Football session-boundary tracing is missing from lifecycle.rs."
  goto :failed
 )
 
