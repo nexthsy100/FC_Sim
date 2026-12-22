@@ -32,6 +32,8 @@ if errorlevel 1 (
   exit /b 4
 )
 
+if not "%FC_SIM_SEASON1_SMOKE_FIXTURE_ID%"=="" goto :skip_native_build
+
 echo [5%%] STAGE=RELEASE_NATIVE_BUILD
 call "native\build_season1_release.bat"
 if errorlevel 1 (
@@ -39,6 +41,21 @@ if errorlevel 1 (
   echo [FAIL] STAGE=RELEASE_NATIVE_BUILD EXIT_CODE=!EXIT_CODE! CAUSE=Open Football release extension build failed
   exit /b !EXIT_CODE!
 )
+goto :native_build_ready
+
+:skip_native_build
+echo [5%%] STAGE=REUSE_EXISTING_RELEASE_DLL
+if not exist "%CD%\dll\fc_sim_native.dll" (
+  echo [FAIL] STAGE=REUSE_EXISTING_RELEASE_DLL EXIT_CODE=5 CAUSE=Existing Release DLL is missing; run native\\build_season1_release.bat explicitly
+  exit /b 5
+)
+if not exist "%CD%\dll\fc_sim_native.gdextension" (
+  echo [FAIL] STAGE=REUSE_EXISTING_RELEASE_DLL EXIT_CODE=6 CAUSE=GDExtension descriptor is missing from dll directory
+  exit /b 6
+)
+echo [INFO] Reusing existing DLL; no Rust/Cargo build will run.
+
+:native_build_ready
 
 echo [8%%] STAGE=GODOT_VERSION
 "%GODOT_EXE%" --version
