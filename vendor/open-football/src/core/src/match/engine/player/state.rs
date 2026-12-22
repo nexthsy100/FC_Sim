@@ -1218,6 +1218,26 @@ impl PlayerMatchState {
         max_speed
     }
 
+    /// Speed fraction for the only player allowed to retrieve a dead ball.
+    /// A carrier is in the return leg; a TakeBall state is the fetch leg.
+    /// All other restart phases retain the ordinary dead-ball speed cap.
+    fn restart_taker_speed_fraction(state: PlayerState, carrying: bool) -> Option<f32> {
+        const RESTART_FETCH_SPEED_FRACTION: f32 = 0.90;
+        const RESTART_CARRY_SPEED_FRACTION: f32 = 0.68;
+        if carrying {
+            Some(RESTART_CARRY_SPEED_FRACTION)
+        } else if matches!(
+            state,
+            PlayerState::Defender(DefenderState::TakeBall)
+                | PlayerState::Midfielder(MidfielderState::TakeBall)
+                | PlayerState::Forward(ForwardState::TakeBall)
+        ) {
+            Some(RESTART_FETCH_SPEED_FRACTION)
+        } else {
+            None
+        }
+    }
+
     fn dead_ball_speed_ceiling(
         player: &MatchPlayer,
         context: &MatchContext,
@@ -1240,24 +1260,13 @@ impl PlayerMatchState {
             // jog. The distinction is driven by the engine's existing
             // restart_carrier ownership, so it ends automatically when
             // the ball is placed and never changes normal-play speed.
-            if tick_context.ball.restart_taker == Some(player.id) {
-                const RESTART_FETCH_SPEED_FRACTION: f32 = 0.90;
-                const RESTART_CARRY_SPEED_FRACTION: f32 = 0.68;
-                let fraction = if tick_context.ball.restart_carrier == Some(player.id) {
-                    Some(RESTART_CARRY_SPEED_FRACTION)
-                } else if matches!(
+            if tick_context.ball.restart_taker == Some(player.id)
+                && let Some(fraction) = Self::restart_taker_speed_fraction(
                     player.state,
-                    PlayerState::Defender(DefenderState::TakeBall)
-                        | PlayerState::Midfielder(MidfielderState::TakeBall)
-                        | PlayerState::Forward(ForwardState::TakeBall)
-                ) {
-                    Some(RESTART_FETCH_SPEED_FRACTION)
-                } else {
-                    None
-                };
-                if let Some(fraction) = fraction {
-                    return sprint_capability * fraction;
-                }
+                    tick_context.ball.restart_carrier == Some(player.id),
+                )
+            {
+                return sprint_capability * fraction;
             }
 
             max_speed = max_speed.min(
@@ -1546,12 +1555,58 @@ impl PlayerMatchState {
 
 #[cfg(test)]
 mod state_id_tests {
-    use super::{PlayerState, UserActionCommand};
+    use super::{PlayerMatchState, PlayerState, UserActionCommand};
     use crate::r#match::defenders::states::DefenderState;
     use crate::r#match::forwarders::states::ForwardState;
     use crate::r#match::goalkeepers::states::state::GoalkeeperState;
     use crate::r#match::midfielders::states::MidfielderState;
     use std::collections::BTreeSet;
+
+    #[test]
+    fn restart_taker_speed_boost_only_applies_during_fetch_and_carry() {
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Defender(DefenderState::TakeBall),
+                false,
+            ),
+            Some(0.90),
+        );
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Midfielder(MidfielderState::TakeBall),
+                false,
+            ),
+            Some(0.90),
+        );
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Forward(ForwardState::TakeBall),
+                false,
+            ),
+            Some(0.90),
+        );
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Defender(DefenderState::Standing),
+                true,
+            ),
+            Some(0.68),
+        );
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Defender(DefenderState::Standing),
+                false,
+            ),
+            None,
+        );
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Goalkeeper(GoalkeeperState::TakeBall),
+                false,
+            ),
+            None,
+        );
+    }
 
     #[test]
     fn role_discriminants_are_strictly_increasing_and_unique() {
