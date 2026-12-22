@@ -367,3 +367,43 @@
 - 18:1 표시 경기 시계 압축과 10ms 물리 적분은 서로 다른 값으로 구현해야 한다.
 - 데드타임, Ball update cadence, Full/Light cadence, condition processing cadence를 서로 혼동하지 않도록 계측 항목을 분리한다.
 - 아직 Open Football 코드, Native ABI, Godot 스크립트, DLL은 수정하지 않았다. 다음 코딩 단계에서는 먼저 테스트 가능한 clock primitive와 회귀 테스트를 추가하고, 기존 소비처를 시간축별로 단계적으로 이관한다.
+
+## 16. 부상 치료·의료 교체·심리 타임스탬프 분류
+
+추가 확인 파일:
+- `player/injury.rs`
+- `player/strategies/shared/states/injured/mod.rs`
+- `officiating/injury_stoppage.rs`
+- `psychology/lapse.rs`
+- `flow/context/match_context.rs`
+- `engine/run/lifecycle.rs`
+
+### 16.1 부상 치료에 현재 혼합된 시간축이 존재
+- `InjuryRisk::KNOCK_MS/HURT_MS/SERIOUS_MS`는 15초/60초/120초의 'match milliseconds'로 정의돼 있다.
+- 부상 발생 시각은 `player.on_injury(severity, context.total_match_time)`로 저장된다.
+- `CommonInjuredState::process()`는 `player.is_treated(context.total_match_time)`로 치료 완료를 판정한다.
+- 반면 심각 부상에 따른 경기 재개 대기는 `InjuryStoppage::call()`에서 `context.current_tick() + treatment_ms / MATCH_TIME_INCREMENT_MS`로 계산되고, Ball restart hold tick에 저장된다.
+- 따라서 `current_tick()`을 물리 tick으로 바꾸고 `total_match_time`을 18배 경기 시계로 유지하면, 재개 대기는 실제 60/120초를 유지하지만 선수의 치료 완료 판정은 18배 빨라진다. 예를 들어 60초 치료는 표시 경기 시계 60초가 3.33초 만에 지나므로 실제 약 3.33초에 끝나게 된다.
+- 이 둘은 현재 같은 치료 지속시간을 서로 다른 시계로 측정하는 불일치다. 부상 치료는 실제 치료 대기시간이 필요한지, 축구 경기 시간으로 압축할지 정책을 명시해야 한다. 사용자 요구는 실제 선수·공 이동의 물리 속도에 관한 것이며 치료 시간 정책은 별도 확정이 없으므로 임의 선택하지 않는다.
+- 안전한 구현은 `injury_started_match_ms`와 별도로 치료용 `injury_started_physics_ms` 또는 치료 deadline을 명시하고, InjuryStoppage hold와 CommonInjuredState가 동일한 정책/시간축을 사용하도록 하는 것이다. 단, goal celebration/dead-ball에서 실제 physics integration이 정지하는 동안 치료 대기시간을 흐르게 할지까지 테스트해야 한다.
+
+### 16.2 의료 검사·교체 타이머는 경기 시계
+- `run_medical_pass()`의 첫 의료 검사는 period clock 기준 3~8분 후, 후속 검사는 6~14분 후 실행된다.
+- 부상 위험 계산의 `match_minute`도 `total_match_time / 60_000`을 사용한다.
+- 의료 교체 검사는 매 경기 시계 1초 cadence로 제한된다.
+- 이는 실제 치료가 완료되는 대기시간과 달리 '경기 몇 분에 의료 검사/교체 판단을 할지'를 정하는 타이머이므로 표시 경기 시계에 남겨야 한다.
+
+### 16.3 심리·전술·플랜 기록
+- `psychology/lapse.rs`에는 경기 tick timestamp 또는 duration expiry가 없고, 오류 통계의 15분 phase bucket은 경기 minute를 사용한다. 해당 통계는 표시 경기 시계에 연결한다.
+- `MatchContext::record_plans()`와 `plans_as_read()`는 `current_tick()`으로 전술 플랜 이력을 저장하고 지연을 조회한다. 주석과 용도상 이는 선수에게 전술 변경이 전달되는 반응 latency이므로 physics/AI cadence tick으로 유지한다.
+- `last_goal_tick` 및 `last_conceded_tick`은 약 1분 경기 시간 창으로 설명돼 있다. 이 값은 match tick으로 이관해야 한다.
+- `PendingAdvantage.start_tick/expire_tick`은 경기 중 심판의 advantage window다. 실제 반응시간 기반인지 경기 시계 기반인지 해당 상수·생성부와 함께 추가 확인 후 분류해야 하며, 일괄 치환하지 않는다.
+
+### 16.4 구현 전 필수 결정 및 테스트
+1. 부상 치료 기간을 실제 경과시간으로 유지할지, 경기 시계로 압축할지 정책을 먼저 확정한다. 정책 확정 전 치료 deadline 관련 코드는 수정하지 않는다.
+2. 치료 대기 중 dead-ball / goal celebration이 진행될 때 치료 deadline과 경기 재개 hold가 서로 어긋나지 않는지 테스트한다.
+3. 의료 검사 cadence는 경기 시계, 치료 완료는 명시적으로 선택된 치료 시간축, 의료 교체는 기존 경기 시계 정책으로 분리한다.
+4. 전술 plan history는 AI/physics tick, goal/concede recentness는 match tick으로 각각 이관한다.
+5. 심판 advantage window는 생성부·만료부 전체를 확인한 뒤 시간축을 결정한다.
+
+현재까지 확인한 내용은 정적 소스 조사다. Rust 소스, Native ABI, Godot 스크립트, DLL은 아직 수정하지 않았으며, 빌드나 경기 실행 검증도 수행하지 않았다.
