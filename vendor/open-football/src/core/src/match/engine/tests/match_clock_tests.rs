@@ -44,6 +44,7 @@ fn simulation_and_integrated_physics_clocks_are_independent() {
 
     for _ in 0..10 {
         assert!(context.increment_time());
+        context.note_simulation_step();
     }
     for _ in 0..6 {
         context.note_physics_step();
@@ -89,14 +90,18 @@ fn one_half_is_45_match_minutes_in_150_seconds_of_simulation_time() {
     let (_, mut context) = second_half();
 
     for tick in 0..15_000 {
-        let continues = context.increment_time();
-        assert_eq!(continues, tick < 14_999, "period boundary at tick {tick}");
+        assert!(context.increment_time(), "period stopped before tick {tick}");
+        context.note_simulation_step();
+        context.note_physics_step();
     }
+    assert!(!context.increment_time(), "period must close after the boundary tick");
 
     assert_eq!(context.time.time, MATCH_HALF_TIME_MS);
     assert_eq!(context.total_match_time, MATCH_HALF_TIME_MS);
     assert_eq!(context.simulation_elapsed_ms, 150_000);
+    assert_eq!(context.physics_elapsed_ms, 150_000);
     assert_eq!(context.simulation_tick(), 15_000);
+    assert_eq!(context.physics_tick(), 15_000);
     assert_eq!(context.match_tick(), 15_000);
 }
 
