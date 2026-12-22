@@ -78,6 +78,8 @@ echo [INFO] RUN_ID=%RUN_ID%
 echo [INFO] LOG=%LOG_FILE%
 echo [INFO] REPORT_DIR=%LOG_DIR%
 echo [INFO] POWERSHELL_CAPTURE=VERSION_2
+if not defined FC_SIM_SEASON1_TIMEOUT_SECONDS set "FC_SIM_SEASON1_TIMEOUT_SECONDS=900"
+echo [INFO] GODOT_TIMEOUT_SECONDS=%FC_SIM_SEASON1_TIMEOUT_SECONDS%
 powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_season1_local.ps1"
 set "EXIT_CODE=%ERRORLEVEL%"
 if not "%EXIT_CODE%"=="0" (
