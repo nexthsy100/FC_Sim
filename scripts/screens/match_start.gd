@@ -311,7 +311,7 @@ func _process(delta: float) -> void:
 			_start_button.disabled = false
 			_start_button.pressed.disconnect(_on_start_pressed)
 			_start_button.pressed.connect(func() -> void:
-				get_tree().change_scene_to_file("res://scenes/schedule.tscn")
+				get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
 			)
 		else:
 			_status_label.text = "경기 결과 저장 실패: " + str(finished.get("error", "unknown"))
