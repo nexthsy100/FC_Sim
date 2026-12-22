@@ -9,19 +9,24 @@ use crate::r#match::{
     PassOriginRestart, PlayerSide,
 };
 
-/// How much match clock one engine tick is worth, in milliseconds.
-///
-/// Public because a tick is the unit every patience bound, cooldown and
-/// commitment clock in the engine is written in, so anything converting a
-/// duration into ticks needs this number rather than its own copy of `10`.
-pub const MATCH_TIME_INCREMENT_MS: u64 = 10;
+/// Real simulation step represented by one engine iteration.
+pub const PHYSICS_STEP_MS: u64 = 10;
+
+/// Match-clock increment per engine iteration. Kept at the original value
+/// until all tick consumers have been assigned explicitly to a time axis.
+pub const MATCH_CLOCK_STEP_MS: u64 = 10;
+
+/// Backwards-compatible name for existing match-clock duration conversions.
+/// New code should use PHYSICS_STEP_MS or MATCH_CLOCK_STEP_MS explicitly.
+pub const MATCH_TIME_INCREMENT_MS: u64 = MATCH_CLOCK_STEP_MS;
 const MAX_STOPPAGE_PER_PERIOD_MS: u64 = 15 * 60 * 1000;
 
 impl MatchContext {
     pub fn increment_time(&mut self) -> bool {
-        let new_time = self.time.increment(MATCH_TIME_INCREMENT_MS);
+        self.simulation_elapsed_ms += PHYSICS_STEP_MS;
+        let new_time = self.time.increment(MATCH_CLOCK_STEP_MS);
 
-        self.total_match_time += MATCH_TIME_INCREMENT_MS;
+        self.total_match_time += MATCH_CLOCK_STEP_MS;
 
         match self.state.match_state {
             MatchState::FirstHalf | MatchState::SecondHalf => {
@@ -80,8 +85,25 @@ impl MatchContext {
         self.total_match_time > 2 * MATCH_TIME_MS / 3
     }
 
+    /// Number of completed real simulation iterations, including dead time.
+    pub fn simulation_tick(&self) -> u64 {
+        self.simulation_elapsed_ms / PHYSICS_STEP_MS
+    }
+
+    /// Number of live physics iterations actually integrated.
+    pub fn physics_tick(&self) -> u64 {
+        self.physics_elapsed_ms / PHYSICS_STEP_MS
+    }
+
+    /// Record one live ball/player physics step. Called only when the live
+    /// simulation body runs, not during dead-time windows.
+    pub fn note_physics_step(&mut self) {
+        self.physics_elapsed_ms += PHYSICS_STEP_MS;
+    }
+
+    /// Legacy match-clock tick. Do not use for new physics timers.
     pub fn current_tick(&self) -> u64 {
-        self.total_match_time / 10
+        self.total_match_time / MATCH_CLOCK_STEP_MS
     }
 
     /// How far into the closing stage of the match the clock is, 0..1:
