@@ -4,6 +4,7 @@ const TARGET_DATE := "2027-12-31"
 const EXPECTED_TOTAL_FIXTURES := 546
 const EXPECTED_PER_LEAGUE := 273
 const EXPECTED_MATCHES_PER_TEAM := 39
+const EXPECTED_MIN_DURATION_MS := 5400000
 
 var _run_id := ""
 var _output_dir := ""
@@ -52,7 +53,7 @@ func _run() -> void:
 		" first_date=", _min_fixture_date(fixtures), " last_date=", _max_fixture_date(fixtures))
 
 	if not ClassDB.class_exists("OpenFootballRuntime"):
-		var extension_result := GDExtensionManager.load_extension("res://fc_sim_native.gdextension")
+		var extension_result := GDExtensionManager.load_extension("res://fc_sim_native_season1.gdextension")
 		print("[Season1] NATIVE_EXTENSION_LOAD_RESULT=", extension_result)
 	if not ClassDB.class_exists("OpenFootballRuntime"):
 		_fail("NATIVE_RUNTIME", "OpenFootballRuntime class is not registered")
@@ -139,8 +140,8 @@ func _audit_season(fixtures: Array[Dictionary]) -> Dictionary:
 		var duration := int(record.get("duration_ms", 0))
 		if hs < 0 or ascore < 0:
 			errors.append("negative or missing score " + fixture_id)
-		if duration <= 0:
-			errors.append("non-positive match duration " + fixture_id)
+		if duration < EXPECTED_MIN_DURATION_MS:
+			errors.append("match duration shorter than 90 simulated minutes " + fixture_id + " duration_ms=" + str(duration))
 		total_duration_ms += duration
 		home_goals += maxi(0, hs)
 		away_goals += maxi(0, ascore)
