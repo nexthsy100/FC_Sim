@@ -164,7 +164,7 @@ func _draw_open_football_markings(field: Rect2) -> void:
 	_mark_arc(field, Vector2.ZERO, CENTRE_RADIUS_M, 0.0, TAU, white)
 	draw_circle(_world_to_match_screen(field, Vector2.ZERO), 3.0, white)
 	for side in [-1.0, 1.0]:
-		var goal_line := side * HALF_LENGTH_M
+		var goal_line: float = side * HALF_LENGTH_M
 		_mark_box(field, goal_line - side * PENALTY_DEPTH_M * 0.5, PENALTY_DEPTH_M, PENALTY_WIDTH_M)
 		_mark_box(field, goal_line - side * GOAL_AREA_DEPTH_M * 0.5, GOAL_AREA_DEPTH_M, GOAL_AREA_WIDTH_M)
 		var spot := Vector2(goal_line - side * PENALTY_SPOT_M, 0.0)
@@ -174,11 +174,11 @@ func _draw_open_football_markings(field: Rect2) -> void:
 		_mark_arc(field, spot, CENTRE_RADIUS_M, facing - half_sweep, facing + half_sweep, white)
 		for touchline in [-1.0, 1.0]:
 			var corner := Vector2(goal_line, touchline * HALF_WIDTH_M)
-			var from_angle := -touchline * PI * 0.5
-			var to_angle := -touchline * PI if side > 0.0 else 0.0
+			var from_angle: float = -touchline * PI * 0.5
+			var to_angle: float = -touchline * PI if side > 0.0 else 0.0
 			_mark_arc(field, corner, CORNER_RADIUS_M, from_angle, to_angle, white)
 		# Physics goal width and scene net depth, matching scene/field.rs.
-		var back_x := goal_line + side * NET_DEPTH_M
+		var back_x: float = goal_line + side * NET_DEPTH_M
 		var post_low := Vector2(goal_line, -GOAL_HALF_WIDTH_M)
 		var post_high := Vector2(goal_line, GOAL_HALF_WIDTH_M)
 		_mark_line(field, post_low, post_high, goal_color, 4.0)
