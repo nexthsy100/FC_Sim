@@ -6,6 +6,26 @@ mod fm_position_mapping_tests {
     use open_football_core::club::team::tactics::MatchTacticType;
 
     #[test]
+    fn fixture_metadata_includes_the_career_player_from_player_state_payload() {
+        use super::build_player_metadata_json_with_extra;
+
+        let career_id = 4_294_110_591_u32;
+        let metadata = build_player_metadata_json_with_extra(
+            &[career_id],
+            Some(&serde_json::json!({
+                "native_id": career_id,
+                "name": "Season Test Career Player",
+                "club_id": "SUWON_BLUEWINGS",
+                "position": "MF"
+            })),
+        ).expect("career-created player metadata must be included in fixture results");
+        let rows: serde_json::Value = serde_json::from_str(&metadata).expect("metadata JSON parses");
+        assert_eq!(rows.as_array().expect("metadata array").len(), 1);
+        assert_eq!(rows[0]["native_id"].as_u64(), Some(u64::from(career_id)));
+        assert_eq!(rows[0]["club_id"].as_str(), Some("SUWON_BLUEWINGS"));
+    }
+
+    #[test]
     fn career_player_force_selection_flag_is_scoped_to_career_rows() {
         use super::{build_fm_player_for_selection, KLEAGUE_PLAYERS_JSON};
 
@@ -1679,7 +1699,7 @@ fn run_kleague_match_data(home_club_id: &str, away_club_id: &str, player_states_
     }
     let home = build_kleague_squad_with_states(home_club_id, 1, date, &player_states)?;
     let away = build_kleague_squad_with_states(away_club_id, 2, date, &player_states)?;
-    run_match_data(home, away, date, "fc-sim-kleague-2027", CompetitionKind::League)
+    run_match_data(home, away, date, "fc-sim-kleague-2027", CompetitionKind::League, player_states.get("__career_player"))
 }
 
 fn run_fixture_match_data_with_states(
@@ -1699,7 +1719,7 @@ fn run_fixture_match_data_with_states(
         .map_err(|error| format!("Invalid fixture date '{match_date}': {error}"))?;
     let home = build_kleague_squad_with_states(home_club_id, 1, date, player_states)?;
     let away = build_kleague_squad_with_states(away_club_id, 2, date, player_states)?;
-    run_match_data(home, away, date, fixture_id, CompetitionKind::League)
+    run_match_data(home, away, date, fixture_id, CompetitionKind::League, player_states.get("__career_player"))
 }
 
 fn run_fixture_match_data(fixture_id: &str, match_date: &str, home_club_id: &str, away_club_id: &str, player_states_json: &str) -> Result<String, String> {
@@ -1780,7 +1800,7 @@ fn run_demo_match_data() -> Result<String, String> {
         .ok_or_else(|| String::from("Invalid K League fixture date"))?;
     let home = build_kleague_squad("SUWON_BLUEWINGS", 1, date)?;
     let away = build_kleague_squad("FC_SEOUL", 2, date)?;
-    run_match_data(home, away, date, "fc-sim-kleague-2027-data", CompetitionKind::Friendly)
+    run_match_data(home, away, date, "fc-sim-kleague-2027-data", CompetitionKind::Friendly, None)
 }
 
 fn build_player_metadata_json(player_ids: &[u32]) -> Result<String, String> {
@@ -1885,7 +1905,7 @@ fn build_player_metadata_json_with_extra(
 }
 
 
-fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_id: &str, competition_kind: CompetitionKind) -> Result<String, String> {
+fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_id: &str, competition_kind: CompetitionKind, extra_player_metadata: Option<&serde_json::Value>) -> Result<String, String> {
     let home_player_ids: Vec<u32> = home.main_squad.iter().chain(home.substitutes.iter()).map(|player| player.id).collect();
     let away_player_ids: Vec<u32> = away.main_squad.iter().chain(away.substitutes.iter()).map(|player| player.id).collect();
     let home_player_set: std::collections::HashSet<u32> = home_player_ids.iter().copied().collect();
@@ -1895,7 +1915,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     godot_print!("[FC_Sim][MatchTacticsMap] home_team={} home_tactic={} home_reason={:?} away_team={} away_tactic={} away_reason={:?}",
         home.team_name, home.tactics.tactic_type.display_name(), home.tactics.selected_reason,
         away.team_name, away.tactics.tactic_type.display_name(), away.tactics.selected_reason);
-    let player_metadata_json = build_player_metadata_json(&player_ids)?;
+    let player_metadata_json = build_player_metadata_json_with_extra(&player_ids, extra_player_metadata)?;
     let shot_bar_env = std::env::var("OF_SHOT_BAR").unwrap_or_else(|_| String::from("unset"));
     let shot_settle_env = std::env::var("OF_SHOT_SETTLE_MS").unwrap_or_else(|_| String::from("unset"));
     godot_print!("[FC_Sim][ShotDecisionConfig] shot_bar_env={} shot_bar_default=0.820 settle_ms_env={} settle_ms_default=900000",
