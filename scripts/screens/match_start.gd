@@ -35,12 +35,21 @@ var _motion_diag_advance_max_ms := 0.0
 var _motion_diag_advance_batches := 0
 var _motion_diag_last_all_positions: Dictionary = {}
 var _motion_diag_last_all_ball_position := Vector2.ZERO
+var _motion_diag_last_all_ball_position_valid := false
 var _motion_diag_last_all_positions_valid := false
 var _motion_diag_full_freeze_since_ms := 0
 var _motion_diag_full_freeze_logged := false
 var _motion_diag_full_freeze_classification := ""
+var _motion_diag_ball_stall_since_ms := 0
+var _motion_diag_ball_stall_logged := false
+var _motion_diag_user_stall_since_ms := 0
+var _motion_diag_user_stall_logged := false
+var _motion_diag_last_user_position := Vector2.ZERO
+var _motion_diag_last_user_position_valid := false
 const FULL_FREEZE_POSITION_EPSILON := 0.01
 const FULL_FREEZE_LOG_AFTER_MS := 500
+const BALL_STALL_LOG_AFTER_MS := 1000
+const USER_STALL_LOG_AFTER_MS := 1000
 @onready var _start_button: Button = $SafeArea/Content/StartButton
 @onready var _status_label: Label = $SafeArea/Content/Status
 @onready var _pitch_stage: Control = $SafeArea/Content/PitchStage
@@ -340,54 +349,119 @@ func _process(delta: float) -> void:
 				)
 			else:
 				_status_label.text = "경기 결과 저장 실패: " + str(finished.get("error", "unknown"))
-				push_error("[MatchStart] LIVE_FINISH_FAILED " + str(finished.get("error", "unknown")))
-			return
-
-
-func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
+				push_error("[MatchStart] LIVE_FINISH_FAILED func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
 	var raw_players: Variant = snapshot.get("players", [])
 	var ball: Variant = snapshot.get("ball", {})
 	if not raw_players is Array or not ball is Dictionary or ball.is_empty():
 		_motion_diag_last_all_positions_valid = false
+		_motion_diag_last_all_positions.clear()
+		_motion_diag_last_all_ball_position_valid = false
 		_motion_diag_full_freeze_since_ms = 0
 		_motion_diag_full_freeze_logged = false
+		_motion_diag_ball_stall_since_ms = 0
+		_motion_diag_ball_stall_logged = false
+		_motion_diag_user_stall_since_ms = 0
+		_motion_diag_user_stall_logged = false
+		_motion_diag_last_user_position_valid = false
 		return
 
 	var current_positions: Dictionary = {}
-	var player_details: Array[String] = []
+	var player_states: Dictionary = {}
+	var player_count := 0
 	for player in raw_players:
 		if not player is Dictionary or not bool(player.get("on_pitch", false)):
 			continue
 		var player_id := int(player.get("player_id", 0))
 		if player_id <= 0:
 			continue
-		var position := Vector2(float(player.get("x", 0.0)), float(player.get("y", 0.0)))
-		current_positions[player_id] = position
-		player_details.append("%d:%s@%.1f,%.1f" % [
-			player_id,
-			str(player.get("state", "unknown")),
-			position.x,
-			position.y
-		])
+		player_count += 1
+		current_positions[player_id] = Vector2(float(player.get("x", 0.0)), float(player.get("y", 0.0)))
+		player_states[player_id] = str(player.get("state", "unknown"))
 
 	var ball_position := Vector2(float(ball.get("x", 0.0)), float(ball.get("y", 0.0)))
-	var all_stationary := _motion_diag_last_all_positions_valid and current_positions.size() >= 20 and current_positions.size() == _motion_diag_last_all_positions.size()
-	if all_stationary:
-		for player_id in current_positions:
-			var previous: Variant = _motion_diag_last_all_positions.get(player_id)
-			var current_position: Vector2 = current_positions[player_id]
-			if not previous is Vector2 or current_position.distance_to(previous) > FULL_FREEZE_POSITION_EPSILON:
-				all_stationary = false
-				break
-	if all_stationary and ball_position.distance_to(_motion_diag_last_all_ball_position) > FULL_FREEZE_POSITION_EPSILON:
-		all_stationary = false
-
+	var ball_still := _motion_diag_last_all_ball_position_valid and ball_position.distance_to(_motion_diag_last_all_ball_position) <= FULL_FREEZE_POSITION_EPSILON
 	var dead_time_reason := str(snapshot.get("dead_time_reason", ""))
 	var playing_phase := str(snapshot.get("playing_phase", "unknown"))
 	var restart_origin := str(snapshot.get("restart_origin", "none"))
 	var expected_stoppage := not dead_time_reason.is_empty() or playing_phase.begins_with("Dead")
 	var freeze_classification := "EXPECTED_STOPPAGE" if expected_stoppage else "UNEXPECTED_LIVE_FREEZE"
 
+	# Track a stationary ball independently from whole-team movement.
+	if ball_still:
+		if _motion_diag_ball_stall_since_ms <= 0:
+			_motion_diag_ball_stall_since_ms = now_ms
+		elif not _motion_diag_ball_stall_logged and now_ms - _motion_diag_ball_stall_since_ms >= BALL_STALL_LOG_AFTER_MS:
+			_motion_diag_ball_stall_logged = true
+			print("[MatchBallStallCandidate] duration_ms=%d classification=%s match_clock_ms=%d period=%s status=%s playing_phase=%s restart_origin=%s dead_time_reason=%s on_pitch_count=%d ball_xy=%s owner_id=%s moved_player_count=%d moved_player_ids=%s user_on_pitch=%s user_stationary=%s" % [
+				now_ms - _motion_diag_ball_stall_since_ms,
+				freeze_classification,
+				int(snapshot.get("match_clock_ms", 0)),
+				str(snapshot.get("period", "unknown")),
+				str(snapshot.get("status", "unknown")),
+				playing_phase,
+				restart_origin,
+				dead_time_reason,
+				player_count,
+				str(ball_position),
+				str(ball.get("owner_id", "none")),
+				moved_player_ids.size(),
+				",".join(moved_player_ids),
+				current_positions.has(_user_native_id),
+				user_stationary
+			])
+	else:
+		if _motion_diag_ball_stall_logged:
+			print("[MatchBallStallRecovered] duration_ms=%d match_clock_ms=%d ball_xy=%s" % [
+				now_ms - _motion_diag_ball_stall_since_ms,
+				int(snapshot.get("match_clock_ms", 0)),
+				str(ball_position)
+			])
+		_motion_diag_ball_stall_since_ms = 0
+		_motion_diag_ball_stall_logged = false
+
+	# Track the career player's movement separately for correlation with ball stalls.
+	var user_found := current_positions.has(_user_native_id)
+	var user_position: Vector2 = current_positions.get(_user_native_id, Vector2.ZERO)
+	var user_stationary := user_found and _motion_diag_last_user_position_valid and user_position.distance_to(_motion_diag_last_user_position) <= FULL_FREEZE_POSITION_EPSILON
+	if user_stationary:
+		if _motion_diag_user_stall_since_ms <= 0:
+			_motion_diag_user_stall_since_ms = now_ms
+		elif not _motion_diag_user_stall_logged and now_ms - _motion_diag_user_stall_since_ms >= USER_STALL_LOG_AFTER_MS:
+			_motion_diag_user_stall_logged = true
+			print("[MatchUserPlayerStallCandidate] duration_ms=%d player_id=%d state=%s match_clock_ms=%d ball_owner_id=%s ball_xy=%s playing_phase=%s restart_origin=%s dead_time_reason=%s" % [
+				now_ms - _motion_diag_user_stall_since_ms,
+				_user_native_id,
+				str(player_states.get(_user_native_id, "unknown")),
+				int(snapshot.get("match_clock_ms", 0)),
+				str(ball.get("owner_id", "none")),
+				str(ball_position),
+				playing_phase,
+				restart_origin,
+				dead_time_reason
+			])
+	else:
+		if _motion_diag_user_stall_logged:
+			print("[MatchUserPlayerStallRecovered] duration_ms=%d player_id=%d match_clock_ms=%d" % [
+				now_ms - _motion_diag_user_stall_since_ms,
+				_user_native_id,
+				int(snapshot.get("match_clock_ms", 0))
+			])
+		_motion_diag_user_stall_since_ms = 0
+		_motion_diag_user_stall_logged = false
+
+	var moved_player_ids: Array[String] = []
+	var same_player_set := _motion_diag_last_all_positions_valid and current_positions.size() == _motion_diag_last_all_positions.size()
+	if same_player_set:
+		for player_id in current_positions:
+			var previous: Variant = _motion_diag_last_all_positions.get(player_id)
+			var current_position: Vector2 = current_positions[player_id]
+			if not previous is Vector2 or current_position.distance_to(previous) > FULL_FREEZE_POSITION_EPSILON:
+				moved_player_ids.append(str(player_id))
+	else:
+		for player_id in current_positions:
+			moved_player_ids.append(str(player_id))
+
+	var all_stationary := same_player_set and player_count >= 20 and moved_player_ids.is_empty() and ball_still
 	if all_stationary:
 		if _motion_diag_full_freeze_since_ms <= 0:
 			_motion_diag_full_freeze_since_ms = now_ms
@@ -395,7 +469,7 @@ func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
 		elif not _motion_diag_full_freeze_logged and now_ms - _motion_diag_full_freeze_since_ms >= FULL_FREEZE_LOG_AFTER_MS:
 			_motion_diag_full_freeze_logged = true
 			var log_tag := "[MatchExpectedStoppageFreeze]" if expected_stoppage else "[MatchFullFreezeCandidate]"
-			print("%s duration_ms=%d classification=%s match_clock_ms=%d period=%s status=%s playing_phase=%s restart_origin=%s dead_time_reason=%s player_count=%d ball_xy=%s ball_owner_id=%s players=%s" % [
+			print("%s duration_ms=%d classification=%s match_clock_ms=%d period=%s status=%s playing_phase=%s restart_origin=%s dead_time_reason=%s player_count=%d ball_xy=%s ball_owner_id=%s" % [
 				log_tag,
 				now_ms - _motion_diag_full_freeze_since_ms,
 				freeze_classification,
@@ -405,10 +479,9 @@ func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
 				playing_phase,
 				restart_origin,
 				dead_time_reason,
-				current_positions.size(),
+				player_count,
 				str(ball_position),
-				str(ball.get("owner_id", "none")),
-				";".join(player_details)
+				str(ball.get("owner_id", "none"))
 			])
 	else:
 		if _motion_diag_full_freeze_logged:
@@ -424,7 +497,10 @@ func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
 
 	_motion_diag_last_all_positions = current_positions
 	_motion_diag_last_all_ball_position = ball_position
-	_motion_diag_last_all_positions_valid = current_positions.size() >= 20
+	_motion_diag_last_all_ball_position_valid = true
+	_motion_diag_last_all_positions_valid = player_count >= 20
+	_motion_diag_last_user_position = user_position
+	_motion_diag_last_user_position_valid = user_foundt_all_positions_valid = current_positions.size() >= 20
 
 func _log_live_motion_diagnostics(snapshot: Dictionary) -> void:
 	# Open Football field coordinates use 0.125 metres per horizontal unit.
