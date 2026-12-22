@@ -83,3 +83,16 @@
 - 이 문서는 정적 소스 감사 결과만 기록한다.
 - Open Football 코드, GDScript 실행 로직, DLL, 선수 DB 및 경기 파라미터는 변경하지 않았다.
 - 컴파일, Native 실행, 실제 경기, 리그 시뮬레이션은 수행하지 않았다.
+## 9. 라이브 선수 이동의 실시간 거리 보정 — 2026-12-22
+
+- 사용자가 라이브 경기에서 선수 이동이 실제보다 빠르게 보인다고 보고하여 호출 주기를 수정했다.
+- 수정 파일: scripts/screens/match_start.gd
+- 변경 커밋: d8cf45cf9d1bda3977cb8e7242cfc2bd523abdbb
+- 기존 동작: Godot 실제 경과 100ms마다 Open Football tick 30개를 진행했다. 엔진 tick은 10ms이므로 100ms 동안 엔진 경기 시간 300ms가 진행되어 선수 이동/공 물리도 실시간 대비 3배로 진행됐다.
+- 변경 동작: 실제 경과 100ms마다 tick 10개를 진행한다. 이는 엔진의 10ms/tick과 wall-clock 10ms/tick을 일치시킨다.
+- _live_accumulator의 잔여 시간을 버리지 않고 보존한다. 프레임 지연이 발생하면 누적된 실제 경과 시간에 해당하는 tick batch를 한 번에 진행한다.
+- 경기 시작 시 accumulator를 초기화한다.
+- 경기장 좌표 단위 확인: Open Football의 수평 좌표 1 unit = 0.125m, 엔진 tick = 10ms. Native 경기장 840 × 545 unit은 105m × 68.125m에 대응한다. Godot live renderer는 snapshot 좌표를 이 경기장 크기에 정규화하여 표시하며 별도의 이동 속도 배율을 곱하지 않는다.
+- 기존 선수 pace→max speed 매핑은 변경하지 않았다. Open Football 현재 범위는 pace 1에서 0.36 unit/tick(4.5m/s), pace 20에서 0.63 unit/tick(7.875m/s)이다. 따라서 이번 수정은 기존 엔진의 거리/속도 모델을 wall-clock 기준으로 표시하도록 바로잡은 것이며, 선수 능력치별 최고 속도 범위를 재조정한 작업은 아니다.
+- 예상 효과: 기존 라이브 3배 진행이 1:1로 바뀐다. 엔진 물리, 선수 능력치, 가속/감속, 체력, 슈팅 판단 및 DLL은 변경하지 않았다.
+- 검증 제한: GitHub 소스 변경과 재조회는 확인했으나, Godot 로컬 실행 및 실제 경기 런타임 검증은 아직 수행하지 않았다. GitHub Actions도 실행하지 않았다. GDScript만 수정했으므로 DLL 재빌드는 필요하지 않다.
