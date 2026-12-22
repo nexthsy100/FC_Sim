@@ -136,7 +136,7 @@ pub struct MatchContext {
     #[cfg(feature = "match-logs")]
     pub team_census: TeamCensus,
 
-    // Global goal cooldown: tick when last goal was scored
+    // Match-clock tick when the last goal was scored.
     // Prevents immediate scoring after kickoff restart
     pub last_goal_tick: u64,
 
@@ -146,7 +146,7 @@ pub struct MatchContext {
     /// their next attacking moves (decision-making rushed, body language
     /// shaken, defensive lines slow to reset). The forward shot-decision
     /// helper reads this to dampen willingness for ~1 minute of match
-    /// time after a goal. Without this, the engine's equal-skill
+    /// time after a goal. This timestamp uses match-clock ticks. Without this, the engine's equal-skill
     /// scoreline distribution showed 2-2 / 3-3 / 4-4 draws at 2-4× real
     /// PL rates — every concede triggered an immediate equalizer.
     /// Index 0 = home, index 1 = away. `u64::MAX` = never conceded.
