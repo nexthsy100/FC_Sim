@@ -543,7 +543,7 @@ struct OpenFootballRuntime {
 impl OpenFootballRuntime {
     #[func]
     fn get_build_identity(&self) -> GString {
-        GString::from("FC_SIM_SEASON1_NATIVE_20261222_CHUNK_DIAG_02")
+        GString::from("FC_SIM_SEASON1_NATIVE_20261222_CHUNK_DIAG_03")
     }
 
     #[func]
@@ -1975,11 +1975,22 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let engine_started = std::time::Instant::now();
     godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_BEGIN fixture_id={} half_duration_ms={}",
         fixture_id, open_football_core::r#match::engine::MATCH_HALF_TIME_MS);
+    godot_print!("[FC_Sim][NativeEngineStage] stage=SESSION_CONSTRUCT_BEGIN fixture_id={}", fixture_id);
     let mut session = LiveMatchSession::<840, 545>::new(home, away, config);
+    godot_print!("[FC_Sim][NativeEngineStage] stage=SESSION_CONSTRUCT_RETURN fixture_id={} elapsed_ms={}",
+        fixture_id, engine_started.elapsed().as_millis());
     let mut engine_chunks: u64 = 0;
     loop {
+        if engine_chunks == 0 {
+            godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_BEGIN fixture_id={} chunk=1 tick_budget=5000",
+                fixture_id);
+        }
         let finished = session.advance(5_000);
         engine_chunks += 1;
+        if engine_chunks == 1 {
+            godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_RETURN fixture_id={} chunk=1 finished={} elapsed_ms={}",
+                fixture_id, finished, engine_started.elapsed().as_millis());
+        }
         godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_PROGRESS fixture_id={} chunk={} tick_budget=5000 elapsed_ms={}",
             fixture_id, engine_chunks, engine_started.elapsed().as_millis());
         if finished {
