@@ -39,6 +39,25 @@ fn play(context: &mut MatchContext, time: PlayingTime, ticks: u32) {
 }
 
 #[test]
+fn simulation_and_integrated_physics_clocks_are_independent() {
+    let (_, mut context) = second_half();
+
+    for _ in 0..10 {
+        assert!(context.increment_time());
+    }
+    for _ in 0..6 {
+        context.note_physics_step();
+    }
+
+    assert_eq!(context.simulation_elapsed_ms, 100);
+    assert_eq!(context.simulation_tick(), 10);
+    assert_eq!(context.physics_elapsed_ms, 60);
+    assert_eq!(context.physics_tick(), 6);
+    // The legacy match-clock API remains unchanged in this preparatory step.
+    assert_eq!(context.current_tick(), 100 / 10);
+}
+
+#[test]
 fn a_busier_period_ends_later() {
     let (_, mut quiet) = second_half();
     let (_, mut busy) = second_half();
