@@ -58401,3 +58401,9 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [Season1Smoke] [100%] PASS fixture=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA duration_ms=5583890 metadata_players=36 stat_players=36 career_native_id=4294110591.0 career_metadata_found=true career_stats_found=true recording=false
 ERROR: Can't free a RefCounted object.
 SCRIPT ERROR: Attempted to free a RefCounted object.
+ERROR: BUG: Unreferenced static string to 0: servers
+ERROR: BUG: Unreferenced static string to 0: Variant
+WARNING: A Thread object is being destroyed without its completion having been realized.
+ERROR: 7 RID allocations of type '23NavMeshGeometryParser2D' were leaked at exit.
+ERROR: 6 RID allocations of type '23NavMeshGeometryParser3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools11BucketLargeE
