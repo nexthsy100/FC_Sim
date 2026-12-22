@@ -1984,7 +1984,18 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     // and avoid large opaque native batches during this diagnostic smoke.
     godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_BEGIN fixture_id={} chunk=1 tick_budget=1 probe=first_tick",
         fixture_id);
-    let mut finished = session.advance(1);
+    let mut finished = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| session.advance(1))) {
+        Ok(value) => value,
+        Err(payload) => {
+            let message = payload.downcast_ref::<&str>().copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                .unwrap_or("non-string Rust panic");
+            godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_PANIC fixture_id={} chunk=1 message={}",
+                fixture_id, message);
+            MatchRuntime::set_events_mode(previous_events_mode);
+            return Err(format!("Open Football panic during session.advance chunk=1: {message}"));
+        }
+    };
     let mut engine_chunks: u64 = 1;
     godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_RETURN fixture_id={} chunk=1 tick_budget=1 finished={} elapsed_ms={}",
         fixture_id, finished, engine_started.elapsed().as_millis());
@@ -1998,7 +2009,18 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
             godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_BEGIN fixture_id={} chunk={} tick_budget=1",
                 fixture_id, next_chunk);
         }
-        finished = session.advance(1);
+        finished = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| session.advance(1))) {
+            Ok(value) => value,
+            Err(payload) => {
+                let message = payload.downcast_ref::<&str>().copied()
+                    .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                    .unwrap_or("non-string Rust panic");
+                godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_PANIC fixture_id={} chunk={} message={}",
+                    fixture_id, next_chunk, message);
+                MatchRuntime::set_events_mode(previous_events_mode);
+                return Err(format!("Open Football panic during session.advance chunk={next_chunk}: {message}"));
+            }
+        };
         engine_chunks = next_chunk;
         if engine_chunks <= 3 || (801..=900).contains(&engine_chunks) || engine_chunks % 100 == 0 {
             godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_RETURN fixture_id={} chunk={} tick_budget=1 finished={} elapsed_ms={}",
