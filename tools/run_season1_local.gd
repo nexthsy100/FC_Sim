@@ -498,8 +498,14 @@ func _run_single_fixture_smoke(runtime: Object, fixture: Dictionary) -> bool:
 	}]
 	print("[Season1Smoke] [25%] STAGE=NATIVE_SINGLE_FIXTURE fixture=", fixture_id,
 		" career_native_id=", career.get("native_id"))
+	print("[Season1Smoke] [30%] NATIVE_BATCH_CALL_BEGIN fixture=", fixture_id,
+		" payload_bytes=", state_payload_json.to_utf8_buffer().size())
+	var native_call_started_ms := Time.get_ticks_msec()
 	var raw := str(runtime.call("simulate_fixture_batch_match_data",
 		JSON.stringify(batch_fixture), state_payload_json))
+	print("[Season1Smoke] [35%] NATIVE_BATCH_CALL_RETURN fixture=", fixture_id,
+		" elapsed_ms=", Time.get_ticks_msec() - native_call_started_ms,
+		" response_bytes=", raw.to_utf8_buffer().size())
 	var parsed: Variant = JSON.parse_string(raw)
 	if not parsed is Dictionary or str(parsed.get("status", "")) != "BATCH_MATCH_DATA_OK":
 		_fail("SINGLE_FIXTURE_SMOKE", "native batch call failed: " + raw.left(1200))
