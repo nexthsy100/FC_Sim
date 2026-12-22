@@ -543,7 +543,7 @@ struct OpenFootballRuntime {
 impl OpenFootballRuntime {
     #[func]
     fn get_build_identity(&self) -> GString {
-        GString::from("FC_SIM_SEASON1_NATIVE_20261222_CHUNK_DIAG_03")
+        GString::from("FC_SIM_SEASON1_NATIVE_20261222_CHUNK_DIAG_04")
     }
 
     #[func]
@@ -1979,22 +1979,23 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let mut session = LiveMatchSession::<840, 545>::new(home, away, config);
     godot_print!("[FC_Sim][NativeEngineStage] stage=SESSION_CONSTRUCT_RETURN fixture_id={} elapsed_ms={}",
         fixture_id, engine_started.elapsed().as_millis());
-    let mut engine_chunks: u64 = 0;
-    loop {
-        if engine_chunks == 0 {
-            godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_BEGIN fixture_id={} chunk=1 tick_budget=5000",
-                fixture_id);
-        }
-        let finished = session.advance(5_000);
+    // Isolate the first simulation tick: the previous 5,000-tick first
+    // advance never returned in the local smoke log. A one-tick probe tells
+    // us whether the fault is inside the first tick or later in the batch.
+    godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_BEGIN fixture_id={} chunk=1 tick_budget=1 probe=first_tick",
+        fixture_id);
+    let mut finished = session.advance(1);
+    let mut engine_chunks: u64 = 1;
+    godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_RETURN fixture_id={} chunk=1 tick_budget=1 finished={} elapsed_ms={}",
+        fixture_id, finished, engine_started.elapsed().as_millis());
+    godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_PROGRESS fixture_id={} chunk={} tick_budget=1 elapsed_ms={}",
+        fixture_id, engine_chunks, engine_started.elapsed().as_millis());
+    while !finished {
+        finished = session.advance(5_000);
         engine_chunks += 1;
-        if engine_chunks == 1 {
-            godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_RETURN fixture_id={} chunk=1 finished={} elapsed_ms={}",
-                fixture_id, finished, engine_started.elapsed().as_millis());
-        }
-        godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_PROGRESS fixture_id={} chunk={} tick_budget=5000 elapsed_ms={}",
-            fixture_id, engine_chunks, engine_started.elapsed().as_millis());
-        if finished {
-            break;
+        if engine_chunks <= 3 || engine_chunks % 100 == 0 {
+            godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_PROGRESS fixture_id={} chunk={} tick_budget=5000 elapsed_ms={}",
+                fixture_id, engine_chunks, engine_started.elapsed().as_millis());
         }
     }
     let result = session.into_result();
