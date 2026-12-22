@@ -1,0 +1,34 @@
+     Removed 0 files
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+   Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
+warning: method `simulate_demo_match` is never used
+   --> src\lib.rs:841:8
+    |
+543 | impl OpenFootballRuntime {
+    | ------------------------ method in this implementation
+...
+841 |     fn simulate_demo_match(&self) -> GString {
+    |        ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `run_demo_match` is never used
+    --> src\lib.rs:1781:4
+     |
+1781 | fn run_demo_match() -> Result<String, String> {
+     |    ^^^^^^^^^^^^^^
+
+warning: function `build_player_metadata_json` is never used
+    --> src\lib.rs:1812:4
+     |
+1812 | fn build_player_metadata_json(player_ids: &[u32]) -> Result<String, String> {
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `fc_sim_native` (lib) generated 3 warnings
+    Finished `release` profile [optimized] target(s) in 4m 25s
+        1 file(s) copied.
+        1 file(s) copied.
+[INFO] SOURCE_DLL_SHA256=B4042AA12FEB256675609BCC0F23D2676FC7EFF5ED2669C22F4BF7FBE36C2143
+[INFO] STANDARD_DLL_SHA256=B4042AA12FEB256675609BCC0F23D2676FC7EFF5ED2669C22F4BF7FBE36C2143
+[INFO] SEASON1_DLL_SHA256=B4042AA12FEB256675609BCC0F23D2676FC7EFF5ED2669C22F4BF7FBE36C2143
+[INFO] GDEXTENSION_CONFIG=D:\FC\FC_Sim\dll\fc_sim_native.gdextension
