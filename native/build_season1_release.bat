@@ -15,8 +15,7 @@ if errorlevel 1 (
 set "PROJECT=%CD%"
 popd
 set "LOG=%PROJECT%\Log\native_build_season1_release.txt"
-set "STANDARD_RELEASE_DIR=%PROJECT%\bin\windows\release"
-set "SEASON1_RELEASE_DIR=%~dp0bin\windows\release"
+set "DLL_DIR=%PROJECT%\dll"
 set "STAGE=INITIALIZE"
 set "EXIT_CODE=1"
 if not exist "%PROJECT%\Log" mkdir "%PROJECT%\Log"
@@ -85,32 +84,31 @@ if not exist "target\release\fc_sim_native.dll" (
 
 echo [75%%] STAGE=COPY_RELEASE_DLL
 set "STAGE=COPY_RELEASE_DLL"
-if not exist "%STANDARD_RELEASE_DIR%" mkdir "%STANDARD_RELEASE_DIR%"
-if not exist "%SEASON1_RELEASE_DIR%" mkdir "%SEASON1_RELEASE_DIR%"
-copy /Y "target\release\fc_sim_native.dll" "%STANDARD_RELEASE_DIR%\fc_sim_native.dll" >> "%LOG%" 2>&1
+if not exist "%DLL_DIR%" mkdir "%DLL_DIR%"
+copy /Y "target\release\fc_sim_native.dll" "%DLL_DIR%\fc_sim_native.dll" >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Could not copy standard release DLL to %STANDARD_RELEASE_DIR%"
+  set "CAUSE=Could not copy standard release DLL to %DLL_DIR%"
   goto :failed
 )
-copy /Y "target\release\fc_sim_native.dll" "%SEASON1_RELEASE_DIR%\fc_sim_native_season1.dll" >> "%LOG%" 2>&1
+copy /Y "target\release\fc_sim_native.dll" "%DLL_DIR%\fc_sim_native_season1.dll" >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Could not copy Season 1 DLL to %SEASON1_RELEASE_DIR%"
+  set "CAUSE=Could not copy Season 1 DLL to %DLL_DIR%"
   goto :failed
 )
-if not exist "%STANDARD_RELEASE_DIR%\fc_sim_native.dll" (
+if not exist "%DLL_DIR%\fc_sim_native.dll" (
   set "EXIT_CODE=1"
-  set "CAUSE=Standard release DLL missing after copy: %STANDARD_RELEASE_DIR%\fc_sim_native.dll"
+  set "CAUSE=Standard release DLL missing after copy: %DLL_DIR%\fc_sim_native.dll"
   goto :failed
 )
-if not exist "%SEASON1_RELEASE_DIR%\fc_sim_native_season1.dll" (
+if not exist "%DLL_DIR%\fc_sim_native_season1.dll" (
   set "EXIT_CODE=1"
-  set "CAUSE=Season 1 DLL missing after copy: %SEASON1_RELEASE_DIR%\fc_sim_native_season1.dll"
+  set "CAUSE=Season 1 DLL missing after copy: %DLL_DIR%\fc_sim_native_season1.dll"
   goto :failed
 )
-for %%F in ("%STANDARD_RELEASE_DIR%\fc_sim_native.dll") do set "STANDARD_DLL_SIZE=%%~zF"
-for %%F in ("%SEASON1_RELEASE_DIR%\fc_sim_native_season1.dll") do set "SEASON1_DLL_SIZE=%%~zF"
+for %%F in ("%DLL_DIR%\fc_sim_native.dll") do set "STANDARD_DLL_SIZE=%%~zF"
+for %%F in ("%DLL_DIR%\fc_sim_native_season1.dll") do set "SEASON1_DLL_SIZE=%%~zF"
 if "!STANDARD_DLL_SIZE!"=="0" (
   set "EXIT_CODE=1"
   set "CAUSE=Standard release DLL is empty"
@@ -122,7 +120,7 @@ if "!SEASON1_DLL_SIZE!"=="0" (
   goto :failed
 )
 set "STAGE=VERIFY_DLL_HASHES"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $source=(Get-FileHash -Algorithm SHA256 'target\release\fc_sim_native.dll').Hash; $standard=(Get-FileHash -Algorithm SHA256 '%STANDARD_RELEASE_DIR%\fc_sim_native.dll').Hash; $season1=(Get-FileHash -Algorithm SHA256 '%SEASON1_RELEASE_DIR%\fc_sim_native_season1.dll').Hash; Write-Host ('[INFO] SOURCE_DLL_SHA256=' + $source); Write-Host ('[INFO] STANDARD_DLL_SHA256=' + $standard); Write-Host ('[INFO] SEASON1_DLL_SHA256=' + $season1); if (($source -ne $standard) -or ($source -ne $season1)) { throw 'Copied DLL hash mismatch' }" >> "%LOG%" 2>&1
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $source=(Get-FileHash -Algorithm SHA256 'target\release\fc_sim_native.dll').Hash; $standard=(Get-FileHash -Algorithm SHA256 '%DLL_DIR%\fc_sim_native.dll').Hash; $season1=(Get-FileHash -Algorithm SHA256 '%DLL_DIR%\fc_sim_native_season1.dll').Hash; Write-Host ('[INFO] SOURCE_DLL_SHA256=' + $source); Write-Host ('[INFO] STANDARD_DLL_SHA256=' + $standard); Write-Host ('[INFO] SEASON1_DLL_SHA256=' + $season1); if (($source -ne $standard) -or ($source -ne $season1)) { throw 'Copied DLL hash mismatch' }" >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
   set "CAUSE=Built DLL and copied release DLL hashes do not match"
@@ -131,8 +129,8 @@ if not "!EXIT_CODE!"=="0" (
 
 echo [100%%] PASS: Release native extension built and SHA256-verified
 echo [INFO] SOURCE_DLL=target\release\fc_sim_native.dll
-echo [INFO] STANDARD_DLL=%STANDARD_RELEASE_DIR%\fc_sim_native.dll SIZE=!STANDARD_DLL_SIZE!
-echo [INFO] SEASON1_DLL=%SEASON1_RELEASE_DIR%\fc_sim_native_season1.dll SIZE=!SEASON1_DLL_SIZE!
+echo [INFO] STANDARD_DLL=%DLL_DIR%\fc_sim_native.dll SIZE=!STANDARD_DLL_SIZE!
+echo [INFO] SEASON1_DLL=%DLL_DIR%\fc_sim_native_season1.dll SIZE=!SEASON1_DLL_SIZE!
 echo [INFO] LOG=%LOG%
 exit /b 0
 
