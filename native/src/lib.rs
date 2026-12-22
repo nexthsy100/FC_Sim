@@ -542,6 +542,11 @@ struct OpenFootballRuntime {
 #[godot_api]
 impl OpenFootballRuntime {
     #[func]
+    fn get_build_identity(&self) -> GString {
+        GString::from("FC_SIM_SEASON1_NATIVE_20261222_META_FIX_01")
+    }
+
+    #[func]
     fn integration_status(&self) -> GString {
         GString::from("GDExtension loaded; Open Football core linked")
     }
@@ -1937,6 +1942,13 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     godot_print!("[FC_Sim][MatchTacticsMap] home_team={} home_tactic={} home_reason={:?} away_team={} away_tactic={} away_reason={:?}",
         home.team_name, home.tactics.tactic_type.display_name(), home.tactics.selected_reason,
         away.team_name, away.tactics.tactic_type.display_name(), away.tactics.selected_reason);
+    let career_metadata_id = extra_player_metadata
+        .and_then(|career| career.get("native_id"))
+        .and_then(json_number_to_u64_exact);
+    godot_print!("[FC_Sim][MetadataInput] build=FC_SIM_SEASON1_NATIVE_20261222_META_FIX_01 requested_ids={} career_metadata_present={} career_metadata_id={:?} career_id_requested={}",
+        player_ids.iter().collect::<std::collections::HashSet<_>>().len(),
+        extra_player_metadata.is_some(), career_metadata_id,
+        career_metadata_id.map(|id| id <= u32::MAX as u64 && player_ids.contains(&(id as u32))).unwrap_or(false));
     let player_metadata_json = build_player_metadata_json_with_extra(&player_ids, extra_player_metadata)?;
     let shot_bar_env = std::env::var("OF_SHOT_BAR").unwrap_or_else(|_| String::from("unset"));
     let shot_settle_env = std::env::var("OF_SHOT_SETTLE_MS").unwrap_or_else(|_| String::from("unset"));
