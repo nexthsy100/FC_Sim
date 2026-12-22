@@ -45,6 +45,31 @@ autowrap_mode = 3
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="BackButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 1
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 148.0
+offset_bottom = 62.0
+text = "‹ 뒤로"
+
+[node name="SettingsButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -148.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = 62.0
+text = "⚙ 설정"
+
+[node name="SettingsDialog" type="AcceptDialog" parent="."]
+title = "설정"
+dialog_text = "FC_Sim 게임 설정\n화면 방향: 세로\n기준 해상도: 1080 × 2340\n\n세부 설정 항목은 순차적으로 연결합니다."
+ok_button_text = "확인"
+
 [node name="SafeArea" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -172,6 +197,8 @@ size_flags_horizontal = 3
 text = "경기 시작"
 disabled = true
 
+[connection signal="pressed" from="BackButton" to="." method="_go_back_to_preparation"]
+[connection signal="pressed" from="SettingsButton" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="SafeArea/Content/ActionRow/PassButton" to="." method="_on_pass_pressed"]
 [connection signal="pressed" from="SafeArea/Content/ActionRow/ShootButton" to="." method="_on_shoot_pressed"]
 [connection signal="pressed" from="SafeArea/Content/ActionRow/DribbleButton" to="." method="_on_dribble_pressed"]
