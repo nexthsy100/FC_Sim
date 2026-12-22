@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3 uid="uid://dnyvc4w3pwvbl"]
+[gd_scene load_steps=10 format=3 uid="uid://dnyvc4w3pwvbl"]
 
 [ext_resource type="Script" uid="uid://5gubwihaff6f" path="res://scripts/screens/match_preparation.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
