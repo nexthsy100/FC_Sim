@@ -25,6 +25,8 @@ set "STAGE=NATIVE_DLL_OUTPUT"
 echo [42%%] Removing generated native DLL output folders...
 call :clean_native_root_binaries
 if errorlevel 1 goto fail
+call :remove_dir "dll"
+if errorlevel 1 goto fail
 call :remove_dir "bin"
 if errorlevel 1 goto fail
 call :remove_dir "native\bin"
