@@ -60,7 +60,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_season1_local.ps1
 set "EXIT_CODE=%ERRORLEVEL%"
 if not "%EXIT_CODE%"=="0" (
   echo.
-  echo [FAIL] STAGE=OPEN_FOOTBALL_SEASON_SIMULATION EXIT_CODE=%EXIT_CODE% CAUSE=Godot season runner failed
+  if not "%FC_SIM_SEASON1_SMOKE_FIXTURE_ID%"=="" (
+    echo [FAIL] STAGE=SINGLE_FIXTURE_SMOKE EXIT_CODE=%EXIT_CODE% CAUSE=90-minute fixture smoke test failed
+  ) else (
+    echo [FAIL] STAGE=OPEN_FOOTBALL_SEASON_SIMULATION EXIT_CODE=%EXIT_CODE% CAUSE=Godot season runner failed
+  )
   echo [INFO] LOG_TAIL:
   powershell -NoProfile -Command "if (Test-Path -LiteralPath '%LOG_FILE%') { Get-Content -LiteralPath '%LOG_FILE%' -Tail 60 }"
   exit /b %EXIT_CODE%
