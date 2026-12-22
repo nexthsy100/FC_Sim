@@ -59,6 +59,11 @@ if errorlevel 1 (
   set "CAUSE=Restart taker retrieval speed test is missing; pull the latest balance/match-balance branch"
   goto :failed
 )
+findstr /C:"restart_routines_are_converted_to_match_clock_ticks" "%PROJECT%\vendor\open-football\src\core\src\match\engine\ball\ball\restarts\awaited.rs" >nul
+if errorlevel 1 (
+  set "CAUSE=Restart routine match-clock conversion test is missing; pull the latest balance/match-balance branch"
+  goto :failed
+)
 
 echo [25%%] STAGE=RUST_MATCH_CLOCK_TESTS
 set "STAGE=RUST_MATCH_CLOCK_TESTS"
@@ -78,7 +83,16 @@ if not "!EXIT_CODE!"=="0" (
   goto :failed
 )
 
-echo [65%%] STAGE=BUILD_NATIVE_RELEASE
+echo [55%%] STAGE=RUST_RESTART_ROUTINE_CLOCK_TEST
+set "STAGE=RUST_RESTART_ROUTINE_CLOCK_TEST"
+cargo test --locked --manifest-path "%PROJECT%\vendor\open-football\Cargo.toml" -p core restart_routines_are_converted_to_match_clock_ticks --lib >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Restart routine match-clock conversion test failed"
+  goto :failed
+)
+
+echo [70%%] STAGE=BUILD_NATIVE_RELEASE
 set "STAGE=BUILD_NATIVE_RELEASE"
 cargo build --locked --manifest-path "%NATIVE_DIR%\Cargo.toml" --release --lib >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
@@ -120,7 +134,7 @@ if not "!EXIT_CODE!"=="0" (
 )
 
 for %%F in ("%DLL_DIR%\fc_sim_native.dll") do set "DLL_SIZE=%%~zF"
-echo [100%%] PASS: match-clock and restart-retrieval tests passed; Release DLL installed
+echo [100%%] PASS: match-clock, restart retrieval, and restart routine clock tests passed; Release DLL installed
 echo [INFO] DLL=%DLL_DIR%\fc_sim_native.dll SIZE=!DLL_SIZE!
 echo [INFO] GDEXTENSION=%DLL_DIR%\fc_sim_native.gdextension
 echo [INFO] LOG=%LOG%
