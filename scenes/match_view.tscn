@@ -1,9 +1,11 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/match_view.gd" id="1_view"]
 [ext_resource type="Script" path="res://scripts/pitch_view.gd" id="2_pitch"]
 
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_mobile_theme"]
+[ext_resource type="Texture2D" path="res://assets/ui/GamePlay/Match_Pitch_Turf.svg" id="3_pitch"]
+[ext_resource type="Script" path="res://scripts/ui/pitch_line_overlay.gd" id="4_lines"]
 
 [node name="MatchView" type="Control"]
 theme = ExtResource("2_mobile_theme")
@@ -56,6 +58,29 @@ custom_minimum_size = Vector2(0, 460)
 layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("2_pitch")
+
+
+[node name="PitchBoard" type="TextureRect" parent="Margin/Content/PitchPanel/PitchView"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_pitch")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PitchLines" type="Control" parent="Margin/Content/PitchPanel/PitchView"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("4_lines")
+portrait_orientation = false
+pitch_texture = ExtResource("3_pitch")
 
 [node name="Controls" type="HBoxContainer" parent="Margin/Content"]
 layout_mode = 2
