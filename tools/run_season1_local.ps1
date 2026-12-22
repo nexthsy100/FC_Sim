@@ -34,6 +34,11 @@ try {
         }
     }
     $exitCode = $LASTEXITCODE
+    Write-Host "[INFO] GODOT_PROCESS_EXIT_CODE=$exitCode"
+    if ($null -ne $writer) {
+        $writer.WriteLine("[Season1] GODOT_PROCESS_EXIT_CODE=$exitCode")
+        $writer.Flush()
+    }
 }
 catch {
     Write-Host "[FAIL] STAGE=GODOT_PROCESS EXIT_CODE=11 CAUSE=$($_.Exception.Message)"
