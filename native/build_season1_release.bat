@@ -47,6 +47,12 @@ if errorlevel 1 (
   set "CAUSE=native/src/lib.rs does not contain NativeEngineStage instrumentation"
   goto :failed
 )
+findstr /C:"stage=SESSION_ADVANCE_ENTER" "%PROJECT%\vendor\open-football\src\core\src\match\engine\engine\run\lifecycle.rs" >nul
+if errorlevel 1 (
+  set "EXIT_CODE=1"
+  set "CAUSE=Open Football lifecycle source does not contain session-boundary tracing; run git pull origin main"
+  goto :failed
+)
 
 echo [30%%] STAGE=CLEAN_OLD_NATIVE_ARTIFACT
 set "STAGE=CLEAN_OLD_NATIVE_ARTIFACT"
