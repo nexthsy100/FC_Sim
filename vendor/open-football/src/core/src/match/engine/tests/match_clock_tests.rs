@@ -53,8 +53,9 @@ fn simulation_and_integrated_physics_clocks_are_independent() {
     assert_eq!(context.simulation_tick(), 10);
     assert_eq!(context.physics_elapsed_ms, 60);
     assert_eq!(context.physics_tick(), 6);
-    // The legacy match-clock API remains unchanged in this preparatory step.
-    assert_eq!(context.current_tick(), 100 / 10);
+    // Both clocks currently advance once per iteration, but retain separate units.
+    assert_eq!(context.current_tick(), 10);
+    assert_eq!(context.match_tick(), 10);
 }
 
 #[test]
@@ -69,6 +70,18 @@ fn current_tick_is_simulation_time_and_match_tick_is_match_clock_time() {
 
     context.record_conceded(PlayerSide::Left);
     assert_eq!(context.last_conceded_tick[0], 20);
+}
+
+#[test]
+fn post_concede_window_uses_match_clock_duration() {
+    let (_, mut context) = second_half();
+    context.record_conceded(PlayerSide::Left);
+
+    context.total_match_time = 332 * 180;
+    assert!(context.conceded_recently(PlayerSide::Left, 333));
+
+    context.total_match_time = 333 * 180;
+    assert!(!context.conceded_recently(PlayerSide::Left, 333));
 }
 
 #[test]
