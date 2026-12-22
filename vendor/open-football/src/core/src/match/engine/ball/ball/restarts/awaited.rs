@@ -1,5 +1,5 @@
 use crate::r#match::MatchPlayer;
-use crate::r#match::engine::flow::context::{MATCH_CLOCK_STEP_MS, PHYSICS_STEP_MS};
+use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
 use crate::r#match::engine::result::DeadTime;
 use nalgebra::Vector3;
 
@@ -96,10 +96,11 @@ impl PassOriginRestart {
     /// simulated — see [`AwaitedRestart::GOAL_KICK_SETUP_CEILING`]. A fixed
     /// 20 s here left everybody standing for the last 7 of them.
     pub fn set_routine_ticks(self) -> u64 {
-        // These legacy values describe elapsed physical ticks. Routine waits
-        // are match-time durations, so convert them to the compressed match
-        // clock rather than letting them consume 18x as much match time.
-        let physics_ticks = match self {
+        // RestartProgress::settled_tick and its elapsed-time comparison use
+        // MatchContext::current_tick(), which is the physical simulation
+        // clock. Keep routine durations on that same clock. The match clock
+        // advances independently by MATCH_CLOCK_STEP_MS per physics step.
+        match self {
             PassOriginRestart::ThrowIn => 400,
             PassOriginRestart::GoalKick => 250,
             PassOriginRestart::Corner => 1500,
@@ -107,9 +108,7 @@ impl PassOriginRestart {
             PassOriginRestart::IndirectFreeKick => 1100,
             PassOriginRestart::Penalty => 4000,
             PassOriginRestart::OpenPlay | PassOriginRestart::DropBall => 0,
-        };
-        let elapsed_physics_ms = physics_ticks * PHYSICS_STEP_MS;
-        elapsed_physics_ms.div_ceil(MATCH_CLOCK_STEP_MS)
+        }
     }
 
     /// Restarts that open a set-piece phase a goal can be credited to.
@@ -693,13 +692,13 @@ mod tests {
     const DEFENDER: u32 = 20;
 
     #[test]
-    fn restart_routines_are_converted_to_match_clock_ticks() {
-        assert_eq!(PassOriginRestart::ThrowIn.set_routine_ticks(), 23);
-        assert_eq!(PassOriginRestart::GoalKick.set_routine_ticks(), 14);
-        assert_eq!(PassOriginRestart::Corner.set_routine_ticks(), 84);
-        assert_eq!(PassOriginRestart::DirectFreeKick.set_routine_ticks(), 100);
-        assert_eq!(PassOriginRestart::IndirectFreeKick.set_routine_ticks(), 62);
-        assert_eq!(PassOriginRestart::Penalty.set_routine_ticks(), 223);
+    fn restart_routines_stay_on_the_physics_tick_clock() {
+        assert_eq!(PassOriginRestart::ThrowIn.set_routine_ticks(), 400);
+        assert_eq!(PassOriginRestart::GoalKick.set_routine_ticks(), 250);
+        assert_eq!(PassOriginRestart::Corner.set_routine_ticks(), 1500);
+        assert_eq!(PassOriginRestart::DirectFreeKick.set_routine_ticks(), 1800);
+        assert_eq!(PassOriginRestart::IndirectFreeKick.set_routine_ticks(), 1100);
+        assert_eq!(PassOriginRestart::Penalty.set_routine_ticks(), 4000);
         assert_eq!(PassOriginRestart::OpenPlay.set_routine_ticks(), 0);
         assert_eq!(PassOriginRestart::DropBall.set_routine_ticks(), 0);
     }
