@@ -5,6 +5,7 @@ title FC_Sim Native Windows Build
 set "PROJECT=%~dp0.."
 set "NATIVE=%~dp0"
 set "LOG=%PROJECT%\Log\native_build_windows.txt"
+set "DLL_DIR=%PROJECT%\dll"
 set "STAGE=INITIALIZE"
 set "EXIT_CODE=1"
 
@@ -42,23 +43,24 @@ if not "%EXIT_CODE%"=="0" (
  goto :failed
 )
 
-echo [85%%] Copying fc_sim_native.dll...
+echo [85%%] Copying fc_sim_native.dll to the shared DLL folder...
 set "STAGE=COPY_NATIVE_DLL"
-if not exist "..\bin\windows\debug" mkdir "..\bin\windows\debug"
-copy /Y "target\debug\fc_sim_native.dll" "..\bin\windows\debug\fc_sim_native.dll" >> "%LOG%" 2>&1
+if not exist "%DLL_DIR%" mkdir "%DLL_DIR%"
+copy /Y "target\debug\fc_sim_native.dll" "%DLL_DIR%\fc_sim_native_debug.dll" >> "%LOG%" 2>&1
 set "EXIT_CODE=%ERRORLEVEL%"
 if not "%EXIT_CODE%"=="0" (
- set "CAUSE=Compiled DLL could not be copied to bin\windows\debug."
+ set "CAUSE=Compiled debug DLL could not be copied to %DLL_DIR%."
  goto :failed
 )
-if not exist "..\bin\windows\debug\fc_sim_native.dll" (
+if not exist "%DLL_DIR%\fc_sim_native_debug.dll" (
  set "EXIT_CODE=1"
- set "CAUSE=Native DLL is missing after copy."
+ set "CAUSE=Debug DLL is missing after copy."
  goto :failed
 )
 
-echo [100%%] PASS: Native extension built and copied.
-echo Log: %LOG%
+echo [100%%] PASS: Debug native extension built and copied.
+echo [INFO] DEBUG_DLL=%DLL_DIR%\fc_sim_native_debug.dll
+echo [INFO] LOG=%LOG%
 exit /b 0
 
 :failed
