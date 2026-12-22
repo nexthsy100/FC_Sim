@@ -20,7 +20,7 @@ try {
     & $godot --headless --path $projectRoot "res://tools/run_season1_local.tscn" 2>&1 | ForEach-Object {
         $line = [string]$_
         $seen++
-        $keep = $line -match '\[Season1\]|\[FixtureMatchRunner\].*DATE_SIMULATION_BATCH_COMPLETE|\[(TestDatabase|SeasonSchedule|PlayerCareerState|PlayerCareerStats|CareerProfile|GameState|LeagueStandings)\]|\[FC_Sim\]\[(KLeagueRoster|MatchTacticsMap|ShotDecisionConfig|MatchSetup|GoalkeeperTakeBallExitDiag|AttackCensus|ForwardShotDecisionDiag|ForwardShotDistanceBand|ForwardShotFactorByDistance)\]|Godot Engine|ERROR|FAILED|WARNING|Parse Error'
+        $keep = $line -match '\[Season1\]|\[Season1Smoke\]|\[FixtureMatchRunner\].*DATE_SIMULATION_BATCH_COMPLETE|\[(TestDatabase|SeasonSchedule|PlayerCareerState|PlayerCareerStats|CareerProfile|GameState|LeagueStandings)\]|\[FC_Sim\]\[(KLeagueRoster|MatchTacticsMap|ShotDecisionConfig|MatchSetup|GoalkeeperTakeBallExitDiag|AttackCensus|ForwardShotDecisionDiag|ForwardShotDistanceBand|ForwardShotFactorByDistance)\]|Godot Engine|ERROR|FAILED|WARNING|Parse Error'
         if ($keep) {
             Write-Host $line
             $writer.WriteLine($line)
