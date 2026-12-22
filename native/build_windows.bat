@@ -58,8 +58,29 @@ if not exist "%DLL_DIR%\fc_sim_native_debug.dll" (
  goto :failed
 )
 
-echo [90%%] Generating Godot GDExtension configuration files...\nset "STAGE=GENERATE_GDEXTENSION_CONFIGS"\npowershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0write_gdextension_configs.ps1" -DllDirectory "%DLL_DIR%" >> "%LOG%" 2>&1\nset "EXIT_CODE=%ERRORLEVEL%"\nif not "%EXIT_CODE%"=="0" (\n set "CAUSE=Could not generate Godot GDExtension configuration files in %DLL_DIR%."\n goto :failed\n)\nif not exist "%DLL_DIR%\\fc_sim_native.gdextension" (\n set "EXIT_CODE=1"\n set "CAUSE=Standard GDExtension config is missing after generation."\n goto :failed\n)\nif not exist "%DLL_DIR%\\fc_sim_native_season1.gdextension" (\n set "EXIT_CODE=1"\n set "CAUSE=Season 1 GDExtension config is missing after generation."\n goto :failed\n)\n\necho [100%%] PASS: Debug DLL and GDExtension configs created.
+echo [90%%] Generating Godot GDExtension configuration files...
+set "STAGE=GENERATE_GDEXTENSION_CONFIGS"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0write_gdextension_configs.ps1" -DllDirectory "%DLL_DIR%" >> "%LOG%" 2>&1
+set "EXIT_CODE=%ERRORLEVEL%"
+if not "%EXIT_CODE%"=="0" (
+ set "CAUSE=Could not generate Godot GDExtension configuration files in %DLL_DIR%."
+ goto :failed
+)
+if not exist "%DLL_DIR%\fc_sim_native.gdextension" (
+ set "EXIT_CODE=1"
+ set "CAUSE=Standard GDExtension config is missing after generation."
+ goto :failed
+)
+if not exist "%DLL_DIR%\fc_sim_native_season1.gdextension" (
+ set "EXIT_CODE=1"
+ set "CAUSE=Season 1 GDExtension config is missing after generation."
+ goto :failed
+)
+
+echo [100%%] PASS: Debug DLL and GDExtension configs created.
 echo [INFO] DEBUG_DLL=%DLL_DIR%\fc_sim_native_debug.dll
+echo [INFO] STANDARD_GDEXTENSION=%DLL_DIR%\fc_sim_native.gdextension
+echo [INFO] SEASON1_GDEXTENSION=%DLL_DIR%\fc_sim_native_season1.gdextension
 echo [INFO] LOG=%LOG%
 exit /b 0
 
