@@ -71,16 +71,10 @@ if not exist "%DLL_DIR%\fc_sim_native.gdextension" (
  set "CAUSE=Standard GDExtension config is missing after generation."
  goto :failed
 )
-if not exist "%DLL_DIR%\fc_sim_native_season1.gdextension" (
- set "EXIT_CODE=1"
- set "CAUSE=Season 1 GDExtension config is missing after generation."
- goto :failed
-)
 
 echo [100%%] PASS: Debug DLL and GDExtension configs created.
 echo [INFO] DEBUG_DLL=%DLL_DIR%\fc_sim_native_debug.dll
 echo [INFO] STANDARD_GDEXTENSION=%DLL_DIR%\fc_sim_native.gdextension
-echo [INFO] SEASON1_GDEXTENSION=%DLL_DIR%\fc_sim_native_season1.gdextension
 echo [INFO] LOG=%LOG%
 exit /b 0
 
