@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions EnableDelayedExpansion
 set "PROJECT=%~dp0.."
 for %%I in ("%PROJECT%") do set "PROJECT=%%~fI"
 set "LOG_DIR=%PROJECT%\Log"
@@ -23,7 +23,7 @@ set "STAGE=RUN_AUDIT"
 echo [PROGRESS] 50%% - Scanning Rust timing constants
 powershell -NoProfile -ExecutionPolicy Bypass -File "%PROJECT%\tools\audit_match_clock_consumers.ps1" -ProjectRoot "%PROJECT%" -OutputFile "%LOG_FILE%"
 if errorlevel 1 (
-  set "EXIT_CODE=%ERRORLEVEL%"
+  set "EXIT_CODE=!ERRORLEVEL!"
   set "CAUSE=PowerShell source scan failed"
   goto :fail
 )
