@@ -1699,7 +1699,7 @@ fn run_kleague_match_data(home_club_id: &str, away_club_id: &str, player_states_
     }
     let home = build_kleague_squad_with_states(home_club_id, 1, date, &player_states)?;
     let away = build_kleague_squad_with_states(away_club_id, 2, date, &player_states)?;
-    run_match_data(home, away, date, "fc-sim-kleague-2027", CompetitionKind::League, player_states.get("__career_player"))
+    run_match_data(home, away, date, "fc-sim-kleague-2027", CompetitionKind::League, player_states.get("__career_player"), true)
 }
 
 fn run_fixture_match_data_with_states(
@@ -1708,6 +1708,7 @@ fn run_fixture_match_data_with_states(
     home_club_id: &str,
     away_club_id: &str,
     player_states: &serde_json::Value,
+    include_recording: bool,
 ) -> Result<String, String> {
     if fixture_id.trim().is_empty() {
         return Err(String::from("Fixture ID must not be empty"));
@@ -1719,7 +1720,7 @@ fn run_fixture_match_data_with_states(
         .map_err(|error| format!("Invalid fixture date '{match_date}': {error}"))?;
     let home = build_kleague_squad_with_states(home_club_id, 1, date, player_states)?;
     let away = build_kleague_squad_with_states(away_club_id, 2, date, player_states)?;
-    run_match_data(home, away, date, fixture_id, CompetitionKind::League, player_states.get("__career_player"))
+    run_match_data(home, away, date, fixture_id, CompetitionKind::League, player_states.get("__career_player"), include_recording)
 }
 
 fn run_fixture_match_data(fixture_id: &str, match_date: &str, home_club_id: &str, away_club_id: &str, player_states_json: &str) -> Result<String, String> {
@@ -1728,7 +1729,7 @@ fn run_fixture_match_data(fixture_id: &str, match_date: &str, home_club_id: &str
     if !player_states.is_object() {
         return Err(String::from("FC_Sim player state payload must be a JSON object"));
     }
-    run_fixture_match_data_with_states(fixture_id, match_date, home_club_id, away_club_id, &player_states)
+    run_fixture_match_data_with_states(fixture_id, match_date, home_club_id, away_club_id, &player_states, true)
 }
 
 fn run_fixture_batch_match_data(fixtures_json: &str, player_states_json: &str) -> Result<String, String> {
@@ -1748,7 +1749,7 @@ fn run_fixture_batch_match_data(fixtures_json: &str, player_states_json: &str) -
         let match_date = fixture.get("date").and_then(|v| v.as_str()).unwrap_or("");
         let home_id = fixture.get("home_club_id").and_then(|v| v.as_str()).unwrap_or("");
         let away_id = fixture.get("away_club_id").and_then(|v| v.as_str()).unwrap_or("");
-        match run_fixture_match_data_with_states(fixture_id, match_date, home_id, away_id, &player_states) {
+        match run_fixture_match_data_with_states(fixture_id, match_date, home_id, away_id, &player_states, false) {
             Ok(raw_match_data) => {
                 let match_data: serde_json::Value = serde_json::from_str(&raw_match_data)
                     .map_err(|error| format!("Could not parse native result for fixture {fixture_id}: {error}"))?;
@@ -1800,7 +1801,7 @@ fn run_demo_match_data() -> Result<String, String> {
         .ok_or_else(|| String::from("Invalid K League fixture date"))?;
     let home = build_kleague_squad("SUWON_BLUEWINGS", 1, date)?;
     let away = build_kleague_squad("FC_SEOUL", 2, date)?;
-    run_match_data(home, away, date, "fc-sim-kleague-2027-data", CompetitionKind::Friendly, None)
+    run_match_data(home, away, date, "fc-sim-kleague-2027-data", CompetitionKind::Friendly, None, true)
 }
 
 fn build_player_metadata_json(player_ids: &[u32]) -> Result<String, String> {
@@ -1905,7 +1906,7 @@ fn build_player_metadata_json_with_extra(
 }
 
 
-fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_id: &str, competition_kind: CompetitionKind, extra_player_metadata: Option<&serde_json::Value>) -> Result<String, String> {
+fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_id: &str, competition_kind: CompetitionKind, extra_player_metadata: Option<&serde_json::Value>, include_recording: bool) -> Result<String, String> {
     let home_player_ids: Vec<u32> = home.main_squad.iter().chain(home.substitutes.iter()).map(|player| player.id).collect();
     let away_player_ids: Vec<u32> = away.main_squad.iter().chain(away.substitutes.iter()).map(|player| player.id).collect();
     let home_player_set: std::collections::HashSet<u32> = home_player_ids.iter().copied().collect();
@@ -1925,13 +1926,13 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     helper_diag::HelperDiag::reset();
     time_band_diag::TimeBandDiag::reset();
     let fixture = FixtureContext::new(fixture_id, date, competition_kind, false);
-    let mut config = MatchEngineConfig::for_fixture(&fixture, true);
+    let mut config = MatchEngineConfig::for_fixture(&fixture, include_recording);
     config.seed = Some(fixture.seed);
-    config.match_recordings = true;
-    godot_print!("[FC_Sim][MatchSetup] fixture_id={} seed={:?} date={} competition=Friendly recording=true field=840x545 build_profile={} half_duration_ms={}",
-        fixture_id, config.seed, date,
+    config.match_recordings = include_recording;
+    godot_print!("[FC_Sim][MatchSetup] fixture_id={} seed={:?} date={} competition={:?} recording={} field=840x545 build_profile={} half_duration_ms={}",
+        fixture_id, config.seed, date, competition_kind, include_recording,
         if cfg!(debug_assertions) { "debug" } else { "release" },
-        if cfg!(debug_assertions) { 300_000_u64 } else { 2_700_000_u64 });
+        open_football_core::r#match::engine::MATCH_HALF_TIME_MS);
     let previous_events_mode = MatchRuntime::events_mode();
     let keeper_chase_before = KeeperChaseDiag::snapshot();
     MatchRuntime::set_events_mode(true);
@@ -2005,7 +2006,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let mut frames = String::new();
     let mut timestamp = 0_u64;
 
-    while timestamp <= result.match_time_ms {
+    while include_recording && timestamp <= result.match_time_ms {
         if frame_count > 0 {
             frames.push(',');
         }
@@ -2064,10 +2065,14 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let event_count = result.position_data.match_events().len();
     // Open Football records the authoritative player-state transitions when event tracking is enabled.
     // Serialize the recorder once and export only its compact per-player state timeline.
-    let recording_value = serde_json::to_value(&result.position_data)
-        .map_err(|error| format!("Could not serialize Open Football position recording: {error}"))?;
-    let player_states_json = recording_value.get("states").cloned()
-        .unwrap_or_else(|| serde_json::Value::Object(serde_json::Map::new()));
+    let player_states_json = if include_recording {
+        let recording_value = serde_json::to_value(&result.position_data)
+            .map_err(|error| format!("Could not serialize Open Football position recording: {error}"))?;
+        recording_value.get("states").cloned()
+            .unwrap_or_else(|| serde_json::Value::Object(serde_json::Map::new()))
+    } else {
+        serde_json::Value::Object(serde_json::Map::new())
+    };
     let player_states_json = serde_json::to_string(&player_states_json)
         .map_err(|error| format!("Could not serialize player state timeline: {error}"))?;
     let goal_timeline = format!("{:?}", result.goal_timeline());
