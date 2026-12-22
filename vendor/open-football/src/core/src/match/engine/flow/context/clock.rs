@@ -101,9 +101,15 @@ impl MatchContext {
         self.physics_elapsed_ms += PHYSICS_STEP_MS;
     }
 
-    /// Legacy match-clock tick. Do not use for new physics timers.
-    pub fn current_tick(&self) -> u64 {
+    /// Match-clock tick for match-minute and match-duration windows.
+    pub fn match_tick(&self) -> u64 {
         self.total_match_time / MATCH_CLOCK_STEP_MS
+    }
+
+    /// Simulation tick for physics, AI cadence, ball timestamps and short
+    /// reaction windows. It deliberately does not use the accelerated clock.
+    pub fn current_tick(&self) -> u64 {
+        self.simulation_tick()
     }
 
     /// How far into the closing stage of the match the clock is, 0..1:
@@ -123,7 +129,7 @@ impl MatchContext {
     }
 
     pub fn record_goal_tick(&mut self) {
-        self.last_goal_tick = self.current_tick();
+        self.last_goal_tick = self.match_tick();
     }
 
     /// Mark that the given side just conceded a goal. Read by the
@@ -131,7 +137,7 @@ impl MatchContext {
     /// post-concede window. See `last_conceded_tick` docs for the
     /// mechanism rationale.
     pub fn record_conceded(&mut self, side: PlayerSide) {
-        let tick = self.current_tick();
+        let tick = self.match_tick();
         let idx = match side {
             PlayerSide::Left => 0,
             PlayerSide::Right => 1,
@@ -139,8 +145,8 @@ impl MatchContext {
         self.last_conceded_tick[idx] = tick;
     }
 
-    /// Did the given side concede within the last `window_ticks` ticks?
-    /// One tick is 10 ms of match time, so 6000 ticks ≈ 60 s.
+    /// Did the given side concede within the last `window_ticks` match-clock ticks?
+    /// The duration follows the match clock, not the accelerated simulation cadence.
     pub fn conceded_recently(&self, side: PlayerSide, window_ticks: u64) -> bool {
         let idx = match side {
             PlayerSide::Left => 0,
@@ -150,6 +156,6 @@ impl MatchContext {
         if last == u64::MAX {
             return false;
         }
-        self.current_tick().saturating_sub(last) < window_ticks
+        self.match_tick().saturating_sub(last) < window_ticks
     }
 }
