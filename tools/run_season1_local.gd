@@ -119,6 +119,9 @@ func _audit_season(fixtures: Array[Dictionary]) -> Dictionary:
 	var max_team_goals := 0
 	var player_record_rows := 0
 	var total_duration_ms: int = 0
+	var total_shots := 0
+	var total_shots_on_target := 0
+	var total_xg := 0.0
 	var match_rows: Array = []
 	var match_ids: Dictionary = {}
 	for fixture in fixtures:
@@ -162,6 +165,12 @@ func _audit_season(fixtures: Array[Dictionary]) -> Dictionary:
 		var away_player_goals := 0
 		var home_own_goals := 0
 		var away_own_goals := 0
+		var home_shots := 0
+		var away_shots := 0
+		var home_on_target := 0
+		var away_on_target := 0
+		var home_xg := 0.0
+		var away_xg := 0.0
 		for player_value in players:
 			if not player_value is Dictionary:
 				errors.append("invalid player record " + fixture_id)
@@ -177,15 +186,24 @@ func _audit_season(fixtures: Array[Dictionary]) -> Dictionary:
 			if team_id == str(fixture.get("home_club_id", "")):
 				home_player_goals += int(player.get("goals", 0))
 				home_own_goals += int(player.get("own_goals", 0))
+				home_shots += int(player.get("shots_total", 0))
+				home_on_target += int(player.get("shots_on_target", 0))
+				home_xg += float(player.get("xg", 0.0))
 			elif team_id == str(fixture.get("away_club_id", "")):
 				away_player_goals += int(player.get("goals", 0))
 				away_own_goals += int(player.get("own_goals", 0))
+				away_shots += int(player.get("shots_total", 0))
+				away_on_target += int(player.get("shots_on_target", 0))
+				away_xg += float(player.get("xg", 0.0))
 			else:
 				errors.append("player team does not match fixture " + fixture_id)
 		if home_player_goals + away_own_goals != hs or away_player_goals + home_own_goals != ascore:
 			errors.append("goal accounting mismatch " + fixture_id + " score=" + str(hs) + "-" + str(ascore)
 				+ " player_goals=" + str(home_player_goals) + "-" + str(away_player_goals)
 				+ " own_goals=" + str(home_own_goals) + "-" + str(away_own_goals))
+		total_shots += home_shots + away_shots
+		total_shots_on_target += home_on_target + away_on_target
+		total_xg += home_xg + away_xg
 		var substitutions: Variant = record.get("substitutions", [])
 		if not substitutions is Array:
 			errors.append("substitution payload invalid " + fixture_id)
@@ -199,6 +217,12 @@ func _audit_season(fixtures: Array[Dictionary]) -> Dictionary:
 			"home_score": hs,
 			"away_score": ascore,
 			"duration_ms": duration,
+			"home_shots": home_shots,
+			"home_on_target": home_on_target,
+			"home_xg": home_xg,
+			"away_shots": away_shots,
+			"away_on_target": away_on_target,
+			"away_xg": away_xg,
 			"player_record_count": players.size(),
 			"substitution_count": substitutions.size() if substitutions is Array else 0
 		})
@@ -229,6 +253,11 @@ func _audit_season(fixtures: Array[Dictionary]) -> Dictionary:
 		"max_goals_in_match": max_match_goals,
 		"max_goals_by_one_team": max_team_goals,
 		"player_match_record_rows": player_record_rows,
+		"total_shots": total_shots,
+		"total_shots_on_target": total_shots_on_target,
+		"total_xg": total_xg,
+		"average_shots_per_match": float(total_shots) / float(maxi(1, completed)),
+		"average_shots_on_target_per_match": float(total_shots_on_target) / float(maxi(1, completed)),
 		"average_duration_ms": int(total_duration_ms / maxi(1, completed)),
 		"match_rows": match_rows,
 		"standings": standings_by_league
@@ -237,12 +266,15 @@ func _audit_season(fixtures: Array[Dictionary]) -> Dictionary:
 
 func _export_reports(fixtures: Array[Dictionary], audit: Dictionary) -> bool:
 	var match_headers := ["fixture_id", "date", "competition_id", "round_number", "home_club_id", "away_club_id",
-		"home_score", "away_score", "duration_ms", "player_record_count", "substitution_count"]
+		"home_score", "away_score", "duration_ms", "home_shots", "home_on_target", "home_xg",
+		"away_shots", "away_on_target", "away_xg", "player_record_count", "substitution_count"]
 	var match_rows: Array = []
 	for row in audit["match_rows"]:
 		match_rows.append([row["fixture_id"], row["date"], row["competition_id"], row["round_number"],
 			row["home_club_id"], row["away_club_id"], row["home_score"], row["away_score"],
-			row["duration_ms"], row["player_record_count"], row["substitution_count"]])
+			row["duration_ms"], row["home_shots"], row["home_on_target"], row["home_xg"],
+			row["away_shots"], row["away_on_target"], row["away_xg"],
+			row["player_record_count"], row["substitution_count"]])
 	if not _write_csv(_output_dir.path_join("match_results.csv"), match_headers, match_rows):
 		return false
 
@@ -335,6 +367,11 @@ func _write_summary(audit: Dictionary, simulation: Dictionary) -> void:
 		"max_goals_in_match": audit.get("max_goals_in_match", 0),
 		"max_goals_by_one_team": audit.get("max_goals_by_one_team", 0),
 		"player_match_record_rows": audit.get("player_match_record_rows", 0),
+		"total_shots": audit.get("total_shots", 0),
+		"total_shots_on_target": audit.get("total_shots_on_target", 0),
+		"total_xg": audit.get("total_xg", 0.0),
+		"average_shots_per_match": audit.get("average_shots_per_match", 0.0),
+		"average_shots_on_target_per_match": audit.get("average_shots_on_target_per_match", 0.0),
 		"average_duration_ms": audit.get("average_duration_ms", 0),
 		"data_integrity_valid": audit.get("valid", false),
 		"data_integrity_errors": audit.get("errors", [])
