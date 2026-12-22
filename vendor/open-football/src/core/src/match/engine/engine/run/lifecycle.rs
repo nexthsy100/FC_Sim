@@ -896,6 +896,10 @@ pub struct LiveMatchSnapshot {
     pub ball_y: f32,
     pub ball_z: f32,
     pub ball_owner_id: Option<u32>,
+    /// Engine-side classification of live play versus a legitimate dead-ball restart.
+    pub playing_phase: String,
+    pub restart_origin: Option<String>,
+    pub dead_time_reason: Option<String>,
     pub players: Vec<LivePlayerSnapshot>,
     pub is_finished: bool,
 }
@@ -1148,6 +1152,19 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             ball_y: self.field.ball.position.y,
             ball_z: self.field.ball.position.z,
             ball_owner_id: self.field.ball.current_owner,
+            playing_phase: format!("{:?}", self.field.ball.playing_time(self.context.current_tick())),
+            restart_origin: self.field.ball.restart_in_progress().map(|(origin, _)| format!("{:?}", origin)),
+            dead_time_reason: if self.context.total_match_time < self.context.dead_ball_until_ms {
+                Some(if self.context.goal_celebration.is_some() {
+                    "GoalCelebration".to_string()
+                } else if self.context.substitution_break.is_some() {
+                    "SubstitutionBreak".to_string()
+                } else {
+                    "DeadTime".to_string()
+                })
+            } else {
+                None
+            },
             players,
             is_finished: self.finished,
         }
