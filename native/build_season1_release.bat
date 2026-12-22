@@ -35,7 +35,7 @@ if not "!EXIT_CODE!"=="0" (
 
 echo [20%%] STAGE=VERIFY_NATIVE_SOURCE
 set "STAGE=VERIFY_NATIVE_SOURCE"
-findstr /C:"FC_SIM_SEASON1_NATIVE_20261222_CHUNK_DIAG_04" "src\lib.rs" >nul
+findstr /C:"FC_SIM_SEASON1_NATIVE_20261222_CHUNK_DIAG_05" "src\lib.rs" >nul
 if errorlevel 1 (
   set "EXIT_CODE=1"
   set "CAUSE=native/src/lib.rs does not contain the required stage diagnostic build identity; run git pull origin main"
