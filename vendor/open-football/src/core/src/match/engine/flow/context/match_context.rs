@@ -62,8 +62,14 @@ pub struct MatchContext {
 
     pub(crate) logging_enabled: bool,
 
-    // Track cumulative time across all match states
+    // Track cumulative time across all match states. This is the match-clock axis.
     pub total_match_time: u64,
+    /// Simulated elapsed time advanced by each engine iteration, including dead-time windows.
+    /// This remains on the real simulation cadence and is not the accelerated match clock.
+    pub simulation_elapsed_ms: u64,
+    /// Time for which the live ball/player simulation has actually been stepped.
+    /// Dead-time cutscenes and period breaks do not contribute.
+    pub physics_elapsed_ms: u64,
 
     pub substitutions: Vec<SubstitutionRecord>,
     pub max_substitutions_per_team: usize,
@@ -463,6 +469,8 @@ impl MatchContext {
             field_away_team_id: field.away_team_id,
             logging_enabled: false,
             total_match_time: 0,
+            simulation_elapsed_ms: 0,
+            physics_elapsed_ms: 0,
             substitutions: Vec::new(),
             // Total substitution budget is sourced from the competition
             // rule set. Friendlies pass `usize::MAX` to waive the cap.
