@@ -90,15 +90,22 @@ func _run() -> void:
 
 	var simulation: Dictionary = await FixtureMatchRunner.simulate_until_date(TARGET_DATE, Callable(self, "_on_progress"))
 	if not bool(simulation.get("success", false)):
+		var partial_audit := _audit_season(fixtures)
+		_export_reports(fixtures, partial_audit)
+		_write_summary(partial_audit, simulation)
 		_fail("FULL_SEASON_SIMULATION", str(simulation.get("error", "unknown simulation error")))
 		return
 	if int(simulation.get("processed", 0)) != EXPECTED_TOTAL_FIXTURES:
+		var count_audit := _audit_season(fixtures)
+		_export_reports(fixtures, count_audit)
+		_write_summary(count_audit, simulation)
 		_fail("FULL_SEASON_SIMULATION", "newly simulated count mismatch expected=546 actual=" + str(simulation.get("processed", 0)))
 		return
 
 	print("[Season1] [92%] POST_SEASON_AUDIT_START")
 	var audit := _audit_season(fixtures)
 	if not bool(audit.get("valid", false)):
+		_export_reports(fixtures, audit)
 		_write_summary(audit, simulation)
 		_fail("POST_SEASON_AUDIT", str(audit.get("error", "season audit failed")))
 		return
