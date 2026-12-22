@@ -69,7 +69,7 @@ pub use flow::context::MatchEngineConfig;
 pub(crate) use flow::context::PenaltyArea;
 #[cfg(test)]
 pub(crate) use flow::context::SubstitutionWindows;
-pub(crate) use flow::context::{MATCH_TIME_INCREMENT_MS, MatchContext};
+pub(crate) use flow::context::MatchContext;
 pub use flow::environment::{EnvModifiers, MatchEnvironment, Pitch, Weather};
 pub(crate) use flow::field::MatchField;
 pub(crate) use flow::goal::GoalPosition;
