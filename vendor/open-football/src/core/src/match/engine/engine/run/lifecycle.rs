@@ -916,6 +916,7 @@ pub struct LiveMatchSession<const W: usize, const H: usize> {
     period_runner: Option<PeriodRunner<W, H>>,
     shootout: Option<Shootout>,
     finished: bool,
+    advance_call_count: u64,
 }
 
 impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
@@ -940,6 +941,7 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             period_runner: None,
             shootout: None,
             finished: false,
+            advance_call_count: 0,
         }
     }
 
@@ -947,12 +949,27 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
     /// A completed period is finalized before returning. Shootout state is
     /// retained between calls and yields after the requested number of kicks.
     pub fn advance(&mut self, tick_budget: usize) -> bool {
+        self.advance_call_count = self.advance_call_count.saturating_add(1);
+        let trace_call = (805..=812).contains(&self.advance_call_count);
+        if trace_call {
+            println!(
+                "[FC_Sim][SessionTrace] stage=SESSION_ADVANCE_ENTER call={} finished={} tick_budget={} match_tick={} match_ms={}",
+                self.advance_call_count, self.finished, tick_budget,
+                self.context.current_tick(), self.context.total_match_time
+            );
+        }
         if self.finished {
+            if trace_call {
+                println!("[FC_Sim][SessionTrace] stage=SESSION_ALREADY_FINISHED call={}", self.advance_call_count);
+            }
             return true;
         }
 
         loop {
             if self.shootout.is_some() {
+                if trace_call {
+                    println!("[FC_Sim][SessionTrace] stage=SHOOTOUT_BRANCH call={}", self.advance_call_count);
+                }
                 for _ in 0..tick_budget {
                     let completed = {
                         let shootout = self.shootout.as_mut().expect("shootout session");
@@ -971,14 +988,30 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             }
 
             if self.period_runner.is_none() {
+                if trace_call {
+                    println!("[FC_Sim][SessionTrace] stage=STATE_MANAGER_NEXT_BEGIN call={} state={:?}",
+                        self.advance_call_count, self.context.state.match_state);
+                }
                 let next = self
                     .state_manager
                     .next(&self.context.score, self.context.is_knockout);
+                if trace_call {
+                    println!("[FC_Sim][SessionTrace] stage=STATE_MANAGER_NEXT_RETURN call={} next={:?}",
+                        self.advance_call_count, next);
+                }
                 let Some(next_state) = next else {
                     self.finished = true;
                     return true;
                 };
+                if trace_call {
+                    println!("[FC_Sim][SessionTrace] stage=SET_STATE_BEGIN call={} next={:?}",
+                        self.advance_call_count, next_state);
+                }
                 self.context.state.set(next_state);
+                if trace_call {
+                    println!("[FC_Sim][SessionTrace] stage=SET_STATE_RETURN call={} state={:?}",
+                        self.advance_call_count, self.context.state.match_state);
+                }
 
                 if next_state == MatchState::PenaltyShootout {
                     self.shootout = Some(Shootout::new(
@@ -989,11 +1022,19 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
                     continue;
                 }
 
+                if trace_call {
+                    println!("[FC_Sim][SessionTrace] stage=PERIOD_RUNNER_NEW_BEGIN call={} state={:?}",
+                        self.advance_call_count, self.context.state.match_state);
+                }
                 let runner = PeriodRunner::<W, H>::new(
                     &mut self.field,
                     &mut self.context,
                     &self.match_position_data,
                 );
+                if trace_call {
+                    println!("[FC_Sim][SessionTrace] stage=PERIOD_RUNNER_NEW_RETURN call={} has_state={}",
+                        self.advance_call_count, runner.state.is_some());
+                }
                 // Half-time and extra-time interval are zero-tick states.
                 // Their interval hooks have run in PeriodRunner::new.
                 if runner.state.is_none() {
@@ -1003,15 +1044,34 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
                 self.period_runner = Some(runner);
             }
 
+            if trace_call {
+                println!("[FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_BEGIN call={} state={:?} match_tick={} match_ms={}",
+                    self.advance_call_count, self.context.state.match_state,
+                    self.context.current_tick(), self.context.total_match_time);
+            }
             let completed = self.period_runner.as_mut().expect("period runner").advance(
                 &mut self.field,
                 &mut self.context,
                 &mut self.match_position_data,
                 tick_budget,
             );
+            if trace_call {
+                println!("[FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_RETURN call={} completed={} match_tick={} match_ms={}",
+                    self.advance_call_count, completed,
+                    self.context.current_tick(), self.context.total_match_time);
+            }
             if completed {
+                if trace_call {
+                    println!("[FC_Sim][SessionTrace] stage=STATE_FINISH_BEGIN call={}", self.advance_call_count);
+                }
                 self.period_runner = None;
                 StateManager::handle_state_finish(&mut self.context, &mut self.field);
+                if trace_call {
+                    println!("[FC_Sim][SessionTrace] stage=STATE_FINISH_RETURN call={}", self.advance_call_count);
+                }
+            }
+            if trace_call {
+                println!("[FC_Sim][SessionTrace] stage=SESSION_ADVANCE_EXIT call={} result=false", self.advance_call_count);
             }
             return false;
         }
