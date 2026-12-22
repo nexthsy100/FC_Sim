@@ -20,7 +20,7 @@ $hits = @(
         Select-String -LiteralPath $file.FullName -Pattern $patterns |
             ForEach-Object {
                 [PSCustomObject]@{
-                    File = $_.Path.Substring($ProjectRoot.Length).TrimStart([char[]]@("\\", "/"))
+                    File = $_.Path.Substring($ProjectRoot.Length).TrimStart([char[]]@("\", "/"))
                     Line = $_.LineNumber
                     Pattern = $_.Matches[0].Value
                     Text = $_.Line.Trim()
