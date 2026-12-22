@@ -27,8 +27,9 @@ pub use ball::{GoalOrigin, PassOriginRestart};
 
 // engine/ — the simulation entry point and its standalone value types.
 pub use engine::{FootballEngine, LiveMatchSession, LiveMatchSnapshot, LivePlayerActionError, LivePlayerSnapshot};
+pub use engine::MATCH_HALF_TIME_MS;
 pub(crate) use engine::{
-    BallSide, MATCH_EXTRA_TIME_MS, MATCH_HALF_TIME_MS, MATCH_TIME_MS, MatchFieldSize,
+    BallSide, MATCH_EXTRA_TIME_MS, MATCH_TIME_MS, MatchFieldSize,
     MatchPlayerCollection, MatchTime, TeamsTactics,
 };
 pub(crate) use raycast::Space;
