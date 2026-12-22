@@ -1,0 +1,54 @@
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 21s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
+
+running 13 tests
+test r#match::engine::tests::match_clock_tests::current_tick_is_simulation_time_and_match_tick_is_match_clock_time ... ok
+test r#match::engine::tests::match_clock_tests::a_booking_holds_the_restart_and_reads_as_booking_time ... ok
+test r#match::engine::tests::match_clock_tests::a_penalty_holds_the_period_open_until_it_is_finished ... ok
+test r#match::engine::tests::match_clock_tests::dead_time_outside_a_period_changes_nothing ... ok
+test r#match::engine::tests::match_clock_tests::one_half_is_45_match_minutes_in_150_seconds_of_simulation_time ... ok
+test r#match::engine::tests::match_clock_tests::extra_time_is_two_periods_with_a_change_of_ends_between_them ... ok
+test r#match::engine::tests::match_clock_tests::post_concede_window_uses_match_clock_duration ... ok
+test r#match::engine::tests::match_clock_tests::a_busier_period_ends_later ... ok
+test r#match::engine::tests::match_clock_tests::simulation_and_integrated_physics_clocks_are_independent ... ok
+test r#match::engine::tests::match_clock_tests::the_closing_stage_is_the_end_of_the_second_half_and_of_extra_time ... ok
+test r#match::engine::tests::match_clock_tests::the_last_third_is_read_off_the_whole_match ... ok
+test r#match::engine::tests::match_clock_tests::waiting_for_a_throw_in_is_not_added_back ... ok
+test r#match::engine::tests::match_clock_tests::a_level_knockout_plays_both_periods_of_extra_time ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 6852 filtered out; finished in 17.39s
+
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+   Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
+warning: method `simulate_demo_match` is never used
+   --> src\lib.rs:841:8
+    |
+543 | impl OpenFootballRuntime {
+    | ------------------------ method in this implementation
+...
+841 |     fn simulate_demo_match(&self) -> GString {
+    |        ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `run_demo_match` is never used
+    --> src\lib.rs:1718:4
+     |
+1718 | fn run_demo_match() -> Result<String, String> {
+     |    ^^^^^^^^^^^^^^
+
+warning: function `build_player_metadata_json` is never used
+    --> src\lib.rs:1749:4
+     |
+1749 | fn build_player_metadata_json(player_ids: &[u32]) -> Result<String, String> {
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `fc_sim_native` (lib) generated 3 warnings
+    Finished `release` profile [optimized] target(s) in 3m 51s
+        1 file(s) copied.
+[INFO] GDEXTENSION_CONFIG=D:\FC\FC_Sim\dll\fc_sim_native.gdextension
+[INFO] DEBUG_AND_RELEASE_LIBRARY=D:\FC\FC_Sim\dll\fc_sim_native.dll
+[INFO] DEBUG_DLL_REQUIRED=false
+[INFO] BUILD_SHA256=5C01A2923B514E26CFEBFA4A4159E35210A379DC4EA6A865B2026A1334FDE2AC
+[INFO] INSTALLED_SHA256=5C01A2923B514E26CFEBFA4A4159E35210A379DC4EA6A865B2026A1334FDE2AC
