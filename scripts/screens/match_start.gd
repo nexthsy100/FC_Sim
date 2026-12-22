@@ -33,6 +33,13 @@ var _motion_diag_last_ball_valid := false
 var _motion_diag_advance_total_ms := 0.0
 var _motion_diag_advance_max_ms := 0.0
 var _motion_diag_advance_batches := 0
+var _motion_diag_last_all_positions: Dictionary = {}
+var _motion_diag_last_all_ball_position := Vector2.ZERO
+var _motion_diag_last_all_positions_valid := false
+var _motion_diag_full_freeze_since_ms := 0
+var _motion_diag_full_freeze_logged := false
+const FULL_FREEZE_POSITION_EPSILON := 0.01
+const FULL_FREEZE_LOG_AFTER_MS := 500
 @onready var _start_button: Button = $SafeArea/Content/StartButton
 @onready var _status_label: Label = $SafeArea/Content/Status
 @onready var _pitch_stage: Control = $SafeArea/Content/PitchStage
@@ -336,11 +343,78 @@ func _process(delta: float) -> void:
 			return
 
 
+func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
+	var raw_players: Variant = snapshot.get("players", [])
+	var ball: Variant = snapshot.get("ball", {})
+	if not raw_players is Array or not ball is Dictionary or ball.is_empty():
+		_motion_diag_last_all_positions_valid = false
+		_motion_diag_full_freeze_since_ms = 0
+		_motion_diag_full_freeze_logged = false
+		return
+
+	var current_positions: Dictionary = {}
+	var player_details: Array[String] = []
+	for player in raw_players:
+		if not player is Dictionary or not bool(player.get("on_pitch", false)):
+			continue
+		var player_id := int(player.get("player_id", 0))
+		if player_id <= 0:
+			continue
+		var position := Vector2(float(player.get("x", 0.0)), float(player.get("y", 0.0)))
+		current_positions[player_id] = position
+		player_details.append("%d:%s@%.1f,%.1f" % [
+			player_id,
+			str(player.get("state", "unknown")),
+			position.x,
+			position.y
+		])
+
+	var ball_position := Vector2(float(ball.get("x", 0.0)), float(ball.get("y", 0.0)))
+	var all_stationary := _motion_diag_last_all_positions_valid and current_positions.size() >= 20 and current_positions.size() == _motion_diag_last_all_positions.size()
+	if all_stationary:
+		for player_id in current_positions:
+			var previous: Variant = _motion_diag_last_all_positions.get(player_id)
+			if not previous is Vector2 or (current_positions[player_id] as Vector2).distance_to(previous) > FULL_FREEZE_POSITION_EPSILON:
+				all_stationary = false
+				break
+	if all_stationary and ball_position.distance_to(_motion_diag_last_all_ball_position) > FULL_FREEZE_POSITION_EPSILON:
+		all_stationary = false
+
+	if all_stationary:
+		if _motion_diag_full_freeze_since_ms <= 0:
+			_motion_diag_full_freeze_since_ms = now_ms
+		elif not _motion_diag_full_freeze_logged and now_ms - _motion_diag_full_freeze_since_ms >= FULL_FREEZE_LOG_AFTER_MS:
+			_motion_diag_full_freeze_logged = true
+			print("[MatchFullFreezeCandidate] duration_ms=%d match_clock_ms=%d period=%s status=%s player_count=%d ball_xy=%s ball_owner_id=%s players=%s" % [
+				now_ms - _motion_diag_full_freeze_since_ms,
+				int(snapshot.get("match_clock_ms", 0)),
+				str(snapshot.get("period", "unknown")),
+				str(snapshot.get("status", "unknown")),
+				current_positions.size(),
+				str(ball_position),
+				str(ball.get("owner_id", "none")),
+				";".join(player_details)
+			])
+	else:
+		if _motion_diag_full_freeze_logged:
+			print("[MatchFullFreezeRecovered] duration_ms=%d match_clock_ms=%d" % [
+				now_ms - _motion_diag_full_freeze_since_ms,
+				int(snapshot.get("match_clock_ms", 0))
+			])
+		_motion_diag_full_freeze_since_ms = 0
+		_motion_diag_full_freeze_logged = false
+
+	_motion_diag_last_all_positions = current_positions
+	_motion_diag_last_all_ball_position = ball_position
+	_motion_diag_last_all_positions_valid = current_positions.size() >= 20
+
 func _log_live_motion_diagnostics(snapshot: Dictionary) -> void:
 	# Open Football field coordinates use 0.125 metres per horizontal unit.
-	# Keep this diagnostic read-only and sample at most once per wall second.
+	# The full-pitch freeze detector runs on every 100 ms snapshot; the
+	# detailed speed line remains limited to once per wall second.
 	var native_meters_per_unit := 0.125
 	var now_ms := Time.get_ticks_msec()
+	_detect_full_pitch_freeze(snapshot, now_ms)
 	if _motion_diag_last_wall_ms > 0 and now_ms - _motion_diag_last_wall_ms < 1000:
 		return
 
