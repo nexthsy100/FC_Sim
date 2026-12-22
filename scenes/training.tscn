@@ -171,3 +171,12 @@ size_flags_horizontal = 3
 [node name="StrengthCard" parent="SafeArea/RootLayout/TrainingScroll/TrainingList" instance=ExtResource("4_training_card")]
 layout_mode = 2
 size_flags_horizontal = 3
+
+[node name="TrainingMessageDialog" type="AcceptDialog" parent="."]
+title = "훈련 안내"
+ok_button_text = "확인"
+
+[node name="SettingsDialog" type="AcceptDialog" parent="."]
+title = "설정"
+dialog_text = "FC_Sim 게임 설정\n화면 방향: 세로\n기준 해상도: 1080 × 2340"
+ok_button_text = "확인"
