@@ -508,12 +508,20 @@ func _run_single_fixture_smoke(runtime: Object, fixture: Dictionary) -> bool:
 	if not career_found:
 		_fail("SINGLE_FIXTURE_SMOKE", "career player missing from native metadata result")
 		return false
+	var career_stats_found := false
+	for player_record in player_stats:
+		if player_record is Dictionary and int(player_record.get("native_id", 0)) == int(career.get("native_id", 0)):
+			career_stats_found = true
+			break
+	if not career_stats_found:
+		_fail("SINGLE_FIXTURE_SMOKE", "career player missing from native match stats result")
+		return false
 	print("[Season1Smoke] [100%] PASS fixture=", fixture_id,
 		" duration_ms=", duration,
 		" metadata_players=", metadata.size(),
 		" stat_players=", player_stats.size(),
 		" career_native_id=", career.get("native_id"),
-		" career_metadata_found=true recording=false")
+		" career_metadata_found=true career_stats_found=true recording=false")
 	return true
 
 
