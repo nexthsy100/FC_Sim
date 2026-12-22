@@ -85,7 +85,7 @@ func _run() -> void:
 		runtime.free()
 		return
 	print("[Season1] NATIVE_BUILD_IDENTITY_CONFIRMED=", native_build_identity)
-if not runtime.has_method("simulate_fixture_batch_match_data"):
+	if not runtime.has_method("simulate_fixture_batch_match_data"):
 		_fail("NATIVE_RUNTIME", "simulate_fixture_batch_match_data missing; native DLL is stale")
 		return
 	if not FixtureMatchRunner.configure(runtime):
