@@ -2,7 +2,7 @@
 setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0.."
 if errorlevel 1 (
-  echo [FAIL] STAGE=REPO_ROOT EXIT_CODE=%ERRORLEVEL% CAUSE=Cannot enter repository root
+  echo [FAIL] STAGE=REPO_ROOT EXIT_CODE=!ERRORLEVEL! CAUSE=Cannot enter repository root
   exit /b 1
 )
 
@@ -31,7 +31,7 @@ if errorlevel 1 (
 )
 
 echo [5%%] STAGE=RELEASE_NATIVE_BUILD
-call "native\\build_season1_release.bat"
+call "native\build_season1_release.bat"
 if errorlevel 1 (
   set "EXIT_CODE=!ERRORLEVEL!"
   echo [FAIL] STAGE=RELEASE_NATIVE_BUILD EXIT_CODE=!EXIT_CODE! CAUSE=Open Football release extension build failed
@@ -41,9 +41,9 @@ if errorlevel 1 (
 echo [8%%] STAGE=GODOT_VERSION
 "%GODOT_EXE%" --version
 if errorlevel 1 (
-  set "EXIT_CODE=%ERRORLEVEL%"
-  echo [FAIL] STAGE=GODOT_VERSION EXIT_CODE=!ERRORLEVEL! CAUSE=Godot version command failed
-  exit /b %EXIT_CODE%
+  set "EXIT_CODE=!ERRORLEVEL!"
+  echo [FAIL] STAGE=GODOT_VERSION EXIT_CODE=!EXIT_CODE! CAUSE=Godot version command failed
+  exit /b !EXIT_CODE!
 )
 
 echo [10%%] STAGE=OPEN_FOOTBALL_SEASON_SIMULATION
