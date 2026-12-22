@@ -1244,11 +1244,20 @@ impl PlayerMatchState {
                 const RESTART_FETCH_SPEED_FRACTION: f32 = 0.90;
                 const RESTART_CARRY_SPEED_FRACTION: f32 = 0.68;
                 let fraction = if tick_context.ball.restart_carrier == Some(player.id) {
-                    RESTART_CARRY_SPEED_FRACTION
+                    Some(RESTART_CARRY_SPEED_FRACTION)
+                } else if matches!(
+                    player.state,
+                    PlayerState::Defender(DefenderState::TakeBall)
+                        | PlayerState::Midfielder(MidfielderState::TakeBall)
+                        | PlayerState::Forward(ForwardState::TakeBall)
+                ) {
+                    Some(RESTART_FETCH_SPEED_FRACTION)
                 } else {
-                    RESTART_FETCH_SPEED_FRACTION
+                    None
                 };
-                return sprint_capability * fraction;
+                if let Some(fraction) = fraction {
+                    return sprint_capability * fraction;
+                }
             }
 
             max_speed = max_speed.min(
