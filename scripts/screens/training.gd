@@ -19,6 +19,8 @@ const TRAINING_CATALOG: Array[Dictionary] = [
 @onready var training_list: VBoxContainer = $SafeArea/RootLayout/TrainingScroll/TrainingList
 @onready var back_button: Button = $SafeArea/RootLayout/Header/BackButton
 @onready var settings_button: Button = $SafeArea/RootLayout/Header/SettingsButton
+@onready var message_dialog: AcceptDialog = $TrainingMessageDialog
+@onready var settings_dialog: AcceptDialog = $SettingsDialog
 
 func _ready() -> void:
 	back_button.pressed.connect(_go_back)
@@ -71,20 +73,11 @@ func _start_training(training_name: String, scene_path: String) -> void:
 	SceneRouter.go(scene_path)
 
 func _show_message(message: String) -> void:
-	var dialog := AcceptDialog.new()
-	dialog.title = "훈련 안내"
-	dialog.dialog_text = message
-	add_child(dialog)
-	dialog.confirmed.connect(dialog.queue_free)
-	dialog.popup_centered()
+	message_dialog.dialog_text = message
+	message_dialog.popup_centered()
 
 func _show_settings() -> void:
-	var dialog := AcceptDialog.new()
-	dialog.title = "설정"
-	dialog.dialog_text = "FC_Sim 게임 설정\n화면 방향: 세로\n기준 해상도: 1080 × 2340"
-	add_child(dialog)
-	dialog.confirmed.connect(dialog.queue_free)
-	dialog.popup_centered(Vector2i(680, 820))
+	settings_dialog.popup_centered(Vector2i(680, 820))
 
 func _go_back() -> void:
 	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
