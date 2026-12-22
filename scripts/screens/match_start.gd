@@ -386,6 +386,22 @@ func _process(delta: float) -> void:
 	var expected_stoppage := not dead_time_reason.is_empty() or playing_phase.begins_with("Dead")
 	var freeze_classification := "EXPECTED_STOPPAGE" if expected_stoppage else "UNEXPECTED_LIVE_FREEZE"
 
+	var moved_player_ids: Array[String] = []
+	var same_player_set := _motion_diag_last_all_positions_valid and current_positions.size() == _motion_diag_last_all_positions.size()
+	if same_player_set:
+		for player_id in current_positions:
+			var previous: Variant = _motion_diag_last_all_positions.get(player_id)
+			var current_position: Vector2 = current_positions[player_id]
+			if not previous is Vector2 or current_position.distance_to(previous) > FULL_FREEZE_POSITION_EPSILON:
+				moved_player_ids.append(str(player_id))
+	else:
+		for player_id in current_positions:
+			moved_player_ids.append(str(player_id))
+
+	var user_found := current_positions.has(_user_native_id)
+	var user_position: Vector2 = current_positions.get(_user_native_id, Vector2.ZERO)
+	var user_stationary := user_found and _motion_diag_last_user_position_valid and user_position.distance_to(_motion_diag_last_user_position) <= FULL_FREEZE_POSITION_EPSILON
+
 	# Track a stationary ball independently from whole-team movement.
 	if ball_still:
 		if _motion_diag_ball_stall_since_ms <= 0:
@@ -420,9 +436,6 @@ func _process(delta: float) -> void:
 		_motion_diag_ball_stall_logged = false
 
 	# Track the career player's movement separately for correlation with ball stalls.
-	var user_found := current_positions.has(_user_native_id)
-	var user_position: Vector2 = current_positions.get(_user_native_id, Vector2.ZERO)
-	var user_stationary := user_found and _motion_diag_last_user_position_valid and user_position.distance_to(_motion_diag_last_user_position) <= FULL_FREEZE_POSITION_EPSILON
 	if user_stationary:
 		if _motion_diag_user_stall_since_ms <= 0:
 			_motion_diag_user_stall_since_ms = now_ms
@@ -448,18 +461,6 @@ func _process(delta: float) -> void:
 			])
 		_motion_diag_user_stall_since_ms = 0
 		_motion_diag_user_stall_logged = false
-
-	var moved_player_ids: Array[String] = []
-	var same_player_set := _motion_diag_last_all_positions_valid and current_positions.size() == _motion_diag_last_all_positions.size()
-	if same_player_set:
-		for player_id in current_positions:
-			var previous: Variant = _motion_diag_last_all_positions.get(player_id)
-			var current_position: Vector2 = current_positions[player_id]
-			if not previous is Vector2 or current_position.distance_to(previous) > FULL_FREEZE_POSITION_EPSILON:
-				moved_player_ids.append(str(player_id))
-	else:
-		for player_id in current_positions:
-			moved_player_ids.append(str(player_id))
 
 	var all_stationary := same_player_set and player_count >= 20 and moved_player_ids.is_empty() and ball_still
 	if all_stationary:
