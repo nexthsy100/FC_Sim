@@ -223,3 +223,35 @@
 3. period clock, stoppage ledger, replay/event timestamps 및 native snapshot을 표시 시계에 연결한다.
 4. 실제 물리 elapsed와 movement integration을 10ms로 유지한다.
 5. 단위 테스트로 시계 비율, period 종료, 추가시간, 상태 타이머, 물리 거리 변화를 각각 검증한다.
+
+## 12. Ball 타임스탬프·재시작 타이머 추가 조사
+
+확인 파일:
+- `match/engine/ball/ball/mod.rs`
+- `match/engine/ball/ball/tick.rs`
+- `match/engine/ball/ball/restarts/awaited.rs`
+- `match/engine/ball/ball/restarts/stall.rs`
+- `match/engine/ball/ball/flight/motion.rs`
+- `match/engine/ball/ball/flight/ballistics.rs`
+
+확인 결과:
+- Ball은 `current_tick_cached`, `last_touch_tick`, `last_release_tick`, `last_completed_pass_tick`, `last_shot_struck_tick`, `last_rebound_tick`, `last_giveaway_tick`, `census_shot_tick`, `throw_in_tick` 등 다수의 tick timestamp를 보유한다.
+- Ball의 `update`와 `update_light` 양쪽에서 `begin_tick()`이 호출되고, `begin_tick()`은 `context.current_tick()`을 캐시한다.
+- Ball의 claim cooldown, restart hold, ownership duration, pass/shot census timeout, stall detection 등은 tick 수로 계산된다.
+- 재시작 구조에는 150 ticks=1.5초, 1000 ticks=10초, 500 ticks=5초 등 실제 시간으로 설명된 기준이 다수 존재한다.
+- 볼 물리는 10ms tick에 맞춰 보정된 값이다. 예를 들어 `GRAVITY_PER_TICK = 9.81 * 0.01 * 0.01`이며 공의 drag/spin도 tick마다 한 번 적용된다.
+- 따라서 물리 step을 10ms로 유지하는 경우 Ball의 물리·재시작·쿨다운 timestamp는 physics tick을 사용해야 한다. 표시 경기 tick으로 바꾸면 1초짜리 대기와 flight window가 실제 1/3초가 되는 등 규칙이 바뀐다.
+- 반대로 period 종료, added-time, match-progress, replay/event timestamp는 match clock을 사용해야 한다.
+- 같은 Ball 구조 안에서도 timestamp의 의미가 다를 수 있으므로 모든 tick field를 한 번에 치환하지 않는다.
+
+### 12.1 다음 코드 변경을 위한 분류 규칙
+- **Physics tick**: 물리 적분, ball/player collision, ball flight, ownership/cooldown, restart patience/hold, injury treatment처럼 실제 동작의 지속시간을 의미하는 tick.
+- **Match tick / match ms**: period 진행, 경기 내 분(minute), 경기 종료, added-time ledger, 교체/전술/의료처럼 축구 경기 시계에 종속된 타이머, 결과/리플레이 이벤트의 경기 시각.
+- **AI decision count**: Full Tick에서만 발생하는 상태 판단/전술 평가 횟수. 물리 tick과 구분해 기록하되, 호출 빈도는 실제 wall-clock과 함께 검증.
+- **Diagnostics only**: 로그 샘플·census 카운터는 측정 단위(물리 tick 또는 경기 시각)를 필드명/로그에 명시한다.
+
+### 12.2 구현 안전장치
+- `current_tick()`을 match tick으로 재정의하는 방식은 금지한다. 기존 Ball timestamp가 physics tick을 전제로 하므로 기존 의미를 유지하거나 명시적으로 이름을 바꾼다.
+- `MATCH_TIME_INCREMENT_MS`를 30으로 변경하는 방식도 금지한다. 현재 이 상수는 실제 10ms 물리 단위와 여러 tick 환산의 기준으로 쓰인다.
+- 우선 `physics_tick`을 엔진 loop iteration에서 직접 증가시키고, `match_clock_ms`만 별도로 30ms 증가시키는 설계를 유지한다. 이후 match-time timer만 명시적으로 match clock을 읽도록 옮긴다.
+- Ball의 timestamp 전체를 한 번에 변환하는 대신, 호출부와 만료 조건을 함께 바꾸고 회귀 테스트를 작성한다.
