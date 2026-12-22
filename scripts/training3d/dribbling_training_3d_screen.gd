@@ -3,7 +3,7 @@ extends "res://scripts/training3d/touch_training_screen.gd"
 ## 공 자동 이동 + 원형 리듬 타이밍 액션을 사용하는 드리블 전용 3D 화면.
 
 const WORLD_SCENE = preload("res://scenes/training3d/worlds/dribbling_training_3d_world.tscn")
-const ACTION_PROMPT_SCENE = preload("res://scenes/training3d/ui/dribbling_action_prompt.tscn")
+const ACTION_LAYER_SCENE = preload("res://scenes/training3d/ui/dribbling_action_layer.tscn")
 const PROMPT_SIZE := Vector2(460.0, 460.0)
 
 var action_prompt: Control
@@ -38,35 +38,17 @@ func _connect_handler_signals() -> void:
 	pass
 
 func _build_pads(overlay: Control) -> void:
-	pads_root = Control.new()
-	pads_root.name = "DribblingActionLayer"
-	pads_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	pads_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pads_root = ACTION_LAYER_SCENE.instantiate() as Control
+	if pads_root == null:
+		push_error("[DRIBBLING_UI] Action layer scene could not be instantiated.")
+		return
 	overlay.add_child(pads_root)
-
-	action_feedback_label = Label.new()
-	action_feedback_label.text = ""
-	action_feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	action_feedback_label.add_theme_font_size_override("font_size", 38)
-	action_feedback_label.add_theme_color_override("font_color", Color("#D8B76A"))
-	action_feedback_label.set_anchors_preset(Control.PRESET_CENTER)
-	action_feedback_label.position = Vector2(-220, -118)
-	action_feedback_label.size = Vector2(440, 70)
-	action_feedback_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pads_root.add_child(action_feedback_label)
-
-	var prompt_instance := ACTION_PROMPT_SCENE.instantiate()
-	if prompt_instance == null:
-		push_error("[DRIBBLING_UI] Action prompt scene could not be instantiated.")
+	action_feedback_label = pads_root.get_node("FeedbackLabel") as Label
+	action_prompt = pads_root.get_node("DribblingActionPrompt") as Control
+	if not is_instance_valid(action_feedback_label) or not is_instance_valid(action_prompt):
+		push_error("[DRIBBLING_UI] Action layer scene is missing required nodes.")
 		return
-	action_prompt = prompt_instance as Control
-	if action_prompt == null:
-		push_error("[DRIBBLING_UI] Action prompt root is not a Control.")
-		prompt_instance.queue_free()
-		return
-	action_prompt.name = "DribblingActionPrompt"
 	action_prompt.visible = false
-	pads_root.add_child(action_prompt)
 	if not action_prompt.has_signal("action_pressed"):
 		push_error("[DRIBBLING_UI] Action prompt is missing action_pressed signal.")
 		return
