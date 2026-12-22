@@ -54,6 +54,11 @@ if errorlevel 1 (
   set "CAUSE=Godot live runner is not configured for 10 engine ticks per 100 ms"
   goto :failed
 )
+findstr /C:"restart_taker_speed_boost_only_applies_during_fetch_and_carry" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\state.rs" >nul
+if errorlevel 1 (
+  set "CAUSE=Restart taker retrieval speed test is missing; pull the latest balance/match-balance branch"
+  goto :failed
+)
 
 echo [25%%] STAGE=RUST_MATCH_CLOCK_TESTS
 set "STAGE=RUST_MATCH_CLOCK_TESTS"
@@ -64,7 +69,16 @@ if not "!EXIT_CODE!"=="0" (
   goto :failed
 )
 
-echo [55%%] STAGE=BUILD_NATIVE_RELEASE
+echo [45%%] STAGE=RUST_RESTART_RETRIEVAL_TEST
+set "STAGE=RUST_RESTART_RETRIEVAL_TEST"
+cargo test --locked --manifest-path "%PROJECT%\vendor\open-football\Cargo.toml" -p core restart_taker_speed_boost_only_applies_during_fetch_and_carry --lib >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Focused restart taker fetch/carry speed test failed"
+  goto :failed
+)
+
+echo [65%%] STAGE=BUILD_NATIVE_RELEASE
 set "STAGE=BUILD_NATIVE_RELEASE"
 cargo build --locked --manifest-path "%NATIVE_DIR%\Cargo.toml" --release --lib >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
@@ -78,7 +92,7 @@ if not exist "%NATIVE_DIR%\target\release\fc_sim_native.dll" (
   goto :failed
 )
 
-echo [80%%] STAGE=COPY_RELEASE_DLL
+echo [85%%] STAGE=COPY_RELEASE_DLL
 set "STAGE=COPY_RELEASE_DLL"
 if not exist "%DLL_DIR%" mkdir "%DLL_DIR%"
 copy /Y "%NATIVE_DIR%\target\release\fc_sim_native.dll" "%DLL_DIR%\fc_sim_native.dll" >> "%LOG%" 2>&1
@@ -88,7 +102,7 @@ if not "!EXIT_CODE!"=="0" (
   goto :failed
 )
 
-echo [90%%] STAGE=GENERATE_GDEXTENSION_CONFIG
+echo [95%%] STAGE=GENERATE_GDEXTENSION_CONFIG
 set "STAGE=GENERATE_GDEXTENSION_CONFIG"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%NATIVE_DIR%\write_gdextension_configs.ps1" -DllDirectory "%DLL_DIR%" >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
