@@ -19,5 +19,5 @@ warning: function `run_demo_match` is never used
      |    ^^^^^^^^^^^^^^
 
 warning: `fc_sim_native` (lib) generated 2 warnings
-    Finished `dev` profile [optimized + debuginfo] target(s) in 3m 39s
+    Finished `dev` profile [optimized + debuginfo] target(s) in 1m 54s
         1 file(s) copied.

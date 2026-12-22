@@ -1,30 +1,30 @@
 [FC_Sim] Career player selection regression test
 [INFO] Unit test only. No match simulation is executed.
-   Compiling core v1.9.330 (E:\01\FC_Sim\vendor\open-football\src\core)
-   Compiling fc_sim_native v0.1.0 (E:\01\FC_Sim\native)
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+   Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
 warning: method `simulate_demo_match` is never used
-   --> src\lib.rs:608:8
+   --> src\lib.rs:814:8
     |
-448 | impl OpenFootballRuntime {
+521 | impl OpenFootballRuntime {
     | ------------------------ method in this implementation
 ...
-608 |     fn simulate_demo_match(&self) -> GString {
+814 |     fn simulate_demo_match(&self) -> GString {
     |        ^^^^^^^^^^^^^^^^^^^
     |
     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: function `run_demo_match` is never used
-    --> src\lib.rs:1359:4
+    --> src\lib.rs:1753:4
      |
-1359 | fn run_demo_match() -> Result<String, String> {
+1753 | fn run_demo_match() -> Result<String, String> {
      |    ^^^^^^^^^^^^^^
 
 warning: `fc_sim_native` (lib) generated 2 warnings
 warning: `fc_sim_native` (lib test) generated 2 warnings (2 duplicates)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 21.43s
-     Running unittests src\lib.rs (native\target\debug\build\fc_sim_native/4357710288c379c8\out\fc_sim_native-4357710288c379c8.exe)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 10s
+     Running unittests src\lib.rs (native\target\debug\build\fc_sim_native/5ca11a3411c822e2\out\fc_sim_native-5ca11a3411c822e2.exe)
 
-running 3 tests
+running 4 tests
 [FC_Sim][PlayerStateMap] player=송범근 native_id=1879671026 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
 [FC_Sim][PlayerSkillMap] player=송범근 id=1879671026 fm_position_group=GK source_finishing=10.0 source_long_shots=5.0 source_dribbling=10.0 source_positioning=60.0 source_decisions=65.0 source_composure=50.0 source_pace=45.0 mapped_finishing=2.74 mapped_long_shots=1.78 mapped_technique=10.50 mapped_off_the_ball=2.74 mapped_decisions=13.41 mapped_composure=10.50 mapped_pace=9.53 ca=127 pa=129
 [FC_Sim][PlayerSkillMapFull] player=송범근 id=1879671026 source_attributes={"goalkeeping":{"aerial_reach":65,"command_of_area":65,"communication":65,"eccentricity":55,"handling":65,"kicking":60,"one_on_ones":70,"punching":55,"reflexes":65,"rushing_out":60,"throwing":70},"mental":{"aggression":50,"anticipation":55,"bravery":60,"composure":50,"concentration":60,"decisions":65,"determination":50,"flair":60,"leadership":50,"off_the_ball":10,"positioning":60,"teamwork":55,"vision":55,"work_rate":60},"physical":{"acceleration":60,"agility":65,"balance":45,"jumping_reach":85,"natural_fitness":60,"pace":45,"stamina":65,"strength":60},"technical":{"corners":20,"crossing":10,"dribbling":10,"finishing":10,"first_touch":50,"free_kick_taking":20,"heading":10,"long_shots":5,"long_throws":30,"marking":10,"passing":55,"penalty_taking":20,"tackling":10,"technique":50}} mapped_skills={"goalkeeping":{"aerial_reach":13.408163070678711,"command_of_area":13.408163070678711,"communication":13.408163070678711,"eccentricity":11.469388008117676,"first_touch":10.5,"handling":13.408163070678711,"kicking":12.438775062561035,"one_on_ones":14.377551078796387,"passing":11.469388008117676,"punching":11.469388008117676,"reflexes":13.408163070678711,"rushing_out":12.438775062561035,"throwing":14.377551078796387},"mental":{"aggression":10.5,"anticipation":11.469388008117676,"bravery":12.438775062561035,"composure":10.5,"concentration":12.438775062561035,"decisions":13.408163070678711,"determination":10.5,"flair":12.438775062561035,"leadership":10.5,"off_the_ball":2.7448978424072266,"positioning":12.438775062561035,"teamwork":11.469388008117676,"vision":11.469388008117676,"work_rate":12.438775062561035},"physical":{"acceleration":12.438775062561035,"agility":13.408163070678711,"balance":9.530611991882324,"jumping":17.28571319580078,"natural_fitness":12.438775062561035,"pace":9.530611991882324,"stamina":13.408163070678711,"strength":12.438775062561035},"technical":{"corners":4.68367338180542,"crossing":2.7448978424072266,"dribbling":2.7448978424072266,"finishing":2.7448978424072266,"first_touch":10.5,"free_kicks":4.68367338180542,"heading":2.7448978424072266,"long_shots":1.7755101919174194,"long_throws":6.622448921203613,"marking":2.7448978424072266,"passing":11.469388008117676,"penalty_taking":4.68367338180542,"tackling":2.7448978424072266,"technique":10.5}}
@@ -297,6 +297,7 @@ test fm_position_mapping_tests::career_player_force_selection_flag_is_scoped_to_
 [FC_Sim][PlayerSkillMapFull] player=FC_Sim Career MF id=4294110591 source_attributes={"goalkeeping":{},"mental":{"aggression":65,"anticipation":60,"bravery":75,"composure":70,"concentration":60,"decisions":60,"determination":65,"flair":30,"leadership":50,"off_the_ball":55,"positioning":60,"teamwork":65,"vision":60,"work_rate":65},"physical":{"acceleration":55,"agility":60,"balance":70,"jumping_reach":65,"natural_fitness":70,"pace":55,"stamina":60,"strength":60},"technical":{"corners":40,"crossing":45,"dribbling":55,"finishing":30,"first_touch":60,"free_kick_taking":35,"heading":45,"long_shots":45,"long_throws":40,"marking":55,"passing":60,"penalty_taking":55,"tackling":60,"technique":65}} mapped_skills={"goalkeeping":{"aerial_reach":0.0,"command_of_area":0.0,"communication":0.0,"eccentricity":0.0,"first_touch":0.0,"handling":0.0,"kicking":0.0,"one_on_ones":0.0,"passing":0.0,"punching":0.0,"reflexes":0.0,"rushing_out":0.0,"throwing":0.0},"mental":{"aggression":13.408163070678711,"anticipation":12.438775062561035,"bravery":15.346938133239746,"composure":14.377551078796387,"concentration":12.438775062561035,"decisions":12.438775062561035,"determination":13.408163070678711,"flair":6.622448921203613,"leadership":10.5,"off_the_ball":11.469388008117676,"positioning":12.438775062561035,"teamwork":13.408163070678711,"vision":12.438775062561035,"work_rate":13.408163070678711},"physical":{"acceleration":11.469388008117676,"agility":12.438775062561035,"balance":14.377551078796387,"jumping":13.408163070678711,"natural_fitness":14.377551078796387,"pace":11.469388008117676,"stamina":12.438775062561035,"strength":12.438775062561035},"technical":{"corners":8.561223983764648,"crossing":9.530611991882324,"dribbling":11.469388008117676,"finishing":6.622448921203613,"first_touch":12.438775062561035,"free_kicks":7.591836452484131,"heading":9.530611991882324,"long_shots":9.530611991882324,"long_throws":8.561223983764648,"marking":11.469388008117676,"passing":12.438775062561035,"penalty_taking":11.469388008117676,"tackling":12.438775062561035,"technique":13.408163070678711}}
 [FC_Sim][CareerPlayerForceSelection] player=FC_Sim Career MF native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
 test fm_position_mapping_tests::injured_or_banned_career_player_is_not_forced_into_starting_eleven ... ok
+test fm_position_mapping_tests::final_metadata_includes_career_player_without_mutating_master_db ... ok
 [FC_Sim][CareerPlayerCandidate] club=JEONBUK_MOTORS native_id=4294110591 name=FC_Sim Career DF position=DF source=CareerProfile
 [FC_Sim][PlayerStateMap] player=송범근 native_id=1879671026 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
 [FC_Sim][PlayerSkillMap] player=송범근 id=1879671026 fm_position_group=GK source_finishing=10.0 source_long_shots=5.0 source_dribbling=10.0 source_positioning=60.0 source_decisions=65.0 source_composure=50.0 source_pace=45.0 mapped_finishing=2.74 mapped_long_shots=1.78 mapped_technique=10.50 mapped_off_the_ball=2.74 mapped_decisions=13.41 mapped_composure=10.50 mapped_pace=9.53 ca=127 pa=129
@@ -590,9 +591,9 @@ test fm_position_mapping_tests::injured_or_banned_career_player_is_not_forced_in
 [FC_Sim][TeamTacticsSource] club=JEONBUK_MOTORS native_club_id=5 formation=4-2-3-1 source=runtime_teams.formation_or_tactic style=Possession press=0.80 counter_press=0.75 defensive_line=0.70 compactness=0.70 plan_width=0.50 plan_tempo=0.50 plan_directness=0.50 commitment=0.44 selector=OpenFootball::SquadSelector bench=7 coach_card=OpenFootball::Tactics-derived
 test fm_position_mapping_tests::career_player_is_selected_in_a_compatible_slot_for_each_position_group ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.52s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.29s
 
-     Running unittests src\bin\open_football_standalone.rs (native\target\debug\build\fc_sim_native/c1e06dc08e499905\out\open_football_standalone-c1e06dc08e499905.exe)
+     Running unittests src\bin\open_football_standalone.rs (native\target\debug\build\fc_sim_native/c1a2c15cddc4caee\out\open_football_standalone-c1a2c15cddc4caee.exe)
 
 running 0 tests
 
