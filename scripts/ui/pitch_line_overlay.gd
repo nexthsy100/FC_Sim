@@ -1,7 +1,24 @@
+@tool
 extends Control
-## High-contrast football pitch markings aligned to the fitted portrait pitch artwork.
+## High-contrast football pitch markings with an editor-only geometry diagnostic overlay.
+
+@export var show_editor_debug := true:
+	set(value):
+		show_editor_debug = value
+		queue_redraw()
 
 var pitch_texture: Texture2D
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sync_editor_texture()
+	queue_redraw()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		queue_redraw()
 
 
 func configure(texture: Texture2D) -> void:
@@ -10,7 +27,17 @@ func configure(texture: Texture2D) -> void:
 	queue_redraw()
 
 
+func _sync_editor_texture() -> void:
+	if not Engine.is_editor_hint():
+		return
+	var board := get_parent().get_node_or_null("PitchBoard") as TextureRect
+	if board != null:
+		pitch_texture = board.texture
+
+
 func _draw() -> void:
+	if Engine.is_editor_hint():
+		_sync_editor_texture()
 	if size.x <= 0.0 or size.y <= 0.0:
 		return
 	var fitted := Rect2(Vector2.ZERO, size)
@@ -23,7 +50,7 @@ func _draw() -> void:
 	if fitted.size.x <= 0.0 or fitted.size.y <= 0.0:
 		return
 
-	# Slight dark under-stroke keeps the white markings readable over grass.
+	# Current white pitch-line geometry. The editor diagnostic is drawn separately.
 	var line_color := Color(1.0, 1.0, 1.0, 0.96)
 	var shadow_color := Color(0.02, 0.08, 0.05, 0.72)
 	var line_width := maxf(1.5, minf(fitted.size.x, fitted.size.y) * 0.003)
@@ -59,6 +86,26 @@ func _draw() -> void:
 	var spot_offset := field.size.y * 0.105
 	for spot_y in [field.position.y + spot_offset, field.end.y - spot_offset]:
 		draw_circle(Vector2(center.x, spot_y), line_width * 1.15, line_color)
+
+	if Engine.is_editor_hint() and show_editor_debug:
+		_draw_editor_debug(fitted, field, center, center_radius, top_box, bottom_box, top_goal, bottom_goal)
+
+
+func _draw_editor_debug(fitted: Rect2, field: Rect2, center: Vector2, center_radius: float, top_box: Rect2, bottom_box: Rect2, top_goal: Rect2, bottom_goal: Rect2) -> void:
+	var font := ThemeDB.fallback_font
+	var font_size := 14
+	# Red = fitted image bounds; cyan = pitch axes; orange = box geometry; magenta = center circle.
+	_draw_rect_line(fitted, Color(1.0, 0.2, 0.2, 0.95), 2.0)
+	_draw_rect_line(field, Color(1.0, 0.65, 0.1, 0.95), 2.0)
+	draw_line(Vector2(center.x, fitted.position.y), Vector2(center.x, fitted.end.y), Color(0.1, 0.9, 1.0, 0.8), 1.5, true)
+	draw_line(Vector2(fitted.position.x, center.y), Vector2(fitted.end.x, center.y), Color(0.1, 0.9, 1.0, 0.8), 1.5, true)
+	_draw_circle_line(center, center_radius, Color(1.0, 0.2, 1.0, 0.95), 2.0)
+	for box in [top_box, bottom_box, top_goal, bottom_goal]:
+		_draw_rect_line(box, Color(1.0, 0.65, 0.1, 0.9), 2.0)
+	var label_color := Color(1.0, 1.0, 0.2, 1.0)
+	draw_string(font, fitted.position + Vector2(8.0, 20.0), "IMAGE %.0f x %.0f" % [fitted.size.x, fitted.size.y], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, label_color)
+	draw_string(font, field.position + Vector2(8.0, 40.0), "FIELD %.1f x %.1f" % [field.size.x, field.size.y], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, label_color)
+	draw_string(font, center + Vector2(10.0, -8.0), "CENTER (%.1f, %.1f)" % [center.x, center.y], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.1, 0.9, 1.0, 1.0))
 
 
 func _draw_rect_line(rect: Rect2, color: Color, width: float) -> void:
