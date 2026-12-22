@@ -383,9 +383,6 @@ impl Ball {
                 ) >= AwaitedRestart::CORNER_BOX_TARGET,
                 AwaitedRestart::CORNER_SETUP_CEILING,
             ),
-            // The opponents out of his area and his side in its shape —
-            // the side's motion is the restart's to remember, where they
-            // stand is the shape's to judge.
             // Law 16 requires the opponents to leave the penalty area.
             // The kicking side does not have to become motionless before
             // the keeper may restart; waiting for its tactical movement to
