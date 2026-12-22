@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://dnyvc4w3pwvbl"]
+[gd_scene load_steps=8 format=3 uid="uid://dnyvc4w3pwvbl"]
 
 [ext_resource type="Script" uid="uid://5gubwihaff6f" path="res://scripts/screens/match_preparation.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
@@ -7,6 +7,14 @@
 [ext_resource type="Script" uid="uid://b7tapbkwuj2vc" path="res://scripts/ui/pitch_line_overlay.gd" id="4_lines"]
 [ext_resource type="PackedScene" uid="uid://bcn8x0s4g3ayi" path="res://scenes/match_player_marker.tscn" id="5_marker"]
 [ext_resource type="Texture2D" uid="uid://okaijoyorc6m" path="res://assets/ui/Sample/Sample_BG.png" id="6_background"]
+[ext_resource type="Texture2D" path="res://assets/ui/panels/panel_default.png" id="7_panel"]
+
+[sub_resource type="StyleBoxTexture" id="PanelStyle"]
+texture = ExtResource("7_panel")
+texture_margin_left = 30.0
+texture_margin_top = 30.0
+texture_margin_right = 30.0
+texture_margin_bottom = 30.0
 
 [node name="MatchPreparation" type="Control" unique_id=1799539916]
 layout_mode = 3
@@ -51,6 +59,7 @@ text = "경기 준비"
 
 [node name="FixturePanel" type="PanelContainer" parent="SafeArea/RootLayout" unique_id=381996154]
 layout_mode = 2
+theme_override_styles/panel = SubResource("PanelStyle")
 
 [node name="FixtureColumn" type="VBoxContainer" parent="SafeArea/RootLayout/FixturePanel" unique_id=1931487716]
 layout_mode = 2
@@ -229,6 +238,7 @@ autowrap_mode = 3
 
 [node name="TacticsPanel" type="PanelContainer" parent="SafeArea/RootLayout" unique_id=1219363683]
 layout_mode = 2
+theme_override_styles/panel = SubResource("PanelStyle")
 
 [node name="TacticsColumn" type="VBoxContainer" parent="SafeArea/RootLayout/TacticsPanel" unique_id=1342061622]
 layout_mode = 2
