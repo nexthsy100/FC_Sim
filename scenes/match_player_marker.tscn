@@ -49,16 +49,16 @@ career_panel_style = SubResource("StyleBoxFlat_career")
 
 [node name="Connector" type="Line2D" parent="."]
 z_index = 0
-width = 2.0
+width = 6.0
 default_color = Color(1, 1, 1, 0.95)
 antialiased = true
 
 [node name="PositionAnchor" type="Panel" parent="."]
 z_index = 1
-offset_left = -6.0
-offset_top = -6.0
-offset_right = 6.0
-offset_bottom = 6.0
+offset_left = -18.0
+offset_top = -18.0
+offset_right = 18.0
+offset_bottom = 18.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_anchor")
 mouse_filter = 2
 
