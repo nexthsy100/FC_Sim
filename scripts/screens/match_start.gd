@@ -22,6 +22,10 @@ var _fixture_id := ""
 var _runtime: Object
 var _started := false
 var _live_session_id := 0
+# Open Football advances its match clock by 10 ms per engine tick.
+# Process 10 ticks for each 100 ms of real elapsed time: 1:1 wall-clock physics.
+const LIVE_ADVANCE_INTERVAL_SEC := 0.10
+const LIVE_TICKS_PER_INTERVAL := 10
 var _live_accumulator := 0.0
 var _live_markers: Dictionary = {}
 @onready var _start_button: Button = $SafeArea/Content/StartButton
@@ -287,10 +291,14 @@ func _process(delta: float) -> void:
 	if not _started or _live_session_id <= 0:
 		return
 	_live_accumulator += delta
-	if _live_accumulator < 0.10:
+	# Keep fractional frame time instead of discarding it. If a frame stalls,
+	# advance the matching number of 10 ms engine ticks without changing speed.
+	var advance_batches := int(floor(_live_accumulator / LIVE_ADVANCE_INTERVAL_SEC))
+	if advance_batches <= 0:
 		return
-	_live_accumulator = 0.0
-	var advanced := FixtureMatchRunner.advance_live_fixture(_live_session_id, 30)
+	_live_accumulator -= float(advance_batches) * LIVE_ADVANCE_INTERVAL_SEC
+	var tick_budget := advance_batches * LIVE_TICKS_PER_INTERVAL
+	var advanced := FixtureMatchRunner.advance_live_fixture(_live_session_id, tick_budget)
 	if not bool(advanced.get("success", false)):
 		var failure_reason := str(advanced.get("error", "unknown"))
 		_started = false
@@ -337,6 +345,7 @@ func _on_start_pressed() -> void:
 		_status_label.text = "실시간 세션 ID를 받지 못했습니다."
 		return
 	_started = true
+	_live_accumulator = 0.0
 	_start_button.disabled = true
 	_start_button.text = "경기 진행 중..."
 	_status_label.text = "실시간 경기 진행 중 · 선수 위치가 갱신됩니다."
