@@ -91,20 +91,27 @@ func _draw() -> void:
 		_draw_label("OPEN FOOTBALL | 840 x 545 units | 105 x 68.125 m", Vector2(r.position.x + 4.0, r.end.y - 5.0), Color(1.0, 0.78, 0.18, 1.0))
 
 func _fitted_pitch_rect() -> Rect2:
-	if pitch_texture == null:
-		return Rect2(Vector2.ZERO, size)
-	var source := pitch_texture.get_size()
-	if source.x <= 0.0 or source.y <= 0.0:
-		return Rect2(Vector2.ZERO, size)
-	var scale_factor := minf(size.x / source.x, size.y / source.y)
-	var fitted := source * scale_factor
+	var target_ratio := WIDTH_M / LENGTH_M if portrait_orientation else LENGTH_M / WIDTH_M
+	var fitted := size
+	if size.x <= 0.0 or size.y <= 0.0:
+		return Rect2()
+	if size.x / size.y > target_ratio:
+		fitted.x = size.y * target_ratio
+	else:
+		fitted.y = size.x / target_ratio
 	return Rect2((size - fitted) * 0.5, fitted)
 
 func _world_to_screen(r: Rect2, point: Vector2) -> Vector2:
-	# Portrait board: world X/length is screen Y; world Y/width is screen X.
+	if portrait_orientation:
+		# Portrait board: native X/length is screen Y; native Y/width is screen X.
+		return Vector2(
+			r.position.x + (point.y + HALF_WIDTH_M) / WIDTH_M * r.size.x,
+			r.position.y + (point.x + HALF_LENGTH_M) / LENGTH_M * r.size.y
+		)
+	# Match playback: native X/length is horizontal and native Y/width is vertical.
 	return Vector2(
-		r.position.x + (point.y + HALF_WIDTH_M) / WIDTH_M * r.size.x,
-		r.position.y + (point.x + HALF_LENGTH_M) / LENGTH_M * r.size.y
+		r.position.x + (point.x + HALF_LENGTH_M) / LENGTH_M * r.size.x,
+		r.position.y + (point.y + HALF_WIDTH_M) / WIDTH_M * r.size.y
 	)
 
 func _draw_pitch_line(r: Rect2, a: Vector2, b: Vector2, color: Color, width: float) -> void:
