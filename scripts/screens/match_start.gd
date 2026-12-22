@@ -19,6 +19,10 @@ const MARKER_LAYOUT = preload("res://scripts/systems/player_marker_layout.gd")
 var _fixture: Dictionary = {}
 var _fixture_id := ""
 var _runtime: Object
+var _started := false
+var _live_session_id := 0
+var _live_accumulator := 0.0
+var _live_markers: Dictionary = {}
 @onready var _start_button: Button = $SafeArea/Content/StartButton
 @onready var _status_label: Label = $SafeArea/Content/Status
 @onready var _pitch_stage: Control = $SafeArea/Content/PitchStage
@@ -74,7 +78,7 @@ func _configure_screen_data() -> void:
 	for action_key in _action_buttons.keys():
 		var button := _action_buttons[action_key] as Button
 		button.pressed.connect(_on_user_action_pressed.bind(str(action_key)))
-		_ball_marker.visible = false
+	_ball_marker.visible = false
 
 func _on_pass_pressed() -> void:
 	_on_user_action_pressed("pass")
