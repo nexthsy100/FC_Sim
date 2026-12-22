@@ -44,6 +44,7 @@ echo [80%%] STAGE=COPY_RELEASE_DLL
 set "STAGE=COPY_RELEASE_DLL"
 if not exist "%PROJECT%\bin\windows\release" mkdir "%PROJECT%\bin\windows\release"
 copy /Y "target\release\fc_sim_native.dll" "%PROJECT%\bin\windows\release\fc_sim_native.dll" >> "%LOG%" 2>&1
+copy /Y "target\release\fc_sim_native.dll" "%PROJECT%\bin\windows\release\fc_sim_native_season1.dll" >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
   set "CAUSE=Could not copy release DLL to bin\windows\release"
@@ -54,9 +55,14 @@ if not exist "%PROJECT%\bin\windows\release\fc_sim_native.dll" (
   set "CAUSE=Release DLL missing after copy"
   goto :failed
 )
+if not exist "%PROJECT%\bin\windows\release\fc_sim_native_season1.dll" (
+  set "EXIT_CODE=1"
+  set "CAUSE=Season 1 isolated DLL missing after copy"
+  goto :failed
+)
 
 echo [100%%] PASS: Release native extension built
-echo [INFO] DLL=%PROJECT%\bin\windows\release\fc_sim_native.dll
+echo [INFO] DLL=%PROJECT%\bin\windows\release\fc_sim_native_season1.dll
 echo [INFO] LOG=%LOG%
 exit /b 0
 
