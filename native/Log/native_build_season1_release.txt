@@ -1,22 +1,29 @@
 [FC_Sim] Open Football goalkeeper diagnostics patch applied.
    Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
    Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
-error[E0603]: constant `MATCH_HALF_TIME_MS` is private
-    --> src\lib.rs:1935:46
-     |
-1935 |         open_football_core::r#match::engine::MATCH_HALF_TIME_MS);
-     |                                              ^^^^^^^^^^^^^^^^^^ private constant
-     |
-note: the constant `MATCH_HALF_TIME_MS` is defined here
-    --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\mod.rs:31:36
-     |
-  31 |     BallSide, MATCH_EXTRA_TIME_MS, MATCH_HALF_TIME_MS, MATCH_TIME_MS, MatchFieldSize,
-     |                                    ^^^^^^^^^^^^^^^^^^
-help: import `MATCH_HALF_TIME_MS` directly
-     |
-1935 -         open_football_core::r#match::engine::MATCH_HALF_TIME_MS);
-1935 +         core::r#match::engine::engine::types::clock::MATCH_HALF_TIME_MS);
-     |
+warning: method `simulate_demo_match` is never used
+   --> src\lib.rs:836:8
+    |
+543 | impl OpenFootballRuntime {
+    | ------------------------ method in this implementation
+...
+836 |     fn simulate_demo_match(&self) -> GString {
+    |        ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
-For more information about this error, try `rustc --explain E0603`.
-error: could not compile `fc_sim_native` (lib) due to 1 previous error
+warning: function `run_demo_match` is never used
+    --> src\lib.rs:1776:4
+     |
+1776 | fn run_demo_match() -> Result<String, String> {
+     |    ^^^^^^^^^^^^^^
+
+warning: function `build_player_metadata_json` is never used
+    --> src\lib.rs:1807:4
+     |
+1807 | fn build_player_metadata_json(player_ids: &[u32]) -> Result<String, String> {
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `fc_sim_native` (lib) generated 3 warnings
+    Finished `release` profile [optimized] target(s) in 3m 43s
+        1 file(s) copied.
