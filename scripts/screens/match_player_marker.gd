@@ -10,12 +10,14 @@ class_name MatchPlayerMarker
 @onready var anchor_dot: Panel = $PositionAnchor
 
 var normalized_position := Vector2(0.5, 0.5)
+var position_group: String = ""
 
 func configure(starter: Dictionary, position_value: Vector2) -> void:
 	var is_career_player := bool(starter.get("is_career_player", false))
 	var name_value := str(starter.get("name", "선수"))
-	var position_group := _position_name(str(starter.get("position_group", "")))
-	position_label.text = position_group
+	position_group = str(starter.get("position_group", "")).to_upper()
+	var position_title := _position_name(position_group)
+	position_label.text = position_title
 	player_name_label.text = ("★ " if is_career_player else "") + name_value
 	if is_career_player and career_panel_style != null:
 		marker_panel.add_theme_stylebox_override("panel", career_panel_style)
