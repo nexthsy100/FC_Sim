@@ -13,6 +13,7 @@ if ([string]::IsNullOrWhiteSpace($godot) -or
 $writer = $null
 $seen = 0
 $kept = 0
+$keeperSetTrackOmitted = 0
 $exitCode = 1
 try {
     $writer = [System.IO.StreamWriter]::new($logPath, $false, [System.Text.UTF8Encoding]::new($false))
@@ -20,6 +21,10 @@ try {
     & $godot --headless --path $projectRoot "res://tools/run_season1_local.tscn" 2>&1 | ForEach-Object {
         $line = [string]$_
         $seen++
+        if ($line -match '^\[FC_Sim\]\[KeeperSetTrack\]') {
+            $keeperSetTrackOmitted++
+            continue
+        }
         $keep = $line -match '\[Season1\]|\[Season1Smoke\]|\[FixtureMatchRunner\].*DATE_SIMULATION_BATCH_COMPLETE|\[(TestDatabase|SeasonSchedule|PlayerCareerState|PlayerCareerStats|CareerProfile|GameState|LeagueStandings)\]|\[FC_Sim\]\[(KLeagueRoster|MatchTacticsMap|ShotDecisionConfig|MatchSetup|GoalkeeperTakeBallExitDiag|AttackCensus|ForwardShotDecisionDiag|ForwardShotDistanceBand|ForwardShotFactorByDistance)\]|Godot Engine|ERROR|FAILED|WARNING|Parse Error'
         if ($keep) {
             Write-Host $line
@@ -36,7 +41,7 @@ catch {
 }
 finally {
     if ($null -ne $writer) {
-        $writer.WriteLine("[Season1] LOG_FILTER_SUMMARY kept=$kept total_seen=$seen omitted=$($seen - $kept)")
+        $writer.WriteLine("[Season1] LOG_FILTER_SUMMARY kept=$kept total_seen=$seen omitted=$($seen - $kept) keeper_set_track_omitted=$keeperSetTrackOmitted")
         $writer.Dispose()
     }
 }
