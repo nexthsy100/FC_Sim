@@ -13,7 +13,7 @@ use crate::r#match::engine::engine::FootballEngine;
 use crate::r#match::engine::result::{DeadTime, PlayingTime, Score};
 use crate::r#match::{
     MATCH_EXTRA_TIME_MS, MATCH_HALF_TIME_MS, MATCH_TIME_MS, MatchContext, MatchField,
-    MatchPlayerCollection, MatchState, StateManager, SubstitutionWindows,
+    MatchPlayerCollection, MatchState, PlayerSide, StateManager, SubstitutionWindows,
 };
 use nalgebra::Vector3;
 
@@ -67,7 +67,7 @@ fn current_tick_is_simulation_time_and_match_tick_is_match_clock_time() {
     assert_eq!(context.simulation_tick(), 10);
     assert_eq!(context.match_tick(), 180);
 
-    context.record_conceded(crate::PlayerSide::Left);
+    context.record_conceded(PlayerSide::Left);
     assert_eq!(context.last_conceded_tick[0], 180);
 }
 
