@@ -124,11 +124,12 @@ func _run() -> void:
 		if smoke_fixture.is_empty():
 			_fail("SINGLE_FIXTURE_SMOKE", "fixture not found: " + _smoke_fixture_id)
 			FixtureMatchRunner.clear_runtime()
-		runtime = null
+			runtime = null
 			return
-		if _run_single_fixture_smoke(runtime, smoke_fixture):
-			FixtureMatchRunner.clear_runtime()
+		var smoke_success := _run_single_fixture_smoke(runtime, smoke_fixture)
+		FixtureMatchRunner.clear_runtime()
 		runtime = null
+		if smoke_success:
 			print("[Season1Smoke] [100%] SINGLE_FIXTURE_SMOKE_COMPLETE")
 			get_tree().quit(0)
 		return
