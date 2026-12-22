@@ -1,37 +1,37 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3 uid="uid://bdk7schcp0fh8"]
 
-[ext_resource type="Script" path="res://scripts/screens/match_start.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://1e5nicac4x26" path="res://scripts/screens/match_start.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
-[ext_resource type="Texture2D" path="res://assets/ui/Sample/Sample_BG.png" id="3_background"]
-[ext_resource type="Texture2D" path="res://assets/ui/GamePlay/Match_Pitch_Turf_Portrait.svg" id="4_pitch"]
-[ext_resource type="Script" path="res://scripts/ui/pitch_line_overlay.gd" id="5_lines"]
-[ext_resource type="PackedScene" path="res://scenes/match_live_player_marker.tscn" id="6_marker"]
+[ext_resource type="Texture2D" uid="uid://okaijoyorc6m" path="res://assets/ui/Sample/Sample_BG.png" id="3_background"]
+[ext_resource type="Texture2D" uid="uid://imn8ts1dmj61" path="res://assets/ui/GamePlay/Soccer_Ground.png" id="4_m3bw3"]
+[ext_resource type="Texture2D" uid="uid://dmm401tcq1e8a" path="res://assets/ui/GamePlay/Match_Pitch_Turf_Portrait.svg" id="4_pitch"]
+[ext_resource type="Script" uid="uid://b7tapbkwuj2vc" path="res://scripts/ui/pitch_line_overlay.gd" id="5_lines"]
 
-[node name="MatchStart" type="Control"]
-theme = ExtResource("2_theme")
+[node name="MatchStart" type="Control" unique_id=1883389894]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("2_theme")
 script = ExtResource("1_script")
 
-[node name="Background" type="TextureRect" parent="."]
+[node name="Background" type="TextureRect" parent="." unique_id=146200542]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 texture = ExtResource("3_background")
 expand_mode = 1
 stretch_mode = 6
-mouse_filter = 2
 
-[node name="ErrorMessage" type="Label" parent="."]
+[node name="ErrorMessage" type="Label" parent="." unique_id=304576262]
 visible = false
-anchors_preset = 8
+layout_mode = 0
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
@@ -41,20 +41,23 @@ offset_top = -70.0
 offset_right = 280.0
 offset_bottom = 70.0
 theme_override_font_sizes/font_size = 24
-autowrap_mode = 3
 horizontal_alignment = 1
 vertical_alignment = 1
+autowrap_mode = 3
 
-[node name="BackButton" type="Button" parent="."]
+[node name="BackButton" type="Button" parent="." unique_id=471757456]
 layout_mode = 1
 anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
 offset_left = 16.0
 offset_top = 14.0
 offset_right = 148.0
 offset_bottom = 62.0
+grow_horizontal = 0
 text = "‹ 뒤로"
 
-[node name="SettingsButton" type="Button" parent="."]
+[node name="SettingsButton" type="Button" parent="." unique_id=574985655]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -63,139 +66,148 @@ offset_left = -148.0
 offset_top = 14.0
 offset_right = -16.0
 offset_bottom = 62.0
+grow_horizontal = 0
 text = "⚙ 설정"
 
-[node name="SettingsDialog" type="AcceptDialog" parent="."]
+[node name="SettingsDialog" type="AcceptDialog" parent="." unique_id=810830299]
 title = "설정"
-dialog_text = "FC_Sim 게임 설정\n화면 방향: 세로\n기준 해상도: 1080 × 2340\n\n세부 설정 항목은 순차적으로 연결합니다."
 ok_button_text = "확인"
+dialog_text = "FC_Sim 게임 설정
+화면 방향: 세로
+기준 해상도: 1080 × 2340
 
-[node name="SafeArea" type="MarginContainer" parent="."]
+세부 설정 항목은 순차적으로 연결합니다."
+
+[node name="SafeArea" type="MarginContainer" parent="." unique_id=884053093]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_top = 72.0
+grow_horizontal = 2
+grow_vertical = 2
 theme_override_constants/margin_left = 18
 theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 18
 theme_override_constants/margin_bottom = 16
 
-[node name="Content" type="VBoxContainer" parent="SafeArea"]
+[node name="Content" type="VBoxContainer" parent="SafeArea" unique_id=1817613396]
 layout_mode = 2
 theme_override_constants/separation = 9
 
-[node name="Title" type="Label" parent="SafeArea/Content"]
+[node name="Title" type="Label" parent="SafeArea/Content" unique_id=1496182812]
 layout_mode = 2
 theme_override_font_sizes/font_size = 27
 text = "경기 시작"
 
-[node name="MatchTitle" type="Label" parent="SafeArea/Content"]
+[node name="MatchTitle" type="Label" parent="SafeArea/Content" unique_id=1372076212]
 layout_mode = 2
 theme_override_font_sizes/font_size = 21
-autowrap_mode = 3
 horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="MatchMeta" type="Label" parent="SafeArea/Content"]
+[node name="MatchMeta" type="Label" parent="SafeArea/Content" unique_id=1291739874]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.843, 0.714, 0.42, 1)
 horizontal_alignment = 1
 
-[node name="PitchStage" type="Control" parent="SafeArea/Content"]
+[node name="PitchStage" type="Control" parent="SafeArea/Content" unique_id=797331796]
 custom_minimum_size = Vector2(0, 420)
+clip_contents = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-clip_contents = true
 
-[node name="PitchBoard" type="TextureRect" parent="SafeArea/Content/PitchStage"]
+[node name="PitchBoard" type="TextureRect" parent="SafeArea/Content/PitchStage" unique_id=134714638]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("4_pitch")
+mouse_filter = 2
+texture = ExtResource("4_m3bw3")
 expand_mode = 1
 stretch_mode = 5
-mouse_filter = 2
 
-[node name="PitchLines" type="Control" parent="SafeArea/Content/PitchStage"]
+[node name="PitchLines" type="Control" parent="SafeArea/Content/PitchStage" unique_id=1104707084]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 script = ExtResource("5_lines")
 pitch_texture = ExtResource("4_pitch")
 
-[node name="BallMarker" type="ColorRect" parent="SafeArea/Content/PitchStage"]
+[node name="BallMarker" type="ColorRect" parent="SafeArea/Content/PitchStage" unique_id=1228663069]
 visible = false
 z_index = 10
+layout_mode = 0
 offset_right = 9.0
 offset_bottom = 9.0
 mouse_filter = 2
 color = Color(0.957, 0.827, 0.369, 1)
 
-[node name="Score" type="Label" parent="SafeArea/Content"]
+[node name="Score" type="Label" parent="SafeArea/Content" unique_id=187731480]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "0  -  0"
 horizontal_alignment = 1
 
-[node name="Clock" type="Label" parent="SafeArea/Content"]
+[node name="Clock" type="Label" parent="SafeArea/Content" unique_id=115754758]
 layout_mode = 2
 text = "경기 시작 전"
 horizontal_alignment = 1
 
-[node name="ActionTitle" type="Label" parent="SafeArea/Content"]
+[node name="ActionTitle" type="Label" parent="SafeArea/Content" unique_id=817018808]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.843, 0.714, 0.42, 1)
 text = "내 선수 행동"
 
-[node name="ActionRow" type="HBoxContainer" parent="SafeArea/Content"]
+[node name="ActionRow" type="HBoxContainer" parent="SafeArea/Content" unique_id=1673848555]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="PassButton" type="Button" parent="SafeArea/Content/ActionRow"]
+[node name="PassButton" type="Button" parent="SafeArea/Content/ActionRow" unique_id=920476111]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
+disabled = true
 text = "패스"
-disabled = true
 
-[node name="ShootButton" type="Button" parent="SafeArea/Content/ActionRow"]
+[node name="ShootButton" type="Button" parent="SafeArea/Content/ActionRow" unique_id=1232606517]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
+disabled = true
 text = "슛"
-disabled = true
 
-[node name="DribbleButton" type="Button" parent="SafeArea/Content/ActionRow"]
+[node name="DribbleButton" type="Button" parent="SafeArea/Content/ActionRow" unique_id=1048597954]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "드리블"
 disabled = true
+text = "드리블"
 
-[node name="ActionStatus" type="Label" parent="SafeArea/Content"]
+[node name="ActionStatus" type="Label" parent="SafeArea/Content" unique_id=770338961]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.663, 0.741, 0.808, 1)
+theme_override_font_sizes/font_size = 12
 text = "내 선수가 공을 소유하면 행동을 선택할 수 있습니다."
 
-[node name="Status" type="Label" parent="SafeArea/Content"]
+[node name="Status" type="Label" parent="SafeArea/Content" unique_id=1179623761]
 layout_mode = 2
-autowrap_mode = 3
 text = "경기 엔진 연결 확인 중..."
+autowrap_mode = 3
 
-[node name="StartButton" type="Button" parent="SafeArea/Content"]
+[node name="StartButton" type="Button" parent="SafeArea/Content" unique_id=1381633675]
 custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "경기 시작"
 disabled = true
+text = "경기 시작"
 
 [connection signal="pressed" from="BackButton" to="." method="_go_back_to_preparation"]
 [connection signal="pressed" from="SettingsButton" to="." method="_on_settings_pressed"]
