@@ -127,11 +127,30 @@ if not "!EXIT_CODE!"=="0" (
   goto :failed
 )
 
-echo [100%%] PASS: Release native extension built and SHA256-verified
+echo [90%%] STAGE=GENERATE_GDEXTENSION_CONFIGS
+set "STAGE=GENERATE_GDEXTENSION_CONFIGS"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0write_gdextension_configs.ps1" -DllDirectory "%DLL_DIR%" >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Could not generate Godot GDExtension configuration files in %DLL_DIR%"
+  goto :failed
+)
+if not exist "%DLL_DIR%\\fc_sim_native.gdextension" (
+  set "EXIT_CODE=1"
+  set "CAUSE=Standard GDExtension config is missing after generation"
+  goto :failed
+)
+if not exist "%DLL_DIR%\\fc_sim_native_season1.gdextension" (
+  set "EXIT_CODE=1"
+  set "CAUSE=Season 1 GDExtension config is missing after generation"
+  goto :failed
+)
+
+echo [100%%] PASS: Release native DLLs and GDExtension configs created and DLL SHA256-verified
 echo [INFO] SOURCE_DLL=target\release\fc_sim_native.dll
 echo [INFO] STANDARD_DLL=%DLL_DIR%\fc_sim_native.dll SIZE=!STANDARD_DLL_SIZE!
 echo [INFO] SEASON1_DLL=%DLL_DIR%\fc_sim_native_season1.dll SIZE=!SEASON1_DLL_SIZE!
-echo [INFO] LOG=%LOG%
+echo [INFO] STANDARD_GDEXTENSION=%DLL_DIR%\\fc_sim_native.gdextension\necho [INFO] SEASON1_GDEXTENSION=%DLL_DIR%\\fc_sim_native_season1.gdextension\necho [INFO] LOG=%LOG%
 exit /b 0
 
 :failed
