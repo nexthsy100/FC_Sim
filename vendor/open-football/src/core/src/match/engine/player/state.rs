@@ -1229,6 +1229,28 @@ impl PlayerMatchState {
         if let Some(team) = tick_context.ball.restarting_team
             && player_position_group != PlayerFieldPositionGroup::Goalkeeper
         {
+            // The restart taker is the one player who should not jog
+            // through the dead-ball interval: fetching the ball and
+            // carrying it back are presentation downtime, not live-play
+            // movement. Keep both legs physical and bounded by his own
+            // conditioned sprint capability, but let him cover them
+            // faster than the rest of the side moving into shape.
+            //
+            // Fetch at a brisk run; carry the ball back at a controlled
+            // jog. The distinction is driven by the engine's existing
+            // restart_carrier ownership, so it ends automatically when
+            // the ball is placed and never changes normal-play speed.
+            if tick_context.ball.restart_taker == Some(player.id) {
+                const RESTART_FETCH_SPEED_FRACTION: f32 = 0.90;
+                const RESTART_CARRY_SPEED_FRACTION: f32 = 0.68;
+                let fraction = if tick_context.ball.restart_carrier == Some(player.id) {
+                    RESTART_CARRY_SPEED_FRACTION
+                } else {
+                    RESTART_FETCH_SPEED_FRACTION
+                };
+                return sprint_capability * fraction;
+            }
+
             max_speed = max_speed.min(
                 sprint_capability
                     * MovementEffort::dead_ball_ceiling(
