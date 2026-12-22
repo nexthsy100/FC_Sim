@@ -37,10 +37,11 @@ var loaded := false
 var load_error := ""
 
 func _ready() -> void:
-	if OS.get_environment("FC_SIM_SAFE_VERIFY") == "1":
+	var season1_run_id := OS.get_environment("FC_SIM_SEASON1_RUN_ID").strip_edges()
+	if not season1_run_id.is_empty():
+		save_path = "user://fc_sim_season1_" + season1_run_id + "_season_schedule.json"
+	elif OS.get_environment("FC_SIM_SAFE_VERIFY") == "1":
 		save_path = "user://fc_sim_safe_verify_season_schedule.json"
-	load_schedule()
-
 func load_schedule() -> bool:
 	fixtures.clear()
 	load_error = ""
