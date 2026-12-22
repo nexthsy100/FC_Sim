@@ -17,6 +17,7 @@ const CORNER_RADIUS_M := 1.0
 const GOAL_HALF_WIDTH_M := 3.625
 const NET_DEPTH_M := 1.9
 
+@export var portrait_orientation: bool = true
 @export var pitch_texture: Texture2D:
 	set(value):
 		pitch_texture = value
