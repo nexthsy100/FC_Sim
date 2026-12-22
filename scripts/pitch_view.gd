@@ -57,20 +57,8 @@ func _draw() -> void:
 	var field_origin := (size - field_size) * 0.5
 	var field := Rect2(field_origin, field_size)
 	draw_rect(field, Color(0.08, 0.42, 0.22), true)
-	draw_rect(field, Color.WHITE, false, 2.0)
-	draw_line(field.position + Vector2(field.size.x * 0.5, 0), field.position + Vector2(field.size.x * 0.5, field.size.y), Color.WHITE, 2.0)
-	draw_arc(field.get_center(), minf(field.size.x, field.size.y) * 0.14, 0.0, TAU, 64, Color.WHITE, 2.0)
-	draw_circle(field.get_center(), 3.0, Color.WHITE)
-
+	_draw_open_football_markings(field)
 	_draw_open_football_debug_grid(field)
-
-	var box_width := field.size.x * 0.16
-	var box_height := field.size.y * 0.58
-	var box_y := field.position.y + (field.size.y - box_height) * 0.5
-	draw_rect(Rect2(field.position.x, box_y, box_width, box_height), Color.WHITE, false, 2.0)
-	draw_rect(Rect2(field.end.x - box_width, box_y, box_width, box_height), Color.WHITE, false, 2.0)
-	draw_rect(Rect2(field.position.x, field.position.y + field.size.y * 0.34, field.size.x * 0.055, field.size.y * 0.32), Color.WHITE, false, 2.0)
-	draw_rect(Rect2(field.end.x - field.size.x * 0.055, field.position.y + field.size.y * 0.34, field.size.x * 0.055, field.size.y * 0.32), Color.WHITE, false, 2.0)
 
 	if _frames.is_empty():
 		return
@@ -116,6 +104,87 @@ func _draw() -> void:
 		draw_circle(ball_pos, radius, Color(0.98, 0.96, 0.82))
 		draw_arc(ball_pos, radius, 0.0, TAU, 20, Color(0.08, 0.08, 0.08), 1.2)
 
+
+
+const FIELD_LENGTH_M := 105.0
+const FIELD_WIDTH_M := 68.125
+const HALF_LENGTH_M := 52.5
+const HALF_WIDTH_M := 34.0625
+const PENALTY_DEPTH_M := 16.5
+const PENALTY_WIDTH_M := 40.32
+const GOAL_AREA_DEPTH_M := 5.5
+const GOAL_AREA_WIDTH_M := 18.32
+const CENTRE_RADIUS_M := 9.15
+const PENALTY_SPOT_M := 11.0
+const CORNER_RADIUS_M := 1.0
+const GOAL_HALF_WIDTH_M := 3.625
+const NET_DEPTH_M := 1.9
+
+
+func _world_to_match_screen(field: Rect2, point: Vector2) -> Vector2:
+	return Vector2(
+		field.position.x + (point.x + HALF_LENGTH_M) / FIELD_LENGTH_M * field.size.x,
+		field.position.y + (point.y + HALF_WIDTH_M) / FIELD_WIDTH_M * field.size.y
+	)
+
+
+func _mark_line(field: Rect2, a: Vector2, b: Vector2, color: Color = Color.WHITE, width: float = 2.0) -> void:
+	draw_line(_world_to_match_screen(field, a), _world_to_match_screen(field, b), color, width, true)
+
+
+func _mark_box(field: Rect2, centre_x: float, depth: float, width: float) -> void:
+	var x0 := centre_x - depth * 0.5
+	var x1 := centre_x + depth * 0.5
+	var y0 := -width * 0.5
+	var y1 := width * 0.5
+	_mark_line(field, Vector2(x0, y0), Vector2(x1, y0))
+	_mark_line(field, Vector2(x1, y0), Vector2(x1, y1))
+	_mark_line(field, Vector2(x1, y1), Vector2(x0, y1))
+	_mark_line(field, Vector2(x0, y1), Vector2(x0, y0))
+
+
+func _mark_arc(field: Rect2, centre: Vector2, radius: float, from_angle: float, to_angle: float, color: Color = Color.WHITE) -> void:
+	var steps := maxi(16, int(ceil(absf(to_angle - from_angle) * 32.0)))
+	var previous := centre + Vector2(cos(from_angle), sin(from_angle)) * radius
+	for index in range(1, steps + 1):
+		var angle := lerpf(from_angle, to_angle, float(index) / float(steps))
+		var point := centre + Vector2(cos(angle), sin(angle)) * radius
+		_mark_line(field, previous, point, color, 2.0)
+		previous = point
+
+
+func _draw_open_football_markings(field: Rect2) -> void:
+	var white := Color(0.98, 0.98, 0.95, 1.0)
+	var goal_color := Color(1.0, 0.25, 0.18, 1.0)
+	_mark_line(field, Vector2(-HALF_LENGTH_M, -HALF_WIDTH_M), Vector2(HALF_LENGTH_M, -HALF_WIDTH_M), white)
+	_mark_line(field, Vector2(HALF_LENGTH_M, -HALF_WIDTH_M), Vector2(HALF_LENGTH_M, HALF_WIDTH_M), goal_color, 3.0)
+	_mark_line(field, Vector2(HALF_LENGTH_M, HALF_WIDTH_M), Vector2(-HALF_LENGTH_M, HALF_WIDTH_M), white)
+	_mark_line(field, Vector2(-HALF_LENGTH_M, HALF_WIDTH_M), Vector2(-HALF_LENGTH_M, -HALF_WIDTH_M), goal_color, 3.0)
+	_mark_line(field, Vector2(0.0, -HALF_WIDTH_M), Vector2(0.0, HALF_WIDTH_M), white)
+	_mark_arc(field, Vector2.ZERO, CENTRE_RADIUS_M, 0.0, TAU, white)
+	draw_circle(_world_to_match_screen(field, Vector2.ZERO), 3.0, white)
+	for side in [-1.0, 1.0]:
+		var goal_line := side * HALF_LENGTH_M
+		_mark_box(field, goal_line - side * PENALTY_DEPTH_M * 0.5, PENALTY_DEPTH_M, PENALTY_WIDTH_M)
+		_mark_box(field, goal_line - side * GOAL_AREA_DEPTH_M * 0.5, GOAL_AREA_DEPTH_M, GOAL_AREA_WIDTH_M)
+		var spot := Vector2(goal_line - side * PENALTY_SPOT_M, 0.0)
+		draw_circle(_world_to_match_screen(field, spot), 2.2, white)
+		var half_sweep := acos(clampf((PENALTY_DEPTH_M - PENALTY_SPOT_M) / CENTRE_RADIUS_M, -1.0, 1.0))
+		var facing := PI if side > 0.0 else 0.0
+		_mark_arc(field, spot, CENTRE_RADIUS_M, facing - half_sweep, facing + half_sweep, white)
+		for touchline in [-1.0, 1.0]:
+			var corner := Vector2(goal_line, touchline * HALF_WIDTH_M)
+			var from_angle := -touchline * PI * 0.5
+			var to_angle := -touchline * PI if side > 0.0 else 0.0
+			_mark_arc(field, corner, CORNER_RADIUS_M, from_angle, to_angle, white)
+		# Physics goal width and scene net depth, matching scene/field.rs.
+		var back_x := goal_line + side * NET_DEPTH_M
+		var post_low := Vector2(goal_line, -GOAL_HALF_WIDTH_M)
+		var post_high := Vector2(goal_line, GOAL_HALF_WIDTH_M)
+		_mark_line(field, post_low, post_high, goal_color, 4.0)
+		_mark_line(field, post_low, Vector2(back_x, -GOAL_HALF_WIDTH_M), goal_color, 2.0)
+		_mark_line(field, post_high, Vector2(back_x, GOAL_HALF_WIDTH_M), goal_color, 2.0)
+		_mark_line(field, Vector2(back_x, -GOAL_HALF_WIDTH_M), Vector2(back_x, GOAL_HALF_WIDTH_M), goal_color, 2.0)
 
 func _draw_open_football_debug_grid(field: Rect2) -> void:
 	var x_step := DEBUG_GRID_STEP_X / _field_width
