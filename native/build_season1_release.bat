@@ -44,10 +44,15 @@ echo [80%%] STAGE=COPY_RELEASE_DLL
 set "STAGE=COPY_RELEASE_DLL"
 if not exist "%PROJECT%\bin\windows\release" mkdir "%PROJECT%\bin\windows\release"
 copy /Y "target\release\fc_sim_native.dll" "%PROJECT%\bin\windows\release\fc_sim_native.dll" >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Could not copy standard release DLL to bin\windows\release"
+  goto :failed
+)
 copy /Y "target\release\fc_sim_native.dll" "%PROJECT%\bin\windows\release\fc_sim_native_season1.dll" >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Could not copy release DLL to bin\windows\release"
+  set "CAUSE=Could not copy isolated Season 1 DLL to bin\windows\release"
   goto :failed
 )
 if not exist "%PROJECT%\bin\windows\release\fc_sim_native.dll" (
