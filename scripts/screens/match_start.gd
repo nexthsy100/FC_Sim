@@ -52,6 +52,9 @@ func _ready() -> void:
 func _go_back_to_preparation() -> void:
 	get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
 
+func _on_settings_pressed() -> void:
+	($SettingsDialog as AcceptDialog).popup_centered(Vector2i(680, 820))
+
 func _configure_screen_data() -> void:
 	var home_id := str(_fixture.get("home_club_id", ""))
 	var away_id := str(_fixture.get("away_club_id", ""))
