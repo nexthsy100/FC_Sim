@@ -13,7 +13,7 @@ $writer = $null
 $process = $null
 $exitCode = 11
 $processStarted = Get-Date
-$timeoutSeconds = 900
+$timeoutSeconds = 360
 if (-not [string]::IsNullOrWhiteSpace($env:FC_SIM_SEASON1_TIMEOUT_SECONDS)) {
     $parsedTimeout = 0
     if ([int]::TryParse($env:FC_SIM_SEASON1_TIMEOUT_SECONDS, [ref]$parsedTimeout) -and $parsedTimeout -ge 60 -and $parsedTimeout -le 7200) {
