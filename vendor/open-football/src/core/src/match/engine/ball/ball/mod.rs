@@ -519,6 +519,9 @@ pub struct Ball {
     /// (intercept, block, save, claim, throw-in) record_touch without
     /// having to thread the tick through every signature.
     pub current_tick_cached: u64,
+    /// Match-clock timestamp cached alongside the simulation tick for
+    /// minute-based diagnostics that must follow the accelerated match clock.
+    pub current_match_time_ms_cached: u64,
 
     /// Origin of the most recent live pass — set when a PassTo event
     /// fires from a restart (goal kick, throw-in, corner, free kick).
