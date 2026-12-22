@@ -13,7 +13,8 @@ const REQUIRED_LIVE_API := [
 
 const PITCH_TEXTURE := "res://assets/ui/GamePlay/Match_Pitch_Turf_Portrait.svg"
 const PLAYER_RING_TEXTURE := "res://assets/match/markers/selected_player_ring.png"
-const PLAYER_MARKER_SCENE := preload("res://scenes/match_live_player_marker.tscn")
+const PRE_MATCH_MARKER_SCENE := preload("res://scenes/match_player_marker.tscn")
+const LIVE_PLAYER_MARKER_SCENE := preload("res://scenes/match_live_player_marker.tscn")
 const MARKER_LAYOUT = preload("res://scripts/systems/player_marker_layout.gd")
 
 var _fixture: Dictionary = {}
@@ -127,7 +128,7 @@ func _render_pre_match_lineup(preview: Dictionary, career_team_id: int) -> void:
 		var slot := str(starter.get("position_slot", ""))
 		if not slot_positions.has(slot):
 			continue
-		var marker := PLAYER_MARKER_SCENE.instantiate() as MatchPlayerMarker
+		var marker := PRE_MATCH_MARKER_SCENE.instantiate() as MatchPlayerMarker
 		if marker == null:
 			continue
 		_pitch_stage.add_child(marker)
@@ -173,7 +174,7 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 			seen[player_id] = true
 			var marker: TextureRect = _live_markers.get(player_id) as TextureRect
 			if marker == null:
-				marker = PLAYER_MARKER_SCENE.instantiate() as TextureRect
+				marker = LIVE_PLAYER_MARKER_SCENE.instantiate() as TextureRect
 				if marker == null:
 					continue
 				marker.name = "LivePlayer_%d" % player_id
