@@ -23,6 +23,8 @@ if errorlevel 1 goto fail
 
 set "STAGE=NATIVE_DLL_OUTPUT"
 echo [42%%] Removing generated native DLL output folders...
+call :clean_native_root_binaries
+if errorlevel 1 goto fail
 call :remove_dir "bin"
 if errorlevel 1 goto fail
 call :remove_dir "native\bin"
@@ -66,6 +68,13 @@ exit /b 0
 if not exist "%~1" exit /b 0
 rmdir /s /q "%~1"
 if exist "%~1" exit /b 1
+exit /b 0
+
+:clean_native_root_binaries
+for %%E in (dll pdb so dylib) do (
+  for /f "delims=" %%F in ('dir /b /a-d "native\*.%%E" 2^>nul') do del /q "native\%%F"
+)
+for %%E in (dll pdb so dylib) do if exist "native\*.%%E" exit /b 1
 exit /b 0
 
 :clean_log
