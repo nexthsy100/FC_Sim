@@ -29,16 +29,7 @@ if errorlevel 1 (
   goto :failed
 )
 
-echo [10%%] STAGE=APPLY_OPEN_FOOTBALL_DIAGNOSTICS
-set "STAGE=APPLY_OPEN_FOOTBALL_DIAGNOSTICS"
-powershell -NoProfile -ExecutionPolicy Bypass -File "apply_open_football_diagnostics.ps1" >> "%LOG%" 2>&1
-set "EXIT_CODE=!ERRORLEVEL!"
-if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Open Football diagnostic source preparation failed"
-  goto :failed
-)
-
-echo [20%%] STAGE=VERIFY_NATIVE_SOURCE
+echo [10%%] STAGE=VERIFY_NATIVE_SOURCE
 set "STAGE=VERIFY_NATIVE_SOURCE"
 findstr /C:"FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01" "src\lib.rs" >nul
 if errorlevel 1 (
@@ -59,7 +50,7 @@ if errorlevel 1 (
   goto :failed
 )
 
-echo [30%%] STAGE=CLEAN_OLD_NATIVE_ARTIFACT
+echo [25%%] STAGE=CLEAN_OLD_NATIVE_ARTIFACT
 set "STAGE=CLEAN_OLD_NATIVE_ARTIFACT"
 cargo clean -p fc_sim_native >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
