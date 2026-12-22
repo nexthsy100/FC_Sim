@@ -10,22 +10,24 @@ static func apply(markers: Array, fitted_rect: Rect2) -> void:
 	for item: Variant in markers:
 		if not is_instance_valid(item):
 			continue
-		var marker: Control = item as Control
+		var marker: MatchPlayerMarker = item as MatchPlayerMarker
 		if marker == null or not marker.visible:
 			continue
 
-		var normalized: Vector2 = Vector2(0.5, 0.5)
+		var normalized: Vector2 = marker.normalized_position
 		if marker.has_meta("pitch_normalized_position"):
 			var meta_position: Variant = marker.get_meta("pitch_normalized_position")
 			if meta_position is Vector2:
 				normalized = meta_position
 
-		var marker_size: Vector2 = marker.size
-		var desired: Vector2 = fitted_rect.position + normalized * fitted_rect.size - marker_size * 0.5
+		var anchor_position: Vector2 = fitted_rect.position + normalized * fitted_rect.size
+		marker.position = anchor_position
+		var marker_size: Vector2 = marker.get_display_size()
+		var desired: Vector2 = anchor_position - marker_size * 0.5
 		var min_position: Vector2 = fitted_rect.position
 		var max_position: Vector2 = fitted_rect.end - marker_size
 		if max_position.x < min_position.x or max_position.y < min_position.y:
-			marker.position = desired
+			marker.set_display_position(desired)
 			continue
 
 		desired.x = clampf(desired.x, min_position.x, max_position.x)
@@ -34,7 +36,7 @@ static func apply(markers: Array, fitted_rect: Rect2) -> void:
 		var best_score: float = INF
 		var search_steps: int = int(ceil(MAX_SEARCH_DISTANCE / SEARCH_STEP))
 
-		# Collision avoidance is horizontal only. Keep the formation's Y coordinate unchanged.
+		# Keep the anchor and card Y coordinate fixed; only move the card horizontally.
 		for x_step: int in range(-search_steps, search_steps + 1):
 			var offset_x: float = float(x_step) * SEARCH_STEP
 			var candidate: Vector2 = Vector2(
@@ -54,5 +56,5 @@ static func apply(markers: Array, fitted_rect: Rect2) -> void:
 				best_score = score
 				best_position = candidate
 
-		marker.position = best_position
+		marker.set_display_position(best_position)
 		placed_rects.append(Rect2(best_position - COLLISION_GAP * 0.5, marker_size + COLLISION_GAP))
