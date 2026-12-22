@@ -120,7 +120,7 @@ if not "!EXIT_CODE!"=="0" (
 )
 
 for %%F in ("%DLL_DIR%\fc_sim_native.dll") do set "DLL_SIZE=%%~zF"
-echo [100%%] PASS: focused clock tests passed and Release DLL was installed
+echo [100%%] PASS: match-clock and restart-retrieval tests passed; Release DLL installed
 echo [INFO] DLL=%DLL_DIR%\fc_sim_native.dll SIZE=!DLL_SIZE!
 echo [INFO] GDEXTENSION=%DLL_DIR%\fc_sim_native.gdextension
 echo [INFO] LOG=%LOG%
