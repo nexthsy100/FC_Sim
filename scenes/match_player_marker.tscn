@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3 uid="uid://bcn8x0s4g3ayi"]
+[gd_scene load_steps=5 format=3 uid="uid://bcn8x0s4g3ayi"]
 
 [ext_resource type="Script" uid="uid://cfmva16cqcjnm" path="res://scripts/screens/match_player_marker.gd" id="1_script"]
 
@@ -52,7 +52,6 @@ z_index = -1
 width = 2.0
 default_color = Color(1, 1, 1, 0.95)
 antialiased = true
-mouse_filter = 2
 
 [node name="PositionAnchor" type="Panel" parent="."]
 offset_left = -6.0
