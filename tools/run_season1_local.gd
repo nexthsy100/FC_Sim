@@ -67,7 +67,7 @@ func _run() -> void:
 		return
 	if not release_extension_loaded:
 		const extension_resource_path := "res://fc_sim_native_season1.gdextension"
-		const library_resource_path := "res://bin/windows/release/fc_sim_native_season1.dll"
+		const library_resource_path := "res://native/bin/windows/release/fc_sim_native_season1.dll"
 		var extension_absolute_path := ProjectSettings.globalize_path(extension_resource_path)
 		var library_absolute_path := ProjectSettings.globalize_path(library_resource_path)
 		print("[Season1] NATIVE_EXTENSION_PREFLIGHT project_root=", ProjectSettings.globalize_path("res://"))
