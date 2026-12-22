@@ -798,27 +798,58 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
                     || field.ball.penalty_in_progress(context.current_tick()))
             {
                 processed += 1;
+                let trace_tick = (800..=820).contains(&context.current_tick());
+                if trace_tick {
+                    println!("[FC_Sim][TickTrace] stage=TICK_ENTER tick={} total_ms={} processed={}",
+                        context.current_tick(), context.total_match_time, processed);
+                }
 
                 // Post-goal/substitution dead time advances the clock and
                 // presentation state, but intentionally skips all live AI hooks.
-                if FootballEngine::<W, H>::run_dead_time(field, context, match_data, state) {
+                if trace_tick {
+                    println!("[FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick={}", context.current_tick());
+                }
+                let in_dead_time = FootballEngine::<W, H>::run_dead_time(field, context, match_data, state);
+                if trace_tick {
+                    println!("[FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick={} skipped={}",
+                        context.current_tick(), in_dead_time);
+                }
+                if in_dead_time {
                     continue;
                 }
 
                 if context.goal_celebration.is_some() {
+                    if trace_tick { println!("[FC_Sim][TickTrace] stage=GOAL_CELEBRATION_BEGIN tick={}", context.current_tick()); }
                     GoalSequence::advance(field, context);
+                    if trace_tick { println!("[FC_Sim][TickTrace] stage=GOAL_CELEBRATION_RETURN tick={}", context.current_tick()); }
                 }
                 if context.substitution_break.is_some() {
+                    if trace_tick { println!("[FC_Sim][TickTrace] stage=SUBSTITUTION_BREAK_BEGIN tick={}", context.current_tick()); }
                     SubstitutionBreak::advance_window(field, context);
+                    if trace_tick { println!("[FC_Sim][TickTrace] stage=SUBSTITUTION_BREAK_RETURN tick={}", context.current_tick()); }
                 }
 
+                if trace_tick { println!("[FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick={}", context.current_tick()); }
                 state.begin_tick();
+                if trace_tick { println!("[FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick={}", context.current_tick()); }
+                if trace_tick { println!("[FC_Sim][TickTrace] stage=COACH_BEGIN tick={}", context.current_tick()); }
                 FootballEngine::<W, H>::run_coach_evaluation(field, context, state, prof_on);
+                if trace_tick { println!("[FC_Sim][TickTrace] stage=COACH_RETURN tick={}", context.current_tick()); }
+                if trace_tick { println!("[FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick={}", context.current_tick()); }
                 FootballEngine::<W, H>::run_tactical_refresh(field, context, state, prof_on);
+                if trace_tick { println!("[FC_Sim][TickTrace] stage=TACTICAL_RETURN tick={}", context.current_tick()); }
+                if trace_tick { println!("[FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick={}", context.current_tick()); }
                 FootballEngine::<W, H>::run_live_tick(field, context, match_data, state);
+                if trace_tick { println!("[FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick={}", context.current_tick()); }
+                if trace_tick { println!("[FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick={}", context.current_tick()); }
                 FootballEngine::<W, H>::run_medical_pass(field, context, match_data, state);
+                if trace_tick { println!("[FC_Sim][TickTrace] stage=MEDICAL_RETURN tick={}", context.current_tick()); }
+                if trace_tick { println!("[FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick={}", context.current_tick()); }
                 FootballEngine::<W, H>::run_substitution_review(context, state);
+                if trace_tick { println!("[FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick={}", context.current_tick()); }
+                if trace_tick { println!("[FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick={}", context.current_tick()); }
                 FootballEngine::<W, H>::run_substitution_look(field, context, match_data, state);
+                if trace_tick { println!("[FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick={}", context.current_tick()); }
             }
 
             if processed < tick_budget {
