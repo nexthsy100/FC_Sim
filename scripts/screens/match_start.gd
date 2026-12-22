@@ -337,9 +337,9 @@ func _process(delta: float) -> void:
 
 
 func _log_live_motion_diagnostics(snapshot: Dictionary) -> void:
-	# Low-volume runtime sampling: one line per second, no match simulation is
-	# started by this diagnostic itself. Coordinates stay in native field units
-	# until Open Football's exact unit scale is confirmed.
+	# Open Football field coordinates use 0.125 metres per horizontal unit.
+	# Keep this diagnostic read-only and sample at most once per wall second.
+	const NATIVE_METERS_PER_UNIT := 0.125
 	var now_ms := Time.get_ticks_msec()
 	if _motion_diag_last_wall_ms > 0 and now_ms - _motion_diag_last_wall_ms < 1000:
 		return
@@ -351,27 +351,43 @@ func _log_live_motion_diagnostics(snapshot: Dictionary) -> void:
 	var current_match_clock_ms := int(snapshot.get("match_clock_ms", 0))
 	var player_found := false
 	var player_position := Vector2.ZERO
+	var player_state := "unavailable"
+	var player_on_pitch := false
 	var players: Variant = snapshot.get("players", [])
 	if players is Array:
 		for player in players:
 			if player is Dictionary and int(player.get("player_id", 0)) == _user_native_id:
 				player_position = Vector2(float(player.get("x", 0.0)), float(player.get("y", 0.0)))
+				player_state = str(player.get("state", "unknown"))
+				player_on_pitch = bool(player.get("on_pitch", false))
 				player_found = true
 				break
 
 	var ball_found := false
 	var ball_position := Vector2.ZERO
+	var ball_owner_id := "none"
 	var ball: Variant = snapshot.get("ball", {})
 	if ball is Dictionary and not ball.is_empty():
 		ball_position = Vector2(float(ball.get("x", 0.0)), float(ball.get("y", 0.0)))
+		ball_owner_id = str(ball.get("owner_id", "none"))
 		ball_found = true
 
-	var player_speed_text := "n/a"
+	var player_native_speed := -1.0
+	var player_meters_per_second := -1.0
+	var player_kmh := -1.0
 	if elapsed_seconds > 0.0 and player_found and _motion_diag_last_player_valid:
-		player_speed_text = "%.2f" % (player_position.distance_to(_motion_diag_last_player_position) / elapsed_seconds)
-	var ball_speed_text := "n/a"
+		player_native_speed = player_position.distance_to(_motion_diag_last_player_position) / elapsed_seconds
+		player_meters_per_second = player_native_speed * NATIVE_METERS_PER_UNIT
+		player_kmh = player_meters_per_second * 3.6
+
+	var ball_native_speed := -1.0
+	var ball_meters_per_second := -1.0
+	var ball_kmh := -1.0
 	if elapsed_seconds > 0.0 and ball_found and _motion_diag_last_ball_valid:
-		ball_speed_text = "%.2f" % (ball_position.distance_to(_motion_diag_last_ball_position) / elapsed_seconds)
+		ball_native_speed = ball_position.distance_to(_motion_diag_last_ball_position) / elapsed_seconds
+		ball_meters_per_second = ball_native_speed * NATIVE_METERS_PER_UNIT
+		ball_kmh = ball_meters_per_second * 3.6
+
 	var match_clock_rate_text := "n/a"
 	if elapsed_seconds > 0.0 and _motion_diag_last_match_clock_ms >= 0:
 		match_clock_rate_text = "%.1f" % (float(current_match_clock_ms - _motion_diag_last_match_clock_ms) / elapsed_seconds)
@@ -379,15 +395,26 @@ func _log_live_motion_diagnostics(snapshot: Dictionary) -> void:
 	var average_advance_ms := 0.0
 	if _motion_diag_advance_batches > 0:
 		average_advance_ms = _motion_diag_advance_total_ms / float(_motion_diag_advance_batches)
-	print("[MatchMotionDiag] wall_elapsed_s=%.2f match_clock_ms=%d match_clock_ms_per_wall_s=%s player_id=%d player_xy=%s player_native_units_per_s=%s ball_xy=%s ball_native_units_per_s=%s advance_batches=%d advance_avg_ms=%.2f advance_max_ms=%.2f" % [
+	print("[MatchMotionDiag] wall_elapsed_s=%.2f match_clock_ms=%d match_clock_ms_per_wall_s=%s period=%s status=%s field_units=%sx%s player_id=%d player_xy=%s player_state=%s player_on_pitch=%s player_native_units_per_s=%.2f player_mps=%.2f player_kmh=%.2f ball_xy=%s ball_owner_id=%s ball_native_units_per_s=%.2f ball_mps=%.2f ball_kmh=%.2f advance_batches=%d advance_avg_ms=%.2f advance_max_ms=%.2f" % [
 		elapsed_seconds,
 		current_match_clock_ms,
 		match_clock_rate_text,
+		str(snapshot.get("period", "unknown")),
+		str(snapshot.get("status", "unknown")),
+		str(snapshot.get("field_width", "?")),
+		str(snapshot.get("field_height", "?")),
 		_user_native_id,
 		str(player_position) if player_found else "unavailable",
-		player_speed_text,
+		player_state,
+		str(player_on_pitch),
+		player_native_speed,
+		player_meters_per_second,
+		player_kmh,
 		str(ball_position) if ball_found else "unavailable",
-		ball_speed_text,
+		ball_owner_id,
+		ball_native_speed,
+		ball_meters_per_second,
+		ball_kmh,
 		_motion_diag_advance_batches,
 		average_advance_ms,
 		_motion_diag_advance_max_ms
