@@ -52,11 +52,22 @@ func _run() -> void:
 	print("[Season1] [5%] SCHEDULE_AUDIT_OK total=", fixtures.size(), " K1=", k1.size(), " K2=", k2.size(),
 		" first_date=", _min_fixture_date(fixtures), " last_date=", _max_fixture_date(fixtures))
 
-	if not ClassDB.class_exists("OpenFootballRuntime"):
+	var release_extension_loaded := false
+	for extension_path in GDExtensionManager.get_loaded_extensions():
+		var extension_file := str(extension_path).get_file()
+		if extension_file == "fc_sim_native.gdextension":
+			var unload_status := GDExtensionManager.unload_extension(str(extension_path))
+			print("[Season1] DEBUG_EXTENSION_UNLOAD path=", extension_path, " status=", unload_status)
+		elif extension_file == "fc_sim_native_season1.gdextension":
+			release_extension_loaded = true
+	if ClassDB.class_exists("OpenFootballRuntime") and not release_extension_loaded:
+		_fail("NATIVE_RUNTIME", "a non-season1 Open Football extension remains loaded; refusing to run with an unverified debug duration")
+		return
+	if not release_extension_loaded:
 		var extension_result := GDExtensionManager.load_extension("res://fc_sim_native_season1.gdextension")
-		print("[Season1] NATIVE_EXTENSION_LOAD_RESULT=", extension_result)
+		print("[Season1] RELEASE_EXTENSION_LOAD_RESULT=", extension_result)
 	if not ClassDB.class_exists("OpenFootballRuntime"):
-		_fail("NATIVE_RUNTIME", "OpenFootballRuntime class is not registered")
+		_fail("NATIVE_RUNTIME", "release OpenFootballRuntime class is not registered")
 		return
 	var runtime: Object = ClassDB.instantiate("OpenFootballRuntime")
 	if runtime == null:
