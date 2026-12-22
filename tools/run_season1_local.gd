@@ -84,7 +84,9 @@ func _run() -> void:
 		return
 	print("[Season1] [10%] NATIVE_RUNTIME_READY batch_api=true current_date=", GameState.get_current_date())
 	print("[Season1] [10%] FULL_SEASON_SIMULATION_START season=2027 target_date=", TARGET_DATE,
-		" fixtures=", EXPECTED_TOTAL_FIXTURES, " engine=OpenFootball")
+		" fixtures=", EXPECTED_TOTAL_FIXTURES, " engine=OpenFootball",
+		" match_clock=45_simulated_minutes_per_half wall_clock_wait=false",
+		" fixture_dates=provisional_2026_cadence player_state_progression=false")
 
 	var simulation: Dictionary = await FixtureMatchRunner.simulate_until_date(TARGET_DATE, Callable(self, "_on_progress"))
 	if not bool(simulation.get("success", false)):
@@ -364,6 +366,9 @@ func _write_summary(audit: Dictionary, simulation: Dictionary) -> void:
 		"schema_version": 1,
 		"season": 2027,
 		"simulation_engine": "Open Football",
+		"match_clock_mode": "release build; 45 simulated minutes per half; no wall-clock wait",
+		"fixture_calendar": "2027 provisional dates based on 2026 K League cadence",
+		"player_condition_progression": false,
 		"target_date": TARGET_DATE,
 		"run_id": _run_id,
 		"simulation": simulation,
