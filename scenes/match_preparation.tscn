@@ -1,35 +1,36 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3 uid="uid://dnyvc4w3pwvbl"]
 
-[ext_resource type="Script" path="res://scripts/screens/match_preparation.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://5gubwihaff6f" path="res://scripts/screens/match_preparation.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
-[ext_resource type="Texture2D" path="res://assets/ui/GamePlay/Soccer_Tactics_Board.png" id="3_pitch"]
-[ext_resource type="Script" path="res://scripts/ui/pitch_line_overlay.gd" id="4_lines"]
-[ext_resource type="PackedScene" path="res://scenes/match_player_marker.tscn" id="5_marker"]
+[ext_resource type="Texture2D" uid="uid://dl1a7p2d8ry5b" path="res://assets/ui/GamePlay/Soccer_Tactics_Board.png" id="3_pitch"]
+[ext_resource type="Texture2D" uid="uid://imn8ts1dmj61" path="res://assets/ui/GamePlay/Soccer_Ground.png" id="4_0nuo4"]
+[ext_resource type="Script" uid="uid://b7tapbkwuj2vc" path="res://scripts/ui/pitch_line_overlay.gd" id="4_lines"]
+[ext_resource type="PackedScene" uid="uid://bcn8x0s4g3ayi" path="res://scenes/match_player_marker.tscn" id="5_marker"]
+[ext_resource type="Texture2D" uid="uid://okaijoyorc6m" path="res://assets/ui/Sample/Sample_BG.png" id="6_background"]
 
-[ext_resource type="Texture2D" path="res://assets/ui/Sample/Sample_BG.png" id="6_background"]
-
-[node name="MatchPreparation" type="Control"]
-theme = ExtResource("2_theme")
+[node name="MatchPreparation" type="Control" unique_id=1799539916]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("2_theme")
 script = ExtResource("1_script")
 
-[node name="FCOriginalBackground" type="TextureRect" parent="."]
-anchors_preset = 15
+[node name="FCOriginalBackground" type="TextureRect" parent="." unique_id=1208673426]
+layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 texture = ExtResource("6_background")
 expand_mode = 1
 stretch_mode = 6
-mouse_filter = 2
 
-[node name="SafeArea" type="MarginContainer" parent="."]
-anchors_preset = 15
+[node name="SafeArea" type="MarginContainer" parent="." unique_id=1112520072]
+layout_mode = 0
 anchor_left = 0.025
 anchor_top = 0.035
 anchor_right = 0.975
@@ -39,89 +40,89 @@ offset_bottom = -72.0
 theme_override_constants/margin_left = 10
 theme_override_constants/margin_right = 10
 
-[node name="RootLayout" type="VBoxContainer" parent="SafeArea"]
+[node name="RootLayout" type="VBoxContainer" parent="SafeArea" unique_id=1956032486]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="SafeArea/RootLayout"]
+[node name="Title" type="Label" parent="SafeArea/RootLayout" unique_id=1465676186]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "경기 준비"
 
-[node name="FixturePanel" type="PanelContainer" parent="SafeArea/RootLayout"]
+[node name="FixturePanel" type="PanelContainer" parent="SafeArea/RootLayout" unique_id=381996154]
 layout_mode = 2
 
-[node name="FixtureColumn" type="VBoxContainer" parent="SafeArea/RootLayout/FixturePanel"]
+[node name="FixtureColumn" type="VBoxContainer" parent="SafeArea/RootLayout/FixturePanel" unique_id=1931487716]
 layout_mode = 2
 theme_override_constants/separation = 3
 
-[node name="Competition" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn"]
+[node name="Competition" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn" unique_id=2001220899]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "K1 · 2027 시즌"
 
-[node name="Date" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn"]
+[node name="Date" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn" unique_id=594459754]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "2027-02-23"
 
-[node name="Matchup" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn"]
+[node name="Matchup" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn" unique_id=110227771]
 layout_mode = 2
 theme_override_font_sizes/font_size = 21
+text = "홈팀 vs 원정팀"
 horizontal_alignment = 1
 autowrap_mode = 3
-text = "홈팀 vs 원정팀"
 
-[node name="DateStatus" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn"]
+[node name="DateStatus" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn" unique_id=1245366431]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-horizontal_alignment = 1
 text = "경기 일정"
+horizontal_alignment = 1
 
-[node name="PitchHeading" type="Label" parent="SafeArea/RootLayout"]
+[node name="PitchHeading" type="Label" parent="SafeArea/RootLayout" unique_id=1392743430]
 layout_mode = 2
 theme_override_font_sizes/font_size = 19
 text = "내 팀 선발 배치"
 
-[node name="PitchArea" type="Control" parent="SafeArea/RootLayout"]
+[node name="PitchArea" type="Control" parent="SafeArea/RootLayout" unique_id=909158411]
 custom_minimum_size = Vector2(0, 820)
+clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
-clip_contents = true
 
-[node name="PitchCanvas" type="Control" parent="SafeArea/RootLayout/PitchArea"]
+[node name="PitchCanvas" type="Control" parent="SafeArea/RootLayout/PitchArea" unique_id=1715362727]
+clip_contents = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-clip_contents = true
 
-[node name="PitchBoard" type="TextureRect" parent="SafeArea/RootLayout/PitchArea/PitchCanvas"]
+[node name="PitchBoard" type="TextureRect" parent="SafeArea/RootLayout/PitchArea/PitchCanvas" unique_id=672755493]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("3_pitch")
+mouse_filter = 2
+texture = ExtResource("4_0nuo4")
 expand_mode = 1
 stretch_mode = 5
-mouse_filter = 2
 
-[node name="PitchLines" type="Control" parent="SafeArea/RootLayout/PitchArea/PitchCanvas"]
+[node name="PitchLines" type="Control" parent="SafeArea/RootLayout/PitchArea/PitchCanvas" unique_id=1298700866]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 script = ExtResource("4_lines")
 pitch_texture = ExtResource("3_pitch")
-mouse_filter = 2
 
-[node name="PlayerMarkers" type="Control" parent="SafeArea/RootLayout/PitchArea/PitchCanvas"]
+[node name="PlayerMarkers" type="Control" parent="SafeArea/RootLayout/PitchArea/PitchCanvas" unique_id=1941268912]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -130,63 +131,84 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="PlayerMarker01" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+[node name="PlayerMarker01" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" unique_id=1160775037 instance=ExtResource("5_marker")]
 layout_mode = 0
-position = Vector2(440, 735)
-visible = true
+offset_left = 440.0
+offset_top = 735.0
+offset_right = 440.0
+offset_bottom = 735.0
 
-[node name="PlayerMarker02" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+[node name="PlayerMarker02" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" unique_id=267632635 instance=ExtResource("5_marker")]
 layout_mode = 0
-position = Vector2(240, 620)
-visible = true
+offset_left = 240.0
+offset_top = 620.0
+offset_right = 240.0
+offset_bottom = 620.0
 
-[node name="PlayerMarker03" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+[node name="PlayerMarker03" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" unique_id=1714942146 instance=ExtResource("5_marker")]
 layout_mode = 0
-position = Vector2(360, 635)
-visible = true
+offset_left = 360.0
+offset_top = 635.0
+offset_right = 360.0
+offset_bottom = 635.0
 
-[node name="PlayerMarker04" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+[node name="PlayerMarker04" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" unique_id=1190988030 instance=ExtResource("5_marker")]
 layout_mode = 0
-position = Vector2(520, 635)
-visible = true
+offset_left = 520.0
+offset_top = 635.0
+offset_right = 520.0
+offset_bottom = 635.0
 
-[node name="PlayerMarker05" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+[node name="PlayerMarker05" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" unique_id=193424838 instance=ExtResource("5_marker")]
 layout_mode = 0
-position = Vector2(680, 635)
-visible = true
+offset_left = 680.0
+offset_top = 635.0
+offset_right = 680.0
+offset_bottom = 635.0
 
-[node name="PlayerMarker06" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+[node name="PlayerMarker06" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" unique_id=1224784394 instance=ExtResource("5_marker")]
 layout_mode = 0
-position = Vector2(790, 620)
-visible = true
+offset_left = 790.0
+offset_top = 620.0
+offset_right = 790.0
+offset_bottom = 620.0
 
-[node name="PlayerMarker07" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+[node name="PlayerMarker07" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" unique_id=1656987297 instance=ExtResource("5_marker")]
 layout_mode = 0
-position = Vector2(220, 490)
-visible = true
+offset_left = 220.0
+offset_top = 490.0
+offset_right = 220.0
+offset_bottom = 490.0
 
-[node name="PlayerMarker08" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+[node name="PlayerMarker08" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" unique_id=505549293 instance=ExtResource("5_marker")]
 layout_mode = 0
-position = Vector2(440, 490)
-visible = true
+offset_left = 440.0
+offset_top = 490.0
+offset_right = 440.0
+offset_bottom = 490.0
 
-[node name="PlayerMarker09" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+[node name="PlayerMarker09" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" unique_id=447706203 instance=ExtResource("5_marker")]
 layout_mode = 0
-position = Vector2(660, 490)
-visible = true
+offset_left = 660.0
+offset_top = 490.0
+offset_right = 660.0
+offset_bottom = 490.0
 
-[node name="PlayerMarker10" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+[node name="PlayerMarker10" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" unique_id=941302190 instance=ExtResource("5_marker")]
 layout_mode = 0
-position = Vector2(330, 310)
-visible = true
+offset_left = 330.0
+offset_top = 310.0
+offset_right = 330.0
+offset_bottom = 310.0
 
-[node name="PlayerMarker11" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" instance=ExtResource("5_marker")]
+[node name="PlayerMarker11" parent="SafeArea/RootLayout/PitchArea/PitchCanvas/PlayerMarkers" unique_id=986965479 instance=ExtResource("5_marker")]
 layout_mode = 0
-position = Vector2(550, 310)
-visible = true
+offset_left = 550.0
+offset_top = 310.0
+offset_right = 550.0
+offset_bottom = 310.0
 
-
-[node name="PitchWarning" type="Label" parent="SafeArea/RootLayout/PitchArea"]
+[node name="PitchWarning" type="Label" parent="SafeArea/RootLayout/PitchArea" unique_id=418551203]
 visible = false
 layout_mode = 1
 anchors_preset = 8
@@ -198,122 +220,123 @@ offset_left = -180.0
 offset_top = -18.0
 offset_right = 180.0
 offset_bottom = 18.0
+grow_horizontal = 2
+grow_vertical = 2
 theme_override_colors/font_color = Color(1, 0.7, 0.65, 1)
+text = "Open Football 선발 11명을 확인할 수 없습니다."
 horizontal_alignment = 1
 autowrap_mode = 3
-text = "Open Football 선발 11명을 확인할 수 없습니다."
 
-[node name="TacticsPanel" type="PanelContainer" parent="SafeArea/RootLayout"]
+[node name="TacticsPanel" type="PanelContainer" parent="SafeArea/RootLayout" unique_id=1219363683]
 layout_mode = 2
 
-[node name="TacticsColumn" type="VBoxContainer" parent="SafeArea/RootLayout/TacticsPanel"]
+[node name="TacticsColumn" type="VBoxContainer" parent="SafeArea/RootLayout/TacticsPanel" unique_id=1342061622]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="TacticsTitle" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+[node name="TacticsTitle" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn" unique_id=827868014]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "팀 전술"
 
-[node name="mentalityRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+[node name="mentalityRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn" unique_id=565202613]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="mentalityLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/mentalityRow"]
-layout_mode = 2
+[node name="mentalityLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/mentalityRow" unique_id=449778791]
 custom_minimum_size = Vector2(112, 0)
+layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "팀 성향"
 
-[node name="mentality" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/mentalityRow"]
+[node name="mentality" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/mentalityRow" unique_id=537862622]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 
-[node name="build_upRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+[node name="build_upRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn" unique_id=922396104]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="build_upLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/build_upRow"]
-layout_mode = 2
+[node name="build_upLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/build_upRow" unique_id=2121619160]
 custom_minimum_size = Vector2(112, 0)
+layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "공격 전개"
 
-[node name="build_up" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/build_upRow"]
+[node name="build_up" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/build_upRow" unique_id=1503986410]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 
-[node name="pressingRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+[node name="pressingRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn" unique_id=1834521544]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="pressingLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/pressingRow"]
-layout_mode = 2
+[node name="pressingLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/pressingRow" unique_id=264745387]
 custom_minimum_size = Vector2(112, 0)
+layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "압박 강도"
 
-[node name="pressing" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/pressingRow"]
+[node name="pressing" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/pressingRow" unique_id=1374398088]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 
-[node name="defensive_lineRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+[node name="defensive_lineRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn" unique_id=165996057]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="defensive_lineLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/defensive_lineRow"]
-layout_mode = 2
+[node name="defensive_lineLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/defensive_lineRow" unique_id=42397491]
 custom_minimum_size = Vector2(112, 0)
+layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "수비 라인"
 
-[node name="defensive_line" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/defensive_lineRow"]
+[node name="defensive_line" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/defensive_lineRow" unique_id=1798128841]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 
-[node name="widthRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+[node name="widthRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn" unique_id=14704970]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="widthLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/widthRow"]
-layout_mode = 2
+[node name="widthLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/widthRow" unique_id=75529255]
 custom_minimum_size = Vector2(112, 0)
+layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "공격 폭"
 
-[node name="width" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/widthRow"]
+[node name="width" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/widthRow" unique_id=1664444018]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 
-[node name="tempoRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+[node name="tempoRow" type="HBoxContainer" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn" unique_id=53539345]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="tempoLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/tempoRow"]
-layout_mode = 2
+[node name="tempoLabel" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/tempoRow" unique_id=822514798]
 custom_minimum_size = Vector2(112, 0)
+layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "경기 템포"
 
-[node name="tempo" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/tempoRow"]
+[node name="tempo" type="OptionButton" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn/tempoRow" unique_id=2020760645]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 
-[node name="TacticsNote" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn"]
+[node name="TacticsNote" type="Label" parent="SafeArea/RootLayout/TacticsPanel/TacticsColumn" unique_id=733693708]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-autowrap_mode = 3
 text = "저장한 전술은 다음 경기 시작 시 내 구단의 경기 계획에 반영됩니다."
+autowrap_mode = 3
 
-[node name="StartButton" type="Button" parent="."]
-anchors_preset = 10
-anchor_left = 0.0
+[node name="StartButton" type="Button" parent="." unique_id=124611096]
+layout_mode = 0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -324,9 +347,9 @@ offset_bottom = -8.0
 theme_override_font_sizes/font_size = 20
 text = "경기 시작 화면  →"
 
-[node name="ErrorPanel" type="PanelContainer" parent="."]
+[node name="ErrorPanel" type="PanelContainer" parent="." unique_id=614267423]
 visible = false
-anchors_preset = 8
+layout_mode = 0
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
@@ -336,27 +359,26 @@ offset_top = -100.0
 offset_right = 210.0
 offset_bottom = 100.0
 
-[node name="ErrorColumn" type="VBoxContainer" parent="ErrorPanel"]
+[node name="ErrorColumn" type="VBoxContainer" parent="ErrorPanel" unique_id=1863710183]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="ErrorMessage" type="Label" parent="ErrorPanel/ErrorColumn"]
+[node name="ErrorMessage" type="Label" parent="ErrorPanel/ErrorColumn" unique_id=1258040076]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
+text = "경기 준비 정보를 불러올 수 없습니다."
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
-text = "경기 준비 정보를 불러올 수 없습니다."
 
-[node name="ErrorBackButton" type="Button" parent="ErrorPanel/ErrorColumn"]
+[node name="ErrorBackButton" type="Button" parent="ErrorPanel/ErrorColumn" unique_id=1216475854]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "커리어 홈으로 돌아가기"
 
-
-[node name="FixedBackButton" type="Button" parent="."]
-anchors_preset = 0
+[node name="FixedBackButton" type="Button" parent="." unique_id=132789352]
+layout_mode = 0
 offset_left = 16.0
 offset_top = 16.0
 offset_right = 128.0
@@ -364,8 +386,8 @@ offset_bottom = 62.0
 theme_override_font_sizes/font_size = 16
 text = "‹ 뒤로"
 
-[node name="FixedSettingsButton" type="Button" parent="."]
-anchors_preset = 1
+[node name="FixedSettingsButton" type="Button" parent="." unique_id=1170119925]
+layout_mode = 0
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -132.0
@@ -375,9 +397,11 @@ offset_bottom = 62.0
 theme_override_font_sizes/font_size = 16
 text = "⚙ 설정"
 
-[node name="SettingsDialog" type="AcceptDialog" parent="."]
+[node name="SettingsDialog" type="AcceptDialog" parent="." unique_id=1297160754]
 title = "설정"
-dialog_text = "FC_Sim 게임 설정\n화면 방향: 세로\n기준 해상도: 1080 × 2340\n\n세부 설정 항목은 순차적으로 연결합니다."
 ok_button_text = "확인"
+dialog_text = "FC_Sim 게임 설정
+화면 방향: 세로
+기준 해상도: 1080 × 2340
 
-
+세부 설정 항목은 순차적으로 연결합니다."
