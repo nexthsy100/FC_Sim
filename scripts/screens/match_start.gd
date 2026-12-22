@@ -349,7 +349,11 @@ func _process(delta: float) -> void:
 				)
 			else:
 				_status_label.text = "경기 결과 저장 실패: " + str(finished.get("error", "unknown"))
-				push_error("[MatchStart] LIVE_FINISH_FAILED func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
+				push_error("[MatchStart] LIVE_FINISH_FAILED " + str(finished.get("error", "unknown")))
+			return
+
+
+func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
 	var raw_players: Variant = snapshot.get("players", [])
 	var ball: Variant = snapshot.get("ball", {})
 	if not raw_players is Array or not ball is Dictionary or ball.is_empty():
