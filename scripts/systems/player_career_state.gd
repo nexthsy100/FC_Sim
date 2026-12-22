@@ -20,6 +20,13 @@ func _ready() -> void:
 		save_path = "user://fc_sim_season1_" + season1_run_id + "_player_career_state.json"
 	elif OS.get_environment("FC_SIM_SAFE_VERIFY") == "1":
 		save_path = "user://fc_sim_safe_verify_player_career_state.json"
+	if not TestDatabase.loaded:
+		load_error = "선수 DB가 먼저 로드되어야 합니다."
+		push_error("[PlayerCareerState] " + load_error)
+		return
+	if not load_state():
+		push_error("[PlayerCareerState] " + load_error)
+
 
 func load_state() -> bool:
 	player_states.clear()
