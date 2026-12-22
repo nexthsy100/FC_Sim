@@ -287,35 +287,38 @@ func _process(delta: float) -> void:
 	if not _started or _live_session_id <= 0:
 		return
 	_live_accumulator += delta
-	if _live_accumulator < 0.10:
-		return
-	_live_accumulator = 0.0
-	var advanced := FixtureMatchRunner.advance_live_fixture(_live_session_id, 30)
-	if not bool(advanced.get("success", false)):
-		var failure_reason := str(advanced.get("error", "unknown"))
-		_started = false
-		_live_accumulator = 0.0
-		_status_label.text = "경기 진행 중단: " + failure_reason
-		_start_button.disabled = true
-		push_error("[MatchStart] LIVE_ADVANCE_FAILED session=" + str(_live_session_id) + " reason=" + failure_reason)
-		return
-	var snapshot: Dictionary = advanced.get("snapshot", {})
-	_render_live_snapshot(snapshot)
-	if bool(snapshot.get("is_finished", false)):
-		var finished := FixtureMatchRunner.finish_live_fixture(_fixture_id, _live_session_id)
-		if bool(finished.get("success", false)):
-			_live_session_id = 0
-			_status_label.text = "경기 종료 · 결과와 선수 기록 저장 완료"
-			_clock_label.text = "경기 종료"
-			_start_button.text = "일정으로 돌아가기"
-			_start_button.disabled = false
-			_start_button.pressed.disconnect(_on_start_pressed)
-			_start_button.pressed.connect(func() -> void:
-				get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
-			)
-		else:
-			_status_label.text = "경기 결과 저장 실패: " + str(finished.get("error", "unknown"))
-			push_error("[MatchStart] LIVE_FINISH_FAILED " + str(finished.get("error", "unknown")))
+	# One 10 ms physics iteration per 10 ms of wall time. The match clock
+	# advances 180 ms inside Rust, independently of player/ball movement.
+	while _live_accumulator >= 0.10 and _started and _live_session_id > 0:
+		_live_accumulator -= 0.10
+		var advanced := FixtureMatchRunner.advance_live_fixture(_live_session_id, 10)
+		if not bool(advanced.get("success", false)):
+			var failure_reason := str(advanced.get("error", "unknown"))
+			_started = false
+			_live_accumulator = 0.0
+			_status_label.text = "경기 진행 중단: " + failure_reason
+			_start_button.disabled = true
+			push_error("[MatchStart] LIVE_ADVANCE_FAILED session=" + str(_live_session_id) + " reason=" + failure_reason)
+			return
+		var snapshot: Dictionary = advanced.get("snapshot", {})
+		_render_live_snapshot(snapshot)
+		if bool(snapshot.get("is_finished", false)):
+			var finished := FixtureMatchRunner.finish_live_fixture(_fixture_id, _live_session_id)
+			_started = false
+			if bool(finished.get("success", false)):
+				_live_session_id = 0
+				_status_label.text = "경기 종료 · 결과와 선수 기록 저장 완료"
+				_clock_label.text = "경기 종료"
+				_start_button.text = "일정으로 돌아가기"
+				_start_button.disabled = false
+				_start_button.pressed.disconnect(_on_start_pressed)
+				_start_button.pressed.connect(func() -> void:
+					get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
+				)
+			else:
+				_status_label.text = "경기 결과 저장 실패: " + str(finished.get("error", "unknown"))
+				push_error("[MatchStart] LIVE_FINISH_FAILED " + str(finished.get("error", "unknown")))
+			return
 
 
 func _on_start_pressed() -> void:
