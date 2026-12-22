@@ -543,7 +543,7 @@ struct OpenFootballRuntime {
 impl OpenFootballRuntime {
     #[func]
     fn get_build_identity(&self) -> GString {
-        GString::from("FC_SIM_SEASON1_NATIVE_20261222_TICK_TRACE_01")
+        GString::from("FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01")
     }
 
     #[func]
@@ -1945,7 +1945,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let career_metadata_id = extra_player_metadata
         .and_then(|career| career.get("native_id"))
         .and_then(json_number_to_u64_exact);
-    godot_print!("[FC_Sim][MetadataInput] build=FC_SIM_SEASON1_NATIVE_20261222_TICK_TRACE_01 requested_ids={} career_metadata_present={} career_metadata_id={:?} career_id_requested={}",
+    godot_print!("[FC_Sim][MetadataInput] build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 requested_ids={} career_metadata_present={} career_metadata_id={:?} career_id_requested={}",
         player_ids.iter().collect::<std::collections::HashSet<_>>().len(),
         extra_player_metadata.is_some(), career_metadata_id,
         career_metadata_id.map(|id| id <= u32::MAX as u64 && player_ids.contains(&(id as u32))).unwrap_or(false));
