@@ -22,7 +22,8 @@ windows.release.x86_64 = "res://dll/fc_sim_native.dll"
 '@
 
 $configPath = Join-Path $resolvedDllDirectory "fc_sim_native.gdextension"
-Set-Content -LiteralPath $configPath -Value $config -Encoding UTF8
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText($configPath, $config, $utf8NoBom)
 
 if (-not (Test-Path -LiteralPath $configPath -PathType Leaf)) {
     throw "GDExtension config was not created: $configPath"
