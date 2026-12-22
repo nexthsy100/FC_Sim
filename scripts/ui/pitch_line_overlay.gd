@@ -82,10 +82,10 @@ func _draw() -> void:
 		_draw_pitch_line(r, Vector2(back_x, -GOAL_HALF_WIDTH_M), Vector2(back_x, GOAL_HALF_WIDTH_M), goal_color, 2.0)
 	if show_coordinate_labels:
 		for x_unit in range(0, 841, 105):
-			var y := r.position.y + float(x_unit) / 840.0 * r.size.y
+			var y: float = r.position.y + float(x_unit) / 840.0 * r.size.y
 			_draw_label("X=%d" % x_unit, Vector2(r.position.x + 3.0, clampf(y - 3.0, r.position.y + 11.0, r.end.y - 3.0)), debug_color)
 		for y_unit in [0.0, 68.125, 136.25, 204.375, 272.5, 340.625, 408.75, 476.875, 545.0]:
-			var x: float = r.position.x + y_unit / 545.0 * r.size.x
+			var x: float = r.position.x + float(y_unit) / 545.0 * r.size.x
 			_draw_label("Y=%.1f" % y_unit, Vector2(clampf(x + 3.0, r.position.x + 2.0, r.end.x - 50.0), r.position.y + 14.0), debug_color)
 		_draw_label("OPEN FOOTBALL | 840 x 545 units | 105 x 68.125 m", Vector2(r.position.x + 4.0, r.end.y - 5.0), Color(1.0, 0.78, 0.18, 1.0))
 
