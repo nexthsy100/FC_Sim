@@ -38,6 +38,7 @@ var _motion_diag_last_all_ball_position := Vector2.ZERO
 var _motion_diag_last_all_positions_valid := false
 var _motion_diag_full_freeze_since_ms := 0
 var _motion_diag_full_freeze_logged := false
+var _motion_diag_full_freeze_classification := ""
 const FULL_FREEZE_POSITION_EPSILON := 0.01
 const FULL_FREEZE_LOG_AFTER_MS := 500
 @onready var _start_button: Button = $SafeArea/Content/StartButton
@@ -381,16 +382,29 @@ func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
 	if all_stationary and ball_position.distance_to(_motion_diag_last_all_ball_position) > FULL_FREEZE_POSITION_EPSILON:
 		all_stationary = false
 
+	var dead_time_reason := str(snapshot.get("dead_time_reason", ""))
+	var playing_phase := str(snapshot.get("playing_phase", "unknown"))
+	var restart_origin := str(snapshot.get("restart_origin", "none"))
+	var expected_stoppage := not dead_time_reason.is_empty() or playing_phase.begins_with("Dead")
+	var freeze_classification := "EXPECTED_STOPPAGE" if expected_stoppage else "UNEXPECTED_LIVE_FREEZE"
+
 	if all_stationary:
 		if _motion_diag_full_freeze_since_ms <= 0:
 			_motion_diag_full_freeze_since_ms = now_ms
+			_motion_diag_full_freeze_classification = freeze_classification
 		elif not _motion_diag_full_freeze_logged and now_ms - _motion_diag_full_freeze_since_ms >= FULL_FREEZE_LOG_AFTER_MS:
 			_motion_diag_full_freeze_logged = true
-			print("[MatchFullFreezeCandidate] duration_ms=%d match_clock_ms=%d period=%s status=%s player_count=%d ball_xy=%s ball_owner_id=%s players=%s" % [
+			var log_tag := "[MatchExpectedStoppageFreeze]" if expected_stoppage else "[MatchFullFreezeCandidate]"
+			print("%s duration_ms=%d classification=%s match_clock_ms=%d period=%s status=%s playing_phase=%s restart_origin=%s dead_time_reason=%s player_count=%d ball_xy=%s ball_owner_id=%s players=%s" % [
+				log_tag,
 				now_ms - _motion_diag_full_freeze_since_ms,
+				freeze_classification,
 				int(snapshot.get("match_clock_ms", 0)),
 				str(snapshot.get("period", "unknown")),
 				str(snapshot.get("status", "unknown")),
+				playing_phase,
+				restart_origin,
+				dead_time_reason,
 				current_positions.size(),
 				str(ball_position),
 				str(ball.get("owner_id", "none")),
@@ -398,12 +412,15 @@ func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
 			])
 	else:
 		if _motion_diag_full_freeze_logged:
-			print("[MatchFullFreezeRecovered] duration_ms=%d match_clock_ms=%d" % [
+			var recovered_tag := "[MatchExpectedStoppageEnded]" if _motion_diag_full_freeze_classification == "EXPECTED_STOPPAGE" else "[MatchFullFreezeRecovered]"
+			print("%s duration_ms=%d match_clock_ms=%d" % [
+				recovered_tag,
 				now_ms - _motion_diag_full_freeze_since_ms,
 				int(snapshot.get("match_clock_ms", 0))
 			])
 		_motion_diag_full_freeze_since_ms = 0
 		_motion_diag_full_freeze_logged = false
+		_motion_diag_full_freeze_classification = ""
 
 	_motion_diag_last_all_positions = current_positions
 	_motion_diag_last_all_ball_position = ball_position
