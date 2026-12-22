@@ -17,6 +17,7 @@ func _as_float(value: Variant, fallback: float = 0.0) -> float:
 
 const WORLD_SCENE = preload("res://scenes/training3d/worlds/free_kick_training_3d_world_v2.tscn")
 const WALL_PLAYER_HEIGHT := 1.86
+const SPOT_INFO_SCENE: PackedScene = preload("res://scenes/training3d/ui/free_kick_spot_info.tscn")
 
 var spot_label: Label
 
@@ -117,13 +118,12 @@ func _bind_hud() -> void:
 
 ## 상단 바 아래에 현재 프리킥 위치 번호("프리킥 위치 3 / 12")를 보여준다. 거리/각도/벽은 아래 상태 줄에 나온다.
 func _build_setup_controls(top: VBoxContainer) -> void:
-	var panel := PanelContainer.new()
-	panel.name = "SpotInfo"
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel", _overlay_box(0.6))
+	var panel := SPOT_INFO_SCENE.instantiate() as PanelContainer
+	if panel == null:
+		push_error("[FREEKICK-UI-V2] Spot info scene could not be instantiated.")
+		return
 	top.add_child(panel)
-	spot_label = add_label(panel, "프리킥 위치", 17, Color("#D8B76A"))
-	spot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	spot_label = panel.get_node("SpotLabel") as Label
 	extra_controls.append(panel)
 
 func _after_stage_built() -> void:
