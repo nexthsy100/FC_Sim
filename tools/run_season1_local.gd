@@ -488,17 +488,23 @@ func _run_single_fixture_smoke(runtime: Object, fixture: Dictionary) -> bool:
 		return false
 	var metadata: Variant = match_data.get("players", [])
 	var player_stats: Variant = match_data.get("player_match_stats", [])
-	if not metadata is Array or metadata.size() < 22:
-		_fail("SINGLE_FIXTURE_SMOKE", "player metadata count below 22")
+	if not metadata is Array or metadata.size() != 36:
+		_fail("SINGLE_FIXTURE_SMOKE", "player metadata count expected=36 actual=" + str(metadata.size() if metadata is Array else -1))
 		return false
-	if not player_stats is Array or player_stats.size() < 22:
-		_fail("SINGLE_FIXTURE_SMOKE", "player match stat count below 22")
+	if not player_stats is Array or player_stats.size() != 36:
+		_fail("SINGLE_FIXTURE_SMOKE", "player match stat count expected=36 actual=" + str(player_stats.size() if player_stats is Array else -1))
 		return false
-	var career_found := false
+	var seen_native_ids: Dictionary = {}
 	for player in metadata:
-		if player is Dictionary and int(player.get("native_id", 0)) == int(career.get("native_id", 0)):
-			career_found = true
-			break
+		if not player is Dictionary:
+			_fail("SINGLE_FIXTURE_SMOKE", "player metadata row is not an object")
+			return false
+		var native_id := int(player.get("native_id", 0))
+		if native_id <= 0 or seen_native_ids.has(native_id):
+			_fail("SINGLE_FIXTURE_SMOKE", "invalid or duplicate player metadata native_id=" + str(native_id))
+			return false
+		seen_native_ids[native_id] = true
+	var career_found := seen_native_ids.has(int(career.get("native_id", 0)))
 	if not career_found:
 		_fail("SINGLE_FIXTURE_SMOKE", "career player missing from native metadata result")
 		return false
