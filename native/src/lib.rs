@@ -543,7 +543,7 @@ struct OpenFootballRuntime {
 impl OpenFootballRuntime {
     #[func]
     fn get_build_identity(&self) -> GString {
-        GString::from("FC_SIM_SEASON1_NATIVE_20261222_CHUNK_DIAG_05")
+        GString::from("FC_SIM_SEASON1_NATIVE_20261222_CHUNK_DIAG_06")
     }
 
     #[func]
@@ -1945,7 +1945,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let career_metadata_id = extra_player_metadata
         .and_then(|career| career.get("native_id"))
         .and_then(json_number_to_u64_exact);
-    godot_print!("[FC_Sim][MetadataInput] build=FC_SIM_SEASON1_NATIVE_20261222_CHUNK_DIAG_05 requested_ids={} career_metadata_present={} career_metadata_id={:?} career_id_requested={}",
+    godot_print!("[FC_Sim][MetadataInput] build=FC_SIM_SEASON1_NATIVE_20261222_CHUNK_DIAG_06 requested_ids={} career_metadata_present={} career_metadata_id={:?} career_id_requested={}",
         player_ids.iter().collect::<std::collections::HashSet<_>>().len(),
         extra_player_metadata.is_some(), career_metadata_id,
         career_metadata_id.map(|id| id <= u32::MAX as u64 && player_ids.contains(&(id as u32))).unwrap_or(false));
@@ -1994,13 +1994,13 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         fixture_id, finished, engine_chunks + 1);
     while !finished {
         let next_chunk = engine_chunks + 1;
-        if next_chunk <= 3 || next_chunk % 100 == 0 {
+        if next_chunk <= 3 || (801..=900).contains(&next_chunk) || next_chunk % 100 == 0 {
             godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_BEGIN fixture_id={} chunk={} tick_budget=1",
                 fixture_id, next_chunk);
         }
         finished = session.advance(1);
         engine_chunks = next_chunk;
-        if engine_chunks <= 3 || engine_chunks % 100 == 0 {
+        if engine_chunks <= 3 || (801..=900).contains(&engine_chunks) || engine_chunks % 100 == 0 {
             godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_RETURN fixture_id={} chunk={} tick_budget=1 finished={} elapsed_ms={}",
                 fixture_id, engine_chunks, finished, engine_started.elapsed().as_millis());
             godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_PROGRESS fixture_id={} chunk={} tick_budget=1 elapsed_ms={}",
