@@ -1,4 +1,4 @@
-//! The match clock: the 10 ms tick, the period boundaries, stoppage-time
+//! The match clock: the 180 ms presentation tick, period boundaries, stoppage-time
 //! accounting, and the goal/concede timestamps the rest of the engine
 //! measures "recently" against.
 
@@ -14,7 +14,7 @@ pub const PHYSICS_STEP_MS: u64 = 10;
 
 /// Match-clock increment per engine iteration. Kept at the original value
 /// until all tick consumers have been assigned explicitly to a time axis.
-pub const MATCH_CLOCK_STEP_MS: u64 = 10;
+pub const MATCH_CLOCK_STEP_MS: u64 = 180;
 
 /// Backwards-compatible name for existing match-clock duration conversions.
 /// New code should use PHYSICS_STEP_MS or MATCH_CLOCK_STEP_MS explicitly.
