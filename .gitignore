@@ -9,6 +9,7 @@ target/
 **/target/
 
 # Native build outputs (recreated by build scripts)
+/dll/
 /bin/
 /native/bin/
 /native/native/
