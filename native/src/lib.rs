@@ -1325,6 +1325,20 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
     build_kleague_squad_with_states(club_id, team_id, match_date, &serde_json::Value::Null)
 }
 
+fn json_number_to_u64_exact(value: &serde_json::Value) -> Option<u64> {
+    if let Some(integer) = value.as_u64() {
+        return Some(integer);
+    }
+    // Godot may serialize large integer Variants through a floating JSON
+    // representation. Accept only finite, whole, exactly representable IDs.
+    let number = value.as_f64()?;
+    if !number.is_finite() || number < 0.0 || number.fract() != 0.0 || number > u32::MAX as f64 {
+        return None;
+    }
+    let integer = number as u64;
+    ((integer as f64) == number).then_some(integer)
+}
+
 fn build_kleague_squad_with_states(club_id: &str, team_id: u32, match_date: NaiveDate, player_states: &serde_json::Value) -> Result<MatchSquad, String> {
     let player_doc: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON)
         .map_err(|error| format!("Could not parse K League player database: {error}"))?;
@@ -1354,9 +1368,19 @@ fn build_kleague_squad_with_states(club_id: &str, team_id: u32, match_date: Naiv
     if let Some(career) = player_states.get("__career_player").filter(|value| {
         value.get("club_id").and_then(|v| v.as_str()) == Some(club_id)
     }) {
-        let career_id = career.get("native_id").and_then(|v| v.as_u64())
+        let career_id_value = career.get("native_id");
+        let career_id = career_id_value.and_then(json_number_to_u64_exact)
             .filter(|value| *value > 0 && *value <= u32::MAX as u64)
-            .ok_or_else(|| format!("Career player for {club_id} has an invalid native_id"))?;
+            .ok_or_else(|| format!(
+                "Career player for {club_id} has an invalid native_id: value={} type={}",
+                career_id_value.unwrap_or(&serde_json::Value::Null),
+                career_id_value.map(|value| match value {
+                    serde_json::Value::Number(_) => "number",
+                    serde_json::Value::String(_) => "string",
+                    serde_json::Value::Null => "null",
+                    _ => "non-number",
+                }).unwrap_or("missing")
+            ))?;
         if roster.iter().any(|row| row.get("native_id").and_then(|v| v.as_u64()) == Some(career_id)) {
             return Err(format!("Career player native_id {career_id} collides with frozen roster for {club_id}"));
         }
