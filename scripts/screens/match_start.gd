@@ -206,7 +206,7 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 			# the portrait pitch artwork displays length vertically.
 			var px := clampf(float(player.get("y", 0.0)) / field_height, 0.0, 1.0) * fitted_rect.size.x
 			var py := clampf(float(player.get("x", 0.0)) / field_width, 0.0, 1.0) * fitted_rect.size.y
-			marker.position = fitted_rect.position + Vector2(px - 13.0, py - 13.0)
+			marker.position = fitted_rect.position + Vector2(px - 26.0, py - 26.0)
 	for marker_id in _live_markers.keys():
 		if not seen.has(marker_id):
 			(_live_markers[marker_id] as Control).visible = false
