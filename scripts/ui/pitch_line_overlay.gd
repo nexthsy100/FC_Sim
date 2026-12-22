@@ -55,7 +55,7 @@ func _draw() -> void:
 	_draw_circle(r, Vector2.ZERO, CENTRE_RADIUS_M, line_color, 2.0)
 	_draw_spot(r, Vector2.ZERO, line_color)
 	for side in [-1.0, 1.0]:
-		var goal_line := side * HALF_LENGTH_M
+		var goal_line: float = side * HALF_LENGTH_M
 		# Goal line is the end segment of the outer rectangle in Open Football.
 		_draw_pitch_line(r, Vector2(goal_line, -HALF_WIDTH_M), Vector2(goal_line, HALF_WIDTH_M), goal_color, 3.0)
 		_draw_box(r, goal_line - side * PENALTY_DEPTH_M * 0.5, 0.0, PENALTY_DEPTH_M, PENALTY_WIDTH_M, line_color)
@@ -69,13 +69,13 @@ func _draw() -> void:
 		_draw_arc_world(r, spot, CENTRE_RADIUS_M, facing - half_sweep, facing + half_sweep, line_color, 2.0)
 		for touchline in [-1.0, 1.0]:
 			var corner := Vector2(goal_line, touchline * HALF_WIDTH_M)
-			var from_angle := -touchline * PI * 0.5
-			var to_angle := -touchline * PI if side > 0.0 else 0.0
+			var from_angle: float = -touchline * PI * 0.5
+			var to_angle: float = -touchline * PI if side > 0.0 else 0.0
 			_draw_arc_world(r, corner, CORNER_RADIUS_M, from_angle, to_angle, line_color, 2.0)
 		# Top-down goal frame/net footprint, using physics goal width and scene net depth.
 		var post_a := Vector2(goal_line, -GOAL_HALF_WIDTH_M)
 		var post_b := Vector2(goal_line, GOAL_HALF_WIDTH_M)
-		var back_x := goal_line + side * NET_DEPTH_M
+		var back_x: float = goal_line + side * NET_DEPTH_M
 		_draw_pitch_line(r, post_a, post_b, goal_color, 4.0)
 		_draw_pitch_line(r, post_a, Vector2(back_x, -GOAL_HALF_WIDTH_M), goal_color, 2.0)
 		_draw_pitch_line(r, post_b, Vector2(back_x, GOAL_HALF_WIDTH_M), goal_color, 2.0)
@@ -85,7 +85,7 @@ func _draw() -> void:
 			var y := r.position.y + float(x_unit) / 840.0 * r.size.y
 			_draw_label("X=%d" % x_unit, Vector2(r.position.x + 3.0, clampf(y - 3.0, r.position.y + 11.0, r.end.y - 3.0)), debug_color)
 		for y_unit in [0.0, 68.125, 136.25, 204.375, 272.5, 340.625, 408.75, 476.875, 545.0]:
-			var x := r.position.x + y_unit / 545.0 * r.size.x
+			var x: float = r.position.x + y_unit / 545.0 * r.size.x
 			_draw_label("Y=%.1f" % y_unit, Vector2(clampf(x + 3.0, r.position.x + 2.0, r.end.x - 50.0), r.position.y + 14.0), debug_color)
 		_draw_label("OPEN FOOTBALL | 840 x 545 units | 105 x 68.125 m", Vector2(r.position.x + 4.0, r.end.y - 5.0), Color(1.0, 0.78, 0.18, 1.0))
 
