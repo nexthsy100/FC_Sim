@@ -45,7 +45,7 @@ use crate::r#match::engine::ball::ball::{
     PossessionSource,
 };
 use crate::r#match::engine::environment::EnvModifiers;
-use crate::r#match::engine::flow::context::MATCH_TIME_INCREMENT_MS;
+use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
 use crate::r#match::engine::flow::context::PendingAdvantage;
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::flow::goal::GOAL_HEIGHT;
@@ -8630,7 +8630,7 @@ impl PlayerEventDispatcher {
         } else {
             RefereeProfile::BOOKING_PAUSE_MS
         };
-        let until = context.current_tick() + pause_ms / MATCH_TIME_INCREMENT_MS;
+        let until = context.current_tick() + pause_ms / PHYSICS_STEP_MS;
         if let Some(restart) = field.ball.awaiting_restart.as_mut() {
             restart.hold_until(DeadTime::Booking, until);
         }
