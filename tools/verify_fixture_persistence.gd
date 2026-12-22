@@ -20,7 +20,87 @@ class FakeNativeRuntime:
 		received_home_id = home_id
 		received_away_id = away_id
 		received_state_payload = JSON.parse_string(states_json)
-		var fake_runtime := FakeNativeRuntime.new()
+		var player_rows: Array = []
+		var career_data: Variant = received_state_payload.get("__career_player", {}) if received_state_payload is Dictionary else {}
+		var career_id := int(career_data.get("native_id", 0)) if career_data is Dictionary else 0
+		for index in range(22):
+			var native_id := career_id if index == 0 else 987654320 + index
+			player_rows.append({
+				"native_id": native_id,
+				"team_id": 1 if index < 11 else 2,
+				"appeared": true, "minutes_played": 90,
+				"goals": 1 if index == 0 else 0, "assists": 0,
+				"own_goals": 0, "yellow_cards": 0, "red_cards": 0,
+				"shots_total": 2 if index == 0 else 0,
+				"shots_on_target": 1 if index == 0 else 0,
+				"passes_attempted": 20, "passes_completed": 17,
+				"tackles": 1, "interceptions": 1, "saves": 0, "fouls": 0,
+				"key_passes": 1 if index == 0 else 0,
+				"progressive_passes": 2, "successful_dribbles": 1,
+				"attempted_dribbles": 1, "xg": 0.35 if index == 0 else 0.0,
+				"match_rating": 7.5 if index == 0 else 6.0
+			})
+		return JSON.stringify({
+			"status": "MATCH_DATA_OK", "home_score": 1, "away_score": 0,
+			"duration_ms": 5400000, "player_match_stats": player_rows,
+			"substitutions": []
+		})
+
+	func begin_live_fixture(_date: String, _home: String, _away: String, _states: String) -> String:
+		return "{}"
+	func advance_live_fixture(_session_id: int, _tick_budget: int) -> String:
+		return "{}"
+	func get_live_fixture_snapshot(_session_id: int) -> String:
+		return "{}"
+	func cancel_live_fixture(_session_id: int) -> String:
+		return "{}"
+	func finish_live_fixture(_session_id: int) -> String:
+		return "{}"
+
+
+const TEST_FIXTURE_ID := "2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA"
+
+
+func _ready() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	await get_tree().process_frame
+	var run_id := OS.get_environment("FC_SIM_SEASON1_RUN_ID").strip_edges()
+	if run_id.is_empty():
+		_fail("isolated_run_id_missing")
+		return
+	if not TestDatabase.loaded or not SeasonSchedule.loaded or not PlayerCareerStats.loaded or not PlayerCareerState.loaded:
+		_fail("required_autoload_not_ready")
+		return
+	if not CareerProfile.has_profile():
+		_fail("career_profile_required")
+		return
+	if not PlayerCareerStats.save_path.contains(run_id) or not SeasonSchedule.save_path.contains(run_id):
+		_fail("persistence_paths_not_isolated stats=%s schedule=%s" % [
+			PlayerCareerStats.save_path, SeasonSchedule.save_path
+		])
+		return
+
+	var fixture := SeasonSchedule.get_fixture(TEST_FIXTURE_ID)
+	if fixture.is_empty() or str(fixture.get("status", "")) != "scheduled":
+		_fail("fixture_missing_or_not_fresh")
+		return
+	if not PlayerCareerStats.get_match_record(TEST_FIXTURE_ID).is_empty():
+		_fail("fixture_already_has_saved_record")
+		return
+
+	var career := CareerProfile.get_profile()
+	var career_native_id := int(career.get("native_id", 0))
+	if career_native_id <= 0 or str(career.get("club_id", "")) != str(fixture.get("home_club_id", "")):
+		_fail("career_player_does_not_match_home_club")
+		return
+	print("[FixturePersistence] [10%] ISOLATED_PATHS_OK run_id=", run_id)
+	print("[FixturePersistence] [20%] FIXTURE_CONTEXT_OK fixture_id=", TEST_FIXTURE_ID,
+		" career_native_id=", career_native_id)
+
+	var fake_runtime := FakeNativeRuntime.new()
 	if not FixtureMatchRunner.configure(fake_runtime):
 		_fail("fixture_runner_configuration_failed")
 		return
@@ -60,9 +140,7 @@ class FakeNativeRuntime:
 	stats_reload.set("save_path", PlayerCareerStats.save_path)
 	var stats_reload_ok: bool = stats_reload.call("load_stats")
 	var reloaded_record: Dictionary = stats_reload.call("get_match_record", TEST_FIXTURE_ID)
-	var reloaded_career: Dictionary = stats_reload.call(
-		"get_player_season_stats", career_native_id, 2027
-	)
+	var reloaded_career: Dictionary = stats_reload.call("get_player_season_stats", career_native_id, 2027)
 	if not stats_reload_ok or reloaded_record.is_empty():
 		_fail("player_stats_save_reload_failed")
 		stats_reload.free()
