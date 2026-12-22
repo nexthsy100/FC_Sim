@@ -1,4 +1,0 @@
-FC_Sim PowerShell syntax validation
-SYNTAX_PASS=native/run_kleague_20_match_local.ps1
-SYNTAX_PASS=native/run_keeper_linkage_check.ps1
-POWERSHELL_SYNTAX: PASS

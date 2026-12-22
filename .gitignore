@@ -8,6 +8,22 @@ export_presets.cfg
 target/
 **/target/
 
+# Native build outputs (recreated by build scripts)
+/bin/
+/native/bin/
+/native/native/
+
+# Python bytecode/cache
+__pycache__/
+*.py[cod]
+/tools/__pycache__/
+
+# Generated logs and test outputs (keep directory markers)
+/Log/**
+!/Log/.gdignore
+/native/Log/**
+!/native/Log/.gdignore
+
 # Local editor and OS files
 .vscode/
 .idea/
