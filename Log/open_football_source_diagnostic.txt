@@ -1,0 +1,33 @@
+[0%] FC_Sim Open Football source diagnostic
+[5%] STAGE=PROJECT_ROOT
+PROJECT=D:\FC\FC_Sim
+EXPECTED_VENDOR=D:\FC\FC_Sim\vendor\open-football
+
+[15%] STAGE=SUBMODULE_STATUS
+
+[25%] STAGE=VENDOR_DIRECTORY
+[PASS] vendor\open-football directory exists.
+D:/FC/FC_Sim
+
+[40%] STAGE=VERIFY_LIFECYCLE_PATH
+EXPECTED_LIFECYCLE=D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\engine\run\lifecycle.rs
+[PASS] lifecycle.rs exists.
+
+[50%] STAGE=VERIFY_SESSION_TRACE_MARKER
+956:                "[FC_Sim][SessionTrace] stage=SESSION_ADVANCE_ENTER call={} finished={} tick_budget={} match_tick={} match_ms={}",
+[PASS] SESSION_ADVANCE_ENTER marker found.
+
+[65%] STAGE=BUILD_SCRIPT_PATH_AUDIT
+10:pushd "%~dp0.."
+15:set "PROJECT=%CD%"
+16:popd
+46:findstr /C:"stage=SESSION_ADVANCE_ENTER" "%PROJECT%\vendor\open-football\src\core\src\match\engine\engine\run\lifecycle.rs" >nul
+
+[80%] STAGE=GIT_SUBMODULE_CONFIG
+[submodule "vendor/open-football"]
+	path = vendor/open-football
+	url = https://github.com/ZOXEXIVO/open-football.git
+
+[100%] RESULT=PASS
+[INFO] Source path and required session trace marker are both present.
+[INFO] No DLL build or match simulation was started.
