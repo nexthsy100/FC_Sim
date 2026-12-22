@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://bcn8x0s4g3ayi"]
+[gd_scene load_steps=4 format=3 uid="uid://bcn8x0s4g3ayi"]
 
 [ext_resource type="Script" uid="uid://cfmva16cqcjnm" path="res://scripts/screens/match_player_marker.gd" id="1_script"]
 
@@ -34,22 +34,49 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
-[node name="MatchPlayerMarker" type="PanelContainer" unique_id=1318700238]
-custom_minimum_size = Vector2(78, 42)
-clip_contents = true
-offset_right = 187.0
-offset_bottom = 83.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_default")
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_anchor"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="MatchPlayerMarker" type="Control" unique_id=1318700238]
+clip_contents = false
+mouse_filter = 2
 script = ExtResource("1_script")
 career_panel_style = SubResource("StyleBoxFlat_career")
 
-[node name="MarkerContent" type="VBoxContainer" parent="." unique_id=1362825287]
+[node name="Connector" type="Line2D" parent="."]
+z_index = -1
+width = 2.0
+default_color = Color(1, 1, 1, 0.95)
+antialiased = true
+mouse_filter = 2
+
+[node name="PositionAnchor" type="Panel" parent="."]
+offset_left = -6.0
+offset_top = -6.0
+offset_right = 6.0
+offset_bottom = 6.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_anchor")
+mouse_filter = 2
+
+[node name="PlayerCard" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(187, 83)
+offset_left = -93.5
+offset_top = -41.5
+offset_right = 93.5
+offset_bottom = 41.5
 clip_contents = true
+theme_override_styles/panel = SubResource("StyleBoxFlat_default")
+
+[node name="MarkerContent" type="VBoxContainer" parent="PlayerCard"]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="PositionLabel" type="Label" parent="MarkerContent" unique_id=46513470]
-custom_minimum_size = Vector2(0, 14)
+[node name="PositionLabel" type="Label" parent="PlayerCard/MarkerContent"]
+custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.88, 0.94, 1)
 theme_override_font_sizes/font_size = 20
@@ -59,8 +86,8 @@ vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
 
-[node name="PlayerName" type="Label" parent="MarkerContent" unique_id=1814006792]
-custom_minimum_size = Vector2(0, 18)
+[node name="PlayerName" type="Label" parent="PlayerCard/MarkerContent"]
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 28
