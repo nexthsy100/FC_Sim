@@ -3,6 +3,8 @@ $ErrorActionPreference = "Stop"
 $godot = $env:GODOT_EXE
 $projectRoot = $env:FC_SIM_SEASON1_PROJECT_ROOT
 $logPath = $env:FC_SIM_SEASON1_LOG_FILE
+$scenePath = $env:FC_SIM_SEASON1_SCENE
+if ([string]::IsNullOrWhiteSpace($scenePath)) { $scenePath = "res://tools/run_season1_local.tscn" }
 
 if ([string]::IsNullOrWhiteSpace($godot) -or [string]::IsNullOrWhiteSpace($projectRoot) -or [string]::IsNullOrWhiteSpace($logPath)) {
     Write-Host "[FAIL] STAGE=POWERSHELL_SETUP EXIT_CODE=10 CAUSE=Missing Godot/project/log environment variables"
@@ -66,7 +68,7 @@ try {
     Write-Host "[INFO] CAPTURE_SCRIPT_VERSION=3"
     Write-Host "[INFO] Starting Godot with file-backed stdout/stderr capture."
 
-    $argumentLine = '--headless --path "' + $projectRoot + '" res://tools/run_season1_local.tscn'
+    $argumentLine = '--headless --path "' + $projectRoot + '" "' + $scenePath + '"'
     $process = Start-Process -FilePath $godot -ArgumentList $argumentLine -WorkingDirectory $projectRoot -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath -PassThru
     $writer.WriteLine("[Season1] GODOT_PROCESS_ID=$($process.Id)")
     $writer.WriteLine("[Season1] GODOT_PROCESS_STARTED=true")
@@ -109,7 +111,8 @@ try {
         $writer.Flush()
         $logText = [System.IO.File]::ReadAllText($stdoutPath)
         $isSmoke = -not [string]::IsNullOrWhiteSpace($env:FC_SIM_SEASON1_SMOKE_FIXTURE_ID)
-        $successMarker = if ($isSmoke) { "[Season1Smoke] [100%] SINGLE_FIXTURE_SMOKE_COMPLETE" } else { "[Season1] [100%] SEASON1_LOCAL_SIMULATION_COMPLETE" }
+        $customMarker = $env:FC_SIM_SEASON1_COMPLETION_MARKER
+        $successMarker = if (-not [string]::IsNullOrWhiteSpace($customMarker)) { $customMarker } elseif ($isSmoke) { "[Season1Smoke] [100%] SINGLE_FIXTURE_SMOKE_COMPLETE" } else { "[Season1] [100%] SEASON1_LOCAL_SIMULATION_COMPLETE" }
         if ($logText -notmatch [regex]::Escape($successMarker)) {
             $exitCode = 13
             $writer.WriteLine("[Season1] RUN_COMPLETION_MARKER_MISSING expected=$successMarker")
