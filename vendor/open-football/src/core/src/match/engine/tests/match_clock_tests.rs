@@ -58,6 +58,20 @@ fn simulation_and_integrated_physics_clocks_are_independent() {
 }
 
 #[test]
+fn current_tick_is_simulation_time_and_match_tick_is_match_clock_time() {
+    let (_, mut context) = second_half();
+    context.simulation_elapsed_ms = 100;
+    context.total_match_time = 1_800;
+
+    assert_eq!(context.current_tick(), 10);
+    assert_eq!(context.simulation_tick(), 10);
+    assert_eq!(context.match_tick(), 180);
+
+    context.record_conceded(crate::PlayerSide::Left);
+    assert_eq!(context.last_conceded_tick[0], 180);
+}
+
+#[test]
 fn a_busier_period_ends_later() {
     let (_, mut quiet) = second_half();
     let (_, mut busy) = second_half();
