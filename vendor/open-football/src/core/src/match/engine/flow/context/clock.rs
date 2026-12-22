@@ -23,20 +23,26 @@ const MAX_STOPPAGE_PER_PERIOD_MS: u64 = 15 * 60 * 1000;
 
 impl MatchContext {
     pub fn increment_time(&mut self) -> bool {
-        self.simulation_elapsed_ms += PHYSICS_STEP_MS;
-        let new_time = self.time.increment(MATCH_CLOCK_STEP_MS);
-
-        self.total_match_time += MATCH_CLOCK_STEP_MS;
-
-        match self.state.match_state {
+        let period_end = match self.state.match_state {
             MatchState::FirstHalf | MatchState::SecondHalf => {
-                new_time < MATCH_HALF_TIME_MS + self.period_stoppage_time_ms
+                MATCH_HALF_TIME_MS + self.period_stoppage_time_ms
             }
             MatchState::ExtraTimeFirst | MatchState::ExtraTimeSecond => {
-                new_time < MATCH_EXTRA_TIME_MS + self.period_stoppage_time_ms
+                MATCH_EXTRA_TIME_MS + self.period_stoppage_time_ms
             }
-            _ => false,
+            _ => return false,
+        };
+        if self.time.time >= period_end {
+            return false;
         }
+
+        // Clamp the final increment to the exact period boundary. This lets
+        // the boundary iteration run its physics step without adding a
+        // phantom clock tick after 45:00 / 90:00.
+        let step_ms = (period_end - self.time.time).min(MATCH_CLOCK_STEP_MS);
+        self.time.increment(step_ms);
+        self.total_match_time += step_ms;
+        true
     }
 
     pub fn reset_period_time(&mut self) {
@@ -83,6 +89,11 @@ impl MatchContext {
     /// clock: the period clock restarts at half time and never gets there.
     pub fn is_running_out(&self) -> bool {
         self.total_match_time > 2 * MATCH_TIME_MS / 3
+    }
+
+    /// Record one completed engine iteration, including dead-time iterations.
+    pub fn note_simulation_step(&mut self) {
+        self.simulation_elapsed_ms += PHYSICS_STEP_MS;
     }
 
     /// Number of completed real simulation iterations, including dead time.
