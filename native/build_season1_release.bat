@@ -22,9 +22,18 @@ if errorlevel 1 (
   goto :failed
 )
 
-echo [20%%] STAGE=CARGO_RELEASE_BUILD
+echo [10%%] STAGE=APPLY_OPEN_FOOTBALL_DIAGNOSTICS
+set "STAGE=APPLY_OPEN_FOOTBALL_DIAGNOSTICS"
+powershell -NoProfile -ExecutionPolicy Bypass -File "apply_open_football_diagnostics.ps1" >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Open Football diagnostic source preparation failed"
+  goto :failed
+)
+
+echo [25%%] STAGE=CARGO_RELEASE_BUILD
 set "STAGE=CARGO_RELEASE_BUILD"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "& { cargo build --release --lib 2>&1 | Tee-Object -FilePath '%LOG%'; exit $LASTEXITCODE }"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "& { cargo build --release --lib 2>&1 | Tee-Object -FilePath '%LOG%' -Append; exit $LASTEXITCODE }"
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
   set "CAUSE=Release native library compilation failed"
