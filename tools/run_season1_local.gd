@@ -75,7 +75,17 @@ func _run() -> void:
 	if runtime == null:
 		_fail("NATIVE_RUNTIME", "OpenFootballRuntime instantiation failed")
 		return
-	if not runtime.has_method("simulate_fixture_batch_match_data"):
+	if not runtime.has_method("get_build_identity"):
+		_fail("NATIVE_RUNTIME", "Season 1 native build identity API missing; wrong or stale DLL loaded")
+		runtime.free()
+		return
+	var native_build_identity := str(runtime.call("get_build_identity"))
+	if native_build_identity != "FC_SIM_SEASON1_NATIVE_20261222_META_FIX_01":
+		_fail("NATIVE_RUNTIME", "native build identity mismatch expected=FC_SIM_SEASON1_NATIVE_20261222_META_FIX_01 actual=" + native_build_identity)
+		runtime.free()
+		return
+	print("[Season1] NATIVE_BUILD_IDENTITY_CONFIRMED=", native_build_identity)
+if not runtime.has_method("simulate_fixture_batch_match_data"):
 		_fail("NATIVE_RUNTIME", "simulate_fixture_batch_match_data missing; native DLL is stale")
 		return
 	if not FixtureMatchRunner.configure(runtime):
