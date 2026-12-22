@@ -33,7 +33,31 @@ if not "!EXIT_CODE!"=="0" (
   goto :failed
 )
 
-echo [25%%] STAGE=CARGO_RELEASE_BUILD
+echo [20%%] STAGE=VERIFY_NATIVE_SOURCE
+set "STAGE=VERIFY_NATIVE_SOURCE"
+findstr /C:"FC_SIM_SEASON1_NATIVE_20261222_STAGE_DIAG_01" "src\lib.rs" >nul
+if errorlevel 1 (
+  set "EXIT_CODE=1"
+  set "CAUSE=native/src/lib.rs does not contain the required stage diagnostic build identity; run git pull origin main"
+  goto :failed
+)
+findstr /C:"[FC_Sim][NativeEngineStage]" "src\lib.rs" >nul
+if errorlevel 1 (
+  set "EXIT_CODE=1"
+  set "CAUSE=native/src/lib.rs does not contain NativeEngineStage instrumentation"
+  goto :failed
+)
+
+echo [30%%] STAGE=CLEAN_OLD_NATIVE_ARTIFACT
+set "STAGE=CLEAN_OLD_NATIVE_ARTIFACT"
+cargo clean -p fc_sim_native >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Could not clean old fc_sim_native build artifacts"
+  goto :failed
+)
+
+echo [40%%] STAGE=CARGO_RELEASE_BUILD
 set "STAGE=CARGO_RELEASE_BUILD"
 cargo build --release --lib >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
@@ -41,8 +65,13 @@ if not "!EXIT_CODE!"=="0" (
   set "CAUSE=Release native library compilation failed"
   goto :failed
 )
+if not exist "target\release\fc_sim_native.dll" (
+  set "EXIT_CODE=1"
+  set "CAUSE=Compiled release DLL is missing: native\target\release\fc_sim_native.dll"
+  goto :failed
+)
 
-echo [80%%] STAGE=COPY_RELEASE_DLL
+echo [75%%] STAGE=COPY_RELEASE_DLL
 set "STAGE=COPY_RELEASE_DLL"
 if not exist "%STANDARD_RELEASE_DIR%" mkdir "%STANDARD_RELEASE_DIR%"
 if not exist "%SEASON1_RELEASE_DIR%" mkdir "%SEASON1_RELEASE_DIR%"
@@ -80,8 +109,16 @@ if "!SEASON1_DLL_SIZE!"=="0" (
   set "CAUSE=Season 1 release DLL is empty"
   goto :failed
 )
+set "STAGE=VERIFY_DLL_HASHES"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $source=(Get-FileHash -Algorithm SHA256 'target\release\fc_sim_native.dll').Hash; $standard=(Get-FileHash -Algorithm SHA256 '%STANDARD_RELEASE_DIR%\fc_sim_native.dll').Hash; $season1=(Get-FileHash -Algorithm SHA256 '%SEASON1_RELEASE_DIR%\fc_sim_native_season1.dll').Hash; Write-Host ('[INFO] SOURCE_DLL_SHA256=' + $source); Write-Host ('[INFO] STANDARD_DLL_SHA256=' + $standard); Write-Host ('[INFO] SEASON1_DLL_SHA256=' + $season1); if (($source -ne $standard) -or ($source -ne $season1)) { throw 'Copied DLL hash mismatch' }" >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Built DLL and copied release DLL hashes do not match"
+  goto :failed
+)
 
-echo [100%%] PASS: Release native extension built and verified
+echo [100%%] PASS: Release native extension built and SHA256-verified
+echo [INFO] SOURCE_DLL=target\release\fc_sim_native.dll
 echo [INFO] STANDARD_DLL=%STANDARD_RELEASE_DIR%\fc_sim_native.dll SIZE=!STANDARD_DLL_SIZE!
 echo [INFO] SEASON1_DLL=%SEASON1_RELEASE_DIR%\fc_sim_native_season1.dll SIZE=!SEASON1_DLL_SIZE!
 echo [INFO] LOG=%LOG%
