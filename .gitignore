@@ -19,9 +19,7 @@ __pycache__/
 *.py[cod]
 /tools/__pycache__/
 
-# Generated logs and test outputs (keep directory markers)
-/Log/**
-!/Log/.gdignore
+# Generated native logs and test outputs (keep directory markers)
 /native/Log/**
 !/native/Log/.gdignore
 
