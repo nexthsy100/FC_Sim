@@ -92,7 +92,25 @@ if not "!EXIT_CODE!"=="0" (
   goto :failed
 )
 
-echo [70%%] STAGE=BUILD_NATIVE_RELEASE
+echo [65%%] STAGE=RUST_FREE_KICK_TIME_WASTING_TEST
+set "STAGE=RUST_FREE_KICK_TIME_WASTING_TEST"
+cargo test --locked --manifest-path "%PROJECT%\vendor\open-football\Cargo.toml" -p core free_kicks_do_not_add_a_separate_time_wasting_hold --lib >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Free-kick time-wasting regression test failed"
+  goto :failed
+)
+
+echo [70%%] STAGE=RUST_BOOKING_RESTART_PAUSE_TEST
+set "STAGE=RUST_BOOKING_RESTART_PAUSE_TEST"
+cargo test --locked --manifest-path "%PROJECT%\vendor\open-football\Cargo.toml" -p core disciplinary_restart_pauses_are_short_and_bounded --lib >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Disciplinary restart pause regression test failed"
+  goto :failed
+)
+
+echo [78%%] STAGE=BUILD_NATIVE_RELEASE
 set "STAGE=BUILD_NATIVE_RELEASE"
 cargo build --locked --manifest-path "%NATIVE_DIR%\Cargo.toml" --release --lib >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
@@ -106,7 +124,7 @@ if not exist "%NATIVE_DIR%\target\release\fc_sim_native.dll" (
   goto :failed
 )
 
-echo [85%%] STAGE=COPY_RELEASE_DLL
+echo [88%%] STAGE=COPY_RELEASE_DLL
 set "STAGE=COPY_RELEASE_DLL"
 if not exist "%DLL_DIR%" mkdir "%DLL_DIR%"
 copy /Y "%NATIVE_DIR%\target\release\fc_sim_native.dll" "%DLL_DIR%\fc_sim_native.dll" >> "%LOG%" 2>&1
@@ -134,7 +152,7 @@ if not "!EXIT_CODE!"=="0" (
 )
 
 for %%F in ("%DLL_DIR%\fc_sim_native.dll") do set "DLL_SIZE=%%~zF"
-echo [100%%] PASS: match-clock, restart retrieval, and restart routine physics-clock tests passed; Release DLL installed
+echo [100%%] PASS: match-clock, restart, free-kick delay, booking pause tests passed; Release DLL installed
 echo [INFO] DLL=%DLL_DIR%\fc_sim_native.dll SIZE=!DLL_SIZE!
 echo [INFO] GDEXTENSION=%DLL_DIR%\fc_sim_native.gdextension
 echo [INFO] LOG=%LOG%
