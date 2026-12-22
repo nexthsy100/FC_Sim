@@ -1,6 +1,6 @@
 use crate::Tactics;
 use crate::club::staff::CoachMatchSnapshot;
-use crate::r#match::MATCH_TIME_INCREMENT_MS;
+use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
 use crate::r#match::ball::Ball;
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::ball::ball::teleport::PlayerTeleportCensus;
@@ -599,7 +599,7 @@ impl MatchField {
     /// not drawn, and a figure standing alone in the run-off for the rest of
     /// the match is exactly the scenery this is here to avoid.
     pub fn settle_touchline(&mut self, elapsed_ms: u64) {
-        let ticks = elapsed_ms as f32 / MATCH_TIME_INCREMENT_MS as f32;
+        let ticks = elapsed_ms as f32 / PHYSICS_STEP_MS as f32;
         for player in self.departed.iter_mut() {
             if let Some(stand) = player.touchline.as_mut() {
                 // ⚠ **A man still ON the pitch is jogging off, not strolling
