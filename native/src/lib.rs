@@ -554,7 +554,7 @@ impl OpenFootballRuntime {
             let home_preview = lineup_team_preview(&home, &home_club_id, 1, &player_doc, career);
             let away_preview = lineup_team_preview(&away, &away_club_id, 2, &player_doc, career);
             let career_native_id = career.and_then(|value| value.get("native_id"))
-                .and_then(|value| value.as_u64()).unwrap_or(0);
+                .and_then(json_number_to_u64_exact).unwrap_or(0);
             let career_club_id = career.and_then(|value| value.get("club_id"))
                 .and_then(|value| value.as_str()).unwrap_or("");
             if career_native_id > 0 {
@@ -563,7 +563,7 @@ impl OpenFootballRuntime {
                     else { return Err(String::from("Career player club is not part of this fixture")); };
                 let selected = career_team.get("starters").and_then(|value| value.as_array())
                     .map(|players| players.iter().any(|player| {
-                        player.get("native_id").and_then(|value| value.as_u64()) == Some(career_native_id)
+                        player.get("native_id").and_then(json_number_to_u64_exact) == Some(career_native_id)
                             && player.get("is_career_player").and_then(|value| value.as_bool()) == Some(true)
                     })).unwrap_or(false);
                 if !selected {
@@ -1190,7 +1190,7 @@ fn build_fm_player_for_selection(
     player_states: &serde_json::Value,
 ) -> Result<open_football_core::Player, String> {
     let raw_id = row.get("player_id").and_then(|v| v.as_str()).unwrap_or("0");
-    let player_id = row.get("native_id").and_then(|v| v.as_u64())
+    let player_id = row.get("native_id").and_then(json_number_to_u64_exact)
         .filter(|value| *value > 0 && *value <= u32::MAX as u64)
         .map(|value| value as u32)
         .or_else(|| raw_id.parse::<u32>().ok())
