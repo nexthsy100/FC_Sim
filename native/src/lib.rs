@@ -1258,72 +1258,9 @@ fn build_fm_player_for_selection(
         skills.mental.off_the_ball, skills.mental.decisions, skills.mental.composure,
         skills.physical.pace, current_ability, potential_ability);
 
-    // Full-fidelity audit record: preserve the complete authoritative FM source groups
-    // beside every Open Football skill field produced from them.
-    let mapped_skills = serde_json::json!({
-        "technical": {
-            "corners": skills.technical.corners,
-            "crossing": skills.technical.crossing,
-            "dribbling": skills.technical.dribbling,
-            "finishing": skills.technical.finishing,
-            "first_touch": skills.technical.first_touch,
-            "free_kicks": skills.technical.free_kicks,
-            "heading": skills.technical.heading,
-            "long_shots": skills.technical.long_shots,
-            "long_throws": skills.technical.long_throws,
-            "marking": skills.technical.marking,
-            "passing": skills.technical.passing,
-            "penalty_taking": skills.technical.penalty_taking,
-            "tackling": skills.technical.tackling,
-            "technique": skills.technical.technique
-        },
-        "mental": {
-            "aggression": skills.mental.aggression,
-            "anticipation": skills.mental.anticipation,
-            "bravery": skills.mental.bravery,
-            "composure": skills.mental.composure,
-            "concentration": skills.mental.concentration,
-            "decisions": skills.mental.decisions,
-            "determination": skills.mental.determination,
-            "flair": skills.mental.flair,
-            "leadership": skills.mental.leadership,
-            "off_the_ball": skills.mental.off_the_ball,
-            "positioning": skills.mental.positioning,
-            "teamwork": skills.mental.teamwork,
-            "vision": skills.mental.vision,
-            "work_rate": skills.mental.work_rate
-        },
-        "physical": {
-            "acceleration": skills.physical.acceleration,
-            "agility": skills.physical.agility,
-            "balance": skills.physical.balance,
-            "jumping": skills.physical.jumping,
-            "natural_fitness": skills.physical.natural_fitness,
-            "pace": skills.physical.pace,
-            "stamina": skills.physical.stamina,
-            "strength": skills.physical.strength
-        },
-        "goalkeeping": {
-            "aerial_reach": skills.goalkeeping.aerial_reach,
-            "command_of_area": skills.goalkeeping.command_of_area,
-            "communication": skills.goalkeeping.communication,
-            "eccentricity": skills.goalkeeping.eccentricity,
-            "first_touch": skills.goalkeeping.first_touch,
-            "handling": skills.goalkeeping.handling,
-            "kicking": skills.goalkeeping.kicking,
-            "one_on_ones": skills.goalkeeping.one_on_ones,
-            "passing": skills.goalkeeping.passing,
-            "punching": skills.goalkeeping.punching,
-            "reflexes": skills.goalkeeping.reflexes,
-            "rushing_out": skills.goalkeeping.rushing_out,
-            "throwing": skills.goalkeeping.throwing
-        }
-    });
-    let source_attributes = row.get("source_attributes")
-        .map(|value| value.to_string())
-        .unwrap_or_else(|| "{}".to_string());
-    fc_print!("[FC_Sim][PlayerSkillMapFull] player={} id={} source_attributes={} mapped_skills={}",
-        name, player_id, source_attributes, mapped_skills);
+    // Keep normal runtime logs compact. The concise PlayerSkillMap line above
+    // records representative source-to-engine values; full attribute dumps are
+    // intentionally excluded from per-player match startup logs.
 
     let height = row.get("height_cm").and_then(|v| v.as_u64()).unwrap_or(180).clamp(130, 220) as u8;
     let weight = row.get("weight_kg").and_then(|v| v.as_u64()).unwrap_or(75).clamp(35, 150) as u8;
