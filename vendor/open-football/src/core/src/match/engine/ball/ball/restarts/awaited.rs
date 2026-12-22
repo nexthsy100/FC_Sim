@@ -103,8 +103,12 @@ impl PassOriginRestart {
             PassOriginRestart::ThrowIn => 400,
             PassOriginRestart::GoalKick => 250,
             PassOriginRestart::Corner => 1500,
-            PassOriginRestart::DirectFreeKick => 1800,
-            PassOriginRestart::IndirectFreeKick => 1100,
+            // The match clock advances 18x faster than the physics clock:
+            // 140 ticks = 25.2 match seconds (1.4 s wall time), while
+            // 100 ticks = 18 match seconds (1.0 s wall time). The old
+            // 18 s / 11 s wall waits were accidentally scaled as real time.
+            PassOriginRestart::DirectFreeKick => 140,
+            PassOriginRestart::IndirectFreeKick => 100,
             PassOriginRestart::Penalty => 4000,
             PassOriginRestart::OpenPlay | PassOriginRestart::DropBall => 0,
         }
@@ -695,8 +699,8 @@ mod tests {
         assert_eq!(PassOriginRestart::ThrowIn.set_routine_ticks(), 400);
         assert_eq!(PassOriginRestart::GoalKick.set_routine_ticks(), 250);
         assert_eq!(PassOriginRestart::Corner.set_routine_ticks(), 1500);
-        assert_eq!(PassOriginRestart::DirectFreeKick.set_routine_ticks(), 1800);
-        assert_eq!(PassOriginRestart::IndirectFreeKick.set_routine_ticks(), 1100);
+        assert_eq!(PassOriginRestart::DirectFreeKick.set_routine_ticks(), 140);
+        assert_eq!(PassOriginRestart::IndirectFreeKick.set_routine_ticks(), 100);
         assert_eq!(PassOriginRestart::Penalty.set_routine_ticks(), 4000);
         assert_eq!(PassOriginRestart::OpenPlay.set_routine_ticks(), 0);
         assert_eq!(PassOriginRestart::DropBall.set_routine_ticks(), 0);
