@@ -543,7 +543,7 @@ struct OpenFootballRuntime {
 impl OpenFootballRuntime {
     #[func]
     fn get_build_identity(&self) -> GString {
-        GString::from("FC_SIM_SEASON1_NATIVE_20261222_STAGE_DIAG_01")
+        GString::from("FC_SIM_SEASON1_NATIVE_20261222_CHUNK_DIAG_02")
     }
 
     #[func]
@@ -1945,7 +1945,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let career_metadata_id = extra_player_metadata
         .and_then(|career| career.get("native_id"))
         .and_then(json_number_to_u64_exact);
-    godot_print!("[FC_Sim][MetadataInput] build=FC_SIM_SEASON1_NATIVE_20261222_STAGE_DIAG_01 requested_ids={} career_metadata_present={} career_metadata_id={:?} career_id_requested={}",
+    godot_print!("[FC_Sim][MetadataInput] build=FC_SIM_SEASON1_NATIVE_20261222_CHUNK_DIAG_02 requested_ids={} career_metadata_present={} career_metadata_id={:?} career_id_requested={}",
         player_ids.iter().collect::<std::collections::HashSet<_>>().len(),
         extra_player_metadata.is_some(), career_metadata_id,
         career_metadata_id.map(|id| id <= u32::MAX as u64 && player_ids.contains(&(id as u32))).unwrap_or(false));
@@ -1975,7 +1975,18 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let engine_started = std::time::Instant::now();
     godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_BEGIN fixture_id={} half_duration_ms={}",
         fixture_id, open_football_core::r#match::engine::MATCH_HALF_TIME_MS);
-    let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
+    let mut session = LiveMatchSession::<840, 545>::new(home, away, config);
+    let mut engine_chunks: u64 = 0;
+    loop {
+        let finished = session.advance(5_000);
+        engine_chunks += 1;
+        godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_PROGRESS fixture_id={} chunk={} tick_budget=5000 elapsed_ms={}",
+            fixture_id, engine_chunks, engine_started.elapsed().as_millis());
+        if finished {
+            break;
+        }
+    }
+    let result = session.into_result();
     godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_RETURN fixture_id={} elapsed_ms={} match_time_ms={} player_stats={} events={}",
         fixture_id, engine_started.elapsed().as_millis(), result.match_time_ms,
         result.player_stats.len(), result.position_data.match_events().len());
