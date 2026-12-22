@@ -34,6 +34,10 @@ func configure(runtime: Object) -> bool:
 	return true
 
 
+func clear_runtime() -> void:
+	_runtime = null
+
+
 ## Returns the selected fixture's complete league round without running a match.
 ## The selected fixture is first; remaining fixtures have stable fixture_id ordering.
 func get_matchday_fixtures(selected_fixture_id: String) -> Array[Dictionary]:
