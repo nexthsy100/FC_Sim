@@ -476,3 +476,26 @@
 - GitHub 브랜치에서 5개 파일 변경 내용을 다시 fetch하여 반영 여부 확인.
 - 컴파일 및 Rust 단위 테스트는 아직 실행하지 않음. GitHub Actions도 실행하지 않음.
 - 다음 단계에서 반드시 `current_tick()` 소비처를 physics/AI tick과 match-clock tick으로 구분하고, 기존 Ball timestamp/cooldown 및 injury/restart timers의 시간축을 이관한 뒤에야 `MATCH_CLOCK_STEP_MS`를 180ms로 변경한다.
+
+## 19. 18:1 경기 시계 적용 및 실시간 물리 cadence 반영 (2026-12-22)
+
+### 코드 반영
+- `PHYSICS_STEP_MS = 10` 유지.
+- `MATCH_CLOCK_STEP_MS = 180` 적용. 경기 시계와 전·후반 경계는 엔진 iteration당 180ms 진행.
+- `MatchContext.current_tick()`은 이제 `simulation_tick()`을 반환한다. 기존 공/선수 물리 timestamp, AI cadence, 짧은 반응 window는 10ms simulation tick을 유지한다.
+- `MatchContext.match_tick()`을 별도 추가했다. 골/실점 최근성 기록은 match tick을 사용한다.
+- 실점 직후 슈팅 억제 창을 기존 60초/45초에 해당하도록 333/250 match ticks로 환산했다.
+- Ball은 simulation tick과 별도로 `current_match_time_ms_cached`를 보유하며, 분 단위 chase 진단은 match clock milliseconds를 사용한다.
+- 부상 치료 restart hold는 180ms match tick이 아니라 10ms physics/simulation tick으로 환산하도록 수정했다.
+- stoppage/tally/restart-wait 누적은 `MATCH_TIME_INCREMENT_MS` alias를 통해 180ms match-clock duration으로 집계된다.
+- `match_start.gd`는 100ms 벽시계 간격마다 10 engine ticks를 실행하고, 프레임 지연 시 accumulator를 보존해 누락된 구간을 따라잡는다. 따라서 물리 simulation은 1:1 실제 시간, 경기 시계는 18:1 압축이 목표다.
+
+### 수치 검증 기준 추가
+- 새 단위 테스트: 15,000 iteration에서 match clock 2,700,000ms(45분), simulation elapsed 150,000ms(150초).
+- 새 단위 테스트: simulation tick과 match tick을 분리하고, 실점 후 억제 window가 match clock duration으로 계산되는지 확인.
+- 기존 stoppage/tally 테스트의 tick 수와 누적 ms 기대값을 180ms match tick에 맞게 조정.
+
+### 미실행 / 남은 검증
+- Rust 컴파일과 단위 테스트는 아직 실행하지 않음. GitHub Actions도 실행하지 않음.
+- Godot 실시간 경기는 실행하지 않음. 실제 선수 이동거리/속도와 150초 하프 길이는 런타임 로그로 아직 확인되지 않았다.
+- 다음 검증은 Rust 최소 테스트 및 native DLL 빌드 후, 사용자 승인하에 짧은 실시간 fixture를 실행하여 wall elapsed, simulation elapsed, match clock, player displacement를 함께 기록하는 방식으로 진행한다.
