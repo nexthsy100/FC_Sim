@@ -796,10 +796,15 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             let prof_on = PhaseProf::enabled();
             let mut processed = 0usize;
 
-            while processed < tick_budget
-                && (context.increment_time()
-                    || field.ball.penalty_in_progress(context.current_tick()))
-            {
+            while processed < tick_budget {
+                let clock_continues = context.increment_time();
+                let penalty_continues = !clock_continues
+                    && field.ball.penalty_in_progress(context.current_tick() + 1);
+                if !clock_continues && !penalty_continues {
+                    break;
+                }
+
+                context.note_simulation_step();
                 processed += 1;
                 let trace_tick = (800..=820).contains(&context.current_tick());
                 if trace_tick {
