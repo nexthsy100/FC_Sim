@@ -99,8 +99,8 @@ func _run() -> void:
 		runtime = null
 		return
 	var native_build_identity := str(runtime.call("get_build_identity"))
-	if native_build_identity != "FC_SIM_SEASON1_NATIVE_20261222_CHUNK_DIAG_02":
-		_fail("NATIVE_RUNTIME", "native build identity mismatch expected=FC_SIM_SEASON1_NATIVE_20261222_CHUNK_DIAG_02 actual=" + native_build_identity)
+	if native_build_identity != "FC_SIM_SEASON1_NATIVE_20261222_CHUNK_DIAG_03":
+		_fail("NATIVE_RUNTIME", "native build identity mismatch expected=FC_SIM_SEASON1_NATIVE_20261222_CHUNK_DIAG_03 actual=" + native_build_identity)
 		FixtureMatchRunner.clear_runtime()
 		runtime = null
 		return
