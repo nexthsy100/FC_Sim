@@ -66,8 +66,26 @@ func _run() -> void:
 		_fail("NATIVE_RUNTIME", "a non-season1 Open Football extension remains loaded; refusing to run with an unverified debug duration")
 		return
 	if not release_extension_loaded:
-		var extension_result := GDExtensionManager.load_extension("res://fc_sim_native_season1.gdextension")
-		print("[Season1] RELEASE_EXTENSION_LOAD_RESULT=", extension_result)
+		const extension_resource_path := "res://fc_sim_native_season1.gdextension"
+		const library_resource_path := "res://bin/windows/release/fc_sim_native_season1.dll"
+		var extension_absolute_path := ProjectSettings.globalize_path(extension_resource_path)
+		var library_absolute_path := ProjectSettings.globalize_path(library_resource_path)
+		print("[Season1] NATIVE_EXTENSION_PREFLIGHT project_root=", ProjectSettings.globalize_path("res://"))
+		print("[Season1] NATIVE_EXTENSION_PREFLIGHT extension_resource=", extension_resource_path,
+			" extension_absolute=", extension_absolute_path,
+			" extension_exists=", FileAccess.file_exists(extension_resource_path))
+		print("[Season1] NATIVE_EXTENSION_PREFLIGHT library_resource=", library_resource_path,
+			" library_absolute=", library_absolute_path,
+			" library_exists=", FileAccess.file_exists(library_resource_path))
+		if not FileAccess.file_exists(extension_resource_path):
+			_fail("NATIVE_EXTENSION_PREFLIGHT", "Season 1 .gdextension descriptor is missing: " + extension_absolute_path)
+			return
+		if not FileAccess.file_exists(library_resource_path):
+			_fail("NATIVE_EXTENSION_PREFLIGHT", "Season 1 release DLL is missing: " + library_absolute_path)
+			return
+		var extension_result := GDExtensionManager.load_extension(extension_absolute_path)
+		print("[Season1] RELEASE_EXTENSION_LOAD_RESULT=", extension_result,
+			" extension_absolute=", extension_absolute_path)
 	if not ClassDB.class_exists("OpenFootballRuntime"):
 		_fail("NATIVE_RUNTIME", "release OpenFootballRuntime class is not registered")
 		return
