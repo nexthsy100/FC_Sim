@@ -452,3 +452,27 @@
 6. Godot live adapter의 tick budget은 별도로 조정한다. Rust clock 변경만으로 wall-clock 150초가 보장되는 것은 아니며, 100ms당 10 physics ticks의 안정적인 소비를 live adapter가 제공해야 한다.
 
 이번 단계는 소스 정적 조사 및 설계 문서화다. Rust, Native ABI, Godot, DLL은 아직 수정하지 않았고 빌드/경기 실행도 하지 않았다.
+
+## 18. 1단계 Clock 분리 기반 코드 반영 (2026-12-22)
+
+### 반영 내용
+- `PHYSICS_STEP_MS = 10`을 별도 상수로 추가.
+- `MATCH_CLOCK_STEP_MS`를 분리하고, 기존 `MATCH_TIME_INCREMENT_MS`는 호환 alias로 유지.
+- `MatchContext.simulation_elapsed_ms`: period iteration마다 증가하며 dead-time도 포함.
+- `MatchContext.physics_elapsed_ms`: 실제 live ball/player tick이 실행될 때만 증가.
+- `simulation_tick()`, `physics_tick()`, `note_physics_step()` API 추가.
+- `run_live_tick()` 시작에서 실제 physics step을 기록.
+- 기존 `current_tick()`, MatchTime, 경기 시계 증가량, stoppage ledger는 아직 기존 10ms 동작을 유지한다. 따라서 이번 반영만으로 18:1 시간 압축이나 선수 이동 속도 변화가 적용된 것은 아니다.
+- `match_clock_tests.rs`에 simulation elapsed와 integrated physics elapsed가 독립적으로 누적되는 단위 테스트를 추가.
+
+### 변경 파일
+- `flow/context/match_context.rs`
+- `flow/context/clock.rs`
+- `flow/context/mod.rs`
+- `engine/run/lifecycle.rs`
+- `engine/tests/match_clock_tests.rs`
+
+### 검증 상태
+- GitHub 브랜치에서 5개 파일 변경 내용을 다시 fetch하여 반영 여부 확인.
+- 컴파일 및 Rust 단위 테스트는 아직 실행하지 않음. GitHub Actions도 실행하지 않음.
+- 다음 단계에서 반드시 `current_tick()` 소비처를 physics/AI tick과 match-clock tick으로 구분하고, 기존 Ball timestamp/cooldown 및 injury/restart timers의 시간축을 이관한 뒤에야 `MATCH_CLOCK_STEP_MS`를 180ms로 변경한다.
