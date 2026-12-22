@@ -11,34 +11,29 @@ const REQUIRED_LIVE_API := [
 	"finish_live_fixture"
 ]
 
-const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
 const PITCH_TEXTURE := "res://assets/ui/GamePlay/Soccer_Tactics_Board.png"
 const PLAYER_RING_TEXTURE := "res://assets/match/markers/selected_player_ring.png"
-const PLAYER_MARKER_SCENE := preload("res://scenes/match_player_marker.tscn")
+const PLAYER_MARKER_SCENE := preload("res://scenes/match_live_player_marker.tscn")
 const MARKER_LAYOUT = preload("res://scripts/systems/player_marker_layout.gd")
 
 var _fixture: Dictionary = {}
 var _fixture_id := ""
 var _runtime: Object
-var _start_button: Button
-var _status_label: Label
-var _started := false
-var _live_session_id := 0
-var _live_accumulator := 0.0
-var _pitch_stage: Control
-var _live_markers: Dictionary = {}
-var _ball_marker: ColorRect
-var _score_label: Label
-var _clock_label: Label
-var _action_row: HBoxContainer
-var _action_status_label: Label
+@onready var _start_button: Button = $SafeArea/Content/StartButton
+@onready var _status_label: Label = $SafeArea/Content/Status
+@onready var _pitch_stage: Control = $SafeArea/Content/PitchStage
+@onready var _ball_marker: ColorRect = $SafeArea/Content/PitchStage/BallMarker
+@onready var _score_label: Label = $SafeArea/Content/Score
+@onready var _clock_label: Label = $SafeArea/Content/Clock
+@onready var _action_row: HBoxContainer = $SafeArea/Content/ActionRow
+@onready var _action_status_label: Label = $SafeArea/Content/ActionStatus
+@onready var _error_label: Label = $ErrorMessage
 var _action_buttons: Dictionary = {}
 var _user_native_id := 0
 var _pre_match_markers: Array[Control] = []
 
 
 func _ready() -> void:
-	VISUAL_THEME.apply_background(self, VISUAL_THEME.CAREER_BACKGROUND)
 	_fixture_id = SeasonSchedule.get_selected_fixture_id()
 	_fixture = SeasonSchedule.get_fixture(_fixture_id)
 	if _fixture.is_empty() or not CareerProfile.has_profile():
@@ -50,124 +45,42 @@ func _ready() -> void:
 	if club_id != str(_fixture.get("home_club_id", "")) and club_id != str(_fixture.get("away_club_id", "")):
 		_show_error("현재 커리어 구단의 경기가 아닙니다.")
 		return
-	_build_screen()
-	VISUAL_THEME.apply_screen_chrome(self, Callable(self, "_go_back_to_preparation"), true)
+	_configure_screen_data()
 	_configure_runtime()
 
 
 func _go_back_to_preparation() -> void:
 	get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
 
-func _build_screen() -> void:
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 18)
-	margin.add_theme_constant_override("margin_right", 18)
-	margin.add_theme_constant_override("margin_top", 78)
-	margin.add_theme_constant_override("margin_bottom", 16)
-	add_child(margin)
-
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 9)
-	margin.add_child(root)
-
-	var header := HBoxContainer.new()
-	root.add_child(header)
-	var title := Label.new()
-	title.text = "경기 시작"
-	title.add_theme_font_size_override("font_size", 27)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title)
-
+func _configure_screen_data() -> void:
 	var home_id := str(_fixture.get("home_club_id", ""))
 	var away_id := str(_fixture.get("away_club_id", ""))
 	var home := TestDatabase.get_team(home_id)
 	var away := TestDatabase.get_team(away_id)
-	var match_title := Label.new()
-	match_title.text = "%s  vs  %s" % [str(home.get("name", home_id)), str(away.get("name", away_id))]
-	match_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	match_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	match_title.add_theme_font_size_override("font_size", 21)
-	root.add_child(match_title)
-
-	var meta := Label.new()
-	meta.text = "%s  ·  %d라운드  ·  %s" % [
+	$SafeArea/Content/MatchTitle.text = "%s  vs  %s" % [str(home.get("name", home_id)), str(away.get("name", away_id))]
+	$SafeArea/Content/MatchMeta.text = "%s  ·  %d라운드  ·  %s" % [
 		str(_fixture.get("competition_id", "")),
 		int(_fixture.get("round_number", 0)),
 		str(_fixture.get("date", "날짜 미정"))
 	]
-	meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	meta.add_theme_color_override("font_color", Color("#d7b66b"))
-	root.add_child(meta)
+	_action_buttons = {
+		"pass": $SafeArea/Content/ActionRow/PassButton,
+		"shoot": $SafeArea/Content/ActionRow/ShootButton,
+		"dribble": $SafeArea/Content/ActionRow/DribbleButton
+	}
+	for action_key in _action_buttons.keys():
+		var button := _action_buttons[action_key] as Button
+		button.pressed.connect(_on_user_action_pressed.bind(str(action_key)))
+		_ball_marker.visible = false
 
-	# Reuse the exact preparation-screen pitch image and its undistorted portrait fit.
-	_pitch_stage = Control.new()
-	_pitch_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_pitch_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_pitch_stage.custom_minimum_size = Vector2(0, 420)
-	_pitch_stage.clip_contents = true
-	root.add_child(_pitch_stage)
-	var pitch := TextureRect.new()
-	pitch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	pitch.texture = load(PITCH_TEXTURE) as Texture2D if ResourceLoader.exists(PITCH_TEXTURE) else null
-	pitch.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pitch.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pitch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pitch_stage.add_child(pitch)
-	var line_overlay := preload("res://scripts/ui/pitch_line_overlay.gd").new()
-	line_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	line_overlay.configure(pitch.texture)
-	_pitch_stage.add_child(line_overlay)
-	_ball_marker = ColorRect.new()
-	_ball_marker.color = Color("#f4d35e")
-	_ball_marker.size = Vector2(9, 9)
-	_ball_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ball_marker.visible = false
-	_pitch_stage.add_child(_ball_marker)
+func _on_pass_pressed() -> void:
+	_on_user_action_pressed("pass")
 
-	_score_label = Label.new()
-	_score_label.text = "0  -  0"
-	_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_score_label.add_theme_font_size_override("font_size", 24)
-	root.add_child(_score_label)
-	_clock_label = Label.new()
-	_clock_label.text = "경기 시작 전"
-	_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root.add_child(_clock_label)
+func _on_shoot_pressed() -> void:
+	_on_user_action_pressed("shoot")
 
-	# 경기 중 행동 선택 UI: 실제 공 소유 상태에 따라 아래 버튼을 활성화한다.
-	var action_title := Label.new()
-	action_title.text = "내 선수 행동"
-	action_title.add_theme_color_override("font_color", Color("#d7b66b"))
-	root.add_child(action_title)
-	_action_row = HBoxContainer.new()
-	_action_row.add_theme_constant_override("separation", 8)
-	root.add_child(_action_row)
-	var action_labels := {"pass": "패스", "shoot": "슛", "dribble": "드리블"}
-	for action in ["pass", "shoot", "dribble"]:
-		var action_label := str(action_labels.get(action, action))
-		var action_button := _make_button(action_label, false, Vector2(0, 48))
-		action_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		action_button.disabled = true
-		action_button.pressed.connect(_on_user_action_pressed.bind(action))
-		_action_row.add_child(action_button)
-		_action_buttons[action] = action_button
-	_action_status_label = Label.new()
-	_action_status_label.text = "내 선수가 공을 소유하면 행동을 선택할 수 있습니다."
-	_action_status_label.add_theme_font_size_override("font_size", 12)
-	_action_status_label.add_theme_color_override("font_color", Color("#a9bdce"))
-	root.add_child(_action_status_label)
-
-	_status_label = Label.new()
-	_status_label.text = "경기 엔진 연결 확인 중..."
-	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	root.add_child(_status_label)
-
-	_start_button = _make_button("경기 시작", true, Vector2(0, 58))
-	_start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_start_button.disabled = true
-	_start_button.pressed.connect(_on_start_pressed)
-	root.add_child(_start_button)
+func _on_dribble_pressed() -> void:
+	_on_user_action_pressed("dribble")
 
 
 func _render_pre_match_lineup(preview: Dictionary, career_team_id: int) -> void:
@@ -253,19 +166,10 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 			seen[player_id] = true
 			var marker: TextureRect = _live_markers.get(player_id) as TextureRect
 			if marker == null:
-				marker = TextureRect.new()
-				marker.size = Vector2(26, 26)
-				marker.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				marker.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				var glyph := Label.new()
-				glyph.name = "Glyph"
-				glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-				glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-				glyph.add_theme_font_size_override("font_size", 16)
-				glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				marker.add_child(glyph)
+				marker = PLAYER_MARKER_SCENE.instantiate() as TextureRect
+				if marker == null:
+					continue
+				marker.name = "LivePlayer_%d" % player_id
 				_pitch_stage.add_child(marker)
 				_live_markers[player_id] = marker
 			var team_id := int(player.get("team_id", 0))
@@ -339,38 +243,6 @@ func _on_user_action_pressed(action: String) -> void:
 		var reason := str(response.get("error", raw)) if response is Dictionary else raw
 		_action_status_label.text = "행동 요청 거부: " + reason
 
-
-
-func _add_team_summary(parent: VBoxContainer, team: Dictionary, club_id: String, heading: String) -> void:
-	var panel := PanelContainer.new()
-	VISUAL_THEME.apply_panel(panel)
-	parent.add_child(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 4)
-	panel.add_child(column)
-	var title := Label.new()
-	title.text = heading
-	title.add_theme_color_override("font_color", Color("#d7b66b"))
-	title.add_theme_font_size_override("font_size", 14)
-	column.add_child(title)
-	var club := Label.new()
-	club.text = str(team.get("name", club_id))
-	club.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	club.add_theme_font_size_override("font_size", 16)
-	column.add_child(club)
-	var players := TestDatabase.get_players_for_team(club_id)
-	var count := Label.new()
-	count.text = "등록 선수 %d명" % players.size()
-	count.add_theme_font_size_override("font_size", 12)
-	count.add_theme_color_override("font_color", Color("#a9bdce"))
-	column.add_child(count)
-	var user_club := str(CareerProfile.get_profile().get("club_id", ""))
-	if club_id == user_club:
-		var user_hint := Label.new()
-		user_hint.text = "커리어 선수 별도 프로필"
-		user_hint.add_theme_font_size_override("font_size", 11)
-		user_hint.add_theme_color_override("font_color", Color("#9ed5ae"))
-		column.add_child(user_hint)
 
 
 func _configure_runtime() -> void:
@@ -491,21 +363,10 @@ func _position_name(position: String) -> String:
 
 
 func _show_error(message: String) -> void:
-	var label := Label.new()
-	label.text = message
-	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(label)
+	_error_label.text = message
+	_error_label.visible = true
+	$SafeArea.visible = false
 	push_error("[MatchStart] " + message)
-
-
-func _make_button(label_text: String, primary: bool, minimum_size: Vector2) -> Button:
-	var button := Button.new()
-	button.text = label_text
-	button.custom_minimum_size = minimum_size
-	button.add_theme_font_size_override("font_size", 17)
-	VISUAL_THEME.style_career_button(button, primary)
-	return button
 
 
 func _fitted_pitch_rect(container: Control, texture: Texture2D) -> Rect2:
