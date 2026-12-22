@@ -85,10 +85,10 @@ if not "!EXIT_CODE!"=="0" (
 
 echo [55%%] STAGE=RUST_RESTART_ROUTINE_PHYSICS_CLOCK_TEST
 set "STAGE=RUST_RESTART_ROUTINE_CLOCK_TEST"
-cargo test --locked --manifest-path "%PROJECT%\vendor\open-football\Cargo.toml" -p core restart_routines_are_converted_to_match_clock_ticks --lib >> "%LOG%" 2>&1
+cargo test --locked --manifest-path "%PROJECT%\vendor\open-football\Cargo.toml" -p core restart_routines_stay_on_the_physics_tick_clock --lib >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Restart routine match-clock conversion test failed"
+  set "CAUSE=Restart routine physics-clock consistency test failed"
   goto :failed
 )
 
