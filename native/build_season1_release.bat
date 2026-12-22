@@ -150,7 +150,9 @@ echo [100%%] PASS: Release native DLLs and GDExtension configs created and DLL S
 echo [INFO] SOURCE_DLL=target\release\fc_sim_native.dll
 echo [INFO] STANDARD_DLL=%DLL_DIR%\fc_sim_native.dll SIZE=!STANDARD_DLL_SIZE!
 echo [INFO] SEASON1_DLL=%DLL_DIR%\fc_sim_native_season1.dll SIZE=!SEASON1_DLL_SIZE!
-echo [INFO] STANDARD_GDEXTENSION=%DLL_DIR%\fc_sim_native.gdextension\necho [INFO] SEASON1_GDEXTENSION=%DLL_DIR%\fc_sim_native_season1.gdextension\necho [INFO] LOG=%LOG%
+echo [INFO] STANDARD_GDEXTENSION=%DLL_DIR%\fc_sim_native.gdextension
+echo [INFO] SEASON1_GDEXTENSION=%DLL_DIR%\fc_sim_native_season1.gdextension
+echo [INFO] LOG=%LOG%
 exit /b 0
 
 :failed
