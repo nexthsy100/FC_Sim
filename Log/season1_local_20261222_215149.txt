@@ -1,0 +1,745 @@
+[Season1] CAPTURE_SCRIPT_VERSION=3
+[Season1] GODOT_PROCESS_START=2026-12-22T21:51:49.9924969+09:00
+[Season1] GODOT_EXE=D:\godot\Godot_v472.exe
+[Season1] PROJECT_ROOT=D:\FC\FC_Sim
+[Season1] GODOT_TIMEOUT_SECONDS=360
+[Season1] GODOT_PROCESS_ID=18892
+[Season1] GODOT_PROCESS_STARTED=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=10 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=21 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=31 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=41 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=51 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=61 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=72 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=82 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=92 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=102 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=112 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=123 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=133 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=143 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=153 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=164 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=174 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=184 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=194 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=204 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=215 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=225 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=235 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=245 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=256 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=266 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=276 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=286 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=296 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=307 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=317 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=327 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=337 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=348 still_running=true
+[Season1] GODOT_PROCESS_HEARTBEAT elapsed_seconds=358 still_running=true
+[GODOT_STDOUT] Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+[GODOT_STDOUT] [TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[GODOT_STDOUT] [TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[GODOT_STDOUT] [CareerProfile] SEASON1_PROFILE_ISOLATED source=career_profile.json date=2027-01-01
+[GODOT_STDOUT] [CareerProfile] PROFILE_LOADED name=dsd club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[GODOT_STDOUT] [PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[GODOT_STDOUT] [PlayerCareerStats] loaded matches=0 schema=1
+[GODOT_STDOUT] [SeasonSchedule] SOURCE_LOADED path=res://data/k_league_2027/season_schedule_2027.json
+[GODOT_STDOUT] [SeasonSchedule] loaded fixtures=546 schema=1
+[GODOT_STDOUT] [Season1] [0%] STAGE=PRECHECK run_id=20261222_215149
+[GODOT_STDOUT] [Season1] [5%] SCHEDULE_AUDIT_OK total=546 K1=273 K2=273 first_date=2027-02-27 last_date=2027-12-12
+[GODOT_STDOUT] [Season1] DEBUG_EXTENSION_UNLOAD path=res://dll/fc_sim_native.gdextension status=0
+[GODOT_STDOUT] [Season1] NATIVE_EXTENSION_PREFLIGHT project_root=D:/FC/FC_Sim/
+[GODOT_STDOUT] [Season1] NATIVE_EXTENSION_PREFLIGHT extension_resource=res://dll/fc_sim_native.gdextension extension_absolute=D:/FC/FC_Sim/dll/fc_sim_native.gdextension extension_exists=true
+[GODOT_STDOUT] [Season1] NATIVE_EXTENSION_PREFLIGHT library_resource=res://dll/fc_sim_native.dll library_absolute=D:/FC/FC_Sim/dll/fc_sim_native.dll library_exists=true
+[GODOT_STDOUT] [Season1] RELEASE_EXTENSION_LOAD_RESULT=0 extension_absolute=D:/FC/FC_Sim/dll/fc_sim_native.gdextension
+[GODOT_STDOUT] [Season1] NATIVE_BUILD_IDENTITY_CONFIRMED=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01
+[GODOT_STDOUT] [Season1] [10%] NATIVE_RUNTIME_READY batch_api=true current_date=2027-01-01
+[GODOT_STDOUT] [Season1Smoke] [25%] STAGE=NATIVE_SINGLE_FIXTURE fixture=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA career_native_id=4294110591.0
+[GODOT_STDOUT] [Season1Smoke] [30%] NATIVE_BATCH_CALL_BEGIN fixture=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA payload_bytes=5435
+[GODOT_STDOUT] [FC_Sim][KLeagueRoster] home_team=수원삼성블루윙즈 home_players=18 away_team=대전하나시티즌 away_players=18 mapped_ids=[42511869, 1649044576, 1547934146, 2747041067, 535051339, 2346371055, 80634751, 3061981280, 3236978279, 4084265711, 4294110591, 1560588361, 167431033, 1188980825, 4169555880, 3586836868, 2009310121, 1924474187, 3438685139, 4048387757, 3433738782, 3970962667, 3039135998, 4202090368, 893856045, 159492599, 3052277375, 890351736, 1296201246, 2186538273, 410255221, 3918156091, 1473086975, 772908403, 1662722709, 1344418795]
+[GODOT_STDOUT] [FC_Sim][MatchTacticsMap] home_team=수원삼성블루윙즈 home_tactic=4-3-3 home_reason=Default away_team=대전하나시티즌 away_tactic=4-2-3-1 away_reason=Default
+[GODOT_STDOUT] [FC_Sim][ShotDecisionConfig] shot_bar_env=unset shot_bar_default=0.820 settle_ms_env=unset settle_ms_default=900000
+[GODOT_STDOUT] [FC_Sim][MatchSetup] fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA seed=Some(12781508320740719598) date=2027-02-28 competition=League recording=false field=840x545 build_profile=release half_duration_ms=2700000
+[GODOT_STDOUT] [FC_Sim][NativeEngineStage] stage=PREPARE_COMPLETE fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA recording=false
+[GODOT_STDOUT] [FC_Sim][NativeEngineStage] stage=EVENTS_MODE_CAPTURED previous=false
+[GODOT_STDOUT] [FC_Sim][NativeEngineStage] stage=EVENTS_MODE_ENABLED fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA
+[GODOT_STDOUT] [FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_BEGIN fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA half_duration_ms=2700000
+[GODOT_STDOUT] [FC_Sim][NativeEngineStage] stage=SESSION_CONSTRUCT_BEGIN fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA
+[GODOT_STDOUT] [FC_Sim][NativeEngineStage] stage=SESSION_CONSTRUCT_RETURN fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA elapsed_ms=525
+[GODOT_STDOUT] [FC_Sim][NativeEngineStage] stage=ENGINE_LOOP_ENTER fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA finished=false next_chunk=2
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=800 total_ms=8000 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=800
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=800 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=800
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=800
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=800
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=800
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=800
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=800
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=800
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=800
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=800
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=800
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=800
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=800
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=800
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=800
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=801 total_ms=8010 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=801
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=801 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=801
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=801
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=801
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=801
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=801
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=801
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=801
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=801
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=801
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=801
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=801
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=801
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=801
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=801
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=802 total_ms=8020 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=802
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=802 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=802
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=802
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=802
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=802
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=802
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=802
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=802
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=802
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=802
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=802
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=802
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=802
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=802
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=802
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=803 total_ms=8030 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=803
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=803 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=803
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=803
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=803
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=803
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=803
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=803
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=803
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=803
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=803
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=803
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=803
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=803
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=803
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=803
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=804 total_ms=8040 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=804
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=804 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=804
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=804
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=804
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=804
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=804
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=804
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=804
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=804
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=804
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=804
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=804
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=804
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=804
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=804
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=SESSION_ADVANCE_ENTER call=805 finished=false tick_budget=1 match_tick=804 match_ms=8040
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_BEGIN call=805 state=FirstHalf match_tick=804 match_ms=8040
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=805 total_ms=8050 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=805
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=805 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=805
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=805
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=805
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=805
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=805
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=805
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=805
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=805
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=805
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=805
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=805
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=805
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=805
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=805
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_RETURN call=805 completed=false match_tick=805 match_ms=8050
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=SESSION_ADVANCE_EXIT call=805 result=false
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=SESSION_ADVANCE_ENTER call=806 finished=false tick_budget=1 match_tick=805 match_ms=8050
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_BEGIN call=806 state=FirstHalf match_tick=805 match_ms=8050
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=806 total_ms=8060 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=806
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=806 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=806
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=806
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=806
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=806
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=806
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=806
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=806
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=806
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=806
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=806
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=806
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=806
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=806
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=806
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_RETURN call=806 completed=false match_tick=806 match_ms=8060
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=SESSION_ADVANCE_EXIT call=806 result=false
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=SESSION_ADVANCE_ENTER call=807 finished=false tick_budget=1 match_tick=806 match_ms=8060
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_BEGIN call=807 state=FirstHalf match_tick=806 match_ms=8060
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=807 total_ms=8070 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=807
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=807 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=807
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=807
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=807
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=807
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=807
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=807
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=807
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=807
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=807
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=807
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=807
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=807
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=807
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=807
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_RETURN call=807 completed=false match_tick=807 match_ms=8070
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=SESSION_ADVANCE_EXIT call=807 result=false
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=SESSION_ADVANCE_ENTER call=808 finished=false tick_budget=1 match_tick=807 match_ms=8070
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_BEGIN call=808 state=FirstHalf match_tick=807 match_ms=8070
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=808 total_ms=8080 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=808
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=808 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=808
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=808
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=808
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=808
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=808
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=808
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=808
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=808
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=808
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=808
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=808
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=808
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=808
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=808
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_RETURN call=808 completed=false match_tick=808 match_ms=8080
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=SESSION_ADVANCE_EXIT call=808 result=false
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=SESSION_ADVANCE_ENTER call=809 finished=false tick_budget=1 match_tick=808 match_ms=8080
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_BEGIN call=809 state=FirstHalf match_tick=808 match_ms=8080
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=809 total_ms=8090 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=809
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=809 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=809
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=809
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=809
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=809
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=809
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=809
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=809
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=809
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=809
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=809
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=809
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=809
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=809
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=809
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_RETURN call=809 completed=false match_tick=809 match_ms=8090
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=SESSION_ADVANCE_EXIT call=809 result=false
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=SESSION_ADVANCE_ENTER call=810 finished=false tick_budget=1 match_tick=809 match_ms=8090
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_BEGIN call=810 state=FirstHalf match_tick=809 match_ms=8090
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=810 total_ms=8100 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=810
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=810 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=810
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=810
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=810
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=810
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=810
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=810
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=810
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=810
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=810
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=810
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=810
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=810
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=810
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=810
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_RETURN call=810 completed=false match_tick=810 match_ms=8100
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=SESSION_ADVANCE_EXIT call=810 result=false
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=SESSION_ADVANCE_ENTER call=811 finished=false tick_budget=1 match_tick=810 match_ms=8100
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_BEGIN call=811 state=FirstHalf match_tick=810 match_ms=8100
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=811 total_ms=8110 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=811
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=811 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=811
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=811
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=811
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=811
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=811
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=811
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=811
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=811
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=811
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=811
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=811
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=811
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=811
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=811
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_RETURN call=811 completed=false match_tick=811 match_ms=8110
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=SESSION_ADVANCE_EXIT call=811 result=false
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=SESSION_ADVANCE_ENTER call=812 finished=false tick_budget=1 match_tick=811 match_ms=8110
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_BEGIN call=812 state=FirstHalf match_tick=811 match_ms=8110
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=812 total_ms=8120 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=812
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=812 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=812
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=812
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=812
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=812
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=812
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=812
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=812
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=812
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=812
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=812
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=812
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=812
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=812
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=812
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=PERIOD_ADVANCE_RETURN call=812 completed=false match_tick=812 match_ms=8120
+[GODOT_STDOUT] [FC_Sim][SessionTrace] stage=SESSION_ADVANCE_EXIT call=812 result=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=813 total_ms=8130 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=813
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=813 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=813
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=813
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=813
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=813
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=813
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=813
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=813
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=813
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=813
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=813
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=813
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=813
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=813
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=813
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=814 total_ms=8140 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=814
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=814 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=814
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=814
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=814
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=814
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=814
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=814
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=814
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=814
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=814
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=814
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=814
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=814
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=814
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=814
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=815 total_ms=8150 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=815
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=815 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=815
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=815
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=815
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=815
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=815
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=815
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=815
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=815
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=815
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=815
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=815
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=815
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=815
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=815
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=816 total_ms=8160 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=816
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=816 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=816
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=816
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=816
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=816
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=816
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=816
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=816
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=816
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=816
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=816
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=816
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=816
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=816
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=816
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=817 total_ms=8170 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=817
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=817 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=817
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=817
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=817
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=817
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=817
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=817
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=817
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=817
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=817
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=817
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=817
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=817
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=817
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=817
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=818 total_ms=8180 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=818
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=818 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=818
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=818
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=818
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=818
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=818
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=818
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=818
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=818
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=818
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=818
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=818
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=818
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=818
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=818
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=819 total_ms=8190 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=819
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=819 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=819
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=819
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=819
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=819
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=819
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=819
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=819
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=819
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=819
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=819
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=819
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=819
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=819
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=819
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TICK_ENTER tick=820 total_ms=8200 processed=1
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_BEGIN tick=820
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=DEAD_TIME_RETURN tick=820 skipped=false
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_BEGIN tick=820
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=BEGIN_TICK_RETURN tick=820
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_BEGIN tick=820
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=COACH_RETURN tick=820
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_BEGIN tick=820
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=TACTICAL_RETURN tick=820
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_BEGIN tick=820
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=LIVE_TICK_RETURN tick=820
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_BEGIN tick=820
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=MEDICAL_RETURN tick=820
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_BEGIN tick=820
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_REVIEW_RETURN tick=820
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_BEGIN tick=820
+[GODOT_STDOUT] [FC_Sim][TickTrace] stage=SUB_LOOK_RETURN tick=820
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4294110591 minute=0 crowd=1.01682 distance=246.596 condition=0.89940 pressure5=0 pressure10=1 selection=0.53835 execution=0.46253 composure=0.51800 placement=0.52586 power=0.57666 quality_mult=0.89315 on_target_mult=1.19315 error_scale=0.58685
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4294110591 minute=0 crowd=1.01682 distance=246.618 condition=0.89940 pressure5=0 pressure10=1 selection=0.53835 execution=0.46253 composure=0.51800 placement=0.52586 power=0.57666 quality_mult=0.89315 on_target_mult=1.19315 error_scale=0.58685
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4294110591 minute=0 crowd=1.01682 distance=246.568 condition=0.89940 pressure5=0 pressure10=1 selection=0.53835 execution=0.46253 composure=0.51800 placement=0.52586 power=0.57666 quality_mult=0.89315 on_target_mult=1.19315 error_scale=0.58685
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4294110591 minute=0 crowd=1.01682 distance=246.447 condition=0.89940 pressure5=0 pressure10=1 selection=0.53835 execution=0.46253 composure=0.51800 placement=0.52586 power=0.57666 quality_mult=0.89315 on_target_mult=1.19315 error_scale=0.58685
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4294110591 minute=0 crowd=1.01682 distance=246.255 condition=0.89940 pressure5=0 pressure10=1 selection=0.53835 execution=0.46253 composure=0.51800 placement=0.52586 power=0.57666 quality_mult=0.89315 on_target_mult=1.19315 error_scale=0.58685
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4294110591 minute=0 crowd=1.01682 distance=245.991 condition=0.89940 pressure5=0 pressure10=1 selection=0.53835 execution=0.46253 composure=0.51800 placement=0.52586 power=0.57666 quality_mult=0.89315 on_target_mult=1.19315 error_scale=0.58685
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4294110591 minute=0 crowd=1.01682 distance=245.594 condition=0.89940 pressure5=0 pressure10=1 selection=0.53835 execution=0.46253 composure=0.51800 placement=0.52586 power=0.57666 quality_mult=0.89315 on_target_mult=1.19315 error_scale=0.58685
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4294110591 minute=0 crowd=1.01682 distance=245.062 condition=0.89940 pressure5=0 pressure10=1 selection=0.53835 execution=0.46253 composure=0.51800 placement=0.52586 power=0.57666 quality_mult=0.89315 on_target_mult=1.19315 error_scale=0.58685
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4294110591 minute=0 crowd=1.01682 distance=244.409 condition=0.89940 pressure5=1 pressure10=1 selection=0.53835 execution=0.46253 composure=0.51800 placement=0.52586 power=0.57666 quality_mult=0.89315 on_target_mult=1.19315 error_scale=0.58685
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4294110591 minute=0 crowd=1.01682 distance=230.170 condition=0.89910 pressure5=0 pressure10=0 selection=0.53835 execution=0.46253 composure=0.51800 placement=0.52586 power=0.57666 quality_mult=0.89315 on_target_mult=1.19315 error_scale=0.58685
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4294110591 minute=0 crowd=1.01682 distance=229.970 condition=0.89910 pressure5=0 pressure10=0 selection=0.53835 execution=0.46253 composure=0.51800 placement=0.52586 power=0.57666 quality_mult=0.89315 on_target_mult=1.19315 error_scale=0.58685
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4294110591 minute=0 crowd=1.01682 distance=229.706 condition=0.89910 pressure5=0 pressure10=0 selection=0.53835 execution=0.46253 composure=0.51800 placement=0.52586 power=0.57666 quality_mult=0.89315 on_target_mult=1.19315 error_scale=0.58685
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4294110591 minute=0 crowd=1.01682 distance=229.376 condition=0.89910 pressure5=0 pressure10=0 selection=0.53835 execution=0.46253 composure=0.51800 placement=0.52586 power=0.57666 quality_mult=0.89315 on_target_mult=1.19315 error_scale=0.58685
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4294110591 minute=0 crowd=1.01682 distance=228.981 condition=0.89910 pressure5=0 pressure10=0 selection=0.53835 execution=0.46253 composure=0.51800 placement=0.52586 power=0.57666 quality_mult=0.89315 on_target_mult=1.19315 error_scale=0.58685
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4294110591 minute=0 crowd=1.01682 distance=228.538 condition=0.89910 pressure5=0 pressure10=0 selection=0.53835 execution=0.46253 composure=0.51800 placement=0.52586 power=0.57666 quality_mult=0.89315 on_target_mult=1.19315 error_scale=0.58685
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4294110591 minute=0 crowd=1.01682 distance=228.063 condition=0.89910 pressure5=0 pressure10=0 selection=0.53835 execution=0.46253 composure=0.51800 placement=0.52586 power=0.57666 quality_mult=0.89315 on_target_mult=1.19315 error_scale=0.58685
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=200.170 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=200.170 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=200.890 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=200.890 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=201.530 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=201.530 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=202.090 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=202.090 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=202.567 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=202.567 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=202.963 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=202.963 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=203.276 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=203.276 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=203.506 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=203.506 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=203.653 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=203.653 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=203.716 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=203.716 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=203.695 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=203.695 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=203.589 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=203.589 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=203.400 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=203.400 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=203.116 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=203.116 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=202.692 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=202.692 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=202.141 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=202.141 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=201.473 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=201.473 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=200.698 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=200.698 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=199.822 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=199.822 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=198.849 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=198.849 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=197.805 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=197.805 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=196.766 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=196.766 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=195.730 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=195.730 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=194.697 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=194.697 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=193.684 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=193.684 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=192.674 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=192.674 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=191.664 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=191.664 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=190.656 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=190.656 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=189.649 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=189.649 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=188.643 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=188.643 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=187.705 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=187.705 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=186.761 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=186.761 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=185.814 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=185.814 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=184.864 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=184.864 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=183.909 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=183.909 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=182.949 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=182.949 condition=0.89790 pressure5=0 pressure10=0 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=181.985 condition=0.89790 pressure5=0 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=181.985 condition=0.89790 pressure5=0 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=181.017 condition=0.89790 pressure5=0 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=181.017 condition=0.89790 pressure5=0 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=180.043 condition=0.89790 pressure5=0 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=180.043 condition=0.89790 pressure5=0 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=179.065 condition=0.89790 pressure5=0 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=179.065 condition=0.89790 pressure5=0 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=178.081 condition=0.89790 pressure5=0 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=178.081 condition=0.89790 pressure5=0 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=177.092 condition=0.89790 pressure5=0 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=177.092 condition=0.89790 pressure5=0 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=176.096 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=176.096 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=175.096 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=175.096 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=174.089 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=174.089 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=173.077 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=173.077 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=172.061 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=172.061 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=171.040 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=171.040 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=170.015 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=170.015 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=168.989 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=168.989 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=167.961 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=167.961 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=166.933 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=166.933 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=165.907 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=165.907 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=164.885 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=164.885 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=163.870 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=163.870 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=162.865 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=162.865 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=161.873 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=161.873 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=160.901 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=160.901 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=159.954 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=159.954 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=159.037 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=159.037 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=158.154 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=158.154 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=157.306 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=159492599 minute=0 crowd=0.99025 distance=157.306 condition=0.89790 pressure5=1 pressure10=1 selection=0.44315 execution=0.47112 composure=0.40574 placement=0.45153 power=0.54979 quality_mult=0.90045 on_target_mult=1.20045 error_scale=0.57955
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4048387757 minute=0 crowd=0.99025 distance=274.214 condition=0.89920 pressure5=0 pressure10=0 selection=0.59988 execution=0.47708 composure=0.63359 placement=0.53156 power=0.52897 quality_mult=0.90552 on_target_mult=1.20552 error_scale=0.57448
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4048387757 minute=0 crowd=0.99025 distance=274.165 condition=0.89920 pressure5=0 pressure10=0 selection=0.59988 execution=0.47708 composure=0.63359 placement=0.53156 power=0.52897 quality_mult=0.90552 on_target_mult=1.20552 error_scale=0.57448
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4048387757 minute=0 crowd=0.99025 distance=274.039 condition=0.89920 pressure5=0 pressure10=0 selection=0.59988 execution=0.47708 composure=0.63359 placement=0.53156 power=0.52897 quality_mult=0.90552 on_target_mult=1.20552 error_scale=0.57448
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4048387757 minute=0 crowd=0.99025 distance=273.836 condition=0.89920 pressure5=0 pressure10=0 selection=0.59988 execution=0.47708 composure=0.63359 placement=0.53156 power=0.52897 quality_mult=0.90552 on_target_mult=1.20552 error_scale=0.57448
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4048387757 minute=0 crowd=0.99025 distance=273.557 condition=0.89920 pressure5=0 pressure10=0 selection=0.59988 execution=0.47708 composure=0.63359 placement=0.53156 power=0.52897 quality_mult=0.90552 on_target_mult=1.20552 error_scale=0.57448
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4048387757 minute=0 crowd=0.99025 distance=273.200 condition=0.89920 pressure5=0 pressure10=0 selection=0.59988 execution=0.47708 composure=0.63359 placement=0.53156 power=0.52897 quality_mult=0.90552 on_target_mult=1.20552 error_scale=0.57448
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4048387757 minute=0 crowd=0.99025 distance=272.767 condition=0.89920 pressure5=0 pressure10=0 selection=0.59988 execution=0.47708 composure=0.63359 placement=0.53156 power=0.52897 quality_mult=0.90552 on_target_mult=1.20552 error_scale=0.57448
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4048387757 minute=0 crowd=0.99025 distance=272.257 condition=0.89920 pressure5=0 pressure10=0 selection=0.59988 execution=0.47708 composure=0.63359 placement=0.53156 power=0.52897 quality_mult=0.90552 on_target_mult=1.20552 error_scale=0.57448
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4048387757 minute=0 crowd=0.99025 distance=271.669 condition=0.89920 pressure5=0 pressure10=0 selection=0.59988 execution=0.47708 composure=0.63359 placement=0.53156 power=0.52897 quality_mult=0.90552 on_target_mult=1.20552 error_scale=0.57448
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=4048387757 minute=0 crowd=0.99025 distance=271.005 condition=0.89920 pressure5=0 pressure10=0 selection=0.59988 execution=0.47708 composure=0.63359 placement=0.53156 power=0.52897 quality_mult=0.90552 on_target_mult=1.20552 error_scale=0.57448
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=145.779 condition=0.89680 pressure5=0 pressure10=0 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=145.756 condition=0.89680 pressure5=0 pressure10=0 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=145.654 condition=0.89680 pressure5=0 pressure10=0 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=145.474 condition=0.89680 pressure5=0 pressure10=0 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=145.215 condition=0.89680 pressure5=0 pressure10=0 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=144.877 condition=0.89680 pressure5=0 pressure10=0 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=144.461 condition=0.89680 pressure5=0 pressure10=0 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=143.968 condition=0.89680 pressure5=0 pressure10=0 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=143.386 condition=0.89680 pressure5=0 pressure10=0 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=142.697 condition=0.89680 pressure5=0 pressure10=0 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=141.910 condition=0.89680 pressure5=0 pressure10=0 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=141.030 condition=0.89680 pressure5=0 pressure10=0 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=140.157 condition=0.89680 pressure5=0 pressure10=0 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=139.293 condition=0.89680 pressure5=0 pressure10=0 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=138.442 condition=0.89680 pressure5=0 pressure10=0 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=137.606 condition=0.89680 pressure5=0 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=136.786 condition=0.89680 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=135.983 condition=0.89680 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=135.198 condition=0.89680 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=134.450 condition=0.89680 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=133.716 condition=0.89680 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=132.986 condition=0.89680 pressure5=2 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=132.270 condition=0.89680 pressure5=2 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=131.432 condition=0.89680 pressure5=2 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=130.695 condition=0.89680 pressure5=2 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=130.037 condition=0.89680 pressure5=2 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=129.355 condition=0.89680 pressure5=2 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=128.648 condition=0.89680 pressure5=2 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=127.975 condition=0.89680 pressure5=2 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=127.397 condition=0.89680 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=126.866 condition=0.89680 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=126.247 condition=0.89680 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=125.569 condition=0.89680 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=124.830 condition=0.89670 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=124.076 condition=0.89670 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=123.328 condition=0.89670 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=122.535 condition=0.89670 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=121.696 condition=0.89670 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=120.847 condition=0.89670 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=120.002 condition=0.89670 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=119.162 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=119.162 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=118.292 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=118.292 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=117.411 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=117.411 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=116.518 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=116.518 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=115.612 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=115.612 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=114.693 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=114.693 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=113.759 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=113.759 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=112.817 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=112.817 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=111.876 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=110.936 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=109.995 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=109.055 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=108.114 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=107.172 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=106.231 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=105.289 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=104.348 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=103.407 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=102.672 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=102.135 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=101.792 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=101.522 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=101.325 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=101.203 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=101.156 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=101.186 condition=0.89670 pressure5=0 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=101.186 condition=0.89670 pressure5=0 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=101.294 condition=0.89670 pressure5=0 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=101.294 condition=0.89670 pressure5=0 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=101.479 condition=0.89670 pressure5=0 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=101.479 condition=0.89670 pressure5=0 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=101.741 condition=0.89670 pressure5=0 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=101.741 condition=0.89670 pressure5=0 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=102.082 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=102.082 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=102.502 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=102.502 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=103.001 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=103.001 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=103.579 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=103.579 condition=0.89670 pressure5=0 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=104.237 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=104.974 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=105.792 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=106.688 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=107.575 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=108.456 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=109.333 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=110.206 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=111.075 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=111.942 condition=0.89670 pressure5=1 pressure10=1 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=112.807 condition=0.89670 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=113.671 condition=0.89670 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=114.533 condition=0.89670 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=115.394 condition=0.89670 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=116.254 condition=0.89670 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=117.114 condition=0.89670 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][HomeAdvantageShotProfile] player_id=1296201246 minute=0 crowd=0.99025 distance=117.972 condition=0.89670 pressure5=1 pressure10=2 selection=0.43863 execution=0.36903 composure=0.41261 placement=0.43838 power=0.48579 quality_mult=0.81368 on_target_mult=1.11368 error_scale=0.66632
+[GODOT_STDOUT] [FC_Sim][KeeperBeyondReach] shot_key=689.719:288.969:281.738:2.233 tick=95987 shooter_id=4084265711 keeper_id=3438685139 keeper_state=Goalkeeper(Diving) keeper_dive_aim=false keeper_grounded=false gap=35.303 reach=27.152 lateral_error=27.110 ball_z=2.495 extended=false late=0.000 keeper_x=827.668 keeper_y=266.496 goal_x=840.000 goal_y=272.000 ball_x=824.754 ball_y=293.606 goal_line_y=281.738 keeper_ball_y_error=27.110 keeper_goal_line_y_error=15.242 keeper_depth=12.332
+[GODOT_STDOUT] [FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_RETURN fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA elapsed_ms=354226 match_time_ms=5583890 player_stats=31 events=0
+[GODOT_STDOUT] [FC_Sim][NativeEngineStage] stage=EVENTS_MODE_RESTORED fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA restored=false
+[GODOT_STDOUT] [FC_Sim][GoalkeeperTakeBallExitDiag] slots=[first_tick_total,ball_owned_all_exits,delivery_his_all_exits,left_keeper_area_all_exits,read_above_all_exits,gather_all_exits,timeout_all_exits,non_first_tick_exit_total] counts=[37, 0, 0, 176, 86, 44, 0, 269]
+[GODOT_STDOUT] [FC_Sim][AttackCensus] forward_jobs=[252233, 108579, 47200, 77318, 211, 2367, 45857] runs=[245, 1] run_doors=[0, 0, 0, 246] run_ends=[0, 0, 0, 0, 5, 69, 110, 39, 23]
+[GODOT_STDOUT] [FC_Sim][AttackCensus] forward_requests=[0, 0, 2478, 277, 746, 506, 292, 358, 1479, 12, 0, 0, 9, 0] approved=[0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] taken=[0, 0, 8, 6, 313, 3, 34, 358, 0, 12, 0, 0, 9, 0] refused=[[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [10, 2459, 1, 0, 0, 0], [0, 0, 269, 1, 1, 0], [0, 0, 430, 0, 2, 1], [0, 0, 503, 0, 0, 0], [0, 0, 258, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+[GODOT_STDOUT] [FC_Sim][ForwardShotDecisionDiag] calls=6731 hardgate=0 beyond_range=298 no_clear_lane_or_angle=592 reached_appetite_roll=5841 roll_approved=14 pass_deferral=68 hold_after_roll=5759 pre_roll_unclassified=0 mean_xg=0.028 mean_willingness=0.228
+[GODOT_STDOUT] [FC_Sim][ForwardShotDistanceBand] band=0 calls=0 rolls=0 approvals=0 shots=0 queued_lost=0 possession_ticks=0 xg_x1000=0 on_target=0 goals=0 rejects_far_minxg_sixxg_noclear_pass=[0, 0, 0, 0, 0]
+[GODOT_STDOUT] [FC_Sim][ForwardShotFactorByDistance] band=0 roll_samples=0 mean_appetite_minus_threshold=0.000000 factors_mean=[urge,reach,angle,lane,poise,boldness,situational,psychology,appetite,pressure_clarity,corridor_clarity,threshold,population_quality,match_standard,keeper_quality,defensive_quality,target_size,angle_term,corridor,clear_run,pressure_lift,discernment,desire,shot_history,spread,range_ease,bar_shape,bar_level,bar_population,bar_unfloored,threshold_floor]=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+[GODOT_STDOUT] [FC_Sim][ForwardShotDistanceBand] band=1 calls=34 rolls=34 approvals=0 shots=0 queued_lost=0 possession_ticks=29 xg_x1000=0 on_target=0 goals=0 rejects_far_minxg_sixxg_noclear_pass=[0, 0, 0, 0, 0]
+[GODOT_STDOUT] [FC_Sim][ForwardShotFactorByDistance] band=1 roll_samples=34 mean_appetite_minus_threshold=-0.257309 factors_mean=[urge,reach,angle,lane,poise,boldness,situational,psychology,appetite,pressure_clarity,corridor_clarity,threshold,population_quality,match_standard,keeper_quality,defensive_quality,target_size,angle_term,corridor,clear_run,pressure_lift,discernment,desire,shot_history,spread,range_ease,bar_shape,bar_level,bar_population,bar_unfloored,threshold_floor]=[0.41126982352941177, 1.0, 0.7913767647058824, 0.45269876470588233, 0.7368629705882352, 1.0451748235294118, 1.0, 0.9974948823529411, 0.4112541176470588, 0.7575890588235294, 0.5117652352941177, 0.6685628823529413, 0.6079220588235295, 0.6593855294117648, 0.6375959999999999, 0.6690902352941177, 0.7315703529411764, 0.8923750882352941, 0.7605162058823529, 1.0888006764705882, 1.072722911764706, 1.0690244117647059, 1.016101882352941, 1.0, 0.5165280588235294, 0.22, 0.4239661470588235, 1.5769229999999999, 1.0, 0.6685628823529413, 0.315384]
+[GODOT_STDOUT] [FC_Sim][ForwardShotDistanceBand] band=2 calls=799 rolls=766 approvals=6 shots=6 queued_lost=0 possession_ticks=552 xg_x1000=747 on_target=2 goals=0 rejects_far_minxg_sixxg_noclear_pass=[0, 0, 0, 33, 0]
+[GODOT_STDOUT] [FC_Sim][ForwardShotFactorByDistance] band=2 roll_samples=766 mean_appetite_minus_threshold=-0.288457 factors_mean=[urge,reach,angle,lane,poise,boldness,situational,psychology,appetite,pressure_clarity,corridor_clarity,threshold,population_quality,match_standard,keeper_quality,defensive_quality,target_size,angle_term,corridor,clear_run,pressure_lift,discernment,desire,shot_history,spread,range_ease,bar_shape,bar_level,bar_population,bar_unfloored,threshold_floor]=[0.36204717232375977, 1.0, 0.7467524464751959, 0.4321090352480418, 0.7844770587467363, 1.0274723681462141, 0.9548272154046997, 0.9972999099216711, 0.35776793864229767, 0.7888230783289817, 0.5379222963446475, 0.6462246971279374, 0.612308409921671, 0.6605764334203655, 0.6375959999999999, 0.6682713302872063, 0.6615282023498694, 0.8719284281984333, 0.7231209686684074, 1.0494664895561359, 1.0633527950391644, 1.0143457454308094, 1.0236376201044386, 1.0, 0.45750511618798956, 0.22, 0.40980072845953003, 1.5769229999999999, 1.0, 0.6462246971279374, 0.315384]
+[GODOT_STDOUT] [FC_Sim][ForwardShotDistanceBand] band=3 calls=1769 rolls=1678 approvals=6 shots=6 queued_lost=0 possession_ticks=2101 xg_x1000=430 on_target=2 goals=1 rejects_far_minxg_sixxg_noclear_pass=[0, 0, 0, 91, 10]
+[GODOT_STDOUT] [FC_Sim][ForwardShotFactorByDistance] band=3 roll_samples=1678 mean_appetite_minus_threshold=-0.433023 factors_mean=[urge,reach,angle,lane,poise,boldness,situational,psychology,appetite,pressure_clarity,corridor_clarity,threshold,population_quality,match_standard,keeper_quality,defensive_quality,target_size,angle_term,corridor,clear_run,pressure_lift,discernment,desire,shot_history,spread,range_ease,bar_shape,bar_level,bar_population,bar_unfloored,threshold_floor]=[0.1920056591179976, 0.948652441001192, 0.5961266525625745, 0.2892631376638856, 0.8522327437425506, 1.0228479898688916, 0.743230637067938, 0.9962076972586412, 0.17478376698450537, 0.681990431466031, 0.35173412753277716, 0.6078066138259833, 0.6139438825983313, 0.6616339606674613, 0.6375959999999999, 0.6686759076281287, 0.5431674803337306, 0.7880516722288439, 0.468830205601907, 1.037671189511323, 1.0954024654350416, 0.9863368045292014, 1.0333366054827176, 1.0, 0.35599403873659113, 0.22, 0.3854383706793802, 1.576923, 1.0, 0.6078066138259833, 0.315384]
+[GODOT_STDOUT] [FC_Sim][ForwardShotDistanceBand] band=4 calls=1967 rolls=1843 approvals=2 shots=3 queued_lost=0 possession_ticks=6258 xg_x1000=116 on_target=0 goals=0 rejects_far_minxg_sixxg_noclear_pass=[0, 0, 0, 124, 1]
+[GODOT_STDOUT] [FC_Sim][ForwardShotFactorByDistance] band=4 roll_samples=1843 mean_appetite_minus_threshold=-0.616383 factors_mean=[urge,reach,angle,lane,poise,boldness,situational,psychology,appetite,pressure_clarity,corridor_clarity,threshold,population_quality,match_standard,keeper_quality,defensive_quality,target_size,angle_term,corridor,clear_run,pressure_lift,discernment,desire,shot_history,spread,range_ease,bar_shape,bar_level,bar_population,bar_unfloored,threshold_floor]=[0.24507675800325557, 0.8340935469343461, 0.6706887704829083, 0.6173208719479111, 0.777281512208356, 1.0428976532826912, 0.9634888903960934, 0.9952752886597939, 0.2445718540423223, 0.8930307026587087, 0.6872312126966902, 0.8609549788388496, 0.6117197639717852, 0.6581957916440586, 0.637596, 0.6655678958220294, 0.5281136961475854, 0.8301392805208898, 0.7341464910472056, 1.0800371421595225, 1.0330575051546391, 1.0356034747693976, 1.0354924053174173, 1.0, 0.5171899012479653, 0.09815352306022788, 0.5459712436245252, 1.5769229999999999, 1.0, 0.8609549788388496, 0.315384]
+[GODOT_STDOUT] [FC_Sim][ForwardShotDistanceBand] band=5 calls=2162 rolls=1520 approvals=0 shots=0 queued_lost=0 possession_ticks=44659 xg_x1000=0 on_target=0 goals=0 rejects_far_minxg_sixxg_noclear_pass=[298, 0, 0, 344, 57]
+[GODOT_STDOUT] [FC_Sim][ForwardShotFactorByDistance] band=5 roll_samples=1520 mean_appetite_minus_threshold=-0.636743 factors_mean=[urge,reach,angle,lane,poise,boldness,situational,psychology,appetite,pressure_clarity,corridor_clarity,threshold,population_quality,match_standard,keeper_quality,defensive_quality,target_size,angle_term,corridor,clear_run,pressure_lift,discernment,desire,shot_history,spread,range_ease,bar_shape,bar_level,bar_population,bar_unfloored,threshold_floor]=[0.2002593, 0.7001512210526315, 0.8563490217105263, 0.6561941618421052, 0.7686239960526315, 1.0273578815789475, 0.9688751460526316, 0.9987768835526316, 0.20037665855263156, 0.9802132105263158, 0.6717450848684211, 0.8371192177631579, 0.6101138282894737, 0.6565551631578948, 0.637596, 0.6643370756578948, 0.5136947190789474, 0.9307495638157894, 0.7209832967105263, 1.0559653664473683, 1.0059359888157895, 1.0249914460526317, 1.0453283960526316, 1.0, 0.5536602368421053, 0.12202186315789473, 0.5308559006578948, 1.5769229999999999, 1.0, 0.8371192177631579, 0.315384]
+[GODOT_STDOUT] [FC_Sim][AttackCensus] midfielder_attack_jobs=[380835, 287091, 43745, 242117, 51194, 431482] ahead=[302903, 192124, 37680, 102072, 4529, 244244] strikes=15 strike_ahead=33 strike_in_area=16
+[GODOT_STDOUT] [Season1Smoke] [35%] NATIVE_BATCH_CALL_RETURN fixture=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA elapsed_ms=355946 response_bytes=27305
+[GODOT_STDOUT] [Season1Smoke] [100%] PASS fixture=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA duration_ms=5583890 metadata_players=36 stat_players=36 career_native_id=4294110591.0 career_metadata_found=true career_stats_found=true recording=false
+[GODOT_STDOUT] [Season1Smoke] [100%] SINGLE_FIXTURE_SMOKE_COMPLETE
+[GODOT_STDERR] MARKCENSUS refreshes=20000 prev_pairs=86875 retained=85.2% steal_same_def=10.21% (reachable 9.45%) to_press_cover=2.22% man_left_threatset=1.33% out_of_reach=0.11% dropped_idle=0.94% man_to_other_def=8.95%
+[Season1] GODOT_PROCESS_EXIT_CODE=0 EXIT_CODE_HEX=0x00000000
+[Season1] LOG_FILTER_SUMMARY kept=700 total_seen=81812 omitted=81112 keeper_set_track_omitted=58103 engine_tick_trace_omitted=17055
+[Season1] CAPTURE_FINISHED=2026-12-22T21:57:49.1569237+09:00
