@@ -60,14 +60,13 @@ func _run() -> void:
 		if extension_file == "fc_sim_native.gdextension":
 			var unload_status := GDExtensionManager.unload_extension(str(extension_path))
 			print("[Season1] DEBUG_EXTENSION_UNLOAD path=", extension_path, " status=", unload_status)
-		elif extension_file == "fc_sim_native_season1.gdextension":
-			release_extension_loaded = true
+		
 	if ClassDB.class_exists("OpenFootballRuntime") and not release_extension_loaded:
 		_fail("NATIVE_RUNTIME", "a non-season1 Open Football extension remains loaded; refusing to run with an unverified debug duration")
 		return
 	if not release_extension_loaded:
-		const extension_resource_path := "res://fc_sim_native_season1.gdextension"
-		const library_resource_path := "res://native/bin/windows/release/fc_sim_native_season1.dll"
+		const extension_resource_path := "res://dll/fc_sim_native.gdextension"
+		const library_resource_path := "res://dll/fc_sim_native.dll"
 		var extension_absolute_path := ProjectSettings.globalize_path(extension_resource_path)
 		var library_absolute_path := ProjectSettings.globalize_path(library_resource_path)
 		print("[Season1] NATIVE_EXTENSION_PREFLIGHT project_root=", ProjectSettings.globalize_path("res://"))
