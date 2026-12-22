@@ -1900,7 +1900,23 @@ fn build_player_metadata_json_with_extra(
     }
     output.push(']');
     if found != wanted.len() {
-        return Err(format!("Player metadata mismatch: expected {}, found {}", wanted.len(), found));
+        let matched_ids: std::collections::HashSet<u32> = rows.iter()
+            .filter_map(|row| row.get("native_id").and_then(json_number_to_u64_exact))
+            .filter(|id| *id <= u32::MAX as u64)
+            .map(|id| id as u32)
+            .filter(|id| wanted.contains(id))
+            .collect();
+        let mut missing_ids: Vec<u32> = wanted.difference(&matched_ids).copied().collect();
+        missing_ids.sort_unstable();
+        let career_id = extra_player
+            .and_then(|career| career.get("native_id"))
+            .and_then(json_number_to_u64_exact)
+            .filter(|id| *id <= u32::MAX as u64)
+            .map(|id| id as u32);
+        return Err(format!(
+            "Player metadata mismatch: expected {}, found {}; missing_native_ids={:?}; career_metadata_id={:?}; career_metadata_present={}",
+            wanted.len(), found, missing_ids, career_id, extra_player.is_some()
+        ));
     }
     Ok(output)
 }
