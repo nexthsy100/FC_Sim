@@ -1,0 +1,17 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+SCRIPT ERROR: Parse Error: Unexpected "if" in class body.
+ERROR: Failed to load script "res://tools/run_season1_local.gd" with error "Parse error".
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[CareerProfile] SEASON1_PROFILE_ISOLATED source=career_profile.json date=2027-01-01
+[CareerProfile] PROFILE_LOADED name=dbsghdtjq club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[SeasonSchedule] SOURCE_LOADED path=res://data/k_league_2027/season_schedule_2027.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+ERROR: BUG: Unreferenced static string to 0: servers
+ERROR: BUG: Unreferenced static string to 0: Variant
+WARNING: A Thread object is being destroyed without its completion having been realized.
+ERROR: 7 RID allocations of type '23NavMeshGeometryParser2D' were leaked at exit.
+ERROR: 6 RID allocations of type '23NavMeshGeometryParser3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools11BucketLargeE
