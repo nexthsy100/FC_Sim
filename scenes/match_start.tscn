@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/screens/match_start.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
 [ext_resource type="Texture2D" path="res://assets/ui/Sample/Sample_BG.png" id="3_background"]
-[ext_resource type="Texture2D" path="res://assets/ui/GamePlay/Soccer_Tactics_Board.png" id="4_pitch"]
+[ext_resource type="Texture2D" path="res://assets/ui/GamePlay/Match_Pitch_Turf_Portrait.svg" id="4_pitch"]
 [ext_resource type="Script" path="res://scripts/ui/pitch_line_overlay.gd" id="5_lines"]
 [ext_resource type="PackedScene" path="res://scenes/match_live_player_marker.tscn" id="6_marker"]
 
