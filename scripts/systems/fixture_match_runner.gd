@@ -5,6 +5,7 @@ const MatchPreparationTactics = preload("res://scripts/systems/match_preparation
 
 var _runtime: Object
 var _prepared_lineups: Dictionary = {}
+var _last_match_diagnostics: Dictionary = {}
 const SIMULATION_BATCH_SIZE := 3
 const SIMULATION_SAVE_INTERVAL := 12
 
@@ -36,6 +37,11 @@ func configure(runtime: Object) -> bool:
 
 func clear_runtime() -> void:
 	_runtime = null
+	_last_match_diagnostics.clear()
+
+
+func get_last_match_diagnostics() -> Dictionary:
+	return _last_match_diagnostics.duplicate(true)
 
 
 ## Returns the selected fixture's complete league round without running a match.
@@ -545,6 +551,7 @@ func _live_failure(reason: String) -> Dictionary:
 
 
 func play_fixture(fixture_id: String) -> bool:
+	_last_match_diagnostics.clear()
 	if _runtime == null:
 		return _fail("native_runtime_not_configured")
 	if not SeasonSchedule.loaded or not PlayerCareerStats.loaded or not PlayerCareerState.loaded:
@@ -589,6 +596,49 @@ func play_fixture(fixture_id: String) -> bool:
 	var parsed: Variant = JSON.parse_string(payload)
 	if not parsed is Dictionary or str(parsed.get("status", "")) != "MATCH_DATA_OK":
 		return _fail("native_match_failed: " + payload.left(1200))
+
+	# Keep only compact evidence that the production native response contained
+	# Open Football's optional recorder output; never retain the large frame payload.
+	var metadata: Variant = parsed.get("players", [])
+	var player_stats: Variant = parsed.get("player_match_stats", [])
+	var frames: Variant = parsed.get("frames", [])
+	var events: Variant = parsed.get("events", [])
+	var player_states: Variant = parsed.get("player_states", {})
+	var career_profile := CareerProfile.get_profile() if CareerProfile.has_profile() else {}
+	var career_native_id := int(career_profile.get("native_id", 0))
+	var career_metadata_found := false
+	var career_stats_found := false
+	if metadata is Array:
+		for row in metadata:
+			if row is Dictionary and int(row.get("native_id", 0)) == career_native_id:
+				career_metadata_found = true
+				break
+	if player_stats is Array:
+		for row in player_stats:
+			if row is Dictionary and int(row.get("native_id", 0)) == career_native_id:
+				career_stats_found = true
+				break
+	_last_match_diagnostics = {
+		"fixture_id": fixture_id,
+		"duration_ms": int(parsed.get("duration_ms", 0)),
+		"metadata_players": metadata.size() if metadata is Array else 0,
+		"stat_players": player_stats.size() if player_stats is Array else 0,
+		"frame_count": frames.size() if frames is Array else 0,
+		"event_count": events.size() if events is Array else 0,
+		"player_states_present": (player_states is Dictionary or player_states is Array) and not player_states.is_empty(),
+		"career_native_id": career_native_id,
+		"career_metadata_found": career_metadata_found,
+		"career_stats_found": career_stats_found
+	}
+	print("[FixtureMatchRunner] NATIVE_RESULT_DIAGNOSTICS fixture=", fixture_id,
+		" duration_ms=", _last_match_diagnostics["duration_ms"],
+		" metadata_players=", _last_match_diagnostics["metadata_players"],
+		" stat_players=", _last_match_diagnostics["stat_players"],
+		" frames=", _last_match_diagnostics["frame_count"],
+		" events=", _last_match_diagnostics["event_count"],
+		" player_states_present=", _last_match_diagnostics["player_states_present"],
+		" career_metadata_found=", career_metadata_found,
+		" career_stats_found=", career_stats_found)
 
 	var commit_result := commit_fixture_result(fixture_id, parsed)
 	if not bool(commit_result.get("success", false)):
