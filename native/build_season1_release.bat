@@ -7,7 +7,7 @@ if errorlevel 1 (
   echo [ERROR] STAGE=ENTER_NATIVE EXIT_CODE=!ERRORLEVEL! CAUSE=Could not enter native directory
   exit /b 1
 )
-set "PROJECT=%~dp0.."
+for %%I in ("%~dp0..") do set "PROJECT=%%~fI"
 set "LOG=%PROJECT%\Log\native_build_season1_release.txt"
 set "STANDARD_RELEASE_DIR=%PROJECT%\bin\windows\release"
 set "SEASON1_RELEASE_DIR=%~dp0bin\windows\release"
