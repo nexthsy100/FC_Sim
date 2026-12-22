@@ -330,3 +330,40 @@
 - 위 구조는 현재 확인된 호출 경로에서 도출한 패치 설계다. `current_tick()`를 사용하는 모든 하위 모듈의 소비처 전수 확인은 아직 끝나지 않았다.
 - 특히 psychology/psychological lapse, injury treatment, state timeout, player memory 및 tactical windows의 timestamp 의미를 더 확인해야 한다.
 - 아직 source code, native ABI, Godot script, DLL은 수정하지 않았다. 따라서 18:1 시간 분리 구현은 완료되지 않았다.
+
+## 15. 피로 누적 cadence 및 경기 중 데드타임 경계 추가 확인
+
+추가 확인 파일:
+- `player/strategies/shared/states/exertion/condition.rs`
+- `engine/tick/driver.rs`
+- `engine/run/lifecycle.rs`
+- `flow/context/match_context.rs`
+- `ball/ball/tick.rs`
+- `ball/ball/mod.rs`
+- `scripts/systems/fixture_match_runner.gd`
+
+### 15.1 체력 계산은 물리 tick마다 실행되는 구조가 아님
+- Light Tick은 선수 위치를 기존 velocity로 적분하지만 `in_state_time`과 ConditionProcessor를 실행하지 않는다.
+- Full Tick의 선수 처리와 LOD skip 경로에서 ConditionProcessor가 실행된다. 따라서 피로 누적 호출 cadence는 10ms physics tick 수가 아니라 Full AI 처리 횟수 및 LOD 분기와 연결된다.
+- ConditionProcessor는 velocity 기반 부하 75%와 activity intensity 기반 부하 25%를 합산하고, 각 처리 호출마다 fractional accumulator를 갱신한다.
+- `match_progress`는 표시 경기 진행률로 유지해야 45/90분 피로 곡선이 경기 시계와 일치한다.
+- 시간 분리 후에도 Full/Light cadence를 보존하면 피로 계산 호출 수는 기존과 같아진다. 다만 각 호출 사이의 실제 경과시간이 달라지므로, 현재 fatigue rate가 'AI 처리 1회당 변화량'인지 '실제 시간당 변화량'인지 별도 계측 없이는 확정할 수 없다.
+- 그러므로 ConditionProcessor 계수나 호출 빈도는 이번 변경에서 수정하지 않는다. runtime 계측을 통해 150초 하프 동안의 이동거리, Full Tick 수, 피로 변화량을 함께 확인해야 한다.
+
+### 15.2 데드타임은 물리 적분과 별도 경계가 있음
+- `MatchContext.dead_ball_until_ms`는 `total_match_time`과 비교되며, 해당 구간에는 lifecycle이 공/선수 물리 및 AI를 실행하지 않고 경기 시계만 진행한다.
+- 따라서 이 구간에서 physics elapsed를 증가시키더라도 선수/공 위치는 적분되지 않는다. 이는 '경기 진행 중 벽시계가 흐른 시간'과 '실제로 물리 적분한 시간'이 다른 경우다.
+- 계측 필드는 최소한 `wall_simulation_elapsed_ms`(엔진 tick으로 대표되는 실제 경과), `physics_integrated_ms`(실제 물리 업데이트가 수행된 시간), `match_clock_ms`(압축된 표시 경기 시계)를 구분하는 편이 정확하다.
+- 단순 `physics_elapsed_ms += 10`을 모든 loop iteration에 적용하면 데드타임도 물리 적분된 것처럼 오해할 수 있다. 반대로 dead-time loop에서 clock을 멈추면 컷신/재개 시간이 경기 시계에 반영되지 않는다.
+- 구현 시 dead-time tick은 `wall_simulation_elapsed_ms`와 `match_clock_ms`만 증가시키고, `physics_integrated_ms`는 실제 Light/Full physics update가 실행된 경우에만 증가시키는 방식으로 정의한다. physics tick timestamp를 실제 동작 타이머에 사용할 때 dead-time 동안의 대기시간을 포함해야 하는 이벤트는 별도 elapsed timer로 처리해야 한다.
+
+### 15.3 Ball의 시간축 소비처 구분 보완
+- Ball `begin_tick()`은 `context.current_tick()`을 `current_tick_cached`에 저장한다. `claim_cooldown`은 각 Ball update에서 1씩 감소하므로 실제 update 횟수 기준이다.
+- Ball은 minute-based census도 `current_tick_cached`에서 분을 계산하는 경로를 가진다. 이 소비처는 물리 tick이 아니라 match clock 기반 tick을 읽어야 한다.
+- 따라서 Ball timestamp를 일괄적으로 physics tick으로 전환하는 설계는 충분하지 않다. 최소한 `current_tick_cached`(물리), `current_match_tick_cached`(경기 시계)를 별도 유지하고, minute-based census 및 경기 분 집계는 후자를 사용해야 한다.
+- Ball update가 실행되지 않는 dead-time 동안 cooldown이 감소하지 않는 기존 동작도 보존해야 한다. 즉, cooldown은 단순 wall elapsed가 아니라 Ball update 횟수에 종속된 카운터다.
+
+### 15.4 현재 구현 게이트
+- 18:1 표시 경기 시계 압축과 10ms 물리 적분은 서로 다른 값으로 구현해야 한다.
+- 데드타임, Ball update cadence, Full/Light cadence, condition processing cadence를 서로 혼동하지 않도록 계측 항목을 분리한다.
+- 아직 Open Football 코드, Native ABI, Godot 스크립트, DLL은 수정하지 않았다. 다음 코딩 단계에서는 먼저 테스트 가능한 clock primitive와 회귀 테스트를 추가하고, 기존 소비처를 시간축별로 단계적으로 이관한다.
