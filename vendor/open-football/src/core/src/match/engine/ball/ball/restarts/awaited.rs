@@ -1,4 +1,5 @@
 use crate::r#match::MatchPlayer;
+use crate::r#match::engine::flow::context::{MATCH_CLOCK_STEP_MS, PHYSICS_STEP_MS};
 use crate::r#match::engine::result::DeadTime;
 use nalgebra::Vector3;
 
@@ -95,7 +96,10 @@ impl PassOriginRestart {
     /// simulated — see [`AwaitedRestart::GOAL_KICK_SETUP_CEILING`]. A fixed
     /// 20 s here left everybody standing for the last 7 of them.
     pub fn set_routine_ticks(self) -> u64 {
-        match self {
+        // These legacy values describe elapsed physical ticks. Routine waits
+        // are match-time durations, so convert them to the compressed match
+        // clock rather than letting them consume 18x as much match time.
+        let physics_ticks = match self {
             PassOriginRestart::ThrowIn => 400,
             PassOriginRestart::GoalKick => 250,
             PassOriginRestart::Corner => 1500,
@@ -103,7 +107,9 @@ impl PassOriginRestart {
             PassOriginRestart::IndirectFreeKick => 1100,
             PassOriginRestart::Penalty => 4000,
             PassOriginRestart::OpenPlay | PassOriginRestart::DropBall => 0,
-        }
+        };
+        let elapsed_physics_ms = physics_ticks * PHYSICS_STEP_MS;
+        elapsed_physics_ms.div_ceil(MATCH_CLOCK_STEP_MS)
     }
 
     /// Restarts that open a set-piece phase a goal can be credited to.
@@ -685,6 +691,18 @@ mod tests {
     const TAKER: u32 = 10;
     const MATE: u32 = 11;
     const DEFENDER: u32 = 20;
+
+    #[test]
+    fn restart_routines_are_converted_to_match_clock_ticks() {
+        assert_eq!(PassOriginRestart::ThrowIn.set_routine_ticks(), 23);
+        assert_eq!(PassOriginRestart::GoalKick.set_routine_ticks(), 14);
+        assert_eq!(PassOriginRestart::Corner.set_routine_ticks(), 84);
+        assert_eq!(PassOriginRestart::DirectFreeKick.set_routine_ticks(), 100);
+        assert_eq!(PassOriginRestart::IndirectFreeKick.set_routine_ticks(), 62);
+        assert_eq!(PassOriginRestart::Penalty.set_routine_ticks(), 223);
+        assert_eq!(PassOriginRestart::OpenPlay.set_routine_ticks(), 0);
+        assert_eq!(PassOriginRestart::DropBall.set_routine_ticks(), 0);
+    }
 
     #[test]
     fn a_corner_scramble_stays_a_corner() {
