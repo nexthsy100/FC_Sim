@@ -20,6 +20,9 @@ func _ready() -> void:
 		save_path = "user://fc_sim_season1_" + season1_run_id + "_player_career_training.json"
 	elif OS.get_environment("FC_SIM_SAFE_VERIFY") == "1":
 		save_path = "user://fc_sim_safe_verify_player_career_training.json"
+	load_training_state()
+
+
 func load_training_state() -> bool:
 	_data = {"schema_version": SCHEMA_VERSION, "native_id": 0, "training_points": TRAINING_POINTS_START, "current_date": "2027-01-01", "history": []}
 	load_error = ""
