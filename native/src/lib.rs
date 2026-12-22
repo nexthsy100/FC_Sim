@@ -424,6 +424,8 @@ mod fm_position_mapping_tests {
         let existing_id = master["players"].as_array().unwrap()[0]["native_id"].as_u64().unwrap() as u32;
         let career_id = career["native_id"].as_u64().unwrap() as u32;
         let expected_public_id = format!("CAREER_{career_id}");
+        // Godot may pass the career native ID through JSON as a whole-valued float.
+        career["native_id"] = serde_json::json!(career_id as f64);
         let metadata_json = build_player_metadata_json_with_extra(
             &[existing_id, career_id],
             Some(&career),
@@ -1798,7 +1800,7 @@ fn build_player_metadata_json_with_extra(
     let mut first = true;
     let mut found = 0_usize;
     for row in rows {
-        let native_id = row.get("native_id").and_then(|value| value.as_u64()).unwrap_or(0) as u32;
+        let native_id = row.get("native_id").and_then(json_number_to_u64_exact).unwrap_or(0) as u32;
         if !wanted.contains(&native_id) {
             continue;
         }
@@ -1838,12 +1840,12 @@ fn build_player_metadata_json_with_extra(
     // Career-created players are intentionally excluded from the frozen master
     // database. Add the selected career player from the session's captured payload.
     if let Some(career) = extra_player {
-        let career_id = career.get("native_id").and_then(|value| value.as_u64())
+        let career_id = career.get("native_id").and_then(json_number_to_u64_exact)
             .filter(|value| *value > 0 && *value <= u32::MAX as u64)
             .unwrap_or(0) as u32;
         if wanted.contains(&career_id) {
             let already_present = rows.iter().any(|row| {
-                row.get("native_id").and_then(|value| value.as_u64()) == Some(career_id as u64)
+                row.get("native_id").and_then(json_number_to_u64_exact) == Some(career_id as u64)
             });
             if !already_present {
                 let name = career.get("name").and_then(|value| value.as_str()).unwrap_or("Career Player");
