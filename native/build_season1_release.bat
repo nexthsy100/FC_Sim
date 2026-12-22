@@ -24,7 +24,7 @@ if errorlevel 1 (
 
 echo [20%%] STAGE=CARGO_RELEASE_BUILD
 set "STAGE=CARGO_RELEASE_BUILD"
-cargo build --release --lib >> "%LOG%" 2>&1
+powershell -NoProfile -ExecutionPolicy Bypass -Command "& { cargo build --release --lib 2>&1 | Tee-Object -FilePath '%LOG%'; exit $LASTEXITCODE }"
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
   set "CAUSE=Release native library compilation failed"
