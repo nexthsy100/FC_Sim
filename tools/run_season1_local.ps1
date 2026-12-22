@@ -15,6 +15,15 @@ $writer = $null
 $process = $null
 $exitCode = 11
 $processStarted = Get-Date
+$timeoutSeconds = 900
+if (-not [string]::IsNullOrWhiteSpace($env:FC_SIM_SEASON1_TIMEOUT_SECONDS)) {
+    $parsedTimeout = 0
+    if ([int]::TryParse($env:FC_SIM_SEASON1_TIMEOUT_SECONDS, [ref]$parsedTimeout) -and
+        $parsedTimeout -ge 60 -and $parsedTimeout -le 7200) {
+        $timeoutSeconds = $parsedTimeout
+    }
+}
+$timedOut = $false
 $stats = @{ Seen = 0; Kept = 0; KeeperSetTrackOmitted = 0 }
 $queue = [System.Collections.Concurrent.ConcurrentQueue[object]]::new()
 
@@ -106,6 +115,14 @@ try {
 
     $lastHeartbeat = Get-Date
     while (-not $process.WaitForExit(500)) {
+        $elapsedSeconds = ((Get-Date) - $processStarted).TotalSeconds
+        if ($elapsedSeconds -ge $timeoutSeconds) {
+            $timedOut = $true
+            Write-Host "[FAIL] STAGE=GODOT_RUNTIME_TIMEOUT EXIT_CODE=124 TIMEOUT_SECONDS=$timeoutSeconds"
+            try { $process.Kill() } catch { Write-Host "[WARN] Could not terminate timed-out Godot process: $($_.Exception.Message)" }
+            $process.WaitForExit()
+            break
+        }
         $entry = $null
         while ($queue.TryDequeue([ref]$entry)) {
             & $writeFilteredLine $entry
@@ -131,10 +148,35 @@ try {
     }
 
     $exitCode = [int]$process.ExitCode
+    if ($timedOut) {
+        $exitCode = 124
+        $writer.WriteLine("[Season1] GODOT_RUNTIME_TIMEOUT timeout_seconds=$timeoutSeconds process_terminated=true")
+    }
     $exitHex = '{0:X8}' -f ([uint32]([int64]$exitCode -band 0xFFFFFFFF))
     $writer.WriteLine("[Season1] GODOT_PROCESS_EXIT_CODE=$exitCode EXIT_CODE_HEX=0x$exitHex")
     $writer.Flush()
     Write-Host "[INFO] GODOT_PROCESS_EXIT_CODE=$exitCode EXIT_CODE_HEX=0x$exitHex"
+
+    if ($exitCode -eq 0) {
+        $logText = [System.IO.File]::ReadAllText($logPath)
+        $isSmoke = -not [string]::IsNullOrWhiteSpace($env:FC_SIM_SEASON1_SMOKE_FIXTURE_ID)
+        $successMarker = if ($isSmoke) { "[Season1Smoke] [100%] SINGLE_FIXTURE_SMOKE_COMPLETE" } else { "[Season1] [100%] SEASON1_LOCAL_SIMULATION_COMPLETE" }
+        if ($logText -notmatch [regex]::Escape($successMarker)) {
+            $exitCode = 13
+            $writer.WriteLine("[Season1] RUN_COMPLETION_MARKER_MISSING expected=$successMarker")
+            $writer.Flush()
+            Write-Host "[FAIL] STAGE=VERIFY_RUN_COMPLETION EXIT_CODE=13 CAUSE=Godot exited zero but required completion marker was not found"
+        }
+        elseif ($logText -match "SEASON1_FAILED STAGE=") {
+            $exitCode = 14
+            $writer.WriteLine("[Season1] FAILURE_MARKER_PRESENT despite zero process exit")
+            $writer.Flush()
+            Write-Host "[FAIL] STAGE=VERIFY_RUN_COMPLETION EXIT_CODE=14 CAUSE=Failure marker found in run log"
+        }
+        else {
+            Write-Host "[INFO] RUN_COMPLETION_MARKER_CONFIRMED=$successMarker"
+        }
+    }
 
     if ($exitCode -ne 0) {
         $writer.WriteLine("[Season1] WINDOWS_CRASH_EVENT_SCAN_BEGIN")
