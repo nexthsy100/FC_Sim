@@ -527,6 +527,9 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         match_data: &mut ResultMatchPositionData,
         state: &mut MatchLoopState,
     ) {
+        // The match clock advances on every period iteration, but this
+        // counter advances only when the live ball/player simulation runs.
+        context.note_physics_step();
         context.note_tick(field.ball.playing_time(context.current_tick()));
         #[cfg(feature = "match-logs")]
         {
