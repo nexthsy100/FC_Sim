@@ -84,16 +84,13 @@
 - 최초 감사 시점에는 Open Football 코드, GDScript 실행 로직, DLL, 선수 DB 및 경기 파라미터를 변경하지 않았다.
 - 최초 감사 단계에서는 컴파일, Native 실행, 실제 경기, 리그 시뮬레이션을 수행하지 않았다.
 
-## 8. 라이브 선수 이동의 실시간 거리 보정 — 2026-12-22
+## 8. 라이브 이동 속도와 경기 시계 분리 필요 — 2026-12-22
 
-- 사용자가 라이브 경기에서 선수 이동이 실제보다 빠르게 보인다고 보고하여 호출 주기를 수정했다.
-- 수정 파일: scripts/screens/match_start.gd
-- 변경 커밋: d8cf45cf9d1bda3977cb8e7242cfc2bd523abdbb
-- 기존 동작: Godot 실제 경과 100ms마다 Open Football tick 30개를 진행했다. 엔진 tick은 10ms이므로 100ms 동안 엔진 경기 시간 300ms가 진행되어 선수 이동/공 물리도 실시간 대비 3배로 진행됐다.
-- 변경 동작: 실제 경과 100ms마다 tick 10개를 진행한다. 이는 엔진의 10ms/tick과 wall-clock 10ms/tick을 일치시킨다.
-- _live_accumulator의 잔여 시간을 버리지 않고 보존한다. 프레임 지연이 발생하면 누적된 실제 경과 시간에 해당하는 tick batch를 한 번에 진행한다.
-- 경기 시작 시 accumulator를 초기화한다.
-- 경기장 좌표 단위 확인: Open Football의 수평 좌표 1 unit = 0.125m, 엔진 tick = 10ms. Native 경기장 840 × 545 unit은 105m × 68.125m에 대응한다. Godot live renderer는 snapshot 좌표를 이 경기장 크기에 정규화하여 표시하며 별도의 이동 속도 배율을 곱하지 않는다.
-- 기존 선수 pace→max speed 매핑은 변경하지 않았다. Open Football 현재 범위는 pace 1에서 0.36 unit/tick(4.5m/s), pace 20에서 0.63 unit/tick(7.875m/s)이다. 따라서 이번 수정은 기존 엔진의 거리/속도 모델을 wall-clock 기준으로 표시하도록 바로잡은 것이며, 선수 능력치별 최고 속도 범위를 재조정한 작업은 아니다.
-- 예상 효과: 기존 라이브 3배 진행이 1:1로 바뀐다. 엔진 물리, 선수 능력치, 가속/감속, 체력, 슈팅 판단 및 DLL은 변경하지 않았다.
-- 검증 제한: GitHub 소스 변경과 재조회는 확인했으나, Godot 로컬 실행 및 실제 경기 런타임 검증은 아직 수행하지 않았다. GitHub Actions도 실행하지 않았다. GDScript만 수정했으므로 DLL 재빌드는 필요하지 않다.
+- Godot 라이브 호출은 실제 경과 100ms마다 Open Football tick 30개를 진행한다. Open Football tick은 10ms이므로 엔진 물리/경기 시계가 실시간 대비 3배 진행되는 것이 확인됐다.
+- Open Football 수평 좌표는 1 unit = 0.125m이며, 엔진의 이동 적분 tick은 10ms 기준이다. Native 경기장 840 × 545 unit은 105m × 68.125m에 대응한다. Godot live renderer는 snapshot 좌표를 경기장 크기에 정규화해 표시하고 별도의 이동 배율은 곱하지 않는다.
+- 기존 pace→max speed 범위는 pace 1에서 0.36 unit/tick(4.5m/s), pace 20에서 0.63 unit/tick(7.875m/s)이다. 이 속도 범위는 이번 감사에서 변경하지 않았다.
+- 10 tick/100ms로 단순 변경하는 중간 패치를 검토했으나, 현재 엔진은 같은 tick으로 물리 이동과 45분 period clock을 함께 진행한다. 이를 1:1로 바꾸면 실제 전반이 45분 걸리므로 사용자의 목표인 실제 2분 30초 + 추가시간과 충돌한다.
+- 중간 패치 commit d8cf45cf9d1bda3977cb8e7242cfc2bd523abdbb는 commit 9c6131b20777b6f97eacf717dc02e56159c254df에서 되돌렸다. 현재 브랜치의 3배 진행 코드는 아직 수정되지 않았으며, 중간 패치를 가져오거나 적용하지 말 것.
+- 올바른 구현은 Open Football의 물리 경과 시간(선수/공의 실제 이동 거리)과 경기 표시/period clock(전반 45분을 실제 150초에 표시하고 추가시간은 별도)을 분리해야 한다. 단순 tick budget 변경 또는 선수 속도 수치의 일괄 배율 조정으로 해결하면 안 된다.
+- 다음 작업은 engine clock, physics integration, period-end condition, stoppage-time accounting, AI/state timers가 어떤 시간 기준을 사용하는지 분류한 뒤 별도 clock 설계를 만드는 것이다. 이 설계가 끝날 때까지 movement constants, pace mapping, physics, DLL은 변경하지 않는다.
+- 검증 제한: 위 내용은 정적 소스 분석이다. Godot 로컬 실행, 실제 라이브 경기, 하프별 wall-clock 검증은 수행하지 않았다. GitHub Actions도 실행하지 않았다.
