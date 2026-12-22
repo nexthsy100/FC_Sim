@@ -8,6 +8,7 @@ const EXPECTED_MIN_DURATION_MS := 5400000
 
 var _run_id := ""
 var _output_dir := ""
+var _smoke_fixture_id := ""
 
 
 func _ready() -> void:
@@ -17,6 +18,7 @@ func _ready() -> void:
 func _run() -> void:
 	await get_tree().process_frame
 	_run_id = OS.get_environment("FC_SIM_SEASON1_RUN_ID").strip_edges()
+	_smoke_fixture_id = OS.get_environment("FC_SIM_SEASON1_SMOKE_FIXTURE_ID").strip_edges()
 	if _run_id.is_empty():
 		_fail("SETUP", "FC_SIM_SEASON1_RUN_ID is empty")
 		return
@@ -43,7 +45,7 @@ func _run() -> void:
 			_fail("SCHEDULE_AUDIT", "empty or duplicate fixture_id: " + fixture_id)
 			return
 		fixture_ids[fixture_id] = true
-		if str(fixture.get("status", "scheduled")) != "scheduled":
+		if _smoke_fixture_id.is_empty() and str(fixture.get("status", "scheduled")) != "scheduled":
 			_fail("SCHEDULE_AUDIT", "isolated season data is not fresh; fixture status is not scheduled: " + fixture_id)
 			return
 		if str(fixture.get("home_club_id", "")) == "GIMCHEON_SANGMU" or str(fixture.get("away_club_id", "")) == "GIMCHEON_SANGMU":
@@ -79,10 +81,25 @@ func _run() -> void:
 	if not FixtureMatchRunner.configure(runtime):
 		_fail("NATIVE_RUNTIME", "FixtureMatchRunner.configure failed")
 		return
-	if GameState.get_current_date() != "2027-01-01":
+	if _smoke_fixture_id.is_empty() and GameState.get_current_date() != "2027-01-01":
 		_fail("ISOLATED_DATE", "test career date must start at 2027-01-01; actual=" + GameState.get_current_date())
 		return
 	print("[Season1] [10%] NATIVE_RUNTIME_READY batch_api=true current_date=", GameState.get_current_date())
+	if not _smoke_fixture_id.is_empty():
+		var smoke_fixture: Dictionary = {}
+		for fixture in fixtures:
+			if str(fixture.get("fixture_id", "")) == _smoke_fixture_id:
+				smoke_fixture = fixture
+				break
+		if smoke_fixture.is_empty():
+			_fail("SINGLE_FIXTURE_SMOKE", "fixture not found: " + _smoke_fixture_id)
+			runtime.free()
+			return
+		if _run_single_fixture_smoke(runtime, smoke_fixture):
+			runtime.free()
+			print("[Season1Smoke] [100%] SINGLE_FIXTURE_SMOKE_COMPLETE")
+			get_tree().quit(0)
+		return
 	print("[Season1] [10%] FULL_SEASON_SIMULATION_START season=2027 target_date=", TARGET_DATE,
 		" fixtures=", EXPECTED_TOTAL_FIXTURES, " engine=OpenFootball",
 		" match_clock=45_simulated_minutes_per_half wall_clock_wait=false",
@@ -424,6 +441,74 @@ func _max_fixture_date(fixtures: Array[Dictionary]) -> String:
 		if date > value:
 			value = date
 	return value
+
+
+func _run_single_fixture_smoke(runtime: Object, fixture: Dictionary) -> bool:
+	var fixture_id := str(fixture.get("fixture_id", ""))
+	var home_id := str(fixture.get("home_club_id", ""))
+	var away_id := str(fixture.get("away_club_id", ""))
+	var state_payload_json := PlayerCareerState.get_native_state_payload([home_id, away_id])
+	var state_payload: Variant = JSON.parse_string(state_payload_json)
+	if not state_payload is Dictionary or state_payload.is_empty():
+		_fail("SINGLE_FIXTURE_SMOKE", "invalid player state payload for " + fixture_id)
+		return false
+	var career: Variant = state_payload.get("__career_player", {})
+	if not career is Dictionary or int(career.get("native_id", 0)) <= 0:
+		_fail("SINGLE_FIXTURE_SMOKE", "career player metadata missing from payload for " + fixture_id)
+		return false
+	var batch_fixture := [{
+		"fixture_id": fixture_id,
+		"date": str(fixture.get("date", "")),
+		"home_club_id": home_id,
+		"away_club_id": away_id
+	}]
+	print("[Season1Smoke] [25%] STAGE=NATIVE_SINGLE_FIXTURE fixture=", fixture_id,
+		" career_native_id=", career.get("native_id"))
+	var raw := str(runtime.call("simulate_fixture_batch_match_data",
+		JSON.stringify(batch_fixture), state_payload_json))
+	var parsed: Variant = JSON.parse_string(raw)
+	if not parsed is Dictionary or str(parsed.get("status", "")) != "BATCH_MATCH_DATA_OK":
+		_fail("SINGLE_FIXTURE_SMOKE", "native batch call failed: " + raw.left(1200))
+		return false
+	var rows: Variant = parsed.get("results", [])
+	if not rows is Array or rows.size() != 1 or not rows[0] is Dictionary:
+		_fail("SINGLE_FIXTURE_SMOKE", "native batch result count mismatch")
+		return false
+	var row: Dictionary = rows[0]
+	if row.has("error"):
+		_fail("SINGLE_FIXTURE_SMOKE", "fixture failed: " + str(row.get("error", "")))
+		return false
+	var match_data: Variant = row.get("match_data", {})
+	if not match_data is Dictionary or str(match_data.get("status", "")) != "MATCH_DATA_OK":
+		_fail("SINGLE_FIXTURE_SMOKE", "invalid match data payload")
+		return false
+	var duration := int(match_data.get("duration_ms", 0))
+	if duration < EXPECTED_MIN_DURATION_MS:
+		_fail("SINGLE_FIXTURE_SMOKE", "match duration below 90 simulated minutes: " + str(duration))
+		return false
+	var metadata: Variant = match_data.get("players", [])
+	var player_stats: Variant = match_data.get("player_match_stats", [])
+	if not metadata is Array or metadata.size() < 22:
+		_fail("SINGLE_FIXTURE_SMOKE", "player metadata count below 22")
+		return false
+	if not player_stats is Array or player_stats.size() < 22:
+		_fail("SINGLE_FIXTURE_SMOKE", "player match stat count below 22")
+		return false
+	var career_found := false
+	for player in metadata:
+		if player is Dictionary and int(player.get("native_id", 0)) == int(career.get("native_id", 0)):
+			career_found = true
+			break
+	if not career_found:
+		_fail("SINGLE_FIXTURE_SMOKE", "career player missing from native metadata result")
+		return false
+	print("[Season1Smoke] [100%] PASS fixture=", fixture_id,
+		" duration_ms=", duration,
+		" metadata_players=", metadata.size(),
+		" stat_players=", player_stats.size(),
+		" career_native_id=", career.get("native_id"),
+		" career_metadata_found=true recording=false")
+	return true
 
 
 func _fail(stage: String, cause: String) -> void:
