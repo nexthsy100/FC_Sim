@@ -23,7 +23,7 @@ if (-not [string]::IsNullOrWhiteSpace($env:FC_SIM_SEASON1_TIMEOUT_SECONDS)) {
 $timedOut = $false
 $stdoutPath = "$logPath.stdout.tmp"
 $stderrPath = "$logPath.stderr.tmp"
-$stats = @{ Seen = 0; Kept = 0; KeeperSetTrackOmitted = 0 }
+$stats = @{ Seen = 0; Kept = 0; KeeperSetTrackOmitted = 0; EngineTickTraceOmitted = 0 }
 
 function Write-FilteredOutput {
     param([string]$Path, [string]$Stream, [System.IO.StreamWriter]$LogWriter)
@@ -32,6 +32,10 @@ function Write-FilteredOutput {
         $stats.Seen++
         if ($line -match '^\[FC_Sim\]\[KeeperSetTrack\]') {
             $stats.KeeperSetTrackOmitted++
+            continue
+        }
+        if ($line -match '^\[FC_Sim\]\[NativeEngineStage\] stage=(ENGINE_ADVANCE_BEGIN|ENGINE_ADVANCE_RETURN|ENGINE_PLAY_PROGRESS)\b') {
+            $stats.EngineTickTraceOmitted++
             continue
         }
         $keep = ($Stream -eq "STDERR") -or ($line -match '\[Season1\]|\[Season1Smoke\]|\[FixtureMatchRunner\].*DATE_SIMULATION_BATCH_COMPLETE|\[(TestDatabase|SeasonSchedule|PlayerCareerState|PlayerCareerStats|CareerProfile|GameState|LeagueStandings)\]|\[FC_Sim\]\[(KLeagueRoster|MatchTacticsMap|ShotDecisionConfig|MatchSetup|GoalkeeperTakeBallExitDiag|AttackCensus|ForwardShotDecisionDiag|ForwardShotDistanceBand|ForwardShotFactorByDistance|NativeEngineStage|SessionTrace|TickTrace)\]|Godot Engine|ERROR|FAILED|WARNING|Parse Error')
@@ -103,7 +107,7 @@ try {
 
     if ($exitCode -eq 0) {
         $writer.Flush()
-        $logText = [System.IO.File]::ReadAllText($logPath)
+        $logText = [System.IO.File]::ReadAllText($stdoutPath)
         $isSmoke = -not [string]::IsNullOrWhiteSpace($env:FC_SIM_SEASON1_SMOKE_FIXTURE_ID)
         $successMarker = if ($isSmoke) { "[Season1Smoke] [100%] SINGLE_FIXTURE_SMOKE_COMPLETE" } else { "[Season1] [100%] SEASON1_LOCAL_SIMULATION_COMPLETE" }
         if ($logText -notmatch [regex]::Escape($successMarker)) {
@@ -151,7 +155,7 @@ try {
 } finally {
     if ($null -ne $writer) {
         try {
-            $writer.WriteLine("[Season1] LOG_FILTER_SUMMARY kept=$($stats.Kept) total_seen=$($stats.Seen) omitted=$($stats.Seen - $stats.Kept) keeper_set_track_omitted=$($stats.KeeperSetTrackOmitted)")
+            $writer.WriteLine("[Season1] LOG_FILTER_SUMMARY kept=$($stats.Kept) total_seen=$($stats.Seen) omitted=$($stats.Seen - $stats.Kept) keeper_set_track_omitted=$($stats.KeeperSetTrackOmitted) engine_tick_trace_omitted=$($stats.EngineTickTraceOmitted)")
             $writer.WriteLine("[Season1] CAPTURE_FINISHED=$((Get-Date).ToString('o'))")
             $writer.Flush()
             $writer.Dispose()
