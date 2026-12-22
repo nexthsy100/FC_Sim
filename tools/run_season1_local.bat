@@ -48,7 +48,11 @@ if errorlevel 1 (
   exit /b !EXIT_CODE!
 )
 
-echo [10%%] STAGE=OPEN_FOOTBALL_SEASON_SIMULATION
+if not "%FC_SIM_SEASON1_SMOKE_FIXTURE_ID%"=="" (
+  echo [10%%] STAGE=SINGLE_FIXTURE_SMOKE fixture=%FC_SIM_SEASON1_SMOKE_FIXTURE_ID%
+) else (
+  echo [10%%] STAGE=OPEN_FOOTBALL_SEASON_SIMULATION
+)
 echo [INFO] RUN_ID=%RUN_ID%
 echo [INFO] LOG=%LOG_FILE%
 echo [INFO] REPORT_DIR=%LOG_DIR%
@@ -60,6 +64,14 @@ if not "%EXIT_CODE%"=="0" (
   echo [INFO] LOG_TAIL:
   powershell -NoProfile -Command "if (Test-Path -LiteralPath '%LOG_FILE%') { Get-Content -LiteralPath '%LOG_FILE%' -Tail 60 }"
   exit /b %EXIT_CODE%
+)
+
+if not "%FC_SIM_SEASON1_SMOKE_FIXTURE_ID%"=="" (
+  echo.
+  echo [100%%] SINGLE FIXTURE SMOKE PASSED
+  echo [INFO] RUN_ID=%RUN_ID%
+  echo [INFO] LOG=%LOG_FILE%
+  exit /b 0
 )
 
 echo.
