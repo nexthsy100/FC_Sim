@@ -9,6 +9,8 @@ if errorlevel 1 (
 )
 set "PROJECT=%~dp0.."
 set "LOG=%PROJECT%\Log\native_build_season1_release.txt"
+set "STANDARD_RELEASE_DIR=%PROJECT%\bin\windows\release"
+set "SEASON1_RELEASE_DIR=%~dp0bin\windows\release"
 set "STAGE=INITIALIZE"
 set "EXIT_CODE=1"
 if not exist "%PROJECT%\Log" mkdir "%PROJECT%\Log"
@@ -42,32 +44,46 @@ if not "!EXIT_CODE!"=="0" (
 
 echo [80%%] STAGE=COPY_RELEASE_DLL
 set "STAGE=COPY_RELEASE_DLL"
-if not exist "%PROJECT%\bin\windows\release" mkdir "%PROJECT%\bin\windows\release"
-copy /Y "target\release\fc_sim_native.dll" "%PROJECT%\bin\windows\release\fc_sim_native.dll" >> "%LOG%" 2>&1
+if not exist "%STANDARD_RELEASE_DIR%" mkdir "%STANDARD_RELEASE_DIR%"
+if not exist "%SEASON1_RELEASE_DIR%" mkdir "%SEASON1_RELEASE_DIR%"
+copy /Y "target\release\fc_sim_native.dll" "%STANDARD_RELEASE_DIR%\fc_sim_native.dll" >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Could not copy standard release DLL to bin\windows\release"
+  set "CAUSE=Could not copy standard release DLL to %STANDARD_RELEASE_DIR%"
   goto :failed
 )
-copy /Y "target\release\fc_sim_native.dll" "%PROJECT%\bin\windows\release\fc_sim_native_season1.dll" >> "%LOG%" 2>&1
+copy /Y "target\release\fc_sim_native.dll" "%SEASON1_RELEASE_DIR%\fc_sim_native_season1.dll" >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Could not copy isolated Season 1 DLL to bin\windows\release"
+  set "CAUSE=Could not copy Season 1 DLL to %SEASON1_RELEASE_DIR%"
   goto :failed
 )
-if not exist "%PROJECT%\bin\windows\release\fc_sim_native.dll" (
+if not exist "%STANDARD_RELEASE_DIR%\fc_sim_native.dll" (
   set "EXIT_CODE=1"
-  set "CAUSE=Release DLL missing after copy"
+  set "CAUSE=Standard release DLL missing after copy: %STANDARD_RELEASE_DIR%\fc_sim_native.dll"
   goto :failed
 )
-if not exist "%PROJECT%\bin\windows\release\fc_sim_native_season1.dll" (
+if not exist "%SEASON1_RELEASE_DIR%\fc_sim_native_season1.dll" (
   set "EXIT_CODE=1"
-  set "CAUSE=Season 1 isolated DLL missing after copy"
+  set "CAUSE=Season 1 DLL missing after copy: %SEASON1_RELEASE_DIR%\fc_sim_native_season1.dll"
+  goto :failed
+)
+for %%F in ("%STANDARD_RELEASE_DIR%\fc_sim_native.dll") do set "STANDARD_DLL_SIZE=%%~zF"
+for %%F in ("%SEASON1_RELEASE_DIR%\fc_sim_native_season1.dll") do set "SEASON1_DLL_SIZE=%%~zF"
+if "!STANDARD_DLL_SIZE!"=="0" (
+  set "EXIT_CODE=1"
+  set "CAUSE=Standard release DLL is empty"
+  goto :failed
+)
+if "!SEASON1_DLL_SIZE!"=="0" (
+  set "EXIT_CODE=1"
+  set "CAUSE=Season 1 release DLL is empty"
   goto :failed
 )
 
-echo [100%%] PASS: Release native extension built
-echo [INFO] DLL=%PROJECT%\bin\windows\release\fc_sim_native_season1.dll
+echo [100%%] PASS: Release native extension built and verified
+echo [INFO] STANDARD_DLL=%STANDARD_RELEASE_DIR%\fc_sim_native.dll SIZE=!STANDARD_DLL_SIZE!
+echo [INFO] SEASON1_DLL=%SEASON1_RELEASE_DIR%\fc_sim_native_season1.dll SIZE=!SEASON1_DLL_SIZE!
 echo [INFO] LOG=%LOG%
 exit /b 0
 
