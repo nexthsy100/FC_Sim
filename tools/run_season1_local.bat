@@ -52,7 +52,7 @@ echo [10%%] STAGE=OPEN_FOOTBALL_SEASON_SIMULATION
 echo [INFO] RUN_ID=%RUN_ID%
 echo [INFO] LOG=%LOG_FILE%
 echo [INFO] REPORT_DIR=%LOG_DIR%
-powershell -NoProfile -ExecutionPolicy Bypass -File "tools\\run_season1_local.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_season1_local.ps1"
 set "EXIT_CODE=%ERRORLEVEL%"
 if not "%EXIT_CODE%"=="0" (
   echo.
