@@ -350,6 +350,32 @@ mod fm_position_mapping_tests {
     }
 
     #[test]
+    fn accepts_godot_float_native_id_through_selection_and_lineup_preview() {
+        use super::{build_kleague_squad_with_states, lineup_team_preview, KLEAGUE_PLAYERS_JSON};
+        let date = chrono::NaiveDate::from_ymd_opt(2027, 3, 1).unwrap();
+        let (club_id, mut career, _) = career_test_case("MF");
+        let career_id = career["native_id"].as_u64().unwrap();
+        career["native_id"] = serde_json::json!(career_id as f64);
+        let payload = serde_json::json!({
+            "__career_player": career,
+            (career_id.to_string()): {
+                "condition": 9000, "fitness": 9000,
+                "is_injured": false, "is_banned": false
+            }
+        });
+        let squad = build_kleague_squad_with_states(&club_id, 1, date, &payload)
+            .expect("whole-number JSON float career ID must survive native XI selection");
+        assert!(squad.main_squad.iter().any(|player| u64::from(player.id) == career_id),
+            "career player must be selected using the parsed numeric ID");
+        let player_doc: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON).unwrap();
+        let preview = lineup_team_preview(&squad, &club_id, 1, &player_doc, payload.get("__career_player"));
+        let career_row = preview["starters"].as_array().unwrap().iter()
+            .find(|row| row["native_id"].as_u64() == Some(career_id))
+            .expect("lineup preview must preserve career identity");
+        assert_eq!(career_row["is_career_player"], true);
+    }
+
+    #[test]
     fn injured_or_banned_career_player_is_not_forced_into_starting_eleven() {
         use super::{build_kleague_squad_with_states, KLEAGUE_PLAYERS_JSON};
         let date = chrono::NaiveDate::from_ymd_opt(2027, 3, 1).unwrap();
@@ -1533,7 +1559,9 @@ fn build_kleague_squad_with_states(club_id: &str, team_id: u32, match_date: Naiv
     if let Some(career) = player_states.get("__career_player").filter(|value| {
         value.get("club_id").and_then(|v| v.as_str()) == Some(club_id)
     }) {
-        let career_id = career.get("native_id").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+        let career_id = career.get("native_id").and_then(json_number_to_u64_exact)
+            .filter(|value| *value > 0 && *value <= u32::MAX as u64)
+            .ok_or_else(|| format!("Career player for {club_id} has an invalid native_id during XI validation"))? as u32;
         let career_position = career.get("position").and_then(|v| v.as_str()).unwrap_or("FW");
         let career_starter = squad.main_squad.iter().find(|player| player.id == career_id)
             .ok_or_else(|| format!(
@@ -1601,7 +1629,7 @@ fn lineup_team_preview(
     career_player: Option<&serde_json::Value>,
 ) -> serde_json::Value {
     let career_native_id = career_player.and_then(|value| value.get("native_id"))
-        .and_then(|value| value.as_u64()).unwrap_or(0);
+        .and_then(json_number_to_u64_exact).unwrap_or(0);
     let career_name = career_player.and_then(|value| value.get("name"))
         .and_then(|value| value.as_str()).unwrap_or("커리어 선수");
     let rows = player_doc.get("players").and_then(|value| value.as_array());
