@@ -505,3 +505,16 @@
 - 마지막 180ms clock step은 period 종료 시각에 맞춰 clamp하고 해당 iteration의 물리 처리를 실행한다.
 - 다음 iteration에서 period 종료를 반환하므로 종료 시각 이후의 phantom clock tick을 만들지 않는다.
 - 시뮬레이션 elapsed 카운터는 실제 period iteration body에 진입했을 때만 증가한다. 마지막 period 경계 확인용 호출은 simulation/physics elapsed에 포함되지 않는다.
+
+## 20. 검증 실행 배치 및 부상 재개 타이머 정합성 (2026-12-22)
+
+- 부상 치료 후 재개 대기 tick 변환을 `MATCH_CLOCK_STEP_MS` 기준으로 정정했다. 치료 지속시간과 경기 시계가 같은 시간축을 사용하도록 맞춘 것이며, 실제 물리 tick 기준으로 치료 시간을 늘리거나 줄이지 않는다.
+- 새 실행 스크립트 `tools/verify_match_clock_and_build_release.bat` 추가.
+  1. 10ms physics / 180ms match clock 소스 설정 확인
+  2. Open Football의 `match_clock_tests` 집중 단위 테스트 실행
+  3. `native/Cargo.toml` 기준 Release DLL 빌드
+  4. `dll/fc_sim_native.dll` 교체 및 GDExtension 설정 생성
+  5. 빌드 산출물과 설치 DLL의 SHA256 일치 확인
+- 기존 Cargo 산출물을 지우는 `cargo clean`은 실행하지 않는다.
+- 배치 파일은 실패 시 STAGE, EXIT_CODE, CAUSE, 로그 마지막 60줄을 CMD에 표시한다.
+- 이 스크립트는 아직 사용자 PC에서 실행되지 않았다. Rust 테스트 통과, DLL 빌드 및 Godot 로드 성공으로 보고하지 않는다.
