@@ -76,9 +76,6 @@ func _configure_screen_data() -> void:
 		"shoot": $SafeArea/Content/ActionRow/ShootButton,
 		"dribble": $SafeArea/Content/ActionRow/DribbleButton
 	}
-	for action_key in _action_buttons.keys():
-		var button := _action_buttons[action_key] as Button
-		button.pressed.connect(_on_user_action_pressed.bind(str(action_key)))
 	_ball_marker.visible = false
 
 func _on_pass_pressed() -> void:
