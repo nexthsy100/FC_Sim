@@ -4,7 +4,7 @@ class_name PlayerMarkerLayout
 const SEARCH_STEP: float = 8.0
 const MAX_SEARCH_DISTANCE: float = 320.0
 const COLLISION_GAP: Vector2 = Vector2(8.0, 6.0)
-const ANCHOR_CLEARANCE: float = 14.0
+const ANCHOR_CLEARANCE: float = 28.0
 const CENTER_TOLERANCE: float = 12.0
 
 static func apply(markers: Array, fitted_rect: Rect2) -> void:
@@ -70,10 +70,13 @@ static func apply(markers: Array, fitted_rect: Rect2) -> void:
 		elif anchor_position.x > pitch_center_x + CENTER_TOLERANCE:
 			anchor_side = 1
 
-		var anchor_rect: Rect2 = Rect2(anchor_position - Vector2(6.0, 6.0), Vector2(12.0, 12.0))
+		var anchor_rect: Rect2 = Rect2(anchor_position - Vector2(18.0, 18.0), Vector2(36.0, 36.0))
 		var best_position: Vector2
 
-		if central_defenders.has(marker):
+		if marker.position_group == "GK":
+			# Keep the goalkeeper card centered on its original formation coordinate.
+			best_position = anchor_position - marker_size * 0.5
+		elif central_defenders.has(marker):
 			# Central CB cards sit below their anchors and move OUTWARD as a pair.
 			var defender_index: int = central_defenders.find(marker)
 			var outward_direction: float = -1.0 if defender_index == 0 else 1.0
