@@ -184,3 +184,42 @@
 - Native/GDExtension snapshot JSON의 필드 계약 및 Godot UI가 `match_clock_ms`를 소비하는 방식.
 
 이 항목 확인 전에는 시간축 필드를 코드에 추가하지 않는다. 잘못된 분리는 단순 표시 오류가 아니라 경기 AI·피로·부상·추가시간을 동시에 변경할 수 있다.
+
+## 11. 선수 상태 시간 및 피로 처리 상세 확인
+
+추가로 `player/player.rs`, `player/strategies/processor.rs`, `player/state.rs`, `engine/tick/driver.rs`를 확인했다.
+
+### 11.1 선수 상태머신
+- Full Tick에서 `StateProcessor::process()`가 선수 상태 판단을 실행한다.
+- `MatchPlayer::in_state_time`은 Light Tick에서는 증가하지 않는다. Full Tick 및 LOD skip 경로에서 증가한다.
+- `in_state_time`은 초 단위가 아니라 상태 진입 후 처리된 AI tick 수다. 따라서 10ms 물리 tick과 30ms 표시 경기 tick을 분리하면 이 값의 실제 시간 의미는 물리 AI cadence에 고정된다.
+- Light Tick은 선수의 기존 velocity로 `move_to()`를 실행하고 `in_state_time`을 증가시키지 않는다. 이 동작은 10ms 물리 적분의 일부이므로 유지한다.
+- AI 상태 타임아웃의 숫자 자체를 3배/1/3배 조정하지 않는다. 먼저 각 상태의 기준 tick 수와 실제 wall-clock 지속시간을 계측한다.
+
+### 11.2 체력 처리
+- 일반 Full Tick 경로의 `StateProcessor::process()`에서 `ConditionContext`를 만들고 상태 handler의 `process_conditions()`를 호출한다.
+- 멀리 떨어진 수동 상태 선수의 LOD 경로도 `lod_skip_update()`에서 별도로 `ConditionProcessor`를 실행한다. 따라서 피로 처리는 모든 선수에 대해 매번 동일한 Full Tick 수만큼 호출된다고 단정할 수 없다.
+- `ConditionContext.match_progress`는 현재 `total_match_time / (2 * MATCH_HALF_TIME_MS)`로 계산된다. 시간 압축 후에도 이 값은 표시 경기 진행률을 사용해야 후반 피로 곡선이 45/90분 경기 구간에 맞게 유지된다.
+- `ConditionProcessor`는 velocity 기반 부하 75%와 활동 강도 기반 부하 25%를 결합하고, stamina/fitness/환경/경기 진행률을 곱한다. 이는 단순히 1초마다 고정량을 차감하는 모델이 아니다.
+- 그러므로 물리 tick을 10ms로 되돌리면 실제 벽시계당 ConditionProcessor 호출 횟수가 현재보다 줄어든다. 이 차이를 피로 계수로 보정할지는 별도 실측 결과가 있어야 하며, 지금은 계수 변경을 금지한다.
+
+### 11.3 속도·거리 계산 검증 기준
+- 이동 물리는 Open Football의 10ms tick을 그대로 유지한다. 매 tick 이동량과 실제 elapsed를 같이 측정해 m/s를 산출한다.
+- 화면 좌표 단위 변환(필드 840×545 → 105m×68.125m)은 표시 계층에서 동일하게 적용한다.
+- 선수 최고 속도는 순간 한 프레임의 좌표 차이로 계산하지 않는다. 물리 tick 기준 여러 샘플의 거리/시간으로 산출하고, 가속 구간과 최고 속도 구간을 분리한다.
+- 100m 기록을 pace의 직접 치환값으로 쓰지 않는다. 100m 기록은 출발 반응·가속·최고 속도를 포함한 기록이고, 축구 선수의 지속 주행 속도와 동일하지 않다. Open Football의 기존 pace→max-speed 및 가속 모델을 우선 유지하고, 실제 런타임에서 거리/시간을 검증한다.
+
+### 11.4 Native/Godot 계약
+- Native `live_snapshot_json()`은 현재 `match_clock_ms`와 좌표·선수 상태를 JSON으로 전달한다.
+- Rust `LiveMatchSnapshot.match_clock_ms`는 `context.total_match_time`에 연결돼 있다.
+- 시간 분리 후 `match_clock_ms`는 표시 경기 시계로 유지해야 기존 UI/클라이언트 계약이 깨지지 않는다.
+- 디버그 검증을 위해 `physics_elapsed_ms`를 추가할 수 있지만, 기존 `match_clock_ms`의 의미를 바꾸거나 화면에서 물리 시계를 경기 시계처럼 표시하지 않는다.
+
+### 11.5 구현 전 결론
+현재 확인된 구조에서는 선수/공 물리 tick을 실제 10ms로 유지하고 표시 경기 시계만 30ms씩 진행하는 것이 요구사항에 부합한다. 다만 기존 `current_tick()` 소비처 중 Ball/Player state 만료와 이벤트 시간 창을 아직 모두 분류하지 않았다.
+따라서 다음 구현은 다음 순서로 제한한다.
+1. `current_tick()` 전체 소비처와 Ball/Player tick-stamp의 의미를 추가 조사한다.
+2. physics tick / match tick API를 추가하고, 상태·공 이벤트 타임스탬프의 기준을 명시한다.
+3. period clock, stoppage ledger, replay/event timestamps 및 native snapshot을 표시 시계에 연결한다.
+4. 실제 물리 elapsed와 movement integration을 10ms로 유지한다.
+5. 단위 테스트로 시계 비율, period 종료, 추가시간, 상태 타이머, 물리 거리 변화를 각각 검증한다.
