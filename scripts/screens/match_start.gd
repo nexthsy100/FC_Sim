@@ -505,7 +505,7 @@ func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
 	_motion_diag_last_all_ball_position_valid = true
 	_motion_diag_last_all_positions_valid = player_count >= 20
 	_motion_diag_last_user_position = user_position
-	_motion_diag_last_user_position_valid = user_foundt_all_positions_valid = current_positions.size() >= 20
+	_motion_diag_last_user_position_valid = user_found
 
 func _log_live_motion_diagnostics(snapshot: Dictionary) -> void:
 	# Open Football field coordinates use 0.125 metres per horizontal unit.
