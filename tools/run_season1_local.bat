@@ -24,6 +24,8 @@ if "%RUN_ID%"=="" (
 set "FC_SIM_SEASON1_RUN_ID=%RUN_ID%"
 set "LOG_DIR=%CD%\Log\season1_local_%RUN_ID%"
 set "LOG_FILE=%CD%\Log\season1_local_%RUN_ID%.txt"
+set "FC_SIM_SEASON1_PROJECT_ROOT=%CD%"
+set "FC_SIM_SEASON1_LOG_FILE=%LOG_FILE%"
 if not exist "%CD%\Log" mkdir "%CD%\Log"
 if errorlevel 1 (
   echo [FAIL] STAGE=LOG_DIRECTORY EXIT_CODE=!ERRORLEVEL! CAUSE=Cannot create Log directory
@@ -50,7 +52,7 @@ echo [10%%] STAGE=OPEN_FOOTBALL_SEASON_SIMULATION
 echo [INFO] RUN_ID=%RUN_ID%
 echo [INFO] LOG=%LOG_FILE%
 echo [INFO] REPORT_DIR=%LOG_DIR%
-powershell -NoProfile -ExecutionPolicy Bypass -Command "& { & '%GODOT_EXE%' --headless --path '%CD%' 'res://tools/run_season1_local.tscn' 2>&1 | Tee-Object -FilePath '%LOG_FILE%'; exit $LASTEXITCODE }"
+powershell -NoProfile -ExecutionPolicy Bypass -File "tools\\run_season1_local.ps1"
 set "EXIT_CODE=%ERRORLEVEL%"
 if not "%EXIT_CODE%"=="0" (
   echo.
