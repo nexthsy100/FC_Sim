@@ -41,7 +41,12 @@ try {
     }
 }
 catch {
-    Write-Host "[FAIL] STAGE=GODOT_PROCESS EXIT_CODE=11 CAUSE=$($_.Exception.Message)"
+    $exceptionMessage = $_.Exception.ToString()
+    Write-Host "[FAIL] STAGE=GODOT_PROCESS EXIT_CODE=11 CAUSE=$exceptionMessage"
+    if ($null -ne $writer) {
+        $writer.WriteLine("[Season1] GODOT_PIPELINE_EXCEPTION=$exceptionMessage")
+        $writer.Flush()
+    }
     $exitCode = 11
 }
 finally {
