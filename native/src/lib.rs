@@ -1966,11 +1966,22 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         fixture_id, config.seed, date, competition_kind, include_recording,
         if cfg!(debug_assertions) { "debug" } else { "release" },
         open_football_core::r#match::engine::MATCH_HALF_TIME_MS);
+    godot_print!("[FC_Sim][NativeEngineStage] stage=PREPARE_COMPLETE fixture_id={} recording={}", fixture_id, include_recording);
     let previous_events_mode = MatchRuntime::events_mode();
+    godot_print!("[FC_Sim][NativeEngineStage] stage=EVENTS_MODE_CAPTURED previous={}", previous_events_mode);
     let keeper_chase_before = KeeperChaseDiag::snapshot();
     MatchRuntime::set_events_mode(true);
+    godot_print!("[FC_Sim][NativeEngineStage] stage=EVENTS_MODE_ENABLED fixture_id={}", fixture_id);
+    let engine_started = std::time::Instant::now();
+    godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_BEGIN fixture_id={} half_duration_ms={}",
+        fixture_id, open_football_core::r#match::engine::MATCH_HALF_TIME_MS);
     let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
+    godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_RETURN fixture_id={} elapsed_ms={} match_time_ms={} player_stats={} events={}",
+        fixture_id, engine_started.elapsed().as_millis(), result.match_time_ms,
+        result.player_stats.len(), result.position_data.match_events().len());
     MatchRuntime::set_events_mode(previous_events_mode);
+    godot_print!("[FC_Sim][NativeEngineStage] stage=EVENTS_MODE_RESTORED fixture_id={} restored={}",
+        fixture_id, previous_events_mode);
     let keeper_chase_after = KeeperChaseDiag::snapshot();
     let keeper_chase_delta: Vec<u64> = keeper_chase_after.iter()
         .zip(keeper_chase_before.iter())
