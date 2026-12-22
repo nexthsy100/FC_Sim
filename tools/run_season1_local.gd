@@ -95,12 +95,14 @@ func _run() -> void:
 		return
 	if not runtime.has_method("get_build_identity"):
 		_fail("NATIVE_RUNTIME", "Season 1 native build identity API missing; wrong or stale DLL loaded")
-		runtime.free()
+		FixtureMatchRunner.clear_runtime()
+		runtime = null
 		return
 	var native_build_identity := str(runtime.call("get_build_identity"))
 	if native_build_identity != "FC_SIM_SEASON1_NATIVE_20261222_META_FIX_01":
 		_fail("NATIVE_RUNTIME", "native build identity mismatch expected=FC_SIM_SEASON1_NATIVE_20261222_META_FIX_01 actual=" + native_build_identity)
-		runtime.free()
+		FixtureMatchRunner.clear_runtime()
+		runtime = null
 		return
 	print("[Season1] NATIVE_BUILD_IDENTITY_CONFIRMED=", native_build_identity)
 	if not runtime.has_method("simulate_fixture_batch_match_data"):
@@ -121,10 +123,12 @@ func _run() -> void:
 				break
 		if smoke_fixture.is_empty():
 			_fail("SINGLE_FIXTURE_SMOKE", "fixture not found: " + _smoke_fixture_id)
-			runtime.free()
+			FixtureMatchRunner.clear_runtime()
+		runtime = null
 			return
 		if _run_single_fixture_smoke(runtime, smoke_fixture):
-			runtime.free()
+			FixtureMatchRunner.clear_runtime()
+		runtime = null
 			print("[Season1Smoke] [100%] SINGLE_FIXTURE_SMOKE_COMPLETE")
 			get_tree().quit(0)
 		return
@@ -162,7 +166,8 @@ func _run() -> void:
 		" goals=", audit["total_goals"], " avg_goals_per_match=", audit["average_goals_per_match"])
 	print("[Season1] REPORT_DIR=", _output_dir)
 	print("[Season1] SUMMARY_JSON=", _output_dir.path_join("summary.json"))
-	runtime.free()
+	FixtureMatchRunner.clear_runtime()
+	runtime = null
 	get_tree().quit(0)
 
 
