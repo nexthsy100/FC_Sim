@@ -339,7 +339,7 @@ func _process(delta: float) -> void:
 func _log_live_motion_diagnostics(snapshot: Dictionary) -> void:
 	# Open Football field coordinates use 0.125 metres per horizontal unit.
 	# Keep this diagnostic read-only and sample at most once per wall second.
-	const NATIVE_METERS_PER_UNIT := 0.125
+	var native_meters_per_unit := 0.125
 	var now_ms := Time.get_ticks_msec()
 	if _motion_diag_last_wall_ms > 0 and now_ms - _motion_diag_last_wall_ms < 1000:
 		return
@@ -377,7 +377,7 @@ func _log_live_motion_diagnostics(snapshot: Dictionary) -> void:
 	var player_kmh := -1.0
 	if elapsed_seconds > 0.0 and player_found and _motion_diag_last_player_valid:
 		player_native_speed = player_position.distance_to(_motion_diag_last_player_position) / elapsed_seconds
-		player_meters_per_second = player_native_speed * NATIVE_METERS_PER_UNIT
+		player_meters_per_second = player_native_speed * native_meters_per_unit
 		player_kmh = player_meters_per_second * 3.6
 
 	var ball_native_speed := -1.0
@@ -385,7 +385,7 @@ func _log_live_motion_diagnostics(snapshot: Dictionary) -> void:
 	var ball_kmh := -1.0
 	if elapsed_seconds > 0.0 and ball_found and _motion_diag_last_ball_valid:
 		ball_native_speed = ball_position.distance_to(_motion_diag_last_ball_position) / elapsed_seconds
-		ball_meters_per_second = ball_native_speed * NATIVE_METERS_PER_UNIT
+		ball_meters_per_second = ball_native_speed * native_meters_per_unit
 		ball_kmh = ball_meters_per_second * 3.6
 
 	var match_clock_rate_text := "n/a"
