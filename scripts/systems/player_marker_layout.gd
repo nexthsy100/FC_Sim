@@ -23,7 +23,7 @@ static func apply(markers: Array, fitted_rect: Rect2) -> void:
 		var anchor_position: Vector2 = fitted_rect.position + normalized * fitted_rect.size
 		marker.position = anchor_position
 		var marker_size: Vector2 = marker.get_display_size()
-		var desired: Vector2 = anchor_position - marker_size * 0.5
+		var desired: Vector2 = anchor_position + Vector2(14.0, -marker_size.y * 0.5)
 		var min_position: Vector2 = fitted_rect.position
 		var max_position: Vector2 = fitted_rect.end - marker_size
 		if max_position.x < min_position.x or max_position.y < min_position.y:
@@ -44,7 +44,8 @@ static func apply(markers: Array, fitted_rect: Rect2) -> void:
 				desired.y
 			)
 			var candidate_rect: Rect2 = Rect2(candidate - COLLISION_GAP * 0.5, marker_size + COLLISION_GAP)
-			var overlaps: bool = false
+			var anchor_rect: Rect2 = Rect2(anchor_position - Vector2(6.0, 6.0), Vector2(12.0, 12.0))
+			var overlaps: bool = candidate_rect.intersects(anchor_rect)
 			for existing_rect: Rect2 in placed_rects:
 				if candidate_rect.intersects(existing_rect):
 					overlaps = true
