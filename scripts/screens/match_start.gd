@@ -11,7 +11,7 @@ const REQUIRED_LIVE_API := [
 	"finish_live_fixture"
 ]
 
-const PITCH_TEXTURE := "res://assets/ui/GamePlay/Soccer_Tactics_Board.png"
+const PITCH_TEXTURE := "res://assets/ui/GamePlay/Match_Pitch_Turf_Portrait.svg"
 const PLAYER_RING_TEXTURE := "res://assets/match/markers/selected_player_ring.png"
 const PLAYER_MARKER_SCENE := preload("res://scenes/match_live_player_marker.tscn")
 const MARKER_LAYOUT = preload("res://scripts/systems/player_marker_layout.gd")
