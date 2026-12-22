@@ -25,6 +25,6 @@ warning: function `build_player_metadata_json` is never used
      |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 warning: `fc_sim_native` (lib) generated 3 warnings
-    Finished `release` profile [optimized] target(s) in 4m 01s
+    Finished `release` profile [optimized] target(s) in 3m 43s
         1 file(s) copied.
         1 file(s) copied.
