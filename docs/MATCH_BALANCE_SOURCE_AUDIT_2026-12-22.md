@@ -407,3 +407,48 @@
 5. 심판 advantage window는 생성부·만료부 전체를 확인한 뒤 시간축을 결정한다.
 
 현재까지 확인한 내용은 정적 소스 조사다. Rust 소스, Native ABI, Godot 스크립트, DLL은 아직 수정하지 않았으며, 빌드나 경기 실행 검증도 수행하지 않았다.
+
+## 17. 경기 시계 increment, stoppage ledger, 심판 advantage 최종 시간축 조사
+
+### 17.1 핵심 발견: 단일 increment 상수는 물리·경기 시간에 동시에 사용됨
+현재 `MATCH_TIME_INCREMENT_MS = 10`은 단순 물리 step 상수가 아니다.
+- `MatchContext::increment_time()`: `MatchTime`과 `total_match_time`을 같은 10ms로 증가시킨다.
+- `MatchContext::note_tick()`: MatchTally와 referee add-back/stoppage ledger에 동일한 10ms를 적립한다.
+- `note_restart_wait()`: restart wait 통계에도 10ms를 적립한다.
+- `current_tick()`: `total_match_time / 10`으로 계산한다.
+- `InjuryStoppage`: treatment milliseconds를 이 상수로 나눠 restart hold tick을 만든다.
+
+따라서 시간 분리는 `MATCH_TIME_INCREMENT_MS`를 단순히 180으로 바꾸는 작업이 아니다. 그러면 공의 물리 timestep, physics cooldown 및 모든 tick-based 타이머가 18배 커진다. 반대로 10을 유지한 채 total_match_time만 180씩 증가시키면 `current_tick()`이 경기 tick이 되어 physics timestamp가 18배 빨라진다.
+
+필수 분리는 최소 다음 세 단위다.
+- `PHYSICS_STEP_MS = 10`: 엔진 물리/AI iteration의 기본 step.
+- `MATCH_CLOCK_STEP_MS = 180`: 표시 경기 시계의 한 iteration 증가량(18:1).
+- `physics_tick`과 `match_tick`: 서로 다른 시간축의 인덱스.
+
+### 17.2 Stoppage ledger는 경기 시계 increment를 사용해야 함
+- `note_tick()`은 각 iteration의 PlayingTime을 분류하고, referee의 add-back 비율을 곱해 period stoppage time을 적립한다.
+- 시간 압축 후에도 전·후반의 표시 경기 시계는 45분까지 진행되어야 하므로, 이 ledger 및 `MatchTally::note_tick`의 duration 인자는 10ms가 아니라 180ms여야 한다.
+- Dead-ball iteration에서도 물리 업데이트는 없지만 경기 시계 및 referee ledger는 진행한다. 이 때 180ms가 적립되어야 기존 '경기 중 dead time' 의미를 보존한다.
+- restart wait 통계도 경기 경과를 표현한다면 180ms 기준으로 바꿔야 한다. 반면 실제 restart hold countdown/cooldown은 Ball update 횟수 또는 별도 명시적 elapsed 기준으로 분리해야 한다.
+- 추가시간은 매 tick 180ms를 무조건 추가하는 방식이 아니라 기존 referee add-back 계수에 180ms를 곱해 계산한다. period end 판정은 period clock과 added time의 경기 시계 기준으로 유지한다.
+
+### 17.3 심판 advantage는 짧은 실제 반응시간 타이머
+- `Referee::advantage_window_ticks()`는 80~180 engine ticks를 반환한다.
+- 물리 step이 10ms이므로 이 창은 실제 0.8~1.8초다. 이는 심판이 공격 기회를 지켜보는 짧은 반응 창으로 해석하는 것이 타당하다.
+- `PendingAdvantage.start_tick/expire_tick`은 경기 분이 아니라 실제 플레이 중 경과한 짧은 window이므로 physics/engine tick에 남긴다.
+- 단, 정확한 생성/만료 caller는 저장소 코드 전체에서 추가 참조 검색이 필요하다. 이번 정적 확인만으로 해당 필드의 모든 사용처가 검증됐다고 주장하지 않는다.
+
+### 17.4 골 직후 심리 창과 전술 전달 지연은 다른 시간축
+- `last_goal_tick` 및 `last_conceded_tick`은 문서상 약 1분 경기 시간의 최근성 판정이다. match tick으로 이관한다.
+- `record_plans()` / `plans_as_read()`는 팀 플랜 history와 선수/전술 반응 latency를 조회한다. 현재 tick cadence의 단위로 유지하되 이름을 `physics_tick` 또는 `decision_tick`으로 명확히 한다.
+- `ActionLapse::errors_by_phase`의 15분 구간은 lapse 발생 시 전달되는 경기 minute를 사용하므로 match clock에 연결한다.
+
+### 17.5 구현 순서 및 회귀 게이트 갱신
+1. 먼저 `PHYSICS_STEP_MS`와 `MATCH_CLOCK_STEP_MS`를 분리한 Clock primitive 및 단위 테스트를 만든다. `current_tick()`의 기존 의미를 일괄 변경하지 않는다.
+2. `MatchTime`, period 종료, `total_match_time`, referee stoppage ledger, match tally는 match clock으로 이관한다.
+3. Ball physics, claim/restart cooldown, player state cadence, advantage window, tactical plan latency는 physics/decision tick으로 유지한다.
+4. injury treatment duration은 사용자 정책 미확정이므로 이 단계에서도 변경하지 않는다. 다만 restart hold와 treatment completion이 동일한 정책 시간을 읽도록 후속 수정 대상에 표시한다.
+5. 테스트는 최소한 10 physics steps → 100ms physics elapsed 및 1800ms match clock, 1500 physics steps → 15000ms real elapsed 및 270000ms match clock(45 match minutes), stoppage credit, dead-ball clock, extra-time boundary를 검증한다.
+6. Godot live adapter의 tick budget은 별도로 조정한다. Rust clock 변경만으로 wall-clock 150초가 보장되는 것은 아니며, 100ms당 10 physics ticks의 안정적인 소비를 live adapter가 제공해야 한다.
+
+이번 단계는 소스 정적 조사 및 설계 문서화다. Rust, Native ABI, Godot, DLL은 아직 수정하지 않았고 빌드/경기 실행도 하지 않았다.
