@@ -529,15 +529,14 @@ func finish_live_fixture(fixture_id: String, session_id: int) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(raw)
 	if not parsed is Dictionary or str(parsed.get("status", "")) != "MATCH_DATA_OK":
 		return _live_failure("native_finish_failed: " + raw.left(1200))
-	if not PlayerCareerStats.record_completed_fixture(fixture, parsed, true):
-		return _live_failure("player_stats_save_failed: " + PlayerCareerStats.load_error)
-	if not SeasonSchedule.mark_completed(fixture_id, true):
-		return _live_failure("stats_saved_schedule_pending: " + SeasonSchedule.load_error)
+	var commit_result := commit_fixture_result(fixture_id, parsed)
+	if not bool(commit_result.get("success", false)):
+		return commit_result
 	_prepared_lineups.erase(fixture_id)
 	print("[FixtureMatchRunner] LIVE_FIXTURE_RESULT_COMMITTED id=", fixture_id,
 		" score=", parsed.get("home_score", 0), "-", parsed.get("away_score", 0),
 		" players=", parsed.get("player_match_stats", []).size())
-	return {"success": true, "result": parsed}
+	return commit_result
 
 
 func _live_failure(reason: String) -> Dictionary:
@@ -591,15 +590,50 @@ func play_fixture(fixture_id: String) -> bool:
 	if not parsed is Dictionary or str(parsed.get("status", "")) != "MATCH_DATA_OK":
 		return _fail("native_match_failed: " + payload.left(1200))
 
-	if not PlayerCareerStats.record_completed_fixture(fixture, parsed, true):
-		return _fail("player_stats_save_failed: " + PlayerCareerStats.load_error)
+	var commit_result := commit_fixture_result(fixture_id, parsed)
+	if not bool(commit_result.get("success", false)):
+		return _fail(str(commit_result.get("error", "fixture_result_commit_failed")))
+	return true
+
+
+## Shared authoritative commit path used by live matches and completed fixture simulation.
+## The fixture result is saved before the schedule flag, allowing recovery after interruption.
+func commit_fixture_result(fixture_id: String, match_data: Dictionary) -> Dictionary:
+	if not SeasonSchedule.loaded or not PlayerCareerStats.loaded:
+		return _commit_failure("required_autoload_not_ready")
+	var fixture := SeasonSchedule.get_fixture(fixture_id)
+	if fixture.is_empty():
+		return _commit_failure("unknown_fixture_id: " + fixture_id)
+
+	var saved_record := PlayerCareerStats.get_match_record(fixture_id)
+	if not saved_record.is_empty():
+		if str(saved_record.get("fixture_id", "")) != fixture_id:
+			return _commit_failure("saved_match_record_fixture_mismatch")
+		if str(fixture.get("status", "")) != "completed":
+			if not SeasonSchedule.mark_completed(fixture_id, true):
+				return _commit_failure("schedule_reconcile_failed: " + SeasonSchedule.load_error)
+		print("[FixtureMatchRunner] FIXTURE_RECOVERED id=", fixture_id)
+		return {"success": true, "result": saved_record, "recovered": true}
+
+	if str(fixture.get("status", "")) == "completed":
+		return _commit_failure("completed_fixture_has_no_saved_player_stats: " + fixture_id)
+	if str(match_data.get("status", "")) != "MATCH_DATA_OK":
+		return _commit_failure("completed MATCH_DATA_OK result required")
+
+	if not PlayerCareerStats.record_completed_fixture(fixture, match_data, true):
+		return _commit_failure("player_stats_save_failed: " + PlayerCareerStats.load_error)
 	if not SeasonSchedule.mark_completed(fixture_id, true):
-		return _fail("stats_saved_schedule_pending: " + SeasonSchedule.load_error)
+		return _commit_failure("stats_saved_schedule_pending: " + SeasonSchedule.load_error)
 
 	print("[FixtureMatchRunner] FIXTURE_RESULT_COMMITTED id=", fixture_id,
-		" score=", parsed.get("home_score", 0), "-", parsed.get("away_score", 0),
-		" players=", parsed.get("player_match_stats", []).size())
-	return true
+		" score=", match_data.get("home_score", 0), "-", match_data.get("away_score", 0),
+		" players=", match_data.get("player_match_stats", []).size())
+	return {"success": true, "result": PlayerCareerStats.get_match_record(fixture_id), "recovered": false}
+
+
+func _commit_failure(reason: String) -> Dictionary:
+	push_error("[FixtureMatchRunner] FIXTURE_RESULT_COMMIT_FAILED reason=" + reason)
+	return {"success": false, "error": reason}
 
 
 func _fail(reason: String) -> bool:
