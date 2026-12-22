@@ -295,3 +295,38 @@
 - 선수 100m 이동 시간은 좌표 거리 / 실제 physics elapsed로 측정한다. 표시 경기 시계로 나누지 않는다.
 
 이 정정은 이전 절의 3:1 비율을 대체한다. 현재까지 소스 변경은 없으며, 아직 코드/DLL/런타임 검증을 하지 않았다.
+
+## 14. 실제 코드 변경 직전 호출 경로 확인
+
+이번 단계에서 `clock.rs`, `match_context.rs`, `ball/ball/tick.rs`, `ball/ball/mod.rs`, `ball/restarts/awaited.rs`, `ball/restarts/stall.rs`, `engine/run/lifecycle.rs`, `scripts/screens/match_start.gd`의 실제 구현을 다시 대조했다.
+
+### 14.1 변경 가능한 최소 구조
+- `MatchContext.total_match_time`은 lifecycle의 데드볼 컷신, 위치 기록, 교체 시각, 경기 분(minute), period 종료에 사용되므로 표시 경기 시계로 유지한다.
+- `MatchContext.time.time`도 period 경계 및 `closing_stage()`에서 사용되므로 표시 경기 시계로 유지한다.
+- 현재 `current_tick()`은 `total_match_time / 10`이라 Ball의 timestamp도 경기 시계 tick에 묶여 있다. 이를 물리 tick으로 바꾸려면 `physics_elapsed_ms`를 추가하고 `current_tick()`이 물리 tick을 반환하도록 해야 한다.
+- `match_tick()`을 별도로 추가해 경기 시계에 종속된 최근성(예: goal/concede window)과 경기 분(minute) 기반 계산이 사용할 수 있도록 한다.
+- Ball은 `current_tick_cached`를 물리 tick으로 유지하고, `current_match_tick_cached`를 추가해야 한다. 확인된 경기 분 기반 소비처 `minute_from_ticks()`는 후자를 사용한다.
+- Ball의 shot census timeout은 물리 경과시간 기반이므로 물리 tick을 유지한다.
+- `record_plans()`와 `plans_as_read()`의 tick latency는 AI/전술 반응 지연이므로 물리 tick을 사용한다.
+- `last_goal_tick` 및 `last_conceded_tick` 설명은 '경기 시간 약 1분'을 명시하므로 match tick으로 옮긴다.
+
+### 14.2 엔진 loop의 시간 증가 위치
+- `PeriodRunner::advance()`의 while 조건에서 `context.increment_time()`이 매 engine iteration마다 실행된다.
+- `run_dead_time()`은 `total_match_time`을 비교해 컷신을 진행하고, 해당 iteration의 dead-time tally를 기록한다.
+- live 경로도 매 iteration에 `note_tick()`을 한 번 기록한다.
+- 따라서 clock increment를 180ms로 변경하면 period clock 및 stoppage ledger가 모두 18:1 비율로 진행한다. 별도의 Godot 표시 시계 보정은 추가하지 않는다.
+- 반면 Godot `_process()`는 100ms 누적 시 현재 30 engine ticks를 실행한다. 실제 물리 시간 기준으로는 100ms당 **10 ticks**로 변경해야 한다. delta accumulator의 잔여 시간은 보존해야 한다.
+
+### 14.3 실제 코드 수정 순서
+1. clock 상수를 `PHYSICS_TICK_MS=10`, `MATCH_CLOCK_INCREMENT_MS=180`으로 분리하고, `MatchContext.physics_elapsed_ms`를 추가한다.
+2. `increment_time()`에서 물리 elapsed는 10ms, `MatchTime`/ `total_match_time`은 180ms 증가시킨다. `note_tick()`, `note_restart_wait()`, referee add-back은 경기 시계 180ms를 누적한다.
+3. `current_tick()`은 물리 tick, `match_tick()`은 표시 경기 tick으로 명시한다. goal/concede windows는 match tick을 사용한다.
+4. Ball에 물리 tick과 경기 tick cache를 모두 저장한다. 모든 Ball timestamp/cooldown/restart/flight timeout은 물리 tick, minute-based census만 경기 tick으로 사용한다.
+5. `MatchContext`에서 current_tick을 사용하는 다른 호출부를 전수 확인해 physics/match 용도를 명시한다.
+6. Godot live budget은 100ms당 10 physical ticks로 변경하고, 누적 delta를 소모한 양만큼 차감한다.
+7. 테스트: (a) 15,000 physics ticks → 150,000ms physical / 2,700,000ms match, (b) ball restart/cooldown이 실제 초 기준으로 유지, (c) stoppage ledger와 period boundary가 18:1, (d) halftime/reset에서 physics elapsed와 match elapsed 누적 정책이 일관됨을 확인한다.
+
+### 14.4 아직 남은 확인/검증
+- 위 구조는 현재 확인된 호출 경로에서 도출한 패치 설계다. `current_tick()`를 사용하는 모든 하위 모듈의 소비처 전수 확인은 아직 끝나지 않았다.
+- 특히 psychology/psychological lapse, injury treatment, state timeout, player memory 및 tactical windows의 timestamp 의미를 더 확인해야 한다.
+- 아직 source code, native ABI, Godot script, DLL은 수정하지 않았다. 따라서 18:1 시간 분리 구현은 완료되지 않았다.
