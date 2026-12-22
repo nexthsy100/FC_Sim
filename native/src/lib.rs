@@ -1325,6 +1325,26 @@ pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -
     build_kleague_squad_with_states(club_id, team_id, match_date, &serde_json::Value::Null)
 }
 
+#[cfg(test)]
+mod career_native_id_json_tests {
+    use super::json_number_to_u64_exact;
+    use serde_json::json;
+
+    #[test]
+    fn accepts_integer_and_whole_float_native_ids_within_u32() {
+        assert_eq!(json_number_to_u64_exact(&json!(4_294_110_592_u64)), Some(4_294_110_592));
+        assert_eq!(json_number_to_u64_exact(&json!(4_294_110_592.0_f64)), Some(4_294_110_592));
+    }
+
+    #[test]
+    fn rejects_fractional_string_negative_and_out_of_range_native_ids() {
+        assert_eq!(json_number_to_u64_exact(&json!(12.5)), None);
+        assert_eq!(json_number_to_u64_exact(&json!("4294110592")), None);
+        assert_eq!(json_number_to_u64_exact(&json!(-1)), None);
+        assert_eq!(json_number_to_u64_exact(&json!(4_294_967_296_u64)), None);
+    }
+}
+
 fn json_number_to_u64_exact(value: &serde_json::Value) -> Option<u64> {
     if let Some(integer) = value.as_u64() {
         return Some(integer);
