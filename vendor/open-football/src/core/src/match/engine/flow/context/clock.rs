@@ -12,8 +12,8 @@ use crate::r#match::{
 /// Real simulation step represented by one engine iteration.
 pub const PHYSICS_STEP_MS: u64 = 10;
 
-/// Match-clock increment per engine iteration. Kept at the original value
-/// until all tick consumers have been assigned explicitly to a time axis.
+/// Match-clock increment per engine iteration. Physics and short-duration
+/// engine timers continue to use PHYSICS_STEP_MS.
 pub const MATCH_CLOCK_STEP_MS: u64 = 180;
 
 /// Backwards-compatible name for existing match-clock duration conversions.
