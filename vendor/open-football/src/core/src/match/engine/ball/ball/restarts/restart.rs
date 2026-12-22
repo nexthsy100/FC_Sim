@@ -386,16 +386,19 @@ impl Ball {
             // The opponents out of his area and his side in its shape —
             // the side's motion is the restart's to remember, where they
             // stand is the shape's to judge.
+            // Law 16 requires the opponents to leave the penalty area.
+            // The kicking side does not have to become motionless before
+            // the keeper may restart; waiting for its tactical movement to
+            // settle added several seconds without enforcing a restart law.
             PassOriginRestart::GoalKick => (
-                restart.quiet.settled()
-                    && RestartShape::formed(
-                        restart.origin,
-                        players,
-                        taker,
-                        restart.spot,
-                        goal_x,
-                        self.field_height,
-                    ),
+                RestartShape::formed(
+                    restart.origin,
+                    players,
+                    taker,
+                    restart.spot,
+                    goal_x,
+                    self.field_height,
+                ),
                 AwaitedRestart::GOAL_KICK_SETUP_CEILING,
             ),
             origin if origin.keeps_opponents_off() => (
