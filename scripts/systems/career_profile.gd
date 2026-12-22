@@ -13,9 +13,36 @@ var loaded := false
 var load_error := ""
 
 func _ready() -> void:
-	if OS.get_environment("FC_SIM_SAFE_VERIFY") == "1":
+	var season1_run_id := OS.get_environment("FC_SIM_SEASON1_RUN_ID").strip_edges()
+	if not season1_run_id.is_empty():
+		save_path = "user://fc_sim_season1_" + season1_run_id + "_career_profile.json"
+		_seed_isolated_season_profile()
+	elif OS.get_environment("FC_SIM_SAFE_VERIFY") == "1":
 		save_path = "user://fc_sim_safe_verify_career_profile.json"
 	load_profile()
+
+
+func _seed_isolated_season_profile() -> void:
+	if FileAccess.file_exists(save_path) or not FileAccess.file_exists("user://career_profile.json"):
+		return
+	var source := FileAccess.open("user://career_profile.json", FileAccess.READ)
+	if source == null:
+		push_error("[CareerProfile] SEASON1_PROFILE_COPY_FAILED source_open")
+		return
+	var parsed: Variant = JSON.parse_string(source.get_as_text())
+	source.close()
+	if not parsed is Dictionary or not parsed.get("profile", null) is Dictionary:
+		push_error("[CareerProfile] SEASON1_PROFILE_COPY_FAILED invalid_source")
+		return
+	var isolated_profile: Dictionary = parsed["profile"]
+	isolated_profile["current_date"] = "2027-01-01"
+	var destination := FileAccess.open(save_path, FileAccess.WRITE)
+	if destination == null:
+		push_error("[CareerProfile] SEASON1_PROFILE_COPY_FAILED destination_open")
+		return
+	destination.store_string(JSON.stringify(parsed, "\t"))
+	destination.close()
+	print("[CareerProfile] SEASON1_PROFILE_ISOLATED source=career_profile.json date=2027-01-01")
 
 func has_profile() -> bool:
 	return not profile.is_empty()
