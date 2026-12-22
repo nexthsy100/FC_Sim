@@ -48,12 +48,13 @@ script = ExtResource("1_script")
 career_panel_style = SubResource("StyleBoxFlat_career")
 
 [node name="Connector" type="Line2D" parent="."]
-z_index = -1
+z_index = 0
 width = 2.0
 default_color = Color(1, 1, 1, 0.95)
 antialiased = true
 
 [node name="PositionAnchor" type="Panel" parent="."]
+z_index = 1
 offset_left = -6.0
 offset_top = -6.0
 offset_right = 6.0
@@ -62,6 +63,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_anchor")
 mouse_filter = 2
 
 [node name="PlayerCard" type="PanelContainer" parent="."]
+z_index = 2
 custom_minimum_size = Vector2(187, 83)
 offset_left = -93.5
 offset_top = -41.5
