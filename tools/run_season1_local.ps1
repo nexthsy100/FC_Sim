@@ -40,7 +40,7 @@ function Write-FilteredOutput {
             $stats.EngineTickTraceOmitted++
             continue
         }
-        $keep = ($Stream -eq "STDERR") -or ($line -match '\[Season1\]|\[Season1Smoke\]|\[FixturePersistence\]|\[FixtureMatchRunner\].*DATE_SIMULATION_BATCH_COMPLETE|\[(TestDatabase|SeasonSchedule|PlayerCareerState|PlayerCareerStats|CareerProfile|GameState|LeagueStandings)\]|\[FC_Sim\]\[(KLeagueRoster|MatchTacticsMap|ShotDecisionConfig|MatchSetup|GoalkeeperTakeBallExitDiag|AttackCensus|ForwardShotDecisionDiag|ForwardShotDistanceBand|ForwardShotFactorByDistance|NativeEngineStage|SessionTrace|TickTrace)\]|Godot Engine|ERROR|FAILED|WARNING|Parse Error')
+        $keep = ($Stream -eq "STDERR") -or ($line -match '\[Season1\]|\[Season1Smoke\]|\[FixturePersistence\]|\[NativeFixtureIntegration\]|\[FixtureMatchRunner\].*DATE_SIMULATION_BATCH_COMPLETE|\[(TestDatabase|SeasonSchedule|PlayerCareerState|PlayerCareerStats|CareerProfile|GameState|LeagueStandings)\]|\[FC_Sim\]\[(KLeagueRoster|MatchTacticsMap|ShotDecisionConfig|MatchSetup|GoalkeeperTakeBallExitDiag|AttackCensus|ForwardShotDecisionDiag|ForwardShotDistanceBand|ForwardShotFactorByDistance|NativeEngineStage|SessionTrace|TickTrace)\]|Godot Engine|ERROR|FAILED|WARNING|Parse Error')
         if ($keep) {
             $LogWriter.WriteLine("[GODOT_$Stream] $line")
             $stats.Kept++
