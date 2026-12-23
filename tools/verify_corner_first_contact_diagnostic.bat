@@ -26,7 +26,7 @@ echo [1/3] Branch check: PASS (%CURRENT_BRANCH%)
 echo [2/3] Running 24-sample approach diagnostic. Cargo output: %LOG%
 set "STAGE=CORNER_FIRST_CONTACT_DIAGNOSTIC"
 if exist "%DIAG%" del "%DIAG%" >nul 2>&1
-set "FC_CORNER_DIAGNOSTIC_FILE=%DIAG%"
+set "FC_CORNER_DIAGNOSTIC_FILE=%CD%\%DIAG%"
 cargo test --locked --manifest-path vendor\open-football\Cargo.toml -p core --lib corner_first_contact_timing_diagnostic -- --test-threads=1 >> "%LOG%" 2>&1
 set "EXIT_CODE=%ERRORLEVEL%"
 >> "%LOG%" echo.
