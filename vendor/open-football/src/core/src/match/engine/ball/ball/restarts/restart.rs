@@ -260,6 +260,26 @@ impl Ball {
         throw_pos: Vector3<f32>,
         runs_out: bool,
     ) {
+        #[cfg(feature = "match-logs")]
+        {
+            let taker = players.iter().find(|p| p.id == thrower_id);
+            eprintln!(
+                "[RestartAwardDiag] origin=ThrowIn taker={} team={:?} side={:?} ball=({:.2},{:.2}) spot=({:.2},{:.2}) walk={:.2} runs_out={} last_toucher_side={:?}",
+                thrower_id,
+                taker.map(|p| p.team_id),
+                taker.and_then(|p| p.side),
+                self.position.x,
+                self.position.y,
+                throw_pos.x,
+                throw_pos.y,
+                taker.map(|p| (p.position - throw_pos).norm()).unwrap_or(f32::INFINITY),
+                runs_out,
+                self.last_touch_player_id
+                    .or(self.previous_owner)
+                    .and_then(|id| players.iter().find(|p| p.id == id))
+                    .and_then(|p| p.side),
+            );
+        }
         self.previous_owner = self.current_owner;
         self.current_owner = None;
         self.ownership_duration = 0;
