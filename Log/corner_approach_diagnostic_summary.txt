@@ -1,0 +1,10 @@
+CORNER_FIRST_CONTACT samples=24 attacker=9 defender=10 keeper=2 no_contact=3 delay_ticks_min=72 delay_ticks_avg=154.3 delay_ticks_max=235
+CORNER_APPROACH tick=0 attacker_avg=2.2 defender_avg=69.6 keeper_avg=267.3
+CORNER_APPROACH tick=30 attacker_avg=52.2 defender_avg=19.5 keeper_avg=197.9
+CORNER_APPROACH tick=60 attacker_avg=59.5 defender_avg=44.8 keeper_avg=137.1
+CORNER_APPROACH tick=90 attacker_avg=32.8 defender_avg=35.7 keeper_avg=89.9
+CORNER_APPROACH tick=120 attacker_avg=21.6 defender_avg=20.9 keeper_avg=69.7
+CORNER_APPROACH tick=150 attacker_avg=23.4 defender_avg=22.8 keeper_avg=68.3
+CORNER_APPROACH tick=180 attacker_avg=23.1 defender_avg=21.0 keeper_avg=74.1
+CORNER_APPROACH tick=210 attacker_avg=21.5 defender_avg=26.3 keeper_avg=86.1
+CORNER_APPROACH tick=240 attacker_avg=29.7 defender_avg=36.1 keeper_avg=94.4
