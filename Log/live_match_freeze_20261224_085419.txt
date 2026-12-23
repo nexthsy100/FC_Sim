@@ -1,0 +1,6 @@
+[FC_Sim] Live match freeze diagnostic session
+[INFO] This launcher does NOT start a match automatically.
+[INFO] Start exactly one match manually, observe it, then close the game.
+[INFO] Expected branch: balance/match-balance
+[INFO] Expected base commit: 8624577ae9a9d8bde6e5013bed3011b1ee4b75f8
+[FAIL] STAGE=CHECK_REPOSITORY EXIT_CODE=6 CAUSE=GDExtension manifest is missing at dll\fc_sim_native.gdextension. Run native\build_windows.bat first; the project does not keep this generated file in the repository.
