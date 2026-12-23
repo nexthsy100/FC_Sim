@@ -522,6 +522,24 @@ impl Ball {
         players: &[MatchPlayer],
         events: &mut EventCollection,
     ) {
+        #[cfg(feature = "match-logs")]
+        {
+            let keeper = players.iter().find(|p| p.id == gk_id);
+            eprintln!(
+                "[RestartAwardDiag] origin=GoalKick taker={} team={:?} side={:?} ball=({:.2},{:.2},{:.2}) spot=({:.2},{:.2}) walk={:.2} runs_out={} owner_before={:?}",
+                gk_id,
+                keeper.map(|p| p.team_id),
+                keeper.and_then(|p| p.side),
+                self.position.x,
+                self.position.y,
+                self.position.z,
+                spot.x,
+                spot.y,
+                keeper.map(|p| (p.position - spot).norm()).unwrap_or(f32::INFINITY),
+                runs_out,
+                self.current_owner,
+            );
+        }
         // How far he has to come. Read BEFORE anything is mutated, and used
         // for real — it sets how long the ball waits for him.
         let walk = players
@@ -805,6 +823,25 @@ impl Ball {
         players: &[MatchPlayer],
         events: &mut EventCollection,
     ) {
+        #[cfg(feature = "match-logs")]
+        eprintln!(
+            "[RestartAwardDiag] origin=Corner taker={} team={} side={:?} ball=({:.2},{:.2},{:.2}) died_at=({:.2},{:.2}) arc=({:.2},{:.2}) walk={} runs_out={} taker_xy=({:.2},{:.2}) fetch_gap={:.2}",
+            taker.id,
+            taker.team_id,
+            taker.side,
+            self.position.x,
+            self.position.y,
+            self.position.z,
+            setup.died_at.x,
+            setup.died_at.y,
+            setup.arc.x,
+            setup.arc.y,
+            setup.walked,
+            setup.runs_out,
+            taker.position.x,
+            taker.position.y,
+            (taker.position - setup.died_at).norm(),
+        );
         let CornerSetup {
             arc,
             died_at,
