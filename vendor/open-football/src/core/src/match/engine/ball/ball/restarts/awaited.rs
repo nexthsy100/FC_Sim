@@ -102,7 +102,8 @@ impl PassOriginRestart {
         match self {
             // 10 match seconds at the 18x match-clock compression = 56 physics ticks.
             PassOriginRestart::ThrowIn => 56,
-            PassOriginRestart::GoalKick => 250,
+            // 1.5 s wall-time placing beat; the team shape is handled by the setup ceiling below.
+            PassOriginRestart::GoalKick => 150,
             PassOriginRestart::Corner => 1500,
             // The match clock advances 18x faster than the physics clock:
             // 140 ticks = 25.2 match seconds (1.4 s wall time), while
@@ -698,7 +699,7 @@ mod tests {
     #[test]
     fn restart_routines_stay_on_the_physics_tick_clock() {
         assert_eq!(PassOriginRestart::ThrowIn.set_routine_ticks(), 56);
-        assert_eq!(PassOriginRestart::GoalKick.set_routine_ticks(), 250);
+        assert_eq!(PassOriginRestart::GoalKick.set_routine_ticks(), 150);
         assert_eq!(PassOriginRestart::Corner.set_routine_ticks(), 1500);
         assert_eq!(PassOriginRestart::DirectFreeKick.set_routine_ticks(), 140);
         assert_eq!(PassOriginRestart::IndirectFreeKick.set_routine_ticks(), 100);
