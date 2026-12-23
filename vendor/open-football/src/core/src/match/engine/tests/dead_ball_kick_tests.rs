@@ -723,7 +723,7 @@ struct CornerCensus {
 impl CornerCensus {
     fn of(level: f32, seeds: Range<u64>) -> Self {
         let mut c = Self::default();
-        let total = seeds.len() as u64;
+        let total = seeds.clone().count() as u64;
         // Optional progress file used by the local regression BAT. Keep this
         // out of stdout so normal Rust test output remains quiet.
         let progress_file = var("FC_CORNER_PROGRESS_FILE").ok();
