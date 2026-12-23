@@ -534,7 +534,15 @@ macro_rules! fc_print {
 struct FcSimExtension;
 
 #[gdextension]
-unsafe impl ExtensionLibrary for FcSimExtension {}
+unsafe impl ExtensionLibrary for FcSimExtension {
+    fn on_level_init(level: InitLevel) {
+        if level == InitLevel::Scene {
+            godot_print!(
+                "[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_NATIVE_EDITOR_LOAD_TRACE_20261223 engine=OpenFootballCore"
+            );
+        }
+    }
+}
 
 #[derive(GodotClass)]
 #[class(init, base=RefCounted)]
