@@ -1,0 +1,102 @@
+@echo off
+setlocal EnableExtensions EnableDelayedExpansion
+cd /d "%~dp0.."
+set "STAGE=INIT"
+set "EXIT_CODE=0"
+
+if not exist "Log" mkdir "Log"
+for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "STAMP=%%I"
+set "LOG=%CD%\Log\live_match_freeze_%STAMP%.txt"
+set "GODOT_EXE=%GODOT_EXE%"
+if not defined GODOT_EXE if exist "D:\Godot_v472.exe" set "GODOT_EXE=D:\Godot_v472.exe"
+if not defined GODOT_EXE for %%G in (godot.exe) do set "GODOT_EXE=%%~$PATH:G"
+
+> "%LOG%" echo [FC_Sim] Live match freeze diagnostic session
+>> "%LOG%" echo [INFO] This launcher does NOT start a match automatically.
+>> "%LOG%" echo [INFO] Start exactly one match manually, observe it, then close the game.
+>> "%LOG%" echo [INFO] Expected branch: balance/match-balance
+>> "%LOG%" echo [INFO] Expected base commit: 8624577ae9a9d8bde6e5013bed3011b1ee4b75f8
+
+echo [0%%] PRECHECK
+set "STAGE=CHECK_REPOSITORY"
+git rev-parse --is-inside-work-tree >nul 2>&1
+if errorlevel 1 (
+  set "EXIT_CODE=2"
+  set "CAUSE=This folder is not a Git working tree."
+  goto :fail
+)
+for /f %%B in ('git branch --show-current') do set "CURRENT_BRANCH=%%B"
+if not "!CURRENT_BRANCH!"=="balance/match-balance" (
+  set "EXIT_CODE=3"
+  set "CAUSE=Wrong branch. Checkout balance/match-balance before running this diagnostic."
+  goto :fail
+)
+git merge-base --is-ancestor 8624577ae9a9d8bde6e5013bed3011b1ee4b75f8 HEAD
+if errorlevel 1 (
+  set "EXIT_CODE=4"
+  set "CAUSE=Local branch does not contain the verified run-out clock fix. Pull the latest balance/match-balance first."
+  goto :fail
+)
+if not defined GODOT_EXE (
+  set "EXIT_CODE=5"
+  set "CAUSE=Godot not found. Set GODOT_EXE or install godot.exe on PATH."
+  goto :fail
+)
+if not exist "%GODOT_EXE%" (
+  set "EXIT_CODE=5"
+  set "CAUSE=Godot executable not found at %GODOT_EXE%."
+  goto :fail
+)
+if not exist "fc_sim_native.gdextension" (
+  set "EXIT_CODE=6"
+  set "CAUSE=fc_sim_native.gdextension is missing from project root."
+  goto :fail
+)
+echo [25%%] PRECHECK_OK branch=!CURRENT_BRANCH! godot=!GODOT_EXE!
+>> "%LOG%" echo [INFO] branch=!CURRENT_BRANCH!
+>> "%LOG%" echo [INFO] godot=!GODOT_EXE!
+>> "%LOG%" echo [INFO] commit=
+git rev-parse HEAD >> "%LOG%" 2>&1
+
+echo.
+echo [50%%] LAUNCHING GODOT
+echo Match will NOT start automatically.
+echo In the game: Career Home - select the next scheduled match - preparation - Start.
+echo Play one match only. When finished or if it freezes, close the game window.
+echo The diagnostic log will be finalized after the game closes.
+set "STAGE=GODOT_LIVE_SESSION"
+"%GODOT_EXE%" --path "%CD%" > "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Godot exited with a non-zero code. Review the captured engine log."
+  goto :fail
+)
+
+echo [85%%] ANALYZING_CAPTURED_LOG
+>> "%LOG%" echo.
+>> "%LOG%" echo [FC_Sim] Launcher closed; log capture complete.
+findstr /C:"[MatchMotionDiag]" "%LOG%" >nul
+if errorlevel 1 (
+  set "CAUSE=No MatchMotionDiag samples found. The match may not have been started, or the live scene did not reach its sampling loop."
+  set "EXIT_CODE=10"
+  goto :fail
+)
+echo [100%%] LOG_CAPTURED
+echo LOG=%LOG%
+echo.
+echo Key diagnostic markers:
+findstr /C:"[MatchMotionDiag]" /C:"[MatchFullFreezeCandidate]" /C:"[MatchBallStallCandidate]" /C:"[MatchUserPlayerStallCandidate]" /C:"[MatchFullFreezeRecovered]" /C:"[MatchBallStallRecovered]" "%LOG%" | powershell -NoProfile -Command "$input | Select-Object -Last 30"
+exit /b 0
+
+:fail
+>> "%LOG%" echo [FAIL] STAGE=!STAGE! EXIT_CODE=!EXIT_CODE! CAUSE=!CAUSE!
+echo.
+echo ========================================
+echo FAILED STAGE: !STAGE!
+echo EXIT_CODE: !EXIT_CODE!
+echo CAUSE: !CAUSE!
+echo LOG: %LOG%
+echo ----- LOG TAIL (last 60 lines) -----
+if exist "%LOG%" powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%LOG%' -Tail 60"
+echo ========================================
+exit /b !EXIT_CODE!
