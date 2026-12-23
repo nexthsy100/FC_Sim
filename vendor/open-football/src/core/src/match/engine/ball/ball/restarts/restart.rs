@@ -506,7 +506,7 @@ impl Ball {
         let progress = self.restart_progress(&mut await_state, context, players, taker);
 
         // Bounded, diagnostic-only census for delayed dead-ball restarts.
-        // One sample per second, plus the first sample; no gameplay state is changed.
+        // One sample per second; no gameplay state is changed.
         #[cfg(feature = "match-logs")]
         {
             static RESTART_APPROACH_SAMPLES: std::sync::atomic::AtomicUsize =
@@ -1103,6 +1103,23 @@ impl Ball {
         events: &mut EventCollection,
     ) -> bool {
         if !progress.arrived {
+            #[cfg(feature = "match-logs")]
+            eprintln!(
+                "[RestartTimeoutDiag] origin={:?} taker={} team={} waited_ticks={} gap={:.2} xy=({:.2},{:.2}) state={} speed={:.3} ball=({:.2},{:.2}) spot=({:.2},{:.2})",
+                await_state.origin,
+                taker.id,
+                taker.team_id,
+                progress.waited,
+                progress.range,
+                taker.position.x,
+                taker.position.y,
+                taker.state.compact_id(),
+                taker.velocity.norm(),
+                self.position.x,
+                self.position.y,
+                await_state.spot.x,
+                await_state.spot.y,
+            );
             // He never got there. The teleport is the backstop, not the
             // behaviour — a restart that never happens stalls the match.
             //
@@ -1210,6 +1227,21 @@ impl Ball {
         let _ = progress;
         #[cfg(feature = "match-logs")]
         {
+            eprintln!(
+                "[RestartCompleteDiag] origin={:?} taker={} team={} waited_ticks={} arrived={} gap={:.2} xy=({:.2},{:.2}) state={} speed={:.3} ball=({:.2},{:.2})",
+                await_state.origin,
+                taker.id,
+                taker.team_id,
+                progress.waited,
+                progress.arrived,
+                progress.range,
+                taker.position.x,
+                taker.position.y,
+                taker.state.compact_id(),
+                taker.velocity.norm(),
+                self.position.x,
+                self.position.y,
+            );
             RestartCensus::note_restart_taken(progress.waited, progress.arrived);
             if await_state.origin == PassOriginRestart::GoalKick {
                 GoalKickCensus::note_handed(
