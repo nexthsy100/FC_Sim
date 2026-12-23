@@ -257,7 +257,7 @@ func _build_blocked_screen(message: String) -> void:
 	var root := make_root()
 	add_title(root, _title_text(), _subtitle_text())
 	add_label(root, message, 18, GOLD)
-	add_button(root, "훈련 목록으로", func(): SceneRouter.go("res://scenes/career_lobby.tscn"), true)
+	add_button(root, "커리어 홈으로", func(): SceneRouter.go("res://scenes/career_lobby.tscn"), true)
 
 func _build_stage() -> void:
 	# 훈련 상단 HUD 안에 설정 버튼이 있으므로 전역 버튼은 숨긴다.
@@ -475,7 +475,7 @@ func _build_result_panel(overlay: Control) -> void:
 	panel.add_child(content)
 	result_label = add_label(content, "훈련 결과", 20, GOLD)
 	retry_button = add_button(content, "다시 훈련", _retry_training, true)
-	add_button(content, "훈련 목록으로", func(): SceneRouter.go("res://scenes/career_lobby.tscn"))
+	add_button(content, "커리어 홈으로", func(): SceneRouter.go("res://scenes/career_lobby.tscn"))
 
 func _connect_handler_signals() -> void:
 	var handler: KickInput25D = active_training.player.kick_handler
@@ -620,7 +620,7 @@ func _on_training_ended(grade: String, final_score: int, xp: int, stat_key: Stri
 	if not _apply_career_reward(grade, final_score, xp, stat_key, result_data):
 		_set_pads_visible(false)
 		result_panel.visible = true
-		result_label.text = "보상 저장에 실패했습니다.\n커리어 데이터가 변경되지 않았습니다.\n훈련 목록으로 돌아가 다시 확인해 주세요."
+		result_label.text = "보상 저장에 실패했습니다.\n커리어 데이터가 변경되지 않았습니다.\n커리어 홈으로 돌아가 다시 확인해 주세요."
 		return
 	_set_pads_visible(false)
 	if is_instance_valid(retry_button):
@@ -651,7 +651,7 @@ func _retry_training() -> void:
 		result_label.text = str(availability.get("reason", "훈련할 수 없습니다."))
 		return
 	if int(player.get("training_points", GameState.TRAINING_POINTS_START)) < FITNESS_COST:
-		result_label.text = "훈련 포인트가 부족합니다.\n훈련 목록으로 돌아가세요."
+		result_label.text = "훈련 포인트가 부족합니다.\n커리어 홈으로 돌아가세요."
 		return
 	# 종료 직전의 터치/충전 입력 상태가 남아 있으면 새 세션의 패드가
 	# 화면에는 보여도 입력을 받지 못할 수 있으므로, 먼저 모든 입력을 해제한다.
