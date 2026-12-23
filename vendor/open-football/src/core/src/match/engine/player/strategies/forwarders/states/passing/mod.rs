@@ -120,6 +120,17 @@ impl StateProcessingHandler for ForwardPassingState {
         // trigger flickered against Dribbling's 15u "no space" rule.
         if distance_to_goal < 200.0 {
             #[cfg(feature = "match-logs")]
+            if ctx.player.id == 109 {
+                println!(
+                    "[FC_Sim][PassingPathDiag] player_id={} state_ticks={} distance_to_goal={:.2} pass_option={} heavy_pressure={} branch=near_goal_bounce",
+                    ctx.player.id,
+                    ctx.in_state_time,
+                    distance_to_goal,
+                    ctx.player().passing().find_best_pass_option().is_some(),
+                    self.is_under_heavy_pressure(ctx)
+                );
+            }
+            #[cfg(feature = "match-logs")]
             ForwardCensus::note_pass_site(ctx, FwdRequest::PassingBounce);
             let very_close_defender = ctx.players().opponents().exists(8.0);
             return if very_close_defender && ctx.in_state_time >= 15 {
