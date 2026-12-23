@@ -47,7 +47,7 @@ func _draw() -> void:
 	if r.size.x <= 0.0 or r.size.y <= 0.0:
 		return
 	var line_color := Color(1.0, 1.0, 1.0, 0.98)
-	var goal_color := Color(1.0, 0.25, 0.18, 1.0)
+	var goal_color := line_color
 	var debug_color := Color(0.15, 0.95, 1.0, 0.65)
 	# Open Football markings() uses a 105 x 68.125 m field centred at origin.
 	_draw_pitch_line(r, Vector2(-HALF_LENGTH_M, -HALF_WIDTH_M), Vector2(HALF_LENGTH_M, -HALF_WIDTH_M), line_color, 2.0)
