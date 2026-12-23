@@ -696,11 +696,16 @@ fn take_corner(level: f32, seed: u64) -> CornerPhase {
             let describe = |label: &str, player: Option<&crate::r#match::MatchPlayer>| {
                 player.map_or_else(
                     || format!("{label}=none"),
-                    |p| format!(
-                        "{label}=id:{} d:{:.1} pos:({:.1},{:.1}) vel:({:.2},{:.2}) state:{:?}",
-                        p.id, distance(p), p.position.x, p.position.y,
-                        p.velocity.x, p.velocity.y, p.state
-                    ),
+                    |p| {
+                        let waypoint_index = p.waypoint_manager.current_index;
+                        let waypoint = p.get_waypoints_as_vectors().get(waypoint_index);
+                        format!(
+                            "{label}=id:{} d:{:.1} pos:({:.1},{:.1}) vel:({:.2},{:.2}) state:{:?} state_ticks:{} activity:{:?} wp_idx:{} wp:{:?}",
+                            p.id, distance(p), p.position.x, p.position.y,
+                            p.velocity.x, p.velocity.y, p.state, p.in_state_time,
+                            p.last_activity_intensity, waypoint_index, waypoint
+                        )
+                    },
                 )
             };
             phase.approach_details.push(format!(
