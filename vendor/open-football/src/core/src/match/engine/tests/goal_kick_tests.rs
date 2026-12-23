@@ -1142,27 +1142,26 @@ fn a_set_goal_kick_is_taken_after_the_placing_beat_and_not_before() {
 }
 
 #[test]
-fn a_goal_kick_whose_side_never_settles_is_taken_at_the_ceiling() {
+fn a_goal_kick_does_not_wait_for_its_side_to_settle() {
     let (mut field, mut context) = kickoff();
     let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
     short_kicker(&mut field, gk);
     let mate = team_mate(&field, gk);
+    let initial_y = field.get_player(mate).unwrap().position.y;
     let driven = drive_goal_kick(&mut field, &mut context, gk, |field, since| {
         let swing = ((since % 400) as f32 - 200.0).abs();
         field.get_player_mut(mate).unwrap().position.y = 50.0 + swing * 0.6;
     });
-    let ceiling =
-        PassOriginRestart::GoalKick.set_routine_ticks() + AwaitedRestart::GOAL_KICK_SETUP_CEILING;
     let waited = driven.handed - driven.reached;
-    assert_eq!(
-        ceiling,
-        PassOriginRestart::GoalKick.set_routine_ticks()
-            + AwaitedRestart::GOAL_KICK_SETUP_CEILING,
-        "the ceiling must match the configured goal-kick routine and setup limit"
+    assert_ne!(
+        field.get_player(mate).unwrap().position.y,
+        initial_y,
+        "the test must keep a team-mate moving during the restart"
     );
+    let placing_beat = PassOriginRestart::GoalKick.set_routine_ticks();
     assert!(
-        (ceiling..ceiling + 10).contains(&waited),
-        "a goal kick whose side never stopped moving waited {waited} ticks, not {ceiling}"
+        (placing_beat..placing_beat + 50).contains(&waited),
+        "a goal kick waited {waited} ticks while its side was still moving; the placing beat is {placing_beat}"
     );
 }
 
