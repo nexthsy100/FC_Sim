@@ -445,6 +445,12 @@ mod tests {
                 if path.file_name().and_then(|f| f.to_str()) == Some("transition.rs") {
                     continue;
                 }
+                // This lifecycle module's `.state` is LiveMatchSession's
+                // optional session state, not MatchPlayer::state. The audit
+                // is specifically about player-state transitions.
+                if path.ends_with("engine/run/lifecycle.rs") {
+                    continue;
+                }
                 let Ok(src) = read_to_string(&path) else {
                     continue;
                 };
