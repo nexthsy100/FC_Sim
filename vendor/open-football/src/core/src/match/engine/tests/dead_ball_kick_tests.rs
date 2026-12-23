@@ -601,7 +601,7 @@ fn the_wall_stands_off_a_free_kick_until_it_is_kicked() {
 /// What became of a corner in the six seconds after it was kicked.
 const CORNER_APPROACH_CHECKPOINTS: [u32; 9] = [0, 30, 60, 90, 120, 150, 180, 210, 240];
 
-#[derive(Debug, Default, Clone, Copy)]
+#[derive(Debug, Default, Clone)]
 struct CornerPhase {
     routine: Option<CornerRoutine>,
     kicked: bool,
@@ -618,6 +618,8 @@ struct CornerPhase {
     attacker_nearest: [Option<f32>; 9],
     defender_nearest: [Option<f32>; 9],
     keeper_nearest: [Option<f32>; 9],
+    /// Per-sample nearest-player state, position and velocity at each checkpoint.
+    approach_details: Vec<String>,
     shot: bool,
     /// What the shot met first: the keeper's hands or a defender's body.
     saved: bool,
@@ -679,15 +681,37 @@ fn take_corner(level: f32, seed: u64) -> CornerPhase {
         if let Some(elapsed) = elapsed
             && let Some(slot) = CORNER_APPROACH_CHECKPOINTS.iter().position(|tick| *tick == elapsed)
         {
+            let distance = |p: &crate::r#match::MatchPlayer| {
+                (p.position - field.ball.position).xy().norm()
+            };
             let nearest = |predicate: &dyn Fn(&crate::r#match::MatchPlayer) -> bool| {
                 field.players.iter().filter(|p| predicate(p))
-                    .map(|p| (p.position - field.ball.position).xy().norm())
-                    .reduce(f32::min)
+                    .min_by(|a, b| distance(a).total_cmp(&distance(b)))
             };
-            phase.attacker_nearest[slot] = nearest(&|p| p.team_id == 1);
-            phase.defender_nearest[slot] = nearest(&|p| p.team_id == 2 && p.id != keeper);
-            phase.keeper_nearest[slot] = field.get_player(keeper)
-                .map(|p| (p.position - field.ball.position).xy().norm());
+            let attacker = nearest(&|p| p.team_id == 1);
+            let defender_nearest = nearest(&|p| p.team_id == 2 && p.id != keeper);
+            let keeper_player = field.get_player(keeper);
+            phase.attacker_nearest[slot] = attacker.map(distance);
+            phase.defender_nearest[slot] = defender_nearest.map(distance);
+            phase.keeper_nearest[slot] = keeper_player.map(distance);
+            let describe = |label: &str, player: Option<&crate::r#match::MatchPlayer>| {
+                player.map_or_else(
+                    || format!("{label}=none"),
+                    |p| format!(
+                        "{label}=id:{} d:{:.1} pos:({:.1},{:.1}) vel:({:.2},{:.2}) state:{:?}",
+                        p.id, distance(p), p.position.x, p.position.y,
+                        p.velocity.x, p.velocity.y, p.state
+                    ),
+                )
+            };
+            phase.approach_details.push(format!(
+                "CORNER_SAMPLE seed={} tick={} ball=({:.1},{:.1},{:.1}) ball_vel=({:.2},{:.2},{:.2}) {} {} {}",
+                seed, elapsed, field.ball.position.x, field.ball.position.y, field.ball.position.z,
+                field.ball.velocity.x, field.ball.velocity.y, field.ball.velocity.z,
+                describe("attacker", attacker),
+                describe("defender", defender_nearest),
+                describe("keeper", keeper_player),
+            ));
         }
         let first = phase.attacker_first || phase.defender_first || phase.keeper_first;
         if let Some(id) = field
@@ -854,6 +878,12 @@ fn corner_first_contact_timing_diagnostic() {
         "CORNER_FIRST_CONTACT samples={} attacker={} defender={} keeper={} no_contact={} delay_ticks_min={} delay_ticks_avg={:.1} delay_ticks_max={}\n",
         samples.len(), attacker, defender, keeper, no_contact, min_delay, average_delay, max_delay,
     );
+    for sample in &samples {
+        for detail in &sample.approach_details {
+            report.push_str(detail);
+            report.push('\n');
+        }
+    }
     for (slot, checkpoint) in CORNER_APPROACH_CHECKPOINTS.iter().enumerate() {
         let average = |values: Vec<f32>| {
             if values.is_empty() { None } else { Some(values.iter().sum::<f32>() / values.len() as f32) }
