@@ -723,7 +723,14 @@ struct CornerCensus {
 impl CornerCensus {
     fn of(level: f32, seeds: Range<u64>) -> Self {
         let mut c = Self::default();
-        for seed in seeds {
+        let total = seeds.len() as u64;
+        // Optional progress file used by the local regression BAT. Keep this
+        // out of stdout so normal Rust test output remains quiet.
+        let progress_file = var("FC_CORNER_PROGRESS_FILE").ok();
+        if let Some(path) = progress_file.as_deref() {
+            let _ = std::fs::write(path, format!("completed=0 total={total}"));
+        }
+        for (index, seed) in seeds.enumerate() {
             let corner = take_corner(level, 0x9E4A_0000 + seed);
             c.corners += 1;
             c.kicked += corner.kicked as u32;
@@ -745,6 +752,12 @@ impl CornerCensus {
                 };
                 c.by_routine[slot].0 += 1;
                 c.by_routine[slot].1 += corner.shot as u32;
+            }
+            let completed = index as u64 + 1;
+            if completed % 25 == 0 || completed == total {
+                if let Some(path) = progress_file.as_deref() {
+                    let _ = std::fs::write(path, format!("completed={completed} total={total}"));
+                }
             }
         }
         c
