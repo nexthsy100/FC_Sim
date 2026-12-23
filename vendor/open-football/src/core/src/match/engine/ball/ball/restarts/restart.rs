@@ -491,7 +491,7 @@ impl Ball {
         {
             static RESTART_APPROACH_SAMPLES: std::sync::atomic::AtomicUsize =
                 std::sync::atomic::AtomicUsize::new(0);
-            if (progress.waited <= 1 || progress.now.is_multiple_of(100) {
+            if progress.now.is_multiple_of(100) {
                 let sample = RESTART_APPROACH_SAMPLES.fetch_add(
                     1,
                     std::sync::atomic::Ordering::Relaxed,
