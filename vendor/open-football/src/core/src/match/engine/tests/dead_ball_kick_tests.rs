@@ -608,6 +608,10 @@ struct CornerPhase {
     attacker_first: bool,
     defender_first: bool,
     keeper_first: bool,
+    /// Tick delay from the kick to the first non-taker touch.
+    first_contact_after_kick: Option<u32>,
+    /// Player id of the first non-taker to touch the delivery.
+    first_contact_player_id: Option<u32>,
     shot: bool,
     /// What the shot met first: the keeper's hands or a defender's body.
     saved: bool,
@@ -676,6 +680,8 @@ fn take_corner(level: f32, seed: u64) -> CornerPhase {
             phase.keeper_first = id == keeper;
             phase.defender_first = p.team_id == 2 && id != keeper;
             phase.attacker_first = p.team_id == 1;
+            phase.first_contact_after_kick = kicked_at.map(|at| t.saturating_sub(at));
+            phase.first_contact_player_id = Some(id);
         }
         if let Some(at) = shot_at
             && !phase.saved
@@ -798,6 +804,57 @@ fn corner_census() {
             shots as f32 * 100.0 / n.max(1) as f32
         );
     }
+}
+
+#[test]
+fn corner_first_contact_timing_diagnostic() {
+    let samples: Vec<CornerPhase> = (0..24)
+        .map(|seed| take_corner(14.0, 0x9E4A_0000 + seed))
+        .collect();
+    let attacker = samples.iter().filter(|p| p.attacker_first).count();
+    let defender = samples.iter().filter(|p| p.defender_first).count();
+    let keeper = samples.iter().filter(|p| p.keeper_first).count();
+    let no_contact = samples
+        .iter()
+        .filter(|p| p.first_contact_player_id.is_none())
+        .count();
+    let delays: Vec<u32> = samples
+        .iter()
+        .filter_map(|p| p.first_contact_after_kick)
+        .collect();
+    let (min_delay, max_delay, average_delay) = if delays.is_empty() {
+        (0, 0, 0.0)
+    } else {
+        let min = *delays.iter().min().unwrap();
+        let max = *delays.iter().max().unwrap();
+        let average = delays.iter().sum::<u32>() as f32 / delays.len() as f32;
+        (min, max, average)
+    };
+    println!(
+        "CORNER_FIRST_CONTACT samples={} attacker={} defender={} keeper={} no_contact={} delay_ticks_min={} delay_ticks_avg={:.1} delay_ticks_max={}",
+        samples.len(),
+        attacker,
+        defender,
+        keeper,
+        no_contact,
+        min_delay,
+        average_delay,
+        max_delay,
+    );
+    for (index, phase) in samples.iter().enumerate() {
+        println!(
+            "CORNER_SAMPLE seed={} routine={:?} first_player={:?} delay_ticks={:?}",
+            index,
+            phase.routine,
+            phase.first_contact_player_id,
+            phase.first_contact_after_kick,
+        );
+    }
+    assert_eq!(
+        attacker + defender + keeper + no_contact,
+        samples.len(),
+        "first-contact categories must account for every sample"
+    );
 }
 
 #[test]
