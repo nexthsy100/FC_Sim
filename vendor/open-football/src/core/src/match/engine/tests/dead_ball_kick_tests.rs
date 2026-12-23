@@ -684,12 +684,11 @@ fn take_corner(level: f32, seed: u64) -> CornerPhase {
             let distance = |p: &crate::r#match::MatchPlayer| {
                 (p.position - field.ball.position).xy().norm()
             };
-            let nearest = |predicate: &dyn Fn(&crate::r#match::MatchPlayer) -> bool| {
-                field.players.iter().filter(|p| predicate(p))
-                    .min_by(|a, b| distance(a).total_cmp(&distance(b)))
-            };
-            let attacker = nearest(&|p| p.team_id == 1);
-            let defender_nearest = nearest(&|p| p.team_id == 2 && p.id != keeper);
+            let attacker = field.players.iter().filter(|p| p.team_id == 1)
+                .min_by(|a, b| distance(a).total_cmp(&distance(b)));
+            let defender_nearest = field.players.iter()
+                .filter(|p| p.team_id == 2 && p.id != keeper)
+                .min_by(|a, b| distance(a).total_cmp(&distance(b)));
             let keeper_player = field.get_player(keeper);
             phase.attacker_nearest[slot] = attacker.map(distance);
             phase.defender_nearest[slot] = defender_nearest.map(distance);
