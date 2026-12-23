@@ -68,7 +68,7 @@ if errorlevel 1 (
 echo [25%%] STAGE=RUST_CORE_FULL_TEST_SUITE
 set "STAGE=RUST_CORE_FULL_TEST_SUITE"
 echo [INFO] Running every registered unit test in the Open Football core library.
-cargo test --locked --manifest-path "%PROJECT%\\vendor\\open-football\\Cargo.toml" -p core --lib >> "%LOG%" 2>&1
+cargo test --locked --manifest-path "%PROJECT%\vendor\open-football\Cargo.toml" -p core --lib >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
   set "CAUSE=Open Football core full unit-test suite failed; see the first failing test in the log"
@@ -77,7 +77,7 @@ if not "!EXIT_CODE!"=="0" (
 
 echo [45%%] STAGE=VERIFY_TEST_EXECUTION_COUNT
 set "STAGE=VERIFY_TEST_EXECUTION_COUNT"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $raw=Get-Content -LiteralPath '%LOG%' -Raw; $runs=[regex]::Matches($raw,'(?m)^running\\s+(\\d+)\\s+tests?\\s*$'); if($runs.Count -eq 0) { throw 'No Cargo test execution count found; tests may not have run' }; $total=0; foreach($m in $runs) { $total += [int]$m.Groups[1].Value }; if($total -le 0) { throw 'Cargo reported zero executed tests' }; if($raw -notmatch '(?m)^test result: ok\\.') { throw 'Cargo did not report a successful test result' }; Write-Host ('[TEST_EXECUTION_CONFIRMED] registered_unit_tests_executed=' + $total); Write-Host '[TEST_STATUS] PASS';" >> "%LOG%" 2>&1
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $raw=Get-Content -LiteralPath '%LOG%' -Raw; $runs=[regex]::Matches($raw,'(?m)^running\s+(\d+)\s+tests?\s*$'); if($runs.Count -eq 0) { throw 'No Cargo test execution count found; tests may not have run' }; $total=0; foreach($m in $runs) { $total += [int]$m.Groups[1].Value }; if($total -le 0) { throw 'Cargo reported zero executed tests' }; if($raw -notmatch '(?m)^test result: ok\.') { throw 'Cargo did not report a successful test result' }; Write-Host ('[TEST_EXECUTION_CONFIRMED] registered_unit_tests_executed=' + $total); Write-Host '[TEST_STATUS] PASS';" >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
   set "CAUSE=Test execution completeness check failed: zero tests, missing count, or missing successful test summary"
