@@ -704,6 +704,57 @@ impl Ball {
             await_state.quiet.observe(players, taker, now);
         }
         let (formed, ceiling) = self.set_up(await_state, players, taker);
+        // A corner that reaches its setup ceiling means at least one
+        // attacking runner never entered the box. Record the actual
+        // stations and states at a bounded cadence so the wait can be
+        // attributed to a player/state rather than shortened blindly.
+        #[cfg(feature = "match-logs")]
+        if await_state.origin == PassOriginRestart::Corner
+            && !formed
+            && now.is_multiple_of(100)
+        {
+            let goal_x = self.attacked_goal_x(await_state.spot);
+            let attackers: Vec<_> = players
+                .iter()
+                .filter(|p| {
+                    p.team_id == taker.team_id
+                        && p.id != taker.id
+                        && !p.off_pitch
+                        && !p.tactical_position.current_position.is_goalkeeper()
+                })
+                .map(|p| {
+                    format!(
+                        "id={} state={} xy=({:.1},{:.1}) station={} in_box={}",
+                        p.id,
+                        p.state.compact_id(),
+                        p.position.x,
+                        p.position.y,
+                        p.set_piece_station
+                            .map(|s| format!("({:.1},{:.1})", s.x, s.y))
+                            .unwrap_or_else(|| "none".to_string()),
+                        CornerShape::is_in_penalty_area(p.position, goal_x, self.field_height)
+                    )
+                })
+                .collect();
+            eprintln!(
+                "[CornerSetupWaitDiag] tick={} taker={} box_count={} target={} elapsed_since_settled={} attackers=[{}]",
+                now,
+                taker.id,
+                Self::attackers_in_the_box(
+                    players,
+                    taker.team_id,
+                    await_state.taker_id,
+                    goal_x,
+                    self.field_height,
+                ),
+                AwaitedRestart::CORNER_BOX_TARGET,
+                await_state
+                    .settled_tick
+                    .map(|at| now.saturating_sub(at))
+                    .unwrap_or(0),
+                attackers.join(";")
+            );
+        }
         let expired = await_state
             .settled_tick
             .is_some_and(|at| now.saturating_sub(at) >= routine + ceiling);
