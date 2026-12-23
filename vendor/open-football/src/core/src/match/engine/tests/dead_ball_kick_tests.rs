@@ -850,19 +850,8 @@ fn corner_first_contact_timing_diagnostic() {
         let average = delays.iter().sum::<u32>() as f32 / delays.len() as f32;
         (min, max, average)
     };
-    println!(
-        "CORNER_FIRST_CONTACT samples={} attacker={} defender={} keeper={} no_contact={} delay_ticks_min={} delay_ticks_avg={:.1} delay_ticks_max={}",
-        samples.len(),
-        attacker,
-        defender,
-        keeper,
-        no_contact,
-        min_delay,
-        average_delay,
-        max_delay,
-    );
     let mut report = format!(
-        "CORNER_FIRST_CONTACT samples={} attacker={} defender={} keeper={} no_contact={} delay_ticks_min={} delay_ticks_avg={:.1} delay_ticks_max={}\\n",
+        "CORNER_FIRST_CONTACT samples={} attacker={} defender={} keeper={} no_contact={} delay_ticks_min={} delay_ticks_avg={:.1} delay_ticks_max={}\n",
         samples.len(), attacker, defender, keeper, no_contact, min_delay, average_delay, max_delay,
     );
     for (slot, checkpoint) in CORNER_APPROACH_CHECKPOINTS.iter().enumerate() {
