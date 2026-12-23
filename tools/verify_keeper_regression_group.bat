@@ -26,7 +26,7 @@ echo [2/3] Running keeper-related tests. Live output and log: %LOG%
 set "STAGE=KEEPER_CARGO_TEST"
 rem Run cargo through cmd redirection: Windows PowerShell 5 can turn native stderr
 rem (including normal rustc progress) into NativeCommandError records.
-cmd /d /c "cargo test --locked --manifest-path vendor\open-football\Cargo.toml -p core --lib keeper_ -- --test-threads=1 > %LOG% 2>&1"
+cmd /d /c "cargo test --locked --manifest-path vendor\open-football\Cargo.toml -p core --lib keeper_ -- --test-threads=1 >> %LOG% 2>&1"
 set "EXIT_CODE=%ERRORLEVEL%"
 type "%LOG%"
 if not "%EXIT_CODE%"=="0" (
