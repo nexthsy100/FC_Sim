@@ -1340,6 +1340,21 @@ impl Ball {
         self.cached_shot_target = None;
     }
 
+    /// Test-only view of the physical reach decision, before the save-quality
+    /// roll. A shot outside the keeper's reach is also latched as adjudicated,
+    /// so `ShotTarget::save_rolled` alone must never be used as a reach result.
+    #[cfg(test)]
+    pub(crate) fn test_shot_is_within_keeper_reach(
+        &mut self,
+        context: &MatchContext,
+        players: &[MatchPlayer],
+    ) -> bool {
+        let Some(save) = self.shot_save_window(context, players) else {
+            return false;
+        };
+        self.shot_save_reach(context, &save).is_some()
+    }
+
     pub fn try_save_shot(
         &mut self,
         context: &MatchContext,
