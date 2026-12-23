@@ -101,6 +101,7 @@ impl CornerMatch {
 
     fn tick(&mut self) {
         self.context.increment_time();
+        self.context.note_simulation_step();
         FootballEngine::<WIDTH, HEIGHT>::game_tick(
             &mut self.field,
             &mut self.context,
