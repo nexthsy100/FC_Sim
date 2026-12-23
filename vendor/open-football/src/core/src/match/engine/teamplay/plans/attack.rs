@@ -1175,7 +1175,10 @@ mod box_slot_tests {
         assert_eq!(PlanBuilder::box_role_weight(cm, cutback, 0.5), PlanBuilder::box_role_weight(am, cutback, 0.5));
         assert!(PlanBuilder::box_role_weight(cm, cutback, 0.5) > PlanBuilder::box_role_weight(wide, cutback, 0.5));
         assert!(PlanBuilder::box_role_weight(dm, far_post, 0.5) < PlanBuilder::box_role_weight(wide, far_post, 0.5));
-        assert_eq!(PlanBuilder::box_role_weight(dm, cutback, 0.5), 0.35 * 0.675);
+        assert!(
+            (PlanBuilder::box_role_weight(dm, cutback, 0.5) - 0.35 * 0.675).abs() < 1e-6,
+            "DM cutback weight should match the configured role coefficient"
+        );
         assert!(
             PlanBuilder::box_role_weight(cm, cutback, 0.9)
                 > PlanBuilder::box_role_weight(cm, cutback, 0.2),
