@@ -4,7 +4,7 @@
 
 #![cfg(test)]
 
-use super::substitution_break_tests::kickoff;
+use super::substitution_break_tests::kickoff as base_kickoff;
 use crate::PlayerFieldPositionGroup;
 use crate::r#match::engine::engine::FootballEngine;
 use crate::r#match::goalkeepers::states::shared::KeeperRelease;
@@ -17,6 +17,16 @@ use crate::r#match::{
 use nalgebra::Vector3;
 
 const PARKED: Vector3<f32> = Vector3::new(-500.0, -500.0, 0.0);
+// The imported fixture advances only match time. Keeper hands timestamps use
+// the simulation clock, so start this test group at a non-zero simulation tick.
+fn kickoff() -> (MatchField, MatchContext) {
+    let (field, mut context) = base_kickoff();
+    for _ in 0..1_000 {
+        context.note_simulation_step();
+    }
+    (field, context)
+}
+
 
 /// The home keeper on the edge of his area with the ball in his gloves,
 /// gathered `held_ticks` ago, looking for a short pass with every home
@@ -67,6 +77,7 @@ fn tick(field: &mut MatchField, context: &mut MatchContext) {
     let mut data = ResultMatchPositionData::empty();
     let mut tick_context = GameTickContext::new(field, &context.players);
     FootballEngine::<840, 545>::game_tick(field, context, &mut data, &mut tick_context);
+    context.note_simulation_step();
     context.increment_time();
 }
 
