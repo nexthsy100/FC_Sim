@@ -13,4 +13,4 @@ func _ready() -> void:
     var identity := str(runtime.call("get_build_identity"))
     var integration := str(runtime.call("integration_status"))
     print("[FC_SIM_NATIVE_LOAD] status=LOADED build=", identity, " integration=", integration)
-    runtime.free()
+    # RefCounted instances are released automatically when this local reference leaves scope.
