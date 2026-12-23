@@ -74,6 +74,7 @@ fn tick(field: &mut MatchField, context: &mut MatchContext) {
     let mut tick_context = GameTickContext::new(field, &context.players);
     FootballEngine::<840, 545>::game_tick(field, context, &mut data, &mut tick_context);
     context.increment_time();
+    context.note_simulation_step();
 }
 
 fn side_of(offset: f32) -> i32 {
