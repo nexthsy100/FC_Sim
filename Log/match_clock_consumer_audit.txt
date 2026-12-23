@@ -1,0 +1,45 @@
+MATCH CLOCK CONSUMER AUDIT
+Generated: 2026-12-22T23:16:27.7984479+09:00
+SourceRoot: D:\FC\FC_Sim\vendor\open-football\src\core\src
+RustFilesScanned: 1374
+Matches: 39
+
+vendor\open-football\src\core\src\match\mod.rs:72: [MATCH_TIME_INCREMENT_MS] MATCH_TIME_INCREMENT_MS,
+vendor\open-football\src\core\src\match\engine\mod.rs:72: [MATCH_TIME_INCREMENT_MS] pub(crate) use flow::context::{MATCH_TIME_INCREMENT_MS, MatchContext};
+vendor\open-football\src\core\src\match\engine\ball\ball\restarts\restart.rs:26: [MATCH_TIME_INCREMENT_MS] use crate::r#match::engine::flow::context::MATCH_TIME_INCREMENT_MS;
+vendor\open-football\src\core\src\match\engine\ball\ball\restarts\restart.rs:1039: [MATCH_TIME_INCREMENT_MS] await_state.hold_until(DeadTime::Delay, now + delay / MATCH_TIME_INCREMENT_MS);
+vendor\open-football\src\core\src\match\engine\ball\ball\restarts\stall.rs:256: [MATCH_TIME_INCREMENT_MS] /// `MATCH_TIME_INCREMENT_MS` — so a hundred ticks are a second and
+vendor\open-football\src\core\src\match\engine\flow\arena\field.rs:3: [MATCH_TIME_INCREMENT_MS] use crate::r#match::MATCH_TIME_INCREMENT_MS;
+vendor\open-football\src\core\src\match\engine\flow\arena\field.rs:602: [MATCH_TIME_INCREMENT_MS] let ticks = elapsed_ms as f32 / MATCH_TIME_INCREMENT_MS as f32;
+vendor\open-football\src\core\src\match\engine\flow\context\clock.rs:13: [PHYSICS_STEP_MS] pub const PHYSICS_STEP_MS: u64 = 10;
+vendor\open-football\src\core\src\match\engine\flow\context\clock.rs:16: [PHYSICS_STEP_MS] /// engine timers continue to use PHYSICS_STEP_MS.
+vendor\open-football\src\core\src\match\engine\flow\context\clock.rs:17: [MATCH_CLOCK_STEP_MS] pub const MATCH_CLOCK_STEP_MS: u64 = 180;
+vendor\open-football\src\core\src\match\engine\flow\context\clock.rs:20: [MATCH_CLOCK_STEP_MS] /// New code should use PHYSICS_STEP_MS or MATCH_CLOCK_STEP_MS explicitly.
+vendor\open-football\src\core\src\match\engine\flow\context\clock.rs:21: [MATCH_TIME_INCREMENT_MS] pub const MATCH_TIME_INCREMENT_MS: u64 = MATCH_CLOCK_STEP_MS;
+vendor\open-football\src\core\src\match\engine\flow\context\clock.rs:42: [MATCH_CLOCK_STEP_MS] let step_ms = (period_end - self.time.time).min(MATCH_CLOCK_STEP_MS);
+vendor\open-football\src\core\src\match\engine\flow\context\clock.rs:59: [MATCH_TIME_INCREMENT_MS] self.tally.note_tick(time, MATCH_TIME_INCREMENT_MS);
+vendor\open-football\src\core\src\match\engine\flow\context\clock.rs:63: [MATCH_TIME_INCREMENT_MS] self.stoppage_credit_ms += self.referee.add_back(why) * MATCH_TIME_INCREMENT_MS as f32;
+vendor\open-football\src\core\src\match\engine\flow\context\clock.rs:74: [MATCH_TIME_INCREMENT_MS] .note_restart_wait(origin, MATCH_TIME_INCREMENT_MS);
+vendor\open-football\src\core\src\match\engine\flow\context\clock.rs:96: [PHYSICS_STEP_MS] self.simulation_elapsed_ms += PHYSICS_STEP_MS;
+vendor\open-football\src\core\src\match\engine\flow\context\clock.rs:101: [PHYSICS_STEP_MS] self.simulation_elapsed_ms / PHYSICS_STEP_MS
+vendor\open-football\src\core\src\match\engine\flow\context\clock.rs:106: [PHYSICS_STEP_MS] self.physics_elapsed_ms / PHYSICS_STEP_MS
+vendor\open-football\src\core\src\match\engine\flow\context\clock.rs:112: [PHYSICS_STEP_MS] self.physics_elapsed_ms += PHYSICS_STEP_MS;
+vendor\open-football\src\core\src\match\engine\flow\context\clock.rs:117: [MATCH_CLOCK_STEP_MS] self.total_match_time / MATCH_CLOCK_STEP_MS
+vendor\open-football\src\core\src\match\engine\flow\context\mod.rs:38: [MATCH_TIME_INCREMENT_MS] pub use clock::{MATCH_CLOCK_STEP_MS, MATCH_TIME_INCREMENT_MS, PHYSICS_STEP_MS};
+vendor\open-football\src\core\src\match\engine\flow\touchline\changeover.rs:23: [MATCH_TIME_INCREMENT_MS] use crate::r#match::{MATCH_TIME_INCREMENT_MS, MatchContext, MatchField};
+vendor\open-football\src\core\src\match\engine\flow\touchline\changeover.rs:570: [MATCH_TIME_INCREMENT_MS] let spent = spent_ms / MATCH_TIME_INCREMENT_MS;
+vendor\open-football\src\core\src\match\engine\officiating\injury_stoppage.rs:10: [MATCH_CLOCK_STEP_MS] use crate::r#match::engine::flow::context::MATCH_CLOCK_STEP_MS;
+vendor\open-football\src\core\src\match\engine\officiating\injury_stoppage.rs:25: [MATCH_CLOCK_STEP_MS] until_tick: now + InjuryRisk::treatment_ms(severity) / MATCH_CLOCK_STEP_MS,
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:48: [MATCH_TIME_INCREMENT_MS] use crate::r#match::engine::flow::context::MATCH_TIME_INCREMENT_MS;
+vendor\open-football\src\core\src\match\engine\player\events\players.rs:8633: [MATCH_TIME_INCREMENT_MS] let until = context.current_tick() + pause_ms / MATCH_TIME_INCREMENT_MS;
+vendor\open-football\src\core\src\match\engine\player\strategies\goalkeepers\states\holding\mod.rs:2: [MATCH_TIME_INCREMENT_MS] use crate::r#match::engine::flow::context::MATCH_TIME_INCREMENT_MS;
+vendor\open-football\src\core\src\match\engine\player\strategies\goalkeepers\states\holding\mod.rs:123: [MATCH_TIME_INCREMENT_MS] * MATCH_TIME_INCREMENT_MS
+vendor\open-football\src\core\src\match\engine\player\strategies\goalkeepers\states\shared\release.rs:13: [MATCH_TIME_INCREMENT_MS] use crate::r#match::engine::flow::context::MATCH_TIME_INCREMENT_MS;
+vendor\open-football\src\core\src\match\engine\player\strategies\goalkeepers\states\shared\release.rs:86: [MATCH_TIME_INCREMENT_MS] * MATCH_TIME_INCREMENT_MS
+vendor\open-football\src\core\src\match\engine\player\strategies\midfielders\states\running\mod.rs:313: [MATCH_TIME_INCREMENT_MS] /// Engine ticks in a second (`MATCH_TIME_INCREMENT_MS` is 10): the clock
+vendor\open-football\src\core\src\match\engine\player\strategies\shared\states\engagement\duel.rs:17: [MATCH_TIME_INCREMENT_MS] MATCH_TIME_INCREMENT_MS, MatchContext, MatchPlayer, MatchPlayerLite, MatchRng, PlayerSide,
+vendor\open-football\src\core\src\match\engine\player\strategies\shared\states\engagement\duel.rs:105: [MATCH_TIME_INCREMENT_MS] pub const TICK_SECONDS: f32 = (MATCH_TIME_INCREMENT_MS * 2) as f32 / 1000.0;
+vendor\open-football\src\core\src\match\engine\player\strategies\shared\states\engagement\duel.rs:117: [MATCH_TIME_INCREMENT_MS] 1.0 - (1.0 - rate).powf(MATCH_TIME_INCREMENT_MS as f32 / 1000.0 / window)
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:8: [MATCH_TIME_INCREMENT_MS] use crate::r#match::engine::flow::context::MATCH_TIME_INCREMENT_MS;
+vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs:988: [MATCH_TIME_INCREMENT_MS] context.current_tick() + dawdle / MATCH_TIME_INCREMENT_MS,
+vendor\open-football\src\core\src\match\engine\teamplay\tactical\phase.rs:366: [MATCH_TIME_INCREMENT_MS] // Transition window — real tick units. MATCH_TIME_INCREMENT_MS is 10,

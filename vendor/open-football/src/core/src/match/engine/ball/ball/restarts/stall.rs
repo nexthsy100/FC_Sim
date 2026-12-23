@@ -253,7 +253,7 @@ pub mod dead_ball_diag {
         /// kilometres over a ninety-minute match.
         ///
         /// A unit is 0.125 m and a tick is 10 ms — see
-        /// `MATCH_TIME_INCREMENT_MS` — so a hundred ticks are a second and
+        /// `PHYSICS_STEP_MS` — so a hundred ticks are a second and
         /// 5400 seconds are a match.
         fn per_90(units: u64, ticks: u64) -> f32 {
             const METRES_PER_MILLI_UNIT: f64 = 0.125 / 1000.0;

@@ -23,7 +23,7 @@ use crate::r#match::engine::ball::ball::{
     AwaitedRestart, Ball, GoalKickRunUp, PhaseOrigin, RestartHold, RestartQuiet, RunOff, RunUpPhase,
 };
 use crate::r#match::engine::corner_shape::CornerShape;
-use crate::r#match::engine::flow::context::MATCH_TIME_INCREMENT_MS;
+use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
 use crate::r#match::engine::officiating::management::TimeWastingRestart;
 use crate::r#match::engine::officiating::restart_shape::RestartShape;
 use crate::r#match::engine::player::events::players::FoulSource;
@@ -383,19 +383,19 @@ impl Ball {
                 ) >= AwaitedRestart::CORNER_BOX_TARGET,
                 AwaitedRestart::CORNER_SETUP_CEILING,
             ),
-            // The opponents out of his area and his side in its shape —
-            // the side's motion is the restart's to remember, where they
-            // stand is the shape's to judge.
+            // Law 16 requires the opponents to leave the penalty area.
+            // The kicking side does not have to become motionless before
+            // the keeper may restart; waiting for its tactical movement to
+            // settle added several seconds without enforcing a restart law.
             PassOriginRestart::GoalKick => (
-                restart.quiet.settled()
-                    && RestartShape::formed(
-                        restart.origin,
-                        players,
-                        taker,
-                        restart.spot,
-                        goal_x,
-                        self.field_height,
-                    ),
+                RestartShape::formed(
+                    restart.origin,
+                    players,
+                    taker,
+                    restart.spot,
+                    goal_x,
+                    self.field_height,
+                ),
                 AwaitedRestart::GOAL_KICK_SETUP_CEILING,
             ),
             origin if origin.keeps_opponents_off() => (
@@ -1036,7 +1036,7 @@ impl Ball {
                 context.time_wasting_delay_ms(taker.team_id, taker.skills.mental.aggression, kind);
             if delay > 0 {
                 let now = context.current_tick();
-                await_state.hold_until(DeadTime::Delay, now + delay / MATCH_TIME_INCREMENT_MS);
+                await_state.hold_until(DeadTime::Delay, now + delay / PHYSICS_STEP_MS);
                 if context.time_wasting_caution(taker.team_id, delay) {
                     events.add_ball_event(BallEvent::Caution(taker.id, FoulSource::TimeWasting));
                 }

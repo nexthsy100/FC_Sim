@@ -5,7 +5,7 @@ use std::mem::take;
 
 use crate::club::staff::{CoachDecisionEngine, CoachLiveMatchContext};
 use crate::r#match::engine::coach::TacticalNeed;
-use crate::r#match::engine::flow::context::MATCH_TIME_INCREMENT_MS;
+use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
 use crate::r#match::engine::flow::result::SubstitutionReason;
 use crate::r#match::engine::flow::touchline::SubstitutionBreak;
 use crate::r#match::engine::officiating::management::TimeWastingRestart;
@@ -985,7 +985,7 @@ impl Substitutions {
         {
             restart.hold_until(
                 DeadTime::Delay,
-                context.current_tick() + dawdle / MATCH_TIME_INCREMENT_MS,
+                context.current_tick() + dawdle / PHYSICS_STEP_MS,
             );
             context
                 .time_wasting

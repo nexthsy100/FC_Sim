@@ -256,6 +256,7 @@ impl Ball {
         #[cfg(feature = "match-logs")]
         self.trace_tick(self.current_tick_cached, players);
         self.current_tick_cached = context.current_tick();
+        self.current_match_time_ms_cached = context.total_match_time;
         self.settle_set_piece_kicker();
         #[cfg(feature = "match-logs")]
         goal_kick_diag::GoalKickCensus::follow(
@@ -639,7 +640,7 @@ impl Ball {
         use crate::r#match::{ActivityIntensity, MovementEffort};
         use std::sync::atomic::Ordering;
 
-        let minute = sc::minute_from_ticks(self.current_tick_cached);
+        let minute = sc::minute_from_ms(self.current_match_time_ms_cached);
         // ⚠ THROUGH `carrier_ceiling`, NOT A COPY OF IT. The first version
         // of this sampler re-derived the carry formula inline and went stale
         // the moment the live path changed, reporting the OLD ceiling

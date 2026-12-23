@@ -7432,10 +7432,12 @@ impl<'a> ForwardShot<'a> {
                 PlayerSide::Left => PlayerSide::Right,
                 PlayerSide::Right => PlayerSide::Left,
             };
-            if self.ctx.context.conceded_recently(opp_side, 6000) {
+            // Match-clock ticks are 180 ms each: 333 ticks ≈ 60 s,
+            // and 250 ticks = 45 s, preserving the original reset windows.
+            if self.ctx.context.conceded_recently(opp_side, 333) {
                 situational *= 0.85;
             }
-            if self.ctx.context.conceded_recently(side, 4500) {
+            if self.ctx.context.conceded_recently(side, 250) {
                 situational *= 0.78;
             }
         }

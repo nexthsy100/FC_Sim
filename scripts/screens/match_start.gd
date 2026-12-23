@@ -24,6 +24,32 @@ var _started := false
 var _live_session_id := 0
 var _live_accumulator := 0.0
 var _live_markers: Dictionary = {}
+var _motion_diag_last_wall_ms := 0
+var _motion_diag_last_match_clock_ms := -1
+var _motion_diag_last_player_position := Vector2.ZERO
+var _motion_diag_last_ball_position := Vector2.ZERO
+var _motion_diag_last_player_valid := false
+var _motion_diag_last_ball_valid := false
+var _motion_diag_advance_total_ms := 0.0
+var _motion_diag_advance_max_ms := 0.0
+var _motion_diag_advance_batches := 0
+var _motion_diag_last_all_positions: Dictionary = {}
+var _motion_diag_last_all_ball_position := Vector2.ZERO
+var _motion_diag_last_all_ball_position_valid := false
+var _motion_diag_last_all_positions_valid := false
+var _motion_diag_full_freeze_since_ms := 0
+var _motion_diag_full_freeze_logged := false
+var _motion_diag_full_freeze_classification := ""
+var _motion_diag_ball_stall_since_ms := 0
+var _motion_diag_ball_stall_logged := false
+var _motion_diag_user_stall_since_ms := 0
+var _motion_diag_user_stall_logged := false
+var _motion_diag_last_user_position := Vector2.ZERO
+var _motion_diag_last_user_position_valid := false
+const FULL_FREEZE_POSITION_EPSILON := 0.01
+const FULL_FREEZE_LOG_AFTER_MS := 500
+const BALL_STALL_LOG_AFTER_MS := 1000
+const USER_STALL_LOG_AFTER_MS := 1000
 @onready var _start_button: Button = $SafeArea/Content/StartButton
 @onready var _status_label: Label = $SafeArea/Content/Status
 @onready var _pitch_stage: Control = $SafeArea/Content/PitchStage
@@ -183,14 +209,14 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 			marker.texture = load(PLAYER_RING_TEXTURE) as Texture2D if is_user and ResourceLoader.exists(PLAYER_RING_TEXTURE) else null
 			var glyph := marker.get_node("Glyph") as Label
 			glyph.text = "◆" if is_user else "●"
-			glyph.add_theme_color_override("font_color", Color("#ffd166") if is_user else (Color("#f5f5f5") if team_id == 1 else Color("#74c0fc")))
+			glyph.add_theme_color_override("font_color", Color("#f5f5f5") if team_id == 1 else Color("#74c0fc"))
 			marker.tooltip_text = "내 선수" if is_user else ("홈팀" if team_id == 1 else "원정팀")
 			marker.visible = bool(player.get("on_pitch", false))
 			# Native coordinates are 840 (pitch length) x 545 (pitch width);
 			# the portrait pitch artwork displays length vertically.
 			var px := clampf(float(player.get("y", 0.0)) / field_height, 0.0, 1.0) * fitted_rect.size.x
 			var py := clampf(float(player.get("x", 0.0)) / field_width, 0.0, 1.0) * fitted_rect.size.y
-			marker.position = fitted_rect.position + Vector2(px - 13.0, py - 13.0)
+			marker.position = fitted_rect.position + Vector2(px - 26.0, py - 26.0)
 	for marker_id in _live_markers.keys():
 		if not seen.has(marker_id):
 			(_live_markers[marker_id] as Control).visible = false
@@ -288,35 +314,295 @@ func _process(delta: float) -> void:
 	if not _started or _live_session_id <= 0:
 		return
 	_live_accumulator += delta
-	if _live_accumulator < 0.10:
+	# One 10 ms physics iteration per 10 ms of wall time. The match clock
+	# advances 180 ms inside Rust, independently of player/ball movement.
+	while _live_accumulator >= 0.10 and _started and _live_session_id > 0:
+		_live_accumulator -= 0.10
+		var advance_started_usec := Time.get_ticks_usec()
+		var advanced := FixtureMatchRunner.advance_live_fixture(_live_session_id, 10)
+		var advance_elapsed_ms := float(Time.get_ticks_usec() - advance_started_usec) / 1000.0
+		_motion_diag_advance_total_ms += advance_elapsed_ms
+		_motion_diag_advance_max_ms = maxf(_motion_diag_advance_max_ms, advance_elapsed_ms)
+		_motion_diag_advance_batches += 1
+		if not bool(advanced.get("success", false)):
+			var failure_reason := str(advanced.get("error", "unknown"))
+			_started = false
+			_live_accumulator = 0.0
+			_status_label.text = "경기 진행 중단: " + failure_reason
+			_start_button.disabled = true
+			push_error("[MatchStart] LIVE_ADVANCE_FAILED session=" + str(_live_session_id) + " reason=" + failure_reason)
+			return
+		var snapshot: Dictionary = advanced.get("snapshot", {})
+		_render_live_snapshot(snapshot)
+		_log_live_motion_diagnostics(snapshot)
+		if bool(snapshot.get("is_finished", false)):
+			var finished := FixtureMatchRunner.finish_live_fixture(_fixture_id, _live_session_id)
+			_started = false
+			if bool(finished.get("success", false)):
+				_live_session_id = 0
+				_status_label.text = "경기 종료 · 결과와 선수 기록 저장 완료"
+				_clock_label.text = "경기 종료"
+				_start_button.text = "일정으로 돌아가기"
+				_start_button.disabled = false
+				_start_button.pressed.disconnect(_on_start_pressed)
+				_start_button.pressed.connect(func() -> void:
+					get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
+				)
+			else:
+				_status_label.text = "경기 결과 저장 실패: " + str(finished.get("error", "unknown"))
+				push_error("[MatchStart] LIVE_FINISH_FAILED " + str(finished.get("error", "unknown")))
+			return
+
+
+func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
+	var raw_players: Variant = snapshot.get("players", [])
+	var ball: Variant = snapshot.get("ball", {})
+	if not raw_players is Array or not ball is Dictionary or ball.is_empty():
+		_motion_diag_last_all_positions_valid = false
+		_motion_diag_last_all_positions.clear()
+		_motion_diag_last_all_ball_position_valid = false
+		_motion_diag_full_freeze_since_ms = 0
+		_motion_diag_full_freeze_logged = false
+		_motion_diag_ball_stall_since_ms = 0
+		_motion_diag_ball_stall_logged = false
+		_motion_diag_user_stall_since_ms = 0
+		_motion_diag_user_stall_logged = false
+		_motion_diag_last_user_position_valid = false
 		return
-	_live_accumulator = 0.0
-	var advanced := FixtureMatchRunner.advance_live_fixture(_live_session_id, 30)
-	if not bool(advanced.get("success", false)):
-		var failure_reason := str(advanced.get("error", "unknown"))
-		_started = false
-		_live_accumulator = 0.0
-		_status_label.text = "경기 진행 중단: " + failure_reason
-		_start_button.disabled = true
-		push_error("[MatchStart] LIVE_ADVANCE_FAILED session=" + str(_live_session_id) + " reason=" + failure_reason)
+
+	var current_positions: Dictionary = {}
+	var player_states: Dictionary = {}
+	var player_count := 0
+	for player in raw_players:
+		if not player is Dictionary or not bool(player.get("on_pitch", false)):
+			continue
+		var player_id := int(player.get("player_id", 0))
+		if player_id <= 0:
+			continue
+		player_count += 1
+		current_positions[player_id] = Vector2(float(player.get("x", 0.0)), float(player.get("y", 0.0)))
+		player_states[player_id] = str(player.get("state", "unknown"))
+
+	var ball_position := Vector2(float(ball.get("x", 0.0)), float(ball.get("y", 0.0)))
+	var ball_still := _motion_diag_last_all_ball_position_valid and ball_position.distance_to(_motion_diag_last_all_ball_position) <= FULL_FREEZE_POSITION_EPSILON
+	var dead_time_reason := str(snapshot.get("dead_time_reason", ""))
+	var playing_phase := str(snapshot.get("playing_phase", "unknown"))
+	var restart_origin := str(snapshot.get("restart_origin", "none"))
+	var expected_stoppage := not dead_time_reason.is_empty() or playing_phase.begins_with("Dead")
+	var freeze_classification := "EXPECTED_STOPPAGE" if expected_stoppage else "UNEXPECTED_LIVE_FREEZE"
+
+	var moved_player_ids: Array[String] = []
+	var same_player_set := _motion_diag_last_all_positions_valid and current_positions.size() == _motion_diag_last_all_positions.size()
+	if same_player_set:
+		for player_id in current_positions:
+			var previous: Variant = _motion_diag_last_all_positions.get(player_id)
+			var current_position: Vector2 = current_positions[player_id]
+			if not previous is Vector2 or current_position.distance_to(previous) > FULL_FREEZE_POSITION_EPSILON:
+				moved_player_ids.append(str(player_id))
+	else:
+		for player_id in current_positions:
+			moved_player_ids.append(str(player_id))
+
+	var user_found := current_positions.has(_user_native_id)
+	var user_position: Vector2 = current_positions.get(_user_native_id, Vector2.ZERO)
+	var user_stationary := user_found and _motion_diag_last_user_position_valid and user_position.distance_to(_motion_diag_last_user_position) <= FULL_FREEZE_POSITION_EPSILON
+
+	# Track a stationary ball independently from whole-team movement.
+	if ball_still:
+		if _motion_diag_ball_stall_since_ms <= 0:
+			_motion_diag_ball_stall_since_ms = now_ms
+		elif not _motion_diag_ball_stall_logged and now_ms - _motion_diag_ball_stall_since_ms >= BALL_STALL_LOG_AFTER_MS:
+			_motion_diag_ball_stall_logged = true
+			print("[MatchBallStallCandidate] duration_ms=%d classification=%s match_clock_ms=%d period=%s status=%s playing_phase=%s restart_origin=%s dead_time_reason=%s on_pitch_count=%d ball_xy=%s owner_id=%s moved_player_count=%d moved_player_ids=%s user_on_pitch=%s user_stationary=%s" % [
+				now_ms - _motion_diag_ball_stall_since_ms,
+				freeze_classification,
+				int(snapshot.get("match_clock_ms", 0)),
+				str(snapshot.get("period", "unknown")),
+				str(snapshot.get("status", "unknown")),
+				playing_phase,
+				restart_origin,
+				dead_time_reason,
+				player_count,
+				str(ball_position),
+				str(ball.get("owner_id", "none")),
+				moved_player_ids.size(),
+				",".join(moved_player_ids),
+				current_positions.has(_user_native_id),
+				user_stationary
+			])
+	else:
+		if _motion_diag_ball_stall_logged:
+			print("[MatchBallStallRecovered] duration_ms=%d match_clock_ms=%d ball_xy=%s" % [
+				now_ms - _motion_diag_ball_stall_since_ms,
+				int(snapshot.get("match_clock_ms", 0)),
+				str(ball_position)
+			])
+		_motion_diag_ball_stall_since_ms = 0
+		_motion_diag_ball_stall_logged = false
+
+	# Track the career player's movement separately for correlation with ball stalls.
+	if user_stationary:
+		if _motion_diag_user_stall_since_ms <= 0:
+			_motion_diag_user_stall_since_ms = now_ms
+		elif not _motion_diag_user_stall_logged and now_ms - _motion_diag_user_stall_since_ms >= USER_STALL_LOG_AFTER_MS:
+			_motion_diag_user_stall_logged = true
+			print("[MatchUserPlayerStallCandidate] duration_ms=%d player_id=%d state=%s match_clock_ms=%d ball_owner_id=%s ball_xy=%s playing_phase=%s restart_origin=%s dead_time_reason=%s" % [
+				now_ms - _motion_diag_user_stall_since_ms,
+				_user_native_id,
+				str(player_states.get(_user_native_id, "unknown")),
+				int(snapshot.get("match_clock_ms", 0)),
+				str(ball.get("owner_id", "none")),
+				str(ball_position),
+				playing_phase,
+				restart_origin,
+				dead_time_reason
+			])
+	else:
+		if _motion_diag_user_stall_logged:
+			print("[MatchUserPlayerStallRecovered] duration_ms=%d player_id=%d match_clock_ms=%d" % [
+				now_ms - _motion_diag_user_stall_since_ms,
+				_user_native_id,
+				int(snapshot.get("match_clock_ms", 0))
+			])
+		_motion_diag_user_stall_since_ms = 0
+		_motion_diag_user_stall_logged = false
+
+	var all_stationary := same_player_set and player_count >= 20 and moved_player_ids.is_empty() and ball_still
+	if all_stationary:
+		if _motion_diag_full_freeze_since_ms <= 0:
+			_motion_diag_full_freeze_since_ms = now_ms
+			_motion_diag_full_freeze_classification = freeze_classification
+		elif not _motion_diag_full_freeze_logged and now_ms - _motion_diag_full_freeze_since_ms >= FULL_FREEZE_LOG_AFTER_MS:
+			_motion_diag_full_freeze_logged = true
+			var log_tag := "[MatchExpectedStoppageFreeze]" if expected_stoppage else "[MatchFullFreezeCandidate]"
+			print("%s duration_ms=%d classification=%s match_clock_ms=%d period=%s status=%s playing_phase=%s restart_origin=%s dead_time_reason=%s player_count=%d ball_xy=%s ball_owner_id=%s" % [
+				log_tag,
+				now_ms - _motion_diag_full_freeze_since_ms,
+				freeze_classification,
+				int(snapshot.get("match_clock_ms", 0)),
+				str(snapshot.get("period", "unknown")),
+				str(snapshot.get("status", "unknown")),
+				playing_phase,
+				restart_origin,
+				dead_time_reason,
+				player_count,
+				str(ball_position),
+				str(ball.get("owner_id", "none"))
+			])
+	else:
+		if _motion_diag_full_freeze_logged:
+			var recovered_tag := "[MatchExpectedStoppageEnded]" if _motion_diag_full_freeze_classification == "EXPECTED_STOPPAGE" else "[MatchFullFreezeRecovered]"
+			print("%s duration_ms=%d match_clock_ms=%d" % [
+				recovered_tag,
+				now_ms - _motion_diag_full_freeze_since_ms,
+				int(snapshot.get("match_clock_ms", 0))
+			])
+		_motion_diag_full_freeze_since_ms = 0
+		_motion_diag_full_freeze_logged = false
+		_motion_diag_full_freeze_classification = ""
+
+	_motion_diag_last_all_positions = current_positions
+	_motion_diag_last_all_ball_position = ball_position
+	_motion_diag_last_all_ball_position_valid = true
+	_motion_diag_last_all_positions_valid = player_count >= 20
+	_motion_diag_last_user_position = user_position
+	_motion_diag_last_user_position_valid = user_found
+
+func _log_live_motion_diagnostics(snapshot: Dictionary) -> void:
+	# Open Football field coordinates use 0.125 metres per horizontal unit.
+	# The full-pitch freeze detector runs on every 100 ms snapshot; the
+	# detailed speed line remains limited to once per wall second.
+	var native_meters_per_unit := 0.125
+	var now_ms := Time.get_ticks_msec()
+	_detect_full_pitch_freeze(snapshot, now_ms)
+	if _motion_diag_last_wall_ms > 0 and now_ms - _motion_diag_last_wall_ms < 1000:
 		return
-	var snapshot: Dictionary = advanced.get("snapshot", {})
-	_render_live_snapshot(snapshot)
-	if bool(snapshot.get("is_finished", false)):
-		var finished := FixtureMatchRunner.finish_live_fixture(_fixture_id, _live_session_id)
-		if bool(finished.get("success", false)):
-			_live_session_id = 0
-			_status_label.text = "경기 종료 · 결과와 선수 기록 저장 완료"
-			_clock_label.text = "경기 종료"
-			_start_button.text = "일정으로 돌아가기"
-			_start_button.disabled = false
-			_start_button.pressed.disconnect(_on_start_pressed)
-			_start_button.pressed.connect(func() -> void:
-				get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
-			)
-		else:
-			_status_label.text = "경기 결과 저장 실패: " + str(finished.get("error", "unknown"))
-			push_error("[MatchStart] LIVE_FINISH_FAILED " + str(finished.get("error", "unknown")))
+
+	var elapsed_seconds := 0.0
+	if _motion_diag_last_wall_ms > 0:
+		elapsed_seconds = float(now_ms - _motion_diag_last_wall_ms) / 1000.0
+
+	var current_match_clock_ms := int(snapshot.get("match_clock_ms", 0))
+	var player_found := false
+	var player_position := Vector2.ZERO
+	var player_state := "unavailable"
+	var player_on_pitch := false
+	var players: Variant = snapshot.get("players", [])
+	if players is Array:
+		for player in players:
+			if player is Dictionary and int(player.get("player_id", 0)) == _user_native_id:
+				player_position = Vector2(float(player.get("x", 0.0)), float(player.get("y", 0.0)))
+				player_state = str(player.get("state", "unknown"))
+				player_on_pitch = bool(player.get("on_pitch", false))
+				player_found = true
+				break
+
+	var ball_found := false
+	var ball_position := Vector2.ZERO
+	var ball_owner_id := "none"
+	var ball: Variant = snapshot.get("ball", {})
+	if ball is Dictionary and not ball.is_empty():
+		ball_position = Vector2(float(ball.get("x", 0.0)), float(ball.get("y", 0.0)))
+		ball_owner_id = str(ball.get("owner_id", "none"))
+		ball_found = true
+
+	var player_native_speed := -1.0
+	var player_meters_per_second := -1.0
+	var player_kmh := -1.0
+	if elapsed_seconds > 0.0 and player_found and _motion_diag_last_player_valid:
+		player_native_speed = player_position.distance_to(_motion_diag_last_player_position) / elapsed_seconds
+		player_meters_per_second = player_native_speed * native_meters_per_unit
+		player_kmh = player_meters_per_second * 3.6
+
+	var ball_native_speed := -1.0
+	var ball_meters_per_second := -1.0
+	var ball_kmh := -1.0
+	if elapsed_seconds > 0.0 and ball_found and _motion_diag_last_ball_valid:
+		ball_native_speed = ball_position.distance_to(_motion_diag_last_ball_position) / elapsed_seconds
+		ball_meters_per_second = ball_native_speed * native_meters_per_unit
+		ball_kmh = ball_meters_per_second * 3.6
+
+	var match_clock_rate_text := "n/a"
+	if elapsed_seconds > 0.0 and _motion_diag_last_match_clock_ms >= 0:
+		match_clock_rate_text = "%.1f" % (float(current_match_clock_ms - _motion_diag_last_match_clock_ms) / elapsed_seconds)
+
+	var average_advance_ms := 0.0
+	if _motion_diag_advance_batches > 0:
+		average_advance_ms = _motion_diag_advance_total_ms / float(_motion_diag_advance_batches)
+	print("[MatchMotionDiag] wall_elapsed_s=%.2f match_clock_ms=%d match_clock_ms_per_wall_s=%s period=%s status=%s field_units=%sx%s player_id=%d player_xy=%s player_state=%s player_on_pitch=%s player_native_units_per_s=%.2f player_mps=%.2f player_kmh=%.2f ball_xy=%s ball_owner_id=%s ball_native_units_per_s=%.2f ball_mps=%.2f ball_kmh=%.2f advance_batches=%d advance_avg_ms=%.2f advance_max_ms=%.2f" % [
+		elapsed_seconds,
+		current_match_clock_ms,
+		match_clock_rate_text,
+		str(snapshot.get("period", "unknown")),
+		str(snapshot.get("status", "unknown")),
+		str(snapshot.get("field_width", "?")),
+		str(snapshot.get("field_height", "?")),
+		_user_native_id,
+		str(player_position) if player_found else "unavailable",
+		player_state,
+		str(player_on_pitch),
+		player_native_speed,
+		player_meters_per_second,
+		player_kmh,
+		str(ball_position) if ball_found else "unavailable",
+		ball_owner_id,
+		ball_native_speed,
+		ball_meters_per_second,
+		ball_kmh,
+		_motion_diag_advance_batches,
+		average_advance_ms,
+		_motion_diag_advance_max_ms
+	])
+
+	_motion_diag_last_wall_ms = now_ms
+	_motion_diag_last_match_clock_ms = current_match_clock_ms
+	_motion_diag_last_player_position = player_position
+	_motion_diag_last_ball_position = ball_position
+	_motion_diag_last_player_valid = player_found
+	_motion_diag_last_ball_valid = ball_found
+	_motion_diag_advance_total_ms = 0.0
+	_motion_diag_advance_max_ms = 0.0
+	_motion_diag_advance_batches = 0
 
 
 func _on_start_pressed() -> void:

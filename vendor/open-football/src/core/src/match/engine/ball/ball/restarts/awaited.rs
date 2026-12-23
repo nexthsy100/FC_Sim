@@ -95,12 +95,22 @@ impl PassOriginRestart {
     /// simulated — see [`AwaitedRestart::GOAL_KICK_SETUP_CEILING`]. A fixed
     /// 20 s here left everybody standing for the last 7 of them.
     pub fn set_routine_ticks(self) -> u64 {
+        // RestartProgress::settled_tick and its elapsed-time comparison use
+        // MatchContext::current_tick(), which is the physical simulation
+        // clock. Keep routine durations on that same clock. The match clock
+        // advances independently by MATCH_CLOCK_STEP_MS per physics step.
         match self {
-            PassOriginRestart::ThrowIn => 400,
-            PassOriginRestart::GoalKick => 250,
+            // 10 match seconds at the 18x match-clock compression = 56 physics ticks.
+            PassOriginRestart::ThrowIn => 56,
+            // 1.5 s wall-time placing beat; the team shape is handled by the setup ceiling below.
+            PassOriginRestart::GoalKick => 150,
             PassOriginRestart::Corner => 1500,
-            PassOriginRestart::DirectFreeKick => 1800,
-            PassOriginRestart::IndirectFreeKick => 1100,
+            // The match clock advances 18x faster than the physics clock:
+            // 140 ticks = 25.2 match seconds (1.4 s wall time), while
+            // 100 ticks = 18 match seconds (1.0 s wall time). The old
+            // 18 s / 11 s wall waits were accidentally scaled as real time.
+            PassOriginRestart::DirectFreeKick => 140,
+            PassOriginRestart::IndirectFreeKick => 100,
             PassOriginRestart::Penalty => 4000,
             PassOriginRestart::OpenPlay | PassOriginRestart::DropBall => 0,
         }
@@ -685,6 +695,18 @@ mod tests {
     const TAKER: u32 = 10;
     const MATE: u32 = 11;
     const DEFENDER: u32 = 20;
+
+    #[test]
+    fn restart_routines_stay_on_the_physics_tick_clock() {
+        assert_eq!(PassOriginRestart::ThrowIn.set_routine_ticks(), 56);
+        assert_eq!(PassOriginRestart::GoalKick.set_routine_ticks(), 150);
+        assert_eq!(PassOriginRestart::Corner.set_routine_ticks(), 1500);
+        assert_eq!(PassOriginRestart::DirectFreeKick.set_routine_ticks(), 140);
+        assert_eq!(PassOriginRestart::IndirectFreeKick.set_routine_ticks(), 100);
+        assert_eq!(PassOriginRestart::Penalty.set_routine_ticks(), 4000);
+        assert_eq!(PassOriginRestart::OpenPlay.set_routine_ticks(), 0);
+        assert_eq!(PassOriginRestart::DropBall.set_routine_ticks(), 0);
+    }
 
     #[test]
     fn a_corner_scramble_stays_a_corner() {

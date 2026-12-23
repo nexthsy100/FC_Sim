@@ -13,9 +13,9 @@ use crate::r#match::player::strategies::players::ops::defender_skill::{
 use crate::r#match::player::strategies::players::ops::midfielder_skill::MidfielderSkillProfile;
 use crate::r#match::player::strategies::players::ops::skill::traits_bias::TraitBias;
 use crate::r#match::player::strategies::players::ops::skill_composites as sc;
+use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
 use crate::r#match::{
-    MATCH_TIME_INCREMENT_MS, MatchContext, MatchPlayer, MatchPlayerLite, MatchRng, PlayerSide,
-    StateProcessingContext,
+    MatchContext, MatchPlayer, MatchPlayerLite, MatchRng, PlayerSide, StateProcessingContext,
 };
 #[cfg(feature = "match-logs")]
 use crate::mid_run_diag::DuelDiag;
@@ -102,7 +102,7 @@ impl EngagementClock {
     /// Seconds of match time one full AI tick advances. The engine
     /// alternates full ticks with movement-only light ones and only the
     /// full ones run the state machine.
-    pub const TICK_SECONDS: f32 = (MATCH_TIME_INCREMENT_MS * 2) as f32 / 1000.0;
+    pub const TICK_SECONDS: f32 = (PHYSICS_STEP_MS * 2) as f32 / 1000.0;
 
     /// One AI tick's share of a rate quoted over `window` seconds.
     #[inline]
@@ -114,7 +114,7 @@ impl EngagementClock {
     /// on every tick, full or light.
     #[inline]
     pub fn per_engine_tick(rate: f32, window: f32) -> f32 {
-        1.0 - (1.0 - rate).powf(MATCH_TIME_INCREMENT_MS as f32 / 1000.0 / window)
+        1.0 - (1.0 - rate).powf(PHYSICS_STEP_MS as f32 / 1000.0 / window)
     }
 }
 

@@ -1064,6 +1064,31 @@ impl ForwardRunningState {
         .velocity
     }
 
+    /// Resolve a non-zero escape direction when a carrier has settled
+    /// over the ball. If a defender is exactly on the carrier's position,
+    /// the away vector has no direction; fall back toward the opponent goal
+    /// rather than returning a zero movement vector and pinning the carrier.
+    fn settle_direction(
+        me: Vector3<f32>,
+        nearest_opponent: Option<Vector3<f32>>,
+        opponent_goal: Vector3<f32>,
+    ) -> Vector3<f32> {
+        let away = nearest_opponent.map(|position| me - position);
+        let candidate = match away {
+            Some(direction) if direction.norm_squared() >= 1.0e-4 => direction,
+            _ => opponent_goal - me,
+        };
+
+        if candidate.norm_squared() >= 1.0e-4 {
+            candidate.normalize()
+        } else {
+            // Degenerate geometry must still produce a deterministic
+            // non-zero direction; the match player's goal vector is
+            // normally non-degenerate, so this is only a final safeguard.
+            Vector3::x()
+        }
+    }
+
     /// What a carrier does when the carry model has run out of things to
     /// say — the target has collapsed to within touching distance of his
     /// own feet.
@@ -1104,22 +1129,11 @@ impl ForwardRunningState {
                 da.partial_cmp(&db).unwrap_or(Ordering::Equal)
             });
 
-        let direction = match nearest {
-            Some(opponent) => {
-                let away = me - opponent.position;
-                if away.norm_squared() < 1.0e-4 {
-                    return Vector3::zeros();
-                }
-                away.normalize()
-            }
-            None => {
-                let to_goal = ctx.player().opponent_goal_position() - me;
-                if to_goal.norm_squared() < 1.0e-4 {
-                    return Vector3::zeros();
-                }
-                to_goal.normalize()
-            }
-        };
+        let direction = Self::settle_direction(
+            me,
+            nearest.map(|opponent| opponent.position),
+            ctx.player().opponent_goal_position(),
+        );
 
         SteeringBehavior::Seek {
             target: me + direction * SHIELD_REACH,
@@ -1602,5 +1616,61 @@ impl ForwardRunningState {
             })
             .max_by(|a, b| a.1.total_cmp(&b.1))
             .map(|(t, _)| t)
+    }
+}
+
+
+#[cfg(test)]
+mod settle_over_the_ball_tests {
+    use super::ForwardRunningState;
+    use nalgebra::Vector3;
+
+    #[test]
+    fn overlapping_opponent_uses_goal_direction_instead_of_zero() {
+        let me = Vector3::new(10.0, 20.0, 0.0);
+        let direction = ForwardRunningState::settle_direction(
+            me,
+            Some(me),
+            Vector3::new(110.0, 20.0, 0.0),
+        );
+
+        assert!((direction.x - 1.0).abs() < 1.0e-5);
+        assert!(direction.y.abs() < 1.0e-5);
+        assert!((direction.norm() - 1.0).abs() < 1.0e-5);
+    }
+
+    #[test]
+    fn nearby_opponent_keeps_the_normal_away_direction() {
+        let me = Vector3::new(10.0, 20.0, 0.0);
+        let direction = ForwardRunningState::settle_direction(
+            me,
+            Some(Vector3::new(10.0, 10.0, 0.0)),
+            Vector3::new(110.0, 20.0, 0.0),
+        );
+
+        assert!(direction.x.abs() < 1.0e-5);
+        assert!((direction.y - 1.0).abs() < 1.0e-5);
+    }
+
+    #[test]
+    fn no_nearby_opponent_uses_goal_direction() {
+        let me = Vector3::new(10.0, 20.0, 0.0);
+        let direction = ForwardRunningState::settle_direction(
+            me,
+            None,
+            Vector3::new(10.0, 120.0, 0.0),
+        );
+
+        assert!(direction.x.abs() < 1.0e-5);
+        assert!((direction.y - 1.0).abs() < 1.0e-5);
+    }
+
+    #[test]
+    fn degenerate_goal_geometry_still_returns_nonzero_direction() {
+        let me = Vector3::new(10.0, 20.0, 0.0);
+        let direction = ForwardRunningState::settle_direction(me, Some(me), me);
+
+        assert!(direction.norm() > 0.99);
+        assert!(direction.x > 0.99);
     }
 }

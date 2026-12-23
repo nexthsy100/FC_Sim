@@ -498,6 +498,9 @@ fn live_snapshot_json(session_id: u64, snapshot: LiveMatchSnapshot) -> String {
         "home_score": snapshot.home_score, "away_score": snapshot.away_score,
         "field_width": snapshot.field_width, "field_height": snapshot.field_height,
         "ball": {"x": snapshot.ball_x, "y": snapshot.ball_y, "z": snapshot.ball_z, "owner_id": snapshot.ball_owner_id},
+        "playing_phase": snapshot.playing_phase,
+        "restart_origin": snapshot.restart_origin,
+        "dead_time_reason": snapshot.dead_time_reason,
         "players": players, "events": [], "is_finished": snapshot.is_finished
     })).unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error.to_string())))
 }
