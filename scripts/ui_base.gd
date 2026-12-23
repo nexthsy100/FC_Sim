@@ -65,7 +65,7 @@ func add_button(parent: Node, caption: String, callback: Callable, primary: bool
 func request_training_abandon() -> void:
 	var dialog := ConfirmationDialog.new()
 	dialog.title = "훈련 포기"
-	dialog.dialog_text = "훈련을 포기하면 훈련 포인트 5P를 사용합니다. 훈련 목록으로 돌아갈까요?"
+	dialog.dialog_text = "훈련을 포기하면 훈련 포인트 5P를 사용합니다. 커리어 홈으로 돌아갈까요?"
 	dialog.ok_button_text = "포기하기"
 	dialog.cancel_button_text = "계속 훈련"
 	add_child(dialog)
@@ -73,7 +73,7 @@ func request_training_abandon() -> void:
 		var result: Dictionary = GameState.consume_training_points(5)
 		dialog.queue_free()
 		if bool(result.get("success", false)):
-			SceneRouter.go("res://scenes/training.tscn")
+			SceneRouter.go("res://scenes/career_lobby.tscn")
 	)
 	dialog.canceled.connect(dialog.queue_free)
 	dialog.popup_centered()
