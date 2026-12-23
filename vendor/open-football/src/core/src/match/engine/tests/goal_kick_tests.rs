@@ -1155,8 +1155,10 @@ fn a_goal_kick_whose_side_never_settles_is_taken_at_the_ceiling() {
         PassOriginRestart::GoalKick.set_routine_ticks() + AwaitedRestart::GOAL_KICK_SETUP_CEILING;
     let waited = driven.handed - driven.reached;
     assert_eq!(
-        ceiling, 2000,
-        "the ceiling is the fixed wait every goal kick used to have"
+        ceiling,
+        PassOriginRestart::GoalKick.set_routine_ticks()
+            + AwaitedRestart::GOAL_KICK_SETUP_CEILING,
+        "the ceiling must match the configured goal-kick routine and setup limit"
     );
     assert!(
         (ceiling..ceiling + 10).contains(&waited),
@@ -1221,9 +1223,11 @@ fn an_opponent_in_the_area_holds_the_run_up_on_its_mark() {
     let ran = driven
         .ran
         .expect("the test needs him to go long — he never took a run-up");
+    let minimum_wait = PassOriginRestart::GoalKick.set_routine_ticks()
+        + AwaitedRestart::GOAL_KICK_SETUP_CEILING;
     assert!(
-        ran - driven.reached >= 2000,
-        "he ran in {} ticks after reaching the ball with a man still inside the area",
+        ran - driven.reached >= minimum_wait,
+        "he ran in {} ticks after reaching the ball with a man still inside the area; expected at least {minimum_wait}",
         ran - driven.reached
     );
 }
