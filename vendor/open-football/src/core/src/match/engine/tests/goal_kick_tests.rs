@@ -334,6 +334,7 @@ fn the_ball_falls_to_the_grass_instead_of_being_dropped_on_it() {
     let mut swaps = 0;
     for _ in 0..400 {
         context.increment_time();
+        context.note_simulation_step();
         let players = field.players.clone();
         field
             .ball
@@ -543,6 +544,7 @@ fn nobody_may_touch_a_dead_ball_including_its_taker() {
             break;
         }
         context.increment_time();
+        context.note_simulation_step();
         let players = field.players.clone();
         field
             .ball
@@ -664,6 +666,7 @@ fn tick(field: &mut MatchField, context: &mut MatchContext) {
     let mut tick_context = GameTickContext::new(field, &context.players);
     FootballEngine::<840, 545>::game_tick(field, context, &mut data, &mut tick_context);
     context.increment_time();
+    context.note_simulation_step();
 }
 
 /// A keeper who plays his goal kicks short: no leg, all touch.
@@ -724,6 +727,7 @@ fn drive_goal_kick(
             meddle(field, context.current_tick().saturating_sub(at));
         }
         context.increment_time();
+        context.note_simulation_step();
         let players = field.players.clone();
         field
             .ball
