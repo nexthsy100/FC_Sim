@@ -257,7 +257,7 @@ func _build_blocked_screen(message: String) -> void:
 	var root := make_root()
 	add_title(root, _title_text(), _subtitle_text())
 	add_label(root, message, 18, GOLD)
-	add_button(root, "훈련 목록으로", func(): SceneRouter.go("res://scenes/training.tscn"), true)
+	add_button(root, "훈련 목록으로", func(): SceneRouter.go("res://scenes/career_lobby.tscn"), true)
 
 func _build_stage() -> void:
 	# 훈련 상단 HUD 안에 설정 버튼이 있으므로 전역 버튼은 숨긴다.
@@ -475,7 +475,7 @@ func _build_result_panel(overlay: Control) -> void:
 	panel.add_child(content)
 	result_label = add_label(content, "훈련 결과", 20, GOLD)
 	retry_button = add_button(content, "다시 훈련", _retry_training, true)
-	add_button(content, "훈련 목록으로", func(): SceneRouter.go("res://scenes/training.tscn"))
+	add_button(content, "훈련 목록으로", func(): SceneRouter.go("res://scenes/career_lobby.tscn"))
 
 func _connect_handler_signals() -> void:
 	var handler: KickInput25D = active_training.player.kick_handler
