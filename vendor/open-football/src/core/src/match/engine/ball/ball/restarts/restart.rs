@@ -499,6 +499,41 @@ impl Ball {
             );
         }
 
+        // Entry probe is deliberately before run-out handling: the later
+        // approach probe is skipped when this phase returns early. This lets
+        // runtime logs distinguish an uncalled restart path from an early
+        // run-out return or a stale DLL. Diagnostic only; no match state changes.
+        #[cfg(feature = "match-logs")]
+        {
+            static RESTART_TICK_ENTRY_SAMPLES: std::sync::atomic::AtomicUsize =
+                std::sync::atomic::AtomicUsize::new(0);
+            let now = context.current_tick();
+            if now.is_multiple_of(100) {
+                let sample = RESTART_TICK_ENTRY_SAMPLES.fetch_add(
+                    1,
+                    std::sync::atomic::Ordering::Relaxed,
+                );
+                if sample < 512 {
+                    eprintln!(
+                        "[RestartTickEntryDiag] tick={} origin={:?} taker={} team={} side={:?} ball=({:.2},{:.2},{:.2}) spot=({:.2},{:.2},{:.2}) carrying={} take_from={:?}",
+                        now,
+                        await_state.origin,
+                        taker.id,
+                        taker.team_id,
+                        taker.side,
+                        self.position.x,
+                        self.position.y,
+                        self.position.z,
+                        await_state.spot.x,
+                        await_state.spot.y,
+                        await_state.spot.z,
+                        await_state.carrying,
+                        await_state.take_from,
+                    );
+                }
+            }
+        }
+
         if !self.tick_restart_run_out(&mut await_state, context, taker, events) {
             return;
         }
