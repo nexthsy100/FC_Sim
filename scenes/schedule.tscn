@@ -31,9 +31,9 @@ layout_mode = 1
 anchors_preset = 1
 offset_left = 16.0
 offset_top = 14.0
-offset_right = 150.0
+offset_right = 218.0
 offset_bottom = 68.0
-text = "‹ 뒤로"
+text = "⌂ 커리어 홈"
 
 [node name="SettingsButton" parent="." instance=ExtResource("4_icon")]
 z_index = 100
