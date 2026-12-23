@@ -1,0 +1,3 @@
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 47s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)

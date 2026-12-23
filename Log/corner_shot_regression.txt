@@ -1,18 +1,15 @@
 ===== FC_Sim Corner Shot Regression =====
 Branch: balance/match-balance
-Started: 2026-12-23 22:36:02.23
+Started: 2026-12-23 22:48:15.87
 Command: cargo test --locked --manifest-path vendor\open-football\Cargo.toml -p core --lib corners_bring_shots_without_the_keeper_owning_the_box -- --test-threads=1
+
+running 1 test
+test r#match::engine::tests::dead_ball_kick_tests::corners_bring_shots_without_the_keeper_owning_the_box ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6874 filtered out; finished in 2594.74s
+
    Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
-error[E0599]: no method named `len` found for struct `std::ops::Range<Idx>` in the current scope
-   --> src\core\src\match\engine\tests\dead_ball_kick_tests.rs:726:27
-    |
-726 |         let total = seeds.len() as u64;
-    |                           ^^^
-    |
-help: there is a method `le` with a similar name, but with different arguments
-   --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core\src\iter\traits\iterator.rs:3983:4
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 47s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
 
-For more information about this error, try `rustc --explain E0599`.
-error: could not compile `core` (lib test) due to 1 previous error
-
-CARGO_EXIT_CODE=0
+CARGO_EXIT_CODE=1
