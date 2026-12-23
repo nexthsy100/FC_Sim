@@ -181,6 +181,7 @@ fn a_taker_who_never_arrives_is_placed_rather_than_waited_for() {
             break;
         }
         context.increment_time();
+        context.note_simulation_step();
         let players = field.players.clone();
         field
             .ball
@@ -228,6 +229,7 @@ fn a_ball_put_out_runs_off_the_pitch_and_stays_there() {
     for _ in 0..300 {
         let before = field.ball.position;
         context.increment_time();
+        context.note_simulation_step();
         let players = field.players.clone();
         field.ball.update_light(&mut context, &players, &mut events);
         let step = (field.ball.position - before).magnitude();
@@ -319,6 +321,7 @@ fn take_the_throw(field: &mut MatchField, context: &mut MatchContext) -> Option<
             }
         }
         context.increment_time();
+        context.note_simulation_step();
         let players = field.players.clone();
         field
             .ball
