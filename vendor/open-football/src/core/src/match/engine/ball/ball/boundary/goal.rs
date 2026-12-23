@@ -525,7 +525,7 @@ impl Ball {
         #[cfg(feature = "match-logs")]
         {
             let keeper = players.iter().find(|p| p.id == gk_id);
-            eprintln!(
+            println!(
                 "[RestartAwardDiag] origin=GoalKick taker={} team={:?} side={:?} ball=({:.2},{:.2},{:.2}) spot=({:.2},{:.2}) walk={:.2} runs_out={} owner_before={:?}",
                 gk_id,
                 keeper.map(|p| p.team_id),
@@ -824,7 +824,7 @@ impl Ball {
         events: &mut EventCollection,
     ) {
         #[cfg(feature = "match-logs")]
-        eprintln!(
+        println!(
             "[RestartAwardDiag] origin=Corner taker={} team={} side={:?} ball=({:.2},{:.2},{:.2}) died_at=({:.2},{:.2}) arc=({:.2},{:.2}) walk={} runs_out={} taker_xy=({:.2},{:.2}) fetch_gap={:.2}",
             taker.id,
             taker.team_id,
