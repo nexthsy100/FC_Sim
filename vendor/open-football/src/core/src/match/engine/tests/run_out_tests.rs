@@ -90,6 +90,26 @@ impl RunOutMatch {
         }
     }
 
+    fn restart_debug(&self) -> String {
+        let ball = &self.field.ball;
+        let restart = ball.awaiting_restart.map(|r| format!(
+            "origin={:?} taker={} spot=({:.1},{:.1},{:.1}) take_from={:?} settled={} carrying={} patience={} awarded={} settled_tick={:?}",
+            r.origin, r.taker_id, r.spot.x, r.spot.y, r.spot.z, r.take_from,
+            r.settled, r.carrying, r.patience_ticks, r.awarded_tick, r.settled_tick
+        )).unwrap_or_else(|| "none".to_string());
+        let taker = ball.awaiting_restart.and_then(|r| self.field.players.iter().find(|p| p.id == r.taker_id))
+            .map(|p| format!(
+                "id={} pos=({:.1},{:.1}) speed={:.3} state={} off_pitch={} station={:?}",
+                p.id, p.position.x, p.position.y, p.velocity.norm(), p.state.compact_id(),
+                p.off_pitch, p.set_piece_station
+            )).unwrap_or_else(|| "none".to_string());
+        format!(
+            "tick={} ball=({:.1},{:.1},{:.1}) vel=({:.3},{:.3},{:.3}) restart=[{}] run_up={:?} taker=[{}]",
+            self.context.current_tick(), ball.position.x, ball.position.y, ball.position.z,
+            ball.velocity.x, ball.velocity.y, ball.velocity.z, restart, ball.goal_kick_run_up, taker
+        )
+    }
+
     fn tick(&mut self) {
         self.context.increment_time();
         FootballEngine::<WIDTH, HEIGHT>::game_tick(
@@ -310,7 +330,7 @@ fn the_keeper_fetches_it_from_behind_the_goal_and_restarts_on_the_pitch() {
             break;
         }
     }
-    let elapsed = resolved.expect("the goal kick never got taken");
+    let elapsed = resolved.unwrap_or_else(|| panic!("the goal kick never got taken: {}", m.restart_debug()));
 
     assert_eq!(
         m.field.ball.pending_set_piece_teleport, None,
@@ -420,7 +440,7 @@ fn a_taken_restart_leaves_nobody_holding_a_station() {
                 break;
             }
         }
-        assert!(done, "the goal kick never got taken");
+        assert!(done, "the goal kick never got taken: {}", m.restart_debug());
         seen
     };
     assert!(
