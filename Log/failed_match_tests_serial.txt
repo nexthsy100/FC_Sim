@@ -1,0 +1,16 @@
+FC_Sim serial recheck started
+Project=D:\FC\FC_Sim
+Previously failing tests=30
+
+[RUN 30/30] %T
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 00s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 6875 filtered out; finished in 0.00s
+
+[RESULT] PASS %T
+
+[SUMMARY] TOTAL=30 PASSED=1 FAILED=0
