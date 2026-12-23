@@ -100,7 +100,8 @@ impl PassOriginRestart {
         // clock. Keep routine durations on that same clock. The match clock
         // advances independently by MATCH_CLOCK_STEP_MS per physics step.
         match self {
-            PassOriginRestart::ThrowIn => 400,
+            // 10 match seconds at the 18x match-clock compression = 56 physics ticks.
+            PassOriginRestart::ThrowIn => 56,
             PassOriginRestart::GoalKick => 250,
             PassOriginRestart::Corner => 1500,
             // The match clock advances 18x faster than the physics clock:
@@ -696,7 +697,7 @@ mod tests {
 
     #[test]
     fn restart_routines_stay_on_the_physics_tick_clock() {
-        assert_eq!(PassOriginRestart::ThrowIn.set_routine_ticks(), 400);
+        assert_eq!(PassOriginRestart::ThrowIn.set_routine_ticks(), 56);
         assert_eq!(PassOriginRestart::GoalKick.set_routine_ticks(), 250);
         assert_eq!(PassOriginRestart::Corner.set_routine_ticks(), 1500);
         assert_eq!(PassOriginRestart::DirectFreeKick.set_routine_ticks(), 140);
