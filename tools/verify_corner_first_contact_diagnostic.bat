@@ -12,7 +12,7 @@ if not exist "Log" mkdir "Log"
 for /f "delims=" %%B in ('git branch --show-current 2^>nul') do set "CURRENT_BRANCH=%%B"
 if not "%CURRENT_BRANCH%"=="balance/match-balance" (
     set "EXIT_CODE=2"
-    set "CAUSE=Expected branch balance/match-balance but found %CURRENT_BRANCH%.
+    set "CAUSE=Expected branch balance/match-balance but found %CURRENT_BRANCH%."
     goto :fail
 )
 
