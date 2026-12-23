@@ -1,26 +1,26 @@
    Compiling core v1.9.330 (E:\01\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 21.44s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 21.07s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
 
 running 13 tests
-test r#match::engine::tests::match_clock_tests::the_last_third_is_read_off_the_whole_match ... ok
-test r#match::engine::tests::match_clock_tests::current_tick_is_simulation_time_and_match_tick_is_match_clock_time ... ok
 test r#match::engine::tests::match_clock_tests::simulation_and_integrated_physics_clocks_are_independent ... ok
-test r#match::engine::tests::match_clock_tests::a_booking_holds_the_restart_and_reads_as_booking_time ... ok
-test r#match::engine::tests::match_clock_tests::waiting_for_a_throw_in_is_not_added_back ... ok
-test r#match::engine::tests::match_clock_tests::the_closing_stage_is_the_end_of_the_second_half_and_of_extra_time ... ok
 test r#match::engine::tests::match_clock_tests::post_concede_window_uses_match_clock_duration ... ok
-test r#match::engine::tests::match_clock_tests::dead_time_outside_a_period_changes_nothing ... ok
 test r#match::engine::tests::match_clock_tests::a_penalty_holds_the_period_open_until_it_is_finished ... ok
+test r#match::engine::tests::match_clock_tests::current_tick_is_simulation_time_and_match_tick_is_match_clock_time ... ok
+test r#match::engine::tests::match_clock_tests::the_last_third_is_read_off_the_whole_match ... ok
+test r#match::engine::tests::match_clock_tests::waiting_for_a_throw_in_is_not_added_back ... ok
+test r#match::engine::tests::match_clock_tests::a_booking_holds_the_restart_and_reads_as_booking_time ... ok
 test r#match::engine::tests::match_clock_tests::one_half_is_45_match_minutes_in_150_seconds_of_simulation_time ... ok
+test r#match::engine::tests::match_clock_tests::dead_time_outside_a_period_changes_nothing ... ok
 test r#match::engine::tests::match_clock_tests::extra_time_is_two_periods_with_a_change_of_ends_between_them ... ok
+test r#match::engine::tests::match_clock_tests::the_closing_stage_is_the_end_of_the_second_half_and_of_extra_time ... ok
 test r#match::engine::tests::match_clock_tests::a_busier_period_ends_later ... ok
 test r#match::engine::tests::match_clock_tests::a_level_knockout_plays_both_periods_of_extra_time ... ok
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 6861 filtered out; finished in 7.12s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 6861 filtered out; finished in 7.13s
 
    Compiling core v1.9.330 (E:\01\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.35s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.64s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
 
 running 1 test
@@ -29,7 +29,7 @@ test r#match::engine::player::state::state_id_tests::restart_taker_speed_boost_o
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6873 filtered out; finished in 0.00s
 
    Compiling core v1.9.330 (E:\01\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.73s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.07s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
 
 running 1 test
@@ -38,7 +38,7 @@ test r#match::engine::ball::ball::restarts::awaited::tests::restart_routines_sta
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6873 filtered out; finished in 0.00s
 
    Compiling core v1.9.330 (E:\01\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.62s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.55s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
 
 running 1 test
@@ -47,7 +47,7 @@ test r#match::engine::officiating::management::time_wasting::tests::free_kicks_d
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6873 filtered out; finished in 0.00s
 
    Compiling core v1.9.330 (E:\01\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.43s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.73s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
 
 running 1 test
@@ -56,14 +56,14 @@ test r#match::engine::officiating::referee::tests::disciplinary_restart_pauses_a
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6873 filtered out; finished in 0.00s
 
    Compiling core v1.9.330 (E:\01\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 01s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.65s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
 
 running 4 tests
-test r#match::engine::player::strategies::forwarders::states::running::settle_over_the_ball_tests::no_nearby_opponent_uses_goal_direction ... ok
-test r#match::engine::player::strategies::forwarders::states::running::settle_over_the_ball_tests::overlapping_opponent_uses_goal_direction_instead_of_zero ... ok
 test r#match::engine::player::strategies::forwarders::states::running::settle_over_the_ball_tests::nearby_opponent_keeps_the_normal_away_direction ... ok
 test r#match::engine::player::strategies::forwarders::states::running::settle_over_the_ball_tests::degenerate_goal_geometry_still_returns_nonzero_direction ... ok
+test r#match::engine::player::strategies::forwarders::states::running::settle_over_the_ball_tests::no_nearby_opponent_uses_goal_direction ... ok
+test r#match::engine::player::strategies::forwarders::states::running::settle_over_the_ball_tests::overlapping_opponent_uses_goal_direction_instead_of_zero ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 6870 filtered out; finished in 0.00s
 
@@ -98,5 +98,5 @@ warning: `fc_sim_native` (lib) generated 3 warnings
 [INFO] GDEXTENSION_CONFIG=E:\01\FC_Sim\dll\fc_sim_native.gdextension
 [INFO] DEBUG_AND_RELEASE_LIBRARY=E:\01\FC_Sim\dll\fc_sim_native.dll
 [INFO] DEBUG_DLL_REQUIRED=false
-[INFO] BUILD_SHA256=57233592112EA49FC3C8FE96631779983693FCF3A42B7D3F41CE0B704EFFE2EE
-[INFO] INSTALLED_SHA256=57233592112EA49FC3C8FE96631779983693FCF3A42B7D3F41CE0B704EFFE2EE
+[INFO] BUILD_SHA256=6022EF1319B1E77E03B5A83939CE53ADDF64E4021CA62CA74D7A834B0E5FBAF3
+[INFO] INSTALLED_SHA256=6022EF1319B1E77E03B5A83939CE53ADDF64E4021CA62CA74D7A834B0E5FBAF3
