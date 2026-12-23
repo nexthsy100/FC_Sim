@@ -55,7 +55,8 @@ func _ready() -> void:
 
 
 func _go_back_to_preparation() -> void:
-	get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
+	print("[MatchStart] BACK_TO_CAREER_HOME")
+	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
 
 func _on_settings_pressed() -> void:
 	($SettingsDialog as AcceptDialog).popup_centered(Vector2i(680, 820))
