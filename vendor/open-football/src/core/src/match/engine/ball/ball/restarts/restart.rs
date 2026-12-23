@@ -484,6 +484,78 @@ impl Ball {
         }
         self.pin_dead_ball(&mut await_state, taker);
         let progress = self.restart_progress(&mut await_state, context, players, taker);
+
+        // Bounded, diagnostic-only census for delayed dead-ball restarts.
+        // One sample per second, plus the first sample; no gameplay state is changed.
+        #[cfg(feature = "match-logs")]
+        {
+            static RESTART_APPROACH_SAMPLES: std::sync::atomic::AtomicUsize =
+                std::sync::atomic::AtomicUsize::new(0);
+            if (progress.waited <= 1 || progress.now.is_multiple_of(100) {
+                let sample = RESTART_APPROACH_SAMPLES.fetch_add(
+                    1,
+                    std::sync::atomic::Ordering::Relaxed,
+                );
+                if sample < 512 {
+                    let nearest_opponent = players
+                        .iter()
+                        .filter(|p| !p.off_pitch && p.side.is_some() && p.side != taker.side)
+                        .map(|p| (p, (p.position - taker.position).norm()))
+                        .min_by(|a, b| a.1.total_cmp(&b.1));
+                    let opponents_within_two = players
+                        .iter()
+                        .filter(|p| {
+                            !p.off_pitch
+                                && p.side.is_some()
+                                && p.side != taker.side
+                                && (p.position - taker.position).norm() <= 2.0
+                        })
+                        .count();
+                    let (opponent_id, opponent_gap, opponent_state, opponent_speed) =
+                        nearest_opponent
+                            .map(|(p, gap)| {
+                                (
+                                    Some(p.id),
+                                    gap,
+                                    p.state.compact_id(),
+                                    p.velocity.norm(),
+                                )
+                            })
+                            .unwrap_or((None, f32::INFINITY, 0, 0.0));
+                    eprintln!(
+                        "[RestartApproachDiag] tick={} origin={:?} taker={} team={} side={:?}                          ball=({:.2},{:.2},{:.2}) spot=({:.2},{:.2},{:.2}) owner={:?}                          taker_xy=({:.2},{:.2}) taker_gap={:.2} taker_state={} taker_speed={:.3}                          arrived={} routine_done={} formed={} expired={} waited_ticks={}                          nearest_opp={:?} opp_gap={:.2} opp_state={} opp_speed={:.3} opps_within_2m={}",
+                        progress.now,
+                        await_state.origin,
+                        taker.id,
+                        taker.team_id,
+                        taker.side,
+                        self.position.x,
+                        self.position.y,
+                        self.position.z,
+                        await_state.spot.x,
+                        await_state.spot.y,
+                        await_state.spot.z,
+                        self.current_owner,
+                        taker.position.x,
+                        taker.position.y,
+                        progress.range,
+                        taker.state.compact_id(),
+                        taker.velocity.norm(),
+                        progress.arrived,
+                        progress.routine_done,
+                        progress.formed,
+                        progress.expired,
+                        progress.waited,
+                        opponent_id,
+                        opponent_gap,
+                        opponent_state,
+                        opponent_speed,
+                        opponents_within_two,
+                    );
+                }
+            }
+        }
+
         if self.tick_goal_kick_run_up(&mut await_state, taker, &progress, players, context, events)
         {
             return;
