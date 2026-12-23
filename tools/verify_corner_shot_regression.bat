@@ -26,7 +26,7 @@ echo [2/3] Running corner shot regression. Detailed output is saved to %LOG%
 set "STAGE=CORNER_CARGO_TEST"
 rem Run through cmd so native cargo/rustc output is captured without PowerShell
 rem converting stderr into NativeCommandError records.
-cmd /d /c "cargo test --locked --manifest-path vendor\open-football\Cargo.toml -p core --lib corners_bring_shots_without_the_keeper_owning_the_box -- --test-threads=1 --nocapture >> %LOG% 2>&1"
+cmd /d /c "cargo test --locked --manifest-path vendor\open-football\Cargo.toml -p core --lib corners_bring_shots_without_the_keeper_owning_the_box -- --test-threads=1 >> %LOG% 2>&1"
 set "EXIT_CODE=%ERRORLEVEL%"
 >> "%LOG%" echo.
 >> "%LOG%" echo CARGO_EXIT_CODE=%EXIT_CODE%
