@@ -866,17 +866,16 @@ fn corner_first_contact_timing_diagnostic() {
         samples.len(), attacker, defender, keeper, no_contact, min_delay, average_delay, max_delay,
     );
     for (slot, checkpoint) in CORNER_APPROACH_CHECKPOINTS.iter().enumerate() {
-        let average = |select: fn(&CornerPhase) -> &[Option<f32>; 9]| {
-            let values: Vec<f32> = samples.iter().filter_map(|sample| select(sample)[slot]).collect();
+        let average = |values: Vec<f32>| {
             if values.is_empty() { None } else { Some(values.iter().sum::<f32>() / values.len() as f32) }
         };
         let format_avg = |value: Option<f32>| value.map_or_else(|| "n/a".to_string(), |v| format!("{v:.1}"));
         report.push_str(&format!(
-            "CORNER_APPROACH tick={} attacker_avg={} defender_avg={} keeper_avg={}\\n",
+            "CORNER_APPROACH tick={} attacker_avg={} defender_avg={} keeper_avg={}\n",
             checkpoint,
-            format_avg(average(|p| &p.attacker_nearest)),
-            format_avg(average(|p| &p.defender_nearest)),
-            format_avg(average(|p| &p.keeper_nearest)),
+            format_avg(average(samples.iter().filter_map(|p| p.attacker_nearest[slot]).collect())),
+            format_avg(average(samples.iter().filter_map(|p| p.defender_nearest[slot]).collect())),
+            format_avg(average(samples.iter().filter_map(|p| p.keeper_nearest[slot]).collect())),
         ));
     }
     assert_eq!(
