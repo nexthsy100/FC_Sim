@@ -86,4 +86,4 @@ text = "다시 훈련"
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 theme_override_font_sizes/font_size = 31
-text = "훈련 목록으로"
+text = "커리어 홈으로"
