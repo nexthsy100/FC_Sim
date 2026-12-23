@@ -65,7 +65,7 @@ echo In the game: Career Home - select the next scheduled match - preparation - 
 echo Play one match only. When finished or if it freezes, close the game window.
 echo The diagnostic log will be finalized after the game closes.
 set "STAGE=GODOT_LIVE_SESSION"
-"%GODOT_EXE%" --path "%CD%" > "%LOG%" 2>&1
+"%GODOT_EXE%" --path "%CD%" >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
   set "CAUSE=Godot exited with a non-zero code. Review the captured engine log."
