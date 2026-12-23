@@ -263,7 +263,7 @@ impl Ball {
         #[cfg(feature = "match-logs")]
         {
             let taker = players.iter().find(|p| p.id == thrower_id);
-            eprintln!(
+            println!(
                 "[RestartAwardDiag] origin=ThrowIn taker={} team={:?} side={:?} ball=({:.2},{:.2}) spot=({:.2},{:.2}) walk={:.2} runs_out={} last_toucher_side={:?}",
                 thrower_id,
                 taker.map(|p| p.team_id),
@@ -514,7 +514,7 @@ impl Ball {
                     std::sync::atomic::Ordering::Relaxed,
                 );
                 if sample < 512 {
-                    eprintln!(
+                    println!(
                         "[RestartTickEntryDiag] tick={} origin={:?} taker={} team={} side={:?} ball=({:.2},{:.2},{:.2}) spot=({:.2},{:.2},{:.2}) carrying={} take_from={:?}",
                         now,
                         await_state.origin,
@@ -577,7 +577,7 @@ impl Ball {
                                 )
                             })
                             .unwrap_or((None, f32::INFINITY, 0, 0.0));
-                    eprintln!(
+                    println!(
                         "[RestartApproachDiag] tick={} origin={:?} taker={} team={} side={:?}                          ball=({:.2},{:.2},{:.2}) spot=({:.2},{:.2},{:.2}) owner={:?}                          taker_xy=({:.2},{:.2}) taker_gap={:.2} taker_state={} taker_speed={:.3}                          arrived={} routine_done={} formed={} expired={} waited_ticks={}                          nearest_opp={:?} opp_gap={:.2} opp_state={} opp_speed={:.3} opps_within_2m={}",
                         progress.now,
                         await_state.origin,
@@ -863,7 +863,7 @@ impl Ball {
                     )
                 })
                 .collect();
-            eprintln!(
+            println!(
                 "[CornerSetupWaitDiag] tick={} taker={} box_count={} target={} elapsed_since_settled={} attackers=[{}]",
                 now,
                 taker.id,
@@ -1139,7 +1139,7 @@ impl Ball {
     ) -> bool {
         if !progress.arrived {
             #[cfg(feature = "match-logs")]
-            eprintln!(
+            println!(
                 "[RestartTimeoutDiag] origin={:?} taker={} team={} waited_ticks={} gap={:.2} xy=({:.2},{:.2}) state={} speed={:.3} ball=({:.2},{:.2}) spot=({:.2},{:.2})",
                 await_state.origin,
                 taker.id,
@@ -1262,7 +1262,7 @@ impl Ball {
         let _ = progress;
         #[cfg(feature = "match-logs")]
         {
-            eprintln!(
+            println!(
                 "[RestartCompleteDiag] origin={:?} taker={} team={} waited_ticks={} arrived={} gap={:.2} xy=({:.2},{:.2}) state={} speed={:.3} ball=({:.2},{:.2})",
                 await_state.origin,
                 taker.id,
