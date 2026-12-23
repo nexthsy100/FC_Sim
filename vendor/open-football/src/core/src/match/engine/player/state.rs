@@ -534,6 +534,18 @@ impl DecisionResolver {
                 };
             }
             if visited[..seen].contains(&next.compact_id()) {
+                #[cfg(feature = "match-logs")]
+                if player.id == 109 {
+                    println!(
+                        "[FC_Sim][StateCycleDiag] player_id={} current_state={} first_state={} from_state={} repeated_state={} in_state_time={}",
+                        player.id,
+                        player.state.compact_id(),
+                        first.compact_id(),
+                        at.compact_id(),
+                        next.compact_id(),
+                        player.in_state_time
+                    );
+                }
                 return ResolvedDecision::default();
             }
             visited[seen] = next.compact_id();
