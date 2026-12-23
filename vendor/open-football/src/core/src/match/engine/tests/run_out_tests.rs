@@ -41,7 +41,7 @@ use crate::r#match::engine::goal::GOAL_WIDTH;
 use crate::r#match::engine::result::Score;
 use crate::r#match::{
     GameTickContext, MatchContext, MatchField, MatchPlayerCollection, PassOriginRestart,
-    PlayerSide, ResultMatchPositionData,
+    MatchState, PlayerSide, ResultMatchPositionData,
 };
 use nalgebra::Vector3;
 
@@ -80,6 +80,11 @@ impl RunOutMatch {
         let players = MatchPlayerCollection::from_squads(&home, &away);
         let field = MatchField::new(WIDTH, HEIGHT, home, away);
         let mut context = MatchContext::new(&field, players, Score::new(1, 2), false, false);
+        // MatchContext::new() deliberately starts at Initial. A live match
+        // tick requires a timed period; keep the period clock and whole-match
+        // clock aligned at the fixture's 10-minute starting point.
+        context.state.set(MatchState::FirstHalf);
+        context.time.time = 10 * 60 * 1000;
         context.total_match_time = 10 * 60 * 1000;
         let tick_context = GameTickContext::new(&field, &context.players);
         RunOutMatch {
@@ -111,7 +116,14 @@ impl RunOutMatch {
     }
 
     fn tick(&mut self) {
-        self.context.increment_time();
+        assert!(
+            self.context.increment_time(),
+            "the RunOutMatch fixture must remain inside a timed match period"
+        );
+        // MatchLoopState::advance() records these clocks before running the
+        // live tick. Calling game_tick() directly does not advance them.
+        self.context.note_simulation_step();
+        self.context.note_physics_step();
         FootballEngine::<WIDTH, HEIGHT>::game_tick(
             &mut self.field,
             &mut self.context,
@@ -157,6 +169,27 @@ impl RunOutMatch {
         }
         None
     }
+}
+
+/// The direct-tick fixture must advance the same clocks as the live
+/// MatchLoopState driver before invoking the engine tick.
+#[test]
+fn run_out_fixture_advances_live_match_clocks() {
+    let mut m = RunOutMatch::new();
+    let before_tick = m.context.current_tick();
+    let before_physics = m.context.physics_tick();
+    let before_match_time = m.context.total_match_time;
+
+    m.tick();
+
+    assert_eq!(m.context.current_tick(), before_tick + 1);
+    assert_eq!(m.context.physics_tick(), before_physics + 1);
+    assert_eq!(
+        m.context.total_match_time,
+        before_match_time + 180,
+        "the timed first-half clock must advance by one match-clock step"
+    );
+    assert_eq!(m.context.state.match_state, MatchState::FirstHalf);
 }
 
 /// **The ball goes past the goal, and stops out there.**
