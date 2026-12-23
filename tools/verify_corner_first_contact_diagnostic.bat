@@ -8,6 +8,7 @@ if errorlevel 1 (
 
 set "STAGE=BRANCH_CHECK"
 set "LOG=Log\corner_first_contact_diagnostic.txt"
+set "DIAG=Log\corner_approach_diagnostic_summary.txt"
 if not exist "Log" mkdir "Log"
 for /f "delims=" %%B in ('git branch --show-current 2^>nul') do set "CURRENT_BRANCH=%%B"
 if not "%CURRENT_BRANCH%"=="balance/match-balance" (
@@ -19,12 +20,14 @@ if not "%CURRENT_BRANCH%"=="balance/match-balance" (
 > "%LOG%" echo ===== FC_Sim Corner First Contact Diagnostic =====
 >> "%LOG%" echo Branch: %CURRENT_BRANCH%
 >> "%LOG%" echo Started: %DATE% %TIME%
->> "%LOG%" echo Command: cargo test --locked --manifest-path vendor\open-football\Cargo.toml -p core --lib corner_first_contact_timing_diagnostic -- --test-threads=1 --nocapture
+>> "%LOG%" echo Command: set FC_CORNER_DIAGNOSTIC_FILE=%DIAG% ^& cargo test --locked --manifest-path vendor\open-football\Cargo.toml -p core --lib corner_first_contact_timing_diagnostic -- --test-threads=1
 
 echo [1/3] Branch check: PASS (%CURRENT_BRANCH%)
-echo [2/3] Running 24-sample first-contact diagnostic. Details: %LOG%
+echo [2/3] Running 24-sample approach diagnostic. Cargo output: %LOG%
 set "STAGE=CORNER_FIRST_CONTACT_DIAGNOSTIC"
-cargo test --locked --manifest-path vendor\open-football\Cargo.toml -p core --lib corner_first_contact_timing_diagnostic -- --test-threads=1 --nocapture >> "%LOG%" 2>&1
+if exist "%DIAG%" del "%DIAG%" >nul 2>&1
+set "FC_CORNER_DIAGNOSTIC_FILE=%DIAG%"
+cargo test --locked --manifest-path vendor\open-football\Cargo.toml -p core --lib corner_first_contact_timing_diagnostic -- --test-threads=1 >> "%LOG%" 2>&1
 set "EXIT_CODE=%ERRORLEVEL%"
 >> "%LOG%" echo.
 >> "%LOG%" echo CARGO_EXIT_CODE=%EXIT_CODE%
@@ -34,7 +37,13 @@ if not "%EXIT_CODE%"=="0" (
 )
 
 set "STAGE=RESULT_CHECK"
-findstr /c:"CORNER_FIRST_CONTACT samples=24" "%LOG%" >nul
+if not exist "%DIAG%" (
+    set "EXIT_CODE=5"
+    set "CAUSE=Compact diagnostic summary file was not created."
+    goto :fail
+)
+type "%DIAG%" >> "%LOG%"
+findstr /c:"CORNER_FIRST_CONTACT samples=24" "%DIAG%" >nul
 if errorlevel 1 (
     set "EXIT_CODE=3"
     set "CAUSE=Diagnostic summary for 24 samples was not found."
@@ -47,7 +56,8 @@ if errorlevel 1 (
     goto :fail
 )
 
-echo [3/3] First-contact diagnostic: PASS (24 samples summarized)
+echo [3/3] First-contact and approach diagnostic: PASS (24 samples; 9 checkpoints)
+echo Summary: %CD%\%DIAG%
 echo Log: %CD%\%LOG%
 exit /b 0
 
