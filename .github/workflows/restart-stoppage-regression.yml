@@ -84,8 +84,13 @@ jobs:
               echo
             } > "$log"
 
-            cargo test --release --locked --manifest-path "$MANIFEST" -p core --lib "$group" -- --nocapture --test-threads=1 >> "$log" 2>&1
-            code=$?
+            # GitHub Actions bash runs with errexit; guard the command so one
+            # failed group is recorded and does not prevent later groups.
+            if cargo test --release --locked --manifest-path "$MANIFEST" -p core --lib "$group" -- --nocapture --test-threads=1 >> "$log" 2>&1; then
+              code=0
+            else
+              code=$?
+            fi
             if [ "$code" -eq 0 ] && grep -Eq 'test result: ok\. [0-9]+ passed; [0-9]+ failed;' "$log"; then
               if grep -Eq 'test result: ok\. [0-9]+ passed; 0 failed;' "$log"; then
                 result="PASS"
