@@ -49,6 +49,12 @@ if errorlevel 1 (
     set "CAUSE=Diagnostic summary for 24 samples was not found."
     goto :fail
 )
+findstr /c:"CORNER_APPROACH tick=240" "%DIAG%" >nul
+if errorlevel 1 (
+    set "EXIT_CODE=6"
+    set "CAUSE=Final 240-tick approach checkpoint was not found."
+    goto :fail
+)
 findstr /c:"test result: ok. 1 passed; 0 failed;" "%LOG%" >nul
 if errorlevel 1 (
     set "EXIT_CODE=4"
