@@ -599,6 +599,8 @@ fn the_wall_stands_off_a_free_kick_until_it_is_kicked() {
 }
 
 /// What became of a corner in the six seconds after it was kicked.
+const CORNER_APPROACH_CHECKPOINTS: [u32; 9] = [0, 30, 60, 90, 120, 150, 180, 210, 240];
+
 #[derive(Debug, Default, Clone, Copy)]
 struct CornerPhase {
     routine: Option<CornerRoutine>,
@@ -612,6 +614,10 @@ struct CornerPhase {
     first_contact_after_kick: Option<u32>,
     /// Player id of the first non-taker to touch the delivery.
     first_contact_player_id: Option<u32>,
+    /// Nearest planar distance to the ball at fixed intervals after the kick.
+    attacker_nearest: [Option<f32>; 9],
+    defender_nearest: [Option<f32>; 9],
+    keeper_nearest: [Option<f32>; 9],
     shot: bool,
     /// What the shot met first: the keeper's hands or a defender's body.
     saved: bool,
@@ -668,6 +674,20 @@ fn take_corner(level: f32, seed: u64) -> CornerPhase {
             phase.goal = true;
             phase.shot = true;
             return phase;
+        }
+        let elapsed = kicked_at.map(|at| t.saturating_sub(at));
+        if let Some(elapsed) = elapsed
+            && let Some(slot) = CORNER_APPROACH_CHECKPOINTS.iter().position(|tick| *tick == elapsed)
+        {
+            let nearest = |predicate: &dyn Fn(&crate::r#match::MatchPlayer) -> bool| {
+                field.players.iter().filter(|p| predicate(p))
+                    .map(|p| (p.position - field.ball.position).xy().norm())
+                    .reduce(f32::min)
+            };
+            phase.attacker_nearest[slot] = nearest(&|p| p.team_id == 1);
+            phase.defender_nearest[slot] = nearest(&|p| p.team_id == 2 && p.id != keeper);
+            phase.keeper_nearest[slot] = field.get_player(keeper)
+                .map(|p| (p.position - field.ball.position).xy().norm());
         }
         let first = phase.attacker_first || phase.defender_first || phase.keeper_first;
         if let Some(id) = field
@@ -841,20 +861,32 @@ fn corner_first_contact_timing_diagnostic() {
         average_delay,
         max_delay,
     );
-    for (index, phase) in samples.iter().enumerate() {
-        println!(
-            "CORNER_SAMPLE seed={} routine={:?} first_player={:?} delay_ticks={:?}",
-            index,
-            phase.routine,
-            phase.first_contact_player_id,
-            phase.first_contact_after_kick,
-        );
+    let mut report = format!(
+        "CORNER_FIRST_CONTACT samples={} attacker={} defender={} keeper={} no_contact={} delay_ticks_min={} delay_ticks_avg={:.1} delay_ticks_max={}\\n",
+        samples.len(), attacker, defender, keeper, no_contact, min_delay, average_delay, max_delay,
+    );
+    for (slot, checkpoint) in CORNER_APPROACH_CHECKPOINTS.iter().enumerate() {
+        let average = |select: fn(&CornerPhase) -> &[Option<f32>; 9]| {
+            let values: Vec<f32> = samples.iter().filter_map(|sample| select(sample)[slot]).collect();
+            if values.is_empty() { None } else { Some(values.iter().sum::<f32>() / values.len() as f32) }
+        };
+        let format_avg = |value: Option<f32>| value.map_or_else(|| "n/a".to_string(), |v| format!("{v:.1}"));
+        report.push_str(&format!(
+            "CORNER_APPROACH tick={} attacker_avg={} defender_avg={} keeper_avg={}\\n",
+            checkpoint,
+            format_avg(average(|p| &p.attacker_nearest)),
+            format_avg(average(|p| &p.defender_nearest)),
+            format_avg(average(|p| &p.keeper_nearest)),
+        ));
     }
     assert_eq!(
         attacker + defender + keeper + no_contact,
         samples.len(),
         "first-contact categories must account for every sample"
     );
+    if let Ok(path) = var("FC_CORNER_DIAGNOSTIC_FILE") {
+        std::fs::write(path, report).expect("write corner diagnostic summary");
+    }
 }
 
 #[test]
