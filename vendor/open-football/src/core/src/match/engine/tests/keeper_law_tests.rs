@@ -36,6 +36,11 @@ fn kickoff() -> (MatchField, MatchContext) {
     let field = MatchField::new(840, 545, home, away);
     let mut context = MatchContext::new(&field, players, Score::new(1, 2), false, false);
     context.total_match_time = KICKOFF_MS;
+    // Match time does not advance the simulation clock. Seed enough real
+    // simulation ticks for hands_since_tick fixtures that look back 8 seconds.
+    for _ in 0..1_000 {
+        context.note_simulation_step();
+    }
     (field, context)
 }
 
