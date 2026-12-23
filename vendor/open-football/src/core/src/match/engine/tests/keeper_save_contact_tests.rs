@@ -452,9 +452,12 @@ fn engages(posture: impl Fn(&mut MatchPlayer), beside: f32, height: f32) -> bool
             .expect("the keeper"),
     );
     let players = field.players.clone();
-    let mut events = EventCollection::with_capacity(8);
-    field.ball.try_save_shot(&context, &players, &mut events);
-    field.ball.cached_shot_target.is_none_or(|t| t.save_rolled)
+    // `save_rolled` also latches a positioning miss so it cannot be
+    // adjudicated again on later physics ticks. It does NOT mean the keeper
+    // reached the ball; ask the physical reach calculation directly.
+    field
+        .ball
+        .test_shot_is_within_keeper_reach(&context, &players)
 }
 
 fn in_state(state: GoalkeeperState) -> impl Fn(&mut MatchPlayer) {
