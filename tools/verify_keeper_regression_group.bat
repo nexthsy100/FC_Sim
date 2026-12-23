@@ -24,8 +24,11 @@ if not "%CURRENT_BRANCH%"=="balance/match-balance" (
 echo [1/3] Branch check: PASS (%CURRENT_BRANCH%)
 echo [2/3] Running keeper-related tests. Live output and log: %LOG%
 set "STAGE=KEEPER_CARGO_TEST"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "& { & cargo test --locked --manifest-path 'vendor\open-football\Cargo.toml' -p core --lib keeper_ -- --test-threads=1 2>&1 | Tee-Object -FilePath '%LOG%' -Append; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }"
+rem Run cargo through cmd redirection: Windows PowerShell 5 can turn native stderr
+rem (including normal rustc progress) into NativeCommandError records.
+cmd /d /c "cargo test --locked --manifest-path vendor\open-football\Cargo.toml -p core --lib keeper_ -- --test-threads=1 > %LOG% 2>&1"
 set "EXIT_CODE=%ERRORLEVEL%"
+type "%LOG%"
 if not "%EXIT_CODE%"=="0" (
     set "CAUSE=Cargo keeper test group failed."
     goto :fail
