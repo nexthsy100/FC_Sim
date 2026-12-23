@@ -22,11 +22,11 @@ if not "%CURRENT_BRANCH%"=="balance/match-balance" (
 >> "%LOG%" echo Command: cargo test --locked --manifest-path vendor\open-football\Cargo.toml -p core --lib corners_bring_shots_without_the_keeper_owning_the_box -- --test-threads=1
 
 echo [1/3] Branch check: PASS (%CURRENT_BRANCH%)
-echo [2/3] Running corner shot regression. Detailed output is saved to %LOG%
+echo [2/3] Running corner shot regression. CMD shows sample progress; details go to %LOG%
 set "STAGE=CORNER_CARGO_TEST"
-rem Run through cmd so native cargo/rustc output is captured without PowerShell
-rem converting stderr into NativeCommandError records.
-cmd /d /c "cargo test --locked --manifest-path vendor\open-football\Cargo.toml -p core --lib corners_bring_shots_without_the_keeper_owning_the_box -- --test-threads=1 >> %LOG% 2>&1"
+rem Run Cargo as a child process and poll the test-only progress file.
+rem No --nocapture: verbose engine diagnostics stay captured by the Rust harness.
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $root=(Get-Location).Path; $progress=Join-Path $root 'Log\corner_shot_progress.tmp'; $out=Join-Path $root 'Log\corner_shot_cargo_stdout.tmp'; $err=Join-Path $root 'Log\corner_shot_cargo_stderr.tmp'; Remove-Item $progress,$out,$err -Force -ErrorAction SilentlyContinue; $env:FC_CORNER_PROGRESS_FILE=$progress; $cargo=(Get-Command cargo.exe).Source; $argsList=@('test','--locked','--manifest-path','vendor\open-football\Cargo.toml','-p','core','--lib','corners_bring_shots_without_the_keeper_owning_the_box','--','--test-threads=1'); $p=Start-Process -FilePath $cargo -ArgumentList $argsList -WorkingDirectory $root -PassThru -RedirectStandardOutput $out -RedirectStandardError $err; $last=''; $lastBeat=[DateTime]::UtcNow; while(-not $p.HasExited){ if(Test-Path $progress){$v=Get-Content $progress -Raw; if($v -ne $last){$last=$v; $m=[regex]::Match($v,'completed=(\d+) total=(\d+)'); if($m.Success){$n=[int]$m.Groups[1].Value; $t=[int]$m.Groups[2].Value; $pct=[math]::Floor(100*$n/[math]::Max(1,$t)); Write-Host ('[CORNER] {0}/{1} samples ({2})' -f $n,$t,$pct)}}}; if(([DateTime]::UtcNow-$lastBeat).TotalSeconds -ge 30){Write-Host '[CORNER] Test process is still running...'; $lastBeat=[DateTime]::UtcNow}; Start-Sleep -Seconds 5; $p.Refresh() }; $p.WaitForExit(); if(Test-Path $out){Get-Content $out | Add-Content (Join-Path $root 'Log\corner_shot_regression.txt')}; if(Test-Path $err){Get-Content $err | Add-Content (Join-Path $root 'Log\corner_shot_regression.txt')}; Remove-Item $progress,$out,$err -Force -ErrorAction SilentlyContinue; exit $p.ExitCode"
 set "EXIT_CODE=%ERRORLEVEL%"
 >> "%LOG%" echo.
 >> "%LOG%" echo CARGO_EXIT_CODE=%EXIT_CODE%
