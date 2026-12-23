@@ -59,6 +59,11 @@ fn kickoff() -> (MatchField, MatchContext) {
     let field = MatchField::new(840, 545, home, away);
     let mut context = MatchContext::new(&field, players, Score::new(1, 2), false, false);
     context.total_match_time = KICKOFF_MS;
+    // Match time and simulation time are separate; save/hand timestamps use
+    // current_tick(), so give these fixtures a non-zero simulation epoch.
+    for _ in 0..1_000 {
+        context.note_simulation_step();
+    }
     (field, context)
 }
 
