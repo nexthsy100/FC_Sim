@@ -19,10 +19,10 @@ if not "%CURRENT_BRANCH%"=="balance/match-balance" (
 > "%LOG%" echo ===== FC_Sim Corner Shot Regression =====
 >> "%LOG%" echo Branch: %CURRENT_BRANCH%
 >> "%LOG%" echo Started: %DATE% %TIME%
->> "%LOG%" echo Command: cargo test --locked --manifest-path vendor\open-football\Cargo.toml -p core --lib corners_bring_shots_without_the_keeper_owning_the_box -- --test-threads=1 --nocapture
+>> "%LOG%" echo Command: cargo test --locked --manifest-path vendor\open-football\Cargo.toml -p core --lib corners_bring_shots_without_the_keeper_owning_the_box -- --test-threads=1
 
 echo [1/3] Branch check: PASS (%CURRENT_BRANCH%)
-echo [2/3] Running corner shot regression. Output will be saved to %LOG%
+echo [2/3] Running corner shot regression. Detailed output is saved to %LOG%
 set "STAGE=CORNER_CARGO_TEST"
 rem Run through cmd so native cargo/rustc output is captured without PowerShell
 rem converting stderr into NativeCommandError records.
@@ -30,7 +30,6 @@ cmd /d /c "cargo test --locked --manifest-path vendor\open-football\Cargo.toml -
 set "EXIT_CODE=%ERRORLEVEL%"
 >> "%LOG%" echo.
 >> "%LOG%" echo CARGO_EXIT_CODE=%EXIT_CODE%
-type "%LOG%"
 if not "%EXIT_CODE%"=="0" (
     set "CAUSE=Cargo corner shot regression test failed."
     goto :fail
