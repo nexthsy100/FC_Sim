@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.7")
 [autoload]
 
 TestDatabase="*res://scripts/systems/test_database.gd"
+NativeLoadProbe="*res://scripts/systems/native_load_probe.gd"
 CareerProfile="*res://scripts/systems/career_profile.gd"
 PlayerCareerState="*res://scripts/systems/player_career_state.gd"
 PlayerCareerStats="*res://scripts/systems/player_career_stats.gd"
