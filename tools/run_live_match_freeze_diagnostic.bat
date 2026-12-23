@@ -47,14 +47,30 @@ if not exist "%GODOT_EXE%" (
   set "CAUSE=Godot executable not found at %GODOT_EXE%."
   goto :fail
 )
-if not exist "fc_sim_native.gdextension" (
+rem The native build generates both files under dll\\; the manifest loads ./fc_sim_native.dll relative to itself.
+set "GDEXTENSION_MANIFEST=%CD%\\dll\\fc_sim_native.gdextension"
+set "NATIVE_LIBRARY=%CD%\\dll\\fc_sim_native.dll"
+if not exist "!GDEXTENSION_MANIFEST!" (
   set "EXIT_CODE=6"
-  set "CAUSE=fc_sim_native.gdextension is missing from project root."
+  set "CAUSE=GDExtension manifest is missing at dll\\fc_sim_native.gdextension. Run native\\build_windows.bat first; the project does not keep this generated file in the repository."
+  goto :fail
+)
+if not exist "!NATIVE_LIBRARY!" (
+  set "EXIT_CODE=7"
+  set "CAUSE=Native library is missing at dll\\fc_sim_native.dll. Run native\\build_windows.bat and confirm the Release DLL was copied into dll\\."
+  goto :fail
+)
+for %%F in ("!NATIVE_LIBRARY!") do set "NATIVE_LIBRARY_SIZE=%%~zF"
+if "!NATIVE_LIBRARY_SIZE!"=="0" (
+  set "EXIT_CODE=8"
+  set "CAUSE=Native library dll\\fc_sim_native.dll is empty."
   goto :fail
 )
 echo [25%%] PRECHECK_OK branch=!CURRENT_BRANCH! godot=!GODOT_EXE!
 >> "%LOG%" echo [INFO] branch=!CURRENT_BRANCH!
 >> "%LOG%" echo [INFO] godot=!GODOT_EXE!
+>> "%LOG%" echo [INFO] gdextension_manifest=!GDEXTENSION_MANIFEST!
+>> "%LOG%" echo [INFO] native_library=!NATIVE_LIBRARY! size_bytes=!NATIVE_LIBRARY_SIZE!
 >> "%LOG%" echo [INFO] commit=
 git rev-parse HEAD >> "%LOG%" 2>&1
 
