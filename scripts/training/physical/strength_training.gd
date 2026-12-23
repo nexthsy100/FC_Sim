@@ -166,8 +166,8 @@ func build_screen() -> void:
 	retry_button.pressed.connect(_retry_training)
 	result_box.add_child(retry_button)
 	var back := Button.new()
-	back.text = "훈련 목록으로"
-	back.pressed.connect(func(): SceneRouter.go("res://scenes/training.tscn"))
+	back.text = "커리어 홈으로"
+	back.pressed.connect(func(): SceneRouter.go("res://scenes/career_lobby.tscn"))
 	result_box.add_child(back)
 
 	_start_round()
@@ -185,8 +185,8 @@ func _build_blocked_screen(message: String) -> void:
 	panel.offset_bottom = 90
 	panel.add_child(_make_label(message, 20))
 	var back := Button.new()
-	back.text = "훈련 목록으로"
-	back.pressed.connect(func(): SceneRouter.go("res://scenes/training.tscn"))
+	back.text = "커리어 홈으로"
+	back.pressed.connect(func(): SceneRouter.go("res://scenes/career_lobby.tscn"))
 	panel.add_child(back)
 	add_child(panel)
 
@@ -203,8 +203,8 @@ func _build_no_fitness() -> void:
 	panel.offset_bottom = 90.0
 	panel.add_child(_make_label("체력이 부족합니다. 훈련에는 체력 5가 필요합니다.", 20))
 	var back := Button.new()
-	back.text = "훈련 목록으로"
-	back.pressed.connect(func(): SceneRouter.go("res://scenes/training.tscn"))
+	back.text = "커리어 홈으로"
+	back.pressed.connect(func(): SceneRouter.go("res://scenes/career_lobby.tscn"))
 	panel.add_child(back)
 	add_child(panel)
 
