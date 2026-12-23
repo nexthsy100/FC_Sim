@@ -7,6 +7,12 @@ use crate::r#match::{
     ConditionContext, StateChangeResult, StateProcessingContext, StateProcessingHandler,
 };
 use nalgebra::Vector3;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+// Bounded diagnostic-only trace: enough samples to distinguish a weak
+// interception command from a velocity cancelled by separation, without
+// flooding a full match log.
+static LOW_SPEED_CHASE_TRACE_COUNT: AtomicUsize = AtomicUsize::new(0);
 
 #[derive(Default, Clone)]
 pub struct ForwardTakeBallState {}
@@ -48,6 +54,11 @@ impl StateProcessingHandler for ForwardTakeBallState {
         // every time a bouncing ball crossed that height — see
         // `LooseBallChase::aim` for the measurement.
         let (target, mut arrive_velocity) = LooseBallChase::aim(ctx);
+        let base_velocity = arrive_velocity;
+        let ball_position = ctx.tick_context.positions.ball.position;
+        let ball_velocity = ctx.tick_context.positions.ball.velocity;
+        let ball_distance = (ball_position - ctx.player.position).norm();
+        let target_distance = (target - ctx.player.position).norm();
 
         // Add separation force to prevent player stacking, ramped down as
         // he closes on the ball. Shared with every other `TakeBall` state;
@@ -60,6 +71,33 @@ impl StateProcessingHandler for ForwardTakeBallState {
             SEPARATION,
             ctx.player.max_speed_with_condition_cached(),
         );
+
+        let final_speed = arrive_velocity.norm();
+        let base_speed = base_velocity.norm();
+        // Steering velocities are expressed per physics tick (10 ms).
+        // 0.05 units/tick is 5 units/s: well below a normal chase pace.
+        if ball_distance > 10.0 && (base_speed < 0.05 || final_speed < 0.05) {
+            let sample = LOW_SPEED_CHASE_TRACE_COUNT.fetch_add(1, Ordering::Relaxed);
+            if sample < 64 {
+                eprintln!(
+                    "[LooseBallChaseLowSpeedDiag] player_id={} owner_id={:?} player_pos={:?} ball_pos={:?} ball_vel={:?} target={:?} ball_distance={:.3} target_distance={:.3} base_velocity={:?} base_speed_units_per_s={:.3} final_velocity={:?} final_speed_units_per_s={:.3} separation_delta={:?} sample={}/64",
+                    ctx.player.id,
+                    ctx.ball().owner_id(),
+                    ctx.player.position,
+                    ball_position,
+                    ball_velocity,
+                    target,
+                    ball_distance,
+                    target_distance,
+                    base_velocity,
+                    base_speed * 100.0,
+                    arrive_velocity,
+                    final_speed * 100.0,
+                    arrive_velocity - base_velocity,
+                    sample + 1,
+                );
+            }
+        }
 
         Some(arrive_velocity)
     }
