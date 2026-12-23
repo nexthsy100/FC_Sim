@@ -21,7 +21,7 @@ if errorlevel 1 (
 if not exist "%PROJECT%\Log" mkdir "%PROJECT%\Log"
 if exist "%LOG%" del "%LOG%" >nul 2>&1
 
-echo [0%%] FC_Sim match-clock focused verification starting
+echo [0%%] FC_Sim full Open Football core verification starting
 echo [INFO] PROJECT=%PROJECT%
 echo [INFO] LOG=%LOG%
 
@@ -65,61 +65,26 @@ if errorlevel 1 (
   goto :failed
 )
 
-echo [25%%] STAGE=RUST_MATCH_CLOCK_TESTS
-set "STAGE=RUST_MATCH_CLOCK_TESTS"
-cargo test --locked --manifest-path "%PROJECT%\vendor\open-football\Cargo.toml" -p core match_clock_tests --lib >> "%LOG%" 2>&1
+echo [25%%] STAGE=RUST_CORE_FULL_TEST_SUITE
+set "STAGE=RUST_CORE_FULL_TEST_SUITE"
+echo [INFO] Running every registered unit test in the Open Football core library.
+cargo test --locked --manifest-path "%PROJECT%\\vendor\\open-football\\Cargo.toml" -p core --lib >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Focused Open Football match_clock_tests failed"
+  set "CAUSE=Open Football core full unit-test suite failed; see the first failing test in the log"
   goto :failed
 )
 
-echo [45%%] STAGE=RUST_RESTART_RETRIEVAL_TEST
-set "STAGE=RUST_RESTART_RETRIEVAL_TEST"
-cargo test --locked --manifest-path "%PROJECT%\vendor\open-football\Cargo.toml" -p core restart_taker_speed_boost_only_applies_during_fetch_and_carry --lib >> "%LOG%" 2>&1
+echo [45%%] STAGE=VERIFY_TEST_EXECUTION_COUNT
+set "STAGE=VERIFY_TEST_EXECUTION_COUNT"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $raw=Get-Content -LiteralPath '%LOG%' -Raw; $runs=[regex]::Matches($raw,'(?m)^running\\s+(\\d+)\\s+tests?\\s*$'); if($runs.Count -eq 0) { throw 'No Cargo test execution count found; tests may not have run' }; $total=0; foreach($m in $runs) { $total += [int]$m.Groups[1].Value }; if($total -le 0) { throw 'Cargo reported zero executed tests' }; if($raw -notmatch '(?m)^test result: ok\\.') { throw 'Cargo did not report a successful test result' }; Write-Host ('[TEST_EXECUTION_CONFIRMED] registered_unit_tests_executed=' + $total); Write-Host '[TEST_STATUS] PASS';" >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Focused restart taker fetch/carry speed test failed"
+  set "CAUSE=Test execution completeness check failed: zero tests, missing count, or missing successful test summary"
   goto :failed
 )
 
-echo [55%%] STAGE=RUST_RESTART_ROUTINE_PHYSICS_CLOCK_TEST
-set "STAGE=RUST_RESTART_ROUTINE_CLOCK_TEST"
-cargo test --locked --manifest-path "%PROJECT%\vendor\open-football\Cargo.toml" -p core restart_routines_stay_on_the_physics_tick_clock --lib >> "%LOG%" 2>&1
-set "EXIT_CODE=!ERRORLEVEL!"
-if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Restart routine physics-clock consistency test failed"
-  goto :failed
-)
-
-echo [65%%] STAGE=RUST_FREE_KICK_TIME_WASTING_TEST
-set "STAGE=RUST_FREE_KICK_TIME_WASTING_TEST"
-cargo test --locked --manifest-path "%PROJECT%\vendor\open-football\Cargo.toml" -p core free_kicks_do_not_add_a_separate_time_wasting_hold --lib >> "%LOG%" 2>&1
-set "EXIT_CODE=!ERRORLEVEL!"
-if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Free-kick time-wasting regression test failed"
-  goto :failed
-)
-
-echo [70%%] STAGE=RUST_BOOKING_RESTART_PAUSE_TEST
-set "STAGE=RUST_BOOKING_RESTART_PAUSE_TEST"
-cargo test --locked --manifest-path "%PROJECT%\vendor\open-football\Cargo.toml" -p core disciplinary_restart_pauses_are_short_and_bounded --lib >> "%LOG%" 2>&1
-set "EXIT_CODE=!ERRORLEVEL!"
-if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Disciplinary restart pause regression test failed"
-  goto :failed
-)
-
-echo [74%%] STAGE=RUST_BALL_CARRIER_OVERLAP_MOVEMENT_TEST
-set "STAGE=RUST_BALL_CARRIER_OVERLAP_MOVEMENT_TEST"
-cargo test --locked --manifest-path "%PROJECT%\vendor\open-football\Cargo.toml" -p core settle_over_the_ball_tests --lib >> "%LOG%" 2>&1
-set "EXIT_CODE=!ERRORLEVEL!"
-if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Ball-carrier overlap movement regression tests failed"
-  goto :failed
-)
-
-echo [78%%] STAGE=BUILD_NATIVE_RELEASE
+echo [65%%] STAGE=BUILD_NATIVE_RELEASE
 set "STAGE=BUILD_NATIVE_RELEASE"
 cargo build --locked --manifest-path "%NATIVE_DIR%\Cargo.toml" --release --lib >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
@@ -133,7 +98,7 @@ if not exist "%NATIVE_DIR%\target\release\fc_sim_native.dll" (
   goto :failed
 )
 
-echo [88%%] STAGE=COPY_RELEASE_DLL
+echo [80%%] STAGE=COPY_RELEASE_DLL
 set "STAGE=COPY_RELEASE_DLL"
 if not exist "%DLL_DIR%" mkdir "%DLL_DIR%"
 copy /Y "%NATIVE_DIR%\target\release\fc_sim_native.dll" "%DLL_DIR%\fc_sim_native.dll" >> "%LOG%" 2>&1
@@ -143,7 +108,7 @@ if not "!EXIT_CODE!"=="0" (
   goto :failed
 )
 
-echo [95%%] STAGE=GENERATE_GDEXTENSION_CONFIG
+echo [92%%] STAGE=GENERATE_GDEXTENSION_CONFIG
 set "STAGE=GENERATE_GDEXTENSION_CONFIG"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%NATIVE_DIR%\write_gdextension_configs.ps1" -DllDirectory "%DLL_DIR%" >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
@@ -161,7 +126,7 @@ if not "!EXIT_CODE!"=="0" (
 )
 
 for %%F in ("%DLL_DIR%\fc_sim_native.dll") do set "DLL_SIZE=%%~zF"
-echo [100%%] PASS: match-clock, restart, free-kick delay, booking pause, ball-carrier overlap movement tests passed; Release DLL installed
+echo [100%%] PASS: all registered Open Football core library unit tests executed and passed; Release DLL installed
 echo [INFO] DLL=%DLL_DIR%\fc_sim_native.dll SIZE=!DLL_SIZE!
 echo [INFO] GDEXTENSION=%DLL_DIR%\fc_sim_native.gdextension
 echo [INFO] LOG=%LOG%
