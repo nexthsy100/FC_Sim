@@ -101,7 +101,7 @@ pub struct MotionTrace {
     pub pending_stoppage_event_t_ms: u64,
     pub pending_stoppage_observed_t_ms: u64,
     pub pending_stoppage_start_pos: Vector3<f32>,
-    pub pending_stoppage_start_state_id: u8,
+    pub pending_stoppage_start_state_id: u16,
     /// Of `win_reversals`, those that happened while the player stayed in
     /// ONE state — the state's own velocity fn reversed under it. The
     /// rest coincided with a state change, i.e. two states pulling in
