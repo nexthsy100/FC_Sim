@@ -25,6 +25,7 @@
 
 use crate::r#match::ActivityIntensity;
 use crate::r#match::player::state::PlayerState;
+use crate::r#match::player::waypoints::WaypointExit;
 use crate::r#match::player::transition::TransitionSource;
 use nalgebra::Vector3;
 use std::cmp::Reverse;
@@ -174,6 +175,39 @@ pub struct MotionTrace {
     pub total_path_u: f64,
     pub total_ticks: u64,
     pub total_state_changes: u64,
+}
+
+impl MotionTrace {
+    /// Record whether the waypoint predicate allowed the legacy route to
+    /// participate this tick. This is eligibility only, not proof that the
+    /// route became the final movement target.
+    pub fn note_waypoint_exit(&mut self, exit: WaypointExit) {
+        self.win_waypoint_queries += 1;
+        match exit {
+            WaypointExit::Disarmed => {
+                self.win_waypoint_disarmed += 1;
+                self.last_waypoint_exit = "DISARMED";
+            }
+            WaypointExit::Carrier => {
+                self.win_waypoint_carrier += 1;
+                self.last_waypoint_exit = "CARRIER";
+            }
+            WaypointExit::Chaser => {
+                self.win_waypoint_chaser += 1;
+                self.last_waypoint_exit = "CHASER";
+            }
+            WaypointExit::Crowded => {
+                self.win_waypoint_crowded += 1;
+                self.win_waypoint_follow += 1;
+                self.last_waypoint_exit = "CROWDED_FOLLOW";
+            }
+            WaypointExit::Default => {
+                self.win_waypoint_default += 1;
+                self.win_waypoint_follow += 1;
+                self.last_waypoint_exit = "DEFAULT_FOLLOW";
+            }
+        }
+    }
 }
 
 /// Ticks of context kept either side of a captured reversal.
@@ -1174,6 +1208,28 @@ mod tests {
     const A: u16 = 1;
     const B: u16 = 2;
     const C: u16 = 3;
+
+    #[test]
+    fn waypoint_exit_counts_separate_follow_and_bypass_reasons() {
+        let mut trace = MotionTrace::default();
+        for exit in [
+            WaypointExit::Disarmed,
+            WaypointExit::Carrier,
+            WaypointExit::Chaser,
+            WaypointExit::Crowded,
+            WaypointExit::Default,
+        ] {
+            trace.note_waypoint_exit(exit);
+        }
+        assert_eq!(trace.win_waypoint_queries, 5);
+        assert_eq!(trace.win_waypoint_follow, 2);
+        assert_eq!(trace.win_waypoint_disarmed, 1);
+        assert_eq!(trace.win_waypoint_carrier, 1);
+        assert_eq!(trace.win_waypoint_chaser, 1);
+        assert_eq!(trace.win_waypoint_crowded, 1);
+        assert_eq!(trace.win_waypoint_default, 1);
+        assert_eq!(trace.last_waypoint_exit, "DEFAULT_FOLLOW");
+    }
 
     #[test]
     fn a_cycle_through_three_states_is_named_though_nothing_reversed() {
