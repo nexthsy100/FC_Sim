@@ -92,16 +92,16 @@ pub struct MotionTrace {
     pub win_pre_move_velocity_still: u32,
     /// Ticks with negligible pre-move velocity and negligible displacement.
     pub win_low_pre_move_velocity_still: u32,
-    /// Last full-AI tick's explicit velocity result, if the state handler emitted one.
-    pub last_velocity_command_present: bool,
+    /// Whether the last full-AI handler emitted an explicit velocity result. `false` means no new velocity was supplied; it does not mean a zero-velocity command.
+    pub last_velocity_result_present: bool,
     /// Whether this sample came from a full state decision or an intentional LOD skip.
     pub last_velocity_update_kind: &'static str,
-    /// Raw velocity requested by the state handler before acceleration/speed limiting.
-    pub last_velocity_command: Vector3<f32>,
+    /// Raw velocity value returned by the state handler when `last_velocity_result_present` is true.
+    pub last_velocity_result: Vector3<f32>,
     /// Velocity after the shared movement-effort / acceleration limiter.
     pub last_velocity_applied: Vector3<f32>,
-    /// State whose handler supplied the last velocity result.
-    pub last_velocity_decided_in: Option<PlayerState>,
+    /// State whose handler returned the last explicit velocity result.
+    pub last_velocity_result_state: Option<PlayerState>,
     /// Per-player cap for raw stationary-window diagnostic lines.
     pub reported_stationary_windows: u8,
     /// Latest stoppage event sequence sampled by this player.
@@ -164,11 +164,11 @@ impl Default for MotionTrace {
             win_still: 0,
             win_pre_move_velocity_still: 0,
             win_low_pre_move_velocity_still: 0,
-            last_velocity_command_present: false,
+            last_velocity_result_present: false,
             last_velocity_update_kind: "UNSET",
-            last_velocity_command: Vector3::zeros(),
+            last_velocity_result: Vector3::zeros(),
             last_velocity_applied: Vector3::zeros(),
-            last_velocity_decided_in: None,
+            last_velocity_result_state: None,
             reported_stationary_windows: 0,
             last_stoppage_event_seq: 0,
             pending_stoppage_event_kind: 0,
