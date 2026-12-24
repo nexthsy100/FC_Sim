@@ -2068,9 +2068,9 @@ impl MatchPlayer {
         if step < motion_diag::STILL_STEP_U {
             t.win_still += 1;
             if pre_move_velocity.xy().norm() >= motion_diag::STILL_STEP_U {
-                t.win_commanded_still += 1;
+                t.win_pre_move_velocity_still += 1;
             } else {
-                t.win_no_command_still += 1;
+                t.win_low_pre_move_velocity_still += 1;
             }
         }
 
@@ -2144,7 +2144,7 @@ impl MatchPlayer {
             // Emit only sustained/raw stationary patterns, with a strict per-player
             // cap. This is evidence, not a verdict: tactical standing is legitimate.
             if t.reported_stationary_windows < 4
-                && (t.win_commanded_still >= 10 || t.win_no_command_still >= 80)
+                && (t.win_pre_move_velocity_still >= 10 || t.win_low_pre_move_velocity_still >= 80)
             {
                 let ball_gap = (pos.xy() - ball_pos.xy()).norm();
                 // Velocity is captured immediately before move_to/boundary
@@ -2183,8 +2183,8 @@ impl MatchPlayer {
                     route_index, route_count, route_completed, route_target_valid,
                     route_target_pos.x, route_target_pos.y, route_gap,
                     route_velocity_alignment,
-                    ball_gap, t.win_still, t.win_commanded_still,
-                    t.win_no_command_still, t.win_path, net
+                    ball_gap, t.win_still, t.win_pre_move_velocity_still,
+                    t.win_low_pre_move_velocity_still, t.win_path, net
                 );
                 t.reported_stationary_windows += 1;
             }
@@ -2195,8 +2195,8 @@ impl MatchPlayer {
             t.win_reversals_in_state = 0;
             t.win_state_changes = 0;
             t.win_still = 0;
-            t.win_commanded_still = 0;
-            t.win_no_command_still = 0;
+            t.win_pre_move_velocity_still = 0;
+            t.win_low_pre_move_velocity_still = 0;
         }
     }
 
