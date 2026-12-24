@@ -380,19 +380,20 @@ impl ChasePath {
 /// anybody to be pushed off the ball.
 pub struct LooseBallChase;
 
-/// A receiver whose own reception was rejected must not be treated as
-/// having already collected the ball. Successful receivers return earlier
-/// from aim; this helper only governs the remaining chase path.
-fn path_end_taken_share(receiver_is_self: bool, when: f32, end_tick: f32) -> f32 {
-    if receiver_is_self {
-        0.0
-    } else {
-        let t = ((when - end_tick) / LooseBallChase::TAKEN_BAND + 0.5).clamp(0.0, 1.0);
-        t * t * (3.0 - 2.0 * t)
-    }
-}
-
 impl LooseBallChase {
+    /// A receiver whose own reception was rejected must not be treated as
+    /// having already collected the ball. Successful receivers return earlier
+    /// from aim; this only governs the remaining chase path.
+    fn path_end_taken_share(receiver_is_self: bool, when: f32, end_tick: f32) -> f32 {
+        if receiver_is_self {
+            0.0
+        } else {
+            let t = ((when - end_tick) / Self::TAKEN_BAND + 0.5).clamp(0.0, 1.0);
+            t * t * (3.0 - 2.0 * t)
+        }
+    }
+
+
     /// Ball height below which the aim point is the ball itself.
     ///
     /// Public because [`SteeringBehavior::Intercept`] keys its own
@@ -789,7 +790,7 @@ impl LooseBallChase {
         // still running at it, whose pace it would take and turn round on.
         let (point, taken) = match ctx.tick_context.chase.path_end() {
             Some(end) if end.receiver != ctx.player.id => {
-                let taken = path_end_taken_share(false, when, end.tick);
+                let taken = Self::path_end_taken_share(false, when, end.tick);
                 (point + (end.point - point) * taken, taken)
             }
             // A successful receiver returned from aim above via
@@ -799,7 +800,7 @@ impl LooseBallChase {
             // collection point as already-taken made brake_share = 1,
             // sending the receiver to his own feet and leaving the live
             // ball unattended. Keep chasing the real meeting point.
-            Some(_) => (point, path_end_taken_share(true, when, 0.0)),
+            Some(_) => (point, Self::path_end_taken_share(true, when, 0.0)),
             None => (point, 0.0),
         };
 
@@ -1074,7 +1075,7 @@ impl LooseBallSeparation {
 
 #[cfg(test)]
 mod path_end_taken_share_tests {
-    use super::path_end_taken_share;
+    use LooseBallChase::path_end_taken_share;
 
     #[test]
     fn rejected_own_reception_does_not_mark_the_ball_as_taken() {
