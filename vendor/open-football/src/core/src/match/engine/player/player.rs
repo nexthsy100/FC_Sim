@@ -1999,7 +1999,6 @@ impl MatchPlayer {
                         motion_diag::STOPPAGE_FOUL => "FOUL",
                         motion_diag::STOPPAGE_SUBSTITUTION => "SUBSTITUTION",
                 motion_diag::STOPPAGE_OFFSIDE => "OFFSIDE",
-                        motion_diag::STOPPAGE_OFFSIDE => "OFFSIDE",
                         _ => "UNKNOWN",
                     };
                     println!(
