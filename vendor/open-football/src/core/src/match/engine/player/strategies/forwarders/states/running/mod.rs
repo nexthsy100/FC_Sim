@@ -66,15 +66,6 @@ impl StateProcessingHandler for ForwardRunningState {
         }
 
         let defer_to_teammate = self.has_teammate_with_much_better_shot(ctx, distance_to_goal);
-        #[cfg(feature = "match-logs")]
-        if ctx.player.id == 109 && defer_to_teammate {
-            println!(
-                "[FC_Sim][RunningPathDiag] player_id={} state_ticks={} distance_to_goal={:.2} branch=defer_to_better_teammate",
-                ctx.player.id,
-                ctx.in_state_time,
-                distance_to_goal
-            );
-        }
         if let Some(result) = self.clear_shot(ctx, distance_to_goal, defer_to_teammate) {
             return Some(result);
         }
