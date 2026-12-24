@@ -916,6 +916,11 @@ impl Substitutions {
         if !field.substitute_player(player_out_id, player_in_id, waits_at) {
             return false;
         }
+        #[cfg(feature = "match-logs")]
+        crate::r#match::player::diagnostics::motion_diag::note_stoppage_event(
+            crate::r#match::player::diagnostics::motion_diag::STOPPAGE_SUBSTITUTION,
+            context.total_match_time,
+        );
 
         // Stamp the incoming player's entry tick so their end-of-match
         // minute count reflects only the time they were actually on the
