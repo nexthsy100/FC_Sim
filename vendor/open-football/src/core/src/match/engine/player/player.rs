@@ -1932,7 +1932,8 @@ impl MatchPlayer {
         // earlier tick (before the velocity guard was in place, or from
         // external code paths), reset to the player's tactical start
         // position. The player briefly teleports rather than vanishing.
-        if !self.position.x.is_finite() || !self.position.y.is_finite() {
+        let invalid_position = !self.position.x.is_finite() || !self.position.y.is_finite();
+        if invalid_position {
             // Counted, and it must read ZERO. A salvage is a teleport of
             // arbitrary size, but it only ever fires on a position that is
             // already NaN — so a non-zero row here is not a relocation
@@ -1943,8 +1944,17 @@ impl MatchPlayer {
                 use crate::r#match::engine::ball::ball::teleport as tc;
                 tc::PlayerTeleportCensus::note_firing(tc::PSITE_NAN_SALVAGE);
             }
-            self.position = self.start_position;
-            self.velocity = Vector3::zeros();
+            // Recover only the damaged axis. Preserve valid movement and
+            // velocity on the other axis instead of resetting the player's
+            // entire trajectory because one coordinate was corrupted.
+            if !self.position.x.is_finite() {
+                self.position.x = self.start_position.x;
+                self.velocity.x = 0.0;
+            }
+            if !self.position.y.is_finite() {
+                self.position.y = self.start_position.y;
+                self.velocity.y = 0.0;
+            }
         }
 
         #[cfg(debug_assertions)]
@@ -2807,6 +2817,23 @@ mod tests {
         assert_eq!(player.velocity.x, 0.5);
         assert_eq!(player.velocity.y, 0.0);
         assert_eq!(player.velocity.z, 0.0);
+        assert!(player.position.x.is_finite() && player.position.y.is_finite());
+    }
+
+    #[test]
+    fn move_to_recovers_non_finite_position_per_axis() {
+        let mut player = build_player(PlayerPositionType::MidfielderCenter);
+        let start = player.position;
+        player.position.x = f32::NAN;
+        player.velocity.x = 0.5;
+        player.velocity.y = 0.25;
+
+        player.move_to();
+
+        assert!((player.position.x - start.x).abs() < 1.0e-6);
+        assert!((player.position.y - (start.y + 0.25)).abs() < 1.0e-6);
+        assert_eq!(player.velocity.x, 0.0);
+        assert_eq!(player.velocity.y, 0.25);
         assert!(player.position.x.is_finite() && player.position.y.is_finite());
     }
 
