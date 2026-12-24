@@ -1802,10 +1802,14 @@ mod merge_tests {
                 handler.contains("fn process("),
                 "{role} Intercepting state must resolve when to leave"
             );
-            assert!(
-                handler.contains("Read::hold("),
-                "{role} Intercepting state must use the role read's retention rule"
-            );
+            match role {
+                "defenders" | "midfielders" => {
+                    assert!(handler.contains("Interception::is_available"));
+                    assert!(handler.contains("is_towards_player_with_angle(0.8)"));
+                }
+                "forwarders" => assert!(handler.contains("ForwardRead::hold(")),
+                _ => unreachable!(),
+            }
         }
     }
 
