@@ -1895,17 +1895,23 @@ impl MatchPlayer {
             );
         }
 
-        // Apply velocity only if finite. `is_finite` rules out both NaN
-        // and ±Infinity — either poisons the position, and a corrupt
-        // position is excluded from the viewer recording so the player
-        // literally disappears mid-match.
-        if self.velocity.x.is_finite() {
-            self.position.x += self.velocity.x;
+        // Sanitize stored velocity before integrating it. Light ticks call
+        // move_to() without passing through integrate_velocity(), so a bad
+        // component written by an external/state path must not survive and
+        // be retried on every light tick. Recover per axis to preserve valid
+        // movement on the other axis.
+        if !self.velocity.x.is_finite() {
+            self.velocity.x = 0.0;
+        }
+        if !self.velocity.y.is_finite() {
+            self.velocity.y = 0.0;
+        }
+        if !self.velocity.z.is_finite() {
+            self.velocity.z = 0.0;
         }
 
-        if self.velocity.y.is_finite() {
-            self.position.y += self.velocity.y;
-        }
+        self.position.x += self.velocity.x;
+        self.position.y += self.velocity.y;
 
         // The vertical axis, integrated on its own terms. Only a leap ever
         // makes `vertical_speed` non-zero, so for twenty-one players out of
@@ -2784,6 +2790,24 @@ mod tests {
         assert!((15..=25).contains(&ticks), "{ticks} ticks in the air");
         assert!(!keeper.is_hopping(), "still on a hop after landing");
         assert_eq!(keeper.vertical_speed, 0.0);
+    }
+
+    #[test]
+    fn move_to_recovers_non_finite_velocity_per_axis() {
+        let mut player = build_player(PlayerPositionType::MidfielderCenter);
+        let start = player.position;
+        player.velocity.x = 0.5;
+        player.velocity.y = f32::NAN;
+        player.velocity.z = f32::INFINITY;
+
+        player.move_to();
+
+        assert!((player.position.x - (start.x + 0.5)).abs() < 1.0e-6);
+        assert!((player.position.y - start.y).abs() < 1.0e-6);
+        assert_eq!(player.velocity.x, 0.5);
+        assert_eq!(player.velocity.y, 0.0);
+        assert_eq!(player.velocity.z, 0.0);
+        assert!(player.position.x.is_finite() && player.position.y.is_finite());
     }
 
     #[test]
