@@ -917,7 +917,7 @@ impl Substitutions {
             return false;
         }
         #[cfg(feature = "match-logs")]
-        crate::r#match::player::diagnostics::motion_diag::note_stoppage_event(
+        crate::r#match::player::diagnostics::motion_diag::MotionDiagnostics::note_stoppage_event(
             crate::r#match::player::diagnostics::motion_diag::STOPPAGE_SUBSTITUTION,
             context.total_match_time,
         );
