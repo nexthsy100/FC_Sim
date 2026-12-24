@@ -2782,4 +2782,31 @@ mod stale_owner_tests {
         assert_eq!(ball.flags.in_flight_state, 20);
     }
 }
-\n#[cfg(test)]\nmod takeover_touch_reference_tests {\n    use super::*;\n\n    #[test]\n    fn approved_takeover_releases_previous_owners_touch_reference() {\n        let mut ball = Ball::default();\n        ball.current_owner = Some(7);\n        ball.controlled_by = Some(7);\n\n        ball.release_touch_reference_for_owner(ball.current_owner);\n\n        assert_eq!(ball.controlled_by, None);\n        assert_eq!(ball.current_owner, Some(7));\n    }\n\n    #[test]\n    fn takeover_keeps_an_unrelated_touch_reference_unchanged() {\n        let mut ball = Ball::default();\n        ball.current_owner = Some(7);\n        ball.controlled_by = Some(9);\n\n        ball.release_touch_reference_for_owner(ball.current_owner);\n\n        assert_eq!(ball.controlled_by, Some(9));\n    }\n}\n
+
+#[cfg(test)]
+mod takeover_touch_reference_tests {
+    use super::*;
+
+    #[test]
+    fn approved_takeover_releases_previous_owners_touch_reference() {
+        let mut ball = Ball::default();
+        ball.current_owner = Some(7);
+        ball.controlled_by = Some(7);
+
+        ball.release_touch_reference_for_owner(ball.current_owner);
+
+        assert_eq!(ball.controlled_by, None);
+        assert_eq!(ball.current_owner, Some(7));
+    }
+
+    #[test]
+    fn takeover_keeps_an_unrelated_touch_reference_unchanged() {
+        let mut ball = Ball::default();
+        ball.current_owner = Some(7);
+        ball.controlled_by = Some(9);
+
+        ball.release_touch_reference_for_owner(ball.current_owner);
+
+        assert_eq!(ball.controlled_by, Some(9));
+    }
+}
