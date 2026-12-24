@@ -261,6 +261,11 @@ impl Ball {
         runs_out: bool,
     ) {
         #[cfg(feature = "match-logs")]
+        crate::r#match::player::diagnostics::motion_diag::note_stoppage_event(
+            crate::r#match::player::diagnostics::motion_diag::STOPPAGE_THROW_IN,
+            context.total_match_time,
+        );
+        #[cfg(feature = "match-logs")]
         {
             let taker = players.iter().find(|p| p.id == thrower_id);
             println!(
