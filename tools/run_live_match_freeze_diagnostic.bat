@@ -48,7 +48,7 @@ if not exist "%GODOT_EXE%" (
   goto :fail
 )
 
-rem Always rebuild the native DLL so the latest player-109 diagnostics are present.
+rem Always rebuild the native DLL so the current Passing/Running decision diagnostics are present.
 echo [25%%] BUILDING_DIAGNOSTIC_NATIVE_DLL
 set "STAGE=NATIVE_DIAGNOSTIC_BUILD"
 call "%CD%\native\build_windows.bat"
@@ -131,7 +131,7 @@ if not "!EXIT_CODE!"=="0" (
 echo [90%%] ANALYZING_CAPTURED_LOG
 >> "%LOG%" echo.
 >> "%LOG%" echo [FC_Sim] Launcher closed; log capture complete.
-findstr /L /C:"[MatchMotionDiag]" /C:"[FC_Sim][StateCycleDiag]" /C:"[FC_Sim][PassingPathDiag]" /C:"[FC_Sim][RunningPathDiag]" /C:"[GoalKickPhaseDiag]" /C:"[RestartAwardDiag]" /C:"[RestartTimeoutDiag]" "%LOG%" >nul
+findstr /L /C:"[MatchMotionDiag]" /C:"[FC_Sim][StateCycleDiag]" /C:"[FC_Sim][PassingRunningDecisionDiag]" /C:"[FC_Sim][PassingRunningTransitionDiag]" /C:"[GoalKickPhaseDiag]" /C:"[RestartAwardDiag]" /C:"[RestartTimeoutDiag]" "%LOG%" >nul
 if errorlevel 1 (
   set "CAUSE=No freeze, player-109, or goal-kick diagnostic samples found. Confirm that one match was started and that the diagnostic build is loaded."
   set "EXIT_CODE=10"
@@ -141,7 +141,7 @@ echo [100%%] LOG_CAPTURED
 echo LOG=%LOG%
 echo.
 echo Key diagnostic markers:
-findstr /L /C:"[GoalKickPhaseDiag]" /C:"[RestartAwardDiag]" /C:"[RestartTickEntryDiag]" /C:"[RestartApproachDiag]" /C:"[RestartTimeoutDiag]" /C:"[MatchMotionDiag]" /C:"[FC_Sim][StateCycleDiag]" /C:"[FC_Sim][PassingPathDiag]" /C:"[FC_Sim][RunningPathDiag]" /C:"[MatchFullFreezeCandidate]" /C:"[MatchBallStallCandidate]" /C:"[MatchUserPlayerStallCandidate]" /C:"[MatchFullFreezeRecovered]" /C:"[MatchBallStallRecovered]" "%LOG%" | powershell -NoProfile -Command "$input | Select-Object -Last 100"
+findstr /L /C:"[GoalKickPhaseDiag]" /C:"[RestartAwardDiag]" /C:"[RestartTickEntryDiag]" /C:"[RestartApproachDiag]" /C:"[RestartTimeoutDiag]" /C:"[MatchMotionDiag]" /C:"[FC_Sim][StateCycleDiag]" /C:"[FC_Sim][PassingRunningDecisionDiag]" /C:"[FC_Sim][PassingRunningTransitionDiag]" /C:"[MatchFullFreezeCandidate]" /C:"[MatchBallStallCandidate]" /C:"[MatchUserPlayerStallCandidate]" /C:"[MatchFullFreezeRecovered]" /C:"[MatchBallStallRecovered]" "%LOG%" | powershell -NoProfile -Command "$input | Select-Object -Last 120"
 exit /b 0
 
 :fail
