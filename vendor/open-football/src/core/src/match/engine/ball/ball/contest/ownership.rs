@@ -2176,14 +2176,20 @@ impl Ball {
             return false;
         };
         let current_owner_nearby = scan.ids[..scan.count].contains(&current_owner_id);
-        let owner_team_id = context.players.by_id(current_owner_id).map(|p| p.team_id);
-        let opponent_nearby = owner_team_id.is_some_and(|team_id| {
-            scan.ids[..scan.count].iter().any(|&id| {
-                context
-                    .players
-                    .by_id(id)
-                    .is_some_and(|p| p.team_id != team_id)
-            })
+        let Some(owner_team_id) = context.players.by_id(current_owner_id).map(|p| p.team_id) else {
+            // A stale owner ID must not keep possession alive indefinitely.
+            // Release it and let the normal loose-ball scan claim the ball.
+            self.previous_owner = None;
+            self.current_owner = None;
+            self.ownership_duration = 0;
+            self.held_in_hands = false;
+            return false;
+        };
+        let opponent_nearby = scan.ids[..scan.count].iter().any(|&id| {
+            context
+                .players
+                .by_id(id)
+                .is_some_and(|p| p.team_id != owner_team_id)
         });
 
         // Nobody from the other side at the ball: it stays his. That
