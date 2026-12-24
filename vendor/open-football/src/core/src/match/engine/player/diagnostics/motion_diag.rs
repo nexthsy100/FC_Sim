@@ -34,6 +34,42 @@ use std::ptr::eq;
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 
+/// Match-local stoppage event stamp consumed independently by each player's motion trace.
+static STOPPAGE_EVENT_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+static STOPPAGE_EVENT_TIME_MS: AtomicU64 = AtomicU64::new(0);
+static STOPPAGE_EVENT_KIND: AtomicU8 = AtomicU8::new(0);
+
+pub const STOPPAGE_THROW_IN: u8 = 1;
+pub const STOPPAGE_GOAL_KICK: u8 = 2;
+pub const STOPPAGE_CORNER: u8 = 3;
+pub const STOPPAGE_FOUL: u8 = 4;
+pub const STOPPAGE_SUBSTITUTION: u8 = 5;
+
+/// Stamp an awarded stoppage without changing match behaviour.
+pub fn note_stoppage_event(kind: u8, t_ms: u64) {
+    STOPPAGE_EVENT_TIME_MS.store(t_ms, Ordering::Relaxed);
+    STOPPAGE_EVENT_KIND.store(kind, Ordering::Relaxed);
+    let sequence = STOPPAGE_EVENT_SEQUENCE.fetch_add(1, Ordering::Release) + 1;
+    let label = match kind {
+        STOPPAGE_THROW_IN => "THROW_IN",
+        STOPPAGE_GOAL_KICK => "GOAL_KICK",
+        STOPPAGE_CORNER => "CORNER",
+        STOPPAGE_FOUL => "FOUL",
+        STOPPAGE_SUBSTITUTION => "SUBSTITUTION",
+        _ => "UNKNOWN",
+    };
+    println!("[MatchStoppageEventDiag] event_seq={} event={} event_t_ms={} classification=EVENT_STAMP_ONLY", sequence, label, t_ms);
+}
+
+#[inline]
+pub fn latest_stoppage_event() -> (u64, u8, u64) {
+    (
+        STOPPAGE_EVENT_SEQUENCE.load(Ordering::Acquire),
+        STOPPAGE_EVENT_KIND.load(Ordering::Relaxed),
+        STOPPAGE_EVENT_TIME_MS.load(Ordering::Relaxed),
+    )
+}
+
 /// Simulation ticks per motion window. The engine ticks at 10 ms, so 100
 /// ticks is one second of match time — long enough that a purposeful run
 /// covers real ground, short enough that a genuine stop-turn-go does not
@@ -82,6 +118,14 @@ pub struct MotionTrace {
     pub win_no_command_still: u32,
     /// Per-player cap for raw stationary-window diagnostic lines.
     pub reported_stationary_windows: u8,
+    /// Latest stoppage event sequence sampled by this player.
+    pub last_stoppage_event_seq: u64,
+    /// Pending stoppage event details until a response or one-second timeout.
+    pub pending_stoppage_event_kind: u8,
+    pub pending_stoppage_event_t_ms: u64,
+    pub pending_stoppage_observed_t_ms: u64,
+    pub pending_stoppage_start_pos: Vector3<f32>,
+    pub pending_stoppage_start_state_id: u8,
     /// Of `win_reversals`, those that happened while the player stayed in
     /// ONE state — the state's own velocity fn reversed under it. The
     /// rest coincided with a state change, i.e. two states pulling in
@@ -135,6 +179,12 @@ impl Default for MotionTrace {
             win_commanded_still: 0,
             win_no_command_still: 0,
             reported_stationary_windows: 0,
+            last_stoppage_event_seq: 0,
+            pending_stoppage_event_kind: 0,
+            pending_stoppage_event_t_ms: 0,
+            pending_stoppage_observed_t_ms: 0,
+            pending_stoppage_start_pos: Vector3::zeros(),
+            pending_stoppage_start_state_id: 0,
             win_reversals_in_state: 0,
             last_state: None,
             win_state_changes: 0,
