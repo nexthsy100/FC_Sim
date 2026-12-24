@@ -1,0 +1,82 @@
+@echo off
+setlocal EnableExtensions
+set "ROOT=%~dp0.."
+for %%I in ("%ROOT%") do set "ROOT=%%~fI"
+cd /d "%ROOT%" || (
+    echo [FAIL] STAGE=ENTER_REPOSITORY
+    echo EXIT_CODE=1
+    echo CAUSE=Could not enter repository root.
+    exit /b 1
+)
+
+if not exist "Log" mkdir "Log"
+for /f %%I in ('powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "STAMP=%%I"
+if not defined STAMP (
+    echo [FAIL] STAGE=CREATE_LOG_NAME
+    echo EXIT_CODE=1
+    echo CAUSE=Could not generate timestamp.
+    exit /b 1
+)
+
+set "LOG=%ROOT%\Log\verify_motion_trace_batch_%STAMP%.txt"
+set "MANIFEST=vendor/open-football/src/core/Cargo.toml"
+
+(
+    echo FC_Sim Motion Trace Diagnostic Verification
+    echo DATE=%DATE% %TIME%
+    echo EXPECTED_BRANCH=balance/match-balance
+    echo PURPOSE=Compile and test diagnostic-only movement trace changes.
+    echo MATCH_SIMULATION=NOT_STARTED
+    echo STAGE=MOTION_TRACE_TESTS
+    echo COMMAND=cargo test --manifest-path "%MANIFEST%" --lib --features match-logs motion_diag::
+) > "%LOG%"
+
+echo [0%%] MOTION_TRACE_DIAGNOSTIC_VERIFICATION
+echo LOG=%LOG%
+echo [10%%] STAGE=MOTION_TRACE_TESTS
+cargo test --manifest-path "%MANIFEST%" --lib --features match-logs motion_diag:: >> "%LOG%" 2>&1
+set "RC=%ERRORLEVEL%"
+if not "%RC%"=="0" goto fail_tests
+
+echo [60%%] MOTION_TRACE_TESTS=PASS
+echo STAGE=CORE_LIBRARY_CHECK>> "%LOG%"
+echo COMMAND=cargo check --manifest-path "%MANIFEST%" --lib --features match-logs>> "%LOG%"
+echo [60%%] STAGE=CORE_LIBRARY_CHECK
+cargo check --manifest-path "%MANIFEST%" --lib --features match-logs >> "%LOG%" 2>&1
+set "RC=%ERRORLEVEL%"
+if not "%RC%"=="0" goto fail_check
+
+(
+    echo.
+    echo RESULT=PASS
+    echo MOTION_TRACE_TESTS=PASS
+    echo CORE_LIBRARY_CHECK=PASS
+    echo MATCH_SIMULATION=NOT_STARTED
+    echo FINISHED=%DATE% %TIME%
+) >> "%LOG%"
+echo [100%%] VERIFICATION_OK
+echo MOTION_TRACE_TESTS=PASS
+echo CORE_LIBRARY_CHECK=PASS
+goto show_tail
+
+:fail_tests
+echo RESULT=FAIL EXIT_CODE=%RC%>> "%LOG%"
+echo [FAIL] STAGE=MOTION_TRACE_TESTS
+echo EXIT_CODE=%RC%
+echo CAUSE=Motion trace tests failed or could not compile.
+goto show_tail
+
+:fail_check
+echo RESULT=FAIL EXIT_CODE=%RC%>> "%LOG%"
+echo [FAIL] STAGE=CORE_LIBRARY_CHECK
+echo EXIT_CODE=%RC%
+echo CAUSE=Core library compilation failed after motion trace tests passed.
+goto show_tail
+
+:show_tail
+echo.
+echo LOG_SAVED=%LOG%
+echo ---- LOG TAIL (last 60 lines) ----
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%LOG%' -Tail 60"
+echo ---- END LOG TAIL ----
+exit /b %RC%
