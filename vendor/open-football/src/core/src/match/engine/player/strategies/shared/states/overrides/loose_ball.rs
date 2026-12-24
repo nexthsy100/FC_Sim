@@ -21,7 +21,7 @@ impl Interception {
         player_speed: f32,
         path_end_along: Option<f32>,
     ) -> bool {
-        if speed < InterceptionContest::MIN_SPEED
+        if speed <= BallRoll::STOPPED
             || along <= 0.0
             || along > BallRoll::range(speed)
             || across > InterceptionContest::STEP_IN + InterceptionContest::REACH
@@ -1059,9 +1059,9 @@ mod interception_lane_tests {
     use super::Interception;
 
     #[test]
-    fn rejects_passes_below_the_minimum_ground_pace() {
-        assert!(!Interception::can_reach_lane(0.19, 1.0, 0.0, 1.0, None));
-        assert!(Interception::can_reach_lane(0.20, 1.0, 0.0, 1.0, None));
+    fn uses_the_physics_stopping_threshold_for_ground_passes() {
+        assert!(!Interception::can_reach_lane(0.05, 0.1, 0.0, 1.0, None));
+        assert!(Interception::can_reach_lane(0.051, 0.1, 0.0, 1.0, None));
     }
 
     #[test]
