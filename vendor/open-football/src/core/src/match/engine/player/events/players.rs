@@ -9327,6 +9327,11 @@ impl PlayerEventDispatcher {
         ) else {
             return;
         };
+        #[cfg(feature = "match-logs")]
+        crate::r#match::player::diagnostics::motion_diag::note_stoppage_event(
+            crate::r#match::player::diagnostics::motion_diag::STOPPAGE_FOUL,
+            context.total_match_time,
+        );
         // Measure the taker's penalty composite ONCE per awarded penalty.
         // Noting it where the profile is built instead would weight the
         // mean by how many ticks he stands over the ball, and the value
