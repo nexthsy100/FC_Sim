@@ -39,6 +39,8 @@ static PASSING_RUNNING_TRACE_COUNTS: [AtomicU64; 4096] =
 #[cfg(feature = "match-logs")]
 static PASSING_RUNNING_DECISION_COUNTS: [AtomicU64; 4096] =
     [const { AtomicU64::new(0) }; 4096];
+#[cfg(feature = "match-logs")]
+static TAKEBALL_INTEGRATION_TRACE_COUNT: AtomicU64 = AtomicU64::new(0);
 
 use nalgebra::Vector3;
 use std::fmt::Display;
@@ -1425,10 +1427,13 @@ impl PlayerMatchState {
         // remember to self-sanitize. Non-finite → zero this tick.
         let finite = velocity.x.is_finite() && velocity.y.is_finite() && velocity.z.is_finite();
         let velocity = if finite { velocity } else { Vector3::zeros() };
+        let requested_speed = velocity.xy().norm();
+        let velocity_before = player.velocity;
+        let legacy_ramp =
+            player_position_group == PlayerFieldPositionGroup::Goalkeeper
+                || MovementEffort::ramp_legacy();
 
-        if player_position_group == PlayerFieldPositionGroup::Goalkeeper
-            || MovementEffort::ramp_legacy()
-        {
+        if legacy_ramp {
             Self::apply_twitch_limit(player, context, ceiling, velocity);
         } else {
             let minute = sc::minute_from_ms(context.total_match_time);
@@ -1440,6 +1445,49 @@ impl PlayerMatchState {
                 ceiling.sprint_capability,
                 1.0 + context.conditions.acceleration,
             );
+        }
+
+        #[cfg(feature = "match-logs")]
+        if player.state.is_take_ball()
+            && player_position_group != PlayerFieldPositionGroup::Goalkeeper
+            && (requested_speed < 0.05 || player.velocity.xy().norm() < 0.05)
+        {
+            let sample = TAKEBALL_INTEGRATION_TRACE_COUNT.fetch_add(1, Ordering::Relaxed);
+            if sample < 128 {
+                let minute = sc::minute_from_ms(context.total_match_time);
+                let accel_budget = if legacy_ramp {
+                    ceiling.sprint_capability
+                        * (0.8 + (player.skills.physical.agility - 1.0) / 19.0)
+                        * 0.7
+                        * (1.0 + context.conditions.acceleration)
+                } else {
+                    MovementEffort::accel_budget(player, minute, velocity.norm_squared() > velocity_before.norm_squared())
+                        * if velocity.norm_squared() > velocity_before.norm_squared() {
+                            1.0 + context.conditions.acceleration
+                        } else {
+                            1.0
+                        }
+                };
+                println!(
+                    "[TakeBallVelocityIntegrationDiag] player_id={} state={} legacy_ramp={} finite={} current_velocity=({:.5},{:.5}) requested_velocity=({:.5},{:.5}) requested_speed={:.5} applied_velocity=({:.5},{:.5}) applied_speed={:.5} effort_ceiling={:.5} sprint_capability={:.5} accel_budget={:.5} sample={}/128",
+                    player.id,
+                    player.state,
+                    legacy_ramp,
+                    finite,
+                    velocity_before.x,
+                    velocity_before.y,
+                    velocity.x,
+                    velocity.y,
+                    requested_speed,
+                    player.velocity.x,
+                    player.velocity.y,
+                    player.velocity.xy().norm(),
+                    ceiling.max_speed,
+                    ceiling.sprint_capability,
+                    accel_budget,
+                    sample + 1,
+                );
+            }
         }
     }
 
