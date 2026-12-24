@@ -1190,6 +1190,8 @@ impl Ball {
 
     /// Take the ball into `keeper_id`'s gloves.
     pub fn gather_in_hands(&mut self, keeper_id: u32, team_id: u32, tick: u64) {
+        // The gloves take over ball control; a prior outfield touch must not linger.
+        self.controlled_by = None;
         #[cfg(feature = "match-logs")]
         ownership::reception_diag::GATHERS.fetch_add(1, Ordering::Relaxed);
         self.record_touch(keeper_id, team_id, tick, true);
@@ -2197,6 +2199,17 @@ mod gk_handling_tests {
         let mut b = ball();
         b.note_deliberate_kick(KEEPER, KEEPER_TEAM, 100);
         assert!(!b.is_backpass_to(KEEPER, KEEPER_TEAM));
+    }
+
+    #[test]
+    fn gathering_into_hands_clears_previous_player_touch_reference() {
+        let mut b = ball();
+        b.controlled_by = Some(DEFENDER);
+
+        b.gather_in_hands(KEEPER, KEEPER_TEAM, 100);
+
+        assert!(b.held_in_hands);
+        assert_eq!(b.controlled_by, None);
     }
 
     #[test]
