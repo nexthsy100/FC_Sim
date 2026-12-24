@@ -1422,6 +1422,7 @@ impl MatchPlayer {
         {
             self.motion_trace.last_velocity_result_present = false;
             self.motion_trace.last_velocity_update_kind = "LOD_SKIP";
+            self.motion_trace.win_lod_skip_ticks += 1;
             self.motion_trace.last_velocity_result = Vector3::zeros();
             self.motion_trace.last_velocity_applied = self.velocity;
             self.motion_trace.last_velocity_result_state = Some(self.state);
@@ -2173,9 +2174,10 @@ impl MatchPlayer {
                     0.0
                 };
                 println!(
-                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} pos=({:.2},{:.2}) velocity_update_kind={} velocity_result_present={} velocity_result_state={:?} handler_velocity_result=({:.3},{:.3}) applied_velocity=({:.3},{:.3}) pre_move_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) boundary_velocity_delta={:.3} boundary_clamped={} route_index={} route_count={} route_completed={} route_target_valid={} route_target=({:.2},{:.2}) route_gap={:.2} route_velocity_alignment={:.3} route_context=NOT_CONFIRMED_ACTIVE_TARGET ball_gap={:.2} still_ticks={} pre_move_velocity_still_ticks={} low_pre_move_velocity_still_ticks={} path_u={:.3} net_u={:.3} classification=RAW_OBSERVATION_NOT_VERDICT",
+                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} pos=({:.2},{:.2}) velocity_update_kind={} velocity_result_present={} velocity_result_state={:?} window_full_ai_ticks={} window_lod_skip_ticks={} handler_velocity_result=({:.3},{:.3}) applied_velocity=({:.3},{:.3}) pre_move_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) boundary_velocity_delta={:.3} boundary_clamped={} route_index={} route_count={} route_completed={} route_target_valid={} route_target=({:.2},{:.2}) route_gap={:.2} route_velocity_alignment={:.3} route_context=NOT_CONFIRMED_ACTIVE_TARGET ball_gap={:.2} still_ticks={} pre_move_velocity_still_ticks={} low_pre_move_velocity_still_ticks={} path_u={:.3} net_u={:.3} classification=RAW_OBSERVATION_NOT_VERDICT",
                     id, t_ms, group, state, self.in_state_time,
                     pos.x, pos.y, t.last_velocity_update_kind, t.last_velocity_result_present, t.last_velocity_result_state,
+                    t.win_full_ai_ticks, t.win_lod_skip_ticks,
                     t.last_velocity_result.x, t.last_velocity_result.y,
                     t.last_velocity_applied.x, t.last_velocity_applied.y,
                     pre_move_velocity.x, pre_move_velocity.y,
@@ -2197,6 +2199,8 @@ impl MatchPlayer {
             t.win_still = 0;
             t.win_pre_move_velocity_still = 0;
             t.win_low_pre_move_velocity_still = 0;
+            t.win_full_ai_ticks = 0;
+            t.win_lod_skip_ticks = 0;
         }
     }
 
