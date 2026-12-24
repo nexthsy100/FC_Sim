@@ -141,14 +141,13 @@ mouse_filter = 2
 script = ExtResource("5_lines")
 pitch_texture = ExtResource("4_pitch")
 
-[node name="BallMarker" type="ColorRect" parent="SafeArea/Content/PitchStage" unique_id=1228663069]
+[node name="BallMarker" type="Panel" parent="SafeArea/Content/PitchStage" unique_id=1228663069]
 visible = false
 z_index = 10
 layout_mode = 0
 offset_right = 9.0
 offset_bottom = 9.0
 mouse_filter = 2
-color = Color(0.957, 0.827, 0.369, 1)
 
 [node name="Score" type="Label" parent="SafeArea/Content" unique_id=187731480]
 layout_mode = 2
