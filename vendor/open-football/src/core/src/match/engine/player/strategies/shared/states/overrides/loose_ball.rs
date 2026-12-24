@@ -169,11 +169,16 @@ impl ChasePath {
         let time_to_spot = |from: Vector3<f32>, speed: f32| {
             ((spot - flat(from)).norm() - CONTROL_DISTANCE).max(0.0) / speed.max(1e-3)
         };
-        let his = time_to_spot(receiver, max_speed) <= ball_time;
+        // The receiver and the defenders are racing each other to the
+        // collection point. A defender arriving before the BALL is not
+        // enough to reject the pass: if the receiver gets there first,
+        // the defender is closing him down, not beating him to the ball.
+        let receiver_time = time_to_spot(receiver, max_speed);
+        let his = receiver_time <= ball_time;
         let contested = || {
             opponents
                 .map(|(position, speed)| time_to_spot(position, speed))
-                .any(|theirs| theirs <= ball_time)
+                .any(|theirs| theirs <= receiver_time)
         };
         (his && !contested()).then_some((spot, ball_time))
     }
@@ -953,5 +958,43 @@ impl LooseBallSeparation {
             weight,
             claim_distance,
         }
+    }
+}
+
+#[cfg(test)]
+mod receiving_tests {
+    use super::ChasePath;
+    use nalgebra::Vector3;
+
+    fn v(x: f32, y: f32) -> Vector3<f32> {
+        Vector3::new(x, y, 0.0)
+    }
+
+    #[test]
+    fn receiver_wins_when_defender_can_reach_before_ball_but_after_receiver() {
+        // Ball takes substantially longer to travel 30u than either player
+        // takes to close the remaining distance. The receiver is first.
+        let result = ChasePath::receiving(
+            v(30.0, 0.0),
+            v(15.0, 0.0),
+            1.0,
+            v(0.0, 0.0),
+            v(1.0, 0.0),
+            vec![(v(20.0, 0.0), 1.0)].into_iter(),
+        );
+        assert!(result.is_some(), "a later-arriving defender must not reject the receiver");
+    }
+
+    #[test]
+    fn receiver_is_rejected_when_defender_reaches_collection_point_first() {
+        let result = ChasePath::receiving(
+            v(30.0, 0.0),
+            v(20.0, 0.0),
+            1.0,
+            v(0.0, 0.0),
+            v(1.0, 0.0),
+            vec![(v(15.0, 0.0), 1.0)].into_iter(),
+        );
+        assert!(result.is_none(), "an opponent arriving first must contest the reception");
     }
 }
