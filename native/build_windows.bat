@@ -75,6 +75,18 @@ if errorlevel 1 (
  set "CAUSE=Native crate is not enabling Open Football match-logs."
  goto :failed
 )
+findstr /L /C:"last_velocity_command_present" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\state.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Per-player state velocity command capture is missing from state.rs."
+ goto :failed
+)
+findstr /L /C:"velocity_update_kind={}" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\player.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Per-player FULL_AI/LOD_SKIP movement diagnostic output is missing from player.rs."
+ goto :failed
+)
 
 echo [20%%] Compiling native extension in RELEASE mode...
 set "STAGE=CARGO_BUILD_RELEASE"
