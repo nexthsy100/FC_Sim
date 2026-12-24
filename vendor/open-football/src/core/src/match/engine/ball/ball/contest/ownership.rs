@@ -587,6 +587,11 @@ impl Ball {
         if self.awaiting_restart.is_some() {
             return;
         }
+        // Validate the live roster before the in-flight early path below.
+        // That path can skip check_ball_ownership while current_owner is
+        // still set, leaving a removed player attached to the ball forever.
+        self.release_missing_owner(players);
+
         // **Somebody other than the thrower has the ball**, and no touch
         // was recorded on the way — several of the grants below (the
         // notified claim, the deadlock resolver, the main claim scan)
@@ -1950,6 +1955,35 @@ impl Ball {
         false
     }
 
+    /// Release an owner whose player is no longer in the live match roster.
+    ///
+    /// This must run before the in-flight branch in process_ownership:
+    /// while a delivery is active, that branch can skip check_ball_ownership
+    /// for an existing owner, so relying on release_distant_owner alone
+    /// leaves a substituted/removed player attached to the ball.
+    fn release_missing_owner(&mut self, players: &[MatchPlayer]) {
+        let Some(owner_id) = self.current_owner else {
+            return;
+        };
+        if players.iter().any(|player| player.id == owner_id) {
+            return;
+        }
+
+        self.previous_owner = None;
+        self.current_owner = None;
+        if self.controlled_by == Some(owner_id) {
+            self.controlled_by = None;
+        }
+        if self.carry_owner == Some(owner_id) {
+            self.carry_owner = None;
+        }
+        if self.possession_source_for == Some(owner_id) {
+            self.possession_source_for = None;
+        }
+        self.ownership_duration = 0;
+        self.held_in_hands = false;
+    }
+
     /// CRITICAL: Early validation - if current owner is too far AND ball is
     /// moving, clear ownership. This catches cases where ball flies away
     /// from owner but ownership wasn't properly cleared.
@@ -2702,5 +2736,36 @@ impl Ball {
         // Map composite (0..1) to the historical 0..20 range so the
         // takeover-advantage threshold continues to work.
         composite * 20.0
+    }
+}
+#[cfg(test)]
+mod stale_owner_tests {
+    use super::*;
+
+    #[test]
+    fn missing_owner_is_released_before_in_flight_ownership_shortcut() {
+        let mut ball = Ball::default();
+        ball.current_owner = Some(7);
+        ball.previous_owner = Some(3);
+        ball.controlled_by = Some(7);
+        ball.carry_owner = Some(7);
+        ball.possession_source_for = Some(7);
+        ball.ownership_duration = 42;
+        ball.held_in_hands = true;
+        ball.flags.in_flight_state = 20;
+
+        // An empty live roster models a player removed during a delivery.
+        // The active in-flight path used to skip check_ball_ownership, so
+        // this validation must be independent of that later scan.
+        ball.release_missing_owner(&[]);
+
+        assert_eq!(ball.current_owner, None);
+        assert_eq!(ball.previous_owner, None);
+        assert_eq!(ball.controlled_by, None);
+        assert_eq!(ball.carry_owner, None);
+        assert_eq!(ball.possession_source_for, None);
+        assert_eq!(ball.ownership_duration, 0);
+        assert!(!ball.held_in_hands);
+        assert_eq!(ball.flags.in_flight_state, 20);
     }
 }
