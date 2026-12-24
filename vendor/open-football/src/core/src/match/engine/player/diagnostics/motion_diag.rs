@@ -108,6 +108,17 @@ pub struct MotionTrace {
     pub win_zero_applied_velocity_ticks: u32,
     /// Number of intentional LOD-skipped updates in the open motion window.
     pub win_lod_skip_ticks: u32,
+    /// Per-window waypoint predicate outcomes. These identify whether the
+    /// legacy route was eligible to steer, not whether it was the final
+    /// movement target after state-specific steering and shape constraints.
+    pub win_waypoint_queries: u32,
+    pub win_waypoint_follow: u32,
+    pub win_waypoint_disarmed: u32,
+    pub win_waypoint_carrier: u32,
+    pub win_waypoint_chaser: u32,
+    pub win_waypoint_crowded: u32,
+    pub win_waypoint_default: u32,
+    pub last_waypoint_exit: &'static str,
     /// Whether the last full-AI handler emitted an explicit velocity result. `false` means no new velocity was supplied; it does not mean a zero-velocity command.
     pub last_velocity_result_present: bool,
     /// Whether this sample came from a full state decision or an intentional LOD skip.
@@ -188,6 +199,14 @@ impl Default for MotionTrace {
             win_zero_velocity_result_ticks: 0,
             win_zero_applied_velocity_ticks: 0,
             win_lod_skip_ticks: 0,
+            win_waypoint_queries: 0,
+            win_waypoint_follow: 0,
+            win_waypoint_disarmed: 0,
+            win_waypoint_carrier: 0,
+            win_waypoint_chaser: 0,
+            win_waypoint_crowded: 0,
+            win_waypoint_default: 0,
+            last_waypoint_exit: "NOT_QUERIED",
             last_velocity_result_present: false,
             last_velocity_update_kind: "UNSET",
             last_velocity_result: Vector3::zeros(),
