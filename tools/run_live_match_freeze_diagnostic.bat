@@ -119,9 +119,9 @@ if not "!EXIT_CODE!"=="0" (
 echo [90%%] ANALYZING_CAPTURED_LOG
 >> "%LOG%" echo.
 >> "%LOG%" echo [FC_Sim] Launcher closed; log capture complete.
-findstr /C:"[MatchMotionDiag]" "%LOG%" >nul
+findstr /C:"[MatchMotionDiag]" /C:"[FC_Sim][StateCycleDiag]" /C:"[FC_Sim][PassingPathDiag]" /C:"[FC_Sim][RunningPathDiag]" "%LOG%" >nul
 if errorlevel 1 (
-  set "CAUSE=No MatchMotionDiag samples found. The match may not have been started, or the live scene did not reach its sampling loop."
+  set "CAUSE=No freeze or player-109 state-path diagnostic samples found. Confirm that one match was started and that the diagnostic build is loaded."
   set "EXIT_CODE=10"
   goto :fail
 )
@@ -129,7 +129,7 @@ echo [100%%] LOG_CAPTURED
 echo LOG=%LOG%
 echo.
 echo Key diagnostic markers:
-findstr /C:"[MatchMotionDiag]" /C:"[MatchFullFreezeCandidate]" /C:"[MatchBallStallCandidate]" /C:"[MatchUserPlayerStallCandidate]" /C:"[MatchFullFreezeRecovered]" /C:"[MatchBallStallRecovered]" "%LOG%" | powershell -NoProfile -Command "$input | Select-Object -Last 30"
+findstr /C:"[MatchMotionDiag]" /C:"[FC_Sim][StateCycleDiag]" /C:"[FC_Sim][PassingPathDiag]" /C:"[FC_Sim][RunningPathDiag]" /C:"[MatchFullFreezeCandidate]" /C:"[MatchBallStallCandidate]" /C:"[MatchUserPlayerStallCandidate]" /C:"[MatchFullFreezeRecovered]" /C:"[MatchBallStallRecovered]" "%LOG%" | powershell -NoProfile -Command "$input | Select-Object -Last 60"
 exit /b 0
 
 :fail
