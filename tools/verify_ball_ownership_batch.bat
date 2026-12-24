@@ -19,7 +19,7 @@ if not defined STAMP (
     exit /b 1
 )
 
-set "LOG=%ROOT%\logs\verify_ball_ownership_batch_%STAMP%.log"
+set "LOG=%ROOT%\logs\verify_ball_ownership_batch_%STAMP%.txt"
 set "MANIFEST=vendor/open-football/src/core/Cargo.toml"
 
 (
