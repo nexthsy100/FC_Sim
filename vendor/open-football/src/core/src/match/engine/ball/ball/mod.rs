@@ -1969,6 +1969,29 @@ impl Ball {
 
     /// Lightweight movement: just apply velocity to position (no ownership logic)
     pub fn apply_movement(&mut self) {
+        // This method is also used by ownership and restart paths that may
+        // not have called update_velocity in the same tick. Recover each
+        // corrupted axis here so NaN positions cannot evade boundary checks
+        // and non-finite velocity cannot poison every later position sample.
+        if !self.position.x.is_finite() {
+            self.position.x = self.start_position.x;
+        }
+        if !self.position.y.is_finite() {
+            self.position.y = self.start_position.y;
+        }
+        if !self.position.z.is_finite() {
+            self.position.z = 0.0;
+        }
+        if !self.velocity.x.is_finite() {
+            self.velocity.x = 0.0;
+        }
+        if !self.velocity.y.is_finite() {
+            self.velocity.y = 0.0;
+        }
+        if !self.velocity.z.is_finite() {
+            self.velocity.z = 0.0;
+        }
+
         self.position.x += self.velocity.x;
         self.position.y += self.velocity.y;
         self.position.z += self.velocity.z;
