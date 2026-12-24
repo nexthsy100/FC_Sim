@@ -51,16 +51,10 @@ if errorlevel 1 (
  set "CAUSE=Player 109 StateCycleDiag source is missing from state.rs."
  goto :failed
 )
-findstr /L /C:"[FC_Sim][PassingPathDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\strategies\forwarders\states\passing\mod.rs" >nul
+findstr /L /C:"[FC_Sim][PassingRunningTransitionDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\state.rs" >nul
 if errorlevel 1 (
  set "EXIT_CODE=1"
- set "CAUSE=Player 109 PassingPathDiag source is missing from passing state."
- goto :failed
-)
-findstr /L /C:"[FC_Sim][RunningPathDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\strategies\forwarders\states\running\mod.rs" >nul
-if errorlevel 1 (
- set "EXIT_CODE=1"
- set "CAUSE=Player 109 RunningPathDiag source is missing from running state."
+ set "CAUSE=Passing/Running transition diagnostics are missing from player state resolver."
  goto :failed
 )
 findstr /L /C:"[GoalKickPhaseDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\ball\ball\restarts\restart.rs" >nul
