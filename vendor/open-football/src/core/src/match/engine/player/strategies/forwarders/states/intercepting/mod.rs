@@ -1,4 +1,3 @@
-use crate::r#match::forwarders::states::ForwardState;
 use crate::r#match::forwarders::states::shared::{
     ActivityIntensity, ForwardCondition, ForwardRead, ReadLevel,
 };
