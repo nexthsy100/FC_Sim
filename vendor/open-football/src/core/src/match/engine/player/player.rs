@@ -2216,12 +2216,16 @@ impl MatchPlayer {
                     0.0
                 };
                 println!(
-                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} opponent_carrier_contact_ticks={} opponent_carrier_reach_ticks={} tackle_cooldown_ticks={} pos=({:.2},{:.2}) velocity_update_kind={} velocity_result_present={} velocity_result_state={:?} window_full_ai_ticks={} window_velocity_result_ticks={} window_no_velocity_result_ticks={} window_zero_velocity_result_ticks={} window_zero_applied_velocity_ticks={} window_lod_skip_ticks={} window_boundary_velocity_clamp_ticks={} window_boundary_position_clamp_ticks={} handler_velocity_result=({:.3},{:.3}) applied_velocity=({:.3},{:.3}) pre_move_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) boundary_velocity_delta={:.3} boundary_velocity_clamped={} pre_boundary_pos=({:.2},{:.2}) boundary_position_delta={:.3} boundary_position_clamped={} boundary_clamped={} route_index={} route_count={} route_completed={} route_target_valid={} route_target=({:.2},{:.2}) route_gap={:.2} route_velocity_alignment={:.3} route_context=NOT_CONFIRMED_ACTIVE_TARGET ball_gap={:.2} still_ticks={} pre_move_velocity_still_ticks={} low_pre_move_velocity_still_ticks={} path_u={:.3} net_u={:.3} classification=PERIODIC_WINDOW_RAW_NOT_VERDICT",
+                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} opponent_carrier_contact_ticks={} opponent_carrier_reach_ticks={} tackle_cooldown_ticks={} pos=({:.2},{:.2}) velocity_update_kind={} velocity_result_present={} velocity_result_state={:?} window_full_ai_ticks={} window_velocity_result_ticks={} window_no_velocity_result_ticks={} window_zero_velocity_result_ticks={} window_zero_applied_velocity_ticks={} window_lod_skip_ticks={} window_waypoint_queries={} window_waypoint_follow={} window_waypoint_disarmed={} window_waypoint_carrier={} window_waypoint_chaser={} window_waypoint_crowded={} window_waypoint_default={} last_waypoint_exit={} window_boundary_velocity_clamp_ticks={} window_boundary_position_clamp_ticks={} handler_velocity_result=({:.3},{:.3}) applied_velocity=({:.3},{:.3}) pre_move_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) boundary_velocity_delta={:.3} boundary_velocity_clamped={} pre_boundary_pos=({:.2},{:.2}) boundary_position_delta={:.3} boundary_position_clamped={} boundary_clamped={} route_index={} route_count={} route_completed={} route_target_valid={} route_target=({:.2},{:.2}) route_gap={:.2} route_velocity_alignment={:.3} route_context=NOT_CONFIRMED_ACTIVE_TARGET ball_gap={:.2} still_ticks={} pre_move_velocity_still_ticks={} low_pre_move_velocity_still_ticks={} path_u={:.3} net_u={:.3} classification=PERIODIC_WINDOW_RAW_NOT_VERDICT",
                     id, t_ms, group, state, self.in_state_time,
                     self.contact_ticks, self.stretch_ticks, self.tackle_cooldown,
                     pos.x, pos.y, t.last_velocity_update_kind, t.last_velocity_result_present, t.last_velocity_result_state,
                     t.win_full_ai_ticks, t.win_velocity_result_ticks, t.win_no_velocity_result_ticks,
                     t.win_zero_velocity_result_ticks, t.win_zero_applied_velocity_ticks, t.win_lod_skip_ticks,
+                    t.win_waypoint_queries, t.win_waypoint_follow,
+                    t.win_waypoint_disarmed, t.win_waypoint_carrier,
+                    t.win_waypoint_chaser, t.win_waypoint_crowded,
+                    t.win_waypoint_default, t.last_waypoint_exit,
                     t.win_boundary_velocity_clamp_ticks, t.win_boundary_position_clamp_ticks,
                     t.last_velocity_result.x, t.last_velocity_result.y,
                     t.last_velocity_applied.x, t.last_velocity_applied.y,
@@ -2253,6 +2257,14 @@ impl MatchPlayer {
             t.win_zero_velocity_result_ticks = 0;
             t.win_zero_applied_velocity_ticks = 0;
             t.win_lod_skip_ticks = 0;
+            t.win_waypoint_queries = 0;
+            t.win_waypoint_follow = 0;
+            t.win_waypoint_disarmed = 0;
+            t.win_waypoint_carrier = 0;
+            t.win_waypoint_chaser = 0;
+            t.win_waypoint_crowded = 0;
+            t.win_waypoint_default = 0;
+            t.last_waypoint_exit = "NOT_QUERIED";
         }
     }
 
