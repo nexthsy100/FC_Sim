@@ -145,9 +145,19 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             #[cfg(feature = "match-logs")]
             let command_velocity = player.velocity;
             player.move_to();
+            // Capture the integrated position before the boundary clamp so
+            // trace_motion can attribute any post-move displacement to it.
+            #[cfg(feature = "match-logs")]
+            let pre_boundary_position = player.position;
             player.check_boundary_collision(context, restart_taker);
             #[cfg(feature = "match-logs")]
-            player.trace_motion(context, ball_pos, ball_vel, command_velocity);
+            player.trace_motion(
+                context,
+                ball_pos,
+                ball_vel,
+                command_velocity,
+                pre_boundary_position,
+            );
         }
 
         #[cfg(feature = "match-logs")]
