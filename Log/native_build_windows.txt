@@ -1,63 +1,4 @@
-   Compiling proc-macro2 v1.0.107
-   Compiling unicode-ident v1.0.27
-   Compiling quote v1.0.47
-   Compiling autocfg v1.5.1
-   Compiling godot-bindings v0.5.6
-   Compiling gdextension-api v0.5.1
-   Compiling libm v0.2.16
-   Compiling nanoserde-derive v0.2.1
-   Compiling serde_core v1.0.230
-   Compiling heck v0.5.0
-   Compiling cpufeatures v0.3.2
-   Compiling num-traits v0.2.19
-   Compiling crossbeam-utils v0.8.23
-   Compiling serde v1.0.230
-   Compiling crossbeam-epoch v0.9.21
-   Compiling cfg-if v1.0.5
-   Compiling getrandom v0.4.4
-   Compiling nanoserde v0.2.1
-   Compiling syn v3.0.10
-   Compiling rand_core v0.10.1
-   Compiling crossbeam-deque v0.8.8
-   Compiling chacha20 v0.10.2
-   Compiling matrixmultiply v0.3.11
-   Compiling bytemuck v1.25.2
-   Compiling rayon-core v1.13.0
-   Compiling rand v0.10.5
-   Compiling approx v0.5.1
-   Compiling godot-codegen v0.5.6
-   Compiling godot-macros v0.5.6
-   Compiling wide v1.8.0
-   Compiling num-integer v0.1.47
-   Compiling syn v2.0.119
-   Compiling zmij v1.0.23
-   Compiling rawpointer v0.2.1
-   Compiling either v1.19.0
-   Compiling rand_distr v0.6.0
-   Compiling num-rational v0.4.2
-   Compiling venial v0.6.1
-   Compiling serde_derive v1.0.230
    Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
-   Compiling windows-link v0.2.1
-   Compiling glam v0.32.1
-   Compiling godot-cell v0.5.6
-   Compiling serde_json v1.0.157
-   Compiling typenum v1.20.1
-   Compiling rayon v1.12.0
-   Compiling nalgebra-macros v0.3.0
-   Compiling godot-ffi v0.5.6
-   Compiling godot-core v0.5.6
-   Compiling num-complex v0.4.6
-   Compiling chrono v0.4.46
-   Compiling itertools v0.15.0
-   Compiling memchr v2.8.4
-   Compiling itoa v1.0.19
-   Compiling simba v0.10.2
-   Compiling log v0.4.35
-   Compiling rustc-hash v2.1.4
-   Compiling deunicode v1.6.2
-   Compiling nalgebra v0.35.0
-   Compiling godot v0.5.6
    Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
 warning: method `simulate_demo_match` is never used
    --> src\lib.rs:844:8
@@ -83,7 +24,7 @@ warning: function `build_player_metadata_json` is never used
      |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 warning: `fc_sim_native` (lib) generated 3 warnings
-    Finished `release` profile [optimized] target(s) in 6m 55s
+    Finished `release` profile [optimized] target(s) in 4m 28s
         1 file(s) copied.
 [INFO] GDEXTENSION_CONFIG=D:\FC\FC_Sim\dll\fc_sim_native.gdextension
 [INFO] DEBUG_AND_RELEASE_LIBRARY=D:\FC\FC_Sim\dll\fc_sim_native.dll
