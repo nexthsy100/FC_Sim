@@ -1782,6 +1782,8 @@ mod merge_tests {
         assert!(processor.contains("PlayerState::Midfielder(MidfielderState::Intercepting)"));
         assert!(processor.contains("PlayerState::Forward(ForwardState::Intercepting)"));
         assert!(processor.contains("Interception::is_available"));
+        assert!(processor.contains("ctx.ball().is_towards_player_with_angle(0.8)"));
+        assert!(processor.contains("ForwardRead::can_intercept(&ctx)"));
 
         for role in ["defenders", "midfielders", "forwarders"] {
             let handler = read_to_string(
@@ -1799,6 +1801,10 @@ mod merge_tests {
             assert!(
                 handler.contains("fn process("),
                 "{role} Intercepting state must resolve when to leave"
+            );
+            assert!(
+                handler.contains("Read::hold("),
+                "{role} Intercepting state must use the role read's retention rule"
             );
         }
     }
