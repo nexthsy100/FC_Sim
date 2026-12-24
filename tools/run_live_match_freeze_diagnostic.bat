@@ -47,7 +47,6 @@ if not exist "%GODOT_EXE%" (
   set "CAUSE=Godot executable not found at %GODOT_EXE%."
   goto :fail
 )
-rem The native build generates both files under dll\; the manifest loads ./fc_sim_native.dll relative to itself.
 set "GDEXTENSION_MANIFEST=%CD%\dll\fc_sim_native.gdextension"
 set "NATIVE_LIBRARY=%CD%\dll\fc_sim_native.dll"
 if not exist "!GDEXTENSION_MANIFEST!" (
@@ -74,20 +73,37 @@ echo [20%%] PRECHECK_OK branch=!CURRENT_BRANCH! godot=!GODOT_EXE!
 >> "%LOG%" echo [INFO] commit=
 git rev-parse HEAD >> "%LOG%" 2>&1
 
-rem A clean checkout has no .godot/imported cache. Import source assets before opening the runtime.
+rem Headless --import stalls during this project's first GDExtension/editor scan.
+rem Open the GUI editor for its normal first-scan/import; closing the editor continues to runtime.
 echo.
-echo [35%%] IMPORTING_GODOT_ASSETS
-set "STAGE=GODOT_ASSET_IMPORT"
-"%GODOT_EXE%" --headless --editor --path "%CD%" --import >> "%LOG%" 2>&1
+echo [35%%] OPENING_GODOT_EDITOR_FOR_FIRST_IMPORT
+echo Godot Editor will open first. Wait until the filesystem scan/import finishes,
+echo then close the EDITOR window. The game window will open automatically afterward.
+set "STAGE=GODOT_EDITOR_IMPORT"
+"%GODOT_EXE%" --editor --path "%CD%" >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Godot asset import failed. Review the import errors in the log."
+  set "CAUSE=Godot Editor exited with a non-zero code during asset import."
+  goto :fail
+)
+set "BACKGROUND_TEXTURE=%CD%\.godot\imported\Gamestart_BG_01.png-fc062c24c378f44e9d70828b97bc8cf2.ctex"
+set "BUTTON_TEXTURE=%CD%\.godot\imported\button_001.png-91091d5b25e9cf4a560d27c1d0d8d8bb.ctex"
+if not exist "!BACKGROUND_TEXTURE!" (
+  set "EXIT_CODE=11"
+  set "CAUSE=Godot Editor closed before the GameStart background texture was imported."
+  goto :fail
+)
+if not exist "!BUTTON_TEXTURE!" (
+  set "EXIT_CODE=12"
+  set "CAUSE=Godot Editor closed before the primary button texture was imported."
   goto :fail
 )
 >> "%LOG%" echo [INFO] GODOT_ASSET_IMPORT=OK
+>> "%LOG%" echo [INFO] imported_background=!BACKGROUND_TEXTURE!
+>> "%LOG%" echo [INFO] imported_button=!BUTTON_TEXTURE!
 
 echo.
-echo [55%%] LAUNCHING_GAME
+echo [65%%] LAUNCHING_GAME
 echo Match will NOT start automatically.
 echo In the game: Career Home - select the next scheduled match - preparation - Start.
 echo Play one match only. When finished or if it freezes, close the game window.
@@ -100,7 +116,7 @@ if not "!EXIT_CODE!"=="0" (
   goto :fail
 )
 
-echo [85%%] ANALYZING_CAPTURED_LOG
+echo [90%%] ANALYZING_CAPTURED_LOG
 >> "%LOG%" echo.
 >> "%LOG%" echo [FC_Sim] Launcher closed; log capture complete.
 findstr /C:"[MatchMotionDiag]" "%LOG%" >nul
