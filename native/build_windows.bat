@@ -87,6 +87,18 @@ if errorlevel 1 (
  set "CAUSE=Per-player FULL_AI/LOD_SKIP movement diagnostic output is missing from player.rs."
  goto :failed
 )
+findstr /L /C:"win_pre_move_velocity_still" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\diagnostics\motion_diag.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Per-player pre-move velocity stationary counters are missing from motion_diag.rs."
+ goto :failed
+)
+findstr /L /C:"pre_move_velocity_still_ticks={}" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\player.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Pre-move velocity diagnostic labels are missing from player.rs."
+ goto :failed
+)
 
 echo [20%%] Compiling native extension in RELEASE mode...
 set "STAGE=CARGO_BUILD_RELEASE"
