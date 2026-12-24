@@ -32,7 +32,7 @@ use crate::r#match::player::strategies::shared::states::{
     KeeperReleaseSpace, KickoffDelivery, RestartCarry, SetPieceHold, SetPieceKick, ThrowInDelivery,
 };
 use crate::r#match::player::transition::TransitionSource;
-use crate::r#match::shared_states::{ChallengeKind, CommonInjuredState, CommonRecoveringState};
+use crate::r#match::shared_states::{ChallengeKind, CommonInjuredState, CommonRecoveringState, Interception};
 use crate::r#match::team::{ShapeDiscipline, TeamOperationsImpl};
 use crate::r#match::{
     BallOperationsImpl, ClaimIntent, GameTickContext, MatchContext, MatchPlayer, PlayerSide,
@@ -197,10 +197,8 @@ impl PlayerFieldPositionGroup {
             player.redirect_to_fresh(destination, TransitionSource::LooseBallOverride);
             0
         } else if Self::should_force_takeball(*self, player, context, tick_context) {
-            player.redirect_to_fresh(
-                Self::takeball_state_for(*self),
-                TransitionSource::LooseBallOverride,
-            );
+            let destination = Self::chase_state_for(*self, player, context, tick_context);
+            player.redirect_to_fresh(destination, TransitionSource::LooseBallOverride);
             0
         } else if player.react_to_dispossession(context, tick_context) {
             0
@@ -299,6 +297,36 @@ impl PlayerFieldPositionGroup {
                 PlayerState::Midfielder(MidfielderState::TakeBall)
             }
             PlayerFieldPositionGroup::Forward => PlayerState::Forward(ForwardState::TakeBall),
+        }
+    }
+
+    /// Choose between chasing the receiver and stepping into the pass
+    /// lane. The lane read is shared with the interception contest rules.
+    #[inline]
+    fn chase_state_for(
+        group: PlayerFieldPositionGroup,
+        player: &MatchPlayer,
+        context: &MatchContext,
+        tick_context: &GameTickContext,
+    ) -> PlayerState {
+        let intercept = group != PlayerFieldPositionGroup::Goalkeeper
+            && Interception::is_available(&crate::r#match::StateProcessingContext {
+                in_state_time: player.in_state_time,
+                player,
+                context,
+                tick_context,
+            });
+        match group {
+            PlayerFieldPositionGroup::Defender if intercept => {
+                PlayerState::Defender(DefenderState::Intercepting)
+            }
+            PlayerFieldPositionGroup::Midfielder if intercept => {
+                PlayerState::Midfielder(MidfielderState::Intercepting)
+            }
+            PlayerFieldPositionGroup::Forward if intercept => {
+                PlayerState::Forward(ForwardState::Intercepting)
+            }
+            _ => Self::takeball_state_for(group),
         }
     }
 
