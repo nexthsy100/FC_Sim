@@ -1134,6 +1134,13 @@ impl PlayerMatchState {
         }
     }
 
+    /// Motion trace contract:
+    /// - desired velocity is recorded before integration,
+    /// - applied velocity is recorded after acceleration/speed limits,
+    /// - position delta is recorded by MatchPlayer::update after move_to
+    ///   and boundary collision. Keep these stages distinct: a zero desired
+    ///   vector, a ramp-limited vector, and a boundary-clamped vector are
+    ///   different causes of a stationary player.
     fn apply_velocity(
         player: &mut MatchPlayer,
         context: &MatchContext,
