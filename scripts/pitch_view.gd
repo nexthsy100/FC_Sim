@@ -73,11 +73,17 @@ func _draw() -> void:
 			lerpf(float(ball_a.get("x", 0.0)), float(ball_b.get("x", 0.0)), _alpha),
 			lerpf(float(ball_a.get("y", 0.0)), float(ball_b.get("y", 0.0)), _alpha)
 		)
-		var ball_pos := _world_to_screen(ball_world, field)
-		var height := lerpf(float(ball_a.get("z", 0.0)), float(ball_b.get("z", 0.0)), _alpha)
-		var radius := 5.0 + clampf(height * 0.35, 0.0, 7.0)
-		if height > 0.5:
-			draw_line(ball_pos + Vector2(-5, radius + 5), ball_pos + Vector2(5, radius + 5), Color(0, 0, 0, 0.35), 3.0)
+		var ground_pos := _world_to_screen(ball_world, field)
+		var height := maxf(lerpf(float(ball_a.get("z", 0.0)), float(ball_b.get("z", 0.0)), _alpha), 0.0)
+		var height_ratio := clampf(height / 100.0, 0.0, 1.0)
+		var radius := lerpf(4.5, 11.0, height_ratio)
+		var lift_pixels := clampf(height * 0.35, 0.0, 42.0)
+		# Ground shadow remains at the projected ground position while the
+		# visible ball rises above it. This changes rendering only.
+		draw_set_transform(ground_pos + Vector2(0.0, 5.0), 0.0, Vector2(1.0 + height_ratio * 0.35, 0.65))
+		draw_circle(Vector2.ZERO, 7.0, Color(0.0, 0.0, 0.0, lerpf(0.30, 0.12, height_ratio)))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var ball_pos := ground_pos + Vector2(0.0, -lift_pixels)
 		draw_circle(ball_pos, radius, Color(0.98, 0.96, 0.82))
 		draw_arc(ball_pos, radius, 0.0, TAU, 20, Color(0.08, 0.08, 0.08), 1.2)
 
