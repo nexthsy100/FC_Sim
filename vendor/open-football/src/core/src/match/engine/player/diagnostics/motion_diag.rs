@@ -92,6 +92,14 @@ pub struct MotionTrace {
     pub win_commanded_still: u32,
     /// Ticks with negligible pre-integration velocity and negligible displacement.
     pub win_no_command_still: u32,
+    /// Last full-AI tick's explicit velocity result, if the state handler emitted one.
+    pub last_velocity_command_present: bool,
+    /// Raw velocity requested by the state handler before acceleration/speed limiting.
+    pub last_velocity_command: Vector3<f32>,
+    /// Velocity after the shared movement-effort / acceleration limiter.
+    pub last_velocity_applied: Vector3<f32>,
+    /// State whose handler supplied the last velocity result.
+    pub last_velocity_decided_in: Option<PlayerState>,
     /// Per-player cap for raw stationary-window diagnostic lines.
     pub reported_stationary_windows: u8,
     /// Latest stoppage event sequence sampled by this player.
@@ -154,6 +162,10 @@ impl Default for MotionTrace {
             win_still: 0,
             win_commanded_still: 0,
             win_no_command_still: 0,
+            last_velocity_command_present: false,
+            last_velocity_command: Vector3::zeros(),
+            last_velocity_applied: Vector3::zeros(),
+            last_velocity_decided_in: None,
             reported_stationary_windows: 0,
             last_stoppage_event_seq: 0,
             pending_stoppage_event_kind: 0,
