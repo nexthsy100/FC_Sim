@@ -10,7 +10,7 @@ cd /d "%ROOT%" || (
     exit /b 1
 )
 
-if not exist "logs" mkdir "logs"
+if not exist "Log" mkdir "Log"
 for /f %%I in ('powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "STAMP=%%I"
 if not defined STAMP (
     echo [FAIL] STAGE=CREATE_LOG_NAME
@@ -19,7 +19,7 @@ if not defined STAMP (
     exit /b 1
 )
 
-set "LOG=%ROOT%\logs\verify_ball_ownership_batch_%STAMP%.txt"
+set "LOG=%ROOT%\Log\verify_ball_ownership_batch_%STAMP%.txt"
 set "MANIFEST=vendor/open-football/src/core/Cargo.toml"
 
 (
