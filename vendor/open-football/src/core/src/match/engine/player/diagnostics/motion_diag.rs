@@ -92,6 +92,10 @@ pub struct MotionTrace {
     pub win_pre_move_velocity_still: u32,
     /// Ticks with negligible pre-move velocity and negligible displacement.
     pub win_low_pre_move_velocity_still: u32,
+    /// Ticks where boundary resolution materially changed velocity.
+    pub win_boundary_velocity_clamp_ticks: u32,
+    /// Ticks where boundary resolution materially corrected position.
+    pub win_boundary_position_clamp_ticks: u32,
     /// Number of full state-handler decisions in the open motion window.
     pub win_full_ai_ticks: u32,
     /// Full-AI ticks whose state handler returned Some(velocity).
@@ -176,6 +180,8 @@ impl Default for MotionTrace {
             win_still: 0,
             win_pre_move_velocity_still: 0,
             win_low_pre_move_velocity_still: 0,
+            win_boundary_velocity_clamp_ticks: 0,
+            win_boundary_position_clamp_ticks: 0,
             win_full_ai_ticks: 0,
             win_velocity_result_ticks: 0,
             win_no_velocity_result_ticks: 0,
