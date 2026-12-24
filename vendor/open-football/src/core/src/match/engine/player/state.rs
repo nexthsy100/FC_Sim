@@ -770,6 +770,7 @@ impl PlayerMatchState {
         {
             player.motion_trace.last_velocity_command_present =
                 state_change_result.velocity.is_some();
+            player.motion_trace.last_velocity_update_kind = "FULL_AI";
             player.motion_trace.last_velocity_command =
                 state_change_result.velocity.unwrap_or_else(Vector3::zeros);
             player.motion_trace.last_velocity_decided_in = player.motion_trace.decided_in;
