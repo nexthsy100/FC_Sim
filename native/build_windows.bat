@@ -99,6 +99,12 @@ if errorlevel 1 (
  set "CAUSE=Per-player FULL_AI versus LOD_SKIP window counters are missing from player.rs."
  goto :failed
 )
+findstr /L /C:"window_velocity_result_ticks={} window_no_velocity_result_ticks={} window_zero_velocity_result_ticks={} window_zero_applied_velocity_ticks={}" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\player.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Per-player handler-result versus applied-velocity counters are missing from player.rs."
+ goto :failed
+)
 findstr /L /C:"win_pre_move_velocity_still" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\diagnostics\motion_diag.rs" >nul
 if errorlevel 1 (
  set "EXIT_CODE=1"
