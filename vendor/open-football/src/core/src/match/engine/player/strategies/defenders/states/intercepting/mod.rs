@@ -1,6 +1,7 @@
 use crate::r#match::defenders::states::shared::{
-    ActivityIntensity, DefenderCondition, DefenderRead,
+    ActivityIntensity, DefenderCondition, DefenderRead, Interception,
 };
+use crate::r#match::shared_states::LooseBallChase;
 use crate::r#match::{
     ConditionContext, StateChangeResult, StateProcessingContext, StateProcessingHandler,
     SteeringBehavior,
@@ -15,7 +16,16 @@ impl StateProcessingHandler for DefenderInterceptingState {
     /// to collect it; a ball that has gone past him or out of his reach, or
     /// that somebody else has, is the read's.
     fn process(&self, ctx: &StateProcessingContext) -> Option<StateChangeResult> {
-        DefenderRead::hold(ctx, crate::r#match::defenders::states::DefenderState::Intercepting)
+        if let Some(change) = DefenderRead::change_above(
+            ctx,
+            crate::r#match::defenders::states::shared::ReadLevel::LooseBall,
+        ) {
+            return Some(change);
+        }
+        let still_his = Interception::is_available(ctx)
+            && ctx.ball().is_towards_player_with_angle(0.8)
+            && LooseBallChase::can_contest(ctx);
+        (!still_his).then(|| DefenderRead::change(ctx))
     }
 
     fn velocity(&self, ctx: &StateProcessingContext) -> Option<Vector3<f32>> {
