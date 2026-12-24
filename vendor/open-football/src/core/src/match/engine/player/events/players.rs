@@ -8872,12 +8872,12 @@ impl PlayerEventDispatcher {
     fn handle_offside_event(
         offside_player_id: u32,
         field: &mut MatchField,
-        context: &MatchContext,
+        _context: &MatchContext,
     ) {
         #[cfg(feature = "match-logs")]
         crate::r#match::player::diagnostics::motion_diag::MotionDiagnostics::note_stoppage_event(
             crate::r#match::player::diagnostics::motion_diag::STOPPAGE_OFFSIDE,
-            context.total_match_time,
+            _context.total_match_time,
         );
         if let Some(player) = field.players.iter_mut().find(|p| p.id == offside_player_id) {
             player.statistics.offsides += 1;
