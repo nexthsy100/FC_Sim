@@ -1,0 +1,125 @@
+@echo off
+setlocal EnableExtensions EnableDelayedExpansion
+chcp 65001 >nul
+title FC_Sim Focused Match Checks and Release DLL Build
+
+set "PROJECT=%~dp0.."
+for %%I in ("%PROJECT%") do set "PROJECT=%%~fI"
+set "CORE=%PROJECT%\vendor\open-football\src\core\Cargo.toml"
+set "NATIVE=%PROJECT%\native\Cargo.toml"
+set "DLL_DIR=%PROJECT%\dll"
+set "LOG_DIR=%PROJECT%\Log"
+set "LOG=%LOG_DIR%\native_release_build.txt"
+set "STAGE=INITIALIZE"
+set "EXIT_CODE=1"
+set "CAUSE=Not started"
+
+cd /d "%PROJECT%" || (
+  set "STAGE=ENTER_PROJECT"
+  set "CAUSE=Could not resolve repository root"
+  goto :failed
+)
+if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
+if exist "%LOG%" del "%LOG%" >nul 2>&1
+
+echo [0%%] FC_Sim focused checks and Release DLL build
+echo [INFO] PROJECT=%PROJECT%
+echo [INFO] LOG=%LOG%
+
+set "STAGE=CHECK_TOOLCHAIN"
+where cargo >nul 2>&1
+if errorlevel 1 (
+  set "CAUSE=Rust Cargo was not found in PATH"
+  goto :failed
+)
+where powershell >nul 2>&1
+if errorlevel 1 (
+  set "CAUSE=Windows PowerShell was not found in PATH"
+  goto :failed
+)
+
+echo [10%%] STAGE=CORE_LOOSE_BALL_TESTS
+set "STAGE=CORE_LOOSE_BALL_TESTS"
+cargo test --locked --manifest-path "%CORE%" --lib loose_ball_chase_tests >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Focused Loose Ball chase tests failed"
+  goto :failed
+)
+
+echo [25%%] STAGE=CORE_INTERCEPTION_TESTS
+set "STAGE=CORE_INTERCEPTION_TESTS"
+cargo test --locked --manifest-path "%CORE%" --lib interception >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Focused interception tests failed"
+  goto :failed
+)
+
+echo [40%%] STAGE=NATIVE_CHECK
+set "STAGE=NATIVE_CHECK"
+cargo check --locked --manifest-path "%NATIVE%" >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=fc_sim_native cargo check failed"
+  goto :failed
+)
+
+echo [60%%] STAGE=BUILD_NATIVE_RELEASE
+set "STAGE=BUILD_NATIVE_RELEASE"
+cargo build --locked --manifest-path "%NATIVE%" --release --lib >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=fc_sim_native Release DLL compilation failed"
+  goto :failed
+)
+if not exist "%PROJECT%\native\target\release\fc_sim_native.dll" (
+  set "EXIT_CODE=1"
+  set "CAUSE=Release DLL was not produced"
+  goto :failed
+)
+
+echo [78%%] STAGE=COPY_RELEASE_DLL
+set "STAGE=COPY_RELEASE_DLL"
+if not exist "%DLL_DIR%" mkdir "%DLL_DIR%"
+copy /Y "%PROJECT%\native\target\release\fc_sim_native.dll" "%DLL_DIR%\fc_sim_native.dll" >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Could not install DLL; close Godot and retry"
+  goto :failed
+)
+
+echo [90%%] STAGE=GENERATE_GDEXTENSION_CONFIG
+set "STAGE=GENERATE_GDEXTENSION_CONFIG"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%PROJECT%\native\write_gdextension_configs.ps1" -DllDirectory "%DLL_DIR%" >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Could not generate or verify the GDExtension config"
+  goto :failed
+)
+
+set "STAGE=VERIFY_RELEASE_DLL_HASH"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $a=(Get-FileHash -Algorithm SHA256 '%PROJECT%\native\target\release\fc_sim_native.dll').Hash; $b=(Get-FileHash -Algorithm SHA256 '%DLL_DIR%\fc_sim_native.dll').Hash; Write-Host ('[BUILD_SHA256] ' + $a); Write-Host ('[INSTALLED_SHA256] ' + $b); if ($a -ne $b) { throw 'Release DLL hash mismatch' }" >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Built DLL and installed DLL hashes differ"
+  goto :failed
+)
+
+for %%F in ("%DLL_DIR%\fc_sim_native.dll") do set "DLL_SIZE=%%~zF"
+echo [100%%] PASS: focused tests, native check, Release build, DLL install and hash verification
+echo [INFO] DLL=%DLL_DIR%\fc_sim_native.dll SIZE=!DLL_SIZE!
+echo [INFO] LOG=%LOG%
+exit /b 0
+
+:failed
+echo.
+echo [ERROR] STAGE=!STAGE!
+echo [ERROR] EXIT_CODE=!EXIT_CODE!
+echo [ERROR] CAUSE=!CAUSE!
+echo [ERROR] LOG=%LOG%
+if exist "%LOG%" (
+  echo [ERROR] LOG_TAIL:
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%LOG%' -Tail 60"
+)
+exit /b !EXIT_CODE!
