@@ -53,7 +53,8 @@ const USER_STALL_LOG_AFTER_MS := 1000
 @onready var _start_button: Button = $SafeArea/Content/StartButton
 @onready var _status_label: Label = $SafeArea/Content/Status
 @onready var _pitch_stage: Control = $SafeArea/Content/PitchStage
-@onready var _ball_marker: ColorRect = $SafeArea/Content/PitchStage/BallMarker
+@onready var _ball_marker: Panel = $SafeArea/Content/PitchStage/BallMarker
+var _ball_shadow: Panel
 @onready var _score_label: Label = $SafeArea/Content/Score
 @onready var _clock_label: Label = $SafeArea/Content/Clock
 @onready var _action_row: HBoxContainer = $SafeArea/Content/ActionRow
@@ -103,6 +104,24 @@ func _configure_screen_data() -> void:
 		"dribble": $SafeArea/Content/ActionRow/DribbleButton
 	}
 	_ball_marker.visible = false
+	_ball_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ball_marker.z_index = 10
+	var ball_style := StyleBoxFlat.new()
+	ball_style.bg_color = Color("#f5f1dc")
+	ball_style.border_color = Color("#292929")
+	ball_style.set_border_width_all(1)
+	ball_style.set_corner_radius_all(100)
+	_ball_marker.add_theme_stylebox_override("panel", ball_style)
+	_ball_shadow = Panel.new()
+	_ball_shadow.name = "BallShadow"
+	_ball_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ball_shadow.z_index = 9
+	_ball_shadow.visible = false
+	_pitch_stage.add_child(_ball_shadow)
+	var shadow_style := StyleBoxFlat.new()
+	shadow_style.bg_color = Color(0.015, 0.025, 0.018, 0.30)
+	shadow_style.set_corner_radius_all(100)
+	_ball_shadow.add_theme_stylebox_override("panel", shadow_style)
 
 func _on_pass_pressed() -> void:
 	_on_user_action_pressed("pass")
@@ -221,10 +240,31 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 			(_live_markers[marker_id] as Control).visible = false
 	var ball: Variant = snapshot.get("ball", {})
 	if ball is Dictionary:
+		# Open Football supplies the physical ball height in snapshot.ball.z.
+		# Keep the ground projection fixed for the shadow; only the rendered
+		# ball is lifted and scaled. This is presentation-only and does not
+		# alter native positions, trajectories, or player interaction.
 		var bx := clampf(float(ball.get("y", 0.0)) / field_height, 0.0, 1.0) * fitted_rect.size.x
 		var by := clampf(float(ball.get("x", 0.0)) / field_width, 0.0, 1.0) * fitted_rect.size.y
-		_ball_marker.position = fitted_rect.position + Vector2(bx - 4.5, by - 4.5)
+		var ground_pos := fitted_rect.position + Vector2(bx, by)
+		var height := maxf(float(ball.get("z", 0.0)), 0.0)
+		var height_ratio := clampf(height / 100.0, 0.0, 1.0)
+		var ball_diameter := lerpf(9.0, 22.0, height_ratio)
+		var lift_pixels := clampf(height * 0.35, 0.0, 42.0)
+		var shadow_width := lerpf(14.0, 22.0, height_ratio)
+		var shadow_height := lerpf(7.0, 5.0, height_ratio)
+		_ball_shadow.position = ground_pos - Vector2(shadow_width * 0.5, shadow_height * 0.5)
+		_ball_shadow.size = Vector2(shadow_width, shadow_height)
+		_ball_shadow.visible = true
+		var shadow_style := _ball_shadow.get_theme_stylebox("panel") as StyleBoxFlat
+		if shadow_style != null:
+			shadow_style.bg_color = Color(0.015, 0.025, 0.018, lerpf(0.30, 0.12, height_ratio))
+		_ball_marker.size = Vector2(ball_diameter, ball_diameter)
+		_ball_marker.position = ground_pos + Vector2(-ball_diameter * 0.5, -ball_diameter * 0.5 - lift_pixels)
 		_ball_marker.visible = true
+	else:
+		_ball_marker.visible = false
+		_ball_shadow.visible = false
 	_score_label.text = "%d  -  %d" % [int(snapshot.get("home_score", 0)), int(snapshot.get("away_score", 0))]
 	var elapsed_seconds := maxi(0, int(int(snapshot.get("match_clock_ms", 0)) / 1000))
 	var minutes := int(elapsed_seconds / 60)
