@@ -2165,9 +2165,12 @@ impl MatchPlayer {
                     0.0
                 };
                 println!(
-                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} pos=({:.2},{:.2}) command_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) boundary_velocity_delta={:.3} boundary_clamped={} route_index={} route_count={} route_completed={} route_target_valid={} route_target=({:.2},{:.2}) route_gap={:.2} route_velocity_alignment={:.3} route_context=NOT_CONFIRMED_ACTIVE_TARGET ball_gap={:.2} still_ticks={} commanded_still_ticks={} no_command_still_ticks={} path_u={:.3} net_u={:.3} classification=RAW_OBSERVATION_NOT_VERDICT",
+                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} pos=({:.2},{:.2}) velocity_command_present={} velocity_decided_in={:?} requested_velocity=({:.3},{:.3}) applied_velocity=({:.3},{:.3}) command_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) boundary_velocity_delta={:.3} boundary_clamped={} route_index={} route_count={} route_completed={} route_target_valid={} route_target=({:.2},{:.2}) route_gap={:.2} route_velocity_alignment={:.3} route_context=NOT_CONFIRMED_ACTIVE_TARGET ball_gap={:.2} still_ticks={} commanded_still_ticks={} no_command_still_ticks={} path_u={:.3} net_u={:.3} classification=RAW_OBSERVATION_NOT_VERDICT",
                     id, t_ms, group, state, self.in_state_time,
-                    pos.x, pos.y, command_velocity.x, command_velocity.y,
+                    pos.x, pos.y, t.last_velocity_command_present, t.last_velocity_decided_in,
+                    t.last_velocity_command.x, t.last_velocity_command.y,
+                    t.last_velocity_applied.x, t.last_velocity_applied.y,
+                    command_velocity.x, command_velocity.y,
                     vel.x, vel.y, boundary_velocity_delta, boundary_clamped,
                     route_index, route_count, route_completed, route_target_valid,
                     route_target_pos.x, route_target_pos.y, route_gap,
