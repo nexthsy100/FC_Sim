@@ -1983,12 +1983,28 @@ impl MatchPlayer {
             t.last_stoppage_event_seq = event_seq;
             // Ignore a previous fixture's stamp or a delayed LOD sample;
             // neither is a valid response window for this event.
-            if event_t_ms <= t_ms && t_ms.saturating_sub(event_t_ms) <= 1000 {
-                t.pending_stoppage_event_kind = event_kind;
-                t.pending_stoppage_event_t_ms = event_t_ms;
-                t.pending_stoppage_observed_t_ms = t_ms;
-                t.pending_stoppage_start_pos = pos;
-                t.pending_stoppage_start_state_id = state.compact_id();
+            if event_t_ms <= t_ms {
+                let sample_delay_ms = t_ms.saturating_sub(event_t_ms);
+                if sample_delay_ms <= 1000 {
+                    t.pending_stoppage_event_kind = event_kind;
+                    t.pending_stoppage_event_t_ms = event_t_ms;
+                    t.pending_stoppage_observed_t_ms = t_ms;
+                    t.pending_stoppage_start_pos = pos;
+                    t.pending_stoppage_start_state_id = state.compact_id();
+                } else {
+                    let event_label = match event_kind {
+                        motion_diag::STOPPAGE_THROW_IN => "THROW_IN",
+                        motion_diag::STOPPAGE_GOAL_KICK => "GOAL_KICK",
+                        motion_diag::STOPPAGE_CORNER => "CORNER",
+                        motion_diag::STOPPAGE_FOUL => "FOUL",
+                        motion_diag::STOPPAGE_SUBSTITUTION => "SUBSTITUTION",
+                        _ => "UNKNOWN",
+                    };
+                    println!(
+                        "[MatchStoppagePlayerResponseDiag] event={} player_id={} event_t_ms={} first_sample_t_ms={} first_sample_delay_ms={} classification=FIRST_SAMPLE_AFTER_1S_NO_INTERMEDIATE_TRACE",
+                        event_label, id, event_t_ms, t_ms, sample_delay_ms
+                    );
+                }
             }
         }
         if t.pending_stoppage_event_kind != 0 {
