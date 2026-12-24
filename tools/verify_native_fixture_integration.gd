@@ -31,7 +31,7 @@ func _run() -> void:
 		_fail("persistence_paths_not_isolated")
 		return
 
-	var fixture := _season_schedule.get_fixture(TEST_FIXTURE_ID)
+	var fixture: Dictionary = _season_schedule.get_fixture(TEST_FIXTURE_ID)
 	if fixture.is_empty() or str(fixture.get("status", "")) != "scheduled":
 		_fail("fixture_missing_or_not_fresh")
 		return
@@ -75,7 +75,7 @@ func _run() -> void:
 		return
 	print("[NativeFixtureIntegration] [25%] PRODUCTION_PLAY_BEGIN fixture=", TEST_FIXTURE_ID)
 	var started_ms := Time.get_ticks_msec()
-	var play_ok := _fixture_match_runner.play_fixture(TEST_FIXTURE_ID)
+	var play_ok: bool = _fixture_match_runner.play_fixture(TEST_FIXTURE_ID)
 	var elapsed_ms := Time.get_ticks_msec() - started_ms
 	if not play_ok:
 		_fail("production_play_fixture_failed elapsed_ms=" + str(elapsed_ms))
@@ -83,7 +83,7 @@ func _run() -> void:
 		return
 	print("[NativeFixtureIntegration] [70%] PRODUCTION_PLAY_RETURN elapsed_ms=", elapsed_ms)
 
-	var diagnostics := _fixture_match_runner.get_last_match_diagnostics()
+	var diagnostics: Dictionary = _fixture_match_runner.get_last_match_diagnostics()
 	if str(diagnostics.get("fixture_id", "")) != TEST_FIXTURE_ID:
 		_fail("native_result_diagnostics_missing_or_wrong_fixture")
 		_fixture_match_runner.clear_runtime()
@@ -106,7 +106,7 @@ func _run() -> void:
 		 " player_states_present=true career_player_found=true")
 
 	var stored_record := PlayerCareerStats.get_match_record(TEST_FIXTURE_ID)
-	var stored_fixture := _season_schedule.get_fixture(TEST_FIXTURE_ID)
+	var stored_fixture: Dictionary = _season_schedule.get_fixture(TEST_FIXTURE_ID)
 	if stored_record.is_empty() or str(stored_fixture.get("status", "")) != "completed":
 		_fail("actual_match_result_not_committed")
 		_fixture_match_runner.clear_runtime()
