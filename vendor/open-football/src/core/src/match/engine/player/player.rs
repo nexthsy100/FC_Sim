@@ -1976,6 +1976,51 @@ impl MatchPlayer {
         let t_ms = context.total_match_time;
         let t = &mut self.motion_trace;
 
+        // Sample the newest stoppage stamp and measure this player's first
+        // observed movement/state response. Baseline delay is reported explicitly.
+        let (event_seq, event_kind, event_t_ms) = motion_diag::latest_stoppage_event();
+        if event_seq > t.last_stoppage_event_seq {
+            t.last_stoppage_event_seq = event_seq;
+            t.pending_stoppage_event_kind = event_kind;
+            t.pending_stoppage_event_t_ms = event_t_ms;
+            t.pending_stoppage_observed_t_ms = t_ms;
+            t.pending_stoppage_start_pos = pos;
+            t.pending_stoppage_start_state_id = state.compact_id();
+        }
+        if t.pending_stoppage_event_kind != 0 {
+            let elapsed_ms = t_ms.saturating_sub(t.pending_stoppage_event_t_ms);
+            let moved_u = (pos.xy() - t.pending_stoppage_start_pos.xy()).norm();
+            let state_changed = state.compact_id() != t.pending_stoppage_start_state_id;
+            let event_label = match t.pending_stoppage_event_kind {
+                motion_diag::STOPPAGE_THROW_IN => "THROW_IN",
+                motion_diag::STOPPAGE_GOAL_KICK => "GOAL_KICK",
+                motion_diag::STOPPAGE_CORNER => "CORNER",
+                motion_diag::STOPPAGE_FOUL => "FOUL",
+                motion_diag::STOPPAGE_SUBSTITUTION => "SUBSTITUTION",
+                _ => "UNKNOWN",
+            };
+            if moved_u >= motion_diag::STILL_STEP_U || state_changed {
+                println!(
+                    "[MatchStoppagePlayerResponseDiag] event={} player_id={} event_t_ms={} first_sample_t_ms={} first_sample_delay_ms={} response_t_ms={} response_delay_ms={} moved_u={:.3} state_changed={} state_id_before={} state_id_after={} classification=FIRST_OBSERVED_RESPONSE_RAW",
+                    event_label, id, t.pending_stoppage_event_t_ms,
+                    t.pending_stoppage_observed_t_ms,
+                    t.pending_stoppage_observed_t_ms.saturating_sub(t.pending_stoppage_event_t_ms),
+                    t_ms, elapsed_ms, moved_u, state_changed,
+                    t.pending_stoppage_start_state_id, state.compact_id()
+                );
+                t.pending_stoppage_event_kind = 0;
+            } else if elapsed_ms >= 1000 {
+                println!(
+                    "[MatchStoppagePlayerResponseDiag] event={} player_id={} event_t_ms={} first_sample_t_ms={} first_sample_delay_ms={} observed_t_ms={} no_response_ms={} moved_u={:.3} state_id={} classification=NO_RESPONSE_WITHIN_1S_RAW_NOT_VERDICT",
+                    event_label, id, t.pending_stoppage_event_t_ms,
+                    t.pending_stoppage_observed_t_ms,
+                    t.pending_stoppage_observed_t_ms.saturating_sub(t.pending_stoppage_event_t_ms),
+                    t_ms, elapsed_ms, moved_u, state.compact_id()
+                );
+                t.pending_stoppage_event_kind = 0;
+            }
+        }
+
         if !t.seeded {
             t.seeded = true;
             t.win_start = pos;
