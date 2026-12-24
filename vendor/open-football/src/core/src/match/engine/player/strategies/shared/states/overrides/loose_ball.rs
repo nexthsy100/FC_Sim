@@ -973,28 +973,32 @@ mod receiving_tests {
 
     #[test]
     fn receiver_wins_when_defender_can_reach_before_ball_but_after_receiver() {
-        // Ball takes substantially longer to travel 30u than either player
-        // takes to close the remaining distance. The receiver is first.
+        // Keep both runners outside CONTROL_DISTANCE. The receiver is
+        // 30u away at 4u/tick; the defender is 60u away at 1u/tick.
+        // Both can reach the spot before the slowly rolling ball, but the
+        // receiver reaches it first.
         let result = ChasePath::receiving(
+            v(60.0, 0.0),
             v(30.0, 0.0),
-            v(15.0, 0.0),
-            1.0,
+            4.0,
             v(0.0, 0.0),
             v(1.0, 0.0),
-            vec![(v(20.0, 0.0), 1.0)].into_iter(),
+            vec![(v(0.0, 0.0), 1.0)].into_iter(),
         );
         assert!(result.is_some(), "a later-arriving defender must not reject the receiver");
     }
 
     #[test]
     fn receiver_is_rejected_when_defender_reaches_collection_point_first() {
+        // Both runners are outside CONTROL_DISTANCE. The defender is
+        // 30u away at 4u/tick; the receiver is 60u away at 1u/tick.
         let result = ChasePath::receiving(
-            v(30.0, 0.0),
-            v(20.0, 0.0),
+            v(60.0, 0.0),
+            v(0.0, 0.0),
             1.0,
             v(0.0, 0.0),
             v(1.0, 0.0),
-            vec![(v(15.0, 0.0), 1.0)].into_iter(),
+            vec![(v(30.0, 0.0), 4.0)].into_iter(),
         );
         assert!(result.is_none(), "an opponent arriving first must contest the reception");
     }
