@@ -1435,6 +1435,17 @@ impl PlayerMatchState {
         let current_finite = player.velocity.x.is_finite()
             && player.velocity.y.is_finite()
             && player.velocity.z.is_finite();
+        // Sanitize the accumulated velocity as well as this tick's request.
+        // A finite steering request cannot recover from a NaN already stored
+        // in player.velocity: sprint_ramp computes desired - current, and the
+        // NaN then contaminates the integrated result indefinitely.
+        if !player.velocity.x.is_finite()
+            || !player.velocity.y.is_finite()
+            || !player.velocity.z.is_finite()
+        {
+            player.velocity = Vector3::zeros();
+        }
+
         let legacy_ramp =
             player_position_group == PlayerFieldPositionGroup::Goalkeeper
                 || MovementEffort::ramp_legacy();
