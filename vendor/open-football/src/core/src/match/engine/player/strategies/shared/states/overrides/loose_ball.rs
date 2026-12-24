@@ -1124,3 +1124,44 @@ mod receiving_tests {
         assert!(result.is_none(), "an opponent arriving first must contest the reception");
     }
 }
+
+#[cfg(test)]
+mod loose_ball_separation_tests {
+    use super::LooseBallChase;
+    use nalgebra::Vector3;
+
+    #[test]
+    fn separation_cannot_reduce_velocity_toward_the_ball() {
+        let to_ball = Vector3::new(1.0, 0.0, 0.0);
+        let separation = Vector3::new(-0.8, 0.6, 0.0);
+
+        let adjusted = LooseBallChase::keep_non_opposing(separation, to_ball);
+
+        assert!(
+            adjusted.dot(&to_ball) >= 0.0,
+            "separation must not push against the chase direction"
+        );
+        assert!((adjusted.y - separation.y).abs() < 1e-6);
+        assert!(adjusted.x.abs() < 1e-6);
+    }
+
+    #[test]
+    fn separation_toward_the_ball_is_preserved() {
+        let to_ball = Vector3::new(1.0, 0.0, 0.0);
+        let separation = Vector3::new(0.4, 0.6, 0.0);
+
+        let adjusted = LooseBallChase::keep_non_opposing(separation, to_ball);
+
+        assert!((adjusted - separation).norm() < 1e-6);
+    }
+
+    #[test]
+    fn zero_length_chase_direction_does_not_corrupt_separation() {
+        let separation = Vector3::new(-0.4, 0.6, 0.0);
+
+        let adjusted =
+            LooseBallChase::keep_non_opposing(separation, Vector3::zeros());
+
+        assert!((adjusted - separation).norm() < 1e-6);
+    }
+}
