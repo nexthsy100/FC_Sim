@@ -15,7 +15,7 @@ set "LOG=%ROOT%\logs\verify_ball_ownership_batch_latest.log"
 set "MANIFEST=vendor/open-football/src/core/Cargo.toml"
 
 echo [0%%] Ball ownership batch verification prepared.
-echo [50%%] STAGE=FULL_LIBRARY_TESTS
+echo [0%%] STAGE=FULL_LIBRARY_TESTS
 echo Running the complete core library test suite. No match simulation will be started.
 cargo test --manifest-path "%MANIFEST%" --lib --features match-logs > "%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
