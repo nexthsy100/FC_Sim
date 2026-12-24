@@ -32,7 +32,9 @@ use crate::r#match::player::strategies::shared::states::{
     KeeperReleaseSpace, KickoffDelivery, RestartCarry, SetPieceHold, SetPieceKick, ThrowInDelivery,
 };
 use crate::r#match::player::transition::TransitionSource;
-use crate::r#match::shared_states::{ChallengeKind, CommonInjuredState, CommonRecoveringState, Interception};
+use crate::r#match::shared_states::{
+    ChallengeKind, CommonInjuredState, CommonRecoveringState, Interception, LooseBallChase,
+};
 use crate::r#match::team::{ShapeDiscipline, TeamOperationsImpl};
 use crate::r#match::{
     BallOperationsImpl, ClaimIntent, GameTickContext, MatchContext, MatchPlayer, PlayerSide,
@@ -319,7 +321,12 @@ impl PlayerFieldPositionGroup {
         // rule. A broad lane-availability check here could enter a state
         // whose next process tick immediately rejected the same ball.
         let intercept = match group {
-            PlayerFieldPositionGroup::Defender | PlayerFieldPositionGroup::Midfielder => {
+            PlayerFieldPositionGroup::Defender => {
+                Interception::is_available(&ctx)
+                    && ctx.ball().is_towards_player_with_angle(0.8)
+                    && LooseBallChase::can_contest(&ctx)
+            }
+            PlayerFieldPositionGroup::Midfielder => {
                 Interception::is_available(&ctx)
                     && ctx.ball().is_towards_player_with_angle(0.8)
             }
@@ -1783,6 +1790,7 @@ mod merge_tests {
         assert!(processor.contains("PlayerState::Forward(ForwardState::Intercepting)"));
         assert!(processor.contains("Interception::is_available"));
         assert!(processor.contains("ctx.ball().is_towards_player_with_angle(0.8)"));
+        assert!(processor.contains("LooseBallChase::can_contest(&ctx)"));
         assert!(processor.contains("ForwardRead::can_intercept(&ctx)"));
 
         for role in ["defenders", "midfielders", "forwarders"] {
@@ -1803,7 +1811,12 @@ mod merge_tests {
                 "{role} Intercepting state must resolve when to leave"
             );
             match role {
-                "defenders" | "midfielders" => {
+                "defenders" => {
+                    assert!(handler.contains("Interception::is_available"));
+                    assert!(handler.contains("is_towards_player_with_angle(0.8)"));
+                    assert!(handler.contains("LooseBallChase::can_contest(ctx)"));
+                }
+                "midfielders" => {
                     assert!(handler.contains("Interception::is_available"));
                     assert!(handler.contains("is_towards_player_with_angle(0.8)"));
                 }
