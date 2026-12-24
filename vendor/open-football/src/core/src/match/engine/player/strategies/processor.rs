@@ -1807,7 +1807,10 @@ mod merge_tests {
                     assert!(handler.contains("Interception::is_available"));
                     assert!(handler.contains("is_towards_player_with_angle(0.8)"));
                 }
-                "forwarders" => assert!(handler.contains("ForwardRead::hold(")),
+                "forwarders" => {
+                    assert!(handler.contains("ForwardRead::can_intercept(ctx)"));
+                    assert!(handler.contains("ReadLevel::LooseBall"));
+                },
                 _ => unreachable!(),
             }
         }
