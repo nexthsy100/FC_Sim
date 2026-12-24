@@ -1833,6 +1833,11 @@ impl Ball {
         players: &[MatchPlayer],
         events: &mut EventCollection,
     ) {
+        // Clear references to players no longer in the match BEFORE the
+        // held-ball/cooldown early return. Otherwise a removed goalkeeper
+        // can leave held_in_hands set and freeze ownership processing.
+        self.release_distant_owner(players);
+
         // The ball is in the keeper's gloves. Nobody takes it off him —
         // not the best tackler within 5u, not anybody. Without this the
         // generic claim below treated a caught cross as a loose ball at
@@ -1858,8 +1863,6 @@ impl Ball {
         // affecting actual contact semantics. Genuinely fast balls
         // (> 10 u/t) still get the tighter 1-unit rule below.
         const BALL_DISTANCE_THRESHOLD_SQUARED: f32 = LOOSE_CLAIM_DISTANCE * LOOSE_CLAIM_DISTANCE;
-
-        self.release_distant_owner(players);
 
         // Ball is too high to be claimed by any player (flying over
         // everyone's heads). The vertical reach belongs to the PLAYER, not
@@ -2005,10 +2008,12 @@ impl Ball {
                     }
                 }
             } else {
-                // Owner player not found - clear ownership
-                self.previous_owner = self.current_owner;
+                // Owner player not found - clear every part of the stale
+                // possession, including a keeper's held-ball state.
+                self.previous_owner = None;
                 self.current_owner = None;
                 self.ownership_duration = 0;
+                self.held_in_hands = false;
             }
         }
     }
