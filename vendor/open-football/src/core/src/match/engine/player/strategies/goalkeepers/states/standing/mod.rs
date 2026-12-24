@@ -152,6 +152,7 @@ impl GoalkeeperStandingState {
         let goal_center = ctx.ball().direction_to_own_goal();
         let side = ctx.player.side.unwrap_or(PlayerSide::Left);
         let field_width = ctx.context.field_size.width as f32;
+        let field_height = ctx.context.field_size.height as f32;
 
         let far_x = goal_center.x + side.forward_dir_x() * (field_width * 0.5 - 20.0);
         let (lo_x, hi_x) = if side.forward_dir_x() > 0.0 {
@@ -160,6 +161,15 @@ impl GoalkeeperStandingState {
             (far_x, goal_center.x)
         };
 
-        Vector3::new(position.x.clamp(lo_x, hi_x), position.y, 0.0)
+        // The angle-to-ball projection can extend beyond either touchline
+        // when the ball is close to a corner. The x-axis already has a
+        // keeper sweep bound above; keep the lateral target on the pitch too.
+        // Without this, a corner-side ball produced targets such as y=-1040,
+        // sending the goalkeeper along the touchline instead of holding goal.
+        Vector3::new(
+            position.x.clamp(lo_x, hi_x),
+            position.y.clamp(0.0, field_height),
+            0.0,
+        )
     }
 }
