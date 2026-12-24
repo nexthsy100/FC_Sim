@@ -1755,6 +1755,45 @@ mod merge_tests {
     }
 
     #[test]
+    fn interception_chase_dispatches_to_role_states_with_intercept_steering() {
+        // Source-contract regression: the dispatcher must select the role-specific
+        // Intercepting state, and each role handler must turn that state into
+        // movement via SteeringBehavior::Intercept. This guards the wiring
+        // without launching a match or fabricating a full engine context.
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("src")
+            .join("match")
+            .join("engine")
+            .join("player")
+            .join("strategies");
+
+        let processor = read_to_string(root.join("processor.rs")).unwrap();
+        assert!(processor.contains("PlayerState::Defender(DefenderState::Intercepting)"));
+        assert!(processor.contains("PlayerState::Midfielder(MidfielderState::Intercepting)"));
+        assert!(processor.contains("PlayerState::Forward(ForwardState::Intercepting)"));
+        assert!(processor.contains("Interception::is_available"));
+
+        for role in ["defenders", "midfielders", "forwarders"] {
+            let handler = read_to_string(
+                root.join(role).join("states").join("intercepting").join("mod.rs"),
+            )
+            .unwrap_or_else(|e| panic!("missing {role} interception handler: {e}"));
+            assert!(
+                handler.contains("SteeringBehavior::Intercept"),
+                "{role} Intercepting state must produce interception steering"
+            );
+            assert!(
+                handler.contains("fn velocity("),
+                "{role} Intercepting state must expose movement velocity"
+            );
+            assert!(
+                handler.contains("fn process("),
+                "{role} Intercepting state must resolve when to leave"
+            );
+        }
+    }
+
+    #[test]
     fn side_channels_propagate_without_state_change() {
         // The tackle-cooldown and shot-reason side-channels DO propagate
         // regardless of state — a tackle that keeps the current state still
