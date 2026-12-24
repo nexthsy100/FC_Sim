@@ -309,13 +309,23 @@ impl PlayerFieldPositionGroup {
         context: &MatchContext,
         tick_context: &GameTickContext,
     ) -> PlayerState {
-        let intercept = group != PlayerFieldPositionGroup::Goalkeeper
-            && Interception::is_available(&crate::r#match::StateProcessingContext {
-                in_state_time: player.in_state_time,
-                player,
-                context,
-                tick_context,
-            });
+        let ctx = crate::r#match::StateProcessingContext {
+            in_state_time: player.in_state_time,
+            player,
+            context,
+            tick_context,
+        };
+        // Match the role read that owns the Intercepting state's retention
+        // rule. A broad lane-availability check here could enter a state
+        // whose next process tick immediately rejected the same ball.
+        let intercept = match group {
+            PlayerFieldPositionGroup::Defender | PlayerFieldPositionGroup::Midfielder => {
+                Interception::is_available(&ctx)
+                    && ctx.ball().is_towards_player_with_angle(0.8)
+            }
+            PlayerFieldPositionGroup::Forward => ForwardRead::can_intercept(&ctx),
+            PlayerFieldPositionGroup::Goalkeeper => false,
+        };
         match group {
             PlayerFieldPositionGroup::Defender if intercept => {
                 PlayerState::Defender(DefenderState::Intercepting)
