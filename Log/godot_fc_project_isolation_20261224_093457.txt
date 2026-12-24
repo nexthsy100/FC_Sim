@@ -1,0 +1,22 @@
+[FC_Sim] FC project content isolation
+[INFO] Creates a TEMP diagnostic project using junctions to FC_Sim content folders.
+[INFO] Disables all autoloads, clears the main scene, and excludes .git, .godot, dll, and Log.
+[INFO] Does NOT modify FC_Sim project.godot or source files. Does NOT start a match.
+[INFO] godot=D:\godot\Godot_v472.exe
+[INFO] source=D:\FC\FC_Sim
+[INFO] test_project=C:\Users\NEXTHS~1\AppData\Local\Temp\FC_Sim_Project_Isolation_20261224_093457
+[INFO] branch=
+balance/match-balance
+[INFO] commit=
+41e36150aa49626b7c8c1aa7ed1f31d66adbb00b
+TEMP_PROJECT_READY=true
+JUNCTION_COUNT=11
+ERROR: Error parsing 'C:/Users/NEXTHS~1/AppData/Local/Temp/FC_Sim_Project_Isolation_20261224_093457/project.godot' at line 33: Unterminated string File might be corrupted.
+   at: _load_settings_text (core/config/project_settings.cpp:978)
+ERROR: Couldn't load file 'C:/Users/NEXTHS~1/AppData/Local/Temp/FC_Sim_Project_Isolation_20261224_093457/project.godot', error code 43.
+   at: _load_settings_text_or_binary (core/config/project_settings.cpp:1027)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 582.28 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060
+
+[INFO] editor_exit_code=0
+[RESULT] FC_CONTENT_WITHOUT_AUTOLOADS_STABLE
