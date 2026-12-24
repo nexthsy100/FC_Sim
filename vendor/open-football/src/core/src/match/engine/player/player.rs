@@ -1372,7 +1372,7 @@ impl MatchPlayer {
         // back the next, which is a velocity reversal per tick for as
         // long as his state kept pointing outward.
         #[cfg(feature = "match-logs")]
-        let command_velocity = self.velocity;
+        let pre_move_velocity = self.velocity;
         self.move_to();
         self.check_boundary_collision(context, tick_context.ball.restart_taker);
         #[cfg(feature = "match-logs")]
@@ -1380,7 +1380,7 @@ impl MatchPlayer {
             context,
             tick_context.positions.ball.position,
             tick_context.positions.ball.velocity,
-            command_velocity,
+            pre_move_velocity,
         );
     }
 
@@ -1469,11 +1469,11 @@ impl MatchPlayer {
         // back the next, which is a velocity reversal per tick for as
         // long as his state kept pointing outward.
         #[cfg(feature = "match-logs")]
-        let command_velocity = self.velocity;
+        let pre_move_velocity = self.velocity;
         self.move_to();
         self.check_boundary_collision(context, restart_taker);
         #[cfg(feature = "match-logs")]
-        self.trace_motion(context, ball_pos, ball_vel, command_velocity);
+        self.trace_motion(context, ball_pos, ball_vel, pre_move_velocity);
     }
 
     /// Keep the player on the pitch — **unless he is the man fetching a
@@ -1969,7 +1969,7 @@ impl MatchPlayer {
         context: &MatchContext,
         ball_pos: Vector3<f32>,
         ball_vel: Vector3<f32>,
-        command_velocity: Vector3<f32>,
+        pre_move_velocity: Vector3<f32>,
     ) {
         let pos = self.position;
         let vel = self.velocity;
@@ -2067,7 +2067,7 @@ impl MatchPlayer {
         t.total_ticks += 1;
         if step < motion_diag::STILL_STEP_U {
             t.win_still += 1;
-            if command_velocity.xy().norm() >= motion_diag::STILL_STEP_U {
+            if pre_move_velocity.xy().norm() >= motion_diag::STILL_STEP_U {
                 t.win_commanded_still += 1;
             } else {
                 t.win_no_command_still += 1;
@@ -2151,7 +2151,7 @@ impl MatchPlayer {
                 // handling. A material change afterwards is evidence that
                 // the boundary resolver altered movement, not proof of a
                 // player-to-player collision or pathfinding blockage.
-                let boundary_velocity_delta = (command_velocity - vel).norm();
+                let boundary_velocity_delta = (pre_move_velocity - vel).norm();
                 let boundary_clamped = boundary_velocity_delta >= motion_diag::STILL_STEP_U;
 
                 // Route context is deliberately not called the active movement
@@ -2165,20 +2165,20 @@ impl MatchPlayer {
                 let route_target_pos = route_target.unwrap_or_else(Vector3::zeros);
                 let route_delta = (route_target_pos - pos).xy();
                 let route_gap = if route_target_valid { route_delta.norm() } else { -1.0 };
-                let command_speed = command_velocity.xy().norm();
+                let command_speed = pre_move_velocity.xy().norm();
                 let route_speed = route_delta.norm();
                 let route_velocity_alignment = if route_target_valid && command_speed > 0.001 && route_speed > 0.001 {
-                    command_velocity.xy().dot(&route_delta) / (command_speed * route_speed)
+                    pre_move_velocity.xy().dot(&route_delta) / (command_speed * route_speed)
                 } else {
                     0.0
                 };
                 println!(
-                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} pos=({:.2},{:.2}) velocity_update_kind={} velocity_command_present={} velocity_decided_in={:?} requested_velocity=({:.3},{:.3}) applied_velocity=({:.3},{:.3}) command_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) boundary_velocity_delta={:.3} boundary_clamped={} route_index={} route_count={} route_completed={} route_target_valid={} route_target=({:.2},{:.2}) route_gap={:.2} route_velocity_alignment={:.3} route_context=NOT_CONFIRMED_ACTIVE_TARGET ball_gap={:.2} still_ticks={} commanded_still_ticks={} no_command_still_ticks={} path_u={:.3} net_u={:.3} classification=RAW_OBSERVATION_NOT_VERDICT",
+                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} pos=({:.2},{:.2}) velocity_update_kind={} velocity_command_present={} velocity_decided_in={:?} requested_velocity=({:.3},{:.3}) applied_velocity=({:.3},{:.3}) pre_move_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) boundary_velocity_delta={:.3} boundary_clamped={} route_index={} route_count={} route_completed={} route_target_valid={} route_target=({:.2},{:.2}) route_gap={:.2} route_velocity_alignment={:.3} route_context=NOT_CONFIRMED_ACTIVE_TARGET ball_gap={:.2} still_ticks={} pre_move_velocity_still_ticks={} low_pre_move_velocity_still_ticks={} path_u={:.3} net_u={:.3} classification=RAW_OBSERVATION_NOT_VERDICT",
                     id, t_ms, group, state, self.in_state_time,
                     pos.x, pos.y, t.last_velocity_update_kind, t.last_velocity_command_present, t.last_velocity_decided_in,
                     t.last_velocity_command.x, t.last_velocity_command.y,
                     t.last_velocity_applied.x, t.last_velocity_applied.y,
-                    command_velocity.x, command_velocity.y,
+                    pre_move_velocity.x, pre_move_velocity.y,
                     vel.x, vel.y, boundary_velocity_delta, boundary_clamped,
                     route_index, route_count, route_completed, route_target_valid,
                     route_target_pos.x, route_target_pos.y, route_gap,
