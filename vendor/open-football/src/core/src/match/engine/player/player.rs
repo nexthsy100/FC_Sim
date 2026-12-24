@@ -2018,6 +2018,7 @@ impl MatchPlayer {
                 motion_diag::STOPPAGE_CORNER => "CORNER",
                 motion_diag::STOPPAGE_FOUL => "FOUL",
                 motion_diag::STOPPAGE_SUBSTITUTION => "SUBSTITUTION",
+                motion_diag::STOPPAGE_OFFSIDE => "OFFSIDE",
                 _ => "UNKNOWN",
             };
             if moved_u >= motion_diag::STILL_STEP_U || state_changed {
