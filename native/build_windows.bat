@@ -98,10 +98,27 @@ for %%F in ("target\release\fc_sim_native.dll") do if %%~zF LEQ 0 (
  goto :failed
 )
 if not exist "%DLL_DIR%" mkdir "%DLL_DIR%"
-copy /Y "target\release\fc_sim_native.dll" "%DLL_DIR%\fc_sim_native.dll" >> "%LOG%" 2>&1
-set "EXIT_CODE=%ERRORLEVEL%"
-if not "%EXIT_CODE%"=="0" (
- set "CAUSE=Release DLL could not be copied to %DLL_DIR%."
+set "COPY_OK=0"
+for /L %%I in (1,1,3) do (
+ copy /Y "target\release\fc_sim_native.dll" "%DLL_DIR%\fc_sim_native.dll" >> "%LOG%" 2>&1
+ if not errorlevel 1 (
+  set "COPY_OK=1"
+  goto :release_dll_copy_done
+ )
+ if %%I LSS 3 (
+  echo [WAIT] DLL destination is busy; retry %%I/3 in 2 seconds...
+  timeout /t 2 /nobreak >nul
+ )
+)
+:release_dll_copy_done
+if "%COPY_OK%"=="0" (
+ set "EXIT_CODE=1"
+ tasklist /FI "IMAGENAME eq Godot_v472.exe" /NH | find /I "Godot_v472.exe" >nul
+ if not errorlevel 1 (
+  set "CAUSE=DLL copy is blocked. Godot_v472.exe is running and may have fc_sim_native.dll loaded. Close the Godot editor/game, then rerun native\build_windows.bat."
+ ) else (
+  set "CAUSE=DLL copy is blocked by another process or file permission. Close Godot and any process using dll\fc_sim_native.dll, then rerun the build."
+ )
  goto :failed
 )
 if not exist "%DLL_DIR%\fc_sim_native.dll" (
