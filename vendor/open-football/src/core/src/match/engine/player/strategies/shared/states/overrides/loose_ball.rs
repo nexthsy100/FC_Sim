@@ -3,6 +3,11 @@ use crate::r#match::position_ball::BallFieldData;
 use crate::r#match::{StateProcessingContext, SteeringBehavior};
 use nalgebra::Vector3;
 use std::env::var;
+#[cfg(feature = "match-logs")]
+use std::sync::atomic::{AtomicU64, Ordering};
+
+#[cfg(feature = "match-logs")]
+static LOOSE_BALL_ZERO_AIM_TRACE_COUNT: AtomicU64 = AtomicU64::new(0);
 
 /// The ball's projected path, sampled once a tick, that every chase
 /// cost is read off.
@@ -481,6 +486,40 @@ impl LooseBallChase {
         } else {
             cut_off() * (1.0 - brake_share) + brake() * brake_share
         };
+
+        #[cfg(feature = "match-logs")]
+        if (ball_pos.xy() - player.position.xy()).norm() > 10.0
+            && velocity.xy().norm_squared() <= 1.0e-6
+        {
+            let sample = LOOSE_BALL_ZERO_AIM_TRACE_COUNT.fetch_add(1, Ordering::Relaxed);
+            if sample < 96 {
+                println!(
+                    "[LooseBallChaseZeroAimDiag] player_id={} state={:?} player_pos=({:.2},{:.2}) ball_pos=({:.2},{:.2},{:.2}) ball_vel=({:.4},{:.4}) target=({:.2},{:.2}) ball_gap={:.2} target_gap={:.2} ball_speed={:.4} aerial={:.3} taken={:.3} brake_share={:.3} velocity=({:.5},{:.5}) owner_id={:?} pass_target={:?} sample={}/96 classification=ZERO_AIM_SOURCE_CONTEXT",
+                    player.id,
+                    player.state,
+                    player.position.x,
+                    player.position.y,
+                    ball_pos.x,
+                    ball_pos.y,
+                    ball_pos.z,
+                    ball_vel.x,
+                    ball_vel.y,
+                    target.x,
+                    target.y,
+                    (ball_pos.xy() - player.position.xy()).norm(),
+                    (target.xy() - player.position.xy()).norm(),
+                    ball_vel.xy().norm(),
+                    aerial,
+                    taken,
+                    brake_share,
+                    velocity.x,
+                    velocity.y,
+                    ctx.ball().owner_id(),
+                    ctx.tick_context.ball.pass_target,
+                    sample + 1,
+                );
+            }
+        }
 
         (target, velocity)
     }
