@@ -766,6 +766,14 @@ impl PlayerMatchState {
 
         Self::apply_split_step(player, player_position_group, tick_context);
 
+        #[cfg(feature = "match-logs")]
+        {
+            player.motion_trace.last_velocity_command_present =
+                state_change_result.velocity.is_some();
+            player.motion_trace.last_velocity_command =
+                state_change_result.velocity.unwrap_or_else(Vector3::zeros);
+            player.motion_trace.last_velocity_decided_in = player.motion_trace.decided_in;
+        }
         if let Some(velocity) = state_change_result.velocity {
             Self::apply_velocity(
                 player,
@@ -775,6 +783,10 @@ impl PlayerMatchState {
                 &state_change_result,
                 velocity,
             );
+        }
+        #[cfg(feature = "match-logs")]
+        {
+            player.motion_trace.last_velocity_applied = player.velocity;
         }
 
         Self::note_tick(player, tick_context, player_position_group);
