@@ -47,6 +47,17 @@ if not exist "%GODOT_EXE%" (
   set "CAUSE=Godot executable not found at %GODOT_EXE%."
   goto :fail
 )
+
+rem Always rebuild the native DLL so the latest player-109 diagnostics are present.
+echo [25%%] BUILDING_DIAGNOSTIC_NATIVE_DLL
+set "STAGE=NATIVE_DIAGNOSTIC_BUILD"
+call "%CD%\native\build_windows.bat"
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Native diagnostic DLL build failed. Review Log\native_build_windows.txt and the build output above."
+  goto :fail
+)
+
 set "GDEXTENSION_MANIFEST=%CD%\dll\fc_sim_native.gdextension"
 set "NATIVE_LIBRARY=%CD%\dll\fc_sim_native.dll"
 if not exist "!GDEXTENSION_MANIFEST!" (
