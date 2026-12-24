@@ -328,6 +328,13 @@ impl Ball {
             return;
         }
 
+        // Spin is consumed by both the turf-bounce and Magnus paths.
+        // A non-finite stored spin would therefore poison an otherwise finite
+        // velocity AFTER the velocity guard above, leaving the ball corrupted
+        // for at least one full tick. All spin producers use this same bound;
+        // normalize externally-corrupted state here before either consumer.
+        self.spin = SpinModel::clamped(self.spin);
+
         // Clamp the vertical axis on its own terms, BEFORE the norm below
         // — trimming `z` first means the norm clamp is not asked to
         // absorb a launch that is wrong by three orders of magnitude, and
@@ -1268,5 +1275,23 @@ mod tests {
                 (ball.position - man.position).xy().norm()
             );
         }
+    }    
+    #[test]
+    fn non_finite_stored_spin_cannot_poison_ball_flight() {
+        let mut ball = Ball::with_coord(840.0, 545.0);
+        ball.position.z = 2.0;
+        ball.velocity = Vector3::new(0.3, 0.1, 0.08);
+        ball.spin = Vector3::new(f32::NAN, 0.4, f32::INFINITY);
+
+        ball.update_velocity();
+
+        assert_eq!(ball.spin, Vector3::zeros());
+        assert!(ball.velocity.x.is_finite());
+        assert!(ball.velocity.y.is_finite());
+        assert!(ball.velocity.z.is_finite());
+        assert!(ball.position.x.is_finite());
+        assert!(ball.position.y.is_finite());
+        assert!(ball.position.z.is_finite());
     }
+
 }
