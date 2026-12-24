@@ -1075,17 +1075,17 @@ impl LooseBallSeparation {
 
 #[cfg(test)]
 mod path_end_taken_share_tests {
-    use LooseBallChase::path_end_taken_share;
+    use super::LooseBallChase;
 
     #[test]
     fn rejected_own_reception_does_not_mark_the_ball_as_taken() {
-        assert_eq!(path_end_taken_share(true, 0.0, 0.0), 0.0);
+        assert_eq!(LooseBallChase::path_end_taken_share(true, 0.0, 0.0), 0.0);
     }
 
     #[test]
     fn another_receivers_collection_still_blends_by_arrival_time() {
-        assert_eq!(path_end_taken_share(false, 0.0, 0.0), 0.5);
-        assert_eq!(path_end_taken_share(false, 100.0, 0.0), 1.0);
+        assert_eq!(LooseBallChase::path_end_taken_share(false, 0.0, 0.0), 0.5);
+        assert_eq!(LooseBallChase::path_end_taken_share(false, 100.0, 0.0), 1.0);
     }
 }
 
