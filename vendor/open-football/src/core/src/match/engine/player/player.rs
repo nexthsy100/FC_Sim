@@ -2139,13 +2139,19 @@ impl MatchPlayer {
                 && (t.win_commanded_still >= 10 || t.win_no_command_still >= 80)
             {
                 let ball_gap = (pos.xy() - ball_pos.xy()).norm();
+                // Velocity is captured immediately before move_to/boundary
+                // handling. A material change afterwards is evidence that
+                // the boundary resolver altered movement, not proof of a
+                // player-to-player collision or pathfinding blockage.
+                let boundary_velocity_delta = (command_velocity - vel).norm();
+                let boundary_clamped = boundary_velocity_delta >= motion_diag::STILL_STEP_U;
                 println!(
-                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} pos=({:.2},{:.2}) command_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) ball_gap={:.2} still_ticks={} commanded_still_ticks={} no_command_still_ticks={} path_u={:.3} net_u={:.3} classification=RAW_OBSERVATION_NOT_VERDICT",
+                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} pos=({:.2},{:.2}) command_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) boundary_velocity_delta={:.3} boundary_clamped={} ball_gap={:.2} still_ticks={} commanded_still_ticks={} no_command_still_ticks={} path_u={:.3} net_u={:.3} classification=RAW_OBSERVATION_NOT_VERDICT",
                     id, t_ms, group, state, self.in_state_time,
                     pos.x, pos.y, command_velocity.x, command_velocity.y,
-                    vel.x, vel.y, ball_gap, t.win_still,
-                    t.win_commanded_still, t.win_no_command_still,
-                    t.win_path, net
+                    vel.x, vel.y, boundary_velocity_delta, boundary_clamped,
+                    ball_gap, t.win_still, t.win_commanded_still,
+                    t.win_no_command_still, t.win_path, net
                 );
                 t.reported_stationary_windows += 1;
             }
