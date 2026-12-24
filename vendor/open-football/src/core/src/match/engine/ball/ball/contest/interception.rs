@@ -123,6 +123,8 @@ impl InterceptionContest {
     /// passes into the box fell 35% for midfielders while the balls he
     /// did play were cut out at 30% against a priced 50%.
     pub(crate) const STEP_IN: f32 = 24.0;
+    /// Minimum ground-ball pace at which a pass can be stepped into.
+    pub(crate) const MIN_SPEED: f32 = 0.20;
     /// A driven ball is harder to take cleanly: the chance halves at
     /// 3 u/tick (37 m/s), so a 1 u/tick pass keeps three quarters of it.
     const SPEED_DRAG: f32 = 0.33;
