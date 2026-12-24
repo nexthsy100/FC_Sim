@@ -22,16 +22,16 @@ set "LOG=%ROOT%\Log\verify_motion_trace_batch_%STAMP%.txt"
 set "MANIFEST=vendor/open-football/src/core/Cargo.toml"
 
 (
-    echo FC_Sim Motion Trace Diagnostic Verification
+    echo FC_Sim Motion and Waypoint Trace Verification
     echo DATE=%DATE% %TIME%
     echo EXPECTED_BRANCH=balance/match-balance
-    echo PURPOSE=Compile and test diagnostic-only movement trace changes.
+    echo PURPOSE=Compile and test per-window movement and waypoint eligibility diagnostics.
     echo MATCH_SIMULATION=NOT_STARTED
-    echo STAGE=MOTION_TRACE_TESTS
+    echo STAGE=MOTION_WAYPOINT_TRACE_TESTS
     echo COMMAND=cargo test --manifest-path "%MANIFEST%" --lib --features match-logs motion_diag::
 ) > "%LOG%"
 
-echo [0%%] MOTION_TRACE_DIAGNOSTIC_VERIFICATION
+echo [0%%] MOTION_AND_WAYPOINT_TRACE_VERIFICATION
 echo LOG=%LOG%
 echo [10%%] STAGE=MOTION_TRACE_TESTS
 cargo test --manifest-path "%MANIFEST%" --lib --features match-logs motion_diag:: >> "%LOG%" 2>&1
@@ -63,7 +63,7 @@ goto show_tail
 echo RESULT=FAIL EXIT_CODE=%RC%>> "%LOG%"
 echo [FAIL] STAGE=MOTION_TRACE_TESTS
 echo EXIT_CODE=%RC%
-echo CAUSE=Motion trace tests failed or could not compile.
+echo CAUSE=Motion and waypoint trace tests failed or could not compile.
 goto show_tail
 
 :fail_check
