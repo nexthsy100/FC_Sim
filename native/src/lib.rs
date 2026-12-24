@@ -511,8 +511,10 @@ use open_football_core::club::player::{PlayerPosition, PlayerPositions};
 use open_football_core::club::team::tactics::MatchTacticType;
 use open_football_core::r#match::{
     engine::{CoachCard, GamePlan, LiveMatchSession, LiveMatchSnapshot},
-    CompetitionKind, FixtureContext, FootballEngine, MatchEngineConfig, MatchSquad,
+    CompetitionKind, FixtureContext, MatchEngineConfig, MatchSquad,
 };
+#[cfg(test)]
+use open_football_core::r#match::FootballEngine;
 use open_football_core::r#match::squad::selection::SelectionContext;
 use open_football_core::r#match::engine::player::state::UserActionCommand;
 use open_football_core::shared::fullname::FullName;
@@ -1716,10 +1718,6 @@ fn run_demo_match_data() -> Result<String, String> {
     let home = build_kleague_squad("SUWON_BLUEWINGS", 1, date)?;
     let away = build_kleague_squad("FC_SEOUL", 2, date)?;
     run_match_data(home, away, date, "fc-sim-kleague-2027-data", CompetitionKind::Friendly, None, true)
-}
-
-fn build_player_metadata_json(player_ids: &[u32]) -> Result<String, String> {
-    build_player_metadata_json_with_extra(player_ids, None)
 }
 
 fn build_player_metadata_json_with_extra(
