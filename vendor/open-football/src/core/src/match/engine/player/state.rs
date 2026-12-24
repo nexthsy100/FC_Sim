@@ -1427,7 +1427,9 @@ impl PlayerMatchState {
         // remember to self-sanitize. Non-finite → zero this tick.
         let finite = velocity.x.is_finite() && velocity.y.is_finite() && velocity.z.is_finite();
         let velocity = if finite { velocity } else { Vector3::zeros() };
+        #[cfg(feature = "match-logs")]
         let requested_speed = velocity.xy().norm();
+        #[cfg(feature = "match-logs")]
         let velocity_before = player.velocity;
         let legacy_ramp =
             player_position_group == PlayerFieldPositionGroup::Goalkeeper
