@@ -82,11 +82,15 @@ if errorlevel 1 (
  goto :failed
 )
 findstr /L /C:"velocity_update_kind={}" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\player.rs" >nul
-findstr /L /C:"handler_velocity_result=(" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\player.rs" >nul
-if errorlevel 1 goto :SOURCE_GUARD_FAILED
 if errorlevel 1 (
  set "EXIT_CODE=1"
  set "CAUSE=Per-player FULL_AI/LOD_SKIP movement diagnostic output is missing from player.rs."
+ goto :failed
+)
+findstr /L /C:"handler_velocity_result=(" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\player.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Per-player explicit handler velocity result output is missing from player.rs."
  goto :failed
 )
 findstr /L /C:"win_pre_move_velocity_still" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\diagnostics\motion_diag.rs" >nul
