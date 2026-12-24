@@ -439,6 +439,7 @@ impl LooseBallChase {
             .velocity;
             return (spot, velocity);
         }
+        #[cfg(feature = "match-logs")]
         let pass_receive_status = if ctx.tick_context.ball.pass_target != Some(player.id) {
             "NOT_DESIGNATED_RECEIVER"
         } else if ctx.tick_context.ball.pass_aim.is_none() {
