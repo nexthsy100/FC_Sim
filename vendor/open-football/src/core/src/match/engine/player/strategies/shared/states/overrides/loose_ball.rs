@@ -405,8 +405,8 @@ impl LooseBallChase {
         // the touchline came ten metres infield for every ball: 23% of
         // passes were aimed within 5-10 m of a touchline and 2.8% were
         // received there. See [`Self::receiving`].
-        if ctx.tick_context.ball.pass_target == Some(player.id)
-            && let Some((spot, _)) = ctx.tick_context.ball.pass_aim.and_then(|aim| {
+        let pass_receive = if ctx.tick_context.ball.pass_target == Some(player.id) {
+            ctx.tick_context.ball.pass_aim.and_then(|aim| {
                 ChasePath::receiving(
                     aim,
                     player.position,
@@ -422,7 +422,10 @@ impl LooseBallChase {
                         .map(|m| (m.position, m.max_speed)),
                 )
             })
-        {
+        } else {
+            None
+        };
+        if let Some((spot, _)) = pass_receive {
             let velocity = SteeringBehavior::Arrive {
                 target: spot,
                 slowing_distance: SLOWING_DISTANCE,
@@ -431,6 +434,13 @@ impl LooseBallChase {
             .velocity;
             return (spot, velocity);
         }
+        let pass_receive_status = if ctx.tick_context.ball.pass_target != Some(player.id) {
+            "NOT_DESIGNATED_RECEIVER"
+        } else if ctx.tick_context.ball.pass_aim.is_none() {
+            "NO_PASS_AIM"
+        } else {
+            "RECEIVING_REJECTED"
+        };
 
         let t = ((ball_pos.z - Self::GROUND_H) / (Self::AERIAL_H - Self::GROUND_H)).clamp(0.0, 1.0);
         let aerial = t * t * (3.0 - 2.0 * t);
@@ -494,7 +504,7 @@ impl LooseBallChase {
             let sample = LOOSE_BALL_ZERO_AIM_TRACE_COUNT.fetch_add(1, Ordering::Relaxed);
             if sample < 96 {
                 println!(
-                    "[LooseBallChaseZeroAimDiag] player_id={} state={:?} player_pos=({:.2},{:.2}) ball_pos=({:.2},{:.2},{:.2}) ball_vel=({:.4},{:.4}) target=({:.2},{:.2}) ball_gap={:.2} target_gap={:.2} ball_speed={:.4} aerial={:.3} taken={:.3} brake_share={:.3} velocity=({:.5},{:.5}) owner_id={:?} pass_target={:?} sample={}/96 classification=ZERO_AIM_SOURCE_CONTEXT",
+                    "[LooseBallChaseZeroAimDiag] player_id={} state={:?} player_pos=({:.2},{:.2}) ball_pos=({:.2},{:.2},{:.2}) ball_vel=({:.4},{:.4}) target=({:.2},{:.2}) ball_gap={:.2} target_gap={:.2} ball_speed={:.4} aerial={:.3} taken={:.3} brake_share={:.3} velocity=({:.5},{:.5}) owner_id={:?} pass_target={:?} pass_aim={:?} pass_receive_status={} sample={}/96 classification=ZERO_AIM_SOURCE_CONTEXT",
                     player.id,
                     player.state,
                     player.position.x,
@@ -516,6 +526,8 @@ impl LooseBallChase {
                     velocity.y,
                     ctx.ball().owner_id(),
                     ctx.tick_context.ball.pass_target,
+                    ctx.tick_context.ball.pass_aim,
+                    pass_receive_status,
                     sample + 1,
                 );
             }
