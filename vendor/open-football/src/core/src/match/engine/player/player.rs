@@ -2142,10 +2142,9 @@ impl MatchPlayer {
                 t.win_still,
                 t.win_ticks,
             );
-            // Emit only sustained/raw stationary patterns, with a strict per-player
-            // cap. This is evidence, not a verdict: tactical standing is legitimate.
-            if t.reported_stationary_windows < 4
-                && (t.win_pre_move_velocity_still >= 10 || t.win_low_pre_move_velocity_still >= 80)
+            // Emit one compact raw movement record for every player at every
+            // one-second window. Previously this was gated to stationary windows,
+            // so ordinary players never exposed the four velocity-result counters.
             {
                 let ball_gap = (pos.xy() - ball_pos.xy()).norm();
                 // Velocity is captured immediately before move_to/boundary
@@ -2174,7 +2173,7 @@ impl MatchPlayer {
                     0.0
                 };
                 println!(
-                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} pos=({:.2},{:.2}) velocity_update_kind={} velocity_result_present={} velocity_result_state={:?} window_full_ai_ticks={} window_velocity_result_ticks={} window_no_velocity_result_ticks={} window_zero_velocity_result_ticks={} window_zero_applied_velocity_ticks={} window_lod_skip_ticks={} handler_velocity_result=({:.3},{:.3}) applied_velocity=({:.3},{:.3}) pre_move_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) boundary_velocity_delta={:.3} boundary_clamped={} route_index={} route_count={} route_completed={} route_target_valid={} route_target=({:.2},{:.2}) route_gap={:.2} route_velocity_alignment={:.3} route_context=NOT_CONFIRMED_ACTIVE_TARGET ball_gap={:.2} still_ticks={} pre_move_velocity_still_ticks={} low_pre_move_velocity_still_ticks={} path_u={:.3} net_u={:.3} classification=RAW_OBSERVATION_NOT_VERDICT",
+                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} pos=({:.2},{:.2}) velocity_update_kind={} velocity_result_present={} velocity_result_state={:?} window_full_ai_ticks={} window_velocity_result_ticks={} window_no_velocity_result_ticks={} window_zero_velocity_result_ticks={} window_zero_applied_velocity_ticks={} window_lod_skip_ticks={} handler_velocity_result=({:.3},{:.3}) applied_velocity=({:.3},{:.3}) pre_move_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) boundary_velocity_delta={:.3} boundary_clamped={} route_index={} route_count={} route_completed={} route_target_valid={} route_target=({:.2},{:.2}) route_gap={:.2} route_velocity_alignment={:.3} route_context=NOT_CONFIRMED_ACTIVE_TARGET ball_gap={:.2} still_ticks={} pre_move_velocity_still_ticks={} low_pre_move_velocity_still_ticks={} path_u={:.3} net_u={:.3} classification=PERIODIC_WINDOW_RAW_NOT_VERDICT",
                     id, t_ms, group, state, self.in_state_time,
                     pos.x, pos.y, t.last_velocity_update_kind, t.last_velocity_result_present, t.last_velocity_result_state,
                     t.win_full_ai_ticks, t.win_velocity_result_ticks, t.win_no_velocity_result_ticks,
@@ -2189,7 +2188,6 @@ impl MatchPlayer {
                     ball_gap, t.win_still, t.win_pre_move_velocity_still,
                     t.win_low_pre_move_velocity_still, t.win_path, net
                 );
-                t.reported_stationary_windows += 1;
             }
             t.win_start = pos;
             t.win_path = 0.0;
