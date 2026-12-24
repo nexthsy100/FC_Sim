@@ -523,7 +523,7 @@ impl Ball {
         events: &mut EventCollection,
     ) {
         #[cfg(feature = "match-logs")]
-        crate::r#match::player::diagnostics::motion_diag::note_stoppage_event(
+        crate::r#match::player::diagnostics::motion_diag::MotionDiagnostics::note_stoppage_event(
             crate::r#match::player::diagnostics::motion_diag::STOPPAGE_GOAL_KICK,
             context.total_match_time,
         );
@@ -829,7 +829,7 @@ impl Ball {
         events: &mut EventCollection,
     ) {
         #[cfg(feature = "match-logs")]
-        crate::r#match::player::diagnostics::motion_diag::note_stoppage_event(
+        crate::r#match::player::diagnostics::motion_diag::MotionDiagnostics::note_stoppage_event(
             crate::r#match::player::diagnostics::motion_diag::STOPPAGE_CORNER,
             context.total_match_time,
         );
