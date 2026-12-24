@@ -27,22 +27,46 @@ if errorlevel 1 (
 
 echo [10%%] Verifying committed Open Football diagnostics source...
 set "STAGE=VERIFY_NATIVE_SOURCE"
-findstr /C:"FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01" "src\lib.rs" >nul
+findstr /L /C:"FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01" "src\lib.rs" >nul
 if errorlevel 1 (
  set "EXIT_CODE=1"
  set "CAUSE=Season 1 native build identity is missing from native\src\lib.rs."
  goto :failed
 )
-findstr /C:"[FC_Sim][NativeEngineStage]" "src\lib.rs" >nul
+findstr /L /C:"[FC_Sim][NativeEngineStage]" "src\lib.rs" >nul
 if errorlevel 1 (
  set "EXIT_CODE=1"
  set "CAUSE=NativeEngineStage instrumentation is missing from native\src\lib.rs."
  goto :failed
 )
-findstr /C:"stage=SESSION_ADVANCE_ENTER" "%PROJECT%\vendor\open-football\src\core\src\match\engine\engine\run\lifecycle.rs" >nul
+findstr /L /C:"stage=SESSION_ADVANCE_ENTER" "%PROJECT%\vendor\open-football\src\core\src\match\engine\engine\run\lifecycle.rs" >nul
 if errorlevel 1 (
  set "EXIT_CODE=1"
  set "CAUSE=Open Football session-boundary tracing is missing from lifecycle.rs."
+ goto :failed
+)
+findstr /L /C:"[FC_Sim][StateCycleDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\state.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Player 109 StateCycleDiag source is missing from state.rs."
+ goto :failed
+)
+findstr /L /C:"[FC_Sim][PassingPathDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\strategies\forwarders\states\passing\mod.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Player 109 PassingPathDiag source is missing from passing state."
+ goto :failed
+)
+findstr /L /C:"[FC_Sim][RunningPathDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\strategies\forwarders\states\running\mod.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Player 109 RunningPathDiag source is missing from running state."
+ goto :failed
+)
+findstr /L /C:"features = [\"match-logs\"]" Cargo.toml >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Native crate is not enabling Open Football match-logs."
  goto :failed
 )
 
