@@ -1371,6 +1371,8 @@ impl MatchPlayer {
         // fraction off-field (dumps caught x = -0.2) and was dragged
         // back the next, which is a velocity reversal per tick for as
         // long as his state kept pointing outward.
+        #[cfg(feature = "match-logs")]
+        let command_velocity = self.velocity;
         self.move_to();
         self.check_boundary_collision(context, tick_context.ball.restart_taker);
         #[cfg(feature = "match-logs")]
@@ -1378,6 +1380,7 @@ impl MatchPlayer {
             context,
             tick_context.positions.ball.position,
             tick_context.positions.ball.velocity,
+            command_velocity,
         );
     }
 
@@ -1457,10 +1460,12 @@ impl MatchPlayer {
         // fraction off-field (dumps caught x = -0.2) and was dragged
         // back the next, which is a velocity reversal per tick for as
         // long as his state kept pointing outward.
+        #[cfg(feature = "match-logs")]
+        let command_velocity = self.velocity;
         self.move_to();
         self.check_boundary_collision(context, restart_taker);
         #[cfg(feature = "match-logs")]
-        self.trace_motion(context, ball_pos, ball_vel);
+        self.trace_motion(context, ball_pos, ball_vel, command_velocity);
     }
 
     /// Keep the player on the pitch — **unless he is the man fetching a
@@ -1956,6 +1961,7 @@ impl MatchPlayer {
         context: &MatchContext,
         ball_pos: Vector3<f32>,
         ball_vel: Vector3<f32>,
+        command_velocity: Vector3<f32>,
     ) {
         let pos = self.position;
         let vel = self.velocity;
@@ -1986,6 +1992,11 @@ impl MatchPlayer {
         t.total_ticks += 1;
         if step < motion_diag::STILL_STEP_U {
             t.win_still += 1;
+            if command_velocity.xy().norm() >= motion_diag::STILL_STEP_U {
+                t.win_commanded_still += 1;
+            } else {
+                t.win_no_command_still += 1;
+            }
         }
 
         // Direction reversal: this tick's velocity points back against the
@@ -2055,6 +2066,22 @@ impl MatchPlayer {
                 t.win_still,
                 t.win_ticks,
             );
+            // Emit only sustained/raw stationary patterns, with a strict per-player
+            // cap. This is evidence, not a verdict: tactical standing is legitimate.
+            if t.reported_stationary_windows < 4
+                && (t.win_commanded_still >= 10 || t.win_no_command_still >= 80)
+            {
+                let ball_gap = (pos.xy() - ball_pos.xy()).norm();
+                println!(
+                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} pos=({:.2},{:.2}) command_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) ball_gap={:.2} still_ticks={} commanded_still_ticks={} no_command_still_ticks={} path_u={:.3} net_u={:.3} classification=RAW_OBSERVATION_NOT_VERDICT",
+                    id, t_ms, group, state, self.in_state_time,
+                    pos.x, pos.y, command_velocity.x, command_velocity.y,
+                    vel.x, vel.y, ball_gap, t.win_still,
+                    t.win_commanded_still, t.win_no_command_still,
+                    t.win_path, net
+                );
+                t.reported_stationary_windows += 1;
+            }
             t.win_start = pos;
             t.win_path = 0.0;
             t.win_ticks = 0;
@@ -2062,6 +2089,8 @@ impl MatchPlayer {
             t.win_reversals_in_state = 0;
             t.win_state_changes = 0;
             t.win_still = 0;
+            t.win_commanded_still = 0;
+            t.win_no_command_still = 0;
         }
     }
 
