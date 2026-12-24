@@ -22,7 +22,7 @@ set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto fail_tests
 
 echo [50%%] Full library tests passed.
-echo [100%%] STAGE=CORE_LIBRARY_CHECK
+echo [50%%] STAGE=CORE_LIBRARY_CHECK
 cargo check --manifest-path "%MANIFEST%" --lib --features match-logs >> "%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto fail_check
@@ -31,7 +31,9 @@ echo [100%%] VERIFICATION_OK
 echo FULL_LIBRARY_TESTS=PASS
 echo CORE_LIBRARY_CHECK=PASS
 echo LOG=%LOG%
-type "%LOG%"
+echo ---- LOG TAIL (last 40 lines) ----
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%LOG%' -Tail 40"
+echo ---- END LOG TAIL ----
 exit /b 0
 
 :fail_tests
