@@ -57,6 +57,12 @@ if errorlevel 1 (
  set "CAUSE=Passing/Running transition diagnostics are missing from player state resolver."
  goto :failed
 )
+findstr /L /C:"[FC_Sim][PassingRunningDecisionDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\state.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Passing/Running decision request diagnostics are missing from player state resolver."
+ goto :failed
+)
 findstr /L /C:"[GoalKickPhaseDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\ball\ball\restarts\restart.rs" >nul
 if errorlevel 1 (
  set "EXIT_CODE=1"
