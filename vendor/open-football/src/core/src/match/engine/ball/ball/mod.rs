@@ -2131,6 +2131,24 @@ mod gk_handling_tests {
     }
 
     #[test]
+    fn apply_movement_recovers_non_finite_ball_state_per_axis() {
+        let mut b = ball();
+        let start = b.start_position;
+        b.position.x = f32::NAN;
+        b.position.z = f32::INFINITY;
+        b.velocity = Vector3::new(0.5, f32::NEG_INFINITY, 0.2);
+
+        b.apply_movement();
+
+        assert_eq!(b.position.x, start.x + 0.5);
+        assert_eq!(b.position.y, start.y);
+        assert_eq!(b.position.z, 0.2);
+        assert_eq!(b.velocity.y, 0.0);
+        assert!(b.position.iter().all(|v| v.is_finite()));
+        assert!(b.velocity.iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
     fn a_teammates_deliberate_kick_bars_the_keepers_hands() {
         let mut b = ball();
         b.note_deliberate_kick(DEFENDER, KEEPER_TEAM, 100);
