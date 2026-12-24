@@ -44,6 +44,7 @@ pub const STOPPAGE_GOAL_KICK: u8 = 2;
 pub const STOPPAGE_CORNER: u8 = 3;
 pub const STOPPAGE_FOUL: u8 = 4;
 pub const STOPPAGE_SUBSTITUTION: u8 = 5;
+pub const STOPPAGE_OFFSIDE: u8 = 6;
 
 /// Stamp an awarded stoppage without changing match behaviour.
 pub fn note_stoppage_event(kind: u8, t_ms: u64) {
@@ -56,6 +57,7 @@ pub fn note_stoppage_event(kind: u8, t_ms: u64) {
         STOPPAGE_CORNER => "CORNER",
         STOPPAGE_FOUL => "FOUL",
         STOPPAGE_SUBSTITUTION => "SUBSTITUTION",
+        STOPPAGE_OFFSIDE => "OFFSIDE",
         _ => "UNKNOWN",
     };
     println!("[MatchStoppageEventDiag] event_seq={} event={} event_t_ms={} classification=EVENT_STAMP_ONLY", sequence, label, t_ms);
