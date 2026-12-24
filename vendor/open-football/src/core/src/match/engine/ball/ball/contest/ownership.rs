@@ -846,6 +846,7 @@ impl Ball {
         self.sink_to_ground();
         self.previous_owner = Some(receiver_id);
         self.current_owner = None;
+        self.clear_touch_reference();
         self.pass_target_player_id = None;
         // Brief protection window so the squirting ball separates from
         // the receiver before claiming resumes — without it the very
@@ -2541,6 +2542,11 @@ impl Ball {
         self.approve_ownership_change(player, duel_won, context, players, events);
     }
 
+    /// Clear the touch link when the ball becomes genuinely unowned.
+    fn clear_touch_reference(&mut self) {
+        self.controlled_by = None;
+    }
+
     /// Clear a stale touch reference when possession moves away from its player.
     fn release_touch_reference_for_owner(&mut self, owner_id: Option<u32>) {
         if let Some(owner_id) = owner_id
@@ -2797,6 +2803,16 @@ mod takeover_touch_reference_tests {
 
         assert_eq!(ball.controlled_by, None);
         assert_eq!(ball.current_owner, Some(7));
+    }
+
+    #[test]
+    fn failed_first_touch_clears_the_ball_touch_reference() {
+        let mut ball = Ball::default();
+        ball.controlled_by = Some(7);
+
+        ball.clear_touch_reference();
+
+        assert_eq!(ball.controlled_by, None);
     }
 
     #[test]
