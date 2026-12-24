@@ -1981,11 +1981,15 @@ impl MatchPlayer {
         let (event_seq, event_kind, event_t_ms) = motion_diag::latest_stoppage_event();
         if event_seq > t.last_stoppage_event_seq {
             t.last_stoppage_event_seq = event_seq;
-            t.pending_stoppage_event_kind = event_kind;
-            t.pending_stoppage_event_t_ms = event_t_ms;
-            t.pending_stoppage_observed_t_ms = t_ms;
-            t.pending_stoppage_start_pos = pos;
-            t.pending_stoppage_start_state_id = state.compact_id();
+            // Ignore a previous fixture's stamp or a delayed LOD sample;
+            // neither is a valid response window for this event.
+            if event_t_ms <= t_ms && t_ms.saturating_sub(event_t_ms) <= 1000 {
+                t.pending_stoppage_event_kind = event_kind;
+                t.pending_stoppage_event_t_ms = event_t_ms;
+                t.pending_stoppage_observed_t_ms = t_ms;
+                t.pending_stoppage_start_pos = pos;
+                t.pending_stoppage_start_state_id = state.compact_id();
+            }
         }
         if t.pending_stoppage_event_kind != 0 {
             let elapsed_ms = t_ms.saturating_sub(t.pending_stoppage_event_t_ms);
