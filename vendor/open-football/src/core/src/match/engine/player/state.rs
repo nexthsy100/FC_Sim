@@ -29,7 +29,13 @@ use crate::r#match::{
 #[cfg(feature = "match-logs")]
 use crate::mid_run_diag::KeeperActionDiag;
 #[cfg(feature = "match-logs")]
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+// Per-player (hashed) trace budget keeps transition diagnostics useful without
+// allowing a pathological Passing <-> Running loop to flood the match log.
+#[cfg(feature = "match-logs")]
+static PASSING_RUNNING_TRACE_COUNTS: [AtomicU64; 4096] =
+    [const { AtomicU64::new(0) }; 4096];
 
 use nalgebra::Vector3;
 use std::fmt::Display;
@@ -535,17 +541,15 @@ impl DecisionResolver {
             }
             if visited[..seen].contains(&next.compact_id()) {
                 #[cfg(feature = "match-logs")]
-                if player.id == 109 {
-                    println!(
-                        "[FC_Sim][StateCycleDiag] player_id={} current_state={} first_state={} from_state={} repeated_state={} in_state_time={}",
-                        player.id,
-                        player.state.compact_id(),
-                        first.compact_id(),
-                        at.compact_id(),
-                        next.compact_id(),
-                        player.in_state_time
-                    );
-                }
+                println!(
+                    "[FC_Sim][StateCycleDiag] player_id={} current_state={} first_state={} from_state={} repeated_state={} in_state_time={}",
+                    player.id,
+                    player.state.compact_id(),
+                    first.compact_id(),
+                    at.compact_id(),
+                    next.compact_id(),
+                    player.in_state_time
+                );
                 return ResolvedDecision::default();
             }
             visited[seen] = next.compact_id();
@@ -649,6 +653,40 @@ impl PlayerMatchState {
             new_state,
         );
         let new_state = outcome.state;
+
+        // Trace the actual resolved state change for every player, not a
+        // development-only hard-coded player ID. The per-player budget
+        // captures repeated reversals while bounding log volume.
+        #[cfg(feature = "match-logs")]
+        if let Some(to_state) = new_state
+            && let Some(direction) = match (state_before_overrides, to_state) {
+                (
+                    PlayerState::Forward(ForwardState::Passing),
+                    PlayerState::Forward(ForwardState::Running),
+                ) => Some("PASSING_TO_RUNNING"),
+                (
+                    PlayerState::Forward(ForwardState::Running),
+                    PlayerState::Forward(ForwardState::Passing),
+                ) => Some("RUNNING_TO_PASSING"),
+                _ => None,
+            }
+        {
+            let slot = (player.id as usize) & (PASSING_RUNNING_TRACE_COUNTS.len() - 1);
+            let trace_index =
+                PASSING_RUNNING_TRACE_COUNTS[slot].fetch_add(1, Ordering::Relaxed);
+            if trace_index < 32 {
+                println!(
+                    "[FC_Sim][PassingRunningTransitionDiag] player_id={} direction={} from_state={} to_state={} state_ticks={} trace_index={}",
+                    player.id,
+                    direction,
+                    state_before_overrides.compact_id(),
+                    to_state.compact_id(),
+                    player.in_state_time,
+                    trace_index + 1
+                );
+            }
+        }
+
         Self::commit_shot_reason(
             player,
             context,
