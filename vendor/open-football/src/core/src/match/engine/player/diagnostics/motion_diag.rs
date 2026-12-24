@@ -92,6 +92,10 @@ pub struct MotionTrace {
     pub win_pre_move_velocity_still: u32,
     /// Ticks with negligible pre-move velocity and negligible displacement.
     pub win_low_pre_move_velocity_still: u32,
+    /// Number of full state-handler decisions in the open motion window.
+    pub win_full_ai_ticks: u32,
+    /// Number of intentional LOD-skipped updates in the open motion window.
+    pub win_lod_skip_ticks: u32,
     /// Whether the last full-AI handler emitted an explicit velocity result. `false` means no new velocity was supplied; it does not mean a zero-velocity command.
     pub last_velocity_result_present: bool,
     /// Whether this sample came from a full state decision or an intentional LOD skip.
@@ -164,6 +168,8 @@ impl Default for MotionTrace {
             win_still: 0,
             win_pre_move_velocity_still: 0,
             win_low_pre_move_velocity_still: 0,
+            win_full_ai_ticks: 0,
+            win_lod_skip_ticks: 0,
             last_velocity_result_present: false,
             last_velocity_update_kind: "UNSET",
             last_velocity_result: Vector3::zeros(),
