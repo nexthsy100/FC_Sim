@@ -36,6 +36,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 #[cfg(feature = "match-logs")]
 static PASSING_RUNNING_TRACE_COUNTS: [AtomicU64; 4096] =
     [const { AtomicU64::new(0) }; 4096];
+#[cfg(feature = "match-logs")]
+static PASSING_RUNNING_DECISION_COUNTS: [AtomicU64; 4096] =
+    [const { AtomicU64::new(0) }; 4096];
 
 use nalgebra::Vector3;
 use std::fmt::Display;
@@ -635,7 +638,11 @@ impl PlayerMatchState {
                 player.position.y
             );
         }
+        #[cfg(feature = "match-logs")]
+        let requested_state = state_change_result.state;
         let new_state = Self::held_state(player, &state_change_result);
+        #[cfg(feature = "match-logs")]
+        let candidate_state = new_state;
 
         #[cfg(feature = "match-logs")]
         if state_before_overrides.compact_id() != player.state.compact_id()
@@ -653,6 +660,45 @@ impl PlayerMatchState {
             new_state,
         );
         let new_state = outcome.state;
+
+        // Record attempted Passing/Running hand-offs as well as successful
+        // transitions. This distinguishes a handler request that was held by
+        // decision commitment from one rejected by the resolver/cycle guard.
+        #[cfg(feature = "match-logs")]
+        if let Some(requested) = requested_state
+            && requested.compact_id() != state_before_overrides.compact_id()
+            && (matches!(
+                state_before_overrides,
+                PlayerState::Forward(ForwardState::Passing | ForwardState::Running)
+            ) || matches!(
+                requested,
+                PlayerState::Forward(ForwardState::Passing | ForwardState::Running)
+            ))
+        {
+            let slot = (player.id as usize) & (PASSING_RUNNING_DECISION_COUNTS.len() - 1);
+            let trace_index =
+                PASSING_RUNNING_DECISION_COUNTS[slot].fetch_add(1, Ordering::Relaxed);
+            if trace_index < 32 {
+                let status = if candidate_state.is_none() {
+                    "HELD_OR_FILTERED"
+                } else if new_state.is_none() {
+                    "RESOLVER_REJECTED_OR_CYCLE"
+                } else {
+                    "RESOLVED"
+                };
+                println!(
+                    "[FC_Sim][PassingRunningDecisionDiag] player_id={} from_state={} requested_state={} candidate_state={} resolved_state={} status={} state_ticks={} trace_index={}",
+                    player.id,
+                    state_before_overrides.compact_id(),
+                    requested.compact_id(),
+                    candidate_state.map_or(-1_i32, |state| state.compact_id() as i32),
+                    new_state.map_or(-1_i32, |state| state.compact_id() as i32),
+                    status,
+                    player.in_state_time,
+                    trace_index + 1
+                );
+            }
+        }
 
         // Trace the actual resolved state change for every player, not a
         // development-only hard-coded player ID. The per-player budget
