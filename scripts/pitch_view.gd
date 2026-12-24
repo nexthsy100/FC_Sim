@@ -76,7 +76,7 @@ func _draw() -> void:
 		var ground_pos := _world_to_screen(ball_world, field)
 		var height := maxf(lerpf(float(ball_a.get("z", 0.0)), float(ball_b.get("z", 0.0)), _alpha), 0.0)
 		var height_ratio := clampf(height / 20.0, 0.0, 1.0)
-		var radius := lerpf(4.5, 11.0, height_ratio)
+		var radius := lerpf(6.75, 19.75, height_ratio)
 		var lift_pixels := clampf(height * 0.35, 0.0, 42.0)
 		# Ground shadow remains at the projected ground position while the
 		# visible ball rises above it. This changes rendering only.
