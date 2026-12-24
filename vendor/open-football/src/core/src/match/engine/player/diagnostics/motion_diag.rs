@@ -88,10 +88,10 @@ pub struct MotionTrace {
     pub win_reversals: u32,
     /// Near-stationary ticks inside the open window.
     pub win_still: u32,
-    /// Ticks with non-trivial pre-integration velocity but negligible displacement.
-    pub win_commanded_still: u32,
-    /// Ticks with negligible pre-integration velocity and negligible displacement.
-    pub win_no_command_still: u32,
+    /// Ticks with non-trivial pre-move velocity but negligible displacement.
+    pub win_pre_move_velocity_still: u32,
+    /// Ticks with negligible pre-move velocity and negligible displacement.
+    pub win_low_pre_move_velocity_still: u32,
     /// Last full-AI tick's explicit velocity result, if the state handler emitted one.
     pub last_velocity_command_present: bool,
     /// Whether this sample came from a full state decision or an intentional LOD skip.
@@ -162,8 +162,8 @@ impl Default for MotionTrace {
             win_ticks: 0,
             win_reversals: 0,
             win_still: 0,
-            win_commanded_still: 0,
-            win_no_command_still: 0,
+            win_pre_move_velocity_still: 0,
+            win_low_pre_move_velocity_still: 0,
             last_velocity_command_present: false,
             last_velocity_update_kind: "UNSET",
             last_velocity_command: Vector3::zeros(),
