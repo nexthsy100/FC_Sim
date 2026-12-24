@@ -841,16 +841,6 @@ impl OpenFootballRuntime {
         )).as_str())
     }
 
-    fn simulate_demo_match(&self) -> GString {
-        match run_demo_match() {
-            Ok(report) => GString::from(report.as_str()),
-            Err(error) => {
-                let message = format!("MATCH_SIMULATION_FAILED\n{error}");
-                GString::from(message.as_str())
-            }
-        }
-    }
-
     #[func]
     fn simulate_kleague_match_data(&self, home_club_id: GString, away_club_id: GString, player_states_json: GString) -> GString {
         match run_kleague_match_data(home_club_id.to_string().as_str(), away_club_id.to_string().as_str(), player_states_json.to_string().as_str()) {
@@ -1717,27 +1707,6 @@ fn run_fixture_batch_match_data(fixtures_json: &str, player_states_json: &str) -
         "results": results
     })).map_err(|error| format!("Could not serialize fixture batch results: {error}"))
 }
-
-fn run_demo_match() -> Result<String, String> {
-    let date = NaiveDate::from_ymd_opt(2027, 3, 1)
-        .ok_or_else(|| String::from("Invalid K League fixture date"))?;
-    let home = build_kleague_squad("SUWON_BLUEWINGS", 1, date)?;
-    let away = build_kleague_squad("FC_SEOUL", 2, date)?;
-    let home_players = home.main_squad.len() + home.substitutes.len();
-    let away_players = away.main_squad.len() + away.substitutes.len();
-    let fixture = FixtureContext::new("fc-sim-kleague-2027-summary", date, CompetitionKind::Friendly, false);
-    let config = MatchEngineConfig::for_fixture(&fixture, false);
-    let result = FootballEngine::<840, 545>::play_with_config(home, away, config);
-    let score = result.score.as_ref()
-        .ok_or_else(|| String::from("Open Football returned no match score"))?;
-
-    Ok(format!(
-        "MATCH_SIMULATION_OK\n2027 K League: Suwon Bluewings {} - {} FC Seoul\nSquad players: {} - {}\nSimulated time: {} ms\nGoal events: {}\nPlayer stat records: {}",
-        score.home_team.get(), score.away_team.get(), home_players, away_players,
-        result.match_time_ms, result.goal_timeline().len(), result.player_stats.len(),
-    ))
-}
-
 
 /// Runs the same native match with Open Football's built-in position recorder enabled.
 /// Samples the recorded player and ball coordinates every 250 in-match milliseconds.
