@@ -484,6 +484,64 @@ impl Ball {
             self.drop_awaited_restart(await_state);
             return;
         };
+        // A bounded 250 ms trace of the complete goal-kick path. This is
+        // diagnostic-only: it records the actual ball, legal restart target,
+        // keeper position/state and run-up phase without changing match state.
+        #[cfg(feature = "match-logs")]
+        if await_state.origin == PassOriginRestart::GoalKick {
+            static GOAL_KICK_PHASE_SAMPLES: std::sync::atomic::AtomicUsize =
+                std::sync::atomic::AtomicUsize::new(0);
+            let now = context.current_tick();
+            if now.is_multiple_of(25) {
+                let sample = GOAL_KICK_PHASE_SAMPLES.fetch_add(
+                    1,
+                    std::sync::atomic::Ordering::Relaxed,
+                );
+                if sample < 1024 {
+                    let routine = await_state.routine_ticks(context.restart_hurry(taker.team_id));
+                    let phase = if !await_state.settled {
+                        "RUN_OUT"
+                    } else if await_state.carrying {
+                        "CARRY"
+                    } else if await_state.settled_tick.is_none() {
+                        "FETCH"
+                    } else if self.goal_kick_run_up.is_some() {
+                        "RUN_UP"
+                    } else if await_state.is_held(now) {
+                        "HELD"
+                    } else if await_state.settled_tick.is_some_and(|at| now.saturating_sub(at) < routine) {
+                        "ROUTINE"
+                    } else {
+                        "SETUP_OR_READY"
+                    };
+                    println!(
+                        "[GoalKickPhaseDiag] tick={} sample={} phase={} taker={} team={} ball=({:.2},{:.2},{:.2}) spot=({:.2},{:.2},{:.2}) take_from={:?} settled={} carrying={} taker_xy=({:.2},{:.2}) gap={:.2} state={} speed={:.3} owner={:?} run_up={:?}",
+                        now,
+                        sample,
+                        phase,
+                        taker.id,
+                        taker.team_id,
+                        self.position.x,
+                        self.position.y,
+                        self.position.z,
+                        await_state.spot.x,
+                        await_state.spot.y,
+                        await_state.spot.z,
+                        await_state.take_from,
+                        await_state.settled,
+                        await_state.carrying,
+                        taker.position.x,
+                        taker.position.y,
+                        (taker.position - await_state.spot).norm(),
+                        taker.state.compact_id(),
+                        taker.velocity.norm(),
+                        self.current_owner,
+                        self.goal_kick_run_up.map(|run_up| run_up.phase),
+                    );
+                }
+            }
+        }
+
         #[cfg(feature = "match-logs")]
         if await_state.origin == PassOriginRestart::GoalKick {
             let goal_x = self.attacked_goal_x(await_state.spot);
