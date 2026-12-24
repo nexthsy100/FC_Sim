@@ -249,7 +249,7 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 		var ground_pos := fitted_rect.position + Vector2(bx, by)
 		var height := maxf(float(ball.get("z", 0.0)), 0.0)
 		var height_ratio := clampf(height / 20.0, 0.0, 1.0)
-		var ball_diameter := lerpf(9.0, 22.0, height_ratio)
+		var ball_diameter := lerpf(13.5, 39.5, height_ratio)
 		var lift_pixels := clampf(height * 0.35, 0.0, 42.0)
 		var shadow_width := lerpf(14.0, 22.0, height_ratio)
 		var shadow_height := lerpf(7.0, 5.0, height_ratio)
