@@ -2541,6 +2541,15 @@ impl Ball {
         self.approve_ownership_change(player, duel_won, context, players, events);
     }
 
+    /// Clear a stale touch reference when possession moves away from its player.
+    fn release_touch_reference_for_owner(&mut self, owner_id: Option<u32>) {
+        if let Some(owner_id) = owner_id
+            && self.controlled_by == Some(owner_id)
+        {
+            self.controlled_by = None;
+        }
+    }
+
     /// Ownership change approved - reset duration and set cooldown.
     fn approve_ownership_change(
         &mut self,
@@ -2560,6 +2569,7 @@ impl Ball {
                 self.current_tick_cached,
             );
         }
+        self.release_touch_reference_for_owner(self.current_owner);
         self.previous_owner = self.current_owner;
         self.current_owner = Some(player.id);
         if let Some(loser) = self.previous_owner
@@ -2772,3 +2782,4 @@ mod stale_owner_tests {
         assert_eq!(ball.flags.in_flight_state, 20);
     }
 }
+\n#[cfg(test)]\nmod takeover_touch_reference_tests {\n    use super::*;\n\n    #[test]\n    fn approved_takeover_releases_previous_owners_touch_reference() {\n        let mut ball = Ball::default();\n        ball.current_owner = Some(7);\n        ball.controlled_by = Some(7);\n\n        ball.release_touch_reference_for_owner(ball.current_owner);\n\n        assert_eq!(ball.controlled_by, None);\n        assert_eq!(ball.current_owner, Some(7));\n    }\n\n    #[test]\n    fn takeover_keeps_an_unrelated_touch_reference_unchanged() {\n        let mut ball = Ball::default();\n        ball.current_owner = Some(7);\n        ball.controlled_by = Some(9);\n\n        ball.release_touch_reference_for_owner(ball.current_owner);\n\n        assert_eq!(ball.controlled_by, Some(9));\n    }\n}\n
