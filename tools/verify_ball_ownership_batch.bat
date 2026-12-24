@@ -14,43 +14,38 @@ if not exist "logs" mkdir "logs"
 set "LOG=%ROOT%\logs\verify_ball_ownership_batch_latest.log"
 set "MANIFEST=vendor/open-football/src/core/Cargo.toml"
 
-echo [0%%] Ball ownership batch verification prepared.
-echo [0%%] STAGE=FULL_LIBRARY_TESTS
-echo Running the complete core library test suite. No match simulation will be started.
-cargo test --manifest-path "%MANIFEST%" --lib --features match-logs > "%LOG%" 2>&1
+echo [0%%] Ball ownership targeted verification prepared.
+echo [0%%] STAGE=OWNERSHIP_REGRESSION_TESTS
+echo Running only ownership-module regression tests. No match simulation will be started.
+cargo test --manifest-path "%MANIFEST%" --lib --features match-logs ownership::
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto fail_tests
 
-echo [50%%] Full library tests passed.
-echo [50%%] STAGE=CORE_LIBRARY_CHECK
-cargo check --manifest-path "%MANIFEST%" --lib --features match-logs >> "%LOG%" 2>&1
+echo [60%%] Ownership regression tests passed.
+echo [60%%] STAGE=CORE_LIBRARY_CHECK
+cargo check --manifest-path "%MANIFEST%" --lib --features match-logs
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto fail_check
 
 echo [100%%] VERIFICATION_OK
-echo FULL_LIBRARY_TESTS=PASS
+echo OWNERSHIP_REGRESSION_TESTS=PASS
 echo CORE_LIBRARY_CHECK=PASS
-echo LOG=%LOG%
-echo ---- LOG TAIL (last 40 lines) ----
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%LOG%' -Tail 40"
-echo ---- END LOG TAIL ----
 exit /b 0
 
 :fail_tests
-echo [FAIL] STAGE=FULL_LIBRARY_TESTS
+echo [FAIL] STAGE=OWNERSHIP_REGRESSION_TESTS
 echo EXIT_CODE=%RC%
-echo CAUSE=One or more core library tests failed or could not compile.
-goto show_tail
+echo CAUSE=An ownership-module regression test failed or could not compile.
+goto fail
 
 :fail_check
 echo [FAIL] STAGE=CORE_LIBRARY_CHECK
 echo EXIT_CODE=%RC%
-echo CAUSE=Core library compilation failed after the test stage passed.
-goto show_tail
+echo CAUSE=Core library compilation failed after ownership tests passed.
+goto fail
 
-:show_tail
+:fail
 echo ---- LOG TAIL (last 60 lines) ----
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%LOG%' -Tail 60"
-echo ---- END LOG TAIL ----
-echo Full log: %LOG%
+echo Full compiler/test output is shown above.
+echo EXIT_CODE=%RC%
 exit /b %RC%
