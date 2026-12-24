@@ -33,44 +33,61 @@ set "MANIFEST=vendor/open-football/src/core/Cargo.toml"
 
 echo [0%%] MOTION_AND_WAYPOINT_TRACE_VERIFICATION
 echo LOG=%LOG%
-echo [10%%] STAGE=MOTION_TRACE_TESTS
+echo [10%%] STAGE=MOTION_WAYPOINT_TRACE_TESTS
 cargo test --manifest-path "%MANIFEST%" --lib --features match-logs motion_diag:: >> "%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto fail_tests
 
-echo [60%%] MOTION_TRACE_TESTS=PASS
-echo STAGE=CORE_LIBRARY_CHECK>> "%LOG%"
+echo [45%%] MOTION_WAYPOINT_TRACE_TESTS=PASS
+echo STAGE=CORE_LIBRARY_CHECK_WITH_MATCH_LOGS>> "%LOG%"
 echo COMMAND=cargo check --manifest-path "%MANIFEST%" --lib --features match-logs>> "%LOG%"
-echo [60%%] STAGE=CORE_LIBRARY_CHECK
+echo [45%%] STAGE=CORE_LIBRARY_CHECK_WITH_MATCH_LOGS
 cargo check --manifest-path "%MANIFEST%" --lib --features match-logs >> "%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
-if not "%RC%"=="0" goto fail_check
+if not "%RC%"=="0" goto fail_check_logs
+
+echo [75%%] CORE_LIBRARY_CHECK_WITH_MATCH_LOGS=PASS
+echo STAGE=CORE_LIBRARY_CHECK_PRODUCTION>> "%LOG%"
+echo COMMAND=cargo check --manifest-path "%MANIFEST%" --lib>> "%LOG%"
+echo [75%%] STAGE=CORE_LIBRARY_CHECK_PRODUCTION
+cargo check --manifest-path "%MANIFEST%" --lib >> "%LOG%" 2>&1
+set "RC=%ERRORLEVEL%"
+if not "%RC%"=="0" goto fail_check_production
 
 (
     echo.
     echo RESULT=PASS
-    echo MOTION_TRACE_TESTS=PASS
-    echo CORE_LIBRARY_CHECK=PASS
+    echo MOTION_WAYPOINT_TRACE_TESTS=PASS
+    echo CORE_LIBRARY_CHECK_WITH_MATCH_LOGS=PASS
+    echo CORE_LIBRARY_CHECK_PRODUCTION=PASS
     echo MATCH_SIMULATION=NOT_STARTED
     echo FINISHED=%DATE% %TIME%
 ) >> "%LOG%"
 echo [100%%] VERIFICATION_OK
-echo MOTION_TRACE_TESTS=PASS
-echo CORE_LIBRARY_CHECK=PASS
+echo MOTION_WAYPOINT_TRACE_TESTS=PASS
+echo CORE_LIBRARY_CHECK_WITH_MATCH_LOGS=PASS
+echo CORE_LIBRARY_CHECK_PRODUCTION=PASS
 goto show_tail
 
 :fail_tests
 echo RESULT=FAIL EXIT_CODE=%RC%>> "%LOG%"
-echo [FAIL] STAGE=MOTION_TRACE_TESTS
+echo [FAIL] STAGE=MOTION_WAYPOINT_TRACE_TESTS
 echo EXIT_CODE=%RC%
 echo CAUSE=Motion and waypoint trace tests failed or could not compile.
 goto show_tail
 
-:fail_check
+:fail_check_logs
 echo RESULT=FAIL EXIT_CODE=%RC%>> "%LOG%"
-echo [FAIL] STAGE=CORE_LIBRARY_CHECK
+echo [FAIL] STAGE=CORE_LIBRARY_CHECK_WITH_MATCH_LOGS
 echo EXIT_CODE=%RC%
-echo CAUSE=Core library compilation failed after motion trace tests passed.
+echo CAUSE=Feature-enabled core library compilation failed.
+goto show_tail
+
+:fail_check_production
+echo RESULT=FAIL EXIT_CODE=%RC%>> "%LOG%"
+echo [FAIL] STAGE=CORE_LIBRARY_CHECK_PRODUCTION
+echo EXIT_CODE=%RC%
+echo CAUSE=Production core library compilation failed without match-logs.
 goto show_tail
 
 :show_tail
