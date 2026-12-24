@@ -1,0 +1,111 @@
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 04s
+     Running unittests src\lib.rs (D:\FC\FC_Sim\vendor\open-football\target\debug\build\core/645ad1daaf081f90\out\core-645ad1daaf081f90.exe)
+
+running 70 tests
+test club::news::desk::tests::a_goalkeeper_comes_home_to_his_own_half_of_the_catalogue ... ok
+test club::staff::coach::shares::tests::a_goalkeeper_shares_least ... ok
+test club::team::tactics::tactics::tests::every_layout_starts_with_a_goalkeeper_and_has_eleven_slots ... ok
+test club::news::desk::loan::tests::a_goalkeeper_argues_for_his_stay_in_clean_sheets ... ok
+test club::news::desk::loan::tests::a_borrowed_goalkeeper_is_read_on_shut_outs_rather_than_goals ... ok
+test club::staff::model::staff::tests::goalkeeper_coach_selection_prefers_gk_specialism_over_outfield_skills ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::mind::tests::a_nervous_keeper_claims_less_and_a_confident_one_more ... ok
+test club::player::training::training::training_load_tests::goalkeeper_session_trains_goalkeeping_skills ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::mind::tests::a_settled_keeper_plays_his_attributes ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::tests::a_ball_over_his_head_is_a_dive_however_straight_at_him_it_is ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::tests::a_keeper_may_always_go_further_than_the_distance_he_commits_at ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::tests::a_keeper_reaches_higher_than_an_outfielder ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::tests::a_set_keeper_cannot_walk_to_the_corner_of_his_own_goal ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::tests::a_shot_from_the_goal_line_still_aims_at_the_goal ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::tests::a_switched_off_keeper_tolerates_being_further_out_of_position ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::tests::coming_out_brings_the_ball_inside_his_own_spread ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::tests::every_keeper_reads_the_shot_before_it_arrives ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::tests::he_only_leaves_the_ground_when_the_ball_is_arriving ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::tests::no_keeper_defends_the_corner_flag_and_every_keeper_defends_his_six_yard_box ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::tests::nothing_is_walkable_in_the_last_moments_of_a_flight ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::tests::the_closing_point_stays_between_his_line_and_his_limit ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::tests::the_dive_beats_the_step ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::tests::the_dive_goes_to_where_the_ball_crosses_him ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::tests::the_set_tolerance_is_tight_across_the_goal_and_slack_in_depth ... ok
+test r#match::engine::player::strategies::goalkeepers::states::shared::tests::the_territory_grows_with_the_keeper_and_containment_lands_on_its_edge ... [FC_Sim][HomeAdvantageSkillPriced] player_id=11 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+ok
+test r#match::engine::player::strategies::goalkeepers::states::standing::tests::clamps_corner_projection_inside_pitch ... ok[FC_Sim][HomeAdvantageSkillPriced] player_id=11 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+
+[FC_Sim][HomeAdvantageSkillPriced] player_id=11 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=11 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=11 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+test r#match::engine::player::strategies::goalkeepers::states::standing::tests::clamps_projection_at_opposite_touchline ... ok
+[FC_Sim][HomeAdvantageSkillPriced] player_id=11 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=11 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=11 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=11 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+test r#match::engine::player::strategies::goalkeepers::states::shared::tests::ticks_to_keeper_depth_becomes_negative_after_the_ball_passes ... ok
+[FC_Sim][HomeAdvantageSkillApply] player_id=11 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=11 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1 team_id=1 minute=30 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.96786 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=55 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1 team_id=1 minute=30 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=1.00000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1 team_id=1 minute=30 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.96786 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=55 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=55 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1 team_id=1 minute=30 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=1.00000 form=1.00000 injury=1.00000
+test r#match::engine::player::strategies::goalkeepers::states::standing::tests::mirrors_sweep_bound_for_opposite_goal ... ok
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1 team_id=1 minute=80 condition=2500 crowd=1.00000 recovered_technical=0.88733 recovered_mental=0.90781 recovered_explosive=0.83611 settling=1.00000 settledness=1.00000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1 team_id=1 minute=30 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=1.00000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=55 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=55 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=55 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=55 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=55 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=55 team_id=0 minute=0 condition=10000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=55 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=55 minute=0 crowd=1.00000 memo_current=false
+test r#match::engine::player::strategies::goalkeepers::states::standing::tests::preserves_in_bounds_sweeper_target ... ok
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1 team_id=1 minute=80 condition=9500 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=1.00000 form=1.00000 injury=1.00000
+test r#match::engine::player::strategies::shared::players::ops::skill::goalkeeper_skill::tests::distribution_skill_lowers_turnover_risk ... ok[FC_Sim][HomeAdvantageSkillPriced] player_id=1 team_id=1 minute=80 condition=2500 crowd=1.00000 recovered_technical=0.88407 recovered_mental=0.90515 recovered_explosive=0.83138 settling=1.00000 settledness=1.00000 form=1.00000 injury=1.00000
+
+test r#match::engine::player::strategies::shared::players::ops::skill::goalkeeper_skill::tests::clearance_kicking_power_uses_effective_skill_and_condition ... ok
+test r#match::engine::player::strategies::shared::players::ops::skill::goalkeeper_skill::tests::elite_keeper_has_high_profiles_and_lift ... ok
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1 team_id=1 minute=30 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.96786 form=1.00000 injury=1.00000
+test r#match::engine::player::strategies::shared::players::ops::skill::goalkeeper_skill::tests::fatigue_drops_explosive_more_than_handling ... ok
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1 team_id=1 minute=30 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.96786 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1 team_id=1 minute=30 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=1.00000 form=1.00000 injury=1.00000
+test r#match::engine::rating::tests::goalkeeper_busy_clean_sheet_rates_well ... ok
+test r#match::engine::rating::tests::goalkeeper_conceding_three_with_saves_is_distinguished_from_no_saves ... ok
+test r#match::engine::player::strategies::shared::players::ops::skill::goalkeeper_skill::tests::weak_keeper_has_low_profiles_and_high_penalty ... ok
+test country::result::transfers::execution::development_pathway_tests::goalkeeper_prospect_is_farmed_out_on_development_loan ... ok
+test r#match::engine::player::strategies::shared::players::ops::skill::goalkeeper_skill::tests::weak_keeper_concedes_high_quality_shots ... ok
+test r#match::engine::substitution::substitutions::tests::youth_protection_skips_goalkeepers ... ok
+test country::result::end_of_period::tests::a_returning_goalkeeper_brings_home_the_record_he_was_judged_on ... ok
+test club::tick::academy::callups::tests::a_short_squad_keeps_one_place_for_a_ready_goalkeeper ... ok
+test r#match::squad::selection::tests::bench_borrows_u19_goalkeeper_when_no_senior_reserve_gk_available ... ok
+test r#match::squad::selection::tests::bench_does_not_borrow_injured_or_banned_youth_goalkeeper ... ok
+test r#match::squad::selection::tests::bench_includes_same_team_backup_goalkeeper_when_available ... ok
+test r#match::squad::selection::tests::national_callup_tests::tournament_window_requires_three_goalkeepers ... ok
+test transfers::gate::tests::goalkeeper_rank_carries_more_weight_than_outfield ... ok
+test transfers::pipeline::tests::tier::goalkeepers_score_below_outfield_at_same_tier ... ok
+test r#match::squad::selection::tests::high_stakes_youth_fixture_fields_strongest_goalkeeper ... ok
+test r#match::squad::selection::tests::bench_borrows_u21_goalkeeper_when_first_team_has_only_one_gk ... ok
+test r#match::squad::selection::tests::bench_order::a_bench_of_twelve_may_name_a_second_goalkeeper_and_a_shorter_one_never_does ... ok
+test r#match::squad::selection::tests::test_squad_always_has_goalkeeper ... ok
+test r#match::squad::selection::tests::force_selected_backup_goalkeeper_starts ... ok
+test transfers::squad::goalkeeper_prospect_tests::a_young_heir_stands_the_succession_search_down ... ok
+test transfers::squad::goalkeeper_prospect_tests::ageing_number_one_triggers_keeper_succession ... ok
+test transfers::squad::goalkeeper_prospect_tests::a_future_sale_waits_for_the_run_in_and_a_transfer_request_reopens_it ... ok
+test transfers::squad::goalkeeper_prospect_tests::a_cover_search_for_the_shirt_becomes_the_replacement_search ... ok
+test transfers::squad::goalkeeper_prospect_tests::a_fourth_choice_defender_who_leaves_opens_no_replacement_search ... ok
+test transfers::squad::goalkeeper_prospect_tests::club_with_a_young_keeper_does_not_double_up ... ok
+test transfers::squad::goalkeeper_prospect_tests::the_departments_advice_opens_a_search_for_a_deputy ... ok
+test transfers::squad::goalkeeper_prospect_tests::funded_prospect_and_senior_search_share_a_position_but_need_two_places ... ok
+test transfers::squad::goalkeeper_prospect_tests::a_striker_sold_on_tuesday_has_a_search_open_on_wednesday ... ok
+test transfers::squad::goalkeeper_prospect_tests::youth_coach_requests_an_outside_keeper_only_after_checking_his_own_academy ... ok
+test transfers::squad::goalkeeper_prospect_tests::a_vacancy_the_window_did_not_answer_is_carried_into_the_next_with_its_money ... ok
+test transfers::squad::goalkeeper_prospect_tests::youth_minded_club_signs_a_goalkeeper_prospect ... ok
+test transfers::squad::goalkeeper_prospect_tests::two_handover_requests_cannot_both_close_on_the_same_deputy ... ok
+test transfers::squad::goalkeeper_prospect_tests::the_desk_keeps_names_behind_a_starter_it_may_lose_and_none_behind_a_settled_one ... ok
+test transfers::squad::goalkeeper_prospect_tests::an_heir_seen_at_his_level_closes_the_vacancy_and_frees_its_money ... ok
+test transfers::squad::goalkeeper_prospect_tests::window_reset_restores_distinct_handover_jobs_without_the_old_target ... ok
+test r#match::squad::selection::tests::development_league_shares_goalkeeper_starts_in_blocks ... ok
+
+test result: ok. 70 passed; 0 failed; 0 ignored; 0 measured; 6810 filtered out; finished in 0.18s
+
