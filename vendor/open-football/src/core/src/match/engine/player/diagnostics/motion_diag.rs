@@ -94,6 +94,8 @@ pub struct MotionTrace {
     pub win_no_command_still: u32,
     /// Last full-AI tick's explicit velocity result, if the state handler emitted one.
     pub last_velocity_command_present: bool,
+    /// Whether this sample came from a full state decision or an intentional LOD skip.
+    pub last_velocity_update_kind: &'static str,
     /// Raw velocity requested by the state handler before acceleration/speed limiting.
     pub last_velocity_command: Vector3<f32>,
     /// Velocity after the shared movement-effort / acceleration limiter.
@@ -163,6 +165,7 @@ impl Default for MotionTrace {
             win_commanded_still: 0,
             win_no_command_still: 0,
             last_velocity_command_present: false,
+            last_velocity_update_kind: "UNSET",
             last_velocity_command: Vector3::zeros(),
             last_velocity_applied: Vector3::zeros(),
             last_velocity_decided_in: None,
