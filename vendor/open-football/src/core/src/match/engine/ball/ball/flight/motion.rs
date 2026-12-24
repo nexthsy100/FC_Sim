@@ -635,6 +635,9 @@ impl Ball {
         #[cfg(feature = "match-logs")]
         StrikeCensus::note_control_lost();
         self.previous_owner = self.current_owner;
+        if self.controlled_by == self.current_owner {
+            self.controlled_by = None;
+        }
         self.current_owner = None;
         self.ownership_duration = 0;
         // The same brief separation window `apply_failed_first_touch`
@@ -847,6 +850,23 @@ impl Ball {
 mod tests {
     use super::*;
     use std::f32::consts::PI;
+
+    #[test]
+    fn losing_air_control_releases_the_player_touch_reference() {
+        let mut ball = Ball::with_coord(840.0, 545.0);
+        ball.position = Vector3::new(100.0, 100.0, Ball::DECK);
+        ball.current_owner = Some(7);
+        ball.controlled_by = Some(7);
+        ball.ownership_duration = 18;
+
+        ball.finish_control(Vector3::new(140.0, 100.0, 0.0));
+
+        assert_eq!(ball.previous_owner, Some(7));
+        assert_eq!(ball.current_owner, None);
+        assert_eq!(ball.controlled_by, None);
+        assert_eq!(ball.ownership_duration, 0);
+        assert_eq!(ball.flags.in_flight_state, 12);
+    }
 
     /// Fly a ball to a given horizontal distance and report how far it
     /// drifted sideways, using the real integrator.
