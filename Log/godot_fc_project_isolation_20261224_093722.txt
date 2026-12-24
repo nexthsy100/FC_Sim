@@ -1,0 +1,1374 @@
+[FC_Sim] FC project content isolation
+[INFO] TEMP project mounts FC_Sim content folders using junctions.
+[INFO] Autoloads and main scene are omitted. Native DLL and import cache are excluded.
+[INFO] Original FC_Sim files are not modified. No match is started.
+[INFO] godot=D:\godot\Godot_v472.exe
+[INFO] source=D:\FC\FC_Sim
+[INFO] test_project=C:\Users\NEXTHS~1\AppData\Local\Temp\FC_Sim_Project_Isolation_20261224_093722
+[INFO] branch=
+balance/match-balance
+[INFO] commit=
+ef64cbc6c23bb9a42829c2882f0555762d823ed9
+TEMP_PROJECT_READY=true
+JUNCTION_COUNT=11
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 582.28 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060
+
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/career_lobby.gd:34)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/career_lobby.gd:38)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/career_lobby.gd:40)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/career_lobby.gd:97)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "opponent_team" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/career_lobby.gd:97)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/career_lobby.gd:101)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/career_lobby.gd:111)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "current_date" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/career_lobby.gd:111)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/career_lobby.gd:133)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/career_lobby.gd:135)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/career_lobby.gd:141)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/career_lobby.gd:144)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "current_date" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/career_lobby.gd:144)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/career_lobby.gd:145)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/career_lobby.gd:194)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/career_lobby.gd:199)
+ERROR: Failed to load script "res://scripts/screens/career_lobby.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/game_start.gd:11)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/game_start.gd:12)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/game_start.gd:19)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/game_start.gd:22)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/game_start.gd:62)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/game_start.gd:65)
+ERROR: Failed to load script "res://scripts/screens/game_start.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_preparation.gd:27)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_preparation.gd:28)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_preparation.gd:32)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_preparation.gd:35)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "profile" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/match_preparation.gd:35)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_preparation.gd:60)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_preparation.gd:63)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_preparation.gd:75)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "home" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/match_preparation.gd:75)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_preparation.gd:76)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "away" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/match_preparation.gd:76)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_preparation.gd:81)
+ERROR: Failed to load script "res://scripts/screens/match_preparation.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:68)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:69)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:70)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:73)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "profile" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:73)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:92)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "home" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:92)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:93)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "away" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:93)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:186)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "career" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:186)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:245)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "profile" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:245)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:287)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:300)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "preview_result" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:300)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:321)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "advanced" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:321)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:338)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "finished" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:338)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:615)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "started" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/match_start.gd:615)
+ERROR: Failed to load script "res://scripts/screens/match_start.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/personal_records.gd:24)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/personal_records.gd:28)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/personal_records.gd:36)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "team" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/personal_records.gd:36)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/personal_records.gd:50)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/personal_records.gd:55)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "season" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/personal_records.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/personal_records.gd:56)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "career" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/personal_records.gd:56)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/personal_records.gd:82)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/personal_records.gd:97)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "opponent" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/personal_records.gd:97)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerGrowth" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/personal_records.gd:131)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerGrowth" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/personal_records.gd:135)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "growth" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/personal_records.gd:135)
+ERROR: Failed to load script "res://scripts/screens/personal_records.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/player_creation.gd:158)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/player_creation.gd:217)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/player_creation.gd:235)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/player_creation.gd:253)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/player_creation.gd:254)
+ERROR: Failed to load script "res://scripts/screens/player_creation.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/player_info.gd:10)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/player_info.gd:14)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/player_info.gd:15)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/player_info.gd:47)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/player_info.gd:47)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerGrowth" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/player_info.gd:64)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerGrowth" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/player_info.gd:64)
+ERROR: Failed to load script "res://scripts/screens/player_info.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/roster.gd:29)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/roster.gd:34)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/roster.gd:38)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/roster.gd:48)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/roster.gd:81)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "korean_name" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/roster.gd:81)
+ERROR: Failed to load script "res://scripts/screens/roster.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:37)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:41)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:43)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:82)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:93)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "current_date" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:93)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "is_past" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:94)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:112)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:119)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:146)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:148)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:158)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "career_date" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:158)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:190)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "today" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:190)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:240)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "current_date" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:240)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:255)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "home" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:255)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:256)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "away" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:256)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:258)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:258)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "record" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:258)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/schedule.gd:278)
+ERROR: Failed to load script "res://scripts/screens/schedule.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/standings.gd:31)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/standings.gd:35)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/standings.gd:37)
+SCRIPT ERROR: Parse Error: Identifier "LeagueStandings" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/standings.gd:56)
+SCRIPT ERROR: Parse Error: Identifier "LeagueStandings" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/standings.gd:57)
+SCRIPT ERROR: Parse Error: Identifier "LeagueStandings" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/standings.gd:58)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/standings.gd:85)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "club" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/standings.gd:85)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/standings.gd:122)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/standings.gd:122)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/standings.gd:127)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/standings.gd:141)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "club" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/standings.gd:141)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/standings.gd:168)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/standings.gd:172)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "club_data" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/standings.gd:172)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/standings.gd:202)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "club_data" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/screens/standings.gd:202)
+ERROR: Failed to load script "res://scripts/screens/standings.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/training.gd:33)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/training.gd:34)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/training.gd:36)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/training.gd:66)
+SCRIPT ERROR: Parse Error: Identifier "SceneRouter" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/training.gd:73)
+ERROR: Failed to load script "res://scripts/screens/training.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/screens/training_card.gd:21)
+ERROR: Failed to load script "res://scripts/screens/training_card.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/career_profile.gd:70)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/career_profile.gd:80)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/career_profile.gd:81)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/career_profile.gd:110)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/career_profile.gd:116)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "native_id" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/career_profile.gd:116)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/career_profile.gd:117)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/career_profile.gd:162)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/career_profile.gd:165)
+ERROR: Failed to load script "res://scripts/systems/career_profile.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:40)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "profile" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:40)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:66)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:71)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:113)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "profile" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:113)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:132)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "state" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:132)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:150)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:152)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "profile" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:152)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:153)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "team" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:153)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:155)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:211)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:213)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:215)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:235)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:235)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:236)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:236)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:269)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerGrowth" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:269)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:279)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:309)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "old_player_state" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:309)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "next_player_state" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:310)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:312)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:327)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerGrowth" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:330)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "record" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:330)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:336)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:345)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:364)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:366)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:370)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:371)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "old_state" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:371)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "new_state" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:372)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:377)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fc_training_game_state.gd:379)
+ERROR: Failed to load script "res://scripts/systems/fc_training_game_state.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:51)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:53)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "selected" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:53)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:61)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:80)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:80)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:80)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:83)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "selected" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:83)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:101)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "had_record" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:101)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:136)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:136)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:136)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:140)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "current_date" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:140)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:147)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:152)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "saved_record" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:152)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:162)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:163)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:189)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:227)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "fixture_state_payload" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:227)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:246)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:249)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:250)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:253)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:259)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:260)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:273)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:274)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:275)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:276)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:299)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:301)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:318)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:318)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:318)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:320)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "fixture" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:320)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:328)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "state_payload_json" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:328)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:336)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "career" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:336)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:378)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:378)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:380)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "fixture" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:380)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:385)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:400)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "state_payload_json" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:400)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:405)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "career_profile" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:405)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:430)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "career" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:430)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:518)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:518)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:520)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "fixture" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:520)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:525)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "saved_record" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:525)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:530)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:531)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:557)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:557)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:557)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:560)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "fixture" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:560)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:571)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "saved_record" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:571)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:577)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:578)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:585)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "state_payload_json" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:585)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:607)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:607)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "career_profile" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:607)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:652)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:652)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:654)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "fixture" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:654)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:658)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "saved_record" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:658)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:663)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:664)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:673)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:674)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:675)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:676)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/fixture_match_runner.gd:681)
+ERROR: Failed to load script "res://scripts/systems/fixture_match_runner.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/league_standings.gd:7)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/league_standings.gd:7)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/league_standings.gd:11)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/league_standings.gd:20)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/league_standings.gd:24)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/league_standings.gd:25)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "team" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/league_standings.gd:25)
+ERROR: Failed to load script "res://scripts/systems/league_standings.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/player_career_growth.gd:48)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "profile" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/player_career_growth.gd:48)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/player_career_growth.gd:85)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/player_career_growth.gd:85)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/player_career_growth.gd:85)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/player_career_growth.gd:85)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/player_career_growth.gd:91)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "profile" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/player_career_growth.gd:91)
+ERROR: Failed to load script "res://scripts/systems/player_career_growth.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/player_career_state.gd:23)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/player_career_state.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/player_career_state.gd:64)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "career_profile" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/player_career_state.gd:64)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/player_career_state.gd:119)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/player_career_state.gd:126)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "career_profile" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/player_career_state.gd:126)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "native_career_profile" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/player_career_state.gd:130)
+ERROR: Failed to load script "res://scripts/systems/player_career_state.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/player_career_stats.gd:124)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/player_career_stats.gd:124)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/player_career_stats.gd:124)
+ERROR: Failed to load script "res://scripts/systems/player_career_stats.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:183)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:183)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:183)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:186)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:187)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:323)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:326)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "club_ids" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:326)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "original_ids" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:331)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:333)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "club" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:333)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "rotation" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:338)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "first_original_index" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:344)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "second_original_index" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:345)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "index_delta" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:346)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:445)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:448)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "club_ids" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:448)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "original_ids" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:453)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:455)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "club" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:455)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "rotation" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:460)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "first_original_index" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:466)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "second_original_index" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:467)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "index_delta" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/systems/season_schedule.gd:468)
+ERROR: Failed to load script "res://scripts/systems/season_schedule.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Could not resolve class "res://scripts/training3d/crossing_training_3d_screen.gd".
+   at: GDScript::reload (res://scripts/training/passing/crossing_training.gd:1)
+ERROR: Failed to load script "res://scripts/training/passing/crossing_training.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Could not resolve class "res://scripts/ui_base.gd".
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:1)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:62)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "availability" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:62)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:66)
+SCRIPT ERROR: Parse Error: Identifier "AudioSettings" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:70)
+SCRIPT ERROR: Parse Error: Identifier "AudioSettings" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:87)
+SCRIPT ERROR: Parse Error: Identifier "SceneRouter" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:105)
+SCRIPT ERROR: Parse Error: Identifier "AudioSettings" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:111)
+SCRIPT ERROR: Parse Error: Identifier "SceneRouter" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:124)
+SCRIPT ERROR: Parse Error: Identifier "SceneRouter" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:139)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:235)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "player_data" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:235)
+SCRIPT ERROR: Parse Error: Identifier "GameData" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:236)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "rapid" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:236)
+SCRIPT ERROR: Parse Error: Identifier "GameData" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:237)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "quick_step" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:237)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:242)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "player_data" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:242)
+SCRIPT ERROR: Parse Error: Identifier "GameData" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:243)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "press_proven" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:243)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:286)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "reward" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:286)
+SCRIPT ERROR: Parse Error: Identifier "GameData" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:310)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:335)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "availability" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:335)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/speed_training_3d.gd:339)
+ERROR: Failed to load script "res://scripts/training/physical/speed_training_3d.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Could not resolve class "res://scripts/ui_base.gd".
+   at: GDScript::reload (res://scripts/training/physical/strength_training.gd:1)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/strength_training.gd:79)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "availability" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training/physical/strength_training.gd:79)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/strength_training.gd:83)
+SCRIPT ERROR: Parse Error: Identifier "AudioSettings" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/strength_training.gd:89)
+SCRIPT ERROR: Parse Error: Identifier "AudioSettings" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/strength_training.gd:100)
+SCRIPT ERROR: Parse Error: Identifier "SceneRouter" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/strength_training.gd:170)
+SCRIPT ERROR: Parse Error: Identifier "AudioSettings" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/strength_training.gd:176)
+SCRIPT ERROR: Parse Error: Identifier "SceneRouter" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/strength_training.gd:189)
+SCRIPT ERROR: Parse Error: Identifier "SceneRouter" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/strength_training.gd:207)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/strength_training.gd:449)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "reward" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training/physical/strength_training.gd:449)
+SCRIPT ERROR: Parse Error: Identifier "GameData" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/strength_training.gd:482)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/strength_training.gd:500)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "availability" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training/physical/strength_training.gd:500)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training/physical/strength_training.gd:504)
+ERROR: Failed to load script "res://scripts/training/physical/strength_training.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Could not resolve class "res://scripts/training3d/finishing_training_3d_screen.gd".
+   at: GDScript::reload (res://scripts/training3d/crossing_training_3d_screen.gd:1)
+ERROR: Failed to load script "res://scripts/training3d/crossing_training_3d_screen.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Could not resolve class "res://scripts/training3d/touch_training_screen.gd".
+   at: GDScript::reload (res://scripts/training3d/dribbling_training_3d_screen.gd:1)
+ERROR: Failed to load script "res://scripts/training3d/dribbling_training_3d_screen.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Could not resolve class "res://scripts/training3d/touch_training_screen.gd".
+   at: GDScript::reload (res://scripts/training3d/finishing_training_3d_screen.gd:1)
+ERROR: Failed to load script "res://scripts/training3d/finishing_training_3d_screen.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Could not resolve class "res://scripts/training3d/touch_training_screen.gd".
+   at: GDScript::reload (res://scripts/training3d/free_kick_training_3d_screen_v2.gd:1)
+ERROR: Failed to load script "res://scripts/training3d/free_kick_training_3d_screen_v2.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Could not resolve class "res://scripts/training3d/finishing_training_3d_screen.gd".
+   at: GDScript::reload (res://scripts/training3d/mid_range_training_3d_screen.gd:1)
+ERROR: Failed to load script "res://scripts/training3d/mid_range_training_3d_screen.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Could not resolve class "res://scripts/ui_base.gd".
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:1)
+SCRIPT ERROR: Parse Error: Identifier "GameData" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:103)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "power" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:103)
+SCRIPT ERROR: Parse Error: Identifier "GameData" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:104)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "finesse" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:104)
+SCRIPT ERROR: Parse Error: Identifier "GameData" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:105)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "first_touch" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:105)
+SCRIPT ERROR: Parse Error: Identifier "GameData" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:106)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "gamechanger" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:106)
+SCRIPT ERROR: Parse Error: Identifier "GameData" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:114)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "dead_ball" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:114)
+SCRIPT ERROR: Parse Error: Identifier "GameData" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:119)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "whipped" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:119)
+SCRIPT ERROR: Parse Error: Identifier "GameData" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:120)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "pinged" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:120)
+SCRIPT ERROR: Parse Error: Identifier "GameData" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:121)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "long_ball" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:121)
+SCRIPT ERROR: Parse Error: Identifier "GameData" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:122)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "inventive" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:122)
+SCRIPT ERROR: Parse Error: Identifier "GameData" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:123)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "incisive" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:123)
+SCRIPT ERROR: Parse Error: Identifier "GameData" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:124)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "tiki" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:124)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "pass_bonus" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:125)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:207)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "reward" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:207)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:238)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:239)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "availability" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:239)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:243)
+SCRIPT ERROR: Parse Error: Identifier "AudioSettings" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:254)
+SCRIPT ERROR: Parse Error: Identifier "SceneRouter" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:260)
+SCRIPT ERROR: Parse Error: Identifier "AudioSettings" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:264)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:302)
+SCRIPT ERROR: Parse Error: Identifier "AudioSettings" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:409)
+SCRIPT ERROR: Parse Error: Identifier "SceneRouter" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:478)
+SCRIPT ERROR: Parse Error: Identifier "GameData" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:641)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:648)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "availability" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:648)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:649)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/training3d/touch_training_screen.gd:653)
+ERROR: Failed to load script "res://scripts/training3d/touch_training_screen.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/verification/career_scenes_smoke.gd:8)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/verification/career_scenes_smoke.gd:9)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/verification/career_scenes_smoke.gd:12)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/verification/career_scenes_smoke.gd:17)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/verification/career_scenes_smoke.gd:18)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/verification/career_scenes_smoke.gd:30)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/verification/career_scenes_smoke.gd:42)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/verification/career_scenes_smoke.gd:48)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://scripts/verification/career_scenes_smoke.gd:56)
+ERROR: Failed to load script "res://scripts/verification/career_scenes_smoke.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/main.gd:23)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/main.gd:25)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/main.gd:26)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/main.gd:28)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/main.gd:29)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/main.gd:30)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://scripts/main.gd:31)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://scripts/main.gd:71)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/main.gd:122)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/main.gd:124)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/main.gd:138)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "player_state_payload" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/main.gd:138)
+ERROR: Failed to load script "res://scripts/main.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://scripts/ui_base.gd:73)
+SCRIPT ERROR: Parse Error: Identifier "SceneRouter" not declared in the current scope.
+   at: GDScript::reload (res://scripts/ui_base.gd:76)
+ERROR: Failed to load script "res://scripts/ui_base.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:11)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:11)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:14)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:15)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "existing_k1" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:15)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:16)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "existing_k2" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:16)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:31)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:33)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:34)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:41)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:42)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:46)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "k1" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:46)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:48)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:52)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "k2" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:52)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:54)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:81)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:101)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:102)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:105)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "saved_k1" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:105)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:106)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "saved_k2" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:106)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:118)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/import_2027_provisional_schedule.gd:119)
+ERROR: Failed to load script "res://tools/import_2027_provisional_schedule.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:32)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:32)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:32)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:32)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:35)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "fixtures" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/run_season1_local.gd:35)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:36)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "k1" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/run_season1_local.gd:36)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:37)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "k2" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/run_season1_local.gd:37)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:97)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:103)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:110)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:113)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:114)
+SCRIPT ERROR: Parse Error: Identifier "GameState" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:116)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:125)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:129)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:140)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:169)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:203)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "saved_fixture" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/run_season1_local.gd:203)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:206)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "record" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/run_season1_local.gd:206)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:299)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:300)
+SCRIPT ERROR: Parse Error: Identifier "LeagueStandings" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:303)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "table" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/run_season1_local.gd:303)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:367)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:369)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "stats" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/run_season1_local.gd:369)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:374)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:376)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "career" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/run_season1_local.gd:376)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:379)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "career_stats" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/run_season1_local.gd:379)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://tools/run_season1_local.gd:483)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "state_payload_json" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/run_season1_local.gd:483)
+ERROR: Failed to load script "res://tools/run_season1_local.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_match_bridge.gd:13)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_match_bridge.gd:14)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_match_bridge.gd:15)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_match_bridge.gd:16)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_match_bridge.gd:33)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_match_bridge.gd:36)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_match_bridge.gd:38)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_match_bridge.gd:41)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "k1_fixtures" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_fixture_match_bridge.gd:41)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_match_bridge.gd:46)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "round_fixtures" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_fixture_match_bridge.gd:46)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_match_bridge.gd:47)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "selected" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_fixture_match_bridge.gd:47)
+ERROR: Failed to load script "res://tools/verify_fixture_match_bridge.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:74)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:74)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:74)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:74)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:77)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:80)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:80)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:82)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:82)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:86)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "fixture" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:86)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:90)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:94)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "career" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:94)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:104)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:107)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:124)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "stored_record" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:124)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:125)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "stored_fixture" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:125)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:132)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "career_stats" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:132)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:140)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:156)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:166)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_fixture_persistence.gd:172)
+ERROR: Failed to load script "res://tools/verify_fixture_persistence.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k1_schedule_calendar.gd:8)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "fixtures" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_k1_schedule_calendar.gd:8)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k1_schedule_calendar.gd:10)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k1_schedule_calendar.gd:17)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k1_schedule_calendar.gd:25)
+ERROR: Failed to load script "res://tools/verify_k1_schedule_calendar.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k1_schedule_format.gd:8)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k1_schedule_format.gd:8)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k1_schedule_format.gd:11)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "club_ids" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_k1_schedule_format.gd:11)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k1_schedule_format.gd:12)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "fixtures" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_k1_schedule_format.gd:12)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k1_schedule_format.gd:14)
+ERROR: Failed to load script "res://tools/verify_k1_schedule_format.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k2_schedule_calendar.gd:8)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k2_schedule_calendar.gd:8)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k2_schedule_calendar.gd:11)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "fixtures" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_k2_schedule_calendar.gd:11)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k2_schedule_calendar.gd:13)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k2_schedule_calendar.gd:20)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k2_schedule_calendar.gd:28)
+ERROR: Failed to load script "res://tools/verify_k2_schedule_calendar.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k2_schedule_format.gd:8)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k2_schedule_format.gd:8)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k2_schedule_format.gd:11)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "club_ids" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_k2_schedule_format.gd:11)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k2_schedule_format.gd:12)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "fixtures" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_k2_schedule_format.gd:12)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_k2_schedule_format.gd:14)
+ERROR: Failed to load script "res://tools/verify_k2_schedule_format.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_league_standings.gd:8)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_league_standings.gd:8)
+SCRIPT ERROR: Parse Error: Identifier "LeagueStandings" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_league_standings.gd:17)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "k1" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_league_standings.gd:17)
+SCRIPT ERROR: Parse Error: Identifier "LeagueStandings" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_league_standings.gd:19)
+SCRIPT ERROR: Parse Error: Identifier "LeagueStandings" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_league_standings.gd:33)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "k2" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_league_standings.gd:33)
+ERROR: Failed to load script "res://tools/verify_league_standings.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:18)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:18)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:18)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerState" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:18)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:21)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:24)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:24)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:28)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "fixture" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:28)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:32)
+SCRIPT ERROR: Parse Error: Identifier "CareerProfile" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:35)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "career" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:35)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:67)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:72)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "play_ok" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:72)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:76)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:80)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "diagnostics" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:80)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:83)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:87)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:91)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:95)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:102)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "stored_record" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:102)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:103)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "stored_fixture" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:103)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:106)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:111)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:120)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:122)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "career_stats" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:122)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:125)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:133)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:140)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:146)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:152)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:157)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:159)
+SCRIPT ERROR: Parse Error: Identifier "PlayerCareerStats" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:161)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:163)
+SCRIPT ERROR: Parse Error: Identifier "FixtureMatchRunner" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_native_fixture_integration.gd:167)
+ERROR: Failed to load script "res://tools/verify_native_fixture_integration.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+SCRIPT ERROR: Parse Error: Identifier "TestDatabase" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_season_schedule.gd:10)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_season_schedule.gd:10)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_season_schedule.gd:25)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_season_schedule.gd:28)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_season_schedule.gd:29)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_season_schedule.gd:31)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "fixture" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://tools/verify_season_schedule.gd:31)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_season_schedule.gd:35)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_season_schedule.gd:42)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_season_schedule.gd:49)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_season_schedule.gd:56)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_season_schedule.gd:63)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_season_schedule.gd:64)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_season_schedule.gd:66)
+SCRIPT ERROR: Parse Error: Identifier "SeasonSchedule" not declared in the current scope.
+   at: GDScript::reload (res://tools/verify_season_schedule.gd:69)
+ERROR: Failed to load script "res://tools/verify_season_schedule.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+[INFO] editor_exit_code=0
+[FAIL] STAGE=GODOT_FC_CONTENT_EDITOR EXIT_CODE=9 CAUSE=Godot exited normally but reported project/resource loading errors; this is not a passing isolation result.
