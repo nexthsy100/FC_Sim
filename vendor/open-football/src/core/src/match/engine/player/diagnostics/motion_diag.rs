@@ -94,6 +94,14 @@ pub struct MotionTrace {
     pub win_low_pre_move_velocity_still: u32,
     /// Number of full state-handler decisions in the open motion window.
     pub win_full_ai_ticks: u32,
+    /// Full-AI ticks whose state handler returned Some(velocity).
+    pub win_velocity_result_ticks: u32,
+    /// Full-AI ticks whose state handler returned None (not a zero command).
+    pub win_no_velocity_result_ticks: u32,
+    /// Explicit handler velocity results at or below the zero threshold.
+    pub win_zero_velocity_result_ticks: u32,
+    /// Full-AI ticks whose post-limiter applied velocity was near zero.
+    pub win_zero_applied_velocity_ticks: u32,
     /// Number of intentional LOD-skipped updates in the open motion window.
     pub win_lod_skip_ticks: u32,
     /// Whether the last full-AI handler emitted an explicit velocity result. `false` means no new velocity was supplied; it does not mean a zero-velocity command.
@@ -169,6 +177,10 @@ impl Default for MotionTrace {
             win_pre_move_velocity_still: 0,
             win_low_pre_move_velocity_still: 0,
             win_full_ai_ticks: 0,
+            win_velocity_result_ticks: 0,
+            win_no_velocity_result_ticks: 0,
+            win_zero_velocity_result_ticks: 0,
+            win_zero_applied_velocity_ticks: 0,
             win_lod_skip_ticks: 0,
             last_velocity_result_present: false,
             last_velocity_update_kind: "UNSET",
