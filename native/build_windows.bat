@@ -63,6 +63,12 @@ if errorlevel 1 (
  set "CAUSE=Player 109 RunningPathDiag source is missing from running state."
  goto :failed
 )
+findstr /L /C:"[GoalKickPhaseDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\ball\ball\restarts\restart.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=GoalKickPhaseDiag instrumentation is missing from restart.rs."
+ goto :failed
+)
 findstr /L /C:"match-logs" Cargo.toml >nul
 if errorlevel 1 (
  set "EXIT_CODE=1"
