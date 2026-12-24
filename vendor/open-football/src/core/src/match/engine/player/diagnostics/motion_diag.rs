@@ -76,6 +76,12 @@ pub struct MotionTrace {
     pub win_reversals: u32,
     /// Near-stationary ticks inside the open window.
     pub win_still: u32,
+    /// Ticks with non-trivial pre-integration velocity but negligible displacement.
+    pub win_commanded_still: u32,
+    /// Ticks with negligible pre-integration velocity and negligible displacement.
+    pub win_no_command_still: u32,
+    /// Per-player cap for raw stationary-window diagnostic lines.
+    pub reported_stationary_windows: u8,
     /// Of `win_reversals`, those that happened while the player stayed in
     /// ONE state — the state's own velocity fn reversed under it. The
     /// rest coincided with a state change, i.e. two states pulling in
@@ -126,6 +132,9 @@ impl Default for MotionTrace {
             win_ticks: 0,
             win_reversals: 0,
             win_still: 0,
+            win_commanded_still: 0,
+            win_no_command_still: 0,
+            reported_stationary_windows: 0,
             win_reversals_in_state: 0,
             last_state: None,
             win_state_changes: 0,
