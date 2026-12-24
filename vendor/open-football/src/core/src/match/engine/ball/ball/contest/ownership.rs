@@ -2003,6 +2003,9 @@ impl Ball {
                         // Owner is too far and ball is flying away - clear ownership
                         self.previous_owner = self.current_owner;
                         self.current_owner = None;
+                        if self.controlled_by == Some(current_owner_id) {
+                            self.controlled_by = None;
+                        }
                         self.ownership_duration = 0;
                         // Don't return - continue to allow new ownership claim
                     }
