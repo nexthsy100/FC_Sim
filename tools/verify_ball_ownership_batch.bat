@@ -17,35 +17,37 @@ set "MANIFEST=vendor/open-football/src/core/Cargo.toml"
 echo [0%%] Ball ownership targeted verification prepared.
 echo [0%%] STAGE=OWNERSHIP_REGRESSION_TESTS
 echo Running only ownership-module regression tests. No match simulation will be started.
-cargo test --manifest-path "%MANIFEST%" --lib --features match-logs ownership::
+cargo test --manifest-path "%MANIFEST%" --lib --features match-logs ownership:: > "%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto fail_tests
 
 echo [60%%] Ownership regression tests passed.
 echo [60%%] STAGE=CORE_LIBRARY_CHECK
-cargo check --manifest-path "%MANIFEST%" --lib --features match-logs
+cargo check --manifest-path "%MANIFEST%" --lib --features match-logs >> "%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto fail_check
 
 echo [100%%] VERIFICATION_OK
 echo OWNERSHIP_REGRESSION_TESTS=PASS
 echo CORE_LIBRARY_CHECK=PASS
-exit /b 0
+echo LOG=%LOG%
+goto show_tail
 
 :fail_tests
 echo [FAIL] STAGE=OWNERSHIP_REGRESSION_TESTS
 echo EXIT_CODE=%RC%
 echo CAUSE=An ownership-module regression test failed or could not compile.
-goto fail
+goto show_tail
 
 :fail_check
 echo [FAIL] STAGE=CORE_LIBRARY_CHECK
 echo EXIT_CODE=%RC%
 echo CAUSE=Core library compilation failed after ownership tests passed.
-goto fail
+goto show_tail
 
-:fail
+:show_tail
 echo ---- LOG TAIL (last 60 lines) ----
-echo Full compiler/test output is shown above.
-echo EXIT_CODE=%RC%
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%LOG%' -Tail 60"
+echo ---- END LOG TAIL ----
+echo Full log: %LOG%
 exit /b %RC%
