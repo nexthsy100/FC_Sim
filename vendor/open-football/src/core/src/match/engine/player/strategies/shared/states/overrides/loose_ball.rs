@@ -781,7 +781,14 @@ impl LooseBallChase {
                 let taken = t * t * (3.0 - 2.0 * t);
                 (point + (end.point - point) * taken, taken)
             }
-            Some(_) => (point, 1.0),
+            // A successful receiver returned from aim above via
+            // ChasePath::receiving. Reaching this branch for our own
+            // receiver id therefore means that reception was rejected
+            // (e.g. an opponent arrives first). Treating the rejected
+            // collection point as already-taken made brake_share = 1,
+            // sending the receiver to his own feet and leaving the live
+            // ball unattended. Keep chasing the real meeting point.
+            Some(_) => (point, 0.0),
             None => (point, 0.0),
         };
 
