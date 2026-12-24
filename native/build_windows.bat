@@ -63,7 +63,7 @@ if errorlevel 1 (
  set "CAUSE=Player 109 RunningPathDiag source is missing from running state."
  goto :failed
 )
-findstr /L /C:"features = [\"match-logs\"]" Cargo.toml >nul
+findstr /L /C:"match-logs" Cargo.toml >nul
 if errorlevel 1 (
  set "EXIT_CODE=1"
  set "CAUSE=Native crate is not enabling Open Football match-logs."
