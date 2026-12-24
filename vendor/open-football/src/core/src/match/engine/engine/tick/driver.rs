@@ -142,10 +142,12 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
                 continue;
             }
             // Move first, then clamp — see `MatchPlayer::update`.
+            #[cfg(feature = "match-logs")]
+            let command_velocity = player.velocity;
             player.move_to();
             player.check_boundary_collision(context, restart_taker);
             #[cfg(feature = "match-logs")]
-            player.trace_motion(context, ball_pos, ball_vel);
+            player.trace_motion(context, ball_pos, ball_vel, command_velocity);
         }
 
         #[cfg(feature = "match-logs")]
