@@ -1431,6 +1431,10 @@ impl PlayerMatchState {
         let requested_speed = velocity.xy().norm();
         #[cfg(feature = "match-logs")]
         let velocity_before = player.velocity;
+        #[cfg(feature = "match-logs")]
+        let current_finite = player.velocity.x.is_finite()
+            && player.velocity.y.is_finite()
+            && player.velocity.z.is_finite();
         let legacy_ramp =
             player_position_group == PlayerFieldPositionGroup::Goalkeeper
                 || MovementEffort::ramp_legacy();
@@ -1470,20 +1474,35 @@ impl PlayerMatchState {
                             1.0
                         }
                 };
+                let applied_speed = player.velocity.xy().norm();
+                let stall_cause = if !finite {
+                    "requested_non_finite"
+                } else if !current_finite {
+                    "current_velocity_non_finite"
+                } else if requested_speed < 0.05 {
+                    "state_requested_zero"
+                } else if applied_speed < 0.05 {
+                    "integration_output_near_zero"
+                } else {
+                    "none"
+                };
                 println!(
-                    "[TakeBallVelocityIntegrationDiag] player_id={} state={} legacy_ramp={} finite={} current_velocity=({:.5},{:.5}) requested_velocity=({:.5},{:.5}) requested_speed={:.5} applied_velocity=({:.5},{:.5}) applied_speed={:.5} effort_ceiling={:.5} sprint_capability={:.5} accel_budget={:.5} sample={}/128",
+                    "[TakeBallVelocityIntegrationDiag] player_id={} state={} legacy_ramp={} requested_finite={} current_finite={} stall_cause={} current_velocity=({:.5},{:.5}) current_speed={:.5} requested_velocity=({:.5},{:.5}) requested_speed={:.5} applied_velocity=({:.5},{:.5}) applied_speed={:.5} effort_ceiling={:.5} sprint_capability={:.5} accel_budget={:.5} sample={}/128",
                     player.id,
                     player.state,
                     legacy_ramp,
                     finite,
+                    current_finite,
+                    stall_cause,
                     velocity_before.x,
                     velocity_before.y,
+                    velocity_before.xy().norm(),
                     velocity.x,
                     velocity.y,
                     requested_speed,
                     player.velocity.x,
                     player.velocity.y,
-                    player.velocity.xy().norm(),
+                    applied_speed,
                     ceiling.max_speed,
                     ceiling.sprint_capability,
                     accel_budget,
