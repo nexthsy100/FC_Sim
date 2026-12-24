@@ -2466,10 +2466,38 @@ impl MatchPlayer {
         &self.cached_waypoints
     }
 
-    pub fn should_follow_waypoints(&self, ctx: &StateProcessingContext) -> bool {
+    pub fn should_follow_waypoints(&mut self, ctx: &StateProcessingContext) -> bool {
         let exit = self.waypoint_exit(ctx);
         #[cfg(feature = "match-logs")]
-        WaypointCensus::note(ctx, exit);
+        {
+            WaypointCensus::note(ctx, exit);
+            let trace = &mut self.motion_trace;
+            trace.win_waypoint_queries += 1;
+            match exit {
+                WaypointExit::Disarmed => {
+                    trace.win_waypoint_disarmed += 1;
+                    trace.last_waypoint_exit = "DISARMED";
+                }
+                WaypointExit::Carrier => {
+                    trace.win_waypoint_carrier += 1;
+                    trace.last_waypoint_exit = "CARRIER";
+                }
+                WaypointExit::Chaser => {
+                    trace.win_waypoint_chaser += 1;
+                    trace.last_waypoint_exit = "CHASER";
+                }
+                WaypointExit::Crowded => {
+                    trace.win_waypoint_crowded += 1;
+                    trace.win_waypoint_follow += 1;
+                    trace.last_waypoint_exit = "CROWDED_FOLLOW";
+                }
+                WaypointExit::Default => {
+                    trace.win_waypoint_default += 1;
+                    trace.win_waypoint_follow += 1;
+                    trace.last_waypoint_exit = "DEFAULT_FOLLOW";
+                }
+            }
+        }
         exit.follows()
     }
 
