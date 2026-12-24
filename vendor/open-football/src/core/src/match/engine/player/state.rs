@@ -768,12 +768,12 @@ impl PlayerMatchState {
 
         #[cfg(feature = "match-logs")]
         {
-            player.motion_trace.last_velocity_command_present =
+            player.motion_trace.last_velocity_result_present =
                 state_change_result.velocity.is_some();
             player.motion_trace.last_velocity_update_kind = "FULL_AI";
-            player.motion_trace.last_velocity_command =
+            player.motion_trace.last_velocity_result =
                 state_change_result.velocity.unwrap_or_else(Vector3::zeros);
-            player.motion_trace.last_velocity_decided_in = player.motion_trace.decided_in;
+            player.motion_trace.last_velocity_result_state = player.motion_trace.decided_in;
         }
         if let Some(velocity) = state_change_result.velocity {
             Self::apply_velocity(
