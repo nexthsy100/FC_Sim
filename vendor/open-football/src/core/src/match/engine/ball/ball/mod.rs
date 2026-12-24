@@ -1718,6 +1718,11 @@ impl Ball {
     /// rather than zeroing individual fields, so a future field added
     /// to the open-play set is reset automatically.
     pub fn clear_open_play_metadata(&mut self) {
+        // A dead ball cannot remain under a player's touch. In particular,
+        // throw-ins use this helper while the ball is still running out and
+        // skip the normal move_to() path until the restart is taken.
+        self.controlled_by = None;
+        self.reception = None;
         self.keeper_claim = None;
         #[cfg(feature = "match-logs")]
         {
@@ -2228,9 +2233,16 @@ mod gk_handling_tests {
         b.note_deliberate_kick(DEFENDER, KEEPER_TEAM, 100);
         b.gather_in_hands(KEEPER, KEEPER_TEAM, 110);
         b.note_release(KEEPER, Vector3::new(20.0, 270.0, 0.0), 400);
+        b.controlled_by = Some(DEFENDER);
+        b.reception = Some(Reception {
+            by: DEFENDER,
+            velocity: Vector3::new(1.0, 0.0, 0.0),
+        });
 
         b.clear_open_play_metadata();
 
+        assert_eq!(b.controlled_by, None);
+        assert!(b.reception.is_none());
         assert!(!b.held_in_hands);
         assert!(!b.is_backpass_to(KEEPER, KEEPER_TEAM));
         assert!(!b.awaiting_touch_after_release_by(KEEPER));
