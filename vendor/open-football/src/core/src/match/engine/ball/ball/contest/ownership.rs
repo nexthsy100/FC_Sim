@@ -2264,6 +2264,9 @@ impl Ball {
         }
         if !current_owner_nearby {
             self.previous_owner = self.current_owner;
+            if self.controlled_by == Some(current_owner_id) {
+                self.controlled_by = None;
+            }
             self.current_owner = None;
         }
         false
