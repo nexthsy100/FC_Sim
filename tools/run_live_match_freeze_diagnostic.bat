@@ -8,7 +8,7 @@ if not exist "Log" mkdir "Log"
 for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "STAMP=%%I"
 set "LOG=%CD%\Log\live_match_freeze_%STAMP%.txt"
 set "GODOT_EXE=%GODOT_EXE%"
-if not defined GODOT_EXE if exist "D:\Godot_v472.exe" set "GODOT_EXE=D:\Godot_v472.exe"
+if not defined GODOT_EXE if exist "D:\godot\Godot_v472.exe" set "GODOT_EXE=D:\godot\Godot_v472.exe"
 if not defined GODOT_EXE for %%G in (godot.exe) do set "GODOT_EXE=%%~$PATH:G"
 
 > "%LOG%" echo [FC_Sim] Live match freeze diagnostic session
@@ -52,12 +52,12 @@ set "GDEXTENSION_MANIFEST=%CD%\dll\fc_sim_native.gdextension"
 set "NATIVE_LIBRARY=%CD%\dll\fc_sim_native.dll"
 if not exist "!GDEXTENSION_MANIFEST!" (
   set "EXIT_CODE=6"
-  set "CAUSE=GDExtension manifest is missing at dll\fc_sim_native.gdextension. Run native\build_windows.bat first; the project does not keep this generated file in the repository."
+  set "CAUSE=GDExtension manifest is missing at dll\fc_sim_native.gdextension. Run native\build_windows.bat first."
   goto :fail
 )
 if not exist "!NATIVE_LIBRARY!" (
   set "EXIT_CODE=7"
-  set "CAUSE=Native library is missing at dll\fc_sim_native.dll. Run native\build_windows.bat and confirm the Release DLL was copied into dll\."
+  set "CAUSE=Native library is missing at dll\fc_sim_native.dll. Run native\build_windows.bat first."
   goto :fail
 )
 for %%F in ("!NATIVE_LIBRARY!") do set "NATIVE_LIBRARY_SIZE=%%~zF"
@@ -66,7 +66,7 @@ if "!NATIVE_LIBRARY_SIZE!"=="0" (
   set "CAUSE=Native library dll\fc_sim_native.dll is empty."
   goto :fail
 )
-echo [25%%] PRECHECK_OK branch=!CURRENT_BRANCH! godot=!GODOT_EXE!
+echo [20%%] PRECHECK_OK branch=!CURRENT_BRANCH! godot=!GODOT_EXE!
 >> "%LOG%" echo [INFO] branch=!CURRENT_BRANCH!
 >> "%LOG%" echo [INFO] godot=!GODOT_EXE!
 >> "%LOG%" echo [INFO] gdextension_manifest=!GDEXTENSION_MANIFEST!
@@ -74,8 +74,20 @@ echo [25%%] PRECHECK_OK branch=!CURRENT_BRANCH! godot=!GODOT_EXE!
 >> "%LOG%" echo [INFO] commit=
 git rev-parse HEAD >> "%LOG%" 2>&1
 
+rem A clean checkout has no .godot/imported cache. Import source assets before opening the runtime.
 echo.
-echo [50%%] LAUNCHING GODOT
+echo [35%%] IMPORTING_GODOT_ASSETS
+set "STAGE=GODOT_ASSET_IMPORT"
+"%GODOT_EXE%" --headless --editor --path "%CD%" --import >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Godot asset import failed. Review the import errors in the log."
+  goto :fail
+)
+>> "%LOG%" echo [INFO] GODOT_ASSET_IMPORT=OK
+
+echo.
+echo [55%%] LAUNCHING_GAME
 echo Match will NOT start automatically.
 echo In the game: Career Home - select the next scheduled match - preparation - Start.
 echo Play one match only. When finished or if it freezes, close the game window.
