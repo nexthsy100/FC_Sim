@@ -74,23 +74,30 @@ impl StateProcessingHandler for ForwardTakeBallState {
 
         let final_speed = arrive_velocity.norm();
         let base_speed = base_velocity.norm();
+        let max_speed = ctx.player.max_speed_with_condition_cached();
+        let toward_speed = (target - ctx.player.position)
+            .try_normalize(1e-3)
+            .map_or(0.0, |direction| base_velocity.dot(&direction));
         // Steering velocities are expressed per physics tick (10 ms).
         // 0.05 units/tick is 5 units/s: well below a normal chase pace.
         if ball_distance > 10.0 && (base_speed < 0.05 || final_speed < 0.05) {
             let sample = LOW_SPEED_CHASE_TRACE_COUNT.fetch_add(1, Ordering::Relaxed);
             if sample < 64 {
                 eprintln!(
-                    "[LooseBallChaseLowSpeedDiag] player_id={} owner_id={:?} player_pos={:?} ball_pos={:?} ball_vel={:?} target={:?} ball_distance={:.3} target_distance={:.3} base_velocity={:?} base_speed_units_per_s={:.3} final_velocity={:?} final_speed_units_per_s={:.3} separation_delta={:?} sample={}/64",
+                    "[LooseBallChaseLowSpeedDiag] player_id={} owner_id={:?} player_pos={:?} player_velocity={:?} ball_pos={:?} ball_vel={:?} target={:?} ball_distance={:.3} target_distance={:.3} max_speed_units_per_s={:.3} base_velocity={:?} base_speed_units_per_s={:.3} base_toward_speed_units_per_s={:.3} final_velocity={:?} final_speed_units_per_s={:.3} separation_delta={:?} sample={}/64",
                     ctx.player.id,
                     ctx.ball().owner_id(),
                     ctx.player.position,
+                    ctx.player.velocity,
                     ball_position,
                     ball_velocity,
                     target,
                     ball_distance,
                     target_distance,
+                    max_speed * 100.0,
                     base_velocity,
                     base_speed * 100.0,
+                    toward_speed * 100.0,
                     arrive_velocity,
                     final_speed * 100.0,
                     arrive_velocity - base_velocity,
