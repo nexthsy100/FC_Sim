@@ -8875,7 +8875,7 @@ impl PlayerEventDispatcher {
         context: &MatchContext,
     ) {
         #[cfg(feature = "match-logs")]
-        crate::r#match::player::diagnostics::motion_diag::note_stoppage_event(
+        crate::r#match::player::diagnostics::motion_diag::MotionDiagnostics::note_stoppage_event(
             crate::r#match::player::diagnostics::motion_diag::STOPPAGE_OFFSIDE,
             context.total_match_time,
         );
@@ -9337,7 +9337,7 @@ impl PlayerEventDispatcher {
             return;
         };
         #[cfg(feature = "match-logs")]
-        crate::r#match::player::diagnostics::motion_diag::note_stoppage_event(
+        crate::r#match::player::diagnostics::motion_diag::MotionDiagnostics::note_stoppage_event(
             crate::r#match::player::diagnostics::motion_diag::STOPPAGE_FOUL,
             context.total_match_time,
         );
