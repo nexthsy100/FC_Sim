@@ -93,7 +93,7 @@ if errorlevel 1 (
  set "CAUSE=Per-player explicit handler velocity result output is missing from player.rs."
  goto :failed
 )
-findstr /L /C:"window_full_ai_ticks={} window_lod_skip_ticks={}" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\player.rs" >nul
+findstr /L /C:"window_full_ai_ticks={} window_velocity_result_ticks={}" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\player.rs" >nul
 if errorlevel 1 (
  set "EXIT_CODE=1"
  set "CAUSE=Per-player FULL_AI versus LOD_SKIP window counters are missing from player.rs."
