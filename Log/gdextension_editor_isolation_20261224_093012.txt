@@ -1,0 +1,60 @@
+[FC_Sim] GDExtension editor crash isolation
+[INFO] This test opens the Godot Editor only. It does NOT start the game or a match.
+[INFO] godot=D:\godot\Godot_v472.exe
+[INFO] branch=
+balance/match-balance
+[INFO] commit=
+3fdb6618ae2563dcf539f0a75e2939dc7fe82323
+        1 file(s) moved.
+[INFO] GDEXTENSION_AUTOLOAD=DISABLED_FOR_THIS_EDITOR_TEST
+ERROR: Error loading GDExtension configuration file: 'res://dll/fc_sim_native.gdextension'.
+   at: parse_gdextension_file (core/extension/gdextension_library_loader.cpp:282)
+ERROR: GDExtension dynamic library not found: 'res://dll/fc_sim_native.gdextension'.
+   at: open_library (core/extension/gdextension.cpp:810)
+ERROR: Error loading extension: 'res://dll/fc_sim_native.gdextension'.
+   at: load_extensions (core/extension/gdextension_manager.cpp:333)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 582.28 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060
+
+
+================================================================
+CrashHandlerException: Program crashed with signal 11
+Engine version: Godot Engine v4.7.2.stable.official (ed1daf0bf001b61586d9930840f2f1394092c079)
+Dumping the backtrace. Please include this when reporting the bug on: https://github.com/godotengine/godot/issues
+Load address: 7ff6230a0000
+
+[1] 7ff767174d61 (main+40d4d61) - no debug info in PE/COFF executable
+[2] 7ffc2bddce55 (ntdll.dll+8ce55) - no debug info in PE/COFF executable
+[3] 7ffc2bdf29be (ntdll.dll+a29be) - no debug info in PE/COFF executable
+[4] 7ffc2bda2553 (ntdll.dll+52553) - no debug info in PE/COFF executable
+[5] 7ffc2bdf14cd (ntdll.dll+a14cd) - no debug info in PE/COFF executable
+[6] 7ff766326e89 (main+3286e89) - no debug info in PE/COFF executable
+[7] 7ff7663270dc (main+32870dc) - no debug info in PE/COFF executable
+[8] 7ff766323155 (main+3283155) - no debug info in PE/COFF executable
+[9] 7ff766326040 (main+3286040) - no debug info in PE/COFF executable
+[10] 7ff76642440c (main+338440c) - no debug info in PE/COFF executable
+[11] 7ff7630fdba1 (main+5dba1) - no debug info in PE/COFF executable
+[12] 7ff764a322a2 (main+19922a2) - no debug info in PE/COFF executable
+[13] 7ff76469a5f8 (main+15fa5f8) - no debug info in PE/COFF executable
+[14] 7ff7649e506b (main+194506b) - no debug info in PE/COFF executable
+[15] 7ff7649e8f2b (main+1948f2b) - no debug info in PE/COFF executable
+[16] 7ff7649e9d05 (main+1949d05) - no debug info in PE/COFF executable
+[17] 7ff766eb62c0 (main+3e162c0) - no debug info in PE/COFF executable
+[18] 7ff7655312b1 (main+24912b1) - no debug info in PE/COFF executable
+[19] 7ff765531c18 (main+2491c18) - no debug info in PE/COFF executable
+[20] 7ff765532774 (main+2492774) - no debug info in PE/COFF executable
+[21] 7ff7630fda9c (main+5da9c) - no debug info in PE/COFF executable
+[22] 7ff7630a2ef0 (main+2ef0) - no debug info in PE/COFF executable
+[23] 7ff7630f2b41 (main+52b41) - no debug info in PE/COFF executable
+[24] 7ff7630f2b7d (main+52b7d) - no debug info in PE/COFF executable
+[25] 7ff7630a10c8 (main+10c8) - no debug info in PE/COFF executable
+[26] 7ff7630a13f5 (main+13f5) - no debug info in PE/COFF executable
+[27] 7ffc29e67123 (kernel32.dll+17123) - no debug info in PE/COFF executable
+[28] 7ffc2bd9cc90 (ntdll.dll+4cc90) - no debug info in PE/COFF executable
+[29] -1 (main+-7ff7630a0001) - no debug info in PE/COFF executable
+-- END OF C++ BACKTRACE --
+================================================================
+[INFO] editor_exit_code=-1073741819
+        1 file(s) moved.
+[INFO] GDEXTENSION_MANIFEST=RESTORED
+[FAIL] STAGE=EDITOR_WITH_EXTENSION_DISABLED EXIT_CODE=-1073741819 CAUSE=Godot Editor still crashed or exited non-zero with GDExtension autoload disabled. The extension is not the sole cause.
