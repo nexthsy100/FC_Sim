@@ -1,0 +1,892 @@
+[FC_Sim] Godot editor startup diagnostic with GDExtension enabled
+[INFO] Editor only. Do NOT start the game or run a match.
+[INFO] branch=balance/match-balance
+[INFO] godot=D:\godot\Godot_v472.exe
+WorkerThreadPool: 8 threads, 6 max low-priority.
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+TextServer: Added interface "Dummy"
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
+Accessibility: AccessKit driver loaded.
+Native OpenGL API detected: 3.3: NVIDIA - NVIDIA GeForce GTX 1060
+NVAPI: Init OK!
+NVAPI: Profile not found, creating...
+NVAPI: Application not found in profile, creating...
+NVAPI: Error creating application: NVAPI_EXECUTABLE_ALREADY_IN_USE(code -167)
+Accessibility: window 0 adapter created.
+SDL: Init OK!
+Using "winink" pen tablet driver...
+Shader 'CanvasSdfShaderGLES3' SHA256: 4941ae62762c5a26e5f04eef52ba2c871f1dab706b658edc8647f2d7c422d7db
+Shader 'SkeletonShaderGLES3' SHA256: 287b2b3eb963399590b4fdc8e11ac363a4ce430f128e7236b8db94c670684dc3
+Shader 'ParticlesShaderGLES3' SHA256: 004d41da08c04787de3de4b891f6488dd70d16c2b54cf6638654108a57eaecab
+Shader 'ParticlesCopyShaderGLES3' SHA256: 53f93ea1419f3b96363cd095fb6891fe06f0494ae30c9c525f76f1a7a6abce94
+Shader 'CopyShaderGLES3' SHA256: 06fe6fa8d211cdfd79a7657a208ad99b6f556952472d17dc7b28378e06fe5657
+Shader 'CubemapFilterShaderGLES3' SHA256: c94af31844a6268c4071c48de987b312b6ecdda648b4b349ae91ccb275274676
+Shader 'GlowShaderGLES3' SHA256: ee0699fdbfab52c13c090dd0c3ecd12bde524e17341e70ec488770ccac29488d
+Shader 'PostShaderGLES3' SHA256: f27f11755f7a51e1b3e4348d856e054f67b519893d2346f0144a1235338c44fe
+Shader 'FeedShaderGLES3' SHA256: e62c79e58c6b9e225b592375d2fe85fdfa3ddf431d56124bac8cad1834479ced
+Shader 'CanvasShaderGLES3' SHA256: 6ba964d446dd8d7e0cfc593ab8fb42b62495394aa319045cad0058fe8379d09e
+Shader 'CanvasOcclusionShaderGLES3' SHA256: 706a73d2a080f139895333d350ceb90066b30dd8c9b208410dbf62e4b9de8b3b
+Shader 'SceneShaderGLES3' SHA256: 587770942822db2144cb1521d9c390268761d5bf7fbb1d6441c75f08772662f4
+Shader 'SkyShaderGLES3' SHA256: 4d0f3665919fbb98b158f935d7771a299a752df3e452dbb6db7deede976a8c7c
+Shader 'TexBlitShaderGLES3' SHA256: a63acb9a79fee5802b4e6f614a7ace2f9373bfdfb4904273c9755edd113a81f9
+OpenGL API 3.3.0 NVIDIA 582.28 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060
+WASAPI: Activated output_device using IAudioClient3 interface
+WASAPI: wFormatTag = 65534
+WASAPI: nChannels = 2
+WASAPI: nSamplesPerSec = 48000
+WASAPI: nAvgBytesPerSec = 384000
+WASAPI: nBlockAlign = 8
+WASAPI: wBitsPerSample = 32
+WASAPI: cbSize = 22
+WASAPI: mix_rate = 48000
+WASAPI: fundamental_period_frames = 480
+WASAPI: min_period_frames = 480
+WASAPI: max_period_frames = 480
+WASAPI: selected a period frame size of 480
+WASAPI: detected 2 channels
+WASAPI: audio buffer frames: 480 calculated latency: 10ms
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)".
+CORE API HASH: 2004498165
+EDITOR API HASH: 1696660745
+SceneTreeFTI: traversal method DEFAULT
+Loading resource: C:/Users/nexthsyHOME/AppData/Roaming/Godot/editor_settings-4.7.tres remapped: C:/Users/nexthsyHOME/AppData/Roaming/Godot/editor_settings-4.7.tres
+Completed load for: 'C:/Users/nexthsyHOME/AppData/Roaming/Godot/editor_settings-4.7.tres' remapped 'C:/Users/nexthsyHOME/AppData/Roaming/Godot/editor_settings-4.7.tres' at thread -1
+EditorSettings: Load OK!
+EditorTheme: Generating new theme for the config '3810048042'.
+EditorTheme: Generating new icons.
+EditorTheme: Generating new fonts.
+EditorTheme: Generating new styles.
+Loading resource: C:/Users/nexthsyHOME/AppData/Local/Godot/editor_doc_cache-4.7.res remapped: C:/Users/nexthsyHOME/AppData/Local/Godot/editor_doc_cache-4.7.res
+Loaded system CA certificates
+Completed load for: 'C:/Users/nexthsyHOME/AppData/Local/Godot/editor_doc_cache-4.7.res' remapped 'C:/Users/nexthsyHOME/AppData/Local/Godot/editor_doc_cache-4.7.res' at thread -1
+WARNING: PDB file 'D:/FC/FC_Sim/dll/./fc_sim_native.pdb' for library 'D:/FC/FC_Sim/dll/./~fc_sim_native.dll' was not found, skipping copy/rename.
+   at: copy_and_rename_pdb (platform/windows/windows_utils.cpp:159)
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards balanced)
+Loading resource: C:/Users/nexthsyHOME/AppData/Local/Godot/editor_doc_cache-4.7.res remapped: C:/Users/nexthsyHOME/AppData/Local/Godot/editor_doc_cache-4.7.res
+GDScript: Reloading all scripts
+Loading resource: res://scripts/systems/test_database.gd remapped: res://scripts/systems/test_database.gd
+Completed load for: 'res://scripts/systems/test_database.gd' remapped 'res://scripts/systems/test_database.gd' at thread -1
+Loading resource: res://scripts/systems/native_load_probe.gd remapped: res://scripts/systems/native_load_probe.gd
+Completed load for: 'res://scripts/systems/native_load_probe.gd' remapped 'res://scripts/systems/native_load_probe.gd' at thread -1
+Loading resource: res://scripts/systems/career_profile.gd remapped: res://scripts/systems/career_profile.gd
+Completed load for: 'res://scripts/systems/career_profile.gd' remapped 'res://scripts/systems/career_profile.gd' at thread -1
+Loading resource: res://scripts/systems/player_career_state.gd remapped: res://scripts/systems/player_career_state.gd
+Completed load for: 'res://scripts/systems/player_career_state.gd' remapped 'res://scripts/systems/player_career_state.gd' at thread -1
+Loading resource: res://scripts/systems/player_career_stats.gd remapped: res://scripts/systems/player_career_stats.gd
+Completed load for: 'res://scripts/systems/player_career_stats.gd' remapped 'res://scripts/systems/player_career_stats.gd' at thread -1
+Loading resource: res://scripts/systems/player_career_growth.gd remapped: res://scripts/systems/player_career_growth.gd
+Completed load for: 'res://scripts/systems/player_career_growth.gd' remapped 'res://scripts/systems/player_career_growth.gd' at thread -1
+Loading resource: res://scripts/systems/fc_training_game_data.gd remapped: res://scripts/systems/fc_training_game_data.gd
+Completed load for: 'res://scripts/systems/fc_training_game_data.gd' remapped 'res://scripts/systems/fc_training_game_data.gd' at thread -1
+Loading resource: res://scripts/systems/fc_training_scene_router.gd remapped: res://scripts/systems/fc_training_scene_router.gd
+Completed load for: 'res://scripts/systems/fc_training_scene_router.gd' remapped 'res://scripts/systems/fc_training_scene_router.gd' at thread -1
+Loading resource: res://scripts/systems/fc_training_audio_settings.gd remapped: res://scripts/systems/fc_training_audio_settings.gd
+Completed load for: 'res://scripts/systems/fc_training_audio_settings.gd' remapped 'res://scripts/systems/fc_training_audio_settings.gd' at thread -1
+Loading resource: res://scripts/systems/fc_training_game_state.gd remapped: res://scripts/systems/fc_training_game_state.gd
+Completed load for: 'C:/Users/nexthsyHOME/AppData/Local/Godot/editor_doc_cache-4.7.res' remapped 'C:/Users/nexthsyHOME/AppData/Local/Godot/editor_doc_cache-4.7.res' at thread -1
+Completed load for: 'res://scripts/systems/fc_training_game_state.gd' remapped 'res://scripts/systems/fc_training_game_state.gd' at thread -1
+Loading resource: res://scripts/systems/fixture_match_runner.gd remapped: res://scripts/systems/fixture_match_runner.gd
+Completed load for: 'res://scripts/systems/fixture_match_runner.gd' remapped 'res://scripts/systems/fixture_match_runner.gd' at thread -1
+Loading resource: res://scripts/systems/league_standings.gd remapped: res://scripts/systems/league_standings.gd
+Completed load for: 'res://scripts/systems/league_standings.gd' remapped 'res://scripts/systems/league_standings.gd' at thread -1
+Loading resource: res://scenes/game_start.tscn remapped: res://scenes/game_start.tscn
+Loading resource: res://scripts/screens/game_start.gd remapped: res://scripts/screens/game_start.gd
+Completed load for: 'res://scripts/screens/game_start.gd' remapped 'res://scripts/screens/game_start.gd' at thread -1
+Loading resource: res://themes/mobile_readable_theme.tres remapped: res://themes/mobile_readable_theme.tres
+Completed load for: 'res://themes/mobile_readable_theme.tres' remapped 'res://themes/mobile_readable_theme.tres' at thread -1
+Loading resource: res://assets/ui/GameStart/Gamestart_BG_01.png remapped: res://assets/ui/GameStart/Gamestart_BG_01.png
+Loading resource: res://.godot/imported/Gamestart_BG_01.png-fc062c24c378f44e9d70828b97bc8cf2.ctex remapped: res://.godot/imported/Gamestart_BG_01.png-fc062c24c378f44e9d70828b97bc8cf2.ctex
+Completed load for: 'res://assets/ui/GameStart/Gamestart_BG_01.png' remapped 'res://assets/ui/GameStart/Gamestart_BG_01.png' at thread -1
+Loading resource: res://scenes/common/buttons/primary_button.tscn remapped: res://scenes/common/buttons/primary_button.tscn
+Loading resource: res://assets/ui/buttons/button_001.png remapped: res://assets/ui/buttons/button_001.png
+Loading resource: res://.godot/imported/button_001.png-91091d5b25e9cf4a560d27c1d0d8d8bb.ctex remapped: res://.godot/imported/button_001.png-91091d5b25e9cf4a560d27c1d0d8d8bb.ctex
+Completed load for: 'res://assets/ui/buttons/button_001.png' remapped 'res://assets/ui/buttons/button_001.png' at thread -1
+Completed load for: 'res://scenes/common/buttons/primary_button.tscn' remapped 'res://scenes/common/buttons/primary_button.tscn' at thread -1
+Loading resource: res://scenes/common/buttons/secondary_button.tscn remapped: res://scenes/common/buttons/secondary_button.tscn
+Completed load for: 'res://scenes/common/buttons/secondary_button.tscn' remapped 'res://scenes/common/buttons/secondary_button.tscn' at thread -1
+Loading resource: res://scenes/common/buttons/danger_button.tscn remapped: res://scenes/common/buttons/danger_button.tscn
+Completed load for: 'res://scenes/common/buttons/danger_button.tscn' remapped 'res://scenes/common/buttons/danger_button.tscn' at thread -1
+Loading resource: res://scenes/common/buttons/icon_button.tscn remapped: res://scenes/common/buttons/icon_button.tscn
+Completed load for: 'res://scenes/common/buttons/icon_button.tscn' remapped 'res://scenes/common/buttons/icon_button.tscn' at thread -1
+Loading resource: res://scenes/common/popups/confirm_popup.tscn remapped: res://scenes/common/popups/confirm_popup.tscn
+Loading resource: res://scripts/ui/common_confirm_popup.gd remapped: res://scripts/ui/common_confirm_popup.gd
+Completed load for: 'res://scripts/ui/common_confirm_popup.gd' remapped 'res://scripts/ui/common_confirm_popup.gd' at thread -1
+Completed load for: 'res://scenes/common/popups/confirm_popup.tscn' remapped 'res://scenes/common/popups/confirm_popup.tscn' at thread -1
+Completed load for: 'res://scenes/game_start.tscn' remapped 'res://scenes/game_start.tscn' at thread -1
+Loading resource: res://.godot/editor/editor_script_doc_cache.res remapped: res://.godot/editor/editor_script_doc_cache.res
+Completed load for: 'res://.godot/editor/editor_script_doc_cache.res' remapped 'res://.godot/editor/editor_script_doc_cache.res' at thread -1
+Generated 'res://assets/Mesh/Ground/Shader/GroundGrass.gdshader' preview in 27 usec
+Generated 'res://data/k_league_2027/runtime_players.json' preview in 820 usec
+Generated 'res://data/k_league_2027/runtime_teams.json' preview in 1155 usec
+Generated 'res://data/k_league_2027/season_schedule_2027.json' preview in 938 usec
+Generated 'res://data/free_kick_positions_v2.json' preview in 882 usec
+Generated 'res://data/training_positions.json' preview in 756 usec
+Generated 'res://dll/fc_sim_native.gdextension' preview in 718 usec
+Generated 'res://docs/data/k_league_2026/teams.json' preview in 994 usec
+Generated 'res://docs/data/k_league_2027/backups/runtime_players_before_paju_roster_apply_20261217.json' preview in 1681 usec
+Generated 'res://docs/data/k_league_2027/backups/runtime_players_pre_native_mapping_20261216.json' preview in 1461 usec
+Generated 'res://docs/data/k_league_2027/backups/runtime_teams_pre_native_mapping_20261216.json' preview in 1363 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/bucheon_fc_2026_crosscheck.json' preview in 2050 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/cheonan_2026_crosscheck.json' preview in 1670 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/cheongju_2026_crosscheck.json' preview in 1203 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/daegu_fc_2026_crosscheck.json' preview in 1228 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/daejeon_hana_citizen_2026.json' preview in 3040 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/daejeon_hana_citizen_fm27_crosscheck.json' preview in 2530 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/fc_anyang_2026_crosscheck.json' preview in 1492 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/fc_seoul_2026_crosscheck.json' preview in 2552 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/gangwon_fc_2026_crosscheck.json' preview in 1251 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/gimcheon_sangmu_2026_crosscheck.json' preview in 1177 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/gwangju_fc_2026_crosscheck.json' preview in 2510 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/incheon_united_2026_crosscheck.json' preview in 1368 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/jeju_sk_2026_crosscheck.json' preview in 1192 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/jeonbuk_2026_crosscheck.json' preview in 1521 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/pohang_steelers_2026_crosscheck.json' preview in 1798 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/seoul_eland_2026_crosscheck.json' preview in 1583 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/suwon_bluewings_2026_crosscheck.json' preview in 1243 usec
+Generated 'res://docs/data/k_league_2027/official_rosters/ulsan_hd_2026_crosscheck.json' preview in 1859 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_age_adjustment_audit.adjusted.translation' preview in 933 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_age_adjustment_audit.age.translation' preview in 695 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_age_adjustment_audit.attribute.translation' preview in 522 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_age_adjustment_audit.club.translation' preview in 1020 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_age_adjustment_audit.csv' preview in 1378 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_age_adjustment_audit.delta.translation' preview in 584 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_age_adjustment_audit.display.translation' preview in 537 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_age_adjustment_audit.name.translation' preview in 511 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_age_adjustment_audit.original.translation' preview in 961 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_age_adjustment_audit.position.translation' preview in 930 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_age_adjustment_audit.positions.translation' preview in 1095 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_club_leagues.club.translation' preview in 919 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_club_leagues.csv' preview in 1703 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_club_leagues.league.translation' preview in 571 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_club_leagues.season.translation' preview in 774 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_estimated_players.birth.translation' preview in 587 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_estimated_players.club.translation' preview in 621 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_estimated_players.csv' preview in 1128 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_estimated_players.display.translation' preview in 530 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_estimated_players.fm.translation' preview in 690 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_estimated_players.league.translation' preview in 692 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_estimated_players.name.translation' preview in 543 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_estimated_players.official.translation' preview in 870 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_estimated_players.positions.translation' preview in 586 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_estimated_players.profile.translation' preview in 923 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_estimated_players.shirt.translation' preview in 946 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_estimated_players.verification.translation' preview in 639 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.age.translation' preview in 584 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.birth.translation' preview in 659 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.ca.translation' preview in 747 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.club.translation' preview in 777 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.csv' preview in 1453 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.display.translation' preview in 887 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.english.translation' preview in 1069 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.fm.translation' preview in 635 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.goalkeeping.translation' preview in 727 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.height.translation' preview in 695 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.league.translation' preview in 978 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.mental.translation' preview in 647 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.name.translation' preview in 507 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.nationality.translation' preview in 547 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.official.translation' preview in 790 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.pa.translation' preview in 655 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.physical.translation' preview in 1092 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.player.translation' preview in 575 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.positions.translation' preview in 1139 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.profile.translation' preview in 572 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.runtime.translation' preview in 764 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.shirt.translation' preview in 664 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.source.translation' preview in 710 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.technical.translation' preview in 569 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.verification.translation' preview in 579 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_players.weight.translation' preview in 557 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_squad_staging.json' preview in 1460 usec
+Generated 'res://docs/data/k_league_2027/fm27_korea_league_team_registry.json' preview in 1345 usec
+Generated 'res://docs/data/k_league_2027/paju_official_roster_review.attribute.translation' preview in 619 usec
+Generated 'res://docs/data/k_league_2027/paju_official_roster_review.csv' preview in 1079 usec
+Generated 'res://docs/data/k_league_2027/paju_official_roster_review.current.translation' preview in 1006 usec
+Generated 'res://docs/data/k_league_2027/paju_official_roster_review.display.translation' preview in 617 usec
+Generated 'res://docs/data/k_league_2027/paju_official_roster_review.fm.translation' preview in 770 usec
+Generated 'res://docs/data/k_league_2027/paju_official_roster_review.is.translation' preview in 511 usec
+Generated 'res://docs/data/k_league_2027/paju_official_roster_review.json' preview in 1231 usec
+Generated 'res://docs/data/k_league_2027/paju_official_roster_review.mean.translation' preview in 722 usec
+Generated 'res://docs/data/k_league_2027/paju_official_roster_review.official.translation' preview in 547 usec
+Generated 'res://docs/data/k_league_2027/paju_official_roster_review.player.translation' preview in 594 usec
+Generated 'res://docs/data/k_league_2027/paju_official_roster_review.shirt.translation' preview in 551 usec
+Generated 'res://docs/data/k_league_2027/paju_temporary_players.json' preview in 1717 usec
+Generated 'res://docs/data/k_league_2027/provisional_team_lineups_review.club.translation' preview in 650 usec
+Generated 'res://docs/data/k_league_2027/provisional_team_lineups_review.csv' preview in 1114 usec
+Generated 'res://docs/data/k_league_2027/provisional_team_lineups_review.fit.translation' preview in 654 usec
+Generated 'res://docs/data/k_league_2027/provisional_team_lineups_review.fm.translation' preview in 645 usec
+Generated 'res://docs/data/k_league_2027/provisional_team_lineups_review.is.translation' preview in 940 usec
+Generated 'res://docs/data/k_league_2027/provisional_team_lineups_review.json' preview in 1058 usec
+Generated 'res://docs/data/k_league_2027/provisional_team_lineups_review.league.translation' preview in 649 usec
+Generated 'res://docs/data/k_league_2027/provisional_team_lineups_review.player.translation' preview in 1237 usec
+Generated 'res://docs/data/k_league_2027/provisional_team_lineups_review.position.translation' preview in 1110 usec
+Generated 'res://docs/data/k_league_2027/provisional_team_lineups_review.slot.translation' preview in 535 usec
+Generated 'res://docs/data/k_league_2027/README.md' preview in 1118 usec
+Generated 'res://docs/data/k_league_2027/retired_players_archive.json' preview in 998 usec
+Generated 'res://docs/data/k_league_2027/retired_players_archive_ANSAN_GREENERS.json' preview in 1165 usec
+Generated 'res://docs/data/k_league_2027/runtime_players.json' preview in 1022 usec
+Generated 'res://docs/data/k_league_2027/runtime_teams.json' preview in 1010 usec
+Generated 'res://docs/API_DISCOVERY.md' preview in 871 usec
+Generated 'res://docs/ARCHITECTURE_BOUNDARIES.md' preview in 766 usec
+Generated 'res://docs/ATTACK_INTEGRATION_AUDIT.md' preview in 674 usec
+Generated 'res://docs/FORMATION_TACTICS_DATA_AUDIT.md' preview in 925 usec
+Generated 'res://docs/INTEGRATION_PLAN.md' preview in 713 usec
+Generated 'res://docs/KLEAGUE_2027_POSITION_EXCEPTION_REVIEW.md' preview in 776 usec
+Generated 'res://docs/KLEAGUE_2027_PROVISIONAL_LINEUP_REVIEW.md' preview in 685 usec
+Generated 'res://docs/KLEAGUE_PLAYER_DATABASE_INTEGRATION.md' preview in 663 usec
+Generated 'res://docs/LIVE_MATCH_RUNTIME_CONTRACT.md' preview in 640 usec
+Generated 'res://docs/MATCH_BALANCE_SOURCE_AUDIT_2026-12-22.md' preview in 767 usec
+Generated 'res://docs/MATCH_TIME_COMPRESSION_AND_DIFFICULTY_DESIGN.md' preview in 995 usec
+Generated 'res://docs/NATIVE_INTEGRATION.md' preview in 665 usec
+Generated 'res://docs/PLAYER_DATABASE_MIGRATION.md' preview in 652 usec
+Generated 'res://docs/VERSION.md' preview in 632 usec
+Generated 'res://Log/corner_approach_diagnostic_summary.txt' preview in 1385 usec
+Generated 'res://Log/corner_census.txt' preview in 720 usec
+Generated 'res://Log/corner_delivery_smoke.txt' preview in 773 usec
+Generated 'res://Log/corner_first_contact_diagnostic.txt' preview in 643 usec
+Generated 'res://Log/corner_shot_regression.txt' preview in 1172 usec
+Generated 'res://Log/editor_without_gdextension_20261224_095622.txt' preview in 766 usec
+Generated 'res://Log/editor_with_gdextension_20261224_095807.txt' preview in 681 usec
+Generated 'res://Log/failed_match_tests_serial.txt' preview in 852 usec
+Generated 'res://Log/fixture_persistence_verify_20261222_220426.txt' preview in 829 usec
+Generated 'res://Log/fixture_persistence_verify_20261222_220714.txt' preview in 726 usec
+Generated 'res://Log/gdextension_editor_isolation_20261224_093012.txt' preview in 912 usec
+Generated 'res://Log/godot_clean_project_20261224_093307.txt' preview in 643 usec
+Generated 'res://Log/godot_fc_project_isolation_20261224_093457.txt' preview in 1195 usec
+Generated 'res://Log/godot_fc_project_isolation_20261224_093722.txt' preview in 802 usec
+Generated 'res://Log/keeper_regression_group.txt' preview in 864 usec
+Generated 'res://Log/live_match_freeze_20261224_084443.txt' preview in 687 usec
+Generated 'res://Log/live_match_freeze_20261224_085108.txt' preview in 612 usec
+Generated 'res://Log/live_match_freeze_20261224_085342.txt' preview in 965 usec
+Generated 'res://Log/live_match_freeze_20261224_085419.txt' preview in 847 usec
+Generated 'res://Log/live_match_freeze_20261224_091547.txt' preview in 671 usec
+Generated 'res://Log/live_match_freeze_20261224_091817.txt' preview in 610 usec
+Generated 'res://Log/live_match_freeze_20261224_091850.txt' preview in 1313 usec
+Generated 'res://Log/live_match_freeze_20261224_092057.txt' preview in 752 usec
+Generated 'res://Log/live_match_freeze_20261224_092442.txt' preview in 701 usec
+Generated 'res://Log/match_clock_consumer_audit.txt' preview in 941 usec
+Generated 'res://Log/match_clock_native_build.txt' preview in 869 usec
+Generated 'res://Log/native_build_season1_release.txt' preview in 803 usec
+Generated 'res://Log/native_build_windows.txt' preview in 1203 usec
+Generated 'res://Log/native_fixture_integration_20261222_221106.txt' preview in 1296 usec
+Generated 'res://Log/open_football_source_diagnostic.txt' preview in 1156 usec
+Generated 'res://Log/season1_local_20261222_201840.txt' preview in 794 usec
+Generated 'res://Log/season1_local_20261222_202014.txt' preview in 699 usec
+Generated 'res://Log/season1_local_20261222_202337.txt' preview in 622 usec
+Generated 'res://Log/season1_local_20261222_202952.txt' preview in 1050 usec
+Generated 'res://Log/season1_local_20261222_203157.txt' preview in 707 usec
+Generated 'res://Log/season1_local_20261222_204313.txt' preview in 717 usec
+Generated 'res://Log/season1_local_20261222_213619.txt' preview in 674 usec
+Generated 'res://Log/season1_local_20261222_213902.txt' preview in 1139 usec
+Generated 'res://Log/season1_local_20261222_214020.txt' preview in 1241 usec
+Generated 'res://Log/season1_local_20261222_214600.txt' preview in 940 usec
+Generated 'res://Log/season1_local_20261222_215149.txt' preview in 786 usec
+Generated 'res://native/target/debug/build/approx/1909e73b6152fab0/fingerprint/lib-approx.json' preview in 2077 usec
+Generated 'res://native/target/debug/build/autocfg/d3a06bb08ba1b489/fingerprint/lib-autocfg.json' preview in 2394 usec
+Generated 'res://native/target/debug/build/bytemuck/7a2f14a9158bd76f/fingerprint/lib-bytemuck.json' preview in 1872 usec
+Generated 'res://native/target/debug/build/cfg-if/0897bc62fc9b0462/fingerprint/lib-cfg_if.json' preview in 2176 usec
+Generated 'res://native/target/debug/build/chacha20/31644684aa8ea36e/fingerprint/lib-chacha20.json' preview in 1804 usec
+Generated 'res://native/target/debug/build/chrono/77bf99b961aded5c/fingerprint/lib-chrono.json' preview in 2070 usec
+Generated 'res://native/target/debug/build/core/8aaa15e09ec1f4a3/fingerprint/lib-core.json' preview in 2608 usec
+Generated 'res://native/target/debug/build/core/ddac59476a55b582/fingerprint/build-script-build-script-build.json' preview in 2259 usec
+Generated 'res://native/target/debug/build/core/eb7197708e40d583/fingerprint/run-build-script-build-script-build.json' preview in 2733 usec
+Generated 'res://native/target/debug/build/cpufeatures/b6986d6b78e2cf54/fingerprint/build-script-build-script-build.json' preview in 2020 usec
+Generated 'res://native/target/debug/build/cpufeatures/c97e2ca7c88bf55e/fingerprint/lib-cpufeatures.json' preview in 1719 usec
+Generated 'res://native/target/debug/build/cpufeatures/fdb194d6e5f3e9eb/fingerprint/run-build-script-build-script-build.json' preview in 1633 usec
+Generated 'res://native/target/debug/build/crossbeam-deque/8a71ee34eb995437/fingerprint/build-script-build-script-build.json' preview in 2910 usec
+Generated 'res://native/target/debug/build/crossbeam-deque/68d2510fd38824dc/fingerprint/run-build-script-build-script-build.json' preview in 1737 usec
+Generated 'res://native/target/debug/build/crossbeam-deque/5770d5bb2f00b7d4/fingerprint/lib-crossbeam_deque.json' preview in 1668 usec
+Generated 'res://native/target/debug/build/crossbeam-epoch/6bf7b5b532fb228f/fingerprint/build-script-build-script-build.json' preview in 3111 usec
+Generated 'res://native/target/debug/build/crossbeam-epoch/69de288334431989/fingerprint/lib-crossbeam_epoch.json' preview in 2287 usec
+Generated 'res://native/target/debug/build/crossbeam-epoch/639c2a1903b849e7/fingerprint/run-build-script-build-script-build.json' preview in 1670 usec
+Generated 'res://native/target/debug/build/crossbeam-utils/7c241f97c62beb6e/fingerprint/build-script-build-script-build.json' preview in 2217 usec
+Generated 'res://native/target/debug/build/crossbeam-utils/96c32ca454dda4ff/fingerprint/run-build-script-build-script-build.json' preview in 1719 usec
+Generated 'res://native/target/debug/build/crossbeam-utils/1217f37020c75bcb/fingerprint/lib-crossbeam_utils.json' preview in 1637 usec
+Generated 'res://native/target/debug/build/deunicode/baf12a0249b5b608/fingerprint/lib-deunicode.json' preview in 2477 usec
+Generated 'res://native/target/debug/build/either/3a2ebaa0510c4d3a/fingerprint/lib-either.json' preview in 2053 usec
+Generated 'res://native/target/debug/build/fc_sim_native/40ec70c3207d7e24/fingerprint/bin-open_football_standalone.json' preview in 1658 usec
+Generated 'res://native/target/debug/build/fc_sim_native/df4a09da101d955a/fingerprint/lib-fc_sim_native.json' preview in 1820 usec
+Generated 'res://native/target/debug/build/gdextension-api/ec3b80694e512f84/fingerprint/lib-gdextension_api.json' preview in 2431 usec
+Generated 'res://native/target/debug/build/getrandom/3bb253c236555ea2/fingerprint/build-script-build-script-build.json' preview in 1838 usec
+Generated 'res://native/target/debug/build/getrandom/3c83933b4124f391/fingerprint/run-build-script-build-script-build.json' preview in 1698 usec
+Generated 'res://native/target/debug/build/getrandom/7b6c5c01de2f016e/fingerprint/lib-getrandom.json' preview in 1936 usec
+Generated 'res://native/target/debug/build/glam/4f7427318ba57bea/fingerprint/lib-glam.json' preview in 1775 usec
+Generated 'res://native/target/debug/build/godot/95d729195092e8c5/fingerprint/lib-godot.json' preview in 2131 usec
+Generated 'res://native/target/debug/build/godot-bindings/8c241d8756404083/fingerprint/build-script-build-script-build.json' preview in 2787 usec
+Generated 'res://native/target/debug/build/godot-bindings/b15c43038ed0a7fe/fingerprint/lib-godot_bindings.json' preview in 1761 usec
+Generated 'res://native/target/debug/build/godot-bindings/fea0a9cee9629261/fingerprint/run-build-script-build-script-build.json' preview in 1903 usec
+Generated 'res://native/target/debug/build/godot-cell/fcb11cc75a5d896c/fingerprint/lib-godot_cell.json' preview in 2491 usec
+Generated 'res://native/target/debug/build/godot-codegen/393ff61714dd5c11/fingerprint/build-script-build-script-build.json' preview in 2161 usec
+Generated 'res://native/target/debug/build/godot-codegen/d6a8391844cc6840/fingerprint/lib-godot_codegen.json' preview in 1951 usec
+Generated 'res://native/target/debug/build/godot-codegen/fb61acd6cd69c2cb/fingerprint/run-build-script-build-script-build.json' preview in 1913 usec
+Generated 'res://native/target/debug/build/godot-core/0824e327462883ae/fingerprint/lib-godot_core.json' preview in 2784 usec
+Generated 'res://native/target/debug/build/godot-core/c5357b6703459ad2/fingerprint/run-build-script-build-script-build.json' preview in 2108 usec
+Generated 'res://native/target/debug/build/godot-core/c5357b6703459ad2/out/codegen-stats.txt' preview in 2230 usec
+Generated 'res://native/target/debug/build/godot-core/fe199962570bf953/fingerprint/build-script-build-script-build.json' preview in 2176 usec
+Generated 'res://native/target/debug/build/godot-ffi/65c76af40f81b9da/fingerprint/build-script-build-script-build.json' preview in 1933 usec
+Generated 'res://native/target/debug/build/godot-ffi/de77322c148b191d/fingerprint/lib-godot_ffi.json' preview in 2044 usec
+Generated 'res://native/target/debug/build/godot-ffi/df34635baf43d83a/fingerprint/run-build-script-build-script-build.json' preview in 2235 usec
+Generated 'res://native/target/debug/build/godot-ffi/df34635baf43d83a/out/ffi-stats.txt' preview in 1724 usec
+Generated 'res://native/target/debug/build/godot-macros/7f2c6ff847e06777/fingerprint/build-script-build-script-build.json' preview in 2194 usec
+Generated 'res://native/target/debug/build/godot-macros/b4afbca9d8247b29/fingerprint/lib-godot_macros.json' preview in 1778 usec
+Generated 'res://native/target/debug/build/godot-macros/ffa5fd43869ffea9/fingerprint/run-build-script-build-script-build.json' preview in 1765 usec
+Generated 'res://native/target/debug/build/heck/ef3b2999dcb38030/fingerprint/lib-heck.json' preview in 1595 usec
+Generated 'res://native/target/debug/build/itertools/9e05d5d5bc4499cc/fingerprint/lib-itertools.json' preview in 2494 usec
+Generated 'res://native/target/debug/build/itoa/57de22e7e4b8c2f7/fingerprint/lib-itoa.json' preview in 1677 usec
+Generated 'res://native/target/debug/build/libm/5e6ba7d120c77cd8/fingerprint/run-build-script-build-script-build.json' preview in 1636 usec
+Generated 'res://native/target/debug/build/libm/a860c67f850415f9/fingerprint/lib-libm.json' preview in 2501 usec
+Generated 'res://native/target/debug/build/libm/db5a132fefe520b4/fingerprint/build-script-build-script-build.json' preview in 1684 usec
+Generated 'res://native/target/debug/build/log/8690fa5be0dbe54b/fingerprint/lib-log.json' preview in 1750 usec
+Generated 'res://native/target/debug/build/matrixmultiply/10762e0ed3ccf02e/fingerprint/lib-matrixmultiply.json' preview in 1697 usec
+Generated 'res://native/target/debug/build/matrixmultiply/8669585e3a57de3f/fingerprint/build-script-build-script-build.json' preview in 2612 usec
+Generated 'res://native/target/debug/build/matrixmultiply/dd377d453f03e1b3/fingerprint/run-build-script-build-script-build.json' preview in 1712 usec
+Generated 'res://native/target/debug/build/memchr/2a4de1e42c7d3010/fingerprint/lib-memchr.json' preview in 1662 usec
+Generated 'res://native/target/debug/build/nalgebra/67c6d2669dbcbb27/fingerprint/lib-nalgebra.json' preview in 3377 usec
+Generated 'res://native/target/debug/build/nalgebra-macros/75da9e952da71567/fingerprint/lib-nalgebra_macros.json' preview in 1713 usec
+Generated 'res://native/target/debug/build/nanoserde/9f25b91ea10560af/fingerprint/lib-nanoserde.json' preview in 1719 usec
+Generated 'res://native/target/debug/build/nanoserde-derive/699660589aaffa15/fingerprint/lib-nanoserde_derive.json' preview in 2326 usec
+Generated 'res://native/target/debug/build/num-complex/9a14fe3ee1421be7/fingerprint/lib-num_complex.json' preview in 1950 usec
+Generated 'res://native/target/debug/build/num-integer/449f88b877d6a27b/fingerprint/lib-num_integer.json' preview in 1665 usec
+Generated 'res://native/target/debug/build/num-rational/a5c96325e994307a/fingerprint/lib-num_rational.json' preview in 1802 usec
+Generated 'res://native/target/debug/build/num-traits/04bd5442162b5d8c/fingerprint/build-script-build-script-build.json' preview in 2003 usec
+Generated 'res://native/target/debug/build/num-traits/eef0646d7300e899/fingerprint/run-build-script-build-script-build.json' preview in 1922 usec
+Generated 'res://native/target/debug/build/num-traits/f8fdf1d1350cdf91/fingerprint/lib-num_traits.json' preview in 2042 usec
+Generated 'res://native/target/debug/build/proc-macro2/6eb6b35d4508761c/fingerprint/build-script-build-script-build.json' preview in 2462 usec
+Generated 'res://native/target/debug/build/proc-macro2/85f4c467a37d5156/fingerprint/lib-proc_macro2.json' preview in 1788 usec
+Generated 'res://native/target/debug/build/proc-macro2/ac23f7f7486ee6cf/fingerprint/run-build-script-build-script-build.json' preview in 2186 usec
+Generated 'res://native/target/debug/build/quote/22d077fc1ae25d48/fingerprint/run-build-script-build-script-build.json' preview in 2960 usec
+Generated 'res://native/target/debug/build/quote/cd3e764a0de1574f/fingerprint/lib-quote.json' preview in 1851 usec
+Generated 'res://native/target/debug/build/quote/deb7c6a42c73beec/fingerprint/build-script-build-script-build.json' preview in 2049 usec
+Generated 'res://native/target/debug/build/rand/935e405e225ac34e/fingerprint/lib-rand.json' preview in 2334 usec
+Generated 'res://native/target/debug/build/rand_core/134df2f3e6723977/fingerprint/lib-rand_core.json' preview in 1967 usec
+Generated 'res://native/target/debug/build/rand_distr/9746e853134d390b/fingerprint/lib-rand_distr.json' preview in 1768 usec
+Generated 'res://native/target/debug/build/rawpointer/d0cf518fb895a78f/fingerprint/lib-rawpointer.json' preview in 1634 usec
+Generated 'res://native/target/debug/build/rayon/db61bfc99d2d2553/fingerprint/lib-rayon.json' preview in 2692 usec
+Generated 'res://native/target/debug/build/rayon-core/1d3ceeb077c15724/fingerprint/run-build-script-build-script-build.json' preview in 1984 usec
+Generated 'res://native/target/debug/build/rayon-core/ab67d86972de8bdb/fingerprint/lib-rayon_core.json' preview in 1674 usec
+Generated 'res://native/target/debug/build/rayon-core/e29b828f83357b19/fingerprint/build-script-build-script-build.json' preview in 2663 usec
+Generated 'res://native/target/debug/build/rustc-hash/91202502e40471db/fingerprint/lib-rustc_hash.json' preview in 1686 usec
+Generated 'res://native/target/debug/build/serde/87d68b0832b86e2d/fingerprint/run-build-script-build-script-build.json' preview in 1931 usec
+Generated 'res://native/target/debug/build/serde/546e74fef0a32d62/fingerprint/lib-serde.json' preview in 3250 usec
+Generated 'res://native/target/debug/build/serde/ada03231aca4882c/fingerprint/build-script-build-script-build.json' preview in 3274 usec
+Generated 'res://native/target/debug/build/serde_core/3be23588ad0a2b16/fingerprint/run-build-script-build-script-build.json' preview in 2261 usec
+Generated 'res://native/target/debug/build/serde_core/8ed9160c61cb2b94/fingerprint/build-script-build-script-build.json' preview in 1887 usec
+Generated 'res://native/target/debug/build/serde_core/74d3db7a08e78d9b/fingerprint/lib-serde_core.json' preview in 1663 usec
+Generated 'res://native/target/debug/build/serde_derive/3ceaebba044fe278/fingerprint/lib-serde_derive.json' preview in 1665 usec
+Generated 'res://native/target/debug/build/serde_json/6e58f99beda41fe0/fingerprint/lib-serde_json.json' preview in 2053 usec
+Generated 'res://native/target/debug/build/serde_json/239e5e05c7915109/fingerprint/build-script-build-script-build.json' preview in 1900 usec
+Generated 'res://native/target/debug/build/serde_json/c4a06a0f6ccdd3e7/fingerprint/run-build-script-build-script-build.json' preview in 1673 usec
+Generated 'res://native/target/debug/build/simba/f68ace8850fee44a/fingerprint/lib-simba.json' preview in 2066 usec
+Generated 'res://native/target/debug/build/syn/142185fcea5e8ddb/fingerprint/lib-syn.json' preview in 1756 usec
+Generated 'res://native/target/debug/build/syn/a6e388dc91bda41a/fingerprint/lib-syn.json' preview in 1607 usec
+Generated 'res://native/target/debug/build/typenum/6e4280eb61bc11c5/fingerprint/lib-typenum.json' preview in 1641 usec
+Generated 'res://native/target/debug/build/unicode-ident/e35f8895bd6efa44/fingerprint/lib-unicode_ident.json' preview in 2742 usec
+Generated 'res://native/target/debug/build/venial/06c01ae9ad9537aa/fingerprint/lib-venial.json' preview in 1913 usec
+Generated 'res://native/target/debug/build/wide/4f888ab65fb87a93/fingerprint/lib-wide.json' preview in 1644 usec
+Generated 'res://native/target/debug/build/windows-link/a0f09acb3184be5e/fingerprint/lib-windows_link.json' preview in 2753 usec
+Generated 'res://native/target/debug/build/zmij/9aa325772bf04f2e/fingerprint/lib-zmij.json' preview in 1953 usec
+Generated 'res://native/target/debug/build/zmij/39acdd511071af27/fingerprint/run-build-script-build-script-build.json' preview in 1785 usec
+Generated 'res://native/target/debug/build/zmij/a46c8873a1d2cf8b/fingerprint/build-script-build-script-build.json' preview in 1922 usec
+Generated 'res://native/target/release/build/approx/f382f91746509b98/fingerprint/lib-approx.json' preview in 2139 usec
+Generated 'res://native/target/release/build/autocfg/58a315061b77fadf/fingerprint/lib-autocfg.json' preview in 1646 usec
+Generated 'res://native/target/release/build/bytemuck/c29e6abbe23301ac/fingerprint/lib-bytemuck.json' preview in 2470 usec
+Generated 'res://native/target/release/build/cfg-if/bf33234985dfb28c/fingerprint/lib-cfg_if.json' preview in 2227 usec
+Generated 'res://native/target/release/build/chacha20/62873fbfa1573aad/fingerprint/lib-chacha20.json' preview in 1692 usec
+Generated 'res://native/target/release/build/chrono/af25b059e4ec10e8/fingerprint/lib-chrono.json' preview in 1704 usec
+Generated 'res://native/target/release/build/core/4d5980866800fa2d/fingerprint/build-script-build-script-build.json' preview in 2992 usec
+Generated 'res://native/target/release/build/core/69158f2637206d2a/fingerprint/lib-core.json' preview in 1727 usec
+Generated 'res://native/target/release/build/core/296513a44e27f1cc/fingerprint/run-build-script-build-script-build.json' preview in 1958 usec
+Generated 'res://native/target/release/build/cpufeatures/2e91f3b7200becd4/fingerprint/run-build-script-build-script-build.json' preview in 2338 usec
+Generated 'res://native/target/release/build/cpufeatures/888fd4756db27449/fingerprint/build-script-build-script-build.json' preview in 1903 usec
+Generated 'res://native/target/release/build/cpufeatures/527807fa9beb1050/fingerprint/lib-cpufeatures.json' preview in 2194 usec
+Generated 'res://native/target/release/build/crossbeam-deque/3b204b1d23537f80/fingerprint/lib-crossbeam_deque.json' preview in 2489 usec
+Generated 'res://native/target/release/build/crossbeam-deque/bb583c25084e00bb/fingerprint/run-build-script-build-script-build.json' preview in 1774 usec
+Generated 'res://native/target/release/build/crossbeam-deque/cf0adf0c913e1d1f/fingerprint/build-script-build-script-build.json' preview in 2157 usec
+Generated 'res://native/target/release/build/crossbeam-epoch/03662bb9992c4250/fingerprint/build-script-build-script-build.json' preview in 1826 usec
+Generated 'res://native/target/release/build/crossbeam-epoch/e34107cdad7e7f97/fingerprint/run-build-script-build-script-build.json' preview in 2078 usec
+Generated 'res://native/target/release/build/crossbeam-epoch/ed864f0a36b91a2b/fingerprint/lib-crossbeam_epoch.json' preview in 1832 usec
+Generated 'res://native/target/release/build/crossbeam-utils/1ab4454c4d552112/fingerprint/run-build-script-build-script-build.json' preview in 1826 usec
+Generated 'res://native/target/release/build/crossbeam-utils/1527fea7fe022a27/fingerprint/lib-crossbeam_utils.json' preview in 2966 usec
+Generated 'res://native/target/release/build/crossbeam-utils/8283b5f08f5a4704/fingerprint/build-script-build-script-build.json' preview in 1807 usec
+Generated 'res://native/target/release/build/deunicode/58890adcd02b2378/fingerprint/lib-deunicode.json' preview in 1749 usec
+Generated 'res://native/target/release/build/either/3f69cc6b78e8885f/fingerprint/lib-either.json' preview in 2754 usec
+Generated 'res://native/target/release/build/fc_sim_native/8a1a95d60673078d/fingerprint/lib-fc_sim_native.json' preview in 1747 usec
+Generated 'res://native/target/release/build/fc_sim_native/cc37cedf3ba4b89a/fingerprint/bin-open_football_standalone.json' preview in 1771 usec
+Generated 'res://native/target/release/build/gdextension-api/eb03801e0ffdc0f8/fingerprint/lib-gdextension_api.json' preview in 1862 usec
+Generated 'res://native/target/release/build/getrandom/3f947814033dd7d0/fingerprint/build-script-build-script-build.json' preview in 2702 usec
+Generated 'res://native/target/release/build/getrandom/8e589610ae707197/fingerprint/run-build-script-build-script-build.json' preview in 1846 usec
+Generated 'res://native/target/release/build/getrandom/30c5716f37ca5b27/fingerprint/lib-getrandom.json' preview in 1673 usec
+Generated 'res://native/target/release/build/glam/38e8b833ca70e5f6/fingerprint/lib-glam.json' preview in 2846 usec
+Generated 'res://native/target/release/build/godot/203a3074b674f2ad/fingerprint/lib-godot.json' preview in 2155 usec
+Generated 'res://native/target/release/build/godot-bindings/169d43ef46556f2a/fingerprint/build-script-build-script-build.json' preview in 2003 usec
+Generated 'res://native/target/release/build/godot-bindings/384ecf5752cf4028/fingerprint/run-build-script-build-script-build.json' preview in 2328 usec
+Generated 'res://native/target/release/build/godot-bindings/ea812c413d625c2a/fingerprint/lib-godot_bindings.json' preview in 1721 usec
+Generated 'res://native/target/release/build/godot-cell/ddb751c2e5dada93/fingerprint/lib-godot_cell.json' preview in 1886 usec
+Generated 'res://native/target/release/build/godot-codegen/a2e1b1cae4416944/fingerprint/build-script-build-script-build.json' preview in 2884 usec
+Generated 'res://native/target/release/build/godot-codegen/e4cc2f14238c1299/fingerprint/lib-godot_codegen.json' preview in 1737 usec
+Generated 'res://native/target/release/build/godot-codegen/ebaa8f6c0d1e32ab/fingerprint/run-build-script-build-script-build.json' preview in 1928 usec
+Generated 'res://native/target/release/build/godot-core/11f43b82d66da5af/fingerprint/build-script-build-script-build.json' preview in 2156 usec
+Generated 'res://native/target/release/build/godot-core/c6d37ffc85d11569/fingerprint/run-build-script-build-script-build.json' preview in 2093 usec
+Generated 'res://native/target/release/build/godot-core/c6d37ffc85d11569/out/codegen-stats.txt' preview in 1682 usec
+Generated 'res://native/target/release/build/godot-core/e063d017b4d059fe/fingerprint/lib-godot_core.json' preview in 1736 usec
+Generated 'res://native/target/release/build/godot-ffi/5cdfe984d32b081b/fingerprint/build-script-build-script-build.json' preview in 3249 usec
+Generated 'res://native/target/release/build/godot-ffi/6d78a365dfd1d3ed/fingerprint/run-build-script-build-script-build.json' preview in 1746 usec
+Generated 'res://native/target/release/build/godot-ffi/6d78a365dfd1d3ed/out/ffi-stats.txt' preview in 1735 usec
+Generated 'res://native/target/release/build/godot-ffi/bbec70ef13a148d1/fingerprint/lib-godot_ffi.json' preview in 2344 usec
+Generated 'res://native/target/release/build/godot-macros/116ddf81a12f8b00/fingerprint/lib-godot_macros.json' preview in 1755 usec
+Generated 'res://native/target/release/build/godot-macros/1909b6307d55f75f/fingerprint/build-script-build-script-build.json' preview in 2141 usec
+Generated 'res://native/target/release/build/godot-macros/de00085a2d52a44c/fingerprint/run-build-script-build-script-build.json' preview in 2588 usec
+Generated 'res://native/target/release/build/heck/3c7134b803f5cf43/fingerprint/lib-heck.json' preview in 1804 usec
+Generated 'res://native/target/release/build/itertools/09c726908a740f67/fingerprint/lib-itertools.json' preview in 2244 usec
+Generated 'res://native/target/release/build/itoa/5395289a61ac783f/fingerprint/lib-itoa.json' preview in 2628 usec
+Generated 'res://native/target/release/build/libm/04bc6009b3d7215e/fingerprint/lib-libm.json' preview in 1675 usec
+Generated 'res://native/target/release/build/libm/aa2224c5de2235df/fingerprint/run-build-script-build-script-build.json' preview in 2420 usec
+Generated 'res://native/target/release/build/libm/e2f19b667aaa69d4/fingerprint/build-script-build-script-build.json' preview in 2271 usec
+Generated 'res://native/target/release/build/log/56b02e21656031a5/fingerprint/lib-log.json' preview in 2009 usec
+Generated 'res://native/target/release/build/matrixmultiply/1bbd343c649c3825/fingerprint/run-build-script-build-script-build.json' preview in 3053 usec
+Generated 'res://native/target/release/build/matrixmultiply/c0ad9e50bebde2ea/fingerprint/build-script-build-script-build.json' preview in 2191 usec
+Generated 'res://native/target/release/build/matrixmultiply/ed375892e195c5f2/fingerprint/lib-matrixmultiply.json' preview in 1699 usec
+Generated 'res://native/target/release/build/memchr/e43b3b25fa629b25/fingerprint/lib-memchr.json' preview in 1714 usec
+Generated 'res://native/target/release/build/nalgebra/c712d7afe8bd3017/fingerprint/lib-nalgebra.json' preview in 2154 usec
+Generated 'res://native/target/release/build/nalgebra-macros/578d2a3da983c5ec/fingerprint/lib-nalgebra_macros.json' preview in 1722 usec
+Generated 'res://native/target/release/build/nanoserde/51f20df0995b2bb6/fingerprint/lib-nanoserde.json' preview in 1728 usec
+Generated 'res://native/target/release/build/nanoserde-derive/6174d6331f51f532/fingerprint/lib-nanoserde_derive.json' preview in 2246 usec
+Generated 'res://native/target/release/build/num-complex/04bbae4915b7217a/fingerprint/lib-num_complex.json' preview in 1786 usec
+Generated 'res://native/target/release/build/num-integer/f75ca2e764dc8e6f/fingerprint/lib-num_integer.json' preview in 1588 usec
+Generated 'res://native/target/release/build/num-rational/542261a08eba4ce0/fingerprint/lib-num_rational.json' preview in 1986 usec
+Generated 'res://native/target/release/build/num-traits/b6287eb1be22d80b/fingerprint/lib-num_traits.json' preview in 2274 usec
+Generated 'res://native/target/release/build/num-traits/d5539ff12fcb6760/fingerprint/run-build-script-build-script-build.json' preview in 1710 usec
+Generated 'res://native/target/release/build/num-traits/fe75c70e0f9b1e6b/fingerprint/build-script-build-script-build.json' preview in 1593 usec
+Generated 'res://native/target/release/build/proc-macro2/b11d60f8c004d45d/fingerprint/build-script-build-script-build.json' preview in 3940 usec
+Generated 'res://native/target/release/build/proc-macro2/ea8de221f276029f/fingerprint/run-build-script-build-script-build.json' preview in 1824 usec
+Generated 'res://native/target/release/build/proc-macro2/f722be53f3809384/fingerprint/lib-proc_macro2.json' preview in 1708 usec
+Generated 'res://native/target/release/build/quote/58fc038f8848f992/fingerprint/lib-quote.json' preview in 3310 usec
+Generated 'res://native/target/release/build/quote/ca59b73e840a80fd/fingerprint/build-script-build-script-build.json' preview in 1764 usec
+Generated 'res://native/target/release/build/quote/fb2258afec6a439f/fingerprint/run-build-script-build-script-build.json' preview in 1646 usec
+Generated 'res://native/target/release/build/rand/33ec55be62422ddd/fingerprint/lib-rand.json' preview in 2098 usec
+Generated 'res://native/target/release/build/rand_core/1a38245eed8f1e55/fingerprint/lib-rand_core.json' preview in 1740 usec
+Generated 'res://native/target/release/build/rand_distr/4d85ddb100b24199/fingerprint/lib-rand_distr.json' preview in 1633 usec
+Generated 'res://native/target/release/build/rawpointer/6ad91666be51cdfd/fingerprint/lib-rawpointer.json' preview in 2338 usec
+Generated 'res://native/target/release/build/rayon/f8f03c8cb5d30cb6/fingerprint/lib-rayon.json' preview in 1712 usec
+Generated 'res://native/target/release/build/rayon-core/19f50bbb0605f225/fingerprint/lib-rayon_core.json' preview in 1696 usec
+Generated 'res://native/target/release/build/rayon-core/b4d8ac15525c067e/fingerprint/run-build-script-build-script-build.json' preview in 1695 usec
+Generated 'res://native/target/release/build/rayon-core/e3cd3a580a6bdda7/fingerprint/build-script-build-script-build.json' preview in 2068 usec
+Generated 'res://native/target/release/build/rustc-hash/4310ff2bfc7ab56c/fingerprint/lib-rustc_hash.json' preview in 1640 usec
+Generated 'res://native/target/release/build/serde/4f0f4afe6cb21fcc/fingerprint/run-build-script-build-script-build.json' preview in 1591 usec
+Generated 'res://native/target/release/build/serde/16d94a22456e869b/fingerprint/lib-serde.json' preview in 1904 usec
+Generated 'res://native/target/release/build/serde/e93064d4c477afa9/fingerprint/build-script-build-script-build.json' preview in 1985 usec
+Generated 'res://native/target/release/build/serde_core/2ce6134b3a5cb87a/fingerprint/run-build-script-build-script-build.json' preview in 1766 usec
+Generated 'res://native/target/release/build/serde_core/270fab1cc7d6fdd6/fingerprint/build-script-build-script-build.json' preview in 2129 usec
+Generated 'res://native/target/release/build/serde_core/fc31df42c7550321/fingerprint/lib-serde_core.json' preview in 1936 usec
+Generated 'res://native/target/release/build/serde_derive/c6cbd22454062e49/fingerprint/lib-serde_derive.json' preview in 1677 usec
+Generated 'res://native/target/release/build/serde_json/9de4482bd72c9b71/fingerprint/lib-serde_json.json' preview in 1803 usec
+Generated 'res://native/target/release/build/serde_json/0974b0c421f25190/fingerprint/run-build-script-build-script-build.json' preview in 2126 usec
+Generated 'res://native/target/release/build/serde_json/d49e515cba075d7c/fingerprint/build-script-build-script-build.json' preview in 1790 usec
+Generated 'res://native/target/release/build/simba/2d34b92afc3b2dc1/fingerprint/lib-simba.json' preview in 1699 usec
+Generated 'res://native/target/release/build/syn/741f094a4fc90c95/fingerprint/lib-syn.json' preview in 2698 usec
+Generated 'res://native/target/release/build/syn/daeea1352bf44041/fingerprint/lib-syn.json' preview in 2006 usec
+Generated 'res://native/target/release/build/typenum/a7d0dd176d22f937/fingerprint/lib-typenum.json' preview in 1651 usec
+Generated 'res://native/target/release/build/unicode-ident/9586c145898b7a59/fingerprint/lib-unicode_ident.json' preview in 1986 usec
+Generated 'res://native/target/release/build/venial/1b53f41776d440e2/fingerprint/lib-venial.json' preview in 1913 usec
+Generated 'res://native/target/release/build/wide/00603edef513efd5/fingerprint/lib-wide.json' preview in 1650 usec
+Generated 'res://native/target/release/build/windows-link/445cea2c74ce6c79/fingerprint/lib-windows_link.json' preview in 1620 usec
+Generated 'res://native/target/release/build/zmij/7c69d26b82998999/fingerprint/run-build-script-build-script-build.json' preview in 2606 usec
+Generated 'res://native/target/release/build/zmij/808d80d07cbea11c/fingerprint/lib-zmij.json' preview in 1759 usec
+Generated 'res://native/target/release/build/zmij/dea0a2d2a9f55a5c/fingerprint/build-script-build-script-build.json' preview in 1632 usec
+Generated 'res://native/target/.rustc_info.json' preview in 788 usec
+Generated 'res://native/Cargo.toml' preview in 712 usec
+Generated 'res://scenes/common/buttons/danger_button.tscn' preview in 109 usec
+Generated 'res://scenes/common/buttons/icon_button.tscn' preview in 84 usec
+Generated 'res://scenes/common/buttons/photo_choice_button.tscn' preview in 78 usec
+Generated 'res://scenes/common/buttons/primary_button.tscn' preview in 76 usec
+Generated 'res://scenes/common/buttons/secondary_button.tscn' preview in 122 usec
+Generated 'res://scenes/common/cards/calendar_day_button.tscn' preview in 82 usec
+Generated 'res://scenes/common/cards/player_rank_row.tscn' preview in 69 usec
+Generated 'res://scenes/common/cards/roster_player_row.tscn' preview in 73 usec
+Generated 'res://scenes/common/cards/schedule_fixture_card.tscn' preview in 71 usec
+Generated 'res://scenes/common/cards/standings_team_row.tscn' preview in 95 usec
+Generated 'res://scenes/common/popups/confirm_popup.tscn' preview in 112 usec
+Generated 'res://scenes/training/crossing_training.tscn' preview in 76 usec
+Generated 'res://scenes/training/dribbling_training_3d.tscn' preview in 112 usec
+Generated 'res://scenes/training/finishing_training_3d.tscn' preview in 74 usec
+Generated 'res://scenes/training/free_kick_training_3d_v2.tscn' preview in 83 usec
+Generated 'res://scenes/training/long_shooting_training.tscn' preview in 127 usec
+Generated 'res://scenes/training/speed_training_hud.tscn' preview in 76 usec
+Generated 'res://scenes/training3d/shared/training_25d_base_world.tscn' preview in 66 usec
+Generated 'res://scenes/training3d/ui/crossing_charge_pad.tscn' preview in 73 usec
+Generated 'res://scenes/training3d/ui/crossing_impact_pad.tscn' preview in 115 usec
+Generated 'res://scenes/training3d/ui/crossing_touch_controls.tscn' preview in 140 usec
+Generated 'res://scenes/training3d/ui/dribbling_action_layer.tscn' preview in 83 usec
+Generated 'res://scenes/training3d/ui/dribbling_action_prompt.tscn' preview in 69 usec
+Generated 'res://scenes/training3d/ui/finishing_charge_pad.tscn' preview in 76 usec
+Generated 'res://scenes/training3d/ui/finishing_impact_pad.tscn' preview in 68 usec
+Generated 'res://scenes/training3d/ui/finishing_touch_controls.tscn' preview in 79 usec
+Generated 'res://scenes/training3d/ui/free_kick_charge_pad.tscn' preview in 94 usec
+Generated 'res://scenes/training3d/ui/free_kick_impact_pad.tscn' preview in 117 usec
+Generated 'res://scenes/training3d/ui/free_kick_spot_info.tscn' preview in 96 usec
+Generated 'res://scenes/training3d/ui/free_kick_touch_controls.tscn' preview in 102 usec
+Generated 'res://scenes/training3d/ui/mid_range_charge_pad.tscn' preview in 174 usec
+Generated 'res://scenes/training3d/ui/mid_range_impact_pad.tscn' preview in 218 usec
+Generated 'res://scenes/training3d/ui/mid_range_touch_controls.tscn' preview in 93 usec
+Generated 'res://scenes/training3d/ui/touch_aim_pad.tscn' preview in 78 usec
+Generated 'res://scenes/training3d/ui/touch_charge_button.tscn' preview in 77 usec
+Generated 'res://scenes/training3d/ui/touch_impact_pad.tscn' preview in 73 usec
+Generated 'res://scenes/training3d/ui/training_abandon_popup.tscn' preview in 92 usec
+Generated 'res://scenes/training3d/ui/training_event_popup.tscn' preview in 77 usec
+Generated 'res://scenes/training3d/ui/training_top_hud.tscn' preview in 95 usec
+Generated 'res://scenes/training3d/worlds/crossing_training_3d_world.tscn' preview in 109 usec
+Generated 'res://scenes/training3d/worlds/dribbling_training_3d_world.tscn' preview in 108 usec
+Generated 'res://scenes/training3d/worlds/finishing_training_3d_world.tscn' preview in 81 usec
+Generated 'res://scenes/training3d/worlds/free_kick_training_3d_world_v2.tscn' preview in 68 usec
+Generated 'res://scenes/training3d/worlds/mid_range_training_3d_world.tscn' preview in 80 usec
+Generated 'res://scenes/training3d/worlds/speed_training_3d.tscn' preview in 77 usec
+Generated 'res://scenes/training3d/worlds/speed_training_3d_world.tscn' preview in 95 usec
+Generated 'res://scenes/training3d/worlds/strength_training.tscn' preview in 69 usec
+Generated 'res://scenes/training3d/worlds/strength_training_world.tscn' preview in 82 usec
+Generated 'res://scenes/verification/career_scenes_smoke.tscn' preview in 337 usec
+Generated 'res://scenes/career_lobby.tscn' preview in 77 usec
+Generated 'res://scenes/game_start.tscn' preview in 72 usec
+Generated 'res://scenes/main.tscn' preview in 69 usec
+Generated 'res://scenes/match_live_player_marker.tscn' preview in 93 usec
+Generated 'res://scenes/match_view.tscn' preview in 151 usec
+Generated 'res://scenes/personal_records.tscn' preview in 73 usec
+Generated 'res://scenes/player_creation.tscn' preview in 72 usec
+Generated 'res://scenes/player_info.tscn' preview in 67 usec
+Generated 'res://scenes/roster.tscn' preview in 138 usec
+Generated 'res://scenes/schedule.tscn' preview in 117 usec
+Generated 'res://scenes/standings.tscn' preview in 84 usec
+Generated 'res://scenes/training.tscn' preview in 125 usec
+Generated 'res://scenes/training_card.tscn' preview in 119 usec
+Generated 'res://Sound/Commentary/voice_lines_ko.json' preview in 1132 usec
+Generated 'res://themes/mobile_readable_theme.tres' preview in 347 usec
+Generated 'res://tools/import_2027_provisional_schedule.tscn' preview in 119 usec
+Generated 'res://tools/run_season1_local.tscn' preview in 81 usec
+Generated 'res://tools/verify_fixture_match_bridge.tscn' preview in 78 usec
+Generated 'res://tools/verify_fixture_persistence.tscn' preview in 130 usec
+Generated 'res://tools/verify_k1_schedule_calendar.tscn' preview in 75 usec
+Generated 'res://tools/verify_k1_schedule_format.tscn' preview in 70 usec
+Generated 'res://tools/verify_k2_schedule_calendar.tscn' preview in 86 usec
+Generated 'res://tools/verify_k2_schedule_format.tscn' preview in 193 usec
+Generated 'res://tools/verify_league_standings.tscn' preview in 103 usec
+Generated 'res://tools/verify_native_fixture_integration.tscn' preview in 71 usec
+Generated 'res://tools/verify_player_career_stats.tscn' preview in 136 usec
+Generated 'res://tools/verify_player_state_bridge.tscn' preview in 82 usec
+Generated 'res://tools/verify_season_schedule.tscn' preview in 73 usec
+Generated 'res://vendor/open-football/openspec/specs/core/architecture/spec.md' preview in 2820 usec
+Generated 'res://vendor/open-football/openspec/specs/core/awards/spec.md' preview in 1631 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/academy/spec.md' preview in 1714 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/board/mandate/spec.md' preview in 2637 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/board/pressure/spec.md' preview in 1964 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/board/sale/spec.md' preview in 2161 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/board/severance/spec.md' preview in 3280 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/board/stranded/spec.md' preview in 3082 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/board/targets/spec.md' preview in 2156 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/core/treasury/spec.md' preview in 2285 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/core/spec.md' preview in 1824 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/finance/spec.md' preview in 1731 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/mind/organs/goals/spec.md' preview in 3168 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/news/desk/spec.md' preview in 2840 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/news/spec.md' preview in 2859 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/operations/systems/spec.md' preview in 3903 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/player/ability/spec.md' preview in 3198 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/player/career-census/spec.md' preview in 2618 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/player/condition/spec.md' preview in 3090 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/player/contract/spec.md' preview in 2204 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/player/core/spec.md' preview in 2808 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/player/development/spec.md' preview in 2347 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/player/development-census/spec.md' preview in 3099 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/player/generators/spec.md' preview in 2244 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/player/happiness/spec.md' preview in 3617 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/player/mailbox/handlers/spec.md' preview in 2964 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/player/mind/anchors/spec.md' preview in 3477 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/player/mind/competitive/spec.md' preview in 3150 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/player/mind/spec.md' preview in 2039 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/player/squad/spec.md' preview in 2260 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/player/statistics/spec.md' preview in 2527 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/player/transfer/spec.md' preview in 1985 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/staff/coach/spec.md' preview in 3315 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/staff/goalkeeping/spec.md' preview in 1983 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/staff/mind/organs/judgements/spec.md' preview in 2896 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/staff/mind/spec.md' preview in 2946 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/staff/perception/spec.md' preview in 1993 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/systems/spec.md' preview in 2296 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/team/behaviour/spec.md' preview in 2416 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/team/squad/contract_renewal/spec.md' preview in 2013 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/team/squad/spec.md' preview in 1873 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/team/squad_life/spec.md' preview in 2671 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/team/tactics/spec.md' preview in 1921 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/team/talks/spec.md' preview in 2129 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/team/training/spec.md' preview in 2867 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/transfers/spec.md' preview in 1686 usec
+Generated 'res://vendor/open-football/openspec/specs/core/club/README.md' preview in 1524 usec
+Generated 'res://vendor/open-football/openspec/specs/core/competitions/spec.md' preview in 2094 usec
+Generated 'res://vendor/open-football/openspec/specs/core/continent/competitions/spec.md' preview in 1712 usec
+Generated 'res://vendor/open-football/openspec/specs/core/continent/economics/spec.md' preview in 2064 usec
+Generated 'res://vendor/open-football/openspec/specs/core/continent/national/world/spec.md' preview in 5564 usec
+Generated 'res://vendor/open-football/openspec/specs/core/continent/rankings/spec.md' preview in 1860 usec
+Generated 'res://vendor/open-football/openspec/specs/core/continent/regulations/spec.md' preview in 1936 usec
+Generated 'res://vendor/open-football/openspec/specs/core/continent/result/spec.md' preview in 2130 usec
+Generated 'res://vendor/open-football/openspec/specs/core/continent/README.md' preview in 1728 usec
+Generated 'res://vendor/open-football/openspec/specs/core/country/config/spec.md' preview in 1901 usec
+Generated 'res://vendor/open-football/openspec/specs/core/country/economy/spec.md' preview in 2168 usec
+Generated 'res://vendor/open-football/openspec/specs/core/country/media/spec.md' preview in 2714 usec
+Generated 'res://vendor/open-football/openspec/specs/core/country/national/spec.md' preview in 2027 usec
+Generated 'res://vendor/open-football/openspec/specs/core/country/result/transfers/free/spec.md' preview in 3585 usec
+Generated 'res://vendor/open-football/openspec/specs/core/country/result/spec.md' preview in 3234 usec
+Generated 'res://vendor/open-football/openspec/specs/core/country/rules/spec.md' preview in 2046 usec
+Generated 'res://vendor/open-football/openspec/specs/core/country/README.md' preview in 3148 usec
+Generated 'res://vendor/open-football/openspec/specs/core/league/awards/spec.md' preview in 2762 usec
+Generated 'res://vendor/open-football/openspec/specs/core/league/core/spec.md' preview in 2365 usec
+Generated 'res://vendor/open-football/openspec/specs/core/league/ladder/spec.md' preview in 2413 usec
+Generated 'res://vendor/open-football/openspec/specs/core/league/news/spec.md' preview in 2107 usec
+Generated 'res://vendor/open-football/openspec/specs/core/league/rules/spec.md' preview in 5185 usec
+Generated 'res://vendor/open-football/openspec/specs/core/league/schedule/spec.md' preview in 1706 usec
+Generated 'res://vendor/open-football/openspec/specs/core/league/season/spec.md' preview in 1985 usec
+Generated 'res://vendor/open-football/openspec/specs/core/league/simulation/spec.md' preview in 1759 usec
+Generated 'res://vendor/open-football/openspec/specs/core/league/standings/spec.md' preview in 2827 usec
+Generated 'res://vendor/open-football/openspec/specs/core/league/storages/spec.md' preview in 5017 usec
+Generated 'res://vendor/open-football/openspec/specs/core/league/table/spec.md' preview in 1932 usec
+Generated 'res://vendor/open-football/openspec/specs/core/league/README.md' preview in 2111 usec
+Generated 'res://vendor/open-football/openspec/specs/core/match/engine/ball/spec.md' preview in 2581 usec
+Generated 'res://vendor/open-football/openspec/specs/core/match/engine/diagnostics/spec.md' preview in 3085 usec
+Generated 'res://vendor/open-football/openspec/specs/core/match/engine/flow/spec.md' preview in 2176 usec
+Generated 'res://vendor/open-football/openspec/specs/core/match/engine/officiating/spec.md' preview in 2158 usec
+Generated 'res://vendor/open-football/openspec/specs/core/match/engine/player/spec.md' preview in 2215 usec
+Generated 'res://vendor/open-football/openspec/specs/core/match/engine/psychology/spec.md' preview in 2272 usec
+Generated 'res://vendor/open-football/openspec/specs/core/match/engine/rating/spec.md' preview in 2074 usec
+Generated 'res://vendor/open-football/openspec/specs/core/match/engine/state/spec.md' preview in 2709 usec
+Generated 'res://vendor/open-football/openspec/specs/core/match/engine/stub/spec.md' preview in 3860 usec
+Generated 'res://vendor/open-football/openspec/specs/core/match/engine/substitution/spec.md' preview in 2610 usec
+Generated 'res://vendor/open-football/openspec/specs/core/match/engine/tactics/spec.md' preview in 2027 usec
+Generated 'res://vendor/open-football/openspec/specs/core/match/engine/teamplay/spec.md' preview in 4006 usec
+Generated 'res://vendor/open-football/openspec/specs/core/match/squad/selection/spec.md' preview in 3463 usec
+Generated 'res://vendor/open-football/openspec/specs/core/match/squad/selection-census/spec.md' preview in 5602 usec
+Generated 'res://vendor/open-football/openspec/specs/core/match/README.md' preview in 2901 usec
+Generated 'res://vendor/open-football/openspec/specs/core/news/club/spec.md' preview in 1871 usec
+Generated 'res://vendor/open-football/openspec/specs/core/news/README.md' preview in 1626 usec
+Generated 'res://vendor/open-football/openspec/specs/core/shared/indexes/spec.md' preview in 2956 usec
+Generated 'res://vendor/open-football/openspec/specs/core/shared/README.md' preview in 1568 usec
+Generated 'res://vendor/open-football/openspec/specs/core/simulator/phase/spec.md' preview in 5742 usec
+Generated 'res://vendor/open-football/openspec/specs/core/simulator/README.md' preview in 2438 usec
+Generated 'res://vendor/open-football/openspec/specs/core/transfers/deal/spec.md' preview in 2660 usec
+Generated 'res://vendor/open-football/openspec/specs/core/transfers/gate/spec.md' preview in 3359 usec
+Generated 'res://vendor/open-football/openspec/specs/core/transfers/loan/spec.md' preview in 3254 usec
+Generated 'res://vendor/open-football/openspec/specs/core/transfers/market/spec.md' preview in 2048 usec
+Generated 'res://vendor/open-football/openspec/specs/core/transfers/market-census/spec.md' preview in 1927 usec
+Generated 'res://vendor/open-football/openspec/specs/core/transfers/pipeline/advice/scan/spec.md' preview in 3079 usec
+Generated 'res://vendor/open-football/openspec/specs/core/transfers/pipeline/approach/spec.md' preview in 3197 usec
+Generated 'res://vendor/open-football/openspec/specs/core/transfers/pool/spec.md' preview in 5942 usec
+Generated 'res://vendor/open-football/openspec/specs/core/transfers/scouting/recruitment/spec.md' preview in 2363 usec
+Generated 'res://vendor/open-football/openspec/specs/core/transfers/scouting/spec.md' preview in 1867 usec
+Generated 'res://vendor/open-football/openspec/specs/core/transfers/squad/spec.md' preview in 2378 usec
+Generated 'res://vendor/open-football/openspec/specs/core/transfers/value/spec.md' preview in 1855 usec
+Generated 'res://vendor/open-football/openspec/specs/core/transfers/view/spec.md' preview in 1652 usec
+Generated 'res://vendor/open-football/openspec/specs/core/transfers/README.md' preview in 4276 usec
+Generated 'res://vendor/open-football/openspec/specs/core/utils/performance/spec.md' preview in 1857 usec
+Generated 'res://vendor/open-football/openspec/specs/core/utils/random/spec.md' preview in 1703 usec
+Generated 'res://vendor/open-football/openspec/specs/core/utils/spec.md' preview in 1551 usec
+Generated 'res://vendor/open-football/openspec/specs/core/world/bootstrap/spec.md' preview in 1676 usec
+Generated 'res://vendor/open-football/openspec/specs/core/world/copy/spec.md' preview in 2457 usec
+Generated 'res://vendor/open-football/openspec/specs/core/world/free_agents/spec.md' preview in 1683 usec
+Generated 'res://vendor/open-football/openspec/specs/core/world/README.md' preview in 2276 usec
+Generated 'res://vendor/open-football/openspec/specs/database/data/spec.md' preview in 1702 usec
+Generated 'res://vendor/open-football/openspec/specs/database/generators/spec.md' preview in 1526 usec
+Generated 'res://vendor/open-football/openspec/specs/database/loaders/spec.md' preview in 2117 usec
+Generated 'res://vendor/open-football/openspec/specs/shared/spec.md' preview in 1307 usec
+Generated 'res://vendor/open-football/openspec/specs/viewer/app/spec.md' preview in 1524 usec
+Generated 'res://vendor/open-football/openspec/specs/viewer/art/spec.md' preview in 1686 usec
+Generated 'res://vendor/open-football/openspec/specs/viewer/broadcast/spec.md' preview in 2192 usec
+Generated 'res://vendor/open-football/openspec/specs/viewer/players/spec.md' preview in 1794 usec
+Generated 'res://vendor/open-football/openspec/specs/viewer/recording/spec.md' preview in 1499 usec
+Generated 'res://vendor/open-football/openspec/specs/viewer/scene/spec.md' preview in 1693 usec
+Generated 'res://vendor/open-football/openspec/specs/viewer/sound/spec.md' preview in 1510 usec
+Generated 'res://vendor/open-football/openspec/specs/viewer/ui/spec.md' preview in 1558 usec
+Generated 'res://vendor/open-football/openspec/specs/web/about/spec.md' preview in 1728 usec
+Generated 'res://vendor/open-football/openspec/specs/web/ai/spec.md' preview in 2227 usec
+Generated 'res://vendor/open-football/openspec/specs/web/common/spec.md' preview in 1883 usec
+Generated 'res://vendor/open-football/openspec/specs/web/competition-views/spec.md' preview in 1543 usec
+Generated 'res://vendor/open-football/openspec/specs/web/countries/spec.md' preview in 1720 usec
+Generated 'res://vendor/open-football/openspec/specs/web/date/spec.md' preview in 1808 usec
+Generated 'res://vendor/open-football/openspec/specs/web/face/spec.md' preview in 1524 usec
+Generated 'res://vendor/open-football/openspec/specs/web/game/spec.md' preview in 1706 usec
+Generated 'res://vendor/open-football/openspec/specs/web/i18n/spec.md' preview in 2598 usec
+Generated 'res://vendor/open-football/openspec/specs/web/match/spec.md' preview in 1499 usec
+Generated 'res://vendor/open-football/openspec/specs/web/player/spec.md' preview in 1786 usec
+Generated 'res://vendor/open-football/openspec/specs/web/search/spec.md' preview in 1901 usec
+Generated 'res://vendor/open-football/openspec/specs/web/staff/spec.md' preview in 1762 usec
+Generated 'res://vendor/open-football/openspec/specs/web/teams/spec.md' preview in 1834 usec
+Generated 'res://vendor/open-football/openspec/specs/web/views/spec.md' preview in 2250 usec
+Generated 'res://vendor/open-football/openspec/specs/web/watchlist/spec.md' preview in 1857 usec
+Generated 'res://vendor/open-football/openspec/specs/web/worker/spec.md' preview in 1626 usec
+Generated 'res://vendor/open-football/openspec/specs/web/workers/spec.md' preview in 1534 usec
+Generated 'res://vendor/open-football/openspec/specs/web/world/spec.md' preview in 1817 usec
+Generated 'res://vendor/open-football/openspec/config.yaml' preview in 1246 usec
+Generated 'res://vendor/open-football/src/core/src/club/player/ability/skills/calibration_fixtures.json' preview in 2116 usec
+Generated 'res://vendor/open-football/src/core/Cargo.toml' preview in 1291 usec
+Generated 'res://vendor/open-football/src/database/Cargo.toml' preview in 1464 usec
+Generated 'res://vendor/open-football/src/match/builder/Cargo.toml' preview in 1319 usec
+Generated 'res://vendor/open-football/src/match/fonts/OFL-Manrope.txt' preview in 1665 usec
+Generated 'res://vendor/open-football/src/match/fonts/OFL-Outfit.txt' preview in 2104 usec
+Generated 'res://vendor/open-football/src/match/fonts/README.md' preview in 1773 usec
+Generated 'res://vendor/open-football/src/match/review/README.md' preview in 1388 usec
+Generated 'res://vendor/open-football/src/match/review/reference.md' preview in 2611 usec
+Generated 'res://vendor/open-football/src/match/review/results.md' preview in 1942 usec
+Generated 'res://vendor/open-football/src/match/src/render/tone/README.md' preview in 2389 usec
+Generated 'res://vendor/open-football/src/match/Cargo.toml' preview in 1348 usec
+Generated 'res://vendor/open-football/src/match/clippy.toml' preview in 1296 usec
+Generated 'res://vendor/open-football/src/shared/Cargo.toml' preview in 1263 usec
+Generated 'res://vendor/open-football/src/tests/census/ratings/README.md' preview in 1600 usec
+Generated 'res://vendor/open-football/src/tests/loans/README.md' preview in 2110 usec
+Generated 'res://vendor/open-football/src/tests/loans/youth.md' preview in 1354 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/countries/de.json' preview in 1626 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/countries/en.json' preview in 1675 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/countries/es.json' preview in 2528 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/countries/fr.json' preview in 1746 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/countries/ja.json' preview in 1602 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/countries/pt.json' preview in 3331 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/countries/ru.json' preview in 1633 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/countries/tr.json' preview in 1555 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/countries/zh.json' preview in 2050 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/events/de.json' preview in 1624 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/events/en.json' preview in 1622 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/events/es.json' preview in 1588 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/events/fr.json' preview in 2108 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/events/ja.json' preview in 1620 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/events/pt.json' preview in 1734 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/events/ru.json' preview in 1551 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/events/tr.json' preview in 3145 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/events/zh.json' preview in 1671 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/news/de.json' preview in 1671 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/news/en.json' preview in 2763 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/news/es.json' preview in 1781 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/news/fr.json' preview in 1556 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/news/ja.json' preview in 2084 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/news/pt.json' preview in 1604 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/news/ru.json' preview in 1645 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/news/tr.json' preview in 1640 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/news/zh.json' preview in 2854 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/de.json' preview in 1434 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/en.json' preview in 1430 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/es.json' preview in 1523 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/fr.json' preview in 1652 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/ja.json' preview in 1569 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/pt.json' preview in 1512 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/ru.json' preview in 2629 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/tr.json' preview in 2631 usec
+Generated 'res://vendor/open-football/src/web/assets/i18n/zh.json' preview in 1883 usec
+Generated 'res://vendor/open-football/src/web/assets/static/images/icon.ico' preview in 1754 usec
+Generated 'res://vendor/open-football/src/web/src/player/get/prompts/player_report.md' preview in 2210 usec
+Generated 'res://vendor/open-football/src/web/src/teams/get/prompts/team_report.md' preview in 2072 usec
+Generated 'res://vendor/open-football/src/web/askama.toml' preview in 1117 usec
+Generated 'res://vendor/open-football/src/web/Cargo.toml' preview in 1434 usec
+Generated 'res://vendor/open-football/target/debug/build/adler2/2cf99ab8c5ee0250/fingerprint/lib-adler2.json' preview in 2000 usec
+Generated 'res://vendor/open-football/target/debug/build/approx/52182eb0333f188d/fingerprint/lib-approx.json' preview in 1947 usec
+Generated 'res://vendor/open-football/target/debug/build/autocfg/1d4324055a396328/fingerprint/lib-autocfg.json' preview in 1856 usec
+Generated 'res://vendor/open-football/target/debug/build/bytemuck/b8bb4d083246ff34/fingerprint/lib-bytemuck.json' preview in 2670 usec
+Generated 'res://vendor/open-football/target/debug/build/cfg-if/a9cc946c18c0d5c1/fingerprint/lib-cfg_if.json' preview in 1840 usec
+Generated 'res://vendor/open-football/target/debug/build/chacha20/5db1d96ed42ddfd6/fingerprint/lib-chacha20.json' preview in 1881 usec
+Generated 'res://vendor/open-football/target/debug/build/chrono/df6b05356c004dec/fingerprint/lib-chrono.json' preview in 1963 usec
+Generated 'res://vendor/open-football/target/debug/build/core/0d3c61f28aef92d4/fingerprint/run-build-script-build-script-build.json' preview in 2075 usec
+Generated 'res://vendor/open-football/target/debug/build/core/6c85ce44caae29d6/fingerprint/test-lib-core.json' preview in 1812 usec
+Generated 'res://vendor/open-football/target/debug/build/core/f18bc89c03f926ef/fingerprint/build-script-build-script-build.json' preview in 2329 usec
+Generated 'res://vendor/open-football/target/debug/build/cpufeatures/56db60624beca4e1/fingerprint/lib-cpufeatures.json' preview in 2107 usec
+Generated 'res://vendor/open-football/target/debug/build/crc32fast/3b804a90d5122c49/fingerprint/run-build-script-build-script-build.json' preview in 1785 usec
+Generated 'res://vendor/open-football/target/debug/build/crc32fast/df20438ee6e2eeea/fingerprint/build-script-build-script-build.json' preview in 1775 usec
+Generated 'res://vendor/open-football/target/debug/build/crc32fast/edfce9154a275bc7/fingerprint/lib-crc32fast.json' preview in 2089 usec
+Generated 'res://vendor/open-football/target/debug/build/crossbeam-deque/5a4e7a2794fb5d0d/fingerprint/build-script-build-script-build.json' preview in 1828 usec
+Generated 'res://vendor/open-football/target/debug/build/crossbeam-deque/e4c8bda4b3ec267c/fingerprint/lib-crossbeam_deque.json' preview in 1805 usec
+Generated 'res://vendor/open-football/target/debug/build/crossbeam-deque/e56f7f4979434e76/fingerprint/run-build-script-build-script-build.json' preview in 2087 usec
+Generated 'res://vendor/open-football/target/debug/build/crossbeam-epoch/6cc0dfee7e8cb68e/fingerprint/run-build-script-build-script-build.json' preview in 2112 usec
+Generated 'res://vendor/open-football/target/debug/build/crossbeam-epoch/924cd6b0293bde77/fingerprint/lib-crossbeam_epoch.json' preview in 1788 usec
+Generated 'res://vendor/open-football/target/debug/build/crossbeam-epoch/a03e61f6abab63d1/fingerprint/build-script-build-script-build.json' preview in 2718 usec
+Generated 'res://vendor/open-football/target/debug/build/crossbeam-utils/6ef0439f0a99ac4f/fingerprint/lib-crossbeam_utils.json' preview in 1833 usec
+Generated 'res://vendor/open-football/target/debug/build/crossbeam-utils/636dc488c0a538e4/fingerprint/build-script-build-script-build.json' preview in 1877 usec
+Generated 'res://vendor/open-football/target/debug/build/crossbeam-utils/7024e8a98a6751db/fingerprint/run-build-script-build-script-build.json' preview in 1839 usec
+Generated 'res://vendor/open-football/target/debug/build/deunicode/30c0cd74066e160b/fingerprint/lib-deunicode.json' preview in 2216 usec
+Generated 'res://vendor/open-football/target/debug/build/either/1436ff3788b044cf/fingerprint/lib-either.json' preview in 1792 usec
+Generated 'res://vendor/open-football/target/debug/build/flate2/018070bf4609a945/fingerprint/lib-flate2.json' preview in 1778 usec
+Generated 'res://vendor/open-football/target/debug/build/getrandom/3c6bb44d436c8b95/fingerprint/build-script-build-script-build.json' preview in 2572 usec
+Generated 'res://vendor/open-football/target/debug/build/getrandom/137d12decb34f3bf/fingerprint/run-build-script-build-script-build.json' preview in 1874 usec
+Generated 'res://vendor/open-football/target/debug/build/getrandom/fc04966c0567d8a5/fingerprint/lib-getrandom.json' preview in 1797 usec
+Generated 'res://vendor/open-football/target/debug/build/itertools/63010de5c240919f/fingerprint/lib-itertools.json' preview in 2635 usec
+Generated 'res://vendor/open-football/target/debug/build/itoa/3570c804c188290a/fingerprint/lib-itoa.json' preview in 2761 usec
+Generated 'res://vendor/open-football/target/debug/build/libm/148ab14c25b8f812/fingerprint/run-build-script-build-script-build.json' preview in 2002 usec
+Generated 'res://vendor/open-football/target/debug/build/libm/4539067679328ffc/fingerprint/build-script-build-script-build.json' preview in 2314 usec
+Generated 'res://vendor/open-football/target/debug/build/libm/e9c620a3098b39ea/fingerprint/lib-libm.json' preview in 2240 usec
+Generated 'res://vendor/open-football/target/debug/build/log/1f65d55d55d9b3cd/fingerprint/lib-log.json' preview in 1790 usec
+Generated 'res://vendor/open-football/target/debug/build/matrixmultiply/2e5b055f56fddc93/fingerprint/run-build-script-build-script-build.json' preview in 1939 usec
+Generated 'res://vendor/open-football/target/debug/build/matrixmultiply/118ba17aaef26bac/fingerprint/lib-matrixmultiply.json' preview in 3296 usec
+Generated 'res://vendor/open-football/target/debug/build/matrixmultiply/cb3a28cc9e9af12b/fingerprint/build-script-build-script-build.json' preview in 1948 usec
+Generated 'res://vendor/open-football/target/debug/build/memchr/4fb4af9a96d4c372/fingerprint/lib-memchr.json' preview in 1852 usec
+Generated 'res://vendor/open-football/target/debug/build/miniz_oxide/a26091c09213d7e2/fingerprint/lib-miniz_oxide.json' preview in 2171 usec
+Generated 'res://vendor/open-football/target/debug/build/nalgebra/723002852afabaef/fingerprint/lib-nalgebra.json' preview in 1970 usec
+Generated 'res://vendor/open-football/target/debug/build/nalgebra-macros/c495bde3972d7be3/fingerprint/lib-nalgebra_macros.json' preview in 2215 usec
+Generated 'res://vendor/open-football/target/debug/build/num-complex/f1f583abe221f563/fingerprint/lib-num_complex.json' preview in 2502 usec
+Generated 'res://vendor/open-football/target/debug/build/num-integer/e1ffbc329456c14b/fingerprint/lib-num_integer.json' preview in 1894 usec
+Generated 'res://vendor/open-football/target/debug/build/num-rational/3af8b28e7b013956/fingerprint/lib-num_rational.json' preview in 2073 usec
+Generated 'res://vendor/open-football/target/debug/build/num-traits/60e74468d8b2dc06/fingerprint/build-script-build-script-build.json' preview in 1920 usec
+Generated 'res://vendor/open-football/target/debug/build/num-traits/74c5b1d3297d0351/fingerprint/run-build-script-build-script-build.json' preview in 2353 usec
+Generated 'res://vendor/open-football/target/debug/build/num-traits/253840c957d74728/fingerprint/lib-num_traits.json' preview in 2056 usec
+Generated 'res://vendor/open-football/target/debug/build/proc-macro2/0cf20ec7e2771f52/fingerprint/lib-proc_macro2.json' preview in 1924 usec
+Generated 'res://vendor/open-football/target/debug/build/proc-macro2/14a7939ac693f578/fingerprint/build-script-build-script-build.json' preview in 2973 usec
+Generated 'res://vendor/open-football/target/debug/build/proc-macro2/80c1dd006b981cad/fingerprint/build-script-build-script-build.json' preview in 2406 usec
+Generated 'res://vendor/open-football/target/debug/build/proc-macro2/bbd8f931c21d055e/fingerprint/lib-proc_macro2.json' preview in 1936 usec
+Generated 'res://vendor/open-football/target/debug/build/proc-macro2/bdd2073576a90b6a/fingerprint/run-build-script-build-script-build.json' preview in 1961 usec
+Generated 'res://vendor/open-football/target/debug/build/proc-macro2/c03d18d443ba529a/fingerprint/run-build-script-build-script-build.json' preview in 2253 usec
+Generated 'res://vendor/open-football/target/debug/build/quote/6a86ca089fca969f/fingerprint/lib-quote.json' preview in 1789 usec
+Generated 'res://vendor/open-football/target/debug/build/quote/80a3b55f8172ea2d/fingerprint/lib-quote.json' preview in 1745 usec
+Generated 'res://vendor/open-football/target/debug/build/quote/168ef5142b9712c7/fingerprint/build-script-build-script-build.json' preview in 3015 usec
+Generated 'res://vendor/open-football/target/debug/build/quote/822d2bc53f2dc5e7/fingerprint/build-script-build-script-build.json' preview in 1835 usec
+Generated 'res://vendor/open-football/target/debug/build/quote/bda0c8afdcf14df8/fingerprint/run-build-script-build-script-build.json' preview in 1786 usec
+Generated 'res://vendor/open-football/target/debug/build/quote/df14ac25e96b48e5/fingerprint/run-build-script-build-script-build.json' preview in 3109 usec
+Generated 'res://vendor/open-football/target/debug/build/rand/e9112018e4b4d13f/fingerprint/lib-rand.json' preview in 1890 usec
+Generated 'res://vendor/open-football/target/debug/build/rand_core/374320e8a99c605c/fingerprint/lib-rand_core.json' preview in 1863 usec
+Generated 'res://vendor/open-football/target/debug/build/rand_distr/34c89c81c63818ef/fingerprint/lib-rand_distr.json' preview in 2861 usec
+Generated 'res://vendor/open-football/target/debug/build/rawpointer/287f5d443a8abdf1/fingerprint/lib-rawpointer.json' preview in 1951 usec
+Generated 'res://vendor/open-football/target/debug/build/rayon/8a5609597306a02a/fingerprint/lib-rayon.json' preview in 1907 usec
+Generated 'res://vendor/open-football/target/debug/build/rayon-core/25ab8a8f00df5a8c/fingerprint/run-build-script-build-script-build.json' preview in 2010 usec
+Generated 'res://vendor/open-football/target/debug/build/rayon-core/af0da8684e9fbb84/fingerprint/lib-rayon_core.json' preview in 2330 usec
+Generated 'res://vendor/open-football/target/debug/build/rayon-core/ea7e2080d00c282b/fingerprint/build-script-build-script-build.json' preview in 1909 usec
+Generated 'res://vendor/open-football/target/debug/build/rustc-hash/4f535b7caae76e36/fingerprint/lib-rustc_hash.json' preview in 1755 usec
+Generated 'res://vendor/open-football/target/debug/build/safe_arch/dc32f3425803f00b/fingerprint/lib-safe_arch.json' preview in 3091 usec
+Generated 'res://vendor/open-football/target/debug/build/serde/272afc8399cddd13/fingerprint/run-build-script-build-script-build.json' preview in 1839 usec
+Generated 'res://vendor/open-football/target/debug/build/serde/16568413808e80e0/fingerprint/build-script-build-script-build.json' preview in 1945 usec
+Generated 'res://vendor/open-football/target/debug/build/serde/cf713b1a55506a3b/fingerprint/lib-serde.json' preview in 2164 usec
+Generated 'res://vendor/open-football/target/debug/build/serde_core/9e98a9d79e59e1cf/fingerprint/lib-serde_core.json' preview in 2314 usec
+Generated 'res://vendor/open-football/target/debug/build/serde_core/12c89773244d064f/fingerprint/run-build-script-build-script-build.json' preview in 1876 usec
+Generated 'res://vendor/open-football/target/debug/build/serde_core/8886dae02a3a93e4/fingerprint/build-script-build-script-build.json' preview in 2356 usec
+Generated 'res://vendor/open-football/target/debug/build/serde_derive/229075c2f52ab32e/fingerprint/lib-serde_derive.json' preview in 2612 usec
+Generated 'res://vendor/open-football/target/debug/build/serde_json/35b3b2fb0c754f33/fingerprint/lib-serde_json.json' preview in 1809 usec
+Generated 'res://vendor/open-football/target/debug/build/serde_json/39c7b06e568e3ab8/fingerprint/run-build-script-build-script-build.json' preview in 2042 usec
+Generated 'res://vendor/open-football/target/debug/build/serde_json/abcda83549266d5c/fingerprint/build-script-build-script-build.json' preview in 2384 usec
+Generated 'res://vendor/open-football/target/debug/build/simba/858c76a05277921a/fingerprint/lib-simba.json' preview in 2984 usec
+Generated 'res://vendor/open-football/target/debug/build/simd-adler32/480ee988eac07e8d/fingerprint/lib-simd_adler32.json' preview in 2103 usec
+Generated 'res://vendor/open-football/target/debug/build/syn/0fdc5fc6d8aeaa42/fingerprint/lib-syn.json' preview in 4067 usec
+Generated 'res://vendor/open-football/target/debug/build/syn/416bc34982aa5fa3/fingerprint/lib-syn.json' preview in 2033 usec
+Generated 'res://vendor/open-football/target/debug/build/syn/e3aece6eea772721/fingerprint/lib-syn.json' preview in 2153 usec
+Generated 'res://vendor/open-football/target/debug/build/typenum/12dd51739cc9c00e/fingerprint/lib-typenum.json' preview in 2484 usec
+Generated 'res://vendor/open-football/target/debug/build/unicode-ident/07008c10cb6b47c5/fingerprint/lib-unicode_ident.json' preview in 2130 usec
+Generated 'res://vendor/open-football/target/debug/build/unicode-ident/016187c8ef6d8211/fingerprint/lib-unicode_ident.json' preview in 1968 usec
+Generated 'res://vendor/open-football/target/debug/build/wide/f0119993fcedd7ff/fingerprint/lib-wide.json' preview in 2712 usec
+Generated 'res://vendor/open-football/target/debug/build/windows-link/7366d5aefca8788c/fingerprint/lib-windows_link.json' preview in 1975 usec
+Generated 'res://vendor/open-football/target/debug/build/zmij/bb536655d585cb8a/fingerprint/run-build-script-build-script-build.json' preview in 2000 usec
+Generated 'res://vendor/open-football/target/debug/build/zmij/c75958c045853575/fingerprint/lib-zmij.json' preview in 3141 usec
+Generated 'res://vendor/open-football/target/debug/build/zmij/e7319a0e5c68dd32/fingerprint/build-script-build-script-build.json' preview in 2267 usec
+Generated 'res://vendor/open-football/target/.rustc_info.json' preview in 1188 usec
+Generated 'res://vendor/open-football/.drone.yml' preview in 1235 usec
+Generated 'res://vendor/open-football/AGENTS.md' preview in 4184 usec
+Generated 'res://vendor/open-football/Cargo.toml' preview in 939 usec
+Generated 'res://vendor/open-football/clippy.toml' preview in 1313 usec
+Generated 'res://vendor/open-football/README.md' preview in 1740 usec
+Generated 'res://vendor/open-football/rustfmt.toml' preview in 933 usec
+Generated 'res://CHANGELOG.md' preview in 837 usec
+Generated 'res://README.md' preview in 605 usec
+EditorSettings: Save OK!
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"
+Accessibility: window 0 adapter destroyed.
+Orphan StringName: Node (static: 7, total: 8)
+StringName: 1 unclaimed string names at exit.
+[RESULT] EDITOR_EXIT_CODE=0
