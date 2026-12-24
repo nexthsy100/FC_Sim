@@ -2145,11 +2145,33 @@ impl MatchPlayer {
                 // player-to-player collision or pathfinding blockage.
                 let boundary_velocity_delta = (command_velocity - vel).norm();
                 let boundary_clamped = boundary_velocity_delta >= motion_diag::STILL_STEP_U;
+
+                // Route context is deliberately not called the active movement
+                // target: carrier/chaser states may bypass waypoints, and other
+                // state handlers can steer toward independent targets.
+                let route_index = self.waypoint_manager.current_index;
+                let route_count = self.cached_waypoints.len();
+                let route_completed = self.waypoint_manager.path_completed;
+                let route_target = self.cached_waypoints.get(route_index).copied();
+                let route_target_valid = route_target.is_some();
+                let route_target_pos = route_target.unwrap_or_else(Vector3::zeros);
+                let route_delta = (route_target_pos - pos).xy();
+                let route_gap = if route_target_valid { route_delta.norm() } else { -1.0 };
+                let command_speed = command_velocity.xy().norm();
+                let route_speed = route_delta.norm();
+                let route_velocity_alignment = if route_target_valid && command_speed > 0.001 && route_speed > 0.001 {
+                    command_velocity.xy().dot(&route_delta) / (command_speed * route_speed)
+                } else {
+                    0.0
+                };
                 println!(
-                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} pos=({:.2},{:.2}) command_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) boundary_velocity_delta={:.3} boundary_clamped={} ball_gap={:.2} still_ticks={} commanded_still_ticks={} no_command_still_ticks={} path_u={:.3} net_u={:.3} classification=RAW_OBSERVATION_NOT_VERDICT",
+                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} pos=({:.2},{:.2}) command_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) boundary_velocity_delta={:.3} boundary_clamped={} route_index={} route_count={} route_completed={} route_target_valid={} route_target=({:.2},{:.2}) route_gap={:.2} route_velocity_alignment={:.3} route_context=NOT_CONFIRMED_ACTIVE_TARGET ball_gap={:.2} still_ticks={} commanded_still_ticks={} no_command_still_ticks={} path_u={:.3} net_u={:.3} classification=RAW_OBSERVATION_NOT_VERDICT",
                     id, t_ms, group, state, self.in_state_time,
                     pos.x, pos.y, command_velocity.x, command_velocity.y,
                     vel.x, vel.y, boundary_velocity_delta, boundary_clamped,
+                    route_index, route_count, route_completed, route_target_valid,
+                    route_target_pos.x, route_target_pos.y, route_gap,
+                    route_velocity_alignment,
                     ball_gap, t.win_still, t.win_commanded_still,
                     t.win_no_command_still, t.win_path, net
                 );
