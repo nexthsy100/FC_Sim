@@ -2196,6 +2196,15 @@ impl Ball {
             // Release it and let the normal loose-ball scan claim the ball.
             self.previous_owner = None;
             self.current_owner = None;
+            if self.controlled_by == Some(current_owner_id) {
+                self.controlled_by = None;
+            }
+            if self.carry_owner == Some(current_owner_id) {
+                self.carry_owner = None;
+            }
+            if self.possession_source_for == Some(current_owner_id) {
+                self.possession_source_for = None;
+            }
             self.ownership_duration = 0;
             self.held_in_hands = false;
             return false;
