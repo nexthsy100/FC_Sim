@@ -12,6 +12,35 @@ pub struct Interception;
 impl Interception {
     pub const GIVE_UP: f32 = 130.0;
 
+    /// Whether a player can step into the ground-pass lane before the ball
+    /// reaches him, without chasing beyond the pass's collection point.
+    fn can_reach_lane(
+        speed: f32,
+        along: f32,
+        across: f32,
+        player_speed: f32,
+        path_end_along: Option<f32>,
+    ) -> bool {
+        if speed < InterceptionContest::MIN_SPEED
+            || along <= 0.0
+            || along > BallRoll::range(speed)
+            || across > InterceptionContest::STEP_IN + InterceptionContest::REACH
+        {
+            return false;
+        }
+        let arrives = BallRoll::ticks_to(speed, along);
+        let step = (arrives * player_speed).min(InterceptionContest::STEP_IN);
+        if across > InterceptionContest::REACH + step {
+            return false;
+        }
+        if path_end_along
+            .is_some_and(|end| along > end + InterceptionContest::REACH)
+        {
+            return false;
+        }
+        true
+    }
+
     pub fn is_available(ctx: &StateProcessingContext) -> bool {
         let ball = &ctx.tick_context.ball;
         let Some(target) = ball.pass_target else {
@@ -37,29 +66,21 @@ impl Interception {
             return false;
         }
         let speed = path.velocity.xy().norm();
-        if speed < InterceptionContest::MIN_SPEED {
-            return false;
-        }
-        let dir = path.velocity.xy() / speed;
+        let dir = path.velocity.xy() / speed.max(f32::EPSILON);
         let along = offset.xy().dot(&dir);
-        if along <= 0.0 || along > BallRoll::range(speed) {
-            return false;
-        }
         let across = (offset.x * dir.y - offset.y * dir.x).abs();
-        if across > InterceptionContest::STEP_IN + InterceptionContest::REACH {
-            return false;
-        }
-        let arrives = BallRoll::ticks_to(speed, along);
-        let step = (arrives * ctx.player.max_speed_with_condition_cached())
-            .min(InterceptionContest::STEP_IN);
-        if across > InterceptionContest::REACH + step {
-            return false;
-        }
-        // A pass that crosses his feet before it reaches its receiver
-        // is playable even if another player won the longer chase.
-        if let Some(end) = ctx.tick_context.chase.path_end()
-            && along > (end.point - path.position).xy().dot(&dir) + InterceptionContest::REACH
-        {
+        let path_end_along = ctx
+            .tick_context
+            .chase
+            .path_end()
+            .map(|end| (end.point - path.position).xy().dot(&dir));
+        if !Self::can_reach_lane(
+            speed,
+            along,
+            across,
+            ctx.player.max_speed_with_condition_cached(),
+            path_end_along,
+        ) {
             return false;
         }
         // Only the elected runner should leave his position to close
@@ -1030,6 +1051,35 @@ impl LooseBallSeparation {
             weight,
             claim_distance,
         }
+    }
+}
+
+#[cfg(test)]
+mod interception_lane_tests {
+    use super::Interception;
+
+    #[test]
+    fn rejects_passes_below_the_minimum_ground_pace() {
+        assert!(!Interception::can_reach_lane(0.19, 1.0, 0.0, 1.0, None));
+        assert!(Interception::can_reach_lane(0.20, 1.0, 0.0, 1.0, None));
+    }
+
+    #[test]
+    fn accepts_a_lane_step_within_reach_and_player_step_distance() {
+        assert!(Interception::can_reach_lane(1.0, 20.0, 12.0, 1.0, None));
+        assert!(!Interception::can_reach_lane(1.0, 20.0, 40.0, 1.0, None));
+    }
+
+    #[test]
+    fn does_not_chase_beyond_the_receiver_collection_point() {
+        assert!(Interception::can_reach_lane(1.0, 20.0, 0.0, 1.0, Some(12.0)));
+        assert!(!Interception::can_reach_lane(1.0, 25.0, 0.0, 1.0, Some(12.0)));
+    }
+
+    #[test]
+    fn rejects_a_player_behind_the_rolling_ball_or_past_its_rest_point() {
+        assert!(!Interception::can_reach_lane(1.0, -1.0, 0.0, 1.0, None));
+        assert!(!Interception::can_reach_lane(0.20, 100.0, 0.0, 1.0, None));
     }
 }
 
