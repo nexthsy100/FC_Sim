@@ -2423,7 +2423,7 @@ impl PlayerEventDispatcher {
                 Self::handle_request_ball_receive(id, field, context)
             }
             PlayerEvent::CommitFoul(foul) => Self::handle_commit_foul_event(foul, field, context),
-            PlayerEvent::Offside(id, _) => Self::handle_offside_event(id, field),
+            PlayerEvent::Offside(id, _) => Self::handle_offside_event(id, field, context),
             PlayerEvent::Handball(id, goal_bound) => {
                 Self::whistle_handball(id, goal_bound, field, context)
             }
@@ -8869,7 +8869,16 @@ impl PlayerEventDispatcher {
     /// goes up — where the offence happened, with nothing moved and the
     /// taker walking — so the only thing left for the handler is the
     /// player's own count.
-    fn handle_offside_event(offside_player_id: u32, field: &mut MatchField) {
+    fn handle_offside_event(
+        offside_player_id: u32,
+        field: &mut MatchField,
+        context: &MatchContext,
+    ) {
+        #[cfg(feature = "match-logs")]
+        crate::r#match::player::diagnostics::motion_diag::note_stoppage_event(
+            crate::r#match::player::diagnostics::motion_diag::STOPPAGE_OFFSIDE,
+            context.total_match_time,
+        );
         if let Some(player) = field.players.iter_mut().find(|p| p.id == offside_player_id) {
             player.statistics.offsides += 1;
         }
