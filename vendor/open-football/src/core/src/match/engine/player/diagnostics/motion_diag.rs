@@ -46,32 +46,6 @@ pub const STOPPAGE_FOUL: u8 = 4;
 pub const STOPPAGE_SUBSTITUTION: u8 = 5;
 pub const STOPPAGE_OFFSIDE: u8 = 6;
 
-/// Stamp an awarded stoppage without changing match behaviour.
-pub fn note_stoppage_event(kind: u8, t_ms: u64) {
-    STOPPAGE_EVENT_TIME_MS.store(t_ms, Ordering::Relaxed);
-    STOPPAGE_EVENT_KIND.store(kind, Ordering::Relaxed);
-    let sequence = STOPPAGE_EVENT_SEQUENCE.fetch_add(1, Ordering::Release) + 1;
-    let label = match kind {
-        STOPPAGE_THROW_IN => "THROW_IN",
-        STOPPAGE_GOAL_KICK => "GOAL_KICK",
-        STOPPAGE_CORNER => "CORNER",
-        STOPPAGE_FOUL => "FOUL",
-        STOPPAGE_SUBSTITUTION => "SUBSTITUTION",
-        STOPPAGE_OFFSIDE => "OFFSIDE",
-        _ => "UNKNOWN",
-    };
-    println!("[MatchStoppageEventDiag] event_seq={} event={} event_t_ms={} classification=EVENT_STAMP_ONLY", sequence, label, t_ms);
-}
-
-#[inline]
-pub fn latest_stoppage_event() -> (u64, u8, u64) {
-    (
-        STOPPAGE_EVENT_SEQUENCE.load(Ordering::Acquire),
-        STOPPAGE_EVENT_KIND.load(Ordering::Relaxed),
-        STOPPAGE_EVENT_TIME_MS.load(Ordering::Relaxed),
-    )
-}
-
 /// Simulation ticks per motion window. The engine ticks at 10 ms, so 100
 /// ticks is one second of match time — long enough that a purposeful run
 /// covers real ground, short enough that a genuine stop-turn-go does not
@@ -223,6 +197,32 @@ const MAX_EPISODES_PER_STATE: usize = 6;
 pub struct MotionDiagnostics;
 
 impl MotionDiagnostics {
+    /// Stamp an awarded stoppage without changing match behaviour.
+    pub fn note_stoppage_event(kind: u8, t_ms: u64) {
+        STOPPAGE_EVENT_TIME_MS.store(t_ms, Ordering::Relaxed);
+        STOPPAGE_EVENT_KIND.store(kind, Ordering::Relaxed);
+        let sequence = STOPPAGE_EVENT_SEQUENCE.fetch_add(1, Ordering::Release) + 1;
+        let label = match kind {
+            STOPPAGE_THROW_IN => "THROW_IN",
+            STOPPAGE_GOAL_KICK => "GOAL_KICK",
+            STOPPAGE_CORNER => "CORNER",
+            STOPPAGE_FOUL => "FOUL",
+            STOPPAGE_SUBSTITUTION => "SUBSTITUTION",
+            STOPPAGE_OFFSIDE => "OFFSIDE",
+            _ => "UNKNOWN",
+        };
+        println!("[MatchStoppageEventDiag] event_seq={} event={} event_t_ms={} classification=EVENT_STAMP_ONLY", sequence, label, t_ms);
+    }
+
+    #[inline]
+    pub fn latest_stoppage_event() -> (u64, u8, u64) {
+        (
+            STOPPAGE_EVENT_SEQUENCE.load(Ordering::Acquire),
+            STOPPAGE_EVENT_KIND.load(Ordering::Relaxed),
+            STOPPAGE_EVENT_TIME_MS.load(Ordering::Relaxed),
+        )
+    }
+
     /// Record a fast in-state reversal with its surrounding ticks.
     pub fn capture_reversal(
         state: PlayerState,
