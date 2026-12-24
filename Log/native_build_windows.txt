@@ -24,7 +24,7 @@ warning: function `build_player_metadata_json` is never used
      |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 warning: `fc_sim_native` (lib) generated 3 warnings
-    Finished `release` profile [optimized] target(s) in 4m 04s
+    Finished `release` profile [optimized] target(s) in 4m 07s
         1 file(s) copied.
 [INFO] GDEXTENSION_CONFIG=D:\FC\FC_Sim\dll\fc_sim_native.gdextension
 [INFO] DEBUG_AND_RELEASE_LIBRARY=D:\FC\FC_Sim\dll\fc_sim_native.dll
