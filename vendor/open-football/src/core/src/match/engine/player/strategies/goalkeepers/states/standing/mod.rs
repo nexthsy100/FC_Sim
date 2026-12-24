@@ -154,22 +154,92 @@ impl GoalkeeperStandingState {
         let field_width = ctx.context.field_size.width as f32;
         let field_height = ctx.context.field_size.height as f32;
 
-        let far_x = goal_center.x + side.forward_dir_x() * (field_width * 0.5 - 20.0);
-        let (lo_x, hi_x) = if side.forward_dir_x() > 0.0 {
-            (goal_center.x, far_x)
+        Self::clamp_position_to_pitch(
+            position,
+            goal_center.x,
+            side.forward_dir_x(),
+            field_width,
+            field_height,
+        )
+    }
+
+    fn clamp_position_to_pitch(
+        position: Vector3<f32>,
+        goal_x: f32,
+        forward_dir_x: f32,
+        field_width: f32,
+        field_height: f32,
+    ) -> Vector3<f32> {
+        let far_x = goal_x + forward_dir_x * (field_width * 0.5 - 20.0);
+        let (lo_x, hi_x) = if forward_dir_x > 0.0 {
+            (goal_x, far_x)
         } else {
-            (far_x, goal_center.x)
+            (far_x, goal_x)
         };
 
-        // The angle-to-ball projection can extend beyond either touchline
-        // when the ball is close to a corner. The x-axis already has a
-        // keeper sweep bound above; keep the lateral target on the pitch too.
-        // Without this, a corner-side ball produced targets such as y=-1040,
-        // sending the goalkeeper along the touchline instead of holding goal.
+        // Angle-to-ball projection can extend beyond a touchline near a corner.
         Vector3::new(
             position.x.clamp(lo_x, hi_x),
             position.y.clamp(0.0, field_height),
             0.0,
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::GoalkeeperStandingState;
+    use nalgebra::Vector3;
+
+    #[test]
+    fn clamps_corner_projection_inside_pitch() {
+        let target = GoalkeeperStandingState::clamp_position_to_pitch(
+            Vector3::new(120.0, -1040.98, 7.0),
+            0.0,
+            1.0,
+            840.0,
+            545.0,
+        );
+
+        assert_eq!(target, Vector3::new(120.0, 0.0, 0.0));
+    }
+
+    #[test]
+    fn clamps_projection_at_opposite_touchline() {
+        let target = GoalkeeperStandingState::clamp_position_to_pitch(
+            Vector3::new(-120.0, 900.0, 0.0),
+            0.0,
+            1.0,
+            840.0,
+            545.0,
+        );
+
+        assert_eq!(target, Vector3::new(0.0, 545.0, 0.0));
+    }
+
+    #[test]
+    fn preserves_in_bounds_sweeper_target() {
+        let target = GoalkeeperStandingState::clamp_position_to_pitch(
+            Vector3::new(300.0, 240.0, 0.0),
+            0.0,
+            1.0,
+            840.0,
+            545.0,
+        );
+
+        assert_eq!(target, Vector3::new(300.0, 240.0, 0.0));
+    }
+
+    #[test]
+    fn mirrors_sweep_bound_for_opposite_goal() {
+        let target = GoalkeeperStandingState::clamp_position_to_pitch(
+            Vector3::new(900.0, 270.0, 0.0),
+            840.0,
+            -1.0,
+            840.0,
+            545.0,
+        );
+
+        assert_eq!(target, Vector3::new(840.0, 270.0, 0.0));
     }
 }
