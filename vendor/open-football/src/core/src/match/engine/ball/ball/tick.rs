@@ -1023,17 +1023,6 @@ impl Ball {
         self.try_block_shot(context, players, events);
         self.try_block_pass(context, players, events);
         self.try_save_shot(context, players, events);
-        self.try_notify_standing_ball(players, events);
-
-        // Keep the light path's recovery behavior identical to the full
-        // tick. Without these guards, an unowned/deadlocked ball can remain
-        // untouched on every light tick and only recover when a full tick
-        // happens to run; an owned ball can likewise bypass the position
-        // stall escape hatch for half of the engine's update cadence.
-        self.force_claim_if_deadlock(players, events);
-        self.force_takeball_if_unowned_too_long(players, events);
-        self.detect_position_stall(players);
-
         self.process_ownership(context, players, events);
         self.tick_carry_tracker(events);
         // See the full tick for why this sits between ownership and the
