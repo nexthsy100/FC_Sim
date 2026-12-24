@@ -97,21 +97,22 @@ if not "!EXIT_CODE!"=="0" (
   set "CAUSE=Godot Editor exited with a non-zero code during asset import."
   goto :fail
 )
-set "BACKGROUND_TEXTURE=%CD%\.godot\imported\Gamestart_BG_01.png-fc062c24c378f44e9d70828b97bc8cf2.ctex"
-set "BUTTON_TEXTURE=%CD%\.godot\imported\button_001.png-91091d5b25e9cf4a560d27c1d0d8d8bb.ctex"
-if not exist "!BACKGROUND_TEXTURE!" (
+rem Godot cache filenames include content hashes; never pin a hash from a previous import.
+dir /b ".godot\imported\Gamestart_BG_01.png-*.ctex" >nul 2>&1
+if errorlevel 1 (
   set "EXIT_CODE=11"
-  set "CAUSE=Godot Editor closed before the GameStart background texture was imported."
+  set "CAUSE=Godot Editor closed before the GameStart background texture was imported. Check the source asset and Godot import errors."
   goto :fail
 )
-if not exist "!BUTTON_TEXTURE!" (
+dir /b ".godot\imported\button_001.png-*.ctex" >nul 2>&1
+if errorlevel 1 (
   set "EXIT_CODE=12"
-  set "CAUSE=Godot Editor closed before the primary button texture was imported."
+  set "CAUSE=Godot Editor closed before the primary button texture was imported. Check the source asset and Godot import errors."
   goto :fail
 )
 >> "%LOG%" echo [INFO] GODOT_ASSET_IMPORT=OK
->> "%LOG%" echo [INFO] imported_background=!BACKGROUND_TEXTURE!
->> "%LOG%" echo [INFO] imported_button=!BUTTON_TEXTURE!
+>> "%LOG%" echo [INFO] imported_background=Gamestart_BG_01.png-*.ctex
+>> "%LOG%" echo [INFO] imported_button=button_001.png-*.ctex
 
 echo.
 echo [65%%] LAUNCHING_GAME
