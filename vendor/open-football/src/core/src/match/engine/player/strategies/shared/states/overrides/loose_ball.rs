@@ -1,8 +1,79 @@
+use crate::r#match::engine::ball::ball::contest::interception::InterceptionContest;
 use crate::r#match::engine::ball::ball::{BallRoll, CONTROL_DISTANCE, RunOff};
 use crate::r#match::position_ball::BallFieldData;
 use crate::r#match::{StateProcessingContext, SteeringBehavior};
 use nalgebra::Vector3;
 use std::env::var;
+
+/// A short step into a passing lane. The team still sends its elected
+/// runner to the receiver when nobody can reach the pass itself.
+pub struct Interception;
+
+impl Interception {
+    pub const GIVE_UP: f32 = 130.0;
+
+    pub fn is_available(ctx: &StateProcessingContext) -> bool {
+        let ball = &ctx.tick_context.ball;
+        let Some(target) = ball.pass_target else {
+            return false;
+        };
+        if ball.is_owned
+            || ball.is_in_flight_state == 0
+            || ball.cached_shot_target.is_some()
+            || ball.restart_taker.is_some()
+            || ball.aerial_delivery_target.is_some()
+            || ball.aerial_award_for.is_some()
+            || ctx.ball().blocked_from_recollecting()
+            || ctx.tick_context.positions.players.side(target) == ctx.player.side
+            || !ctx.tick_context.chase.may_go(ctx.player.id)
+        {
+            return false;
+        }
+        let path = &ctx.tick_context.positions.ball;
+        let offset = ctx.player.position - path.position;
+        if path.position.z > LooseBallChase::GROUND_H
+            || offset.norm_squared() > Self::GIVE_UP.powi(2)
+        {
+            return false;
+        }
+        let speed = path.velocity.xy().norm();
+        if speed < InterceptionContest::MIN_SPEED {
+            return false;
+        }
+        let dir = path.velocity.xy() / speed;
+        let along = offset.xy().dot(&dir);
+        if along <= 0.0 || along > BallRoll::range(speed) {
+            return false;
+        }
+        let across = (offset.x * dir.y - offset.y * dir.x).abs();
+        if across > InterceptionContest::STEP_IN + InterceptionContest::REACH {
+            return false;
+        }
+        let arrives = BallRoll::ticks_to(speed, along);
+        let step = (arrives * ctx.player.max_speed_with_condition_cached())
+            .min(InterceptionContest::STEP_IN);
+        if across > InterceptionContest::REACH + step {
+            return false;
+        }
+        // A pass that crosses his feet before it reaches its receiver
+        // is playable even if another player won the longer chase.
+        if let Some(end) = ctx.tick_context.chase.path_end()
+            && along > (end.point - path.position).xy().dot(&dir) + InterceptionContest::REACH
+        {
+            return false;
+        }
+        // Only the elected runner should leave his position to close
+        // a wider gap. Anyone already in the lane can meet the pass.
+        if across < InterceptionContest::REACH {
+            return along <= InterceptionContest::STEP_IN || LooseBallChase::can_contest(ctx);
+        }
+        ctx.player
+            .side
+            .is_some_and(|side| ctx.tick_context.chase.is_designated(side, ctx.player.id))
+            && LooseBallChase::can_contest(ctx)
+    }
+}
+
 #[cfg(feature = "match-logs")]
 use std::sync::atomic::{AtomicU64, Ordering};
 
