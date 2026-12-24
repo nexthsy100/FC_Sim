@@ -48,7 +48,7 @@ if errorlevel 1 (
 findstr /L /C:"[FC_Sim][StateCycleDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\state.rs" >nul
 if errorlevel 1 (
  set "EXIT_CODE=1"
- set "CAUSE=Player 109 StateCycleDiag source is missing from state.rs."
+ set "CAUSE=StateCycleDiag instrumentation is missing from player state resolver."
  goto :failed
 )
 findstr /L /C:"[FC_Sim][PassingRunningTransitionDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\state.rs" >nul
