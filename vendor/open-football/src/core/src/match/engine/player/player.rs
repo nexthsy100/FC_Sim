@@ -1978,7 +1978,7 @@ impl MatchPlayer {
 
         // Sample the newest stoppage stamp and measure this player's first
         // observed movement/state response. Baseline delay is reported explicitly.
-        let (event_seq, event_kind, event_t_ms) = motion_diag::latest_stoppage_event();
+        let (event_seq, event_kind, event_t_ms) = motion_diag::MotionDiagnostics::latest_stoppage_event();
         if event_seq > t.last_stoppage_event_seq {
             t.last_stoppage_event_seq = event_seq;
             // Ignore a previous fixture's stamp or a delayed LOD sample;
