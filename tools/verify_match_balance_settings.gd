@@ -68,6 +68,12 @@ func _run() -> void:
 	_check(reset_ok, "SETTING_DEFAULTS_RESET_SUCCEEDS")
 	_check(absf(float(settings.call("get_value", "shot_bar_base")) - 0.820) < 0.0001,
 		"SETTING_DEFAULT_VALUE_RESTORED")
+	var box_max_saved: bool = settings.call("set_value", "box_approach", 0.480)
+	_check(box_max_saved, "BOX_APPROACH_MAXIMUM_SAVES")
+	settings.call("_load_settings")
+	_check(absf(float(settings.call("get_value", "box_approach")) - 0.480) < 0.0001,
+		"BOX_APPROACH_MAXIMUM_SURVIVES_CONFIG_RELOAD")
+	settings.call("reset_defaults")
 
 	_check(ClassDB.class_exists("OpenFootballRuntime"), "NATIVE_EXTENSION_CLASS_REGISTERED")
 	var native_methods := ClassDB.class_get_method_list("OpenFootballRuntime")
