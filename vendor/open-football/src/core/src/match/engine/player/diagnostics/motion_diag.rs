@@ -28,6 +28,7 @@ use crate::r#match::player::state::PlayerState;
 use crate::r#match::player::waypoints::WaypointExit;
 use crate::r#match::player::transition::TransitionSource;
 use nalgebra::Vector3;
+use std::cell::Cell;
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::panic::Location;
@@ -112,14 +113,14 @@ pub struct MotionTrace {
     /// Per-window waypoint predicate outcomes. These identify whether the
     /// legacy route was eligible to steer, not whether it was the final
     /// movement target after state-specific steering and shape constraints.
-    pub win_waypoint_queries: u32,
-    pub win_waypoint_follow: u32,
-    pub win_waypoint_disarmed: u32,
-    pub win_waypoint_carrier: u32,
-    pub win_waypoint_chaser: u32,
-    pub win_waypoint_crowded: u32,
-    pub win_waypoint_default: u32,
-    pub last_waypoint_exit: &'static str,
+    pub win_waypoint_queries: Cell<u32>,
+    pub win_waypoint_follow: Cell<u32>,
+    pub win_waypoint_disarmed: Cell<u32>,
+    pub win_waypoint_carrier: Cell<u32>,
+    pub win_waypoint_chaser: Cell<u32>,
+    pub win_waypoint_crowded: Cell<u32>,
+    pub win_waypoint_default: Cell<u32>,
+    pub last_waypoint_exit: Cell<&'static str>,
     /// Whether the last full-AI handler emitted an explicit velocity result. `false` means no new velocity was supplied; it does not mean a zero-velocity command.
     pub last_velocity_result_present: bool,
     /// Whether this sample came from a full state decision or an intentional LOD skip.
@@ -182,29 +183,29 @@ impl MotionTrace {
     /// participate this tick. This is eligibility only, not proof that the
     /// route became the final movement target.
     pub fn note_waypoint_exit(&mut self, exit: WaypointExit) {
-        self.win_waypoint_queries += 1;
+        self.win_waypoint_queries.set(self.win_waypoint_queries.get() + 1);
         match exit {
             WaypointExit::Disarmed => {
-                self.win_waypoint_disarmed += 1;
-                self.last_waypoint_exit = "DISARMED";
+                self.win_waypoint_disarmed.set(self.win_waypoint_disarmed.get() + 1);
+                self.last_waypoint_exit.set("DISARMED");
             }
             WaypointExit::Carrier => {
-                self.win_waypoint_carrier += 1;
-                self.last_waypoint_exit = "CARRIER";
+                self.win_waypoint_carrier.set(self.win_waypoint_carrier.get() + 1);
+                self.last_waypoint_exit.set("CARRIER");
             }
             WaypointExit::Chaser => {
-                self.win_waypoint_chaser += 1;
-                self.last_waypoint_exit = "CHASER";
+                self.win_waypoint_chaser.set(self.win_waypoint_chaser.get() + 1);
+                self.last_waypoint_exit.set("CHASER");
             }
             WaypointExit::Crowded => {
-                self.win_waypoint_crowded += 1;
-                self.win_waypoint_follow += 1;
-                self.last_waypoint_exit = "CROWDED_FOLLOW";
+                self.win_waypoint_crowded.set(self.win_waypoint_crowded.get() + 1);
+                self.win_waypoint_follow.set(self.win_waypoint_follow.get() + 1);
+                self.last_waypoint_exit.set("CROWDED_FOLLOW");
             }
             WaypointExit::Default => {
-                self.win_waypoint_default += 1;
+                self.win_waypoint_default.set(self.win_waypoint_default.get() + 1);
                 self.win_waypoint_follow += 1;
-                self.last_waypoint_exit = "DEFAULT_FOLLOW";
+                self.last_waypoint_exit.set("DEFAULT_FOLLOW");
             }
         }
     }
@@ -233,14 +234,14 @@ impl Default for MotionTrace {
             win_zero_velocity_result_ticks: 0,
             win_zero_applied_velocity_ticks: 0,
             win_lod_skip_ticks: 0,
-            win_waypoint_queries: 0,
-            win_waypoint_follow: 0,
-            win_waypoint_disarmed: 0,
-            win_waypoint_carrier: 0,
-            win_waypoint_chaser: 0,
-            win_waypoint_crowded: 0,
-            win_waypoint_default: 0,
-            last_waypoint_exit: "NOT_QUERIED",
+            win_waypoint_queries: Cell::new(0),
+            win_waypoint_follow: Cell::new(0),
+            win_waypoint_disarmed: Cell::new(0),
+            win_waypoint_carrier: Cell::new(0),
+            win_waypoint_chaser: Cell::new(0),
+            win_waypoint_crowded: Cell::new(0),
+            win_waypoint_default: Cell::new(0),
+            last_waypoint_exit: Cell::new("NOT_QUERIED"),
             last_velocity_result_present: false,
             last_velocity_update_kind: "UNSET",
             last_velocity_result: Vector3::zeros(),
