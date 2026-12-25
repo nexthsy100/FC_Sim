@@ -1059,6 +1059,13 @@ impl OpenFootballRuntime {
             let session = sessions.get_mut(&(session_id as u64)).expect("session checked above");
             let balance_guard = LiveMatchBalanceGuard::activate(session.balance);
             if session.balance_update_pending {
+                // Close the previous settings interval before resetting only diagnostic counters.
+                // Match state is untouched; the final report now describes the post-change interval.
+                log_live_shot_diagnostics(&session.fixture_id, session_id as u64, "PRE_BALANCE_UPDATE");
+                helper_diag::HelperDiag::reset();
+                time_band_diag::TimeBandDiag::reset();
+                fc_print!("[FC_Sim][MatchBalanceDiagnosticBoundary] fixture_id={} session_id={} next_phase=POST_BALANCE_UPDATE counters_reset=true match_state_reset=false",
+                    session.fixture_id, session_id);
                 let applied = (
                     ShotBarPopulation::fc_sim_live_shot_bar_base(),
                     ShotBarPopulation::fc_sim_live_shot_settle_ms(),
@@ -1072,9 +1079,19 @@ impl OpenFootballRuntime {
                     session_id, applied.0, applied.1, applied.2, applied.3, applied.4, applied.5, applied.6, tick_budget);
                 session.balance_update_pending = false;
             }
+            let match_clock_before = session.session.snapshot().match_clock_ms;
+            let advance_started = std::time::Instant::now();
             session.session.advance(tick_budget as usize);
+            let advance_elapsed_ms = advance_started.elapsed().as_millis();
             drop(balance_guard);
             let snapshot = session.session.snapshot();
+            if advance_elapsed_ms >= 100 {
+                fc_print!("[FC_Sim][LiveAdvancePerfDiag] fixture_id={} session_id={} elapsed_ms={} tick_budget={} match_clock_before_ms={} match_clock_after_ms={} match_clock_delta_ms={} status={} period={} playing_phase={}",
+                    session.fixture_id, session_id, advance_elapsed_ms, tick_budget,
+                    match_clock_before, snapshot.match_clock_ms,
+                    snapshot.match_clock_ms.saturating_sub(match_clock_before),
+                    snapshot.status, snapshot.period, snapshot.playing_phase);
+            }
             if snapshot.is_finished && !session.finish_logged {
                 session.finish_logged = true;
                 fc_print!("[FC_Sim][LIVE_MATCH_FINISHED] fixture_id={} session_id={} home_score={} away_score={} match_clock_ms={} period={} status={} finish_source=ADVANCE_SNAPSHOT",
