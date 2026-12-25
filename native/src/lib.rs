@@ -713,6 +713,10 @@ impl OpenFootballRuntime {
 
     #[func]
     fn begin_live_fixture(&self, fixture_id: GString, match_date: GString, home_club_id: GString, away_club_id: GString, player_states_json: GString) -> GString {
+        let already_active = LIVE_MATCH_SESSIONS.with(|sessions| !sessions.borrow().is_empty());
+        if already_active {
+            return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"A live fixture is already active on this runtime thread\"}");
+        }
         let fixture_id = fixture_id.to_string();
         let match_date = match_date.to_string();
         let home_club_id = home_club_id.to_string();
@@ -763,7 +767,15 @@ impl OpenFootballRuntime {
             LIVE_MATCH_SESSIONS.with(|sessions| { sessions.borrow_mut().insert(session_id, entry); });
             Ok(live_snapshot_json(session_id, snapshot))
         })();
-        GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))).as_str())
+        let response = match result {
+            Ok(payload) => payload,
+            Err(error) => {
+                // A failed start must never leave a process-wide override behind.
+                set_fc_sim_live_shot_bar_base(None);
+                format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))
+            }
+        };
+        GString::from(response.as_str())
     }
 
     #[func]
