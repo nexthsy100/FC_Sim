@@ -44,16 +44,8 @@ func _show_delete_confirmation() -> void:
 	)
 
 func _show_settings() -> void:
-	_pending_popup_action = ""
-	confirm_popup.call(
-		"show_popup",
-		"설정",
-		"FC_Sim 게임 설정\n화면 방향: 세로\n기준 해상도: 1080 × 2340\n\n세부 설정 항목은 순차적으로 연결합니다.",
-		"확인",
-		"",
-		false,
-		false
-	)
+	MatchBalanceSettings.return_scene_path = "res://scenes/game_start.tscn"
+	get_tree().change_scene_to_file("res://scenes/game_settings.tscn")
 
 func _on_popup_confirmed() -> void:
 	if _pending_popup_action != "delete_career":
