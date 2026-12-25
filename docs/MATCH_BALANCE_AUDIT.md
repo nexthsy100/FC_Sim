@@ -51,7 +51,7 @@
 
 소스: `.../attacking/box_movement.rs`, `.../attacking/movement.rs`, `.../attacking/support.rs`
 
-- 박스 접근/타격 단계: `APPROACH=0.48`, `STRIKE=0.65`
+- 박스 접근/타격 단계: `APPROACH=0.48`, `STRIKE=0.65` — 현재 게임 설정의 `box_approach` / `box_strike`로 라이브 경기에서 조절 가능
 - 박스 움직임 cadence: `WORK_PERIOD_MS=4000`, `WORK_BASE=5.0`, `WORK_SKILL=9.0`
 - 정착/공격 상태 가중치: `SETTLE_HOLD=26.0`, `SETTLE_ATTACK=8.0`
 - 지원 위치: `NEAR=76.0`, `FAR=160.0`, `CONTEST=44.0`
@@ -60,9 +60,11 @@
 
 ### 패스 / 드리블
 
+- 마커 회피 조절값: `evasion_offset`(28–64), `evasion_edge`(0.50–0.85), `marking_read_span`(14–24). 이 값들은 각각 이동 오프셋, 공격수-마커 능력차 반영 강도, 수비수의 읽기 범위에 영향을 준다. 기본값은 소스 캘리브레이션 값인 64 / 0.85 / 24다.
+
 - 패스는 `attacking/passing.rs`의 공간·안전 점수 조합으로 판단되며, 해당 파일에서 별도의 단일 패스 성공률 슬라이더는 확인되지 않았다.
 - 드리블은 `duels/dribble_duel.rs`의 공격자/수비자 기술 대결과 능력치 기반 결과로 처리된다. 단일 성공률 상수 하나로 설명할 수 있는 구조가 아니다.
-- 마커 회피(`duels/marker_evasion.rs`)는 `MARK_RADIUS=60.0`, `MAX_OFFSET=64.0`, `EDGE_SPREAD=0.85`, `DOUBLE_MOVE_PERIOD_MS=2200`, `CHECK_FRACTION=0.35` 등을 사용한다. 공격수의 공간 창출과 공급량에 영향을 주므로 슈팅 기준값과 별도로 재검증해야 한다.
+- 마커 회피(`duels/marker_evasion.rs`)는 `MARK_RADIUS=60.0`, `MAX_OFFSET=64.0`, `EDGE_SPREAD=0.85`, `DOUBLE_MOVE_PERIOD_MS=2200`, `CHECK_FRACTION=0.35` 등을 사용한다. `MAX_OFFSET`, `EDGE_SPREAD`, `READ_SPAN=24.0`은 기존 A/B 범위를 제한해 라이브 설정에 연결했다. 반경·주기·체크 비율은 읽기 전용이다.
 
 ### 수비 / 압박 / 클리어링
 
