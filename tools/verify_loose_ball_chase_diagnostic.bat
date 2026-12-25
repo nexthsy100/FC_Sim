@@ -42,9 +42,11 @@ echo [0%%] LOOSE_BALL_CHASE_DIAGNOSTIC_VERIFICATION
 echo LOG=%LOG%
 
 echo [15%%] STAGE=CHECK_DIAGNOSTIC_FIELDS
-findstr /C:"ball_gap_xy=" /C:"target_gap_xy=" /C:"landing_gap_xy=" /C:"aim_mode=" /C:"aerial_share=" /C:"taken_share=" /C:"brake_share=" "%SOURCE%" >> "%LOG%" 2>&1
-set "RC=%ERRORLEVEL%"
-if not "%RC%"=="0" goto fail_source_check
+for %%M in (ball_gap_xy= target_gap_xy= landing_gap_xy= aim_mode= aerial_share= taken_share= brake_share=) do (
+    findstr /C:"%%M" "%SOURCE%" >nul 2>&1
+    if errorlevel 1 goto fail_source_check
+)
+echo REQUIRED_DIAGNOSTIC_FIELDS=ALL_PRESENT>> "%LOG%"
 
 echo [35%%] DIAGNOSTIC_FIELDS=PASS
 echo STAGE=LOOSE_BALL_SEPARATION_REGRESSION>> "%LOG%"
