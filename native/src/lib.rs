@@ -481,19 +481,19 @@ struct LiveMatchBalance {
 
 impl LiveMatchBalance {
     fn apply(self) {
-        set_fc_sim_live_shot_bar_base(Some(self.shot_bar_base));
-        set_fc_sim_live_shot_settle_ms(Some(self.shot_settle_ms));
-        set_fc_sim_live_box_staging(Some(self.box_approach), Some(self.box_strike));
-        set_fc_sim_live_evasion_balance(
+        ShotBarPopulation::set_fc_sim_live_shot_bar_base(Some(self.shot_bar_base));
+        ShotBarPopulation::set_fc_sim_live_shot_settle_ms(Some(self.shot_settle_ms));
+        BoxMovement::set_fc_sim_live_box_staging(Some(self.box_approach), Some(self.box_strike));
+        MarkerEvasion::set_fc_sim_live_evasion_balance(
             Some(self.evasion_offset), Some(self.evasion_edge), Some(self.marking_read_span),
         );
     }
 
     fn clear() {
-        set_fc_sim_live_shot_bar_base(None);
-        set_fc_sim_live_shot_settle_ms(None);
-        set_fc_sim_live_box_staging(None, None);
-        set_fc_sim_live_evasion_balance(None, None, None);
+        ShotBarPopulation::set_fc_sim_live_shot_bar_base(None);
+        ShotBarPopulation::set_fc_sim_live_shot_settle_ms(None);
+        BoxMovement::set_fc_sim_live_box_staging(None, None);
+        MarkerEvasion::set_fc_sim_live_evasion_balance(None, None, None);
     }
 }
 
@@ -567,17 +567,9 @@ use open_football_core::r#match::{
 use open_football_core::r#match::FootballEngine;
 use open_football_core::r#match::squad::selection::SelectionContext;
 use open_football_core::r#match::engine::player::state::UserActionCommand;
-use open_football_core::r#match::engine::player::strategies::players::ops::attacking::box_movement::{
-    fc_sim_live_box_approach, fc_sim_live_box_strike, set_fc_sim_live_box_staging,
-};
-use open_football_core::r#match::engine::player::strategies::players::ops::attacking::forward_shot_decision::{
-    fc_sim_live_shot_bar_base, fc_sim_live_shot_settle_ms,
-    set_fc_sim_live_shot_bar_base, set_fc_sim_live_shot_settle_ms,
-};
-use open_football_core::r#match::engine::player::strategies::players::ops::duels::marker_evasion::{
-    fc_sim_live_evasion_edge, fc_sim_live_evasion_offset, fc_sim_live_read_span,
-    set_fc_sim_live_evasion_balance,
-};
+use open_football_core::r#match::engine::player::strategies::players::ops::attacking::box_movement::BoxMovement;
+use open_football_core::r#match::engine::player::strategies::players::ops::attacking::forward_shot_decision::ShotBarPopulation;
+use open_football_core::r#match::engine::player::strategies::players::ops::duels::marker_evasion::MarkerEvasion;
 use open_football_core::shared::fullname::FullName;
 use open_football_core::{
     MatchRuntime, PersonAttributes, PlayerAttributes, PlayerCollection, PlayerPositionType,
@@ -832,13 +824,13 @@ impl OpenFootballRuntime {
                 evasion_offset, evasion_edge, marking_read_span,
             };
             let balance_guard = LiveMatchBalanceGuard::activate(balance);
-            let applied_shot_bar_base = fc_sim_live_shot_bar_base();
-            let applied_shot_settle_ms = fc_sim_live_shot_settle_ms();
-            let applied_box_approach = fc_sim_live_box_approach();
-            let applied_box_strike = fc_sim_live_box_strike();
-            let applied_evasion_offset = fc_sim_live_evasion_offset();
-            let applied_evasion_edge = fc_sim_live_evasion_edge();
-            let applied_marking_read_span = fc_sim_live_read_span();
+            let applied_shot_bar_base = ShotBarPopulation::fc_sim_live_shot_bar_base();
+            let applied_shot_settle_ms = ShotBarPopulation::fc_sim_live_shot_settle_ms();
+            let applied_box_approach = BoxMovement::fc_sim_live_box_approach();
+            let applied_box_strike = BoxMovement::fc_sim_live_box_strike();
+            let applied_evasion_offset = MarkerEvasion::fc_sim_live_evasion_offset();
+            let applied_evasion_edge = MarkerEvasion::fc_sim_live_evasion_edge();
+            let applied_marking_read_span = MarkerEvasion::fc_sim_live_read_span();
             fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=shot_bar_base value={:.3} source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true",
                 fixture_id, applied_shot_bar_base);
             fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=shot_settle_ms value={} unit=ms source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true",
@@ -1083,9 +1075,9 @@ impl OpenFootballRuntime {
             serde_json::to_string(&payload)
                 .map_err(|error| format!("Could not serialize completed live fixture: {error}"))
         });
-        set_fc_sim_live_shot_bar_base(None);
-        set_fc_sim_live_box_staging(None, None);
-        set_fc_sim_live_evasion_balance(None, None, None);
+        ShotBarPopulation::set_fc_sim_live_shot_bar_base(None);
+        BoxMovement::set_fc_sim_live_box_staging(None, None);
+        MarkerEvasion::set_fc_sim_live_evasion_balance(None, None, None);
         GString::from(result.unwrap_or_else(|error| format!(
             "{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}",
             escape_json_string(&error)
