@@ -519,7 +519,16 @@ use open_football_core::r#match::{
 use open_football_core::r#match::FootballEngine;
 use open_football_core::r#match::squad::selection::SelectionContext;
 use open_football_core::r#match::engine::player::state::UserActionCommand;
-use open_football_core::r#match::engine::player::strategies::players::ops::attacking::forward_shot_decision::{fc_sim_live_shot_bar_base, set_fc_sim_live_shot_bar_base};
+use open_football_core::r#match::engine::player::strategies::players::ops::attacking::box_movement::{
+    fc_sim_live_box_approach, fc_sim_live_box_strike, set_fc_sim_live_box_staging,
+};
+use open_football_core::r#match::engine::player::strategies::players::ops::attacking::forward_shot_decision::{
+    fc_sim_live_shot_bar_base, set_fc_sim_live_shot_bar_base,
+};
+use open_football_core::r#match::engine::player::strategies::players::ops::duels::marker_evasion::{
+    fc_sim_live_evasion_edge, fc_sim_live_evasion_offset, fc_sim_live_read_span,
+    set_fc_sim_live_evasion_balance,
+};
 use open_football_core::shared::fullname::FullName;
 use open_football_core::{
     MatchRuntime, PersonAttributes, PlayerAttributes, PlayerCollection, PlayerPositionType,
@@ -730,13 +739,29 @@ impl OpenFootballRuntime {
             let player_states: serde_json::Value = serde_json::from_str(&player_states_json)
                 .map_err(|error| format!("Invalid FC_Sim player state payload: {error}"))?;
             if !player_states.is_object() { return Err(String::from("FC_Sim player state payload must be a JSON object")); }
-            let balance_value = player_states.get("__match_balance")
-                .and_then(|value| value.get("shot_bar_base"))
-                .and_then(|value| value.as_f64())
-                .map(|value| value as f32)
-                .unwrap_or(0.820);
-            if !balance_value.is_finite() || !(0.500..=1.200).contains(&balance_value) {
-                return Err(format!("Invalid match balance shot_bar_base={balance_value}; expected 0.500..=1.200"));
+            let balance = player_states.get("__match_balance");
+            let read_balance = |key: &str, default: f32| -> f32 {
+                balance.and_then(|value| value.get(key))
+                    .and_then(|value| value.as_f64())
+                    .map(|value| value as f32)
+                    .unwrap_or(default)
+            };
+            let shot_bar_base = read_balance("shot_bar_base", 0.820);
+            let box_approach = read_balance("box_approach", 0.480);
+            let box_strike = read_balance("box_strike", 0.650);
+            let evasion_offset = read_balance("evasion_offset", 64.0);
+            let evasion_edge = read_balance("evasion_edge", 0.850);
+            let marking_read_span = read_balance("marking_read_span", 24.0);
+            let ranges_valid = shot_bar_base.is_finite() && (0.500..=1.200).contains(&shot_bar_base)
+                && box_approach.is_finite() && (0.400..=0.550).contains(&box_approach)
+                && box_strike.is_finite() && (0.600..=0.850).contains(&box_strike)
+                && evasion_offset.is_finite() && (28.0..=64.0).contains(&evasion_offset)
+                && evasion_edge.is_finite() && (0.500..=0.850).contains(&evasion_edge)
+                && marking_read_span.is_finite() && (14.0..=24.0).contains(&marking_read_span);
+            if !ranges_valid {
+                return Err(format!(
+                    "Invalid match balance values shot_bar_base={shot_bar_base} box_approach={box_approach} box_strike={box_strike} evasion_offset={evasion_offset} evasion_edge={evasion_edge} marking_read_span={marking_read_span}"
+                ));
             }
             let home = build_kleague_squad_with_states(&home_club_id, 1, date, &player_states)?;
             let away = build_kleague_squad_with_states(&away_club_id, 2, date, &player_states)?;
@@ -750,10 +775,27 @@ impl OpenFootballRuntime {
             ForwardCensus::reset();
             helper_diag::HelperDiag::reset();
             live_shot_bar_config(&fixture_id);
-            set_fc_sim_live_shot_bar_base(Some(balance_value));
+            set_fc_sim_live_shot_bar_base(Some(shot_bar_base));
+            set_fc_sim_live_box_staging(Some(box_approach), Some(box_strike));
+            set_fc_sim_live_evasion_balance(Some(evasion_offset), Some(evasion_edge), Some(marking_read_span));
             let applied_shot_bar_base = fc_sim_live_shot_bar_base();
+            let applied_box_approach = fc_sim_live_box_approach();
+            let applied_box_strike = fc_sim_live_box_strike();
+            let applied_evasion_offset = fc_sim_live_evasion_offset();
+            let applied_evasion_edge = fc_sim_live_evasion_edge();
+            let applied_marking_read_span = fc_sim_live_read_span();
             fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=shot_bar_base value={:.3} source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true",
                 fixture_id, applied_shot_bar_base);
+            fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=box_approach value={:.3} source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true",
+                fixture_id, applied_box_approach);
+            fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=box_strike value={:.3} source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true",
+                fixture_id, applied_box_strike);
+            fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=evasion_offset value={:.3} source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true",
+                fixture_id, applied_evasion_offset);
+            fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=evasion_edge value={:.3} source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true",
+                fixture_id, applied_evasion_edge);
+            fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=marking_read_span value={:.3} source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true",
+                fixture_id, applied_marking_read_span);
             fc_print!("[FC_Sim][LIVE_MATCH_STARTED] fixture_id={} home={} away={} date={} seed={:?} diagnostics_reset=true",
                 fixture_id, home_club_id, away_club_id, date, config.seed);
             let session = LiveMatchSession::<840, 545>::new(home, away, config);
@@ -772,6 +814,8 @@ impl OpenFootballRuntime {
             Err(error) => {
                 // A failed start must never leave a process-wide override behind.
                 set_fc_sim_live_shot_bar_base(None);
+            set_fc_sim_live_box_staging(None, None);
+            set_fc_sim_live_evasion_balance(None, None, None);
                 format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))
             }
         };
