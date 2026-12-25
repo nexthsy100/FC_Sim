@@ -569,6 +569,7 @@ struct LiveMatchEntry {
     fixture_id: String,
     finish_logged: bool,
     balance: LiveMatchBalance,
+    balance_update_pending: bool,
 }
 
 thread_local! {
@@ -900,7 +901,7 @@ impl OpenFootballRuntime {
             let career_player_metadata = player_states.get("__career_player").cloned();
             let entry = LiveMatchEntry {
                 session, home_player_ids, away_player_ids, career_player_metadata,
-                fixture_id: fixture_id.clone(), finish_logged: false, balance,
+                fixture_id: fixture_id.clone(), finish_logged: false, balance, balance_update_pending: false,
             };
             LIVE_MATCH_SESSIONS.with(|sessions| { sessions.borrow_mut().insert(session_id, entry); });
             Ok(live_snapshot_json(session_id, snapshot))
@@ -962,6 +963,7 @@ impl OpenFootballRuntime {
             let entry = sessions.get_mut(&(session_id as u64))
                 .ok_or_else(|| String::from("unknown live match session"))?;
             entry.balance = balance;
+            entry.balance_update_pending = true;
             Ok::<(), String>(())
         });
         match result {
@@ -991,6 +993,20 @@ impl OpenFootballRuntime {
             }
             let session = sessions.get_mut(&(session_id as u64)).expect("session checked above");
             let balance_guard = LiveMatchBalanceGuard::activate(session.balance);
+            if session.balance_update_pending {
+                let applied = (
+                    ShotBarPopulation::fc_sim_live_shot_bar_base(),
+                    ShotBarPopulation::fc_sim_live_shot_settle_ms(),
+                    BoxMovement::fc_sim_live_box_approach(),
+                    BoxMovement::fc_sim_live_box_strike(),
+                    MarkerEvasion::fc_sim_live_evasion_offset(),
+                    MarkerEvasion::fc_sim_live_evasion_edge(),
+                    MarkerEvasion::fc_sim_live_read_span(),
+                );
+                fc_print!("[FC_Sim][MatchBalanceTickApplied] session_id={} values={{\"shot_bar_base\":{:.3},\"shot_settle_ms\":{},\"box_approach\":{:.3},\"box_strike\":{:.3},\"evasion_offset\":{:.1},\"evasion_edge\":{:.3},\"marking_read_span\":{:.1}}} engine_readback=true tick_budget={}",
+                    session_id, applied.0, applied.1, applied.2, applied.3, applied.4, applied.5, applied.6, tick_budget);
+                session.balance_update_pending = false;
+            }
             session.session.advance(tick_budget as usize);
             drop(balance_guard);
             let snapshot = session.session.snapshot();
