@@ -39,6 +39,17 @@ WARNING: [MatchBalanceSettings] INVALID_SAVED_VALUE key=box_approach fallback=0.
 [MATCH_BALANCE_CHECK_OK] SETTING_DEFAULTS_RESET_SUCCEEDS
 [MATCH_BALANCE_CHECK_OK] SETTING_DEFAULT_VALUE_RESTORED
 [MATCH_BALANCE_CHECK_OK] NATIVE_EXTENSION_CLASS_REGISTERED
+[MATCH_BALANCE_CHECK_OK] NATIVE_LIVE_BALANCE_UPDATE_API_REGISTERED
+[MATCH_BALANCE_CHECK_OK] MATCH_START_SCENE_RESOURCE_LOADS
+[MATCH_BALANCE_CHECK_OK] MATCH_START_SCENE_INSTANTIATES
+ERROR: [MatchStart] 경기 일정 또는 커리어 프로필을 찾을 수 없습니다.
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _show_error (res://scripts/screens/match_start.gd:788)
+       [1] _ready (res://scripts/screens/match_start.gd:73)
+       [2] _run (res://tools/verify_match_balance_settings.gd:86)
+[MATCH_BALANCE_CHECK_OK] IN_MATCH_SETTINGS_DIALOG_EXISTS
+[MATCH_BALANCE_CHECK_OK] SEVEN_IN_MATCH_LIVE_BALANCE_SLIDERS
 [MATCH_BALANCE_CHECK_OK] GAME_SETTINGS_SCENE_RESOURCE_LOADS
 [MATCH_BALANCE_CHECK_OK] GAME_SETTINGS_SCENE_INSTANTIATES
 [MATCH_BALANCE_CHECK_OK] SETTINGS_TAB_CONTAINER_EXISTS
@@ -61,4 +72,4 @@ WARNING: [MatchBalanceSettings] INVALID_SAVED_VALUE key=box_approach fallback=0.
 [MATCH_BALANCE_CHECK_OK] SLIDER_VALUE_IN_RANGE:evasion_edge
 [MATCH_BALANCE_CHECK_OK] SLIDER_EXISTS:marking_read_span
 [MATCH_BALANCE_CHECK_OK] SLIDER_VALUE_IN_RANGE:marking_read_span
-[MATCH_BALANCE_SETTINGS_VERIFY_OK] settings=7 sliders=7 tabs=2 native_extension=true live_match_started=false match_ticks=0
+[MATCH_BALANCE_SETTINGS_VERIFY_OK] settings=7 sliders=7 tabs=2 live_sliders=7 live_update_api=true native_extension=true live_match_started=false match_ticks=0
