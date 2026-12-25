@@ -2699,6 +2699,36 @@ mod tests {
         assert_eq!(p.in_state_time, 0, "transition must reset the state timer");
     }
 
+    #[cfg(feature = "match-logs")]
+    #[test]
+    fn takeball_transition_window_counters_track_entries_and_exits() {
+        let mut p = build_player(PlayerPositionType::MidfielderCenter);
+        assert_eq!(p.motion_trace.win_takeball_state_entries, 0);
+        assert_eq!(p.motion_trace.win_takeball_state_exits, 0);
+
+        p.transition_to(
+            PlayerState::Midfielder(MidfielderState::TakeBall),
+            TransitionSource::Handler,
+        );
+        assert_eq!(p.motion_trace.win_takeball_state_entries, 1);
+        assert_eq!(p.motion_trace.win_takeball_state_exits, 0);
+
+        p.transition_to(
+            PlayerState::Midfielder(MidfielderState::Standing),
+            TransitionSource::Handler,
+        );
+        assert_eq!(p.motion_trace.win_takeball_state_entries, 1);
+        assert_eq!(p.motion_trace.win_takeball_state_exits, 1);
+
+        // Repeating the same state is not an entry or an exit.
+        p.transition_to(
+            PlayerState::Midfielder(MidfielderState::Standing),
+            TransitionSource::Handler,
+        );
+        assert_eq!(p.motion_trace.win_takeball_state_entries, 1);
+        assert_eq!(p.motion_trace.win_takeball_state_exits, 1);
+    }
+
     #[test]
     fn redirect_to_fresh_resets_timer() {
         // Every entry into a timeout-driven state uses the fresh variant,
