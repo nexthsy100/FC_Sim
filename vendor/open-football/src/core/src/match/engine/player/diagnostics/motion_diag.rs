@@ -204,7 +204,7 @@ impl MotionTrace {
             }
             WaypointExit::Default => {
                 self.win_waypoint_default.set(self.win_waypoint_default.get() + 1);
-                self.win_waypoint_follow += 1;
+                self.win_waypoint_follow.set(self.win_waypoint_follow.get() + 1);
                 self.last_waypoint_exit.set("DEFAULT_FOLLOW");
             }
         }
@@ -1222,14 +1222,14 @@ mod tests {
         ] {
             trace.note_waypoint_exit(exit);
         }
-        assert_eq!(trace.win_waypoint_queries, 5);
-        assert_eq!(trace.win_waypoint_follow, 2);
-        assert_eq!(trace.win_waypoint_disarmed, 1);
-        assert_eq!(trace.win_waypoint_carrier, 1);
-        assert_eq!(trace.win_waypoint_chaser, 1);
-        assert_eq!(trace.win_waypoint_crowded, 1);
-        assert_eq!(trace.win_waypoint_default, 1);
-        assert_eq!(trace.last_waypoint_exit, "DEFAULT_FOLLOW");
+        assert_eq!(trace.win_waypoint_queries.get(), 5);
+        assert_eq!(trace.win_waypoint_follow.get(), 2);
+        assert_eq!(trace.win_waypoint_disarmed.get(), 1);
+        assert_eq!(trace.win_waypoint_carrier.get(), 1);
+        assert_eq!(trace.win_waypoint_chaser.get(), 1);
+        assert_eq!(trace.win_waypoint_crowded.get(), 1);
+        assert_eq!(trace.win_waypoint_default.get(), 1);
+        assert_eq!(trace.last_waypoint_exit.get(), "DEFAULT_FOLLOW");
     }
 
     #[test]
