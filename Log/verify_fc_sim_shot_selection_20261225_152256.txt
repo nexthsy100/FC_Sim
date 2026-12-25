@@ -1,0 +1,18 @@
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+error: failed to run custom build command for `core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)`
+
+Caused by:
+  process didn't exit successfully: `D:\FC\FC_Sim\vendor\open-football\target\debug\build\core/f18bc89c03f926ef\out\build_script_build` (exit code: 101)
+  --- stdout
+  cargo:rerun-if-changed=../../src
+  cargo:rerun-if-changed=../../build/function_structure.rs
+  cargo:rerun-if-changed=../../build/function-structure-baseline.txt
+
+  --- stderr
+
+  thread 'main' (19868) panicked at src\core\..\..\build\function_structure.rs:319:9:
+  production function structure is out of date
+
+  new module-level functions (move them onto a type):
+    src/core/src/match/engine/player/strategies/shared/players/ops/attacking/forward_shot_decision.rs::match::engine::player::strategies::shared::players::ops::attacking::forward_shot_decision::configured_shot_bar_base
+  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
