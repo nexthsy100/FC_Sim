@@ -1,0 +1,15 @@
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+error[E0425]: cannot find function `configured_shot_bar_base` in this scope
+    --> src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:8126:18
+     |
+8126 |         assert!((configured_shot_bar_base(Some("not-a-number"), None) - SHOT_BAR_BASE).abs() < 1e-6);
+     |                  ^^^^^^^^^^^^^^^^^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find function `configured_shot_bar_base` in this scope
+    --> src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:8127:18
+     |
+8127 |         assert!((configured_shot_bar_base(Some("4.0"), Some("NaN")) - SHOT_BAR_BASE).abs() < 1e-6);
+     |                  ^^^^^^^^^^^^^^^^^^^^^^^^ not found in this scope
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `core` (lib test) due to 2 previous errors
