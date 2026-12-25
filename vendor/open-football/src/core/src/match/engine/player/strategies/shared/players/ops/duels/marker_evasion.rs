@@ -48,6 +48,46 @@ use crate::r#match::{MatchPlayer, MatchPlayerLite, StateProcessingContext};
 use crate::mid_run_diag::EvasionDiag;
 use nalgebra::Vector3;
 use std::env::var;
+use std::sync::atomic::{AtomicU32, Ordering};
+
+static FC_SIM_LIVE_EVASION_OFFSET_BITS: AtomicU32 = AtomicU32::new(0);
+static FC_SIM_LIVE_EVASION_EDGE_BITS: AtomicU32 = AtomicU32::new(0);
+static FC_SIM_LIVE_READ_SPAN_BITS: AtomicU32 = AtomicU32::new(0);
+
+/// Set or clear the live FC_Sim marking/evasion calibration values.
+pub fn set_fc_sim_live_evasion_balance(
+    offset: Option<f32>,
+    edge: Option<f32>,
+    read_span: Option<f32>,
+) {
+    let offset_bits = offset
+        .filter(|v| v.is_finite() && (28.0..=64.0).contains(v))
+        .map(f32::to_bits)
+        .unwrap_or(0);
+    let edge_bits = edge
+        .filter(|v| v.is_finite() && (0.50..=0.85).contains(v))
+        .map(f32::to_bits)
+        .unwrap_or(0);
+    let read_span_bits = read_span
+        .filter(|v| v.is_finite() && (14.0..=24.0).contains(v))
+        .map(f32::to_bits)
+        .unwrap_or(0);
+    FC_SIM_LIVE_EVASION_OFFSET_BITS.store(offset_bits, Ordering::Release);
+    FC_SIM_LIVE_EVASION_EDGE_BITS.store(edge_bits, Ordering::Release);
+    FC_SIM_LIVE_READ_SPAN_BITS.store(read_span_bits, Ordering::Release);
+}
+
+pub fn fc_sim_live_evasion_offset() -> f32 {
+    MarkerEvasion::max_offset()
+}
+
+pub fn fc_sim_live_evasion_edge() -> f32 {
+    MarkerEvasion::edge_spread()
+}
+
+pub fn fc_sim_live_read_span() -> f32 {
+    MarkerEvasion::read_span()
+}
 
 /// What the attacker can see of the man marking him.
 #[derive(Clone, Copy)]
@@ -107,6 +147,10 @@ impl MarkerEvasion {
 
     #[inline]
     fn max_offset() -> f32 {
+        let live_bits = FC_SIM_LIVE_EVASION_OFFSET_BITS.load(Ordering::Acquire);
+        if live_bits != 0 {
+            return f32::from_bits(live_bits);
+        }
         use std::sync::OnceLock;
         static R: OnceLock<f32> = OnceLock::new();
         *R.get_or_init(|| {
@@ -126,6 +170,10 @@ impl MarkerEvasion {
 
     #[inline]
     fn edge_spread() -> f32 {
+        let live_bits = FC_SIM_LIVE_EVASION_EDGE_BITS.load(Ordering::Acquire);
+        if live_bits != 0 {
+            return f32::from_bits(live_bits);
+        }
         use std::sync::OnceLock;
         static R: OnceLock<f32> = OnceLock::new();
         *R.get_or_init(|| {
@@ -216,6 +264,10 @@ impl MarkerEvasion {
     /// which at running speed is the real metre-and-a-half of
     /// separation a good mover buys at the moment the ball is played.
     pub(crate) fn read_span() -> f32 {
+        let live_bits = FC_SIM_LIVE_READ_SPAN_BITS.load(Ordering::Acquire);
+        if live_bits != 0 {
+            return f32::from_bits(live_bits);
+        }
         use std::sync::OnceLock;
         static V: OnceLock<f32> = OnceLock::new();
         *V.get_or_init(|| {
