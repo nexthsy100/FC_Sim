@@ -496,7 +496,8 @@ fn parse_live_match_balance(parsed: &serde_json::Value) -> Result<LiveMatchBalan
         read("marking_read_span"),
     );
     let valid = values.0.is_finite() && (0.500..=1.200).contains(&values.0)
-        && values.1.is_finite() && (0.0..=1800000.0).contains(&values.1)
+        && values.1.is_finite() && values.1.fract() == 0.0
+        && (0.0..=1800000.0).contains(&values.1)
         && values.2.is_finite() && (0.400..=0.480).contains(&values.2)
         && values.3.is_finite() && (0.650..=0.850).contains(&values.3)
         && values.4.is_finite() && (28.0..=64.0).contains(&values.4)
@@ -580,6 +581,17 @@ mod live_match_balance_scope_tests {
             "marking_read_span": 24.0
         });
         assert!(parse_live_match_balance(&wrong_type).err().unwrap().contains("shot_bar_base"));
+    }
+
+    #[test]
+    fn live_balance_payload_rejects_fractional_milliseconds() {
+        let invalid = serde_json::json!({
+            "shot_bar_base": 0.820, "shot_settle_ms": 900000.5,
+            "box_approach": 0.480, "box_strike": 0.650,
+            "evasion_offset": 64.0, "evasion_edge": 0.850,
+            "marking_read_span": 24.0
+        });
+        assert!(parse_live_match_balance(&invalid).err().unwrap().contains("outside allowed ranges"));
     }
 
     #[test]
