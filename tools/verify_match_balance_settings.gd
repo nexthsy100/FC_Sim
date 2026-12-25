@@ -80,11 +80,15 @@ func _run() -> void:
 	_collect_sliders(screen, sliders)
 	_check(sliders.size() == 7, "SEVEN_BALANCE_SLIDERS")
 
-	var controls: Dictionary = screen.get("_setting_controls")
+	var controls_value: Variant = screen.get("_setting_controls")
+	_check(controls_value is Dictionary, "NAMED_BALANCE_CONTROLS_DICTIONARY")
+	var controls: Dictionary = controls_value if controls_value is Dictionary else {}
 	_check(controls.size() == 7, "SEVEN_NAMED_BALANCE_CONTROLS")
 	for key in expected_keys:
 		var control_data: Variant = controls.get(key, {})
-		var slider := control_data.get("slider") as HSlider if control_data is Dictionary else null
+		var slider: HSlider = null
+		if control_data is Dictionary:
+			slider = control_data.get("slider") as HSlider
 		_check(slider != null, "SLIDER_EXISTS:" + key)
 		if slider != null:
 			_check(slider.value >= slider.min_value and slider.value <= slider.max_value,
