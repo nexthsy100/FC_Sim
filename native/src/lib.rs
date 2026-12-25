@@ -921,7 +921,7 @@ impl OpenFootballRuntime {
         if session_id <= 0 {
             return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"session_id must be positive\"}");
         }
-        let parsed: serde_json::Value = match serde_json::from_str(&balance_json.to_string()) {
+        let parsed: serde_json::Value = match serde_json::from_str::<serde_json::Value>(&balance_json.to_string()) {
             Ok(value) if value.is_object() => value,
             Ok(_) => return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"match balance payload must be a JSON object\"}"),
             Err(error) => return GString::from(format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"invalid match balance payload: {}\"}}", escape_json_string(&error.to_string())).as_str()),
