@@ -2113,13 +2113,18 @@ impl MatchPlayer {
         }
 
         let step = (pos - t.prev_pos).norm();
-        t.note_movement_sample(
-            t.last_velocity_result_present,
-            t.last_velocity_result.xy().norm(),
-            pre_move_velocity.xy().norm(),
-            step,
+        let movement_result_present = t.last_velocity_result_present;
+        let movement_result_speed = t.last_velocity_result.xy().norm();
+        let movement_applied_speed = pre_move_velocity.xy().norm();
+        let movement_boundary_changed =
             boundary_velocity_delta >= motion_diag::STILL_STEP_U
-                || boundary_position_delta >= motion_diag::STILL_STEP_U,
+                || boundary_position_delta >= motion_diag::STILL_STEP_U;
+        t.note_movement_sample(
+            movement_result_present,
+            movement_result_speed,
+            movement_applied_speed,
+            step,
+            movement_boundary_changed,
         );
         t.prev_pos = pos;
         t.win_path += step;
