@@ -79,23 +79,6 @@ pub enum TakeBallStationaryCause {
     AppliedVelocityWithoutDisplacement,
 }
 
-#[inline]
-pub fn takeball_stationary_cause(
-    velocity_result_present: bool,
-    velocity_result_speed: f32,
-    pre_move_speed: f32,
-) -> TakeBallStationaryCause {
-    if pre_move_speed >= STILL_STEP_U {
-        TakeBallStationaryCause::AppliedVelocityWithoutDisplacement
-    } else if !velocity_result_present {
-        TakeBallStationaryCause::NoFreshVelocityResult
-    } else if velocity_result_speed < STILL_STEP_U {
-        TakeBallStationaryCause::ExplicitZeroVelocityResult
-    } else {
-        TakeBallStationaryCause::NonzeroResultSuppressedBeforeMove
-    }
-}
-
 /// Minimum per-tick speed for a velocity sample to take part in the
 /// reversal test — below this the direction is noise, not a decision.
 pub const REVERSAL_MIN_SPEED_U: f32 = 0.05;
@@ -365,6 +348,24 @@ impl MotionDiagnostics {
     #[inline]
     pub fn motion_window_elapsed(start_t_ms: u64, end_t_ms: u64) -> bool {
         end_t_ms >= start_t_ms && end_t_ms - start_t_ms >= MOTION_WINDOW_MS
+    }
+
+    /// Classify why a TakeBall sample had no measurable displacement.
+    #[inline]
+    pub fn takeball_stationary_cause(
+        velocity_result_present: bool,
+        velocity_result_speed: f32,
+        pre_move_speed: f32,
+    ) -> TakeBallStationaryCause {
+        if pre_move_speed >= STILL_STEP_U {
+            TakeBallStationaryCause::AppliedVelocityWithoutDisplacement
+        } else if !velocity_result_present {
+            TakeBallStationaryCause::NoFreshVelocityResult
+        } else if velocity_result_speed < STILL_STEP_U {
+            TakeBallStationaryCause::ExplicitZeroVelocityResult
+        } else {
+            TakeBallStationaryCause::NonzeroResultSuppressedBeforeMove
+        }
     }
 
     /// Stamp an awarded stoppage without changing match behaviour.
@@ -1425,19 +1426,19 @@ mod tests {
         use TakeBallStationaryCause::*;
 
         assert_eq!(
-            takeball_stationary_cause(false, 0.0, 0.0),
+            MotionDiagnostics::takeball_stationary_cause(false, 0.0, 0.0),
             NoFreshVelocityResult
         );
         assert_eq!(
-            takeball_stationary_cause(true, 0.0, 0.0),
+            MotionDiagnostics::takeball_stationary_cause(true, 0.0, 0.0),
             ExplicitZeroVelocityResult
         );
         assert_eq!(
-            takeball_stationary_cause(true, 0.5, 0.0),
+            MotionDiagnostics::takeball_stationary_cause(true, 0.5, 0.0),
             NonzeroResultSuppressedBeforeMove
         );
         assert_eq!(
-            takeball_stationary_cause(false, 0.0, STILL_STEP_U),
+            MotionDiagnostics::takeball_stationary_cause(false, 0.0, STILL_STEP_U),
             AppliedVelocityWithoutDisplacement
         );
     }
