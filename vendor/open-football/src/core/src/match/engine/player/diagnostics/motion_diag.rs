@@ -113,6 +113,20 @@ pub struct MotionTrace {
     pub win_zero_applied_velocity_ticks: u32,
     /// Number of intentional LOD-skipped updates in the open motion window.
     pub win_lod_skip_ticks: u32,
+    /// Full-AI decisions made while the handler was in a TakeBall state.
+    pub win_takeball_full_ai_ticks: u32,
+    /// TakeBall handler decisions that supplied an explicit velocity.
+    pub win_takeball_velocity_result_ticks: u32,
+    /// TakeBall handler decisions that supplied no new velocity.
+    pub win_takeball_no_velocity_result_ticks: u32,
+    /// TakeBall handler decisions that explicitly requested zero velocity.
+    pub win_takeball_zero_velocity_result_ticks: u32,
+    /// TakeBall decisions whose post-limiter velocity was near zero.
+    pub win_takeball_zero_applied_velocity_ticks: u32,
+    /// TakeBall movement samples with negligible actual displacement.
+    pub win_takeball_still_ticks: u32,
+    /// TakeBall movement samples with applied velocity but negligible displacement.
+    pub win_takeball_pre_move_velocity_still_ticks: u32,
     /// Per-window waypoint predicate outcomes. These identify whether the
     /// legacy route was eligible to steer, not whether it was the final
     /// movement target after state-specific steering and shape constraints.
@@ -238,6 +252,13 @@ impl Default for MotionTrace {
             win_zero_velocity_result_ticks: 0,
             win_zero_applied_velocity_ticks: 0,
             win_lod_skip_ticks: 0,
+            win_takeball_full_ai_ticks: 0,
+            win_takeball_velocity_result_ticks: 0,
+            win_takeball_no_velocity_result_ticks: 0,
+            win_takeball_zero_velocity_result_ticks: 0,
+            win_takeball_zero_applied_velocity_ticks: 0,
+            win_takeball_still_ticks: 0,
+            win_takeball_pre_move_velocity_still_ticks: 0,
             win_waypoint_queries: Cell::new(0),
             win_waypoint_follow: Cell::new(0),
             win_waypoint_disarmed: Cell::new(0),
