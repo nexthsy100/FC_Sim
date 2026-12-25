@@ -523,6 +523,15 @@ func _process(delta: float) -> void:
 		_motion_diag_advance_total_ms += advance_elapsed_ms
 		_motion_diag_advance_max_ms = maxf(_motion_diag_advance_max_ms, advance_elapsed_ms)
 		_motion_diag_advance_batches += 1
+		if advance_elapsed_ms >= 100.0:
+			var slow_snapshot: Dictionary = advanced.get("snapshot", {})
+			print("[MatchAdvanceSlowCall] elapsed_ms=%.2f tick_budget=10 frame_delta=%.4f accumulator=%.4f match_clock_ms=%d period=%s status=%s playing_phase=%s" % [
+				advance_elapsed_ms, delta, _live_accumulator,
+				int(slow_snapshot.get("match_clock_ms", 0)),
+				str(slow_snapshot.get("period", "unknown")),
+				str(slow_snapshot.get("status", "unknown")),
+				str(slow_snapshot.get("playing_phase", "unknown"))
+			])
 		if not bool(advanced.get("success", false)):
 			var failure_reason := str(advanced.get("error", "unknown"))
 			_started = false
@@ -586,8 +595,10 @@ func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
 	var dead_time_reason := str(snapshot.get("dead_time_reason", ""))
 	var playing_phase := str(snapshot.get("playing_phase", "unknown"))
 	var restart_origin := str(snapshot.get("restart_origin", "none"))
-	var expected_stoppage := not dead_time_reason.is_empty() or playing_phase.begins_with("Dead")
-	var freeze_classification := "EXPECTED_STOPPAGE" if expected_stoppage else "UNEXPECTED_LIVE_FREEZE"
+	var expected_stoppage := playing_phase.begins_with("Dead")
+	if playing_phase == "unknown" and not dead_time_reason.is_empty():
+		expected_stoppage = true
+	var freeze_classification := "EXPECTED_STOPPAGE" if expected_stoppage else ("BALL_STATIONARY_DURING_LIVE_PLAY" if playing_phase == "Live" else "UNEXPECTED_LIVE_FREEZE")
 
 	var moved_player_ids: Array[String] = []
 	var same_player_set := _motion_diag_last_all_positions_valid and current_positions.size() == _motion_diag_last_all_positions.size()
