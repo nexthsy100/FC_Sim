@@ -6357,6 +6357,22 @@ const SHOT_BAR_BASE: f32 = 0.820;
 const SHOT_BAR_MIN: f32 = 0.500;
 const SHOT_BAR_MAX: f32 = 1.200;
 
+// A live FC_Sim fixture may override the process default before its session is
+// created. Zero means "use the environment/default value". The override is
+// cleared when that live fixture is finished or cancelled.
+static FC_SIM_LIVE_SHOT_BAR_BITS: std::sync::atomic::AtomicU32 =
+    std::sync::atomic::AtomicU32::new(0);
+
+/// Set or clear the shot-selection base for the active FC_Sim live fixture.
+/// The value is read on every decision so a setting is not trapped by OnceLock.
+pub fn set_fc_sim_live_shot_bar_base(value: Option<f32>) {
+    let bits = value
+        .filter(|v| v.is_finite() && (SHOT_BAR_MIN..=SHOT_BAR_MAX).contains(v))
+        .map(f32::to_bits)
+        .unwrap_or(0);
+    FC_SIM_LIVE_SHOT_BAR_BITS.store(bits, std::sync::atomic::Ordering::Release);
+}
+
 /// FC_Sim owns the primary tuning knob. The legacy Open Football variable
 /// remains a fallback for existing diagnostic/tuning workflows.
 impl ShotBarPopulation {
@@ -6378,6 +6394,10 @@ impl ShotBarPopulation {
 impl ShotBarPopulation {
     #[inline]
     fn base() -> f32 {
+        let live_bits = FC_SIM_LIVE_SHOT_BAR_BITS.load(std::sync::atomic::Ordering::Acquire);
+        if live_bits != 0 {
+            return f32::from_bits(live_bits);
+        }
         use std::sync::OnceLock;
         static R: OnceLock<f32> = OnceLock::new();
         *R.get_or_init(|| {
