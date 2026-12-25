@@ -65,7 +65,11 @@ func get_native_payload() -> Dictionary:
 
 
 func get_setting_keys() -> Array[String]:
-	return ["shot_bar_base", "shot_settle_ms", "box_approach", "box_strike", "evasion_offset", "evasion_edge", "marking_read_span"]
+	var keys: Array[String] = [
+		"shot_bar_base", "shot_settle_ms", "box_approach", "box_strike",
+		"evasion_offset", "evasion_edge", "marking_read_span"
+	]
+	return keys
 
 
 func reset_defaults() -> bool:
