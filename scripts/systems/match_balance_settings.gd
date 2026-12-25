@@ -3,6 +3,7 @@ extends Node
 ## Values are snapshotted into the live fixture payload at kickoff.
 
 const CONFIG_PATH := "user://match_balance.cfg"
+const VALUE_EPSILON := 0.00001
 const DEFAULTS := {
 	"shot_bar_base": 0.820,
 	"shot_settle_ms": 900000.0,
@@ -104,8 +105,11 @@ func _load_settings() -> void:
 				continue
 			var value := float(raw)
 			var limits: Vector3 = LIMITS[key]
-			if is_finite(value) and value >= limits.x and value <= limits.y:
-				_values[key] = snappedf(value, limits.z)
+			if is_finite(value) and value >= limits.x - VALUE_EPSILON and value <= limits.y + VALUE_EPSILON:
+				# ConfigFile float round-trips can differ by a few ULPs at slider endpoints.
+				# Accept only this tiny representation error, clamp to the declared range,
+				# then apply the normal slider step so legitimate out-of-range values remain rejected.
+				_values[key] = snappedf(clampf(value, limits.x, limits.y), limits.z)
 			else:
 				push_warning("[MatchBalanceSettings] INVALID_SAVED_VALUE key=%s fallback=%s" % [key, DEFAULTS[key]])
 	elif error != ERR_FILE_NOT_FOUND:
