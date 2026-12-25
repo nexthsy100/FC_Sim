@@ -241,7 +241,9 @@ func _add_balance_slider(parent: VBoxContainer, key: String, title_text: String,
 
 	_setting_controls[key] = {"slider": slider, "value_label": value_label}
 	_update_setting_value_label(key, slider.value)
-	slider.value_changed.connect(_on_balance_setting_changed.bind(key))
+	slider.value_changed.connect(_on_balance_preview_changed.bind(key))
+	slider.drag_ended.connect(_on_balance_slider_drag_ended.bind(key))
+	slider.focus_exited.connect(_on_balance_slider_focus_exited.bind(key))
 	parent.add_child(card)
 
 
@@ -268,15 +270,31 @@ func _add_read_only_row(parent: VBoxContainer, title_text: String, value_text: S
 	parent.add_child(card)
 
 
-func _on_balance_setting_changed(value: float, key: String) -> void:
+func _on_balance_preview_changed(value: float, key: String) -> void:
 	_update_setting_value_label(key, value)
+	_status.text = "변경 중 · 저장은 슬라이더 조작을 마치면 완료됩니다."
+
+
+func _on_balance_slider_drag_ended(_value_changed: bool, key: String) -> void:
+	_commit_balance_setting(key)
+
+
+func _on_balance_slider_focus_exited(key: String) -> void:
+	_commit_balance_setting(key)
+
+
+func _commit_balance_setting(key: String) -> void:
+	var controls: Dictionary = _setting_controls.get(key, {})
+	var slider: HSlider = controls.get("slider")
+	if not is_instance_valid(slider):
+		return
+	var value := slider.value
+	if is_equal_approx(value, MatchBalanceSettings.get_value(key)):
+		return
 	if MatchBalanceSettings.set_value(key, value):
 		_status.text = "저장 완료 · %s = %s · 다음 라이브 경기 시작 시 적용" % [key, _format_setting_value(key, value)]
 	else:
-		var controls: Dictionary = _setting_controls.get(key, {})
-		var slider: HSlider = controls.get("slider")
-		if is_instance_valid(slider):
-			slider.set_value_no_signal(MatchBalanceSettings.get_value(key))
+		slider.set_value_no_signal(MatchBalanceSettings.get_value(key))
 		_update_setting_value_label(key, MatchBalanceSettings.get_value(key))
 		_status.text = "저장 실패 · 기존 저장값을 유지했습니다."
 
