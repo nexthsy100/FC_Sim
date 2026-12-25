@@ -124,6 +124,16 @@
 - 회전·마그누스 계수, 최대 스핀, 속도 상한, 정지 임계값도 공의 실제 이동 궤적을 결정한다.
 - 이 값들은 경기 밸런스보다는 공의 물리 규격·단위 체계에 해당하므로 설정 탭에서 조절하지 않는다.
 
+### 기존 개발용 A/B 스위치
+
+다음 환경변수는 경기 결과에 영향을 줄 수 있지만, 숫자형 밸런스 계수가 아니라 모델을 켜고 끄거나 과거 판정 경로를 복원하는 개발·회귀검증 스위치다. 일반 게임 설정에는 노출하지 않는다.
+
+- 공격/공간: `OF_BOX_STAGE_OFF`, `OF_EVASION_LEGACY`
+- 압박/선수 능력: `OF_TEAMWORK_PRESS_OFF`, `OF_LATE_ATTENTION_OFF`
+- 골키퍼/선방 경로: `OF_KEEPER_TIP`, `OF_SAVE_SETTLE`, `OF_SAVE_AT_LINE`, `OF_SAVE_BEATEN`
+
+이 스위치들은 전체 판정 경로를 바꾸므로 일반 사용자가 조절하는 밸런스 슬라이더와 분리한다.
+
 ## FC_Sim 쪽 기존 입력과 진단
 
 - 경기 전술 입력은 별도 저장값으로 전달된다: mentality, build_up, pressing, defensive_line, width, tempo. 이는 경기 밸런스 전역 계수가 아니라 사용자가 선택하는 전술 입력이다.
