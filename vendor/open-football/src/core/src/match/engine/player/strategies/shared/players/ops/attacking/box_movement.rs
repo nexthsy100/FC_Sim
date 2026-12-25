@@ -75,6 +75,32 @@ use crate::mid_run_diag::BoxSlotDiag;
 use nalgebra::Vector3;
 use std::env::var;
 use std::f32::consts::TAU;
+use std::sync::atomic::{AtomicU32, Ordering};
+
+static FC_SIM_LIVE_BOX_APPROACH_BITS: AtomicU32 = AtomicU32::new(0);
+static FC_SIM_LIVE_BOX_STRIKE_BITS: AtomicU32 = AtomicU32::new(0);
+
+/// Set or clear the live FC_Sim box-staging thresholds. Zero means no override.
+pub fn set_fc_sim_live_box_staging(approach: Option<f32>, strike: Option<f32>) {
+    let approach_bits = approach
+        .filter(|v| v.is_finite() && (0.40..=0.55).contains(v))
+        .map(f32::to_bits)
+        .unwrap_or(0);
+    let strike_bits = strike
+        .filter(|v| v.is_finite() && (0.60..=0.85).contains(v))
+        .map(f32::to_bits)
+        .unwrap_or(0);
+    FC_SIM_LIVE_BOX_APPROACH_BITS.store(approach_bits, Ordering::Release);
+    FC_SIM_LIVE_BOX_STRIKE_BITS.store(strike_bits, Ordering::Release);
+}
+
+pub fn fc_sim_live_box_approach() -> f32 {
+    BoxMovement::approach()
+}
+
+pub fn fc_sim_live_box_strike() -> f32 {
+    BoxMovement::strike()
+}
 
 pub struct BoxMovement;
 
@@ -124,6 +150,10 @@ impl BoxMovement {
     /// picked. Read once per process.
     #[inline]
     fn approach() -> f32 {
+        let live_bits = FC_SIM_LIVE_BOX_APPROACH_BITS.load(Ordering::Acquire);
+        if live_bits != 0 {
+            return f32::from_bits(live_bits);
+        }
         use std::sync::OnceLock;
         static R: OnceLock<f32> = OnceLock::new();
         *R.get_or_init(|| Self::env_f32("OF_BOX_APPROACH", Self::APPROACH))
@@ -131,6 +161,10 @@ impl BoxMovement {
 
     #[inline]
     fn strike() -> f32 {
+        let live_bits = FC_SIM_LIVE_BOX_STRIKE_BITS.load(Ordering::Acquire);
+        if live_bits != 0 {
+            return f32::from_bits(live_bits);
+        }
         use std::sync::OnceLock;
         static R: OnceLock<f32> = OnceLock::new();
         *R.get_or_init(|| Self::env_f32("OF_BOX_STRIKE", Self::STRIKE))
