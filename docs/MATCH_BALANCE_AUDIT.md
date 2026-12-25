@@ -83,11 +83,43 @@
 - 예: `CENTRAL=0.17`, `MISS_FLOOR=0.03`, `MISS_SPREAD=0.12`, `WALL_CLEARANCE=2.4`, `PACE_FLOOR=1.7`, `PACE_SPREAD=0.4`.
 - 세트피스 전용 모델이므로 일반 슈팅 선택 기준과 분리해야 한다.
 
-### 선수 능력치 / 골키퍼 / 체력
+### 패스 선택 / 스루패스
 
-- `skill/effective_skill.rs`는 피로, 경기 후반 정신적 저하, 스태미나 완화 등을 기술 능력에 반영한다.
-- `skill/goalkeeper_skill.rs`는 골키퍼 전용 능력 조합을 제공한다.
-- 골키퍼 선방 모델과 슈팅 후 결과 모델은 슈팅 선택 기준과 별개다. 슈팅 기준 슬라이더는 슈팅이 선택될 확률에 관여하며, 슈팅 정확도/xG/골키퍼 선방률을 직접 조정하지 않는다.
+소스: `strategies/shared/passing/evaluator.rs`, `strategies/shared/passing/through_ball.rs`
+
+- 패스 평가기에는 `LONG_PASS_DISTANCE=240.0`, 공간 반경 `8.0/18.0/30.0`, 페널티 박스 `132.0 × 72.0`, `MIN_PASS_SCORE=0.15` 등이 있다.
+- 스루패스 모델은 `BAR_BASE=0.60`, `BAR_SPREAD=0.30`, 거리 `9–45m`, 리드 거리 `5–22m`, 통로 폭 `2.6m`, 골키퍼 keepout `9m` 등을 사용한다.
+- 이 값들은 패스 후보 평가와 통로·수비 경합을 함께 구성한다. 단일 패스 성공률이 아니므로 현재는 읽기 전용이다.
+
+### 골키퍼 선방 / 처리
+
+소스: `ball/ball/contest/save.rs`, `strategies/shared/players/ops/skill/goalkeeper_skill.rs`
+
+| 상수 | 기본값 | 역할 |
+|---|---:|---|
+| `SKILL_FLOOR` / `SKILL_SLOPE` | 0.510 / 0.265 | 골키퍼 능력치가 선방 모델에 반영되는 중심 수준과 능력 차이 폭 |
+| `MIN_SAVE` / `MAX_SAVE` | 0.080 / 0.920 | 선방 확률 안전 범위 |
+| `CENTRED_BASE` / `STRETCH_PENALTY` | 1.120 / 0.420 | 슈팅이 골키퍼 정면에서 얼마나 벗어났는지에 따른 기하 난도 |
+| `HOLD_BASE` / `HOLD_DIFFICULTY` | 0.710 / 1.300 | 선방 후 공을 잡아내는 비율과 슈팅 난도 보정 |
+| `POPULATION_HANDLING` / `HANDS_SPREAD` | 0.530 / 1.100 | 핸들링 능력 차이의 중심값과 영향 폭 |
+| `SAFE_SHARE` | 0.680 | 잡지 못한 선방 중 안전한 방향으로 쳐내는 비율 |
+| `FULL_STRETCH_TICKS` | `45 × SHOT_TEMPO` | 최대 다이빙 범위에 도달하는 시간 |
+
+이 계수들은 선방률·캐치율·리바운드 위험이 서로 연결되어 있다. 개별 조절은 선방률만 바꾸지 않고 골·세컨드볼·코너 공급까지 바꾸므로 캘리브레이션 재검증 전에는 노출하지 않는다.
+
+### 선수 능력치 / 체력
+
+- `skill/effective_skill.rs`는 피로, 경기 후반 정신적 저하, 교체 선수의 경기 템포 적응 등을 기술 능력에 반영한다. 피로 상한은 기술 0.22, 정신 0.18, 폭발력 0.32이며 정상 컨디션 기준은 0.80이다.
+- `skill/goalkeeper_skill.rs`는 골키퍼 전용 능력 조합을 제공한다. 모집단 읽기 기준은 0.479다.
+- 슈팅 기준 슬라이더는 슈팅 선택 확률에 관여하며, 슈팅 정확도/xG/골키퍼 선방률을 직접 조정하지 않는다.
+
+### 공 궤적 / 물리 규격
+
+소스: `ball/ball/flight/ballistics.rs`, `flight/motion.rs`, `flight/roll.rs`
+
+- 지면 마찰 `GROUND_FRICTION=0.0016`, 중력 `GRAVITY_PER_TICK=9.81 × 0.01 × 0.01`, 공기 저항 `AIR_DRAG_PER_TICK=0.04 × 0.016 / 0.43`, 바운스 계수 `0.30` 등이 사용된다.
+- 회전·마그누스 계수, 최대 스핀, 속도 상한, 정지 임계값도 공의 실제 이동 궤적을 결정한다.
+- 이 값들은 경기 밸런스보다는 공의 물리 규격·단위 체계에 해당하므로 설정 탭에서 조절하지 않는다.
 
 ## FC_Sim 쪽 기존 입력과 진단
 
