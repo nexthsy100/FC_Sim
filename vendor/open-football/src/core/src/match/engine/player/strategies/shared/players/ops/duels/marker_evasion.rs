@@ -541,3 +541,16 @@ impl MarkerEvasion {
         1.0 + read.tightness * read.edge * 0.65
     }
 }
+
+
+#[cfg(test)]
+mod fc_sim_live_balance_evasion_tests {
+    #[test]
+    fn fc_sim_live_balance_evasion_values_roundtrip() {
+        super::set_fc_sim_live_evasion_balance(Some(40.0), Some(0.70), Some(18.0));
+        assert!((super::fc_sim_live_evasion_offset() - 40.0).abs() < 1e-6);
+        assert!((super::fc_sim_live_evasion_edge() - 0.70).abs() < 1e-6);
+        assert!((super::fc_sim_live_read_span() - 18.0).abs() < 1e-6);
+        super::set_fc_sim_live_evasion_balance(None, None, None);
+    }
+}
