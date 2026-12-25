@@ -814,8 +814,8 @@ impl OpenFootballRuntime {
             Err(error) => {
                 // A failed start must never leave a process-wide override behind.
                 set_fc_sim_live_shot_bar_base(None);
-            set_fc_sim_live_box_staging(None, None);
-            set_fc_sim_live_evasion_balance(None, None, None);
+                set_fc_sim_live_box_staging(None, None);
+                set_fc_sim_live_evasion_balance(None, None, None);
                 format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))
             }
         };
@@ -924,6 +924,8 @@ impl OpenFootballRuntime {
         });
         if removed {
             set_fc_sim_live_shot_bar_base(None);
+            set_fc_sim_live_box_staging(None, None);
+            set_fc_sim_live_evasion_balance(None, None, None);
             GString::from("{\"status\":\"LIVE_MATCH_CANCELLED\"}")
         } else {
             GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"Unknown live match session ID\"}")
@@ -1026,6 +1028,8 @@ impl OpenFootballRuntime {
                 .map_err(|error| format!("Could not serialize completed live fixture: {error}"))
         });
         set_fc_sim_live_shot_bar_base(None);
+        set_fc_sim_live_box_staging(None, None);
+        set_fc_sim_live_evasion_balance(None, None, None);
         GString::from(result.unwrap_or_else(|error| format!(
             "{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}",
             escape_json_string(&error)
