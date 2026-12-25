@@ -1354,3 +1354,138 @@ impl MatchLoopState {
         self.transition_window_remaining = self.transition_window_remaining.saturating_sub(1);
     }
 }
+
+
+#[cfg(test)]
+mod halftime_relocation_tests {
+    use super::*;
+    use crate::club::player::builder::PlayerBuilder;
+    use crate::club::player::{PlayerPosition, PlayerPositions};
+    use crate::club::team::tactics::MatchTacticType;
+    use crate::r#match::MatchPlayer;
+    use crate::shared::fullname::FullName;
+    use crate::{PersonAttributes, PlayerAttributes, PlayerPositionType, PlayerSkills, Tactics};
+    use chrono::NaiveDate;
+
+    const POSITIONS: [PlayerPositionType; 11] = [
+        PlayerPositionType::Goalkeeper,
+        PlayerPositionType::DefenderLeft,
+        PlayerPositionType::DefenderCenterLeft,
+        PlayerPositionType::DefenderCenterRight,
+        PlayerPositionType::DefenderRight,
+        PlayerPositionType::MidfielderCenterLeft,
+        PlayerPositionType::MidfielderCenterRight,
+        PlayerPositionType::AttackingMidfielderLeft,
+        PlayerPositionType::AttackingMidfielderCenter,
+        PlayerPositionType::AttackingMidfielderRight,
+        PlayerPositionType::Striker,
+    ];
+
+    fn test_squad(team_id: u32, first_player_id: u32) -> MatchSquad {
+        let birth = NaiveDate::from_ymd_opt(1998, 5, 1).unwrap();
+        let mut skills = PlayerSkills::default();
+        skills.physical.pace = 14.0;
+        skills.physical.acceleration = 14.0;
+        skills.physical.agility = 14.0;
+        skills.physical.stamina = 14.0;
+        let main_squad = POSITIONS.iter().enumerate().map(|(index, position)| {
+            let id = first_player_id + index as u32;
+            let player = PlayerBuilder::new()
+                .id(id)
+                .full_name(FullName::new("Half".to_string(), format!("Test{id}")))
+                .birth_date(birth)
+                .country_id(1)
+                .attributes(PersonAttributes::default())
+                .skills(skills.clone())
+                .positions(PlayerPositions {
+                    positions: vec![PlayerPosition { position: *position, level: 18 }],
+                })
+                .player_attributes(PlayerAttributes {
+                    condition: 9000,
+                    current_ability: 150,
+                    ..Default::default()
+                })
+                .build()
+                .unwrap();
+            MatchPlayer::from_player(team_id, &player, *position, false, None)
+        }).collect();
+
+        MatchSquad {
+            team_id,
+            team_name: format!("HalfTime{team_id}"),
+            tactics: Tactics::new(MatchTacticType::T4231),
+            main_squad,
+            substitutes: vec![],
+            captain_id: None,
+            vice_captain_id: None,
+            penalty_taker_id: None,
+            free_kick_taker_id: None,
+            selection_omissions: vec![],
+            overlooked: vec![],
+            selection: Default::default(),
+            coach_snapshot: None,
+            coach_card: None,
+            familiarity: None,
+        }
+    }
+
+    fn halftime_session() -> LiveMatchSession<840, 545> {
+        let mut session = LiveMatchSession::new(
+            test_squad(1, 100),
+            test_squad(2, 200),
+            MatchEngineConfig::seeded(0x4841_4C46_5449_4D45),
+        );
+        // Enter the isolated relocation state directly: this test does not
+        // run a match clock or simulate either half to reach half-time.
+        session.half_time_waiting = true;
+        for player in &mut session.field.players {
+            player.start_position = player.position;
+            player.position.x += 35.0;
+            player.position.y += 18.0;
+            player.velocity.x = 0.0;
+            player.velocity.y = 0.0;
+        }
+        session
+    }
+
+    #[test]
+    fn relocation_moves_players_without_advancing_match_or_ball() {
+        let mut session = halftime_session();
+        let before_clock = session.context.total_match_time;
+        let before_tick = session.context.current_tick();
+        let before_ball = session.field.ball.position;
+        let before_player = session.field.players[0].position;
+
+        assert!(!session.advance(50), "normal match advance must stay paused");
+        assert_eq!(session.context.total_match_time, before_clock);
+        assert_eq!(session.context.current_tick(), before_tick);
+
+        let complete = session.advance_half_time_movement(1);
+        let after_player = session.field.players[0].position;
+        assert_ne!(after_player, before_player, "a player should move toward his target");
+        assert!(after_player.x <= before_player.x || after_player.x >= before_player.x);
+        assert_eq!(session.context.total_match_time, before_clock);
+        assert_eq!(session.context.current_tick(), before_tick);
+        assert_eq!(session.field.ball.position, before_ball, "the ball must remain frozen");
+        assert!(!complete, "one relocation step should not finish the full-team move");
+        assert!(!session.half_time_movement_complete());
+    }
+
+    #[test]
+    fn second_half_is_blocked_until_all_players_arrive_and_only_starts_once() {
+        let mut session = halftime_session();
+        assert!(!session.start_second_half(), "cannot start while players are still moving");
+        assert!(session.half_time_waiting);
+
+        assert!(session.advance_half_time_movement(10_000), "all on-pitch players should reach their targets");
+        assert!(session.half_time_movement_complete());
+
+        assert!(session.start_second_half(), "the first valid request starts the second half");
+        assert!(!session.half_time_waiting);
+        let after_start_clock = session.context.total_match_time;
+        let after_start_ball = session.field.ball.position;
+        assert!(!session.start_second_half(), "a duplicate request must be rejected");
+        assert_eq!(session.context.total_match_time, after_start_clock);
+        assert_eq!(session.field.ball.position, after_start_ball);
+    }
+}
