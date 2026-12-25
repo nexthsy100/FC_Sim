@@ -43,7 +43,7 @@ func _load_settings() -> void:
 	var error := config.load(CONFIG_PATH)
 	if error == OK:
 		var raw: Variant = config.get_value("shooting", "shot_bar_base", DEFAULT_SHOT_BAR_BASE)
-		if raw is float or raw is int:
+		if typeof(raw) == TYPE_FLOAT or typeof(raw) == TYPE_INT:
 			var value := float(raw)
 			if is_finite(value) and value >= MIN_SHOT_BAR_BASE and value <= MAX_SHOT_BAR_BASE:
 				_shot_bar_base = snappedf(value, 0.005)
