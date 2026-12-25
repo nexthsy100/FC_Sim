@@ -447,6 +447,7 @@ func _begin_half_time_ui() -> void:
 	_start_button.disabled = true
 	_status_label.text = "하프타임 · 선수들이 후반 진형으로 이동합니다."
 	var dialog := AcceptDialog.new()
+	dialog.name = "HalfTimeDialog"
 	dialog.title = "하프타임"
 	dialog.dialog_text = "전반전이 종료되었습니다. 선수들이 진영을 교체하고 후반 위치로 이동합니다."
 	add_child(dialog)
@@ -497,6 +498,13 @@ func _start_second_half_from_ui() -> void:
 	_status_label.text = "후반전이 시작되었습니다."
 
 
+func _handle_live_snapshot(snapshot: Dictionary) -> void:
+	if bool(snapshot.get("half_time_waiting", false)):
+		_begin_half_time_ui()
+	_render_live_snapshot(snapshot)
+	_log_live_motion_diagnostics(snapshot)
+
+
 func _process(delta: float) -> void:
 	if not _started or _live_session_id <= 0:
 		return
@@ -524,10 +532,7 @@ func _process(delta: float) -> void:
 			push_error("[MatchStart] LIVE_ADVANCE_FAILED session=" + str(_live_session_id) + " reason=" + failure_reason)
 			return
 		var snapshot: Dictionary = advanced.get("snapshot", {})
-		if bool(snapshot.get("half_time_waiting", false)):
-			_begin_half_time_ui()
-		_render_live_snapshot(snapshot)
-		_log_live_motion_diagnostics(snapshot)
+		_handle_live_snapshot(snapshot)
 		if bool(snapshot.get("is_finished", false)):
 			var finished := FixtureMatchRunner.finish_live_fixture(_fixture_id, _live_session_id)
 			_started = false
