@@ -805,14 +805,14 @@ impl OpenFootballRuntime {
             let marking_read_span = read_balance("marking_read_span", 24.0);
             let ranges_valid = shot_bar_base.is_finite() && (0.500..=1.200).contains(&shot_bar_base)
                 && shot_settle_ms_value.is_finite() && (0.0..=1_800_000.0).contains(&shot_settle_ms_value)
-                && box_approach.is_finite() && (0.400..=0.550).contains(&box_approach)
-                && box_strike.is_finite() && (0.600..=0.850).contains(&box_strike)
+                && box_approach.is_finite() && (0.400..=0.480).contains(&box_approach)
+                && box_strike.is_finite() && (0.650..=0.850).contains(&box_strike)
                 && evasion_offset.is_finite() && (28.0..=64.0).contains(&evasion_offset)
                 && evasion_edge.is_finite() && (0.500..=0.850).contains(&evasion_edge)
                 && marking_read_span.is_finite() && (14.0..=24.0).contains(&marking_read_span);
             if !ranges_valid {
                 return Err(format!(
-                    "Invalid match balance values shot_bar_base={shot_bar_base} box_approach={box_approach} box_strike={box_strike} evasion_offset={evasion_offset} evasion_edge={evasion_edge} marking_read_span={marking_read_span}"
+                    "Invalid match balance values shot_bar_base={shot_bar_base} shot_settle_ms={shot_settle_ms_value} box_approach={box_approach} box_strike={box_strike} evasion_offset={evasion_offset} evasion_edge={evasion_edge} marking_read_span={marking_read_span}"
                 ));
             }
             let home = build_kleague_squad_with_states(&home_club_id, 1, date, &player_states)?;
