@@ -522,6 +522,7 @@ impl MarkerEvasion {
 
 #[cfg(test)]
 mod fc_sim_live_balance_evasion_tests {
+    use super::MarkerEvasion;
     #[test]
     fn fc_sim_live_balance_evasion_values_roundtrip() {
         MarkerEvasion::set_fc_sim_live_evasion_balance(Some(40.0), Some(0.70), Some(18.0));
