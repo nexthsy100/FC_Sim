@@ -1129,7 +1129,7 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
         const WALK_SPEED_FACTOR: f32 = 0.20;
         const ARRIVAL_EPSILON: f32 = 0.01;
         for _ in 0..tick_budget {
-            for player in self.field.players.iter_mut().filter(|player| !player.off_pitch) {
+            for player in self.field.players.iter_mut().filter(|player| !player.off_pitch && player.touchline.is_none()) {
                 let dx = player.start_position.x - player.position.x;
                 let dy = player.start_position.y - player.position.y;
                 let distance = dx.hypot(dy);
@@ -1174,7 +1174,7 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
     pub fn half_time_movement_complete(&self) -> bool {
         const ARRIVAL_EPSILON: f32 = 0.01;
         self.half_time_waiting && self.field.players.iter().all(|player| {
-            player.off_pitch || (
+            player.off_pitch || player.touchline.is_some() || (
                 (player.position.x - player.start_position.x).abs() <= ARRIVAL_EPSILON
                 && (player.position.y - player.start_position.y).abs() <= ARRIVAL_EPSILON
             )
@@ -1230,7 +1230,7 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             z: player.height,
             facing_radians: player.velocity.y.atan2(player.velocity.x),
             state: format!("{:?}", player.state),
-            on_pitch: !player.off_pitch,
+            on_pitch: !player.off_pitch && player.touchline.is_none(),
         }).collect();
         LiveMatchSnapshot {
             status: if self.finished { "LIVE_MATCH_FINISHED" } else { "LIVE_MATCH_TICK" }.to_string(),
