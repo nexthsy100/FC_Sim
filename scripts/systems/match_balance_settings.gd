@@ -3,11 +3,24 @@ extends Node
 ## Values are snapshotted into the live fixture payload at kickoff.
 
 const CONFIG_PATH := "user://match_balance.cfg"
-const DEFAULT_SHOT_BAR_BASE := 0.820
-const MIN_SHOT_BAR_BASE := 0.500
-const MAX_SHOT_BAR_BASE := 1.200
+const DEFAULTS := {
+	"shot_bar_base": 0.820,
+	"box_approach": 0.480,
+	"box_strike": 0.650,
+	"evasion_offset": 64.0,
+	"evasion_edge": 0.850,
+	"marking_read_span": 24.0
+}
+const LIMITS := {
+	"shot_bar_base": Vector3(0.500, 1.200, 0.005),
+	"box_approach": Vector3(0.400, 0.480, 0.005),
+	"box_strike": Vector3(0.650, 0.850, 0.005),
+	"evasion_offset": Vector3(28.0, 64.0, 1.0),
+	"evasion_edge": Vector3(0.500, 0.850, 0.010),
+	"marking_read_span": Vector3(14.0, 24.0, 0.5)
+}
 
-var _shot_bar_base := DEFAULT_SHOT_BAR_BASE
+var _values: Dictionary = DEFAULTS.duplicate(true)
 var return_scene_path := "res://scenes/game_start.tscn"
 
 
@@ -15,43 +28,81 @@ func _ready() -> void:
 	_load_settings()
 
 
+func get_value(key: String) -> float:
+	return float(_values.get(key, DEFAULTS.get(key, 0.0)))
+
+
 func get_shot_bar_base() -> float:
-	return _shot_bar_base
+	return get_value("shot_bar_base")
 
 
-func set_shot_bar_base(value: float) -> bool:
-	if not is_finite(value) or value < MIN_SHOT_BAR_BASE or value > MAX_SHOT_BAR_BASE:
-		push_warning("[MatchBalanceSettings] Rejected shot_bar_base outside 0.500..1.200: %s" % value)
+func set_value(key: String, value: float) -> bool:
+	if not DEFAULTS.has(key) or not LIMITS.has(key):
+		push_warning("[MatchBalanceSettings] Unknown setting key=%s" % key)
 		return false
-	var previous_value := _shot_bar_base
-	var next_value := snappedf(value, 0.005)
-	var config := ConfigFile.new()
-	config.set_value("shooting", "shot_bar_base", next_value)
-	var error := config.save(CONFIG_PATH)
-	if error != OK:
-		_shot_bar_base = previous_value
-		push_error("[MatchBalanceSettings] SAVE_FAILED error=%s" % error_string(error))
+	var limits: Vector3 = LIMITS[key]
+	if not is_finite(value) or value < limits.x or value > limits.y:
+		push_warning("[MatchBalanceSettings] Rejected key=%s value=%s range=%s..%s" % [key, value, limits.x, limits.y])
 		return false
-	_shot_bar_base = next_value
-	print("[MatchBalanceSettings] SAVED key=shot_bar_base value=%.3f path=%s applies=NEXT_LIVE_FIXTURE" % [_shot_bar_base, CONFIG_PATH])
+	var previous_value := get_value(key)
+	var next_value := snappedf(value, limits.z)
+	_values[key] = next_value
+	if not _save_settings():
+		_values[key] = previous_value
+		return false
+	print("[MatchBalanceSettings] SAVED key=%s value=%.3f path=%s applies=NEXT_LIVE_FIXTURE" % [key, next_value, CONFIG_PATH])
 	return true
 
 
+func set_shot_bar_base(value: float) -> bool:
+	return set_value("shot_bar_base", value)
+
+
 func get_native_payload() -> Dictionary:
-	return {"shot_bar_base": _shot_bar_base}
+	return _values.duplicate(true)
+
+
+func get_setting_keys() -> Array[String]:
+	return ["shot_bar_base", "box_approach", "box_strike", "evasion_offset", "evasion_edge", "marking_read_span"]
+
+
+func reset_defaults() -> bool:
+	var previous := _values.duplicate(true)
+	_values = DEFAULTS.duplicate(true)
+	if not _save_settings():
+		_values = previous
+		return false
+	print("[MatchBalanceSettings] RESET_DEFAULTS saved=true")
+	return true
+
+
+func _save_settings() -> bool:
+	var config := ConfigFile.new()
+	for key in DEFAULTS.keys():
+		config.set_value("balance", key, _values[key])
+	var error := config.save(CONFIG_PATH)
+	if error != OK:
+		push_error("[MatchBalanceSettings] SAVE_FAILED error=%s" % error_string(error))
+		return false
+	return true
 
 
 func _load_settings() -> void:
 	var config := ConfigFile.new()
 	var error := config.load(CONFIG_PATH)
 	if error == OK:
-		var raw: Variant = config.get_value("shooting", "shot_bar_base", DEFAULT_SHOT_BAR_BASE)
-		if typeof(raw) == TYPE_FLOAT or typeof(raw) == TYPE_INT:
+		for key in DEFAULTS.keys():
+			var raw: Variant = config.get_value("balance", key, DEFAULTS[key])
+			if typeof(raw) != TYPE_FLOAT and typeof(raw) != TYPE_INT:
+				push_warning("[MatchBalanceSettings] INVALID_SAVED_TYPE key=%s fallback=%s" % [key, DEFAULTS[key]])
+				continue
 			var value := float(raw)
-			if is_finite(value) and value >= MIN_SHOT_BAR_BASE and value <= MAX_SHOT_BAR_BASE:
-				_shot_bar_base = snappedf(value, 0.005)
+			var limits: Vector3 = LIMITS[key]
+			if is_finite(value) and value >= limits.x and value <= limits.y:
+				_values[key] = snappedf(value, limits.z)
 			else:
-				push_warning("[MatchBalanceSettings] INVALID_SAVED_VALUE fallback=%.3f" % DEFAULT_SHOT_BAR_BASE)
+				push_warning("[MatchBalanceSettings] INVALID_SAVED_VALUE key=%s fallback=%s" % [key, DEFAULTS[key]])
 	elif error != ERR_FILE_NOT_FOUND:
-		push_warning("[MatchBalanceSettings] LOAD_FAILED error=%s fallback=%.3f" % [error_string(error), DEFAULT_SHOT_BAR_BASE])
-	print("[MatchBalanceSettings] READY shot_bar_base=%.3f source=%s" % [_shot_bar_base, "USER_CONFIG" if error == OK else "CODE_DEFAULT"])
+		push_warning("[MatchBalanceSettings] LOAD_FAILED error=%s fallback=CODE_DEFAULTS" % error_string(error))
+	print("[MatchBalanceSettings] READY values=", JSON.stringify(_values),
+		" source=", "USER_CONFIG" if error == OK else "CODE_DEFAULT")
