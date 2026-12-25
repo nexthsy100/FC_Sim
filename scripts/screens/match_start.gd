@@ -8,7 +8,8 @@ const REQUIRED_LIVE_API := [
 	"get_live_fixture_snapshot",
 	"queue_live_player_action",
 	"cancel_live_fixture",
-	"finish_live_fixture"
+	"finish_live_fixture",
+	"update_live_fixture_balance"
 ]
 
 const PITCH_TEXTURE := "res://assets/ui/GamePlay/Match_Pitch_Turf_Portrait.svg"
@@ -135,6 +136,8 @@ func _on_live_balance_slider_focus_exited(key: String, slider: HSlider, value_la
 
 
 func _commit_live_balance_value(key: String, slider: HSlider, value_label: Label) -> void:
+	if is_equal_approx(slider.value, MatchBalanceSettings.get_value(key)):
+		return
 	if not MatchBalanceSettings.set_value(key, slider.value):
 		slider.set_value_no_signal(MatchBalanceSettings.get_value(key))
 		value_label.text = _live_balance_format(key, MatchBalanceSettings.get_value(key))
