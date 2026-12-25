@@ -413,6 +413,10 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 		"width": str(selected_tactics.get("width", "normal")),
 		"tempo": str(selected_tactics.get("tempo", "normal"))
 	}
+	state_payload["__match_balance"] = MatchBalanceSettings.get_native_payload()
+	print("[FixtureMatchRunner] MATCH_BALANCE_SNAPSHOT fixture=", fixture_id,
+		" shot_bar_base=", MatchBalanceSettings.get_shot_bar_base(),
+		" scope=LIVE_FIXTURE_START")
 	state_payload_json = JSON.stringify(state_payload)
 	print("[FixtureMatchRunner] CAREER_TEAM_TACTICS_ATTACHED club=", tactics_club_id,
 		" mentality=", selected_tactics.get("mentality", "balanced"),
