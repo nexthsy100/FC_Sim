@@ -80,7 +80,7 @@ thread_local! {
     static FC_SIM_LIVE_BOX_STRIKE_BITS: std::cell::Cell<u32> = std::cell::Cell::new(0);
 }
 
-/// Set or clear the live FC_Sim box-staging thresholds. Zero means no override.
+/// Set or clear the thread-local FC_Sim box-staging thresholds for a live tick. Zero means no override.
 pub fn set_fc_sim_live_box_staging(approach: Option<f32>, strike: Option<f32>) {
     let approach_bits = approach
         .filter(|v| v.is_finite() && (0.40..=0.48).contains(v))
