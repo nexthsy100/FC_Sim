@@ -6350,25 +6350,40 @@ impl ShotBarPopulation {
 ///
 /// 0.820 rather than 0.840 because the 200-match realism batch read 2.305
 /// goals at 0.840, on the band's floor.
-const SHOT_BAR_BASE: f32 = 0.820;
+// FC_Sim deliberately starts with a slightly more permissive shot
+// selection bar than the upstream calibration. This changes whether an
+// attacker chooses to shoot; it does NOT change shot accuracy, xG, keeper
+// saves, or goal conversion once a shot has been launched.
+const SHOT_BAR_BASE: f32 = 0.780;
+const SHOT_BAR_MIN: f32 = 0.500;
+const SHOT_BAR_MAX: f32 = 1.200;
 
-/// `SHOT_BAR_BASE`, with `OF_SHOT_BAR` allowed to override it.
-///
-/// The knob is steep (~0.08 shots a team per thousandth) and the whole
-/// distance mix has to be re-read at every step, so a titration is many
-/// arms — and the harness's own noise floor means the arms have to be
-/// the same binary or the comparison is worthless. Same idiom as
-/// `MatchStandard::reference`. Read once per process.
+/// FC_Sim owns the primary tuning knob. The legacy Open Football variable
+/// remains a fallback for existing diagnostic/tuning workflows.
+fn configured_shot_bar_base(fc_sim: Option<&str>, open_football: Option<&str>) -> f32 {
+    fn valid(value: Option<&str>) -> Option<f32> {
+        value
+            .and_then(|raw| raw.trim().parse::<f32>().ok())
+            .filter(|value| value.is_finite() && (SHOT_BAR_MIN..=SHOT_BAR_MAX).contains(value))
+    }
+
+    valid(fc_sim)
+        .or_else(|| valid(open_football))
+        .unwrap_or(SHOT_BAR_BASE)
+}
+
+/// Read once per process so every shot opportunity in a match uses the
+/// same selection threshold.
 impl ShotBarPopulation {
     #[inline]
     fn base() -> f32 {
         use std::sync::OnceLock;
         static R: OnceLock<f32> = OnceLock::new();
         *R.get_or_init(|| {
-            var("OF_SHOT_BAR")
-                .ok()
-                .and_then(|v| v.parse::<f32>().ok())
-                .unwrap_or(SHOT_BAR_BASE)
+            configured_shot_bar_base(
+                var("FC_SIM_SHOT_BAR").ok().as_deref(),
+                var("OF_SHOT_BAR").ok().as_deref(),
+            )
         })
     }
 }
@@ -8087,6 +8102,33 @@ impl ShotDecision {
             }
         }
         best.map(|(t, _)| t)
+    }
+}
+
+#[cfg(test)]
+mod fc_sim_shot_bar_config_tests {
+    use super::{configured_shot_bar_base, SHOT_BAR_BASE};
+
+    #[test]
+    fn fc_sim_setting_takes_precedence_over_legacy_open_football_setting() {
+        assert!((configured_shot_bar_base(Some("0.760"), Some("0.900")) - 0.760).abs() < 1e-6);
+    }
+
+    #[test]
+    fn legacy_setting_remains_a_fallback() {
+        assert!((configured_shot_bar_base(None, Some("0.840")) - 0.840).abs() < 1e-6);
+    }
+
+    #[test]
+    fn invalid_or_out_of_range_settings_use_the_fc_sim_default() {
+        assert!((configured_shot_bar_base(Some("not-a-number"), None) - SHOT_BAR_BASE).abs() < 1e-6);
+        assert!((configured_shot_bar_base(Some("4.0"), Some("NaN")) - SHOT_BAR_BASE).abs() < 1e-6);
+    }
+
+    #[test]
+    fn default_fc_sim_bar_is_more_permissive_than_previous_calibration() {
+        assert!((SHOT_BAR_BASE - 0.780).abs() < 1e-6);
+        assert!(SHOT_BAR_BASE < 0.820);
     }
 }
 
