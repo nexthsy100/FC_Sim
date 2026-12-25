@@ -471,6 +471,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 #[derive(Clone, Copy)]
 struct LiveMatchBalance {
     shot_bar_base: f32,
+    shot_settle_ms: u64,
     box_approach: f32,
     box_strike: f32,
     evasion_offset: f32,
@@ -481,6 +482,7 @@ struct LiveMatchBalance {
 impl LiveMatchBalance {
     fn apply(self) {
         set_fc_sim_live_shot_bar_base(Some(self.shot_bar_base));
+        set_fc_sim_live_shot_settle_ms(Some(self.shot_settle_ms));
         set_fc_sim_live_box_staging(Some(self.box_approach), Some(self.box_strike));
         set_fc_sim_live_evasion_balance(
             Some(self.evasion_offset), Some(self.evasion_edge), Some(self.marking_read_span),
@@ -489,6 +491,7 @@ impl LiveMatchBalance {
 
     fn clear() {
         set_fc_sim_live_shot_bar_base(None);
+        set_fc_sim_live_shot_settle_ms(None);
         set_fc_sim_live_box_staging(None, None);
         set_fc_sim_live_evasion_balance(None, None, None);
     }
@@ -568,7 +571,8 @@ use open_football_core::r#match::engine::player::strategies::players::ops::attac
     fc_sim_live_box_approach, fc_sim_live_box_strike, set_fc_sim_live_box_staging,
 };
 use open_football_core::r#match::engine::player::strategies::players::ops::attacking::forward_shot_decision::{
-    fc_sim_live_shot_bar_base, set_fc_sim_live_shot_bar_base,
+    fc_sim_live_shot_bar_base, fc_sim_live_shot_settle_ms,
+    set_fc_sim_live_shot_bar_base, set_fc_sim_live_shot_settle_ms,
 };
 use open_football_core::r#match::engine::player::strategies::players::ops::duels::marker_evasion::{
     fc_sim_live_evasion_edge, fc_sim_live_evasion_offset, fc_sim_live_read_span,
@@ -792,12 +796,15 @@ impl OpenFootballRuntime {
                     .unwrap_or(default)
             };
             let shot_bar_base = read_balance("shot_bar_base", 0.820);
+            let shot_settle_ms_value = read_balance("shot_settle_ms", 900_000.0);
+            let shot_settle_ms = shot_settle_ms_value.round().clamp(0.0, 1_800_000.0) as u64;
             let box_approach = read_balance("box_approach", 0.480);
             let box_strike = read_balance("box_strike", 0.650);
             let evasion_offset = read_balance("evasion_offset", 64.0);
             let evasion_edge = read_balance("evasion_edge", 0.850);
             let marking_read_span = read_balance("marking_read_span", 24.0);
             let ranges_valid = shot_bar_base.is_finite() && (0.500..=1.200).contains(&shot_bar_base)
+                && shot_settle_ms_value.is_finite() && (0.0..=1_800_000.0).contains(&shot_settle_ms_value)
                 && box_approach.is_finite() && (0.400..=0.550).contains(&box_approach)
                 && box_strike.is_finite() && (0.600..=0.850).contains(&box_strike)
                 && evasion_offset.is_finite() && (28.0..=64.0).contains(&evasion_offset)
@@ -821,11 +828,12 @@ impl OpenFootballRuntime {
             helper_diag::HelperDiag::reset();
             live_shot_bar_config(&fixture_id);
             let balance = LiveMatchBalance {
-                shot_bar_base, box_approach, box_strike,
+                shot_bar_base, shot_settle_ms, box_approach, box_strike,
                 evasion_offset, evasion_edge, marking_read_span,
             };
             let balance_guard = LiveMatchBalanceGuard::activate(balance);
             let applied_shot_bar_base = fc_sim_live_shot_bar_base();
+            let applied_shot_settle_ms = fc_sim_live_shot_settle_ms();
             let applied_box_approach = fc_sim_live_box_approach();
             let applied_box_strike = fc_sim_live_box_strike();
             let applied_evasion_offset = fc_sim_live_evasion_offset();
@@ -833,6 +841,8 @@ impl OpenFootballRuntime {
             let applied_marking_read_span = fc_sim_live_read_span();
             fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=shot_bar_base value={:.3} source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true",
                 fixture_id, applied_shot_bar_base);
+            fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=shot_settle_ms value={} unit=ms source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true",
+                fixture_id, applied_shot_settle_ms);
             fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=box_approach value={:.3} source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true",
                 fixture_id, applied_box_approach);
             fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=box_strike value={:.3} source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true",
