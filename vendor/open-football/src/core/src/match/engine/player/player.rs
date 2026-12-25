@@ -2127,7 +2127,7 @@ impl MatchPlayer {
                 t.win_takeball_still_ticks += 1;
             }
             if in_takeball_state {
-                match motion_diag::takeball_stationary_cause(
+                match motion_diag::MotionDiagnostics::takeball_stationary_cause(
                     t.last_velocity_result_present,
                     t.last_velocity_result.xy().norm(),
                     pre_move_velocity.xy().norm(),
