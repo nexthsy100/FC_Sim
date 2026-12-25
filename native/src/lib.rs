@@ -519,6 +519,7 @@ use open_football_core::r#match::{
 use open_football_core::r#match::FootballEngine;
 use open_football_core::r#match::squad::selection::SelectionContext;
 use open_football_core::r#match::engine::player::state::UserActionCommand;
+use open_football_core::r#match::engine::player::strategies::players::ops::attacking::forward_shot_decision::set_fc_sim_live_shot_bar_base;
 use open_football_core::shared::fullname::FullName;
 use open_football_core::{
     MatchRuntime, PersonAttributes, PlayerAttributes, PlayerCollection, PlayerPositionType,
@@ -725,6 +726,17 @@ impl OpenFootballRuntime {
             let player_states: serde_json::Value = serde_json::from_str(&player_states_json)
                 .map_err(|error| format!("Invalid FC_Sim player state payload: {error}"))?;
             if !player_states.is_object() { return Err(String::from("FC_Sim player state payload must be a JSON object")); }
+            let balance_value = player_states.get("__match_balance")
+                .and_then(|value| value.get("shot_bar_base"))
+                .and_then(|value| value.as_f64())
+                .map(|value| value as f32)
+                .unwrap_or(0.820);
+            if !balance_value.is_finite() || !(0.500..=1.200).contains(&balance_value) {
+                return Err(format!("Invalid match balance shot_bar_base={balance_value}; expected 0.500..=1.200"));
+            }
+            set_fc_sim_live_shot_bar_base(Some(balance_value));
+            fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=shot_bar_base value={:.3} source=GAME_SETTINGS scope=LIVE_FIXTURE",
+                fixture_id, balance_value);
             let home = build_kleague_squad_with_states(&home_club_id, 1, date, &player_states)?;
             let away = build_kleague_squad_with_states(&away_club_id, 2, date, &player_states)?;
             let home_player_ids: Vec<u32> = home.main_squad.iter().chain(home.substitutes.iter()).map(|player| player.id).collect();
@@ -854,6 +866,7 @@ impl OpenFootballRuntime {
             sessions.borrow_mut().remove(&(session_id as u64)).is_some()
         });
         if removed {
+            set_fc_sim_live_shot_bar_base(None);
             GString::from("{\"status\":\"LIVE_MATCH_CANCELLED\"}")
         } else {
             GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"Unknown live match session ID\"}")
@@ -955,6 +968,7 @@ impl OpenFootballRuntime {
             serde_json::to_string(&payload)
                 .map_err(|error| format!("Could not serialize completed live fixture: {error}"))
         });
+        set_fc_sim_live_shot_bar_base(None);
         GString::from(result.unwrap_or_else(|error| format!(
             "{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}",
             escape_json_string(&error)
