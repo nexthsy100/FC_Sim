@@ -182,7 +182,7 @@ impl MotionTrace {
     /// Record whether the waypoint predicate allowed the legacy route to
     /// participate this tick. This is eligibility only, not proof that the
     /// route became the final movement target.
-    pub fn note_waypoint_exit(&mut self, exit: WaypointExit) {
+    pub fn note_waypoint_exit(&self, exit: WaypointExit) {
         self.win_waypoint_queries.set(self.win_waypoint_queries.get() + 1);
         match exit {
             WaypointExit::Disarmed => {
