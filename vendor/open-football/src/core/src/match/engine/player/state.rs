@@ -586,6 +586,18 @@ struct SpeedCeiling {
 pub struct PlayerMatchState;
 
 impl PlayerMatchState {
+    #[cfg(feature = "match-logs")]
+    #[inline]
+    fn is_takeball_state(state: PlayerState) -> bool {
+        matches!(
+            state,
+            PlayerState::Goalkeeper(GoalkeeperState::TakeBall)
+                | PlayerState::Defender(DefenderState::TakeBall)
+                | PlayerState::Midfielder(MidfielderState::TakeBall)
+                | PlayerState::Forward(ForwardState::TakeBall)
+        )
+    }
+
     pub fn process(
         player: &mut MatchPlayer,
         context: &MatchContext,
@@ -769,19 +781,39 @@ impl PlayerMatchState {
         Self::apply_split_step(player, player_position_group, tick_context);
 
         #[cfg(feature = "match-logs")]
+        let takeball_decision = player
+            .motion_trace
+            .decided_in
+            .is_some_and(Self::is_takeball_state);
+
+        #[cfg(feature = "match-logs")]
         {
             player.motion_trace.last_velocity_result_present =
                 state_change_result.velocity.is_some();
             player.motion_trace.last_velocity_update_kind = "FULL_AI";
             player.motion_trace.win_full_ai_ticks += 1;
+            if takeball_decision {
+                player.motion_trace.win_takeball_full_ai_ticks += 1;
+            }
             match state_change_result.velocity {
                 Some(velocity) => {
                     player.motion_trace.win_velocity_result_ticks += 1;
+                    if takeball_decision {
+                        player.motion_trace.win_takeball_velocity_result_ticks += 1;
+                    }
                     if velocity.xy().norm_squared() <= 1.0e-6 {
                         player.motion_trace.win_zero_velocity_result_ticks += 1;
+                        if takeball_decision {
+                            player.motion_trace.win_takeball_zero_velocity_result_ticks += 1;
+                        }
                     }
                 }
-                None => player.motion_trace.win_no_velocity_result_ticks += 1,
+                None => {
+                    player.motion_trace.win_no_velocity_result_ticks += 1;
+                    if takeball_decision {
+                        player.motion_trace.win_takeball_no_velocity_result_ticks += 1;
+                    }
+                }
             }
             player.motion_trace.last_velocity_result =
                 state_change_result.velocity.unwrap_or_else(Vector3::zeros);
@@ -802,6 +834,9 @@ impl PlayerMatchState {
             player.motion_trace.last_velocity_applied = player.velocity;
             if player.velocity.xy().norm_squared() <= 1.0e-6 {
                 player.motion_trace.win_zero_applied_velocity_ticks += 1;
+                if takeball_decision {
+                    player.motion_trace.win_takeball_zero_applied_velocity_ticks += 1;
+                }
             }
         }
 
