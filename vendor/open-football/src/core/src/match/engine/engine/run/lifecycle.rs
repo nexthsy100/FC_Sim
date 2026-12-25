@@ -1454,6 +1454,29 @@ mod halftime_relocation_tests {
     }
 
     #[test]
+    fn first_half_state_transition_enters_halftime_relocation() {
+        let mut session = halftime_session();
+        session.half_time_waiting = false;
+        session.state_manager.set_current_state_for_test(MatchState::FirstHalf);
+        session.context.state.set(MatchState::FirstHalf);
+        let before_clock = session.context.total_match_time;
+        let before_positions: Vec<(u32, f32, f32)> = session.field.players.iter()
+            .map(|p| (p.id, p.position.x, p.position.y))
+            .collect();
+
+        assert!(!session.advance(0), "entering half-time must pause instead of finishing the match");
+        let snapshot = session.snapshot();
+        assert_eq!(snapshot.period, "HalfTime");
+        assert!(snapshot.half_time_waiting, "the actual FirstHalf -> HalfTime transition must set the waiting state");
+        assert_eq!(session.context.total_match_time, before_clock, "the zero-tick transition must not advance the match clock");
+        for (id, x, y) in before_positions {
+            let player = session.field.players.iter().find(|p| p.id == id).expect("player retained");
+            assert_eq!(player.position.x, x, "side swap must not teleport player x");
+            assert_eq!(player.position.y, y, "side swap must not teleport player y");
+        }
+    }
+
+    #[test]
     fn halftime_side_swap_updates_targets_without_teleporting_players() {
         let mut session = halftime_session();
         let before_clock = session.context.total_match_time;
