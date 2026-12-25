@@ -9,7 +9,9 @@ const REQUIRED_LIVE_API := [
 	"queue_live_player_action",
 	"cancel_live_fixture",
 	"finish_live_fixture",
-	"update_live_fixture_balance"
+	"update_live_fixture_balance",
+	"advance_half_time_movement",
+	"start_second_half"
 ]
 
 const PITCH_TEXTURE := "res://assets/ui/GamePlay/Match_Pitch_Turf_Portrait.svg"
@@ -22,6 +24,7 @@ var _fixture: Dictionary = {}
 var _fixture_id := ""
 var _runtime: Object
 var _started := false
+var _half_time_waiting_ui := false
 var _live_session_id := 0
 var _live_accumulator := 0.0
 var _live_markers: Dictionary = {}
@@ -436,6 +439,65 @@ func _configure_runtime() -> void:
 	_start_button.disabled = false
 
 
+func _begin_half_time_ui() -> void:
+	if _half_time_waiting_ui:
+		return
+	_half_time_waiting_ui = true
+	_start_button.text = "선수 이동 중..."
+	_start_button.disabled = true
+	_status_label.text = "하프타임 · 선수들이 후반 진형으로 이동합니다."
+	var dialog := AcceptDialog.new()
+	dialog.title = "하프타임"
+	dialog.dialog_text = "전반전이 종료되었습니다. 선수들이 진영을 교체하고 후반 위치로 이동합니다."
+	add_child(dialog)
+	dialog.confirmed.connect(func() -> void: dialog.queue_free())
+	dialog.canceled.connect(func() -> void: dialog.queue_free())
+	dialog.popup_centered(Vector2i(620, 260))
+
+
+func _advance_half_time_relocation() -> void:
+	if _runtime == null or not _runtime.has_method("advance_half_time_movement"):
+		_status_label.text = "하프타임 선수 이동 API를 찾을 수 없습니다."
+		_start_button.disabled = true
+		return
+	var raw := str(_runtime.call("advance_half_time_movement", _live_session_id, 10))
+	var response: Variant = JSON.parse_string(raw)
+	if not response is Dictionary or str(response.get("status", "")) != "LIVE_MATCH_TICK":
+		var reason := str(response.get("error", raw)) if response is Dictionary else raw
+		_status_label.text = "하프타임 선수 이동 실패: " + reason
+		_start_button.disabled = true
+		push_error("[MatchStart] HALF_TIME_MOVEMENT_FAILED " + reason)
+		return
+	var snapshot: Dictionary = response
+	_render_live_snapshot(snapshot)
+	if bool(snapshot.get("half_time_movement_complete", false)):
+		_start_button.text = "후반 시작"
+		_start_button.disabled = false
+		_status_label.text = "모든 선수가 후반 위치에 도착했습니다. 후반 시작을 누르세요."
+	else:
+		_start_button.text = "선수 이동 중..."
+		_start_button.disabled = true
+		_status_label.text = "하프타임 · 선수들이 후반 진형으로 이동 중입니다."
+
+
+func _start_second_half_from_ui() -> void:
+	if not _half_time_waiting_ui or _start_button.disabled or _runtime == null:
+		return
+	var raw := str(_runtime.call("start_second_half", _live_session_id))
+	var response: Variant = JSON.parse_string(raw)
+	if not response is Dictionary or str(response.get("status", "")) != "LIVE_MATCH_TICK":
+		var reason := str(response.get("error", raw)) if response is Dictionary else raw
+		_status_label.text = "후반 시작 실패: " + reason
+		push_error("[MatchStart] SECOND_HALF_START_FAILED " + reason)
+		return
+	_half_time_waiting_ui = false
+	_start_button.text = "후반 진행 중..."
+	_start_button.disabled = true
+	_live_accumulator = 0.0
+	_render_live_snapshot(response)
+	_status_label.text = "후반전이 시작되었습니다."
+
+
 func _process(delta: float) -> void:
 	if not _started or _live_session_id <= 0:
 		return
@@ -445,6 +507,9 @@ func _process(delta: float) -> void:
 	# giving 18 match-seconds per wall-second at the intended steady-state rate.
 	while _live_accumulator >= 0.10 and _started and _live_session_id > 0:
 		_live_accumulator -= 0.10
+		if _half_time_waiting_ui:
+			_advance_half_time_relocation()
+			continue
 		var advance_started_usec := Time.get_ticks_usec()
 		var advanced := FixtureMatchRunner.advance_live_fixture(_live_session_id, 10)
 		var advance_elapsed_ms := float(Time.get_ticks_usec() - advance_started_usec) / 1000.0
@@ -460,6 +525,8 @@ func _process(delta: float) -> void:
 			push_error("[MatchStart] LIVE_ADVANCE_FAILED session=" + str(_live_session_id) + " reason=" + failure_reason)
 			return
 		var snapshot: Dictionary = advanced.get("snapshot", {})
+		if bool(snapshot.get("half_time_waiting", false)):
+			_begin_half_time_ui()
 		_render_live_snapshot(snapshot)
 		_log_live_motion_diagnostics(snapshot)
 		if bool(snapshot.get("is_finished", false)):
@@ -733,6 +800,9 @@ func _log_live_motion_diagnostics(snapshot: Dictionary) -> void:
 
 
 func _on_start_pressed() -> void:
+	if _half_time_waiting_ui:
+		_start_second_half_from_ui()
+		return
 	if _started or _start_button.disabled or _fixture_id.is_empty():
 		return
 	for method_name in REQUIRED_LIVE_API:
