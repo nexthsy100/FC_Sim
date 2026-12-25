@@ -13,7 +13,7 @@ set "LOG=%CD%\Log\halftime_engine_tests.txt"
 echo [0%%] 하프타임 엔진 독립 테스트 시작
 echo [INFO] 전체 경기 시뮬레이션은 실행하지 않습니다.
 echo [25%%] STAGE=HALFTIME_ENGINE_UNIT_TESTS
-cargo test --manifest-path "vendor/open-football/Cargo.toml" -p core halftime_relocation_tests -- --nocapture >> "%LOG%" 2>&1
+cargo test --manifest-path "vendor/open-football/Cargo.toml" -p core halftime_relocation_tests -- >> "%LOG%" 2>&1
 if errorlevel 1 (
     set "RC=!ERRORLEVEL!"
     call :fail HALFTIME_ENGINE_UNIT_TESTS !RC!
