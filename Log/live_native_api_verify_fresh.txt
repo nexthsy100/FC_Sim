@@ -1,0 +1,4 @@
+[FC_Sim] Live native kickoff identity verification
+[INFO] Creates and cancels one live session; advances zero match ticks. No match simulation.
+[INFO] Safe verification mode: all career and schedule persistence redirected to isolated filenames.
+[FAIL] STAGE=NATIVE_DLL_CHECK EXIT_CODE=2 CAUSE=Debug native DLL is missing. Run native\build_windows.bat first.
