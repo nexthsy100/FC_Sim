@@ -28,7 +28,7 @@ if not "%CURRENT_BRANCH%"=="balance/match-balance" goto fail_wrong_branch
     echo DATE=%DATE% %TIME%
     echo EXPECTED_BRANCH=balance/match-balance
     echo ACTUAL_BRANCH=%CURRENT_BRANCH%
-    echo PURPOSE=Compile and test per-window movement, waypoint eligibility, and TakeBall stationary-cause diagnostics.
+    echo PURPOSE=Compile and test movement intent, velocity application, integration stalls, boundary clamps, waypoint eligibility, and TakeBall stationary-cause diagnostics.
     echo MATCH_SIMULATION=NOT_STARTED
     echo STAGE=MOTION_WAYPOINT_TRACE_TESTS
     echo COMMAND=cargo test --manifest-path "%MANIFEST%" --lib --features match-logs motion_diag::
