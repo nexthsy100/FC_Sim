@@ -2165,7 +2165,7 @@ impl MatchPlayer {
         }
         t.prev_velocity = vel;
 
-        if t_ms.saturating_sub(t.win_start_t_ms) >= motion_diag::MOTION_WINDOW_MS {
+        if motion_diag::motion_window_elapsed(t.win_start_t_ms, t_ms) {
             let net = (pos - t.win_start).norm();
             motion_diag::MotionDiagnostics::record_window(
                 id,
