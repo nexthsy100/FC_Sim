@@ -580,3 +580,15 @@ impl BoxMovement {
         Vector3::new(phase.cos() * amplitude * 0.45, phase.sin() * amplitude, 0.0)
     }
 }
+
+
+#[cfg(test)]
+mod fc_sim_live_balance_box_tests {
+    #[test]
+    fn fc_sim_live_balance_box_staging_roundtrips() {
+        super::set_fc_sim_live_box_staging(Some(0.460), Some(0.720));
+        assert!((super::fc_sim_live_box_approach() - 0.460).abs() < 1e-6);
+        assert!((super::fc_sim_live_box_strike() - 0.720).abs() < 1e-6);
+        super::set_fc_sim_live_box_staging(None, None);
+    }
+}
