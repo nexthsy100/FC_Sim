@@ -1061,11 +1061,7 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
                         // The interval hook ran in PeriodRunner::new. Swap sides
                         // and formation targets, then freeze the live match until
                         // the presentation layer completes the halftime sequence.
-                        self.field.swap_squads();
-                        self.context.players.change_ends();
-                        self.context.tactics = TeamsTactics::from_field(&self.field);
-                        self.context.invalidate_skill_aggregates();
-                        self.half_time_waiting = true;
+                        self.begin_half_time_relocation();
                         return false;
                     }
                     StateManager::handle_state_finish(&mut self.context, &mut self.field);
@@ -1105,6 +1101,15 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             }
             return false;
         }
+    }
+
+    /// Apply the engine-side half-time side swap exactly once before relocation.
+    fn begin_half_time_relocation(&mut self) {
+        self.field.swap_squads();
+        self.context.players.change_ends();
+        self.context.tactics = TeamsTactics::from_field(&self.field);
+        self.context.invalidate_skill_aggregates();
+        self.half_time_waiting = true;
     }
 
     /// Resume the second half only after all on-pitch players reach their new slots.
@@ -1446,6 +1451,32 @@ mod halftime_relocation_tests {
             player.velocity.y = 0.0;
         }
         session
+    }
+
+    #[test]
+    fn halftime_side_swap_updates_targets_without_teleporting_players() {
+        let mut session = halftime_session();
+        let before_clock = session.context.total_match_time;
+        let before_ball = session.field.ball.position;
+        let before: Vec<(u32, u32, f32, f32, f32, f32)> = session.field.players.iter()
+            .map(|p| (p.id, p.team_id, p.position.x, p.position.y, p.start_position.x, p.start_position.y))
+            .collect();
+
+        session.half_time_waiting = false;
+        session.begin_half_time_relocation();
+
+        assert!(session.half_time_waiting);
+        assert_eq!(session.context.total_match_time, before_clock);
+        assert_eq!(session.field.ball.position, before_ball);
+        let mut target_changed = false;
+        for (id, team_id, x, y, target_x, target_y) in before {
+            let player = session.field.players.iter().find(|p| p.id == id).expect("player retained");
+            assert_eq!(player.team_id, team_id, "team identity must not change during end swap");
+            assert_eq!(player.position.x, x, "side swap must not teleport player x");
+            assert_eq!(player.position.y, y, "side swap must not teleport player y");
+            target_changed |= player.start_position.x != target_x || player.start_position.y != target_y;
+        }
+        assert!(target_changed, "side swap must update at least one formation destination");
     }
 
     #[test]
