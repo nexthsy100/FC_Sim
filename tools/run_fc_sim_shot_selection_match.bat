@@ -28,8 +28,7 @@ set "STAGE=CHECK_BRANCH"
 echo [10%%] CHECK_BRANCH
 for /f %%B in ('git branch --show-current 2^>nul') do set "CURRENT_BRANCH=%%B"
 if not "%CURRENT_BRANCH%"=="balance/match-balance" (
- set "CAUSE=Expected branch balance/match-balance; found %CURRENT_BRANCH%.
-"
+ set "CAUSE=Expected branch balance/match-balance; found %CURRENT_BRANCH%."
  goto :failed
 )
 
