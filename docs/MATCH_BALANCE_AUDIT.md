@@ -25,7 +25,7 @@
 
 슈팅 기준값 0.820은 최종 슈팅 임계값 그 자체가 아니다. 실제 판정에서는 거리 완화, 분산, 선수단 보정 및 하한이 함께 반영된다.
 
-설정은 `user://match_balance.cfg`에 저장된다. 라이브 경기 시작 시점에만 설정값을 스냅샷으로 네이티브 payload에 전달하며, 현재 진행 중인 경기에는 변경값을 소급 적용하지 않는다. 시즌 전체 자동 시뮬레이션 API에는 이 설정을 전달하지 않는다.
+설정은 `user://match_balance.cfg`에 저장된다. 라이브 경기 시작 시 설정값을 네이티브 payload에 전달하고, 경기 화면의 설정 창에서 값을 변경하면 `update_live_fixture_balance`가 해당 `LiveMatchEntry`의 밸런스 스냅샷을 교체한다. 새 값은 다음 `advance_live_fixture` 호출의 첫 엔진 틱부터 적용되며 이미 처리된 판정에는 소급 적용하지 않는다. 시즌 전체 자동 시뮬레이션 API에는 이 설정을 전달하지 않는다.
 
 ## 슈팅 판정식 내부 보정값
 
@@ -148,13 +148,15 @@
 - [x] 라이브 경기 시작 payload에 7개 값 포함
 - [x] 네이티브 브리지에서 각 범위 검증 및 엔진 override 적용
 - [x] 경기 시작 로그 `[FC_Sim][MatchBalanceApplied]`에 각 엔진 getter readback 출력
+- [x] 경기 중 설정 창에서 7개 값을 변경하고 다음 엔진 틱부터 적용하는 네이티브 API 및 UI 연결
 - [x] 경기 시작 실패·취소·종료 시 모든 live override 해제
 - [x] 한 런타임 스레드에서 라이브 경기 중복 시작 차단
 - [x] 사용자가 실행한 `tools/verify_match_balance_settings.bat`: Rust 집중 테스트, native check, Release DLL 빌드·설치·해시 검증, Godot 4.7.2 설정 화면 Smoke Test 통과
 - [x] 검증 로그에서 `settings=7 sliders=7 tabs=2 native_extension=true` 확인. 실제 경기는 시작하지 않았고 경기 tick은 0
 - [x] 네이티브 라이브 설정 guard의 7개 값 적용 및 종료 후 기준값 복원 회귀 테스트 추가. 다음 검증 실행에서 별도 테스트 stage로 실행하도록 BAT 연결
 - [ ] 새 네이티브 guard 회귀 테스트의 로컬 실행 결과 확인
-- [ ] 사용자가 실행한 실제 경기 로그에서 `MatchBalanceApplied` 값과 경기 tick 중 판정식 적용 확인
+- [ ] 새 실시간 변경 API 포함 Release DLL 빌드 및 Godot 경기 화면 Smoke Test
+- [ ] 실제 경기 중 슬라이더 변경 후 `MatchBalanceUpdated` / `LIVE_BALANCE_UPDATE_CONFIRMED` 로그와 다음 틱 적용 확인
 - [ ] 패스·드리블·수비·골키퍼·세트피스·움직임 모델별 독립 조절값은 후속 계측/재보정 후 추가
 
 이 감사는 실제 경기 전략/판정 경로에서 확인한 값과 그 역할을 분류한 것이다. 모든 내부 상수를 게임 설정에 노출하는 것은 목표가 아니다. 독립적인 의미와 검증 방법이 확인된 값만 조절 가능하게 유지한다.
