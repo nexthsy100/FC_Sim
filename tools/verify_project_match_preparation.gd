@@ -6,23 +6,32 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await process_frame
-	if not CareerProfile.has_profile():
+	# SceneTree scripts do not expose project autoloads as compile-time identifiers.
+	# Resolve the registered singleton nodes from the SceneTree root at runtime.
+	var career_profile: Node = root.get_node_or_null("CareerProfile")
+	var season_schedule: Node = root.get_node_or_null("SeasonSchedule")
+	var test_database: Node = root.get_node_or_null("TestDatabase")
+	var game_state: Node = root.get_node_or_null("GameState")
+	if career_profile == null or season_schedule == null or test_database == null or game_state == null:
+		_fail("AUTOLOADS", "필수 Autoload를 SceneTree root에서 찾지 못했습니다.")
+		return
+	if not career_profile.has_profile():
 		_fail("CAREER_PROFILE", "실제 커리어 프로필을 찾지 못했습니다.")
 		return
-	if not SeasonSchedule.loaded or SeasonSchedule.fixtures.is_empty():
+	if not bool(season_schedule.get("loaded")) or (season_schedule.get("fixtures") as Dictionary).is_empty():
 		_fail("SEASON_SCHEDULE", "시즌 일정이 로드되지 않았거나 비어 있습니다.")
 		return
 
-	var profile: Dictionary = CareerProfile.get_profile()
+	var profile: Dictionary = career_profile.get_profile()
 	var club_id := str(profile.get("club_id", ""))
-	var team := TestDatabase.get_team(club_id)
+	var team: Dictionary = test_database.get_team(club_id)
 	if team.is_empty():
 		_fail("CAREER_TEAM", "커리어 구단이 현재 팀 DB에 없습니다: " + club_id)
 		return
 	var competition_id := str(team.get("league", "K1")).to_upper()
-	var current_date := GameState.get_current_date()
+	var current_date: String = game_state.get_current_date()
 	var candidates: Array[Dictionary] = []
-	for value in SeasonSchedule.fixtures.values():
+	for value in (season_schedule.get("fixtures") as Dictionary).values():
 		if not value is Dictionary:
 			continue
 		var fixture: Dictionary = value
@@ -50,7 +59,7 @@ func _run() -> void:
 		_fail("FIXTURE_ID", "선택 가능한 일정에 fixture_id가 없습니다.")
 		return
 	# Set the in-memory selection only. Do not write user://selected_career_fixture.json.
-	SeasonSchedule.selected_fixture_id = fixture_id
+	season_schedule.set("selected_fixture_id", fixture_id)
 	var packed := load("res://scenes/match_preparation.tscn") as PackedScene
 	if packed == null:
 		_fail("MATCH_PREPARATION_SCENE", "match_preparation.tscn을 불러오지 못했습니다.")
