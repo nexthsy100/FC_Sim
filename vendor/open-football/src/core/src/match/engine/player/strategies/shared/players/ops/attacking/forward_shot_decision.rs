@@ -6350,11 +6350,10 @@ impl ShotBarPopulation {
 ///
 /// 0.820 rather than 0.840 because the 200-match realism batch read 2.305
 /// goals at 0.840, on the band's floor.
-// FC_Sim deliberately starts with a slightly more permissive shot
-// selection bar than the upstream calibration. This changes whether an
-// attacker chooses to shoot; it does NOT change shot accuracy, xG, keeper
-// saves, or goal conversion once a shot has been launched.
-const SHOT_BAR_BASE: f32 = 0.780;
+// FC_Sim restores the Open Football calibration baseline of 0.820.
+// This changes shot selection only; shot accuracy, xG, keeper saves, and
+// goal conversion after launch remain untouched.
+const SHOT_BAR_BASE: f32 = 0.820;
 const SHOT_BAR_MIN: f32 = 0.500;
 const SHOT_BAR_MAX: f32 = 1.200;
 
@@ -8128,9 +8127,8 @@ mod fc_sim_shot_bar_config_tests {
     }
 
     #[test]
-    fn default_fc_sim_bar_is_more_permissive_than_previous_calibration() {
-        assert!((SHOT_BAR_BASE - 0.780).abs() < 1e-6);
-        assert!(SHOT_BAR_BASE < 0.820);
+    fn default_fc_sim_bar_restores_open_football_calibration() {
+        assert!((SHOT_BAR_BASE - 0.820).abs() < 1e-6);
     }
 }
 
