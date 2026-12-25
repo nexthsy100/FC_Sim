@@ -53,17 +53,7 @@ pub const STOPPAGE_OFFSIDE: u8 = 6;
 /// count—defines the comparison interval.
 pub const MOTION_WINDOW_MS: u64 = 1_000;
 
-/// Whether a player's sampled interval has reached the shared match-time window.
-/// A backwards clock is not a completed window; callers can reseed separately.
-#[inline]
-pub fn motion_window_elapsed(start_t_ms: u64, end_t_ms: u64) -> bool {
-    end_t_ms >= start_t_ms && end_t_ms - start_t_ms >= MOTION_WINDOW_MS
-}
 
-/// Shared match-clock duration for ball and player movement windows.
-/// Player samples are less frequent than ball samples, so duration—not sample
-/// count—defines the comparison interval.
-pub const MOTION_WINDOW_MS: u64 = 1_000;
 
 /// Metres per field unit (pitch is 840x545 units ≈ 105x68 m).
 pub const M_PER_UNIT: f32 = 0.125;
@@ -304,6 +294,13 @@ const MAX_EPISODES_PER_STATE: usize = 6;
 pub struct MotionDiagnostics;
 
 impl MotionDiagnostics {
+    /// Whether a sampled interval has reached the shared match-time window.
+    /// A backwards clock is not a completed window; callers can reseed separately.
+    #[inline]
+    pub fn motion_window_elapsed(start_t_ms: u64, end_t_ms: u64) -> bool {
+        end_t_ms >= start_t_ms && end_t_ms - start_t_ms >= MOTION_WINDOW_MS
+    }
+
     /// Stamp an awarded stoppage without changing match behaviour.
     pub fn note_stoppage_event(kind: u8, t_ms: u64) {
         STOPPAGE_EVENT_TIME_MS.store(t_ms, Ordering::Relaxed);
@@ -1121,7 +1118,7 @@ impl BallMotionWindow {
         self.ticks += 1;
 
         let elapsed_ms = t_ms.saturating_sub(self.start_t_ms);
-        if !motion_window_elapsed(self.start_t_ms, t_ms) {
+        if !MotionDiagnostics::motion_window_elapsed(self.start_t_ms, t_ms) {
             return None;
         }
 
@@ -1360,14 +1357,14 @@ mod tests {
 
     #[test]
     fn player_motion_window_closes_on_match_time_not_sample_count() {
-        assert!(!motion_window_elapsed(5_000, 5_500));
-        assert!(motion_window_elapsed(5_000, 6_000));
-        assert!(motion_window_elapsed(5_000, 6_250));
+        assert!(!MotionDiagnostics::motion_window_elapsed(5_000, 5_500));
+        assert!(MotionDiagnostics::motion_window_elapsed(5_000, 6_000));
+        assert!(MotionDiagnostics::motion_window_elapsed(5_000, 6_250));
     }
 
     #[test]
     fn player_motion_window_does_not_close_when_match_clock_rewinds() {
-        assert!(!motion_window_elapsed(8_000, 7_000));
+        assert!(!MotionDiagnostics::motion_window_elapsed(8_000, 7_000));
     }
 
     #[test]
