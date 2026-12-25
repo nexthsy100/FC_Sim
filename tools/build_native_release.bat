@@ -65,7 +65,16 @@ if not "!EXIT_CODE!"=="0" (
   goto :failed
 )
 
-echo [40%%] STAGE=NATIVE_CHECK
+echo [40%%] STAGE=NATIVE_MATCH_BALANCE_SCOPE_TESTS
+set "STAGE=NATIVE_MATCH_BALANCE_SCOPE_TESTS"
+cargo test --locked --manifest-path "%NATIVE%" --lib live_match_balance_scope_tests >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Native live balance scope regression test failed; check the first compiler or assertion error in the log."
+  goto :failed
+)
+
+echo [50%%] STAGE=NATIVE_CHECK
 set "STAGE=NATIVE_CHECK"
 cargo check --locked --manifest-path "%NATIVE%" >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
@@ -74,7 +83,7 @@ if not "!EXIT_CODE!"=="0" (
   goto :failed
 )
 
-echo [60%%] STAGE=BUILD_NATIVE_RELEASE
+echo [65%%] STAGE=BUILD_NATIVE_RELEASE
 set "STAGE=BUILD_NATIVE_RELEASE"
 cargo build --locked --manifest-path "%NATIVE%" --release --lib >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
@@ -88,7 +97,7 @@ if not exist "%PROJECT%\native\target\release\fc_sim_native.dll" (
   goto :failed
 )
 
-echo [78%%] STAGE=COPY_RELEASE_DLL
+echo [80%%] STAGE=COPY_RELEASE_DLL
 set "STAGE=COPY_RELEASE_DLL"
 if not exist "%DLL_DIR%" mkdir "%DLL_DIR%"
 copy /Y "%PROJECT%\native\target\release\fc_sim_native.dll" "%DLL_DIR%\fc_sim_native.dll" >> "%LOG%" 2>&1
