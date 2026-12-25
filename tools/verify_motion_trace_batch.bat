@@ -38,7 +38,15 @@ cargo test --manifest-path "%MANIFEST%" --lib --features match-logs motion_diag:
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto fail_tests
 
-echo [45%%] MOTION_WAYPOINT_TRACE_TESTS=PASS
+echo [30%%] MOTION_WAYPOINT_TRACE_TESTS=PASS
+echo STAGE=TAKEBALL_STATE_DIAGNOSTIC_TEST>> "%LOG%"
+echo COMMAND=cargo test --manifest-path "%MANIFEST%" --lib --features match-logs takeball_state_detection>> "%LOG%"
+echo [30%%] STAGE=TAKEBALL_STATE_DIAGNOSTIC_TEST
+cargo test --manifest-path "%MANIFEST%" --lib --features match-logs takeball_state_detection >> "%LOG%" 2>&1
+set "RC=%ERRORLEVEL%"
+if not "%RC%"=="0" goto fail_takeball_test
+
+echo [45%%] TAKEBALL_STATE_DIAGNOSTIC_TEST=PASS
 echo STAGE=CORE_LIBRARY_CHECK_WITH_MATCH_LOGS>> "%LOG%"
 echo COMMAND=cargo check --manifest-path "%MANIFEST%" --lib --features match-logs>> "%LOG%"
 echo [45%%] STAGE=CORE_LIBRARY_CHECK_WITH_MATCH_LOGS
@@ -58,6 +66,7 @@ if not "%RC%"=="0" goto fail_check_production
     echo.
     echo RESULT=PASS
     echo MOTION_WAYPOINT_TRACE_TESTS=PASS
+    echo TAKEBALL_STATE_DIAGNOSTIC_TEST=PASS
     echo CORE_LIBRARY_CHECK_WITH_MATCH_LOGS=PASS
     echo CORE_LIBRARY_CHECK_PRODUCTION=PASS
     echo MATCH_SIMULATION=NOT_STARTED
@@ -65,6 +74,7 @@ if not "%RC%"=="0" goto fail_check_production
 ) >> "%LOG%"
 echo [100%%] VERIFICATION_OK
 echo MOTION_WAYPOINT_TRACE_TESTS=PASS
+echo TAKEBALL_STATE_DIAGNOSTIC_TEST=PASS
 echo CORE_LIBRARY_CHECK_WITH_MATCH_LOGS=PASS
 echo CORE_LIBRARY_CHECK_PRODUCTION=PASS
 goto show_tail
@@ -74,6 +84,13 @@ echo RESULT=FAIL EXIT_CODE=%RC%>> "%LOG%"
 echo [FAIL] STAGE=MOTION_WAYPOINT_TRACE_TESTS
 echo EXIT_CODE=%RC%
 echo CAUSE=Motion and waypoint trace tests failed or could not compile.
+goto show_tail
+
+:fail_takeball_test
+echo RESULT=FAIL EXIT_CODE=%RC%>> "%LOG%"
+echo [FAIL] STAGE=TAKEBALL_STATE_DIAGNOSTIC_TEST
+echo EXIT_CODE=%RC%
+echo CAUSE=TakeBall state classification test failed or could not compile.
 goto show_tail
 
 :fail_check_logs
