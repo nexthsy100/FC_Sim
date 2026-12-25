@@ -111,11 +111,11 @@ pub struct MotionTrace {
     pub win_boundary_velocity_clamp_ticks: u32,
     /// Ticks where boundary resolution materially corrected position.
     pub win_boundary_position_clamp_ticks: u32,
-    /// Handler decisions that supplied no fresh velocity result.
+    /// Movement samples without a fresh state-handler velocity result (including LOD/light ticks).
     pub win_move_no_fresh_result_ticks: u32,
-    /// Handler decisions that explicitly supplied a near-zero velocity.
+    /// Movement samples whose latest explicit handler result was near zero.
     pub win_move_explicit_zero_result_ticks: u32,
-    /// Nonzero handler results reduced to near-zero before integration.
+    /// Movement samples where a nonzero handler result became near zero before integration.
     pub win_move_result_suppressed_ticks: u32,
     /// Samples where integration produced measurable displacement.
     pub win_move_integrated_ticks: u32,
