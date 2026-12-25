@@ -1,0 +1,7 @@
+FC_Sim Loose-Ball Chase Diagnostic Verification
+DATE=2026-12-25 14:18:26.41
+EXPECTED_BRANCH=balance/match-balance
+ACTUAL_BRANCH=balance/match-balance
+PURPOSE=Verify enhanced low-speed chase context logging and related loose-ball separation regression.
+MATCH_SIMULATION=NOT_STARTED
+RESULT=FAIL EXIT_CODE=

@@ -1,0 +1,36 @@
+FC_Sim Loose-Ball Chase Diagnostic Verification
+DATE=2026-12-25 14:19:23.29
+EXPECTED_BRANCH=balance/match-balance
+ACTUAL_BRANCH=balance/match-balance
+PURPOSE=Verify enhanced low-speed chase context logging and related loose-ball separation regression.
+MATCH_SIMULATION=NOT_STARTED
+REQUIRED_DIAGNOSTIC_FIELDS=ALL_PRESENT
+STAGE=LOOSE_BALL_SEPARATION_REGRESSION
+COMMAND=cargo test --manifest-path "vendor/open-football/src/core/Cargo.toml" --lib --features match-logs loose_ball_separation_tests
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 09s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/740de16d4a39303d\out\core-740de16d4a39303d.exe)
+
+running 3 tests
+test r#match::engine::player::strategies::shared::states::overrides::loose_ball::loose_ball_separation_tests::separation_cannot_reduce_velocity_toward_the_ball ... ok
+test r#match::engine::player::strategies::shared::states::overrides::loose_ball::loose_ball_separation_tests::zero_length_chase_direction_does_not_corrupt_separation ... ok
+test r#match::engine::player::strategies::shared::states::overrides::loose_ball::loose_ball_separation_tests::separation_toward_the_ball_is_preserved ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 6948 filtered out; finished in 0.00s
+
+STAGE=CORE_CHECK_WITH_MATCH_LOGS
+COMMAND=cargo check --manifest-path "vendor/open-football/src/core/Cargo.toml" --lib --features match-logs
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 28.70s
+STAGE=CORE_CHECK_PRODUCTION
+COMMAND=cargo check --manifest-path "vendor/open-football/src/core/Cargo.toml" --lib
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 25.79s
+
+RESULT=PASS
+DIAGNOSTIC_FIELDS=PASS
+LOOSE_BALL_SEPARATION_REGRESSION=PASS
+CORE_CHECK_WITH_MATCH_LOGS=PASS
+CORE_CHECK_PRODUCTION=PASS
+MATCH_SIMULATION=NOT_STARTED
+FINISHED=2026-12-25 14:25:32.57
