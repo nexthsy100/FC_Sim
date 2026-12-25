@@ -111,6 +111,18 @@ pub struct MotionTrace {
     pub win_boundary_velocity_clamp_ticks: u32,
     /// Ticks where boundary resolution materially corrected position.
     pub win_boundary_position_clamp_ticks: u32,
+    /// Handler decisions that supplied no fresh velocity result.
+    pub win_move_no_fresh_result_ticks: u32,
+    /// Handler decisions that explicitly supplied a near-zero velocity.
+    pub win_move_explicit_zero_result_ticks: u32,
+    /// Nonzero handler results reduced to near-zero before integration.
+    pub win_move_result_suppressed_ticks: u32,
+    /// Samples where integration produced measurable displacement.
+    pub win_move_integrated_ticks: u32,
+    /// Samples with applied velocity but no measurable displacement.
+    pub win_move_integration_stall_ticks: u32,
+    /// Samples where boundary resolution changed position or velocity.
+    pub win_move_boundary_clamp_ticks: u32,
     /// Number of full state-handler decisions in the open motion window.
     pub win_full_ai_ticks: u32,
     /// Full-AI ticks whose state handler returned Some(velocity).
@@ -230,6 +242,36 @@ impl MotionTrace {
         self.last_velocity_result_state = None;
     }
 
+    /// Fold one completed movement sample into independent decision and integration counters.
+    /// A missing handler result is not conflated with an explicit zero command;
+    /// boundary correction is counted independently from an integration stall.
+    #[inline]
+    pub fn note_movement_sample(
+        &mut self,
+        result_present: bool,
+        result_speed: f32,
+        applied_speed: f32,
+        integrated_step: f32,
+        boundary_changed: bool,
+    ) {
+        if !result_present {
+            self.win_move_no_fresh_result_ticks += 1;
+        } else if result_speed < STILL_STEP_U {
+            self.win_move_explicit_zero_result_ticks += 1;
+        } else if applied_speed < STILL_STEP_U {
+            self.win_move_result_suppressed_ticks += 1;
+        }
+
+        if integrated_step >= STILL_STEP_U {
+            self.win_move_integrated_ticks += 1;
+        } else if applied_speed >= STILL_STEP_U {
+            self.win_move_integration_stall_ticks += 1;
+        }
+        if boundary_changed {
+            self.win_move_boundary_clamp_ticks += 1;
+        }
+    }
+
     /// Record whether the waypoint predicate allowed the legacy route to
     /// participate this tick. This is eligibility only, not proof that the
     /// route became the final movement target.
@@ -280,6 +322,12 @@ impl Default for MotionTrace {
             win_low_pre_move_velocity_still: 0,
             win_boundary_velocity_clamp_ticks: 0,
             win_boundary_position_clamp_ticks: 0,
+            win_move_no_fresh_result_ticks: 0,
+            win_move_explicit_zero_result_ticks: 0,
+            win_move_result_suppressed_ticks: 0,
+            win_move_integrated_ticks: 0,
+            win_move_integration_stall_ticks: 0,
+            win_move_boundary_clamp_ticks: 0,
             win_full_ai_ticks: 0,
             win_velocity_result_ticks: 0,
             win_no_velocity_result_ticks: 0,
@@ -1514,6 +1562,23 @@ mod tests {
         assert_eq!(window.start_t_ms, 7_000);
         assert_eq!(window.ticks, 0);
         assert_eq!(window.path_u, 0.0);
+    }
+
+    #[test]
+    fn movement_samples_separate_handler_intent_from_integration_and_boundary() {
+        let mut trace = MotionTrace::default();
+        trace.note_movement_sample(false, 0.0, 0.0, 0.0, false);
+        trace.note_movement_sample(true, 0.0, 0.0, 0.0, false);
+        trace.note_movement_sample(true, 0.5, 0.0, 0.0, false);
+        trace.note_movement_sample(false, 0.0, 0.4, 0.0, true);
+        trace.note_movement_sample(true, 0.4, 0.4, 0.2, false);
+
+        assert_eq!(trace.win_move_no_fresh_result_ticks, 2);
+        assert_eq!(trace.win_move_explicit_zero_result_ticks, 1);
+        assert_eq!(trace.win_move_result_suppressed_ticks, 1);
+        assert_eq!(trace.win_move_integrated_ticks, 1);
+        assert_eq!(trace.win_move_integration_stall_ticks, 1);
+        assert_eq!(trace.win_move_boundary_clamp_ticks, 1);
     }
 
     #[test]
