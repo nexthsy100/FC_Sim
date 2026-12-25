@@ -1,0 +1,21 @@
+FC_Sim Motion and Waypoint Trace Verification
+DATE=2026-12-25  9:10:04.01
+EXPECTED_BRANCH=balance/match-balance
+PURPOSE=Compile and test per-window movement and waypoint eligibility diagnostics.
+MATCH_SIMULATION=NOT_STARTED
+STAGE=MOTION_WAYPOINT_TRACE_TESTS
+COMMAND=cargo test --manifest-path "vendor/open-football/src/core/Cargo.toml" --lib --features match-logs motion_diag::
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+error: variable does not need to be mutable
+    --> src\core\src\match\engine\player\diagnostics\motion_diag.rs:1215:13
+     |
+1215 |         let mut trace = MotionTrace::default();
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `-D unused-mut` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(unused_mut)]`
+
+error: could not compile `core` (lib test) due to 1 previous error
+RESULT=FAIL EXIT_CODE=101
