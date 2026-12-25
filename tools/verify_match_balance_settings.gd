@@ -85,13 +85,14 @@ func _run() -> void:
 		if match_screen != null:
 			root.add_child(match_screen)
 			await process_frame
-			if match_screen.has_method("_build_live_balance_controls"):
-				match_screen.call("_build_live_balance_controls")
+			var live_dialog := match_screen.get_node_or_null("SettingsDialog") as AcceptDialog
+			_check(live_dialog != null, "IN_MATCH_SETTINGS_DIALOG_EXISTS")
+			if live_dialog != null:
+				if live_dialog.get_node_or_null("LiveBalanceControls") == null and match_screen.has_method("_build_live_balance_controls"):
+					match_screen.call("_build_live_balance_controls")
 				var live_sliders: Array[HSlider] = []
-				_collect_sliders(match_screen.get_node("SettingsDialog"), live_sliders)
+				_collect_sliders(live_dialog, live_sliders)
 				_check(live_sliders.size() == 7, "SEVEN_IN_MATCH_LIVE_BALANCE_SLIDERS")
-			else:
-				_check(false, "IN_MATCH_LIVE_BALANCE_BUILDER_EXISTS")
 			match_screen.queue_free()
 			await process_frame
 	var packed := load("res://scenes/game_settings.tscn") as PackedScene
