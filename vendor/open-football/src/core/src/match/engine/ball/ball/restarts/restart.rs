@@ -1631,14 +1631,18 @@ impl FoulWalk {
 pub struct CornerWalk;
 
 impl CornerWalk {
-    /// False only when `OF_CORNER_WALK=off` — the ball, the taker and the
-    /// shape are all placed again, exactly as they used to be.
+    /// FC_Sim uses a placed corner by default: the match clock is compressed,
+    /// and walking the taker out to retrieve the ball adds dead time without
+    /// improving the playable delivery. Set FC_SIM_CORNER_WALK=on to restore
+    /// the walk for experiments. The legacy Open Football switch remains a
+    /// fallback when the FC_Sim setting is absent.
     pub fn armed() -> bool {
         static ON: OnceLock<bool> = OnceLock::new();
         *ON.get_or_init(|| {
-            var("OF_CORNER_WALK")
-                .map(|v| v != "off" && v != "0")
-                .unwrap_or(true)
+            var("FC_SIM_CORNER_WALK")
+                .or_else(|_| var("OF_CORNER_WALK"))
+                .map(|v| v == "on" || v == "1" || v == "true")
+                .unwrap_or(false)
         })
     }
 }
