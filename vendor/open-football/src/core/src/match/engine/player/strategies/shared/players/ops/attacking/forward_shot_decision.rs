@@ -8123,8 +8123,8 @@ mod fc_sim_shot_bar_config_tests {
 
     #[test]
     fn invalid_or_out_of_range_settings_use_the_fc_sim_default() {
-        assert!((configured_shot_bar_base(Some("not-a-number"), None) - SHOT_BAR_BASE).abs() < 1e-6);
-        assert!((configured_shot_bar_base(Some("4.0"), Some("NaN")) - SHOT_BAR_BASE).abs() < 1e-6);
+        assert!((ShotBarPopulation::configured_base(Some("not-a-number"), None) - SHOT_BAR_BASE).abs() < 1e-6);
+        assert!((ShotBarPopulation::configured_base(Some("4.0"), Some("NaN")) - SHOT_BAR_BASE).abs() < 1e-6);
     }
 
     #[test]
