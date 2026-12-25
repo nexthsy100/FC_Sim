@@ -153,7 +153,7 @@ func _build_match_balance_tab() -> Control:
 	other_title.add_theme_font_size_override("font_size", 20)
 	page.add_child(other_title)
 	var other_note := Label.new()
-	other_note.text = "패스·드리블·공격 움직임·수비 압박·태클·골키퍼·재시작·이동/정체 판정은 여러 함수와 선수 능력치, 전술, 상황값이 함께 관여합니다. 독립된 단일 계수로 확인되지 않은 내부 상수를 임의로 설정값으로 노출하지 않았습니다. 해당 항목은 판정 경로와 실제 영향 로그를 확인한 뒤 별도 조절값으로 연결해야 합니다."
+	other_note.text = "패스·드리블·공격 움직임·수비 압박·태클·골키퍼·재시작·이동/정체 판정은 여러 함수와 선수 능력치, 전술, 상황값이 함께 관여합니다. 독립된 단일 계수로 확인되지 않은 내부 상수를 임의로 설정값으로 노출하지 않았습니다. 해당 항목은 판정 경로와 실제 영향 로그를 확인한 뒤 별도 조절값으로 연결해야 합니다. 상세 소스 목록: docs/MATCH_BALANCE_AUDIT.md"
 	other_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(other_note)
 	return scroll
@@ -192,7 +192,7 @@ func _on_shot_bar_changed(value: float) -> void:
 
 func _update_shot_value(value: float) -> void:
 	if is_instance_valid(_shot_value):
-		_shot_value.text = "현재 기준값  %.3f" % value
+		_shot_value.text = "현재 설정값  %.3f" % value
 
 
 func _reset_shot_bar() -> void:
