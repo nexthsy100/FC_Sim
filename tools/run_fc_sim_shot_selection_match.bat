@@ -28,7 +28,8 @@ set "STAGE=CHECK_BRANCH"
 echo [10%%] CHECK_BRANCH
 for /f %%B in ('git branch --show-current 2^>nul') do set "CURRENT_BRANCH=%%B"
 if not "%CURRENT_BRANCH%"=="balance/match-balance" (
- set "CAUSE=Expected branch balance/match-balance; found %CURRENT_BRANCH%."
+ set "CAUSE=Expected branch balance/match-balance; found %CURRENT_BRANCH%.
+"
  goto :failed
 )
 
@@ -59,23 +60,41 @@ if "%DLL_SIZE%"=="0" (
 >> "%LOG%" echo [INFO] dll_modified=%DLL_TIME%
 >> "%LOG%" echo [INFO] target=one manually started and completed match
 >> "%LOG%" echo [INFO] no automatic match simulation is triggered by this launcher
+>> "%LOG%" echo [INFO] FC_SIM_SHOT_BAR=%FC_SIM_SHOT_BAR%
+>> "%LOG%" echo [INFO] OF_SHOT_BAR=%OF_SHOT_BAR%
 
 echo [30%%] PRECHECK_OK DLL_SIZE=%DLL_SIZE% DLL_MODIFIED=%DLL_TIME%
 echo.
 echo [40%%] LAUNCHING_GAME
 echo 게임에서 다음 일정의 경기를 정확히 1회 시작하고 종료해 줘.
-echo 경기를 시작하기 전에는 자동 진행되지 않아.
+echo 경기 시작 전에는 자동 진행되지 않아.
 echo 경기 종료 후 게임 창을 닫으면 로그 분석이 시작돼.
 echo.
 set "STAGE=ONE_MATCH_SESSION"
-"%GODOT_EXE%" --path "%ROOT%" 2>&1 | findstr /I /C:"ShotLaunch" /C:"ShotFate" /C:"ShotBar" /C:"shot_bar" /C:"Hold" /C:"[FC_Sim]" /C:"LIVE_MATCH" /C:"ERROR" /C:"WARNING" /C:"SCRIPT ERROR" /C:"GDExtension" >> "%LOG%"
+"%GODOT_EXE%" --path "%ROOT%" 2>&1 | findstr /I /L ^
+ /C:"ShotLaunch" ^
+ /C:"ShotFate" ^
+ /C:"ShotBar" ^
+ /C:"ShotDecisionConfig" ^
+ /C:"ForwardShotDecisionDiag" ^
+ /C:"ForwardShotDistanceBand" ^
+ /C:"ForwardShotFactorByDistance" ^
+ /C:"ShotDecision" ^
+ /C:"ShotOpportunity" ^
+ /C:"FC_SIM_SHOT_" ^
+ /C:"LIVE_MATCH" ^
+ /C:"NativeEngineStage" ^
+ /C:"GDExtension" ^
+ /C:"SCRIPT ERROR" ^
+ /C:"ERROR" ^
+ /C:"WARNING" >> "%LOG%"
 set "PIPE_RC=%ERRORLEVEL%"
 
 echo [85%%] ANALYZING_SHOT_EVENTS
 >> "%LOG%" echo.
->> "%LOG%" echo [INFO] game process closed; filtered runtime capture complete
+>> "%LOG%" echo [INFO] game process closed; filtered diagnostic capture complete
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
- "$p='%LOG%'; $t=Get-Content -LiteralPath $p; $launch=($t | Select-String -SimpleMatch 'ShotLaunch').Count; $fate=($t | Select-String -SimpleMatch 'ShotFate').Count; $hold=($t | Select-String -SimpleMatch 'Hold').Count; Add-Content -LiteralPath $p -Value ('[SUMMARY] ShotLaunch='+$launch+' ShotFate='+$fate+' HoldTaggedLines='+$hold); Write-Output ('ShotLaunch='+$launch); Write-Output ('ShotFate='+$fate); Write-Output ('HoldTaggedLines='+$hold)"
+ "$p='%LOG%'; $t=Get-Content -LiteralPath $p; $launch=($t | Select-String -SimpleMatch 'ShotLaunch').Count; $fate=($t | Select-String -SimpleMatch 'ShotFate').Count; $decision=($t | Select-String -SimpleMatch 'ForwardShotDecisionDiag').Count; $bands=($t | Select-String -SimpleMatch 'ForwardShotDistanceBand').Count; $factors=($t | Select-String -SimpleMatch 'ForwardShotFactorByDistance').Count; $finished=($t | Select-String -SimpleMatch 'LIVE_MATCH_FINISHED').Count; $started=($t | Select-String -SimpleMatch 'LIVE_MATCH_STARTED').Count; Add-Content -LiteralPath $p -Value ('[SUMMARY] LIVE_MATCH_STARTED='+$started+' LIVE_MATCH_FINISHED='+$finished+' ShotLaunch='+$launch+' ShotFate='+$fate+' DecisionDiag='+$decision+' DistanceBands='+$bands+' FactorBands='+$factors); Write-Output ('LIVE_MATCH_STARTED='+$started); Write-Output ('LIVE_MATCH_FINISHED='+$finished); Write-Output ('ShotLaunch='+$launch); Write-Output ('ShotFate='+$fate); Write-Output ('DecisionDiag='+$decision); Write-Output ('DistanceBands='+$bands); Write-Output ('FactorBands='+$factors)"
 if errorlevel 1 (
  set "EXIT_CODE=9"
  set "CAUSE=Could not summarize captured runtime log."
@@ -90,7 +109,7 @@ echo ----- SHOT SUMMARY -----
 findstr /L /C:"[SUMMARY]" "%LOG%"
 echo ----- END SUMMARY -----
 echo.
-echo 로그를 올려주면 이전 1회 슈팅 경기와 비교해 슈팅 선택 빈도 변화를 분석할게.
+echo 로그를 올려주면 실제 Shot/Hold 선택 문턱과 결과를 비교 분석할게.
 exit /b 0
 
 :failed
