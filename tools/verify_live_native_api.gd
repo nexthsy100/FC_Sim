@@ -1,13 +1,13 @@
 extends SceneTree
 
-const REQUIRED_METHODS := ["preview_fixture_lineup", "simulate_fixture_match_data", "simulate_fixture_batch_match_data", "begin_live_fixture", "advance_live_fixture", "get_live_fixture_snapshot", "queue_live_player_action", "cancel_live_fixture", "finish_live_fixture"]
+const REQUIRED_METHODS := ["preview_fixture_lineup", "simulate_fixture_match_data", "simulate_fixture_batch_match_data", "begin_live_fixture", "advance_live_fixture", "advance_half_time_movement", "start_second_half", "get_live_fixture_snapshot", "queue_live_player_action", "cancel_live_fixture", "finish_live_fixture"]
 
 func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	var extension_path := "res://fc_sim_native.gdextension"
-	var native_path := "res://bin/windows/debug/fc_sim_native.dll"
+	var extension_path := "res://dll/fc_sim_native.gdextension"
+	var native_path := "res://dll/fc_sim_native.dll"
 	if not FileAccess.file_exists(extension_path) or (OS.get_name() == "Windows" and not FileAccess.file_exists(native_path)):
 		push_error("LIVE_NATIVE_API_FAIL extension_or_library_missing")
 		quit(1)
