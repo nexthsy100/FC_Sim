@@ -1,6 +1,6 @@
    Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
    Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
-    Finished `release` profile [optimized] target(s) in 4m 08s
+    Finished `release` profile [optimized] target(s) in 6m 13s
         1 file(s) copied.
 [INFO] GDEXTENSION_CONFIG=D:\FC\FC_Sim\dll\fc_sim_native.gdextension
 [INFO] DEBUG_AND_RELEASE_LIBRARY=D:\FC\FC_Sim\dll\fc_sim_native.dll
