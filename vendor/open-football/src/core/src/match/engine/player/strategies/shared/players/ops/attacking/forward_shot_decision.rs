@@ -6362,6 +6362,7 @@ const SHOT_BAR_MAX: f32 = 1.200;
 // cleared when that live fixture is finished or cancelled.
 thread_local! {
     static FC_SIM_LIVE_SHOT_BAR_BITS: std::cell::Cell<u32> = std::cell::Cell::new(0);
+    static FC_SIM_LIVE_SHOT_SETTLE_MS: std::cell::Cell<Option<u64>> = std::cell::Cell::new(None);
 }
 
 /// Set or clear the shot-selection base for the active FC_Sim live fixture.
@@ -6413,6 +6414,24 @@ impl ShotBarPopulation {
 /// Return the exact base value consumed by the live shot threshold formula.
 pub fn fc_sim_live_shot_bar_base() -> f32 {
     ShotBarPopulation::base()
+}
+
+/// Set or clear the early-match shot-settling window for the active live tick.
+/// Zero disables the settling window; None restores the environment/default path.
+pub fn set_fc_sim_live_shot_settle_ms(value: Option<u64>) {
+    let validated = value.filter(|v| *v <= 1_800_000);
+    FC_SIM_LIVE_SHOT_SETTLE_MS.with(|slot| slot.set(validated));
+}
+
+/// Return the exact settling window consumed by the shot appetite formula.
+pub fn fc_sim_live_shot_settle_ms() -> u64 {
+    if let Some(value) = FC_SIM_LIVE_SHOT_SETTLE_MS.with(|slot| slot.get()) {
+        return value;
+    }
+    var("OF_SHOT_SETTLE_MS")
+        .ok()
+        .and_then(|value| value.parse::<u64>().ok())
+        .unwrap_or(900_000)
 }
 /// The base the three reliefs, the spread and the floor were all sized
 /// against. Changing this re-shapes the bar; changing `SHOT_BAR_BASE`
@@ -7483,10 +7502,7 @@ impl<'a> ForwardShot<'a> {
                 situational *= 0.78;
             }
         }
-        let settle_window: u64 = var("OF_SHOT_SETTLE_MS")
-            .ok()
-            .and_then(|value| value.parse::<u64>().ok())
-            .unwrap_or(900_000);
+        let settle_window: u64 = fc_sim_live_shot_settle_ms();
         if self.ctx.context.total_match_time < settle_window {
             let progress = self.ctx.context.total_match_time as f32 / settle_window.max(1) as f32;
             situational *= 0.55 + 0.45 * progress;
