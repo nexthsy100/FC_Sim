@@ -451,7 +451,6 @@ func _begin_half_time_ui() -> void:
 	dialog.dialog_text = "전반전이 종료되었습니다. 선수들이 진영을 교체하고 후반 위치로 이동합니다."
 	add_child(dialog)
 	dialog.confirmed.connect(func() -> void: dialog.queue_free())
-	dialog.canceled.connect(func() -> void: dialog.queue_free())
 	dialog.popup_centered(Vector2i(620, 260))
 
 
