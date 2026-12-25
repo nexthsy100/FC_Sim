@@ -54,6 +54,21 @@ func _run() -> void:
 	for key in expected_keys:
 		_check(payload.has(key), "PAYLOAD_KEY:" + key)
 
+	var saved_ok: bool = settings.call("set_value", "shot_bar_base", 0.900)
+	_check(saved_ok, "SETTING_SAVE_SUCCEEDS")
+	_check(absf(float(settings.call("get_value", "shot_bar_base")) - 0.900) < 0.0001,
+		"SETTING_VALUE_UPDATES_IN_MEMORY")
+	var saved_config := ConfigFile.new()
+	var saved_error := saved_config.load("user://match_balance.cfg")
+	_check(saved_error == OK, "SETTING_CONFIG_FILE_LOADS")
+	if saved_error == OK:
+		_check(absf(float(saved_config.get_value("balance", "shot_bar_base", 0.0)) - 0.900) < 0.0001,
+			"SETTING_VALUE_PERSISTED")
+	var reset_ok: bool = settings.call("reset_defaults")
+	_check(reset_ok, "SETTING_DEFAULTS_RESET_SUCCEEDS")
+	_check(absf(float(settings.call("get_value", "shot_bar_base")) - 0.820) < 0.0001,
+		"SETTING_DEFAULT_VALUE_RESTORED")
+
 	_check(ClassDB.class_exists("OpenFootballRuntime"), "NATIVE_EXTENSION_CLASS_REGISTERED")
 	var packed := load("res://scenes/game_settings.tscn") as PackedScene
 	_check(packed != null, "GAME_SETTINGS_SCENE_RESOURCE_LOADS")
