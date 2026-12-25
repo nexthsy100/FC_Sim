@@ -6408,6 +6408,11 @@ impl ShotBarPopulation {
         })
     }
 }
+
+/// Return the exact base value consumed by the live shot threshold formula.
+pub fn fc_sim_live_shot_bar_base() -> f32 {
+    ShotBarPopulation::base()
+}
 /// The base the three reliefs, the spread and the floor were all sized
 /// against. Changing this re-shapes the bar; changing `SHOT_BAR_BASE`
 /// does not.
