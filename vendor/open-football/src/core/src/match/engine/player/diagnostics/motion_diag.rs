@@ -54,6 +54,11 @@ pub const STOPPAGE_OFFSIDE: u8 = 6;
 /// average out into a false twitch.
 pub const WINDOW_TICKS: u32 = 100;
 
+/// Shared match-clock duration for ball and player movement windows.
+/// Player samples are less frequent than ball samples, so duration—not sample
+/// count—defines the comparison interval.
+pub const MOTION_WINDOW_MS: u64 = 1_000;
+
 /// Metres per field unit (pitch is 840x545 units ≈ 105x68 m).
 pub const M_PER_UNIT: f32 = 0.125;
 
@@ -1110,7 +1115,7 @@ impl BallMotionWindow {
         self.ticks += 1;
 
         let elapsed_ms = t_ms.saturating_sub(self.start_t_ms);
-        if elapsed_ms < 1_000 {
+        if elapsed_ms < MOTION_WINDOW_MS {
             return None;
         }
 
