@@ -30,7 +30,7 @@ if not exist "scripts\screens\match_start.gd" (
 
 echo [25%%] STAGE=GODOT_HEADLESS_EDITOR_SCAN
 echo [INFO] GODOT_EXE=%GODOT_EXE%
-echo [INFO] 대상: scripts\screens\match_start.gd 및 프로젝트 스크립트 파싱
+echo [INFO] 프로젝트 클래스 캐시 및 리소스 스캔
 echo [INFO] 경기 시뮬레이션은 실행하지 않습니다.
 "%GODOT_EXE%" --headless --editor --path "%CD%" --quit > "%LOG%" 2>&1
 set "RC=!ERRORLEVEL!"
@@ -39,7 +39,21 @@ if not "!RC!"=="0" (
     exit /b !RC!
 )
 
-echo [75%%] STAGE=GDSCRIPT_PARSE_ERROR_SCAN
+echo [60%%] STAGE=EXPLICIT_TARGET_SCRIPT_LOAD
+"%GODOT_EXE%" --headless --path "%CD%" --script "tools/verify_halftime_godot_parse.gd" >> "%LOG%" 2>&1
+set "RC=!ERRORLEVEL!"
+if not "!RC!"=="0" (
+    call :fail EXPLICIT_TARGET_SCRIPT_LOAD !RC! "match_start.gd 명시적 ResourceLoader 파싱/로드에 실패했습니다."
+    exit /b !RC!
+)
+findstr /C:"HALFTIME_TARGET_SCRIPT_LOAD_OK" "%LOG%" >nul
+if errorlevel 1 (
+    set "RC=1"
+    call :fail TARGET_SCRIPT_SUCCESS_MARKER !RC! "대상 스크립트의 명시적 로드 성공 마커가 없습니다."
+    exit /b !RC!
+)
+
+echo [85%%] STAGE=GDSCRIPT_PARSE_ERROR_SCAN
 findstr /I /C:"SCRIPT ERROR:" /C:"Parse Error" /C:"Failed to load script" "%LOG%" >nul
 if not errorlevel 1 (
     set "RC=1"
