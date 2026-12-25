@@ -1212,7 +1212,7 @@ mod tests {
 
     #[test]
     fn waypoint_exit_counts_separate_follow_and_bypass_reasons() {
-        let mut trace = MotionTrace::default();
+        let trace = MotionTrace::default();
         for exit in [
             WaypointExit::Disarmed,
             WaypointExit::Carrier,
