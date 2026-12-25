@@ -20,12 +20,15 @@ if not defined STAMP (
 
 set "LOG=%ROOT%\Log\verify_motion_trace_batch_%STAMP%.txt"
 set "MANIFEST=vendor/open-football/src/core/Cargo.toml"
+for /f "delims=" %%B in ('git branch --show-current') do set "CURRENT_BRANCH=%%B"
+if not "%CURRENT_BRANCH%"=="balance/match-balance" goto fail_wrong_branch
 
 (
     echo FC_Sim Motion and Waypoint Trace Verification
     echo DATE=%DATE% %TIME%
     echo EXPECTED_BRANCH=balance/match-balance
-    echo PURPOSE=Compile and test per-window movement, waypoint eligibility, and TakeBall stationary-cause diagnostics.
+    echo ACTUAL_BRANCH=%CURRENT_BRANCH%
+    echo PURPOSE=Compile and test movement intent, velocity application, integration stalls, boundary clamps, waypoint eligibility, and TakeBall stationary-cause diagnostics.
     echo MATCH_SIMULATION=NOT_STARTED
     echo STAGE=MOTION_WAYPOINT_TRACE_TESTS
     echo COMMAND=cargo test --manifest-path "%MANIFEST%" --lib --features match-logs motion_diag::
@@ -97,6 +100,13 @@ echo TAKEBALL_TRANSITION_WINDOW_TEST=PASS
 echo TAKEBALL_STATIONARY_CAUSE_TEST=PASS
 echo CORE_LIBRARY_CHECK_WITH_MATCH_LOGS=PASS
 echo CORE_LIBRARY_CHECK_PRODUCTION=PASS
+goto show_tail
+
+:fail_wrong_branch
+echo RESULT=FAIL>> "%LOG%"
+echo [FAIL] STAGE=CHECK_BRANCH
+echo EXIT_CODE=1
+echo CAUSE=Expected balance/match-balance but found %CURRENT_BRANCH%.
 goto show_tail
 
 :fail_tests
