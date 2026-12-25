@@ -176,7 +176,7 @@ func _build_match_balance_tab() -> Control:
 
 	_add_section_title(page, "기타 경기 모델")
 	var other_note := Label.new()
-	other_note.text = "패스 선택은 패스 후보 공간·안전 점수, 드리블은 공격수와 수비수의 기술 경합, 슈팅 후 결과는 xG·슛 정확도·골키퍼 판정, 세트피스는 전용 킥 모델을 사용합니다. 이 모델들은 단일 전역 계수 하나로 조절되지 않으므로 현재 임의의 성공률 슬라이더를 만들지 않았습니다. 경기장 규격·시간 규칙·선수 위치 좌표는 밸런스 설정 대상에서 제외했습니다. 전체 소스 감사: docs/MATCH_BALANCE_AUDIT.md"
+	other_note.text = "패스 선택은 패스 후보 공간·안전 점수, 드리블은 공격수와 수비수의 기술 경합, 슈팅 후 결과는 xG·슛 정확도·골키퍼 판정, 세트피스는 전용 킥 모델을 사용합니다. 이 모델들은 단일 전역 계수 하나로 조절되지 않으므로 현재 임의의 성공률 슬라이더를 만들지 않았습니다. 개발용 A/B 스위치는 판정 경로를 통째로 바꾸므로 일반 설정에서 제외했습니다. 경기장 규격·시간 규칙·선수 위치 좌표도 밸런스 설정 대상이 아닙니다. 전체 소스 감사: docs/MATCH_BALANCE_AUDIT.md"
 	other_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(other_note)
 	return scroll
