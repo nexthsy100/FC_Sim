@@ -156,6 +156,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             let pre_boundary_position = player.position;
             player.check_boundary_collision(context, restart_taker);
             #[cfg(feature = "match-logs")]
+            player.motion_trace.note_light_tick(command_velocity);
             player.trace_motion(
                 context,
                 ball_pos,
