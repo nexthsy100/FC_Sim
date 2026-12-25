@@ -2083,6 +2083,7 @@ impl MatchPlayer {
         if !t.seeded {
             t.seeded = true;
             t.win_start = pos;
+            t.win_start_t_ms = t_ms;
             t.prev_pos = pos;
             t.prev_velocity = vel;
             return;
@@ -2179,6 +2180,13 @@ impl MatchPlayer {
                 t.win_still,
                 t.win_ticks,
             );
+            // Emit the player's actual match-clock interval alongside the
+            // tick-count window. This lets the ball and player windows be aligned
+            // from logs rather than assuming 100 sampled ticks always equal 1000 ms.
+            println!(
+                "[MatchPlayerMovementWindowTimeDiag] player_id={} t_start_ms={} t_end_ms={} duration_ms={} ticks={} classification=WINDOW_CLOCK_AUDIT",
+                id, t.win_start_t_ms, t_ms, t_ms.saturating_sub(t.win_start_t_ms), t.win_ticks
+            );
             // Emit one compact raw movement record for every player at every
             // one-second window. Previously this was gated to stationary windows,
             // so ordinary players never exposed the four velocity-result counters.
@@ -2241,6 +2249,7 @@ impl MatchPlayer {
                 );
             }
             t.win_start = pos;
+            t.win_start_t_ms = t_ms;
             t.win_path = 0.0;
             t.win_ticks = 0;
             t.win_reversals = 0;
