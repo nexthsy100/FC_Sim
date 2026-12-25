@@ -1,0 +1,74 @@
+WorkerThreadPool: 8 threads, 2 max low-priority.
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards balanced)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+TextServer: Added interface "Dummy"
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
+Using "default" pen tablet driver...
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)".
+CORE API HASH: 2004498165
+EDITOR API HASH: 1696660745
+SceneTreeFTI: traversal method DEFAULT
+Loading resource: res://scripts/systems/test_database.gd remapped: res://scripts/systems/test_database.gd
+Completed load for: 'res://scripts/systems/test_database.gd' remapped 'res://scripts/systems/test_database.gd' at thread -1
+Loading resource: res://scripts/systems/native_load_probe.gd remapped: res://scripts/systems/native_load_probe.gd
+Completed load for: 'res://scripts/systems/native_load_probe.gd' remapped 'res://scripts/systems/native_load_probe.gd' at thread -1
+Loading resource: res://scripts/systems/career_profile.gd remapped: res://scripts/systems/career_profile.gd
+Completed load for: 'res://scripts/systems/career_profile.gd' remapped 'res://scripts/systems/career_profile.gd' at thread -1
+Loading resource: res://scripts/systems/player_career_state.gd remapped: res://scripts/systems/player_career_state.gd
+Completed load for: 'res://scripts/systems/player_career_state.gd' remapped 'res://scripts/systems/player_career_state.gd' at thread -1
+Loading resource: res://scripts/systems/player_career_stats.gd remapped: res://scripts/systems/player_career_stats.gd
+Completed load for: 'res://scripts/systems/player_career_stats.gd' remapped 'res://scripts/systems/player_career_stats.gd' at thread -1
+Loading resource: res://scripts/systems/player_career_growth.gd remapped: res://scripts/systems/player_career_growth.gd
+Completed load for: 'res://scripts/systems/player_career_growth.gd' remapped 'res://scripts/systems/player_career_growth.gd' at thread -1
+Loading resource: res://scripts/systems/fc_training_game_data.gd remapped: res://scripts/systems/fc_training_game_data.gd
+Completed load for: 'res://scripts/systems/fc_training_game_data.gd' remapped 'res://scripts/systems/fc_training_game_data.gd' at thread -1
+Loading resource: res://scripts/systems/fc_training_scene_router.gd remapped: res://scripts/systems/fc_training_scene_router.gd
+Completed load for: 'res://scripts/systems/fc_training_scene_router.gd' remapped 'res://scripts/systems/fc_training_scene_router.gd' at thread -1
+Loading resource: res://scripts/systems/fc_training_audio_settings.gd remapped: res://scripts/systems/fc_training_audio_settings.gd
+Completed load for: 'res://scripts/systems/fc_training_audio_settings.gd' remapped 'res://scripts/systems/fc_training_audio_settings.gd' at thread -1
+Loading resource: res://scripts/systems/fc_training_game_state.gd remapped: res://scripts/systems/fc_training_game_state.gd
+Completed load for: 'res://scripts/systems/fc_training_game_state.gd' remapped 'res://scripts/systems/fc_training_game_state.gd' at thread -1
+Loading resource: res://scripts/systems/fixture_match_runner.gd remapped: res://scripts/systems/fixture_match_runner.gd
+Completed load for: 'res://scripts/systems/fixture_match_runner.gd' remapped 'res://scripts/systems/fixture_match_runner.gd' at thread -1
+Loading resource: res://scripts/systems/league_standings.gd remapped: res://scripts/systems/league_standings.gd
+Completed load for: 'res://scripts/systems/league_standings.gd' remapped 'res://scripts/systems/league_standings.gd' at thread -1
+Loaded system CA certificates
+Loading resource: res://scenes/game_start.tscn remapped: res://scenes/game_start.tscn
+Loading resource: res://scripts/screens/game_start.gd remapped: res://scripts/screens/game_start.gd
+Completed load for: 'res://scripts/screens/game_start.gd' remapped 'res://scripts/screens/game_start.gd' at thread -1
+Loading resource: res://themes/mobile_readable_theme.tres remapped: res://themes/mobile_readable_theme.tres
+Completed load for: 'res://themes/mobile_readable_theme.tres' remapped 'res://themes/mobile_readable_theme.tres' at thread -1
+Loading resource: res://assets/ui/GameStart/Gamestart_BG_01.png remapped: res://assets/ui/GameStart/Gamestart_BG_01.png
+Loading resource: res://.godot/imported/Gamestart_BG_01.png-fc062c24c378f44e9d70828b97bc8cf2.ctex remapped: res://.godot/imported/Gamestart_BG_01.png-fc062c24c378f44e9d70828b97bc8cf2.ctex
+Completed load for: 'res://assets/ui/GameStart/Gamestart_BG_01.png' remapped 'res://assets/ui/GameStart/Gamestart_BG_01.png' at thread -1
+Loading resource: res://scenes/common/buttons/primary_button.tscn remapped: res://scenes/common/buttons/primary_button.tscn
+Loading resource: res://assets/ui/buttons/button_001.png remapped: res://assets/ui/buttons/button_001.png
+Loading resource: res://.godot/imported/button_001.png-91091d5b25e9cf4a560d27c1d0d8d8bb.ctex remapped: res://.godot/imported/button_001.png-91091d5b25e9cf4a560d27c1d0d8d8bb.ctex
+Completed load for: 'res://assets/ui/buttons/button_001.png' remapped 'res://assets/ui/buttons/button_001.png' at thread -1
+Completed load for: 'res://scenes/common/buttons/primary_button.tscn' remapped 'res://scenes/common/buttons/primary_button.tscn' at thread -1
+Loading resource: res://scenes/common/buttons/secondary_button.tscn remapped: res://scenes/common/buttons/secondary_button.tscn
+Completed load for: 'res://scenes/common/buttons/secondary_button.tscn' remapped 'res://scenes/common/buttons/secondary_button.tscn' at thread -1
+Loading resource: res://scenes/common/buttons/danger_button.tscn remapped: res://scenes/common/buttons/danger_button.tscn
+Completed load for: 'res://scenes/common/buttons/danger_button.tscn' remapped 'res://scenes/common/buttons/danger_button.tscn' at thread -1
+Loading resource: res://scenes/common/buttons/icon_button.tscn remapped: res://scenes/common/buttons/icon_button.tscn
+Completed load for: 'res://scenes/common/buttons/icon_button.tscn' remapped 'res://scenes/common/buttons/icon_button.tscn' at thread -1
+Loading resource: res://scenes/common/popups/confirm_popup.tscn remapped: res://scenes/common/popups/confirm_popup.tscn
+Loading resource: res://scripts/ui/common_confirm_popup.gd remapped: res://scripts/ui/common_confirm_popup.gd
+Completed load for: 'res://scripts/ui/common_confirm_popup.gd' remapped 'res://scripts/ui/common_confirm_popup.gd' at thread -1
+Completed load for: 'res://scenes/common/popups/confirm_popup.tscn' remapped 'res://scenes/common/popups/confirm_popup.tscn' at thread -1
+Completed load for: 'res://scenes/game_start.tscn' remapped 'res://scenes/game_start.tscn' at thread -1
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 integration=GDExtension loaded; Open Football core linked
+[CareerProfile] PROFILE_LOADED name=66566 club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=33 schema=1
+[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
+[SeasonSchedule] SOURCE_LOADED path=user://season_schedule.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+[CareerUI] GAME_START_READY has_profile=true
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"
