@@ -1051,6 +1051,7 @@ pub static BALL_TICKS: AtomicU64 = AtomicU64::new(0);
 #[derive(Debug, Default)]
 struct BallMotionWindow {
     seeded: bool,
+    start_t_ms: u64,
     start_x: f32,
     start_y: f32,
     prev_x: f32,
@@ -1060,9 +1061,87 @@ struct BallMotionWindow {
     ticks: u32,
 }
 
+#[derive(Debug, Clone, Copy)]
+struct BallMotionWindowSample {
+    start_t_ms: u64,
+    end_t_ms: u64,
+    x: f32,
+    y: f32,
+    velocity_x: f32,
+    velocity_y: f32,
+    path_u: f64,
+    net_u: f32,
+    still_ticks: u32,
+    ticks: u32,
+}
+
+impl BallMotionWindow {
+    fn sample(
+        &mut self,
+        position: Vector3<f32>,
+        velocity: Vector3<f32>,
+        t_ms: u64,
+    ) -> Option<BallMotionWindowSample> {
+        if !self.seeded || t_ms < self.start_t_ms {
+            *self = Self {
+                seeded: true,
+                start_t_ms: t_ms,
+                start_x: position.x,
+                start_y: position.y,
+                prev_x: position.x,
+                prev_y: position.y,
+                ..Self::default()
+            };
+            return None;
+        }
+
+        let dx = position.x - self.prev_x;
+        let dy = position.y - self.prev_y;
+        let step = (dx * dx + dy * dy).sqrt();
+        self.path_u += step as f64;
+        if step < STILL_STEP_U {
+            self.still_ticks += 1;
+        }
+        self.prev_x = position.x;
+        self.prev_y = position.y;
+        self.ticks += 1;
+
+        let elapsed_ms = t_ms.saturating_sub(self.start_t_ms);
+        if elapsed_ms < 1_000 {
+            return None;
+        }
+
+        let net_x = position.x - self.start_x;
+        let net_y = position.y - self.start_y;
+        let sample = BallMotionWindowSample {
+            start_t_ms: self.start_t_ms,
+            end_t_ms: t_ms,
+            x: position.x,
+            y: position.y,
+            velocity_x: velocity.x,
+            velocity_y: velocity.y,
+            path_u: self.path_u,
+            net_u: (net_x * net_x + net_y * net_y).sqrt(),
+            still_ticks: self.still_ticks,
+            ticks: self.ticks,
+        };
+        *self = Self {
+            seeded: true,
+            start_t_ms: t_ms,
+            start_x: position.x,
+            start_y: position.y,
+            prev_x: position.x,
+            prev_y: position.y,
+            ..Self::default()
+        };
+        Some(sample)
+    }
+}
+
 static BALL_MOTION_WINDOW: Mutex<BallMotionWindow> =
     Mutex::new(BallMotionWindow {
         seeded: false,
+        start_t_ms: 0,
         start_x: 0.0,
         start_y: 0.0,
         prev_x: 0.0,
@@ -1093,41 +1172,25 @@ impl MotionDiagnostics {
             BALL_REVERSALS.fetch_add(1, Ordering::Relaxed);
         }
 
-        let mut window = BALL_MOTION_WINDOW.lock().unwrap();
-        if !window.seeded {
-            window.seeded = true;
-            window.start_x = position.x;
-            window.start_y = position.y;
-            window.prev_x = position.x;
-            window.prev_y = position.y;
-            return;
-        }
-
-        let dx = position.x - window.prev_x;
-        let dy = position.y - window.prev_y;
-        let step = (dx * dx + dy * dy).sqrt();
-        window.path_u += step as f64;
-        if step < STILL_STEP_U {
-            window.still_ticks += 1;
-        }
-        window.prev_x = position.x;
-        window.prev_y = position.y;
-        window.ticks += 1;
-
-        if window.ticks >= WINDOW_TICKS {
-            let net_x = position.x - window.start_x;
-            let net_y = position.y - window.start_y;
-            let net_u = (net_x * net_x + net_y * net_y).sqrt();
+        let sample = BALL_MOTION_WINDOW
+            .lock()
+            .unwrap()
+            .sample(position, velocity, t_ms);
+        if let Some(sample) = sample {
             println!(
-                "[MatchBallMovementWindowDiag] t_ms={} pos=({:.2},{:.2}) velocity=({:.3},{:.3}) path_u={:.3} net_u={:.3} still_ticks={} ticks={} classification=PERIODIC_WINDOW_RAW_NOT_VERDICT",
-                t_ms, position.x, position.y, velocity.x, velocity.y,
-                window.path_u, net_u, window.still_ticks, window.ticks
+                "[MatchBallMovementWindowDiag] t_start_ms={} t_end_ms={} duration_ms={} pos=({:.2},{:.2}) velocity=({:.3},{:.3}) path_u={:.3} net_u={:.3} still_ticks={} ticks={} classification=PERIODIC_WINDOW_RAW_NOT_VERDICT",
+                sample.start_t_ms,
+                sample.end_t_ms,
+                sample.end_t_ms.saturating_sub(sample.start_t_ms),
+                sample.x,
+                sample.y,
+                sample.velocity_x,
+                sample.velocity_y,
+                sample.path_u,
+                sample.net_u,
+                sample.still_ticks,
+                sample.ticks
             );
-            window.start_x = position.x;
-            window.start_y = position.y;
-            window.path_u = 0.0;
-            window.still_ticks = 0;
-            window.ticks = 0;
         }
     }
 
@@ -1280,6 +1343,35 @@ mod tests {
     const A: u16 = 1;
     const B: u16 = 2;
     const C: u16 = 3;
+
+    #[test]
+    fn ball_motion_window_closes_on_match_time_not_sample_count() {
+        let mut window = BallMotionWindow::default();
+        let p0 = Vector3::new(0.0, 0.0, 0.0);
+        let p1 = Vector3::new(1.0, 0.0, 0.0);
+        assert!(window.sample(p0, Vector3::zeros(), 5_000).is_none());
+        assert!(window.sample(p1, Vector3::zeros(), 5_500).is_none());
+        let closed = window.sample(p1, Vector3::zeros(), 6_000).expect("one second window");
+        assert_eq!(closed.start_t_ms, 5_000);
+        assert_eq!(closed.end_t_ms, 6_000);
+        assert_eq!(closed.ticks, 2);
+        assert!((closed.path_u - 1.0).abs() < 0.0001);
+        assert!((closed.net_u - 1.0).abs() < 0.0001);
+        assert_eq!(closed.still_ticks, 1);
+        assert!(window.sample(p1, Vector3::zeros(), 6_500).is_none());
+    }
+
+    #[test]
+    fn ball_motion_window_reseeds_when_match_clock_rewinds() {
+        let mut window = BallMotionWindow::default();
+        let first = Vector3::new(10.0, 20.0, 0.0);
+        let next = Vector3::new(30.0, 40.0, 0.0);
+        assert!(window.sample(first, Vector3::zeros(), 8_000).is_none());
+        assert!(window.sample(next, Vector3::zeros(), 7_000).is_none());
+        assert_eq!(window.start_t_ms, 7_000);
+        assert_eq!(window.ticks, 0);
+        assert_eq!(window.path_u, 0.0);
+    }
 
     #[test]
     fn waypoint_exit_counts_separate_follow_and_bypass_reasons() {
