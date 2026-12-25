@@ -244,3 +244,31 @@
 - 각 값은 허용 범위 안에서만 조절한다. 현재 허용 범위는 `scripts/systems/match_balance_settings.gd`의 `LIMITS`가 기준이다.
 - 값 변경은 설정 저장 후 다음 라이브 경기 엔진 진행에 적용된다. 이미 끝난 판정에는 소급 적용되지 않는다.
 - 표의 증가/감소 방향은 소스에서 확인한 설정 역할에 대한 설명이다. 실제 경기에서 변화의 크기와 부작용은 경기 로그 및 대표 경기 비교로 검증해야 한다. 실측하지 않은 득점·슈팅 증가량을 보장하지 않는다.
+
+## 2026-12-26 실경기 로그 기반 개선
+
+대상 로그는 `Log/0000001.txt`이며, 해당 로그의 실제 fixture는 `2027:K1:R22:SUWON_FC:SUWON_BLUEWINGS`다. 이 로그에서 확인한 약 210초의 공 위치 정체 후보와 경기 중 밸런스 변경 전후 진단 혼합 문제를 대상으로 아래 계측/분류를 보완했다.
+
+### 반영한 코드 변경
+
+- `scripts/screens/match_start.gd`
+  - 기존에는 `dead_time_reason` 문자열이 남아 있기만 해도 현재 `playing_phase=Live`를 정상 세트피스로 오분류할 수 있었다.
+  - 이제 `playing_phase`가 `Dead*`일 때만 정지 상태를 `EXPECTED_STOPPAGE`로 분류한다. phase가 `unknown`일 때만 비어 있지 않은 dead-time reason을 보조 근거로 사용한다.
+  - 공이 정지했지만 phase가 `Live`라면 `BALL_STATIONARY_DURING_LIVE_PLAY`로 별도 기록한다.
+  - 네이티브 advance 한 번이 100ms 이상 걸리면 `[MatchAdvanceSlowCall]`에 호출 소요시간, tick budget, 프레임 delta, 누적기(accumulator), 경기 시계와 상태를 출력한다.
+
+- `native/src/lib.rs`
+  - 각 `advance_live_fixture` 호출에서 엔진 advance 실행시간을 측정한다. 100ms 이상 걸린 호출만 `[FC_Sim][LiveAdvancePerfDiag]`로 기록해 로그량을 제한한다.
+  - 기록에는 tick budget과 advance 전후 경기 시계 차이를 포함한다. 이를 통해 느린 네이티브 엔진 호출과 Godot 메인 루프/프레임 공급 지연을 구분할 수 있다.
+  - 라이브 밸런스 변경이 다음 advance에 적용되기 직전 `PRE_BALANCE_UPDATE` 슈팅 진단을 출력하고, 슈팅 helper 및 거리별 진단 카운터만 초기화한다. 경기 상태/선수/공/시계는 초기화하지 않는다.
+  - 변경 적용 이후 최종 진단은 `FINAL_WHISTLE`로 기록되므로 이전 설정 구간과 새 설정 구간의 슈팅 선택 통계가 한 aggregate에 섞이지 않는다.
+
+### 검증 상태 / 다음 확인
+
+- 소스는 `balance/match-balance`에 반영했다. `main`에는 반영하지 않았다.
+- 아직 로컬 Rust 빌드, Godot 스크립트 검사, 실제 경기 재생은 실행하지 않았다. GitHub Actions도 실행하지 않았다.
+- 다음 로컬 검증에서 확인할 로그:
+  - `[MatchBallStallCandidate]`: Live 공 정체가 `BALL_STATIONARY_DURING_LIVE_PLAY`로 분류되는지
+  - `[MatchAdvanceSlowCall]` 및 `[FC_Sim][LiveAdvancePerfDiag]`: 100ms 이상 지연이 Godot 호출 구간과 네이티브 엔진 구간에서 함께 나타나는지
+  - `[FC_Sim][MatchBalanceDiagnosticBoundary]`, `[FC_Sim][ForwardShotDecisionDiag]`, `[FC_Sim][ForwardShotOpportunityBand]`: 변경 전/후 슈팅 선택이 별도 구간으로 기록되는지
+- 이 로그만으로 `shot_bar_base` 또는 다른 슈팅 임계값을 추가 하향하는 것은 보류했다. 155회 appetite roll 중 153회 Hold라는 결과는 심각한 억제 신호지만, 같은 경기 중 설정이 바뀌었고 전후 구간이 합산되어 있어 추가 하향 폭을 정할 근거가 충분하지 않다. 먼저 분리된 전후 통계를 확보한다.
