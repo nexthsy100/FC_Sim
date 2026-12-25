@@ -95,7 +95,7 @@ if not errorlevel 1 (
  goto :failed
 )
 
-echo [100%%] PASS: seven settings, scene tabs and native extension verified
+echo [100%%] PASS: seven settings, in-match live sliders, native update API and Godot smoke verified
 echo STAGE=COMPLETE
 echo EXIT_CODE=0
 echo LOG=%LOG%
