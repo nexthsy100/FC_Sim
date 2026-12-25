@@ -5,6 +5,7 @@ extends Node
 const CONFIG_PATH := "user://match_balance.cfg"
 const DEFAULTS := {
 	"shot_bar_base": 0.820,
+	"shot_settle_ms": 900000.0,
 	"box_approach": 0.480,
 	"box_strike": 0.650,
 	"evasion_offset": 64.0,
@@ -13,6 +14,7 @@ const DEFAULTS := {
 }
 const LIMITS := {
 	"shot_bar_base": Vector3(0.500, 1.200, 0.005),
+	"shot_settle_ms": Vector3(0.0, 1800000.0, 30000.0),
 	"box_approach": Vector3(0.400, 0.480, 0.005),
 	"box_strike": Vector3(0.650, 0.850, 0.005),
 	"evasion_offset": Vector3(28.0, 64.0, 1.0),
@@ -63,7 +65,7 @@ func get_native_payload() -> Dictionary:
 
 
 func get_setting_keys() -> Array[String]:
-	return ["shot_bar_base", "box_approach", "box_strike", "evasion_offset", "evasion_edge", "marking_read_span"]
+	return ["shot_bar_base", "shot_settle_ms", "box_approach", "box_strike", "evasion_offset", "evasion_edge", "marking_read_span"]
 
 
 func reset_defaults() -> bool:
