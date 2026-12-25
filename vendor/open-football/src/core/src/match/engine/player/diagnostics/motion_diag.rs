@@ -1046,8 +1046,8 @@ pub static BALL_REVERSALS: AtomicU64 = AtomicU64::new(0);
 pub static BALL_TICKS: AtomicU64 = AtomicU64::new(0);
 
 /// Position/path accumulator sampled on every engine tick. This is deliberately
-/// separate from the direction-reversal counters: it can prove whether the ball
-/// itself was stationary during the same match-time window as player traces.
+/// separate from the direction-reversal counters. Its windows use match-clock
+/// timestamps so their actual duration remains explicit even if tick cadence varies.
 #[derive(Debug, Default)]
 struct BallMotionWindow {
     seeded: bool,
