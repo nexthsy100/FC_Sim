@@ -1119,6 +1119,57 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
         true
     }
 
+    /// Move only player coordinates toward their swapped formation slots.
+    /// This is deliberately not a match tick: no player state, fatigue, ball,
+    /// clock, RNG, or tactical decision processing runs during the interval.
+    pub fn advance_half_time_movement(&mut self, tick_budget: usize) -> bool {
+        if !self.half_time_waiting {
+            return false;
+        }
+        const WALK_SPEED_FACTOR: f32 = 0.20;
+        const ARRIVAL_EPSILON: f32 = 0.01;
+        for _ in 0..tick_budget {
+            for player in self.field.players.iter_mut().filter(|player| !player.off_pitch) {
+                let dx = player.start_position.x - player.position.x;
+                let dy = player.start_position.y - player.position.y;
+                let distance = dx.hypot(dy);
+                if !distance.is_finite() {
+                    player.velocity.x = 0.0;
+                    player.velocity.y = 0.0;
+                    continue;
+                }
+                if distance <= ARRIVAL_EPSILON {
+                    player.position.x = player.start_position.x;
+                    player.position.y = player.start_position.y;
+                    player.velocity.x = 0.0;
+                    player.velocity.y = 0.0;
+                    continue;
+                }
+                let speed = player.max_speed_with_condition_cached() * WALK_SPEED_FACTOR;
+                if !speed.is_finite() || speed <= 0.0 {
+                    player.velocity.x = 0.0;
+                    player.velocity.y = 0.0;
+                    continue;
+                }
+                let step = speed.min(distance);
+                player.velocity.x = dx / distance * step;
+                player.velocity.y = dy / distance * step;
+                player.position.x += player.velocity.x;
+                player.position.y += player.velocity.y;
+                if distance <= step + ARRIVAL_EPSILON {
+                    player.position.x = player.start_position.x;
+                    player.position.y = player.start_position.y;
+                    player.velocity.x = 0.0;
+                    player.velocity.y = 0.0;
+                }
+            }
+            if self.half_time_movement_complete() {
+                return true;
+            }
+        }
+        self.half_time_movement_complete()
+    }
+
     /// Check arrival using authoritative field coordinates, not UI positions.
     pub fn half_time_movement_complete(&self) -> bool {
         const ARRIVAL_EPSILON: f32 = 0.01;
