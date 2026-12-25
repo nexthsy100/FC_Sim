@@ -25,7 +25,7 @@ set "MANIFEST=vendor/open-football/src/core/Cargo.toml"
     echo FC_Sim Motion and Waypoint Trace Verification
     echo DATE=%DATE% %TIME%
     echo EXPECTED_BRANCH=balance/match-balance
-    echo PURPOSE=Compile and test per-window movement and waypoint eligibility diagnostics.
+    echo PURPOSE=Compile and test per-window movement, waypoint eligibility, and TakeBall stationary-cause diagnostics.
     echo MATCH_SIMULATION=NOT_STARTED
     echo STAGE=MOTION_WAYPOINT_TRACE_TESTS
     echo COMMAND=cargo test --manifest-path "%MANIFEST%" --lib --features match-logs motion_diag::
