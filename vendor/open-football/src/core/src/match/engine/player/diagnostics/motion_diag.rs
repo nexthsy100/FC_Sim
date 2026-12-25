@@ -76,8 +76,10 @@ pub const REVERSAL_MIN_SPEED_U: f32 = 0.05;
 /// construction: only the owning player writes it, once per tick.
 #[derive(Debug, Clone)]
 pub struct MotionTrace {
-    /// Position at the start of the open window.
+    /// Position and match-clock timestamp at the start of the open window.
     pub win_start: Vector3<f32>,
+    /// Match-clock timestamp for auditing actual window duration against the ball.
+    pub win_start_t_ms: u64,
     /// Position on the previous tick, for the per-tick step length.
     pub prev_pos: Vector3<f32>,
     /// Velocity on the previous tick, for the direction-reversal test.
@@ -218,6 +220,7 @@ impl Default for MotionTrace {
     fn default() -> Self {
         MotionTrace {
             win_start: Vector3::zeros(),
+            win_start_t_ms: 0,
             prev_pos: Vector3::zeros(),
             prev_velocity: Vector3::zeros(),
             win_path: 0.0,
