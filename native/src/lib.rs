@@ -684,7 +684,10 @@ fn live_snapshot_json(session_id: u64, snapshot: LiveMatchSnapshot) -> String {
         "playing_phase": snapshot.playing_phase,
         "restart_origin": snapshot.restart_origin,
         "dead_time_reason": snapshot.dead_time_reason,
-        "players": players, "events": [], "is_finished": snapshot.is_finished
+        "players": players, "events": [], "is_finished": snapshot.is_finished,
+        "half_time_waiting": snapshot.half_time_waiting,
+        "half_time_movement_complete": snapshot.half_time_movement_complete,
+        "can_start_second_half": snapshot.half_time_waiting && snapshot.half_time_movement_complete
     })).unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error.to_string())))
 }
 
@@ -1080,6 +1083,23 @@ impl OpenFootballRuntime {
                 log_live_shot_diagnostics(&session.fixture_id, session_id as u64, "FINAL_WHISTLE");
             }
             Ok(live_snapshot_json(session_id as u64, snapshot))
+        });
+        GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))).as_str())
+    }
+
+    #[func]
+    fn start_second_half(&self, session_id: i64) -> GString {
+        if session_id <= 0 {
+            return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"session_id must be positive\"}");
+        }
+        let result = LIVE_MATCH_SESSIONS.with(|sessions| {
+            let mut sessions = sessions.borrow_mut();
+            let entry = sessions.get_mut(&(session_id as u64))
+                .ok_or_else(|| String::from("Unknown live match session ID"))?;
+            if !entry.session.start_second_half() {
+                return Err(String::from("Second half cannot start until halftime movement is complete"));
+            }
+            Ok(live_snapshot_json(session_id as u64, entry.session.snapshot()))
         });
         GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))).as_str())
     }
