@@ -399,7 +399,7 @@ mod fm_position_mapping_tests {
     fn injured_or_banned_career_player_is_not_forced_into_starting_eleven() {
         use super::{build_kleague_squad_with_states, KLEAGUE_PLAYERS_JSON};
         let date = chrono::NaiveDate::from_ymd_opt(2027, 3, 1).unwrap();
-        let (club_id, mut career, _) = career_test_case("MF");
+        let (club_id, career, _) = career_test_case("MF");
 
         for (injured, banned, label) in [(true, false, "injured"), (false, true, "banned")] {
             let payload = career_state_payload(&career, injured, banned);
@@ -439,7 +439,7 @@ mod fm_position_mapping_tests {
     #[test]
     fn final_metadata_includes_career_player_without_mutating_master_db() {
         use super::{build_player_metadata_json_with_extra, KLEAGUE_PLAYERS_JSON};
-        let (club_id, career, _) = career_test_case("MF");
+        let (club_id, mut career, _) = career_test_case("MF");
         let master: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON).unwrap();
         let existing_id = master["players"].as_array().unwrap()[0]["native_id"].as_u64().unwrap() as u32;
         let career_id = career["native_id"].as_u64().unwrap() as u32;
