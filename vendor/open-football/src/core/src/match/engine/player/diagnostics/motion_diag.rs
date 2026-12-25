@@ -1117,7 +1117,6 @@ impl BallMotionWindow {
         self.prev_y = position.y;
         self.ticks += 1;
 
-        let elapsed_ms = t_ms.saturating_sub(self.start_t_ms);
         if !MotionDiagnostics::motion_window_elapsed(self.start_t_ms, t_ms) {
             return None;
         }
