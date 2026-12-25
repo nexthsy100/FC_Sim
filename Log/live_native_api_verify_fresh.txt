@@ -1,4 +1,602 @@
-[FC_Sim] Live native kickoff identity verification
-[INFO] Creates and cancels one live session; advances zero match ticks. No match simulation.
-[INFO] Safe verification mode: all career and schedule persistence redirected to isolated filenames.
-[FAIL] STAGE=NATIVE_DLL_CHECK EXIT_CODE=2 CAUSE=Debug native DLL is missing. Run native\build_windows.bat first.
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards balanced)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 integration=GDExtension loaded; Open Football core linked
+[PlayerCareerState] loaded players=661 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[PlayerCareerGrowth] loaded career_players=0 frozen_source_attributes=true
+WARNING: [MatchBalanceSettings] INVALID_SAVED_VALUE key=box_approach fallback=0.48
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _load_settings (res://scripts/systems/match_balance_settings.gd:110)
+       [1] _ready (res://scripts/systems/match_balance_settings.gd:30)
+[MatchBalanceSettings] READY values={"box_approach":0.48,"box_strike":0.649999985471368,"evasion_edge":0.849999981001019,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.819999981671572,"shot_settle_ms":900000.0} source=USER_CONFIG
+[SeasonSchedule] SOURCE_LOADED path=res://data/k_league_2027/season_schedule_2027.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+LIVE_NATIVE_API_OK methods=preview_fixture_lineup,simulate_fixture_match_data,simulate_fixture_batch_match_data,begin_live_fixture,advance_live_fixture,advance_half_time_movement,start_second_half,get_live_fixture_snapshot,queue_live_player_action,cancel_live_fixture,finish_live_fixture
+LIVE_NATIVE_SAFE_PROFILE_READY native_id=4294110591 persistence=isolated
+[FC_Sim][CareerPlayerCandidate] club=SUWON_BLUEWINGS native_id=4294110591 name=SAFE_VERIFY_PLAYER position=FW source=CareerProfile
+[FC_Sim][PlayerStateMap] player=김준홍 native_id=42511869 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김준홍 id=42511869 fm_position_group=GK source_finishing=10.0 source_long_shots=15.0 source_dribbling=5.0 source_positioning=55.0 source_decisions=50.0 source_composure=55.0 source_pace=40.0 mapped_finishing=2.74 mapped_long_shots=3.71 mapped_technique=8.56 mapped_off_the_ball=3.71 mapped_decisions=10.50 mapped_composure=11.47 mapped_pace=8.56 ca=111 pa=131
+[FC_Sim][PlayerStateMap] player=양형모 native_id=1560588361 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=양형모 id=1560588361 fm_position_group=GK source_finishing=10.0 source_long_shots=15.0 source_dribbling=20.0 source_positioning=60.0 source_decisions=55.0 source_composure=50.0 source_pace=50.0 mapped_finishing=2.74 mapped_long_shots=3.71 mapped_technique=8.56 mapped_off_the_ball=3.71 mapped_decisions=11.47 mapped_composure=10.50 mapped_pace=10.50 ca=103 pa=123
+[FC_Sim][PlayerStateMap] player=홍정호 native_id=1547934146 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=홍정호 id=1547934146 fm_position_group=DF source_finishing=25.0 source_long_shots=35.0 source_dribbling=50.0 source_positioning=60.0 source_decisions=55.0 source_composure=70.0 source_pace=55.0 mapped_finishing=5.65 mapped_long_shots=7.59 mapped_technique=10.50 mapped_off_the_ball=7.59 mapped_decisions=11.47 mapped_composure=14.38 mapped_pace=11.47 ca=125 pa=137
+[FC_Sim][PlayerStateMap] player=한현서 native_id=2451467860 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=한현서 id=2451467860 fm_position_group=DF source_finishing=25.0 source_long_shots=35.0 source_dribbling=50.0 source_positioning=65.0 source_decisions=65.0 source_composure=55.0 source_pace=75.0 mapped_finishing=5.65 mapped_long_shots=7.59 mapped_technique=10.50 mapped_off_the_ball=11.47 mapped_decisions=13.41 mapped_composure=11.47 mapped_pace=15.35 ca=121 pa=129
+[FC_Sim][PlayerStateMap] player=송주훈 native_id=167431033 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=송주훈 id=167431033 fm_position_group=DF source_finishing=30.0 source_long_shots=35.0 source_dribbling=35.0 source_positioning=65.0 source_decisions=55.0 source_composure=50.0 source_pace=55.0 mapped_finishing=6.62 mapped_long_shots=7.59 mapped_technique=10.50 mapped_off_the_ball=11.47 mapped_decisions=11.47 mapped_composure=10.50 mapped_pace=11.47 ca=113 pa=117
+[FC_Sim][PlayerStateMap] player=고종현 native_id=1545941984 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=고종현 id=1545941984 fm_position_group=DF source_finishing=35.0 source_long_shots=45.0 source_dribbling=15.0 source_positioning=50.0 source_decisions=40.0 source_composure=45.0 source_pace=50.0 mapped_finishing=7.59 mapped_long_shots=9.53 mapped_technique=11.47 mapped_off_the_ball=7.59 mapped_decisions=8.56 mapped_composure=9.53 mapped_pace=10.50 ca=109 pa=137
+[FC_Sim][PlayerStateMap] player=이건희 native_id=3088037876 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=이건희 id=3088037876 fm_position_group=DF source_finishing=40.0 source_long_shots=55.0 source_dribbling=20.0 source_positioning=45.0 source_decisions=40.0 source_composure=50.0 source_pace=65.0 mapped_finishing=8.56 mapped_long_shots=11.47 mapped_technique=10.50 mapped_off_the_ball=10.50 mapped_decisions=8.56 mapped_composure=10.50 mapped_pace=13.41 ca=115 pa=133
+[FC_Sim][PlayerStateMap] player=정동윤 native_id=535051339 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=정동윤 id=535051339 fm_position_group=DF source_finishing=50.0 source_long_shots=55.0 source_dribbling=55.0 source_positioning=65.0 source_decisions=50.0 source_composure=50.0 source_pace=60.0 mapped_finishing=10.50 mapped_long_shots=11.47 mapped_technique=9.53 mapped_off_the_ball=11.47 mapped_decisions=10.50 mapped_composure=10.50 mapped_pace=12.44 ca=105 pa=115
+[FC_Sim][PlayerStateMap] player=박대원 native_id=2747041067 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=박대원 id=2747041067 fm_position_group=DF source_finishing=30.0 source_long_shots=30.0 source_dribbling=55.0 source_positioning=60.0 source_decisions=45.0 source_composure=45.0 source_pace=70.0 mapped_finishing=6.62 mapped_long_shots=6.62 mapped_technique=10.50 mapped_off_the_ball=10.50 mapped_decisions=9.53 mapped_composure=9.53 mapped_pace=14.38 ca=113 pa=125
+[FC_Sim][PlayerStateMap] player=최지묵 native_id=1649044576 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=최지묵 id=1649044576 fm_position_group=DF source_finishing=40.0 source_long_shots=50.0 source_dribbling=60.0 source_positioning=60.0 source_decisions=45.0 source_composure=50.0 source_pace=50.0 mapped_finishing=8.56 mapped_long_shots=10.50 mapped_technique=11.47 mapped_off_the_ball=11.47 mapped_decisions=9.53 mapped_composure=10.50 mapped_pace=10.50 ca=101 pa=123
+[FC_Sim][PlayerStateMap] player=임지훈 native_id=2937039305 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=임지훈 id=2937039305 fm_position_group=MF source_finishing=45.0 source_long_shots=50.0 source_dribbling=25.0 source_positioning=50.0 source_decisions=45.0 source_composure=55.0 source_pace=45.0 mapped_finishing=9.53 mapped_long_shots=10.50 mapped_technique=9.53 mapped_off_the_ball=13.41 mapped_decisions=9.53 mapped_composure=11.47 mapped_pace=9.53 ca=96 pa=107
+[FC_Sim][PlayerStateMap] player=정호연 native_id=80634751 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=정호연 id=80634751 fm_position_group=MF source_finishing=45.0 source_long_shots=60.0 source_dribbling=65.0 source_positioning=65.0 source_decisions=65.0 source_composure=55.0 source_pace=60.0 mapped_finishing=9.53 mapped_long_shots=12.44 mapped_technique=13.41 mapped_off_the_ball=11.47 mapped_decisions=13.41 mapped_composure=11.47 mapped_pace=12.44 ca=129 pa=143
+[FC_Sim][PlayerStateMap] player=고승범 native_id=3061981280 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=고승범 id=3061981280 fm_position_group=MF source_finishing=45.0 source_long_shots=55.0 source_dribbling=60.0 source_positioning=60.0 source_decisions=65.0 source_composure=60.0 source_pace=60.0 mapped_finishing=9.53 mapped_long_shots=11.47 mapped_technique=12.44 mapped_off_the_ball=12.44 mapped_decisions=13.41 mapped_composure=12.44 mapped_pace=12.44 ca=121 pa=127
+[FC_Sim][PlayerStateMap] player=박현빈 native_id=1188980825 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=박현빈 id=1188980825 fm_position_group=MF source_finishing=55.0 source_long_shots=55.0 source_dribbling=35.0 source_positioning=50.0 source_decisions=60.0 source_composure=50.0 source_pace=55.0 mapped_finishing=11.47 mapped_long_shots=11.47 mapped_technique=12.44 mapped_off_the_ball=12.44 mapped_decisions=12.44 mapped_composure=10.50 mapped_pace=11.47 ca=113 pa=123
+[FC_Sim][PlayerStateMap] player=이상민 native_id=3578016155 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=이상민 id=3578016155 fm_position_group=MF source_finishing=30.0 source_long_shots=30.0 source_dribbling=50.0 source_positioning=35.0 source_decisions=50.0 source_composure=50.0 source_pace=70.0 mapped_finishing=6.62 mapped_long_shots=6.62 mapped_technique=8.56 mapped_off_the_ball=11.47 mapped_decisions=10.50 mapped_composure=10.50 mapped_pace=14.38 ca=109 pa=121
+[FC_Sim][PlayerStateMap] player=헤이스 native_id=3115263353 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=헤이스 id=3115263353 fm_position_group=MF source_finishing=65.0 source_long_shots=60.0 source_dribbling=75.0 source_positioning=30.0 source_decisions=55.0 source_composure=60.0 source_pace=60.0 mapped_finishing=13.41 mapped_long_shots=12.44 mapped_technique=15.35 mapped_off_the_ball=15.35 mapped_decisions=11.47 mapped_composure=12.44 mapped_pace=12.44 ca=121 pa=131
+[FC_Sim][PlayerStateMap] player=강현묵 native_id=1716155052 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=강현묵 id=1716155052 fm_position_group=MF source_finishing=55.0 source_long_shots=35.0 source_dribbling=55.0 source_positioning=50.0 source_decisions=50.0 source_composure=50.0 source_pace=50.0 mapped_finishing=11.47 mapped_long_shots=7.59 mapped_technique=12.44 mapped_off_the_ball=12.44 mapped_decisions=10.50 mapped_composure=10.50 mapped_pace=10.50 ca=111 pa=123
+[FC_Sim][PlayerStateMap] player=김민우 native_id=2760292467 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김민우 id=2760292467 fm_position_group=MF source_finishing=60.0 source_long_shots=45.0 source_dribbling=65.0 source_positioning=55.0 source_decisions=55.0 source_composure=50.0 source_pace=65.0 mapped_finishing=12.44 mapped_long_shots=9.53 mapped_technique=10.50 mapped_off_the_ball=10.50 mapped_decisions=11.47 mapped_composure=10.50 mapped_pace=13.41 ca=109 pa=129
+[FC_Sim][PlayerStateMap] player=강성진 native_id=4169555880 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=강성진 id=4169555880 fm_position_group=MF source_finishing=60.0 source_long_shots=60.0 source_dribbling=65.0 source_positioning=55.0 source_decisions=50.0 source_composure=65.0 source_pace=55.0 mapped_finishing=12.44 mapped_long_shots=12.44 mapped_technique=15.35 mapped_off_the_ball=12.44 mapped_decisions=10.50 mapped_composure=13.41 mapped_pace=11.47 ca=109 pa=121
+[FC_Sim][PlayerStateMap] player=김주찬 native_id=2192847526 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김주찬 id=2192847526 fm_position_group=MF source_finishing=50.0 source_long_shots=55.0 source_dribbling=60.0 source_positioning=40.0 source_decisions=55.0 source_composure=50.0 source_pace=65.0 mapped_finishing=10.50 mapped_long_shots=11.47 mapped_technique=13.41 mapped_off_the_ball=12.44 mapped_decisions=11.47 mapped_composure=10.50 mapped_pace=13.41 ca=109 pa=115
+[FC_Sim][PlayerStateMap] player=브루노 실바 native_id=1924474187 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=브루노 실바 id=1924474187 fm_position_group=MF source_finishing=60.0 source_long_shots=50.0 source_dribbling=65.0 source_positioning=30.0 source_decisions=50.0 source_composure=50.0 source_pace=65.0 mapped_finishing=12.44 mapped_long_shots=10.50 mapped_technique=13.41 mapped_off_the_ball=13.41 mapped_decisions=10.50 mapped_composure=10.50 mapped_pace=13.41 ca=123 pa=133
+[FC_Sim][PlayerStateMap] player=페신 native_id=3586836868 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=페신 id=3586836868 fm_position_group=MF source_finishing=60.0 source_long_shots=50.0 source_dribbling=60.0 source_positioning=55.0 source_decisions=55.0 source_composure=55.0 source_pace=65.0 mapped_finishing=12.44 mapped_long_shots=10.50 mapped_technique=12.44 mapped_off_the_ball=13.41 mapped_decisions=11.47 mapped_composure=11.47 mapped_pace=13.41 ca=119 pa=137
+[FC_Sim][PlayerStateMap] player=르본 native_id=2346371055 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=르본 id=2346371055 fm_position_group=MF source_finishing=45.0 source_long_shots=50.0 source_dribbling=70.0 source_positioning=25.0 source_decisions=45.0 source_composure=50.0 source_pace=70.0 mapped_finishing=9.53 mapped_long_shots=10.50 mapped_technique=13.41 mapped_off_the_ball=10.50 mapped_decisions=9.53 mapped_composure=10.50 mapped_pace=14.38 ca=111 pa=115
+[FC_Sim][PlayerStateMap] player=김도연 native_id=1638123602 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김도연 id=1638123602 fm_position_group=MF source_finishing=55.0 source_long_shots=45.0 source_dribbling=65.0 source_positioning=30.0 source_decisions=45.0 source_composure=30.0 source_pace=55.0 mapped_finishing=11.47 mapped_long_shots=9.53 mapped_technique=8.56 mapped_off_the_ball=12.44 mapped_decisions=9.53 mapped_composure=6.62 mapped_pace=11.47 ca=105 pa=119
+[FC_Sim][PlayerStateMap] player=루이스 native_id=2009310121 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=루이스 id=2009310121 fm_position_group=FW source_finishing=65.0 source_long_shots=60.0 source_dribbling=65.0 source_positioning=50.0 source_decisions=55.0 source_composure=70.0 source_pace=70.0 mapped_finishing=13.41 mapped_long_shots=12.44 mapped_technique=12.44 mapped_off_the_ball=13.41 mapped_decisions=11.47 mapped_composure=14.38 mapped_pace=14.38 ca=125 pa=129
+[FC_Sim][PlayerStateMap] player=김지현 native_id=3236978279 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김지현 id=3236978279 fm_position_group=FW source_finishing=45.0 source_long_shots=60.0 source_dribbling=55.0 source_positioning=65.0 source_decisions=55.0 source_composure=55.0 source_pace=60.0 mapped_finishing=9.53 mapped_long_shots=12.44 mapped_technique=12.44 mapped_off_the_ball=13.41 mapped_decisions=11.47 mapped_composure=11.47 mapped_pace=12.44 ca=113 pa=133
+[FC_Sim][PlayerStateMap] player=두비츠카스 native_id=4084265711 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=두비츠카스 id=4084265711 fm_position_group=FW source_finishing=65.0 source_long_shots=50.0 source_dribbling=60.0 source_positioning=45.0 source_decisions=55.0 source_composure=60.0 source_pace=60.0 mapped_finishing=13.41 mapped_long_shots=10.50 mapped_technique=12.44 mapped_off_the_ball=13.41 mapped_decisions=11.47 mapped_composure=12.44 mapped_pace=12.44 ca=111 pa=127
+[FC_Sim][PlayerStateMap] player=SAFE_VERIFY_PLAYER native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=SAFE_VERIFY_PLAYER id=4294110591 fm_position_group=FW source_finishing=65.0 source_long_shots=60.0 source_dribbling=65.0 source_positioning=50.0 source_decisions=55.0 source_composure=70.0 source_pace=70.0 mapped_finishing=13.41 mapped_long_shots=12.44 mapped_technique=12.44 mapped_off_the_ball=13.41 mapped_decisions=11.47 mapped_composure=14.38 mapped_pace=14.38 ca=101 pa=121
+[FC_Sim][CareerPlayerForceSelection] player=SAFE_VERIFY_PLAYER native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
+[FC_Sim][CareerPlayerStartingXI] club=SUWON_BLUEWINGS native_id=4294110591 status=STARTING_XI_CONFIRMED selector=OpenFootball::SquadSelector
+[FC_Sim][CareerPlayerPositionSlot] club=SUWON_BLUEWINGS native_id=4294110591 profile_position=FW assigned_slot=ForwardRight assigned_group=FW status=POSITION_GROUP_MATCH
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=김준홍 id=42511869 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=최지묵 id=1649044576 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=홍정호 id=1547934146 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=박대원 id=2747041067 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=정동윤 id=535051339 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=르본 id=2346371055 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=정호연 id=80634751 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=고승범 id=3061981280 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=김지현 id=3236978279 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=두비츠카스 id=4084265711 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=SAFE_VERIFY_PLAYER id=4294110591 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][TeamTacticsSource] club=SUWON_BLUEWINGS native_club_id=2 formation=4-3-3 source=runtime_teams.formation_or_tactic style=Attacking press=1.00 counter_press=0.90 defensive_line=0.80 compactness=0.50 plan_width=0.50 plan_tempo=0.50 plan_directness=0.50 commitment=0.62 selector=OpenFootball::SquadSelector bench=7 coach_card=OpenFootball::Tactics-derived
+[FC_Sim][PlayerStateMap] player=이창근 native_id=3438685139 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=이창근 id=3438685139 fm_position_group=GK source_finishing=15.0 source_long_shots=15.0 source_dribbling=5.0 source_positioning=60.0 source_decisions=70.0 source_composure=70.0 source_pace=45.0 mapped_finishing=3.71 mapped_long_shots=3.71 mapped_technique=8.56 mapped_off_the_ball=10.50 mapped_decisions=14.38 mapped_composure=14.38 mapped_pace=9.53 ca=123 pa=125
+[FC_Sim][PlayerStateMap] player=하창래 native_id=1662722709 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=하창래 id=1662722709 fm_position_group=DF source_finishing=50.0 source_long_shots=40.0 source_dribbling=35.0 source_positioning=70.0 source_decisions=60.0 source_composure=50.0 source_pace=55.0 mapped_finishing=10.50 mapped_long_shots=8.56 mapped_technique=10.50 mapped_off_the_ball=12.44 mapped_decisions=12.44 mapped_composure=10.50 mapped_pace=11.47 ca=115 pa=119
+[FC_Sim][PlayerStateMap] player=김민덕 native_id=2509888735 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김민덕 id=2509888735 fm_position_group=DF source_finishing=35.0 source_long_shots=30.0 source_dribbling=45.0 source_positioning=60.0 source_decisions=50.0 source_composure=45.0 source_pace=55.0 mapped_finishing=7.59 mapped_long_shots=6.62 mapped_technique=11.47 mapped_off_the_ball=10.50 mapped_decisions=10.50 mapped_composure=9.53 mapped_pace=11.47 ca=115 pa=121
+[FC_Sim][PlayerStateMap] player=임종은 native_id=3433738782 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=임종은 id=3433738782 fm_position_group=DF source_finishing=30.0 source_long_shots=25.0 source_dribbling=35.0 source_positioning=70.0 source_decisions=60.0 source_composure=50.0 source_pace=45.0 mapped_finishing=6.62 mapped_long_shots=5.65 mapped_technique=9.53 mapped_off_the_ball=12.44 mapped_decisions=12.44 mapped_composure=10.50 mapped_pace=9.53 ca=115 pa=119
+[FC_Sim][PlayerStateMap] player=안톤 native_id=3970962667 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=안톤 id=3970962667 fm_position_group=DF source_finishing=25.0 source_long_shots=45.0 source_dribbling=40.0 source_positioning=65.0 source_decisions=50.0 source_composure=35.0 source_pace=55.0 mapped_finishing=5.65 mapped_long_shots=9.53 mapped_technique=10.50 mapped_off_the_ball=6.62 mapped_decisions=10.50 mapped_composure=7.59 mapped_pace=11.47 ca=113 pa=127
+[FC_Sim][PlayerStateMap] player=조성권 native_id=2194671907 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=조성권 id=2194671907 fm_position_group=DF source_finishing=30.0 source_long_shots=30.0 source_dribbling=60.0 source_positioning=60.0 source_decisions=40.0 source_composure=60.0 source_pace=70.0 mapped_finishing=6.62 mapped_long_shots=6.62 mapped_technique=10.50 mapped_off_the_ball=7.59 mapped_decisions=8.56 mapped_composure=12.44 mapped_pace=14.38 ca=111 pa=127
+[FC_Sim][PlayerStateMap] player=김문환 native_id=1473086975 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김문환 id=1473086975 fm_position_group=DF source_finishing=35.0 source_long_shots=35.0 source_dribbling=55.0 source_positioning=60.0 source_decisions=55.0 source_composure=60.0 source_pace=65.0 mapped_finishing=7.59 mapped_long_shots=7.59 mapped_technique=12.44 mapped_off_the_ball=13.41 mapped_decisions=11.47 mapped_composure=12.44 mapped_pace=13.41 ca=123 pa=125
+[FC_Sim][PlayerStateMap] player=오재석 native_id=4048387757 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=오재석 id=4048387757 fm_position_group=DF source_finishing=40.0 source_long_shots=30.0 source_dribbling=50.0 source_positioning=55.0 source_decisions=65.0 source_composure=60.0 source_pace=55.0 mapped_finishing=8.56 mapped_long_shots=6.62 mapped_technique=12.44 mapped_off_the_ball=11.47 mapped_decisions=13.41 mapped_composure=12.44 mapped_pace=11.47 ca=123 pa=129
+[FC_Sim][PlayerStateMap] player=이명재 native_id=2186538273 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=이명재 id=2186538273 fm_position_group=DF source_finishing=55.0 source_long_shots=60.0 source_dribbling=65.0 source_positioning=65.0 source_decisions=65.0 source_composure=60.0 source_pace=65.0 mapped_finishing=11.47 mapped_long_shots=12.44 mapped_technique=12.44 mapped_off_the_ball=13.41 mapped_decisions=13.41 mapped_composure=12.44 mapped_pace=13.41 ca=131 pa=135
+[FC_Sim][PlayerStateMap] player=서영재 native_id=2851796425 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=서영재 id=2851796425 fm_position_group=DF source_finishing=30.0 source_long_shots=25.0 source_dribbling=40.0 source_positioning=60.0 source_decisions=55.0 source_composure=55.0 source_pace=50.0 mapped_finishing=6.62 mapped_long_shots=5.65 mapped_technique=11.47 mapped_off_the_ball=11.47 mapped_decisions=11.47 mapped_composure=11.47 mapped_pace=10.50 ca=115 pa=125
+[FC_Sim][PlayerStateMap] player=강윤성 native_id=3039135998 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=강윤성 id=3039135998 fm_position_group=DF source_finishing=40.0 source_long_shots=45.0 source_dribbling=50.0 source_positioning=50.0 source_decisions=50.0 source_composure=50.0 source_pace=55.0 mapped_finishing=8.56 mapped_long_shots=9.53 mapped_technique=10.50 mapped_off_the_ball=11.47 mapped_decisions=10.50 mapped_composure=10.50 mapped_pace=11.47 ca=111 pa=117
+[FC_Sim][PlayerStateMap] player=박규현 native_id=3874448195 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=박규현 id=3874448195 fm_position_group=DF source_finishing=30.0 source_long_shots=25.0 source_dribbling=45.0 source_positioning=45.0 source_decisions=35.0 source_composure=50.0 source_pace=65.0 mapped_finishing=6.62 mapped_long_shots=5.65 mapped_technique=9.53 mapped_off_the_ball=8.56 mapped_decisions=7.59 mapped_composure=10.50 mapped_pace=13.41 ca=109 pa=127
+[FC_Sim][PlayerStateMap] player=김봉수 native_id=4202090368 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김봉수 id=4202090368 fm_position_group=MF source_finishing=50.0 source_long_shots=60.0 source_dribbling=45.0 source_positioning=65.0 source_decisions=70.0 source_composure=50.0 source_pace=50.0 mapped_finishing=10.50 mapped_long_shots=12.44 mapped_technique=11.47 mapped_off_the_ball=12.44 mapped_decisions=14.38 mapped_composure=10.50 mapped_pace=10.50 ca=115 pa=121
+[FC_Sim][PlayerStateMap] player=이순민 native_id=893856045 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=이순민 id=893856045 fm_position_group=MF source_finishing=35.0 source_long_shots=45.0 source_dribbling=50.0 source_positioning=60.0 source_decisions=55.0 source_composure=55.0 source_pace=55.0 mapped_finishing=7.59 mapped_long_shots=9.53 mapped_technique=11.47 mapped_off_the_ball=10.50 mapped_decisions=11.47 mapped_composure=11.47 mapped_pace=11.47 ca=111 pa=115
+[FC_Sim][PlayerStateMap] player=밥신 native_id=1973485552 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=밥신 id=1973485552 fm_position_group=MF source_finishing=35.0 source_long_shots=40.0 source_dribbling=60.0 source_positioning=55.0 source_decisions=60.0 source_composure=65.0 source_pace=50.0 mapped_finishing=7.59 mapped_long_shots=8.56 mapped_technique=12.44 mapped_off_the_ball=10.50 mapped_decisions=12.44 mapped_composure=13.41 mapped_pace=10.50 ca=127 pa=143
+[FC_Sim][PlayerStateMap] player=이현식 native_id=3052277375 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=이현식 id=3052277375 fm_position_group=MF source_finishing=50.0 source_long_shots=50.0 source_dribbling=60.0 source_positioning=60.0 source_decisions=65.0 source_composure=55.0 source_pace=55.0 mapped_finishing=10.50 mapped_long_shots=10.50 mapped_technique=13.41 mapped_off_the_ball=11.47 mapped_decisions=13.41 mapped_composure=11.47 mapped_pace=11.47 ca=111 pa=119
+[FC_Sim][PlayerStateMap] player=김준범 native_id=410255221 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김준범 id=410255221 fm_position_group=MF source_finishing=50.0 source_long_shots=45.0 source_dribbling=60.0 source_positioning=60.0 source_decisions=60.0 source_composure=60.0 source_pace=60.0 mapped_finishing=10.50 mapped_long_shots=9.53 mapped_technique=13.41 mapped_off_the_ball=12.44 mapped_decisions=12.44 mapped_composure=12.44 mapped_pace=12.44 ca=109 pa=117
+[FC_Sim][PlayerStateMap] player=김현욱 native_id=3777585273 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김현욱 id=3777585273 fm_position_group=MF source_finishing=45.0 source_long_shots=50.0 source_dribbling=55.0 source_positioning=55.0 source_decisions=50.0 source_composure=50.0 source_pace=45.0 mapped_finishing=9.53 mapped_long_shots=10.50 mapped_technique=11.47 mapped_off_the_ball=12.44 mapped_decisions=10.50 mapped_composure=10.50 mapped_pace=9.53 ca=107 pa=119
+[FC_Sim][PlayerStateMap] player=루빅손 native_id=3489994071 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=루빅손 id=3489994071 fm_position_group=FW source_finishing=55.0 source_long_shots=40.0 source_dribbling=55.0 source_positioning=60.0 source_decisions=55.0 source_composure=50.0 source_pace=60.0 mapped_finishing=11.47 mapped_long_shots=8.56 mapped_technique=12.44 mapped_off_the_ball=13.41 mapped_decisions=11.47 mapped_composure=10.50 mapped_pace=12.44 ca=127 pa=135
+[FC_Sim][PlayerStateMap] player=엄원상 native_id=890351736 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=엄원상 id=890351736 fm_position_group=MF source_finishing=50.0 source_long_shots=30.0 source_dribbling=65.0 source_positioning=55.0 source_decisions=55.0 source_composure=55.0 source_pace=70.0 mapped_finishing=10.50 mapped_long_shots=6.62 mapped_technique=13.41 mapped_off_the_ball=13.41 mapped_decisions=11.47 mapped_composure=11.47 mapped_pace=14.38 ca=123 pa=129
+[FC_Sim][PlayerStateMap] player=주앙 빅토르 native_id=159492599 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=주앙 빅토르 id=159492599 fm_position_group=MF source_finishing=40.0 source_long_shots=40.0 source_dribbling=75.0 source_positioning=35.0 source_decisions=35.0 source_composure=40.0 source_pace=70.0 mapped_finishing=8.56 mapped_long_shots=8.56 mapped_technique=14.38 mapped_off_the_ball=9.53 mapped_decisions=7.59 mapped_composure=8.56 mapped_pace=14.38 ca=107 pa=129
+[FC_Sim][PlayerStateMap] player=주민규 native_id=1344418795 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=주민규 id=1344418795 fm_position_group=FW source_finishing=60.0 source_long_shots=55.0 source_dribbling=55.0 source_positioning=60.0 source_decisions=65.0 source_composure=55.0 source_pace=50.0 mapped_finishing=12.44 mapped_long_shots=11.47 mapped_technique=12.44 mapped_off_the_ball=11.47 mapped_decisions=13.41 mapped_composure=11.47 mapped_pace=10.50 ca=121 pa=135
+[FC_Sim][PlayerStateMap] player=디오고 native_id=1296201246 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=디오고 id=1296201246 fm_position_group=FW source_finishing=60.0 source_long_shots=40.0 source_dribbling=60.0 source_positioning=35.0 source_decisions=55.0 source_composure=55.0 source_pace=65.0 mapped_finishing=12.44 mapped_long_shots=8.56 mapped_technique=13.41 mapped_off_the_ball=12.44 mapped_decisions=11.47 mapped_composure=11.47 mapped_pace=13.41 ca=119 pa=129
+[FC_Sim][PlayerStateMap] player=마사 native_id=3918156091 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=마사 id=3918156091 fm_position_group=FW source_finishing=65.0 source_long_shots=55.0 source_dribbling=75.0 source_positioning=55.0 source_decisions=75.0 source_composure=55.0 source_pace=60.0 mapped_finishing=13.41 mapped_long_shots=11.47 mapped_technique=16.32 mapped_off_the_ball=12.44 mapped_decisions=15.35 mapped_composure=11.47 mapped_pace=12.44 ca=119 pa=125
+[FC_Sim][PlayerStateMap] player=서진수 native_id=772908403 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=서진수 id=772908403 fm_position_group=FW source_finishing=50.0 source_long_shots=55.0 source_dribbling=60.0 source_positioning=55.0 source_decisions=55.0 source_composure=55.0 source_pace=55.0 mapped_finishing=10.50 mapped_long_shots=11.47 mapped_technique=13.41 mapped_off_the_ball=14.38 mapped_decisions=11.47 mapped_composure=11.47 mapped_pace=11.47 ca=113 pa=121
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=이창근 id=3438685139 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=오재석 id=4048387757 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=임종은 id=3433738782 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=안톤 id=3970962667 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=강윤성 id=3039135998 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=김봉수 id=4202090368 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=이순민 id=893856045 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=주앙 빅토르 id=159492599 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=이현식 id=3052277375 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=엄원상 id=890351736 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=디오고 id=1296201246 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][TeamTacticsSource] club=DAEJEON_HANA native_club_id=10 formation=4-2-3-1 source=runtime_teams.formation_or_tactic style=Possession press=0.80 counter_press=0.75 defensive_line=0.70 compactness=0.70 plan_width=0.50 plan_tempo=0.50 plan_directness=0.50 commitment=0.44 selector=OpenFootball::SquadSelector bench=7 coach_card=OpenFootball::Tactics-derived
+LIVE_NATIVE_LINEUP_PREVIEW_OK fixture=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA native_id=4294110591 team_id=1 starters=11 position_slot=ForwardRight
+[FC_Sim][CareerPlayerCandidate] club=SUWON_BLUEWINGS native_id=4294110591 name=SAFE_VERIFY_PLAYER position=FW source=CareerProfile
+[FC_Sim][PlayerStateMap] player=김준홍 native_id=42511869 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김준홍 id=42511869 fm_position_group=GK source_finishing=10.0 source_long_shots=15.0 source_dribbling=5.0 source_positioning=55.0 source_decisions=50.0 source_composure=55.0 source_pace=40.0 mapped_finishing=2.74 mapped_long_shots=3.71 mapped_technique=8.56 mapped_off_the_ball=3.71 mapped_decisions=10.50 mapped_composure=11.47 mapped_pace=8.56 ca=111 pa=131
+[FC_Sim][PlayerStateMap] player=양형모 native_id=1560588361 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=양형모 id=1560588361 fm_position_group=GK source_finishing=10.0 source_long_shots=15.0 source_dribbling=20.0 source_positioning=60.0 source_decisions=55.0 source_composure=50.0 source_pace=50.0 mapped_finishing=2.74 mapped_long_shots=3.71 mapped_technique=8.56 mapped_off_the_ball=3.71 mapped_decisions=11.47 mapped_composure=10.50 mapped_pace=10.50 ca=103 pa=123
+[FC_Sim][PlayerStateMap] player=홍정호 native_id=1547934146 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=홍정호 id=1547934146 fm_position_group=DF source_finishing=25.0 source_long_shots=35.0 source_dribbling=50.0 source_positioning=60.0 source_decisions=55.0 source_composure=70.0 source_pace=55.0 mapped_finishing=5.65 mapped_long_shots=7.59 mapped_technique=10.50 mapped_off_the_ball=7.59 mapped_decisions=11.47 mapped_composure=14.38 mapped_pace=11.47 ca=125 pa=137
+[FC_Sim][PlayerStateMap] player=한현서 native_id=2451467860 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=한현서 id=2451467860 fm_position_group=DF source_finishing=25.0 source_long_shots=35.0 source_dribbling=50.0 source_positioning=65.0 source_decisions=65.0 source_composure=55.0 source_pace=75.0 mapped_finishing=5.65 mapped_long_shots=7.59 mapped_technique=10.50 mapped_off_the_ball=11.47 mapped_decisions=13.41 mapped_composure=11.47 mapped_pace=15.35 ca=121 pa=129
+[FC_Sim][PlayerStateMap] player=송주훈 native_id=167431033 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=송주훈 id=167431033 fm_position_group=DF source_finishing=30.0 source_long_shots=35.0 source_dribbling=35.0 source_positioning=65.0 source_decisions=55.0 source_composure=50.0 source_pace=55.0 mapped_finishing=6.62 mapped_long_shots=7.59 mapped_technique=10.50 mapped_off_the_ball=11.47 mapped_decisions=11.47 mapped_composure=10.50 mapped_pace=11.47 ca=113 pa=117
+[FC_Sim][PlayerStateMap] player=고종현 native_id=1545941984 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=고종현 id=1545941984 fm_position_group=DF source_finishing=35.0 source_long_shots=45.0 source_dribbling=15.0 source_positioning=50.0 source_decisions=40.0 source_composure=45.0 source_pace=50.0 mapped_finishing=7.59 mapped_long_shots=9.53 mapped_technique=11.47 mapped_off_the_ball=7.59 mapped_decisions=8.56 mapped_composure=9.53 mapped_pace=10.50 ca=109 pa=137
+[FC_Sim][PlayerStateMap] player=이건희 native_id=3088037876 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=이건희 id=3088037876 fm_position_group=DF source_finishing=40.0 source_long_shots=55.0 source_dribbling=20.0 source_positioning=45.0 source_decisions=40.0 source_composure=50.0 source_pace=65.0 mapped_finishing=8.56 mapped_long_shots=11.47 mapped_technique=10.50 mapped_off_the_ball=10.50 mapped_decisions=8.56 mapped_composure=10.50 mapped_pace=13.41 ca=115 pa=133
+[FC_Sim][PlayerStateMap] player=정동윤 native_id=535051339 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=정동윤 id=535051339 fm_position_group=DF source_finishing=50.0 source_long_shots=55.0 source_dribbling=55.0 source_positioning=65.0 source_decisions=50.0 source_composure=50.0 source_pace=60.0 mapped_finishing=10.50 mapped_long_shots=11.47 mapped_technique=9.53 mapped_off_the_ball=11.47 mapped_decisions=10.50 mapped_composure=10.50 mapped_pace=12.44 ca=105 pa=115
+[FC_Sim][PlayerStateMap] player=박대원 native_id=2747041067 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=박대원 id=2747041067 fm_position_group=DF source_finishing=30.0 source_long_shots=30.0 source_dribbling=55.0 source_positioning=60.0 source_decisions=45.0 source_composure=45.0 source_pace=70.0 mapped_finishing=6.62 mapped_long_shots=6.62 mapped_technique=10.50 mapped_off_the_ball=10.50 mapped_decisions=9.53 mapped_composure=9.53 mapped_pace=14.38 ca=113 pa=125
+[FC_Sim][PlayerStateMap] player=최지묵 native_id=1649044576 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=최지묵 id=1649044576 fm_position_group=DF source_finishing=40.0 source_long_shots=50.0 source_dribbling=60.0 source_positioning=60.0 source_decisions=45.0 source_composure=50.0 source_pace=50.0 mapped_finishing=8.56 mapped_long_shots=10.50 mapped_technique=11.47 mapped_off_the_ball=11.47 mapped_decisions=9.53 mapped_composure=10.50 mapped_pace=10.50 ca=101 pa=123
+[FC_Sim][PlayerStateMap] player=임지훈 native_id=2937039305 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=임지훈 id=2937039305 fm_position_group=MF source_finishing=45.0 source_long_shots=50.0 source_dribbling=25.0 source_positioning=50.0 source_decisions=45.0 source_composure=55.0 source_pace=45.0 mapped_finishing=9.53 mapped_long_shots=10.50 mapped_technique=9.53 mapped_off_the_ball=13.41 mapped_decisions=9.53 mapped_composure=11.47 mapped_pace=9.53 ca=96 pa=107
+[FC_Sim][PlayerStateMap] player=정호연 native_id=80634751 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=정호연 id=80634751 fm_position_group=MF source_finishing=45.0 source_long_shots=60.0 source_dribbling=65.0 source_positioning=65.0 source_decisions=65.0 source_composure=55.0 source_pace=60.0 mapped_finishing=9.53 mapped_long_shots=12.44 mapped_technique=13.41 mapped_off_the_ball=11.47 mapped_decisions=13.41 mapped_composure=11.47 mapped_pace=12.44 ca=129 pa=143
+[FC_Sim][PlayerStateMap] player=고승범 native_id=3061981280 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=고승범 id=3061981280 fm_position_group=MF source_finishing=45.0 source_long_shots=55.0 source_dribbling=60.0 source_positioning=60.0 source_decisions=65.0 source_composure=60.0 source_pace=60.0 mapped_finishing=9.53 mapped_long_shots=11.47 mapped_technique=12.44 mapped_off_the_ball=12.44 mapped_decisions=13.41 mapped_composure=12.44 mapped_pace=12.44 ca=121 pa=127
+[FC_Sim][PlayerStateMap] player=박현빈 native_id=1188980825 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=박현빈 id=1188980825 fm_position_group=MF source_finishing=55.0 source_long_shots=55.0 source_dribbling=35.0 source_positioning=50.0 source_decisions=60.0 source_composure=50.0 source_pace=55.0 mapped_finishing=11.47 mapped_long_shots=11.47 mapped_technique=12.44 mapped_off_the_ball=12.44 mapped_decisions=12.44 mapped_composure=10.50 mapped_pace=11.47 ca=113 pa=123
+[FC_Sim][PlayerStateMap] player=이상민 native_id=3578016155 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=이상민 id=3578016155 fm_position_group=MF source_finishing=30.0 source_long_shots=30.0 source_dribbling=50.0 source_positioning=35.0 source_decisions=50.0 source_composure=50.0 source_pace=70.0 mapped_finishing=6.62 mapped_long_shots=6.62 mapped_technique=8.56 mapped_off_the_ball=11.47 mapped_decisions=10.50 mapped_composure=10.50 mapped_pace=14.38 ca=109 pa=121
+[FC_Sim][PlayerStateMap] player=헤이스 native_id=3115263353 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=헤이스 id=3115263353 fm_position_group=MF source_finishing=65.0 source_long_shots=60.0 source_dribbling=75.0 source_positioning=30.0 source_decisions=55.0 source_composure=60.0 source_pace=60.0 mapped_finishing=13.41 mapped_long_shots=12.44 mapped_technique=15.35 mapped_off_the_ball=15.35 mapped_decisions=11.47 mapped_composure=12.44 mapped_pace=12.44 ca=121 pa=131
+[FC_Sim][PlayerStateMap] player=강현묵 native_id=1716155052 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=강현묵 id=1716155052 fm_position_group=MF source_finishing=55.0 source_long_shots=35.0 source_dribbling=55.0 source_positioning=50.0 source_decisions=50.0 source_composure=50.0 source_pace=50.0 mapped_finishing=11.47 mapped_long_shots=7.59 mapped_technique=12.44 mapped_off_the_ball=12.44 mapped_decisions=10.50 mapped_composure=10.50 mapped_pace=10.50 ca=111 pa=123
+[FC_Sim][PlayerStateMap] player=김민우 native_id=2760292467 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김민우 id=2760292467 fm_position_group=MF source_finishing=60.0 source_long_shots=45.0 source_dribbling=65.0 source_positioning=55.0 source_decisions=55.0 source_composure=50.0 source_pace=65.0 mapped_finishing=12.44 mapped_long_shots=9.53 mapped_technique=10.50 mapped_off_the_ball=10.50 mapped_decisions=11.47 mapped_composure=10.50 mapped_pace=13.41 ca=109 pa=129
+[FC_Sim][PlayerStateMap] player=강성진 native_id=4169555880 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=강성진 id=4169555880 fm_position_group=MF source_finishing=60.0 source_long_shots=60.0 source_dribbling=65.0 source_positioning=55.0 source_decisions=50.0 source_composure=65.0 source_pace=55.0 mapped_finishing=12.44 mapped_long_shots=12.44 mapped_technique=15.35 mapped_off_the_ball=12.44 mapped_decisions=10.50 mapped_composure=13.41 mapped_pace=11.47 ca=109 pa=121
+[FC_Sim][PlayerStateMap] player=김주찬 native_id=2192847526 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김주찬 id=2192847526 fm_position_group=MF source_finishing=50.0 source_long_shots=55.0 source_dribbling=60.0 source_positioning=40.0 source_decisions=55.0 source_composure=50.0 source_pace=65.0 mapped_finishing=10.50 mapped_long_shots=11.47 mapped_technique=13.41 mapped_off_the_ball=12.44 mapped_decisions=11.47 mapped_composure=10.50 mapped_pace=13.41 ca=109 pa=115
+[FC_Sim][PlayerStateMap] player=브루노 실바 native_id=1924474187 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=브루노 실바 id=1924474187 fm_position_group=MF source_finishing=60.0 source_long_shots=50.0 source_dribbling=65.0 source_positioning=30.0 source_decisions=50.0 source_composure=50.0 source_pace=65.0 mapped_finishing=12.44 mapped_long_shots=10.50 mapped_technique=13.41 mapped_off_the_ball=13.41 mapped_decisions=10.50 mapped_composure=10.50 mapped_pace=13.41 ca=123 pa=133
+[FC_Sim][PlayerStateMap] player=페신 native_id=3586836868 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=페신 id=3586836868 fm_position_group=MF source_finishing=60.0 source_long_shots=50.0 source_dribbling=60.0 source_positioning=55.0 source_decisions=55.0 source_composure=55.0 source_pace=65.0 mapped_finishing=12.44 mapped_long_shots=10.50 mapped_technique=12.44 mapped_off_the_ball=13.41 mapped_decisions=11.47 mapped_composure=11.47 mapped_pace=13.41 ca=119 pa=137
+[FC_Sim][PlayerStateMap] player=르본 native_id=2346371055 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=르본 id=2346371055 fm_position_group=MF source_finishing=45.0 source_long_shots=50.0 source_dribbling=70.0 source_positioning=25.0 source_decisions=45.0 source_composure=50.0 source_pace=70.0 mapped_finishing=9.53 mapped_long_shots=10.50 mapped_technique=13.41 mapped_off_the_ball=10.50 mapped_decisions=9.53 mapped_composure=10.50 mapped_pace=14.38 ca=111 pa=115
+[FC_Sim][PlayerStateMap] player=김도연 native_id=1638123602 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김도연 id=1638123602 fm_position_group=MF source_finishing=55.0 source_long_shots=45.0 source_dribbling=65.0 source_positioning=30.0 source_decisions=45.0 source_composure=30.0 source_pace=55.0 mapped_finishing=11.47 mapped_long_shots=9.53 mapped_technique=8.56 mapped_off_the_ball=12.44 mapped_decisions=9.53 mapped_composure=6.62 mapped_pace=11.47 ca=105 pa=119
+[FC_Sim][PlayerStateMap] player=루이스 native_id=2009310121 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=루이스 id=2009310121 fm_position_group=FW source_finishing=65.0 source_long_shots=60.0 source_dribbling=65.0 source_positioning=50.0 source_decisions=55.0 source_composure=70.0 source_pace=70.0 mapped_finishing=13.41 mapped_long_shots=12.44 mapped_technique=12.44 mapped_off_the_ball=13.41 mapped_decisions=11.47 mapped_composure=14.38 mapped_pace=14.38 ca=125 pa=129
+[FC_Sim][PlayerStateMap] player=김지현 native_id=3236978279 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김지현 id=3236978279 fm_position_group=FW source_finishing=45.0 source_long_shots=60.0 source_dribbling=55.0 source_positioning=65.0 source_decisions=55.0 source_composure=55.0 source_pace=60.0 mapped_finishing=9.53 mapped_long_shots=12.44 mapped_technique=12.44 mapped_off_the_ball=13.41 mapped_decisions=11.47 mapped_composure=11.47 mapped_pace=12.44 ca=113 pa=133
+[FC_Sim][PlayerStateMap] player=두비츠카스 native_id=4084265711 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=두비츠카스 id=4084265711 fm_position_group=FW source_finishing=65.0 source_long_shots=50.0 source_dribbling=60.0 source_positioning=45.0 source_decisions=55.0 source_composure=60.0 source_pace=60.0 mapped_finishing=13.41 mapped_long_shots=10.50 mapped_technique=12.44 mapped_off_the_ball=13.41 mapped_decisions=11.47 mapped_composure=12.44 mapped_pace=12.44 ca=111 pa=127
+[FC_Sim][PlayerStateMap] player=SAFE_VERIFY_PLAYER native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=SAFE_VERIFY_PLAYER id=4294110591 fm_position_group=FW source_finishing=65.0 source_long_shots=60.0 source_dribbling=65.0 source_positioning=50.0 source_decisions=55.0 source_composure=70.0 source_pace=70.0 mapped_finishing=13.41 mapped_long_shots=12.44 mapped_technique=12.44 mapped_off_the_ball=13.41 mapped_decisions=11.47 mapped_composure=14.38 mapped_pace=14.38 ca=101 pa=121
+[FC_Sim][CareerPlayerForceSelection] player=SAFE_VERIFY_PLAYER native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
+[FC_Sim][CareerPlayerStartingXI] club=SUWON_BLUEWINGS native_id=4294110591 status=STARTING_XI_CONFIRMED selector=OpenFootball::SquadSelector
+[FC_Sim][CareerPlayerPositionSlot] club=SUWON_BLUEWINGS native_id=4294110591 profile_position=FW assigned_slot=ForwardRight assigned_group=FW status=POSITION_GROUP_MATCH
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=김준홍 id=42511869 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=최지묵 id=1649044576 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=홍정호 id=1547934146 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=박대원 id=2747041067 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=정동윤 id=535051339 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=르본 id=2346371055 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=정호연 id=80634751 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=고승범 id=3061981280 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=김지현 id=3236978279 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=두비츠카스 id=4084265711 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=수원삼성블루윙즈 player=SAFE_VERIFY_PLAYER id=4294110591 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][TeamTacticsSource] club=SUWON_BLUEWINGS native_club_id=2 formation=4-3-3 source=runtime_teams.formation_or_tactic style=Attacking press=1.00 counter_press=0.90 defensive_line=0.80 compactness=0.50 plan_width=0.50 plan_tempo=0.50 plan_directness=0.50 commitment=0.62 selector=OpenFootball::SquadSelector bench=7 coach_card=OpenFootball::Tactics-derived
+[FC_Sim][PlayerStateMap] player=이창근 native_id=3438685139 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=이창근 id=3438685139 fm_position_group=GK source_finishing=15.0 source_long_shots=15.0 source_dribbling=5.0 source_positioning=60.0 source_decisions=70.0 source_composure=70.0 source_pace=45.0 mapped_finishing=3.71 mapped_long_shots=3.71 mapped_technique=8.56 mapped_off_the_ball=10.50 mapped_decisions=14.38 mapped_composure=14.38 mapped_pace=9.53 ca=123 pa=125
+[FC_Sim][PlayerStateMap] player=하창래 native_id=1662722709 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=하창래 id=1662722709 fm_position_group=DF source_finishing=50.0 source_long_shots=40.0 source_dribbling=35.0 source_positioning=70.0 source_decisions=60.0 source_composure=50.0 source_pace=55.0 mapped_finishing=10.50 mapped_long_shots=8.56 mapped_technique=10.50 mapped_off_the_ball=12.44 mapped_decisions=12.44 mapped_composure=10.50 mapped_pace=11.47 ca=115 pa=119
+[FC_Sim][PlayerStateMap] player=김민덕 native_id=2509888735 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김민덕 id=2509888735 fm_position_group=DF source_finishing=35.0 source_long_shots=30.0 source_dribbling=45.0 source_positioning=60.0 source_decisions=50.0 source_composure=45.0 source_pace=55.0 mapped_finishing=7.59 mapped_long_shots=6.62 mapped_technique=11.47 mapped_off_the_ball=10.50 mapped_decisions=10.50 mapped_composure=9.53 mapped_pace=11.47 ca=115 pa=121
+[FC_Sim][PlayerStateMap] player=임종은 native_id=3433738782 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=임종은 id=3433738782 fm_position_group=DF source_finishing=30.0 source_long_shots=25.0 source_dribbling=35.0 source_positioning=70.0 source_decisions=60.0 source_composure=50.0 source_pace=45.0 mapped_finishing=6.62 mapped_long_shots=5.65 mapped_technique=9.53 mapped_off_the_ball=12.44 mapped_decisions=12.44 mapped_composure=10.50 mapped_pace=9.53 ca=115 pa=119
+[FC_Sim][PlayerStateMap] player=안톤 native_id=3970962667 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=안톤 id=3970962667 fm_position_group=DF source_finishing=25.0 source_long_shots=45.0 source_dribbling=40.0 source_positioning=65.0 source_decisions=50.0 source_composure=35.0 source_pace=55.0 mapped_finishing=5.65 mapped_long_shots=9.53 mapped_technique=10.50 mapped_off_the_ball=6.62 mapped_decisions=10.50 mapped_composure=7.59 mapped_pace=11.47 ca=113 pa=127
+[FC_Sim][PlayerStateMap] player=조성권 native_id=2194671907 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=조성권 id=2194671907 fm_position_group=DF source_finishing=30.0 source_long_shots=30.0 source_dribbling=60.0 source_positioning=60.0 source_decisions=40.0 source_composure=60.0 source_pace=70.0 mapped_finishing=6.62 mapped_long_shots=6.62 mapped_technique=10.50 mapped_off_the_ball=7.59 mapped_decisions=8.56 mapped_composure=12.44 mapped_pace=14.38 ca=111 pa=127
+[FC_Sim][PlayerStateMap] player=김문환 native_id=1473086975 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김문환 id=1473086975 fm_position_group=DF source_finishing=35.0 source_long_shots=35.0 source_dribbling=55.0 source_positioning=60.0 source_decisions=55.0 source_composure=60.0 source_pace=65.0 mapped_finishing=7.59 mapped_long_shots=7.59 mapped_technique=12.44 mapped_off_the_ball=13.41 mapped_decisions=11.47 mapped_composure=12.44 mapped_pace=13.41 ca=123 pa=125
+[FC_Sim][PlayerStateMap] player=오재석 native_id=4048387757 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=오재석 id=4048387757 fm_position_group=DF source_finishing=40.0 source_long_shots=30.0 source_dribbling=50.0 source_positioning=55.0 source_decisions=65.0 source_composure=60.0 source_pace=55.0 mapped_finishing=8.56 mapped_long_shots=6.62 mapped_technique=12.44 mapped_off_the_ball=11.47 mapped_decisions=13.41 mapped_composure=12.44 mapped_pace=11.47 ca=123 pa=129
+[FC_Sim][PlayerStateMap] player=이명재 native_id=2186538273 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=이명재 id=2186538273 fm_position_group=DF source_finishing=55.0 source_long_shots=60.0 source_dribbling=65.0 source_positioning=65.0 source_decisions=65.0 source_composure=60.0 source_pace=65.0 mapped_finishing=11.47 mapped_long_shots=12.44 mapped_technique=12.44 mapped_off_the_ball=13.41 mapped_decisions=13.41 mapped_composure=12.44 mapped_pace=13.41 ca=131 pa=135
+[FC_Sim][PlayerStateMap] player=서영재 native_id=2851796425 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=서영재 id=2851796425 fm_position_group=DF source_finishing=30.0 source_long_shots=25.0 source_dribbling=40.0 source_positioning=60.0 source_decisions=55.0 source_composure=55.0 source_pace=50.0 mapped_finishing=6.62 mapped_long_shots=5.65 mapped_technique=11.47 mapped_off_the_ball=11.47 mapped_decisions=11.47 mapped_composure=11.47 mapped_pace=10.50 ca=115 pa=125
+[FC_Sim][PlayerStateMap] player=강윤성 native_id=3039135998 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=강윤성 id=3039135998 fm_position_group=DF source_finishing=40.0 source_long_shots=45.0 source_dribbling=50.0 source_positioning=50.0 source_decisions=50.0 source_composure=50.0 source_pace=55.0 mapped_finishing=8.56 mapped_long_shots=9.53 mapped_technique=10.50 mapped_off_the_ball=11.47 mapped_decisions=10.50 mapped_composure=10.50 mapped_pace=11.47 ca=111 pa=117
+[FC_Sim][PlayerStateMap] player=박규현 native_id=3874448195 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=박규현 id=3874448195 fm_position_group=DF source_finishing=30.0 source_long_shots=25.0 source_dribbling=45.0 source_positioning=45.0 source_decisions=35.0 source_composure=50.0 source_pace=65.0 mapped_finishing=6.62 mapped_long_shots=5.65 mapped_technique=9.53 mapped_off_the_ball=8.56 mapped_decisions=7.59 mapped_composure=10.50 mapped_pace=13.41 ca=109 pa=127
+[FC_Sim][PlayerStateMap] player=김봉수 native_id=4202090368 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김봉수 id=4202090368 fm_position_group=MF source_finishing=50.0 source_long_shots=60.0 source_dribbling=45.0 source_positioning=65.0 source_decisions=70.0 source_composure=50.0 source_pace=50.0 mapped_finishing=10.50 mapped_long_shots=12.44 mapped_technique=11.47 mapped_off_the_ball=12.44 mapped_decisions=14.38 mapped_composure=10.50 mapped_pace=10.50 ca=115 pa=121
+[FC_Sim][PlayerStateMap] player=이순민 native_id=893856045 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=이순민 id=893856045 fm_position_group=MF source_finishing=35.0 source_long_shots=45.0 source_dribbling=50.0 source_positioning=60.0 source_decisions=55.0 source_composure=55.0 source_pace=55.0 mapped_finishing=7.59 mapped_long_shots=9.53 mapped_technique=11.47 mapped_off_the_ball=10.50 mapped_decisions=11.47 mapped_composure=11.47 mapped_pace=11.47 ca=111 pa=115
+[FC_Sim][PlayerStateMap] player=밥신 native_id=1973485552 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=밥신 id=1973485552 fm_position_group=MF source_finishing=35.0 source_long_shots=40.0 source_dribbling=60.0 source_positioning=55.0 source_decisions=60.0 source_composure=65.0 source_pace=50.0 mapped_finishing=7.59 mapped_long_shots=8.56 mapped_technique=12.44 mapped_off_the_ball=10.50 mapped_decisions=12.44 mapped_composure=13.41 mapped_pace=10.50 ca=127 pa=143
+[FC_Sim][PlayerStateMap] player=이현식 native_id=3052277375 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=이현식 id=3052277375 fm_position_group=MF source_finishing=50.0 source_long_shots=50.0 source_dribbling=60.0 source_positioning=60.0 source_decisions=65.0 source_composure=55.0 source_pace=55.0 mapped_finishing=10.50 mapped_long_shots=10.50 mapped_technique=13.41 mapped_off_the_ball=11.47 mapped_decisions=13.41 mapped_composure=11.47 mapped_pace=11.47 ca=111 pa=119
+[FC_Sim][PlayerStateMap] player=김준범 native_id=410255221 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김준범 id=410255221 fm_position_group=MF source_finishing=50.0 source_long_shots=45.0 source_dribbling=60.0 source_positioning=60.0 source_decisions=60.0 source_composure=60.0 source_pace=60.0 mapped_finishing=10.50 mapped_long_shots=9.53 mapped_technique=13.41 mapped_off_the_ball=12.44 mapped_decisions=12.44 mapped_composure=12.44 mapped_pace=12.44 ca=109 pa=117
+[FC_Sim][PlayerStateMap] player=김현욱 native_id=3777585273 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=김현욱 id=3777585273 fm_position_group=MF source_finishing=45.0 source_long_shots=50.0 source_dribbling=55.0 source_positioning=55.0 source_decisions=50.0 source_composure=50.0 source_pace=45.0 mapped_finishing=9.53 mapped_long_shots=10.50 mapped_technique=11.47 mapped_off_the_ball=12.44 mapped_decisions=10.50 mapped_composure=10.50 mapped_pace=9.53 ca=107 pa=119
+[FC_Sim][PlayerStateMap] player=루빅손 native_id=3489994071 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=루빅손 id=3489994071 fm_position_group=FW source_finishing=55.0 source_long_shots=40.0 source_dribbling=55.0 source_positioning=60.0 source_decisions=55.0 source_composure=50.0 source_pace=60.0 mapped_finishing=11.47 mapped_long_shots=8.56 mapped_technique=12.44 mapped_off_the_ball=13.41 mapped_decisions=11.47 mapped_composure=10.50 mapped_pace=12.44 ca=127 pa=135
+[FC_Sim][PlayerStateMap] player=엄원상 native_id=890351736 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=엄원상 id=890351736 fm_position_group=MF source_finishing=50.0 source_long_shots=30.0 source_dribbling=65.0 source_positioning=55.0 source_decisions=55.0 source_composure=55.0 source_pace=70.0 mapped_finishing=10.50 mapped_long_shots=6.62 mapped_technique=13.41 mapped_off_the_ball=13.41 mapped_decisions=11.47 mapped_composure=11.47 mapped_pace=14.38 ca=123 pa=129
+[FC_Sim][PlayerStateMap] player=주앙 빅토르 native_id=159492599 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=주앙 빅토르 id=159492599 fm_position_group=MF source_finishing=40.0 source_long_shots=40.0 source_dribbling=75.0 source_positioning=35.0 source_decisions=35.0 source_composure=40.0 source_pace=70.0 mapped_finishing=8.56 mapped_long_shots=8.56 mapped_technique=14.38 mapped_off_the_ball=9.53 mapped_decisions=7.59 mapped_composure=8.56 mapped_pace=14.38 ca=107 pa=129
+[FC_Sim][PlayerStateMap] player=주민규 native_id=1344418795 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=주민규 id=1344418795 fm_position_group=FW source_finishing=60.0 source_long_shots=55.0 source_dribbling=55.0 source_positioning=60.0 source_decisions=65.0 source_composure=55.0 source_pace=50.0 mapped_finishing=12.44 mapped_long_shots=11.47 mapped_technique=12.44 mapped_off_the_ball=11.47 mapped_decisions=13.41 mapped_composure=11.47 mapped_pace=10.50 ca=121 pa=135
+[FC_Sim][PlayerStateMap] player=디오고 native_id=1296201246 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=디오고 id=1296201246 fm_position_group=FW source_finishing=60.0 source_long_shots=40.0 source_dribbling=60.0 source_positioning=35.0 source_decisions=55.0 source_composure=55.0 source_pace=65.0 mapped_finishing=12.44 mapped_long_shots=8.56 mapped_technique=13.41 mapped_off_the_ball=12.44 mapped_decisions=11.47 mapped_composure=11.47 mapped_pace=13.41 ca=119 pa=129
+[FC_Sim][PlayerStateMap] player=마사 native_id=3918156091 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=마사 id=3918156091 fm_position_group=FW source_finishing=65.0 source_long_shots=55.0 source_dribbling=75.0 source_positioning=55.0 source_decisions=75.0 source_composure=55.0 source_pace=60.0 mapped_finishing=13.41 mapped_long_shots=11.47 mapped_technique=16.32 mapped_off_the_ball=12.44 mapped_decisions=15.35 mapped_composure=11.47 mapped_pace=12.44 ca=119 pa=125
+[FC_Sim][PlayerStateMap] player=서진수 native_id=772908403 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=서진수 id=772908403 fm_position_group=FW source_finishing=50.0 source_long_shots=55.0 source_dribbling=60.0 source_positioning=55.0 source_decisions=55.0 source_composure=55.0 source_pace=55.0 mapped_finishing=10.50 mapped_long_shots=11.47 mapped_technique=13.41 mapped_off_the_ball=14.38 mapped_decisions=11.47 mapped_composure=11.47 mapped_pace=11.47 ca=113 pa=121
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=이창근 id=3438685139 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=오재석 id=4048387757 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=임종은 id=3433738782 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=안톤 id=3970962667 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=강윤성 id=3039135998 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=김봉수 id=4202090368 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=이순민 id=893856045 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=주앙 빅토르 id=159492599 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=이현식 id=3052277375 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=엄원상 id=890351736 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][NativeSquadSelection] club=대전하나시티즌 player=디오고 id=1296201246 selection_source=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][TeamTacticsSource] club=DAEJEON_HANA native_club_id=10 formation=4-2-3-1 source=runtime_teams.formation_or_tactic style=Possession press=0.80 counter_press=0.75 defensive_line=0.70 compactness=0.70 plan_width=0.50 plan_tempo=0.50 plan_directness=0.50 commitment=0.44 selector=OpenFootball::SquadSelector bench=7 coach_card=OpenFootball::Tactics-derived
+[FC_Sim][ShotDecisionConfig] fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA fc_sim_shot_bar_env=unset of_shot_bar_env=unset effective_shot_bar=0.820 source=CODE_DEFAULT settle_ms_env=unset settle_ms_default=900000 scope=LIVE_FIXTURE_START config_value_logged_not_runtime_application_proof=true
+[FC_Sim][MatchBalanceApplied] fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA key=shot_bar_base value=0.820 source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true
+[FC_Sim][MatchBalanceApplied] fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA key=shot_settle_ms value=900000 unit=ms source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true
+[FC_Sim][MatchBalanceApplied] fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA key=box_approach value=0.480 source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true
+[FC_Sim][MatchBalanceApplied] fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA key=box_strike value=0.650 source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true
+[FC_Sim][MatchBalanceApplied] fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA key=evasion_offset value=64.000 source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true
+[FC_Sim][MatchBalanceApplied] fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA key=evasion_edge value=0.850 source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true
+[FC_Sim][MatchBalanceApplied] fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA key=marking_read_span value=24.000 source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true
+[FC_Sim][LIVE_MATCH_STARTED] fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA home=SUWON_BLUEWINGS away=DAEJEON_HANA date=2027-02-28 seed=Some(12781508320740719598) diagnostics_reset=true
+[FC_Sim][HomeAdvantageSkillPriced] player_id=42511869 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.99711 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=42511869 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.99711 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=42511869 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.99711 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=42511869 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.99711 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=42511869 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.99711 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=42511869 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.99711 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=42511869 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=42511869 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1649044576 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.09939 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1649044576 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.09939 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1649044576 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.09939 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1649044576 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.09939 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1649044576 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.09939 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1649044576 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.09939 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=1649044576 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1649044576 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1547934146 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.05376 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1547934146 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.05376 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1547934146 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.05376 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1547934146 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.05376 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1547934146 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.05376 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=1547934146 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.05376 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=1547934146 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1547934146 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=2747041067 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.05564 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=2747041067 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.05564 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=2747041067 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.05564 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=2747041067 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.05564 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=2747041067 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.05564 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=2747041067 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.05564 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=2747041067 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=2747041067 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=535051339 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.07847 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=535051339 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.07847 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=535051339 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.07847 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=535051339 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.07847 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=535051339 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.07847 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=535051339 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.07847 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=535051339 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=535051339 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=2346371055 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.97852 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=2346371055 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.97852 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=2346371055 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.97852 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=2346371055 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.97852 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=2346371055 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.97852 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=2346371055 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.97852 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=2346371055 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.97852 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=2346371055 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.97852 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=2346371055 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.97852 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=2346371055 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=2346371055 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=80634751 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.04132 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=80634751 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.04132 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=80634751 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.04132 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=80634751 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.04132 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=80634751 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.04132 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=80634751 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=80634751 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3061981280 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3061981280 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3236978279 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3236978279 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4084265711 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4084265711 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4294110591 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4294110591 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3438685139 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.94436 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3438685139 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.94436 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3438685139 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.94436 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3438685139 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.94436 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3438685139 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.94436 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3438685139 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.94436 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=3438685139 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3438685139 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=4048387757 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.06998 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=4048387757 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.06998 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=4048387757 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.06998 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=4048387757 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.06998 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=4048387757 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.06998 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=4048387757 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.06998 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=4048387757 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4048387757 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3433738782 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.90079 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3433738782 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.90079 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3433738782 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.90079 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3433738782 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.90079 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3433738782 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.90079 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3433738782 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.90079 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=3433738782 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3433738782 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3970962667 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.97431 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3970962667 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.97431 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3970962667 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.97431 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3970962667 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.97431 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3970962667 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.97431 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3970962667 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.97431 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=3970962667 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3970962667 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3039135998 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.98200 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3039135998 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.98200 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3039135998 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.98200 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3039135998 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.98200 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3039135998 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.98200 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=3039135998 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.98200 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=3039135998 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3039135998 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=4202090368 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.99455 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=4202090368 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.99455 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=4202090368 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.99455 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=4202090368 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.99455 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=4202090368 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.99455 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=4202090368 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.99455 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=4202090368 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4202090368 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=893856045 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.92727 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=893856045 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.92727 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=893856045 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.92727 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=893856045 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.92727 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=893856045 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.92727 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=893856045 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.92727 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=893856045 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.92727 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=893856045 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=0.92727 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=893856045 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=893856045 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=159492599 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=159492599 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3052277375 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3052277375 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=890351736 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=890351736 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1296201246 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1296201246 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=42511869 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=42511869 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1649044576 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1649044576 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1547934146 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1547934146 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=2747041067 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=2747041067 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=535051339 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=535051339 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=2346371055 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=2346371055 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=80634751 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=80634751 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3061981280 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3061981280 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3236978279 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3236978279 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4084265711 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4084265711 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4294110591 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4294110591 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3438685139 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3438685139 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4048387757 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4048387757 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3433738782 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3433738782 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3970962667 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3970962667 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3039135998 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3039135998 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4202090368 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4202090368 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=893856045 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=893856045 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=159492599 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=159492599 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3052277375 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3052277375 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=890351736 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=890351736 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1296201246 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1296201246 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=42511869 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=42511869 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1649044576 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1649044576 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1547934146 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1547934146 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=2747041067 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=2747041067 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=535051339 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=535051339 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=2346371055 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=2346371055 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=80634751 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=80634751 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3061981280 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3061981280 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3236978279 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3236978279 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4084265711 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4084265711 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4294110591 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4294110591 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3438685139 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3438685139 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4048387757 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4048387757 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3433738782 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3433738782 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3970962667 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3970962667 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3039135998 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3039135998 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4202090368 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4202090368 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=893856045 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=893856045 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=159492599 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=159492599 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3052277375 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3052277375 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=890351736 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=890351736 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1296201246 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1296201246 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3438685139 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3438685139 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4048387757 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4048387757 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3433738782 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3433738782 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3970962667 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3970962667 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3039135998 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3039135998 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4202090368 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4202090368 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=893856045 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=893856045 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=159492599 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=159492599 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3052277375 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3052277375 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=890351736 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=890351736 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1296201246 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1296201246 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=42511869 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=42511869 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1649044576 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1649044576 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1547934146 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=1547934146 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=2747041067 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=2747041067 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=535051339 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=535051339 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=2346371055 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=2346371055 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=80634751 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=80634751 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3061981280 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3061981280 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3236978279 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=3236978279 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4084265711 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4084265711 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4294110591 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=4294110591 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillSync] player_id=42511869 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=1649044576 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=1547934146 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=2747041067 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=535051339 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=2346371055 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=80634751 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=3061981280 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=3236978279 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=4084265711 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=4294110591 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=3438685139 field_crowd=0.99025 context_crowd=0.99025 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=4048387757 field_crowd=0.99025 context_crowd=0.99025 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=3433738782 field_crowd=0.99025 context_crowd=0.99025 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=3970962667 field_crowd=0.99025 context_crowd=0.99025 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=3039135998 field_crowd=0.99025 context_crowd=0.99025 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=4202090368 field_crowd=0.99025 context_crowd=0.99025 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=893856045 field_crowd=0.99025 context_crowd=0.99025 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=159492599 field_crowd=0.99025 context_crowd=0.99025 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=3052277375 field_crowd=0.99025 context_crowd=0.99025 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=890351736 field_crowd=0.99025 context_crowd=0.99025 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=1296201246 field_crowd=0.99025 context_crowd=0.99025 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=1560588361 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=167431033 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=1188980825 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=4169555880 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=3586836868 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=2009310121 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=1924474187 field_crowd=1.01682 context_crowd=1.01682 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=2186538273 field_crowd=0.99025 context_crowd=0.99025 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=410255221 field_crowd=0.99025 context_crowd=0.99025 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=3918156091 field_crowd=0.99025 context_crowd=0.99025 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=1473086975 field_crowd=0.99025 context_crowd=0.99025 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=772908403 field_crowd=0.99025 context_crowd=0.99025 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=1662722709 field_crowd=0.99025 context_crowd=0.99025 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=1344418795 field_crowd=0.99025 context_crowd=0.99025 match=true
+LIVE_NATIVE_SESSION_CANCELLED session_id=1 ticks_advanced=0
+LIVE_NATIVE_INITIAL_SNAPSHOT_OK status=LIVE_MATCH_TICK players=22
+LIVE_NATIVE_STARTING_XI_CONFIRMED fixture=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA native_id=4294110591 team_id=1 starters=11 preview_matches_initial_snapshot=true simulation_started=false
+LIVE_NATIVE_RUNTIME_IDENTITY_OK fixture=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA session_cancelled=true
