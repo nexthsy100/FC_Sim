@@ -473,6 +473,8 @@ struct LiveMatchEntry {
     home_player_ids: Vec<u32>,
     away_player_ids: Vec<u32>,
     career_player_metadata: Option<serde_json::Value>,
+    fixture_id: String,
+    finish_logged: bool,
 }
 
 thread_local! {
@@ -480,6 +482,87 @@ thread_local! {
         RefCell::new(HashMap::new());
 }
 static NEXT_LIVE_MATCH_SESSION_ID: AtomicU64 = AtomicU64::new(1);
+
+fn live_shot_bar_config(fixture_id: &str) {
+    let fc_env = std::env::var("FC_SIM_SHOT_BAR").unwrap_or_else(|_| String::from("unset"));
+    let of_env = std::env::var("OF_SHOT_BAR").unwrap_or_else(|_| String::from("unset"));
+    let settle_env = std::env::var("OF_SHOT_SETTLE_MS").unwrap_or_else(|_| String::from("unset"));
+    let valid = |raw: &str| raw.trim().parse::<f32>().ok()
+        .filter(|value| value.is_finite() && (0.500..=1.200).contains(value));
+    let (source, effective) = valid(&fc_env)
+        .map(|value| ("FC_SIM_SHOT_BAR", value))
+        .or_else(|| valid(&of_env).map(|value| ("OF_SHOT_BAR_FALLBACK", value)))
+        .unwrap_or(("CODE_DEFAULT", 0.780));
+    fc_print!("[FC_Sim][ShotDecisionConfig] fixture_id={} fc_sim_shot_bar_env={} of_shot_bar_env={} effective_shot_bar={:.3} source={} settle_ms_env={} settle_ms_default=900000 scope=LIVE_FIXTURE_START config_value_logged_not_runtime_application_proof=true",
+        fixture_id, fc_env, of_env, effective, source, settle_env);
+}
+
+fn log_live_shot_diagnostics(fixture_id: &str, session_id: u64, phase: &str) {
+    use std::sync::atomic::Ordering::Relaxed;
+    let calls = helper_diag::CALLS.load(Relaxed);
+    let hardgate = helper_diag::HOLD_HARDGATE.load(Relaxed);
+    let beyond_range = helper_diag::HOLD_FAR.load(Relaxed);
+    let no_clear = helper_diag::HOLD_NO_CLEAR.load(Relaxed);
+    let reached_roll = helper_diag::REACHED_ROLL.load(Relaxed);
+    let approved = helper_diag::ROLL_PASSED.load(Relaxed);
+    let pass_deferral = helper_diag::PASS_DEFERRAL.load(Relaxed);
+    let holds = reached_roll.saturating_sub(approved + pass_deferral);
+    let mean_xg = if reached_roll > 0 {
+        helper_diag::SUM_XG_X1000.load(Relaxed) as f64 / 1000.0 / reached_roll as f64
+    } else { 0.0 };
+    let mean_willingness = if reached_roll > 0 {
+        helper_diag::SUM_WILLINGNESS_X1000.load(Relaxed) as f64 / 1000.0 / reached_roll as f64
+    } else { 0.0 };
+    fc_print!("[FC_Sim][ForwardShotDecisionDiag] fixture_id={} session_id={} phase={} calls={} hardgate={} beyond_range={} no_clear_lane_or_angle={} reached_appetite_roll={} roll_approved={} pass_deferral={} hold_after_roll={} mean_xg={:.3} mean_willingness={:.3}",
+        fixture_id, session_id, phase, calls, hardgate, beyond_range, no_clear, reached_roll, approved, pass_deferral, holds, mean_xg, mean_willingness);
+    fc_print!("[FC_Sim][ForwardShotBlindGateDiag] fixture_id={} session_id={} phase={} angle_below_8deg={} immediate_pressure_block={} other_blind={}",
+        fixture_id, session_id, phase,
+        helper_diag::HOLD_BLIND_ANGLE.load(Relaxed),
+        helper_diag::HOLD_BLIND_PRESSURE.load(Relaxed),
+        helper_diag::HOLD_BLIND_OTHER.load(Relaxed));
+    for row in helper_diag::HelperDiag::opportunity_band_summary() {
+        fc_print!("[FC_Sim][ForwardShotOpportunityBand] fixture_id={} session_id={} phase={} {}", fixture_id, session_id, phase, row);
+    }
+    for trace in helper_diag::HelperDiag::opportunity_trace() {
+        fc_print!("[FC_Sim][ForwardShotOpportunityTrace] fixture_id={} session_id={} phase={} {}", fixture_id, session_id, phase, trace);
+    }
+    const FACTORS: [&str; 31] = [
+        "urge", "reach", "angle_quality", "lane", "poise", "boldness",
+        "situational", "psychology", "final_appetite", "pressure_clarity",
+        "corridor_clarity", "threshold", "population_quality", "match_standard",
+        "keeper_standard", "defensive_quality", "target_size", "angle_term",
+        "corridor", "clear_run", "pressure_lift", "discernment", "desire",
+        "shot_history", "spread", "range_ease", "bar_shape", "bar_level",
+        "bar_population", "bar_unfloored", "threshold_floor",
+    ];
+    const BANDS: [&str; 6] = ["under_48", "48_88", "88_132", "132_176", "176_240", "240_plus"];
+    let (sums, samples) = helper_diag::HelperDiag::factor_snapshot();
+    for (factor_index, factor_name) in FACTORS.iter().enumerate() {
+        for band in 0..BANDS.len() {
+            let count = samples[band];
+            let mean = if count > 0 { sums[factor_index][band] as f64 / 1_000_000.0 / count as f64 } else { 0.0 };
+            fc_print!("[FC_Sim][ForwardShotFactorByDistance] fixture_id={} session_id={} phase={} factor={} band={} samples={} mean={:.6}",
+                fixture_id, session_id, phase, factor_name, BANDS[band], count, mean);
+        }
+    }
+    for (band_index, band) in BANDS.iter().enumerate() {
+        fc_print!("[FC_Sim][ForwardShotDistanceBand] fixture_id={} session_id={} phase={} band={} samples={}",
+            fixture_id, session_id, phase, band, samples[band_index]);
+    }
+    let hold_traces = helper_diag::HelperDiag::hold_trace_snapshot();
+    fc_print!("[FC_Sim][ForwardShotHoldSummary] fixture_id={} session_id={} phase={} final_hold={} team_gate={} player_gate={} beyond_range={} no_lane={} no_angle={} sampled_trace={}",
+        fixture_id, session_id, phase,
+        helper_diag::FINAL_HOLD.load(Relaxed),
+        helper_diag::HOLD_TEAM_GATE.load(Relaxed),
+        helper_diag::HOLD_PLAYER_GATE.load(Relaxed),
+        helper_diag::HOLD_FAR.load(Relaxed),
+        helper_diag::HOLD_NO_LANE.load(Relaxed),
+        helper_diag::HOLD_NO_ANGLE.load(Relaxed),
+        hold_traces.len());
+    for trace in hold_traces {
+        fc_print!("[FC_Sim][ForwardShotHoldTrace] fixture_id={} session_id={} phase={} {}", fixture_id, session_id, phase, trace);
+    }
+}
 
 fn live_snapshot_json(session_id: u64, snapshot: LiveMatchSnapshot) -> String {
     let players: Vec<serde_json::Value> = snapshot.players.into_iter().map(|player| {
@@ -642,11 +725,21 @@ impl OpenFootballRuntime {
             let fixture = FixtureContext::new(&fixture_id, date, CompetitionKind::League, false);
             let mut config = MatchEngineConfig::for_fixture(&fixture, false);
             config.seed = Some(fixture.seed);
+            // One active career match is expected. Reset the engine's diagnostic
+            // counters at the live-session boundary so final totals belong to this fixture.
+            ForwardCensus::reset();
+            helper_diag::HelperDiag::reset();
+            live_shot_bar_config(&fixture_id);
+            fc_print!("[FC_Sim][LIVE_MATCH_STARTED] fixture_id={} home={} away={} date={} seed={:?} diagnostics_reset=true",
+                fixture_id, home_club_id, away_club_id, date, config.seed);
             let session = LiveMatchSession::<840, 545>::new(home, away, config);
             let session_id = NEXT_LIVE_MATCH_SESSION_ID.fetch_add(1, Ordering::Relaxed);
             let snapshot = session.snapshot();
             let career_player_metadata = player_states.get("__career_player").cloned();
-            let entry = LiveMatchEntry { session, home_player_ids, away_player_ids, career_player_metadata };
+            let entry = LiveMatchEntry {
+                session, home_player_ids, away_player_ids, career_player_metadata,
+                fixture_id: fixture_id.clone(), finish_logged: false,
+            };
             LIVE_MATCH_SESSIONS.with(|sessions| { sessions.borrow_mut().insert(session_id, entry); });
             Ok(live_snapshot_json(session_id, snapshot))
         })();
@@ -669,7 +762,15 @@ impl OpenFootballRuntime {
             }
             let session = sessions.get_mut(&(session_id as u64)).expect("session checked above");
             session.session.advance(tick_budget as usize);
-            Ok(live_snapshot_json(session_id as u64, session.session.snapshot()))
+            let snapshot = session.session.snapshot();
+            if snapshot.is_finished && !session.finish_logged {
+                session.finish_logged = true;
+                fc_print!("[FC_Sim][LIVE_MATCH_FINISHED] fixture_id={} session_id={} home_score={} away_score={} match_clock_ms={} period={} status={} finish_source=ADVANCE_SNAPSHOT",
+                    session.fixture_id, session_id, snapshot.home_score, snapshot.away_score,
+                    snapshot.match_clock_ms, snapshot.period, snapshot.status);
+                log_live_shot_diagnostics(&session.fixture_id, session_id as u64, "FINAL_WHISTLE");
+            }
+            Ok(live_snapshot_json(session_id as u64, snapshot))
         });
         GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))).as_str())
     }
@@ -766,6 +867,13 @@ impl OpenFootballRuntime {
             }
             let entry = sessions.remove(&(session_id as u64))
                 .ok_or_else(|| String::from("Live match session disappeared during finish"))?;
+            let final_snapshot = entry.session.snapshot();
+            if !entry.finish_logged {
+                fc_print!("[FC_Sim][LIVE_MATCH_FINISHED] fixture_id={} session_id={} home_score={} away_score={} match_clock_ms={} period={} status={} finish_source=FINISH_CALL",
+                    entry.fixture_id, session_id, final_snapshot.home_score, final_snapshot.away_score,
+                    final_snapshot.match_clock_ms, final_snapshot.period, final_snapshot.status);
+                log_live_shot_diagnostics(&entry.fixture_id, session_id as u64, "FINISH_CALL");
+            }
             let home_ids = entry.home_player_ids;
             let away_ids = entry.away_player_ids;
             let career_player_metadata = entry.career_player_metadata;
@@ -834,6 +942,9 @@ impl OpenFootballRuntime {
                 "player_match_stats": player_records,
                 "substitutions": substitutions
             });
+            fc_print!("[FC_Sim][LIVE_MATCH_FINALIZED] fixture_id={} session_id={} home_score={} away_score={} duration_ms={} player_records={} substitutions={} status=MATCH_DATA_OK",
+                entry.fixture_id, session_id, score.home_team.get(), score.away_team.get(),
+                result.match_time_ms, player_records.len(), substitutions.len());
             serde_json::to_string(&payload)
                 .map_err(|error| format!("Could not serialize completed live fixture: {error}"))
         });
