@@ -54,7 +54,7 @@ thread_local! {
     static FC_SIM_LIVE_READ_SPAN_BITS: std::cell::Cell<u32> = std::cell::Cell::new(0);
 }
 
-/// Set or clear the live FC_Sim marking/evasion calibration values.
+/// Set or clear thread-local FC_Sim marking/evasion calibration values for a live tick.
 pub fn set_fc_sim_live_evasion_balance(
     offset: Option<f32>,
     edge: Option<f32>,
