@@ -95,18 +95,18 @@ echo [85%%] ANALYZING_SHOT_EVENTS
 >> "%LOG%" echo.
 >> "%LOG%" echo [INFO] game process closed; filtered diagnostic capture complete
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
- "$p='%LOG%'; $t=Get-Content -LiteralPath $p; $launch=($t | Select-String -SimpleMatch 'ShotLaunch').Count; $fate=($t | Select-String -SimpleMatch 'ShotFate').Count; $decision=($t | Select-String -SimpleMatch 'ForwardShotDecisionDiag').Count; $bands=($t | Select-String -SimpleMatch 'ForwardShotDistanceBand').Count; $factors=($t | Select-String -SimpleMatch 'ForwardShotFactorByDistance').Count; $finished=($t | Select-String -SimpleMatch 'LIVE_MATCH_FINISHED').Count; $started=($t | Select-String -SimpleMatch 'LIVE_MATCH_STARTED').Count; Add-Content -LiteralPath $p -Value ('[SUMMARY] LIVE_MATCH_STARTED='+$started+' LIVE_MATCH_FINISHED='+$finished+' ShotLaunch='+$launch+' ShotFate='+$fate+' DecisionDiag='+$decision+' DistanceBands='+$bands+' FactorBands='+$factors); Write-Output ('LIVE_MATCH_STARTED='+$started); Write-Output ('LIVE_MATCH_FINISHED='+$finished); Write-Output ('ShotLaunch='+$launch); Write-Output ('ShotFate='+$fate); Write-Output ('DecisionDiag='+$decision); Write-Output ('DistanceBands='+$bands); Write-Output ('FactorBands='+$factors)"
+ "$p='%LOG%'; $t=Get-Content -LiteralPath $p; $count={param($q) ($t | Select-String -SimpleMatch $q).Count}; $launch=&$count 'ShotLaunch'; $fate=&$count 'ShotFate'; $config=&$count 'ShotDecisionConfig'; $decision=&$count 'ForwardShotDecisionDiag'; $bands=&$count 'ForwardShotDistanceBand'; $factors=&$count 'ForwardShotFactorByDistance'; $holdSummary=&$count 'ForwardShotHoldSummary'; $holdTrace=&$count 'ForwardShotHoldTrace'; $started=&$count 'LIVE_MATCH_STARTED'; $finished=&$count 'LIVE_MATCH_FINISHED'; $finalized=&$count 'LIVE_MATCH_FINALIZED'; $missing=@(); if($config -lt 1){$missing+='ShotDecisionConfig'}; if($decision -lt 1){$missing+='ForwardShotDecisionDiag'}; if($bands -lt 6){$missing+='ForwardShotDistanceBand(6)'}; if($factors -lt 1){$missing+='ForwardShotFactorByDistance'}; if($holdSummary -lt 1){$missing+='ForwardShotHoldSummary'}; if($holdTrace -lt 1){$missing+='ForwardShotHoldTrace'}; if($started -lt 1){$missing+='LIVE_MATCH_STARTED'}; if($finished -lt 1){$missing+='LIVE_MATCH_FINISHED'}; if($finalized -lt 1){$missing+='LIVE_MATCH_FINALIZED'}; Add-Content -LiteralPath $p -Value ('[SUMMARY] STARTED='+$started+' FINISHED='+$finished+' FINALIZED='+$finalized+' ShotLaunch='+$launch+' ShotFate='+$fate+' ShotDecisionConfig='+$config+' DecisionDiag='+$decision+' DistanceBands='+$bands+' FactorBands='+$factors+' HoldSummary='+$holdSummary+' HoldTrace='+$holdTrace+' MISSING='+($missing -join ',')); Write-Output ('LIVE_MATCH_STARTED='+$started); Write-Output ('LIVE_MATCH_FINISHED='+$finished); Write-Output ('LIVE_MATCH_FINALIZED='+$finalized); Write-Output ('ShotLaunch='+$launch); Write-Output ('ShotFate='+$fate); Write-Output ('ShotDecisionConfig='+$config); Write-Output ('DecisionDiag='+$decision); Write-Output ('DistanceBands='+$bands); Write-Output ('FactorBands='+$factors); Write-Output ('HoldSummary='+$holdSummary); Write-Output ('HoldTrace='+$holdTrace); if($missing.Count -gt 0){Write-Output ('[FAIL] REQUIRED_MARKERS_MISSING='+($missing -join ',')); exit 12}"
 if errorlevel 1 (
- set "EXIT_CODE=9"
- set "CAUSE=Could not summarize captured runtime log."
+ set "EXIT_CODE=12"
+ set "CAUSE=Required live shot diagnostics or match terminal markers are missing. See [SUMMARY] MISSING and log tail."
  goto :failed
 )
 
-echo [100%%] CAPTURE_COMPLETE
+echo [100%%] PASS: REQUIRED_DIAGNOSTICS_AND_MATCH_END_MARKERS_PRESENT
 echo STAGE=COMPLETE
 echo EXIT_CODE=0
 echo LOG=%LOG%
-echo ----- SHOT SUMMARY -----
+echo ----- SHOT AND MATCH SUMMARY -----
 findstr /L /C:"[SUMMARY]" "%LOG%"
 echo ----- END SUMMARY -----
 echo.
