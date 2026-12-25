@@ -8,7 +8,8 @@ const REQUIRED_LIVE_API := [
 	"get_live_fixture_snapshot",
 	"queue_live_player_action",
 	"cancel_live_fixture",
-	"finish_live_fixture"
+	"finish_live_fixture",
+	"update_live_fixture_balance"
 ]
 
 const PITCH_TEXTURE := "res://assets/ui/GamePlay/Match_Pitch_Turf_Portrait.svg"
@@ -78,6 +79,7 @@ func _ready() -> void:
 		_show_error("현재 커리어 구단의 경기가 아닙니다.")
 		return
 	_configure_screen_data()
+	_build_live_balance_controls()
 	_configure_runtime()
 
 
@@ -86,6 +88,91 @@ func _go_back_to_preparation() -> void:
 
 func _on_settings_pressed() -> void:
 	($SettingsDialog as AcceptDialog).popup_centered(Vector2i(680, 820))
+
+func _build_live_balance_controls() -> void:
+	var dialog := $SettingsDialog as AcceptDialog
+	dialog.dialog_text = "경기 밸런스 · 경기 중 변경하면 다음 엔진 틱부터 적용됩니다."
+	var content := VBoxContainer.new()
+	content.name = "LiveBalanceControls"
+	content.add_theme_constant_override("separation", 8)
+	dialog.add_child(content)
+	for key in MatchBalanceSettings.get_setting_keys():
+		var limits: Vector3 = MatchBalanceSettings.LIMITS[key]
+		var row := VBoxContainer.new()
+		row.add_theme_constant_override("separation", 3)
+		var heading := HBoxContainer.new()
+		var name_label := Label.new()
+		name_label.text = _live_balance_label(key)
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		heading.add_child(name_label)
+		var value_label := Label.new()
+		value_label.text = _live_balance_format(key, MatchBalanceSettings.get_value(key))
+		heading.add_child(value_label)
+		row.add_child(heading)
+		var slider := HSlider.new()
+		slider.min_value = limits.x
+		slider.max_value = limits.y
+		slider.step = limits.z
+		slider.value = MatchBalanceSettings.get_value(key)
+		slider.custom_minimum_size.y = 28
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.value_changed.connect(_on_live_balance_preview_changed.bind(key, value_label))
+		slider.drag_ended.connect(_on_live_balance_slider_committed.bind(key, slider, value_label))
+		slider.focus_exited.connect(_on_live_balance_slider_focus_exited.bind(key, slider, value_label))
+		row.add_child(slider)
+		content.add_child(row)
+
+
+func _on_live_balance_preview_changed(value: float, key: String, value_label: Label) -> void:
+	value_label.text = _live_balance_format(key, value)
+
+
+func _on_live_balance_slider_committed(_changed: bool, key: String, slider: HSlider, value_label: Label) -> void:
+	_commit_live_balance_value(key, slider, value_label)
+
+
+func _on_live_balance_slider_focus_exited(key: String, slider: HSlider, value_label: Label) -> void:
+	_commit_live_balance_value(key, slider, value_label)
+
+
+func _commit_live_balance_value(key: String, slider: HSlider, value_label: Label) -> void:
+	if is_equal_approx(slider.value, MatchBalanceSettings.get_value(key)):
+		return
+	if not MatchBalanceSettings.set_value(key, slider.value):
+		slider.set_value_no_signal(MatchBalanceSettings.get_value(key))
+		value_label.text = _live_balance_format(key, MatchBalanceSettings.get_value(key))
+		return
+	value_label.text = _live_balance_format(key, MatchBalanceSettings.get_value(key))
+	if _started and _live_session_id > 0:
+		var updated := FixtureMatchRunner.update_live_fixture_balance(_live_session_id)
+		if not bool(updated.get("success", false)):
+			push_error("[MatchStart] LIVE_BALANCE_UPDATE_FAILED key=%s error=%s" % [key, updated.get("error", "unknown")])
+		else:
+			print("[MatchStart] LIVE_BALANCE_APPLIED_NEXT_TICK key=", key,
+				" value=", _live_balance_format(key, MatchBalanceSettings.get_value(key)))
+	else:
+		print("[MatchStart] LIVE_BALANCE_SAVED_FOR_NEXT_FIXTURE key=", key)
+
+
+func _live_balance_label(key: String) -> String:
+	match key:
+		"shot_bar_base": return "슈팅 선택 기준값"
+		"shot_settle_ms": return "초반 슈팅 안정화 시간"
+		"box_approach": return "박스 진입 시작 지점"
+		"box_strike": return "박스 위치 도달 지점"
+		"evasion_offset": return "마킹 회피 최대 이동량"
+		"evasion_edge": return "마커 경합 능력 반영"
+		"marking_read_span": return "수비수 마킹 예측 범위"
+		_: return key
+
+
+func _live_balance_format(key: String, value: float) -> String:
+	if key == "shot_settle_ms":
+		return "%.1f분" % (value / 60000.0)
+	if key in ["evasion_offset", "marking_read_span"]:
+		return "%.1f" % value
+	return "%.3f" % value
+
 
 func _configure_screen_data() -> void:
 	var home_id := str(_fixture.get("home_club_id", ""))
@@ -353,8 +440,9 @@ func _process(delta: float) -> void:
 	if not _started or _live_session_id <= 0:
 		return
 	_live_accumulator += delta
-	# One 10 ms physics iteration per 10 ms of wall time. The match clock
-	# advances 180 ms inside Rust, independently of player/ball movement.
+	# Run ten 10 ms engine iterations for each 100 ms of accumulated wall time.
+	# The engine match clock advances 180 ms per iteration (1.8 s per batch),
+	# giving 18 match-seconds per wall-second at the intended steady-state rate.
 	while _live_accumulator >= 0.10 and _started and _live_session_id > 0:
 		_live_accumulator -= 0.10
 		var advance_started_usec := Time.get_ticks_usec()

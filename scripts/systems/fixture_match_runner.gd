@@ -505,6 +505,22 @@ func advance_live_fixture(session_id: int, tick_budget: int = 120) -> Dictionary
 	return {"success": true, "snapshot": parsed}
 
 
+## Updates the active live session; the native engine applies it from the next advance call.
+func update_live_fixture_balance(session_id: int) -> Dictionary:
+	if _runtime == null or not _runtime.has_method("update_live_fixture_balance"):
+		return _live_failure("native_live_balance_update_api_missing")
+	if session_id <= 0:
+		return _live_failure("invalid_live_session_id")
+	var payload := MatchBalanceSettings.get_native_payload()
+	var raw := str(_runtime.call("update_live_fixture_balance", session_id, JSON.stringify(payload)))
+	var parsed: Variant = JSON.parse_string(raw)
+	if not parsed is Dictionary or str(parsed.get("status", "")) != "LIVE_MATCH_BALANCE_UPDATED":
+		return _live_failure("native_live_balance_update_failed: " + raw.left(1200))
+	print("[FixtureMatchRunner] LIVE_BALANCE_UPDATE_CONFIRMED session=", session_id,
+		" values=", JSON.stringify(payload), " applies=NEXT_ADVANCE_TICK")
+	return {"success": true, "payload": parsed}
+
+
 func get_live_fixture_snapshot(session_id: int) -> Dictionary:
 	if _runtime == null or not _runtime.has_method("get_live_fixture_snapshot") or session_id <= 0:
 		return _live_failure("native_snapshot_api_or_session_invalid")
