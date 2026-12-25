@@ -83,11 +83,11 @@ thread_local! {
 /// Set or clear the live FC_Sim box-staging thresholds. Zero means no override.
 pub fn set_fc_sim_live_box_staging(approach: Option<f32>, strike: Option<f32>) {
     let approach_bits = approach
-        .filter(|v| v.is_finite() && (0.40..=0.55).contains(v))
+        .filter(|v| v.is_finite() && (0.40..=0.48).contains(v))
         .map(f32::to_bits)
         .unwrap_or(0);
     let strike_bits = strike
-        .filter(|v| v.is_finite() && (0.60..=0.85).contains(v))
+        .filter(|v| v.is_finite() && (0.65..=0.85).contains(v))
         .map(f32::to_bits)
         .unwrap_or(0);
     FC_SIM_LIVE_BOX_APPROACH_BITS.with(|slot| slot.set(approach_bits));
