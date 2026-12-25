@@ -7481,7 +7481,7 @@ impl<'a> ForwardShot<'a> {
                 situational *= 0.78;
             }
         }
-        let settle_window: u64 = fc_sim_live_shot_settle_ms();
+        let settle_window: u64 = ShotBarPopulation::fc_sim_live_shot_settle_ms();
         if self.ctx.context.total_match_time < settle_window {
             let progress = self.ctx.context.total_match_time as f32 / settle_window.max(1) as f32;
             situational *= 0.55 + 0.45 * progress;
