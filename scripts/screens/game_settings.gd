@@ -83,6 +83,8 @@ func _build_match_balance_tab() -> Control:
 	_add_section_title(page, "슈팅 선택")
 	_add_balance_slider(page, "shot_bar_base", "슈팅 선택 기준값",
 		"선수의 슈팅 의향(Appetite)과 비교하는 기준선입니다. 낮추면 슈팅 선택이 쉬워지고, 높이면 패스·드리블을 더 유지합니다. 슈팅 정확도·xG·골키퍼 선방률을 직접 바꾸지는 않습니다.")
+	_add_balance_slider(page, "shot_settle_ms", "경기 초반 슈팅 안정화 시간",
+		"경기 시작 후 이 시간 동안 슈팅 의향에 0.55에서 1.00까지 선형 보정이 적용됩니다. 시간을 줄이면 초반부터 슈팅을 더 적극적으로 선택하고, 0분이면 이 보정을 끕니다.")
 
 	_add_section_title(page, "공격수 박스 움직임")
 	_add_balance_slider(page, "box_approach", "박스 진입 시작 지점",
@@ -287,6 +289,8 @@ func _update_setting_value_label(key: String, value: float) -> void:
 
 
 func _format_setting_value(key: String, value: float) -> String:
+	if key == "shot_settle_ms":
+		return "%.1f 분" % (value / 60000.0)
 	if key == "evasion_offset":
 		return "%.0f u" % value
 	if key == "marking_read_span":
