@@ -902,6 +902,8 @@ pub struct LiveMatchSnapshot {
     pub dead_time_reason: Option<String>,
     pub players: Vec<LivePlayerSnapshot>,
     pub is_finished: bool,
+    pub half_time_waiting: bool,
+    pub half_time_movement_complete: bool,
 }
 
 /// Why a live player action could not be queued.
@@ -928,6 +930,7 @@ pub struct LiveMatchSession<const W: usize, const H: usize> {
     period_runner: Option<PeriodRunner<W, H>>,
     shootout: Option<Shootout>,
     finished: bool,
+    half_time_waiting: bool,
     advance_call_count: u64,
 }
 
@@ -953,6 +956,7 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             period_runner: None,
             shootout: None,
             finished: false,
+            half_time_waiting: false,
             advance_call_count: 0,
         }
     }
@@ -969,6 +973,9 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
                 self.advance_call_count, self.finished, tick_budget,
                 self.context.current_tick(), self.context.total_match_time
             );
+        }
+        if self.half_time_waiting {
+            return false;
         }
         if self.finished {
             if trace_call {
@@ -1050,6 +1057,17 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
                 // Half-time and extra-time interval are zero-tick states.
                 // Their interval hooks have run in PeriodRunner::new.
                 if runner.state.is_none() {
+                    if self.context.state.match_state == MatchState::HalfTime {
+                        // The interval hook ran in PeriodRunner::new. Swap sides
+                        // and formation targets, then freeze the live match until
+                        // the presentation layer completes the halftime sequence.
+                        self.field.swap_squads();
+                        self.context.players.change_ends();
+                        self.context.tactics = TeamsTactics::from_field(&self.field);
+                        self.context.invalidate_skill_aggregates();
+                        self.half_time_waiting = true;
+                        return false;
+                    }
                     StateManager::handle_state_finish(&mut self.context, &mut self.field);
                     continue;
                 }
@@ -1087,6 +1105,29 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             }
             return false;
         }
+    }
+
+    /// Resume the second half only after all on-pitch players reach their new slots.
+    pub fn start_second_half(&mut self) -> bool {
+        if !self.half_time_waiting || !self.half_time_movement_complete() {
+            return false;
+        }
+        self.context.reset_period_time();
+        self.field.ball.reset();
+        StateManager::kick_off_period(&mut self.context, &mut self.field);
+        self.half_time_waiting = false;
+        true
+    }
+
+    /// Check arrival using authoritative field coordinates, not UI positions.
+    pub fn half_time_movement_complete(&self) -> bool {
+        const ARRIVAL_EPSILON: f32 = 0.01;
+        self.half_time_waiting && self.field.players.iter().all(|player| {
+            player.off_pitch || (
+                (player.position.x - player.start_position.x).abs() <= ARRIVAL_EPSILON
+                && (player.position.y - player.start_position.y).abs() <= ARRIVAL_EPSILON
+            )
+        })
     }
 
     /// Queue a user intent for the controlled player. The command is consumed
@@ -1167,6 +1208,8 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             },
             players,
             is_finished: self.finished,
+            half_time_waiting: self.half_time_waiting,
+            half_time_movement_complete: self.half_time_movement_complete(),
         }
     }
 
