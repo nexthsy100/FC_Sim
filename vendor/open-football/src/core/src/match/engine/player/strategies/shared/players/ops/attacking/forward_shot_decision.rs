@@ -8154,18 +8154,18 @@ mod fc_sim_shot_bar_config_tests {
 
     #[test]
     fn fc_sim_live_balance_shot_bar_override_roundtrips() {
-        super::set_fc_sim_live_shot_bar_base(Some(0.910));
-        assert!((super::fc_sim_live_shot_bar_base() - 0.910).abs() < 1e-6);
-        super::set_fc_sim_live_shot_bar_base(None);
+        ShotBarPopulation::set_fc_sim_live_shot_bar_base(Some(0.910));
+        assert!((ShotBarPopulation::fc_sim_live_shot_bar_base() - 0.910).abs() < 1e-6);
+        ShotBarPopulation::set_fc_sim_live_shot_bar_base(None);
     }
 
     #[test]
     fn fc_sim_live_balance_shot_settle_override_supports_zero_and_positive_windows() {
-        super::set_fc_sim_live_shot_settle_ms(Some(0));
-        assert_eq!(super::fc_sim_live_shot_settle_ms(), 0);
-        super::set_fc_sim_live_shot_settle_ms(Some(1_200_000));
-        assert_eq!(super::fc_sim_live_shot_settle_ms(), 1_200_000);
-        super::set_fc_sim_live_shot_settle_ms(None);
+        ShotBarPopulation::set_fc_sim_live_shot_settle_ms(Some(0));
+        assert_eq!(ShotBarPopulation::fc_sim_live_shot_settle_ms(), 0);
+        ShotBarPopulation::set_fc_sim_live_shot_settle_ms(Some(1_200_000));
+        assert_eq!(ShotBarPopulation::fc_sim_live_shot_settle_ms(), 1_200_000);
+        ShotBarPopulation::set_fc_sim_live_shot_settle_ms(None);
     }
 }
 
