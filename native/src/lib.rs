@@ -571,7 +571,7 @@ mod live_match_balance_scope_tests {
             "box_approach": 0.480, "box_strike": 0.650,
             "evasion_offset": 64.0, "evasion_edge": 0.850
         });
-        assert!(parse_live_match_balance(&missing).unwrap_err().contains("marking_read_span"));
+        assert!(parse_live_match_balance(&missing).err().unwrap().contains("marking_read_span"));
 
         let wrong_type = serde_json::json!({
             "shot_bar_base": "0.820", "shot_settle_ms": 900000,
@@ -579,7 +579,7 @@ mod live_match_balance_scope_tests {
             "evasion_offset": 64.0, "evasion_edge": 0.850,
             "marking_read_span": 24.0
         });
-        assert!(parse_live_match_balance(&wrong_type).unwrap_err().contains("shot_bar_base"));
+        assert!(parse_live_match_balance(&wrong_type).err().unwrap().contains("shot_bar_base"));
     }
 
     #[test]
@@ -590,7 +590,7 @@ mod live_match_balance_scope_tests {
             "evasion_offset": 64.0, "evasion_edge": 0.850,
             "marking_read_span": 24.0
         });
-        assert!(parse_live_match_balance(&invalid).unwrap_err().contains("outside allowed ranges"));
+        assert!(parse_live_match_balance(&invalid).err().unwrap().contains("outside allowed ranges"));
     }
 
     #[test]
@@ -2703,22 +2703,22 @@ mod fc_sim_source_attribute_tests {
     #[test]
     fn missing_attribute_is_rejected() {
         let mut p=sample_player(); p["source_attributes"]["technical"].as_object_mut().unwrap().remove("finishing");
-        assert!(validate_fm_source_attributes(&p).unwrap_err().contains("technical.finishing"));
+        assert!(validate_fm_source_attributes(&p).err().unwrap().contains("technical.finishing"));
     }
     #[test]
     fn out_of_range_attribute_is_rejected() {
         let mut p=sample_player(); p["source_attributes"]["physical"]["pace"]=json!(100);
-        assert!(validate_fm_source_attributes(&p).unwrap_err().contains("outside FM 1..99"));
+        assert!(validate_fm_source_attributes(&p).err().unwrap().contains("outside FM 1..99"));
     }
     #[test]
     fn non_goalkeeper_cannot_have_goalkeeper_attributes() {
         let mut p=sample_player(); p["position"]=json!("CB");
-        assert!(validate_fm_source_attributes(&p).unwrap_err().contains("non-goalkeeper"));
+        assert!(validate_fm_source_attributes(&p).err().unwrap().contains("non-goalkeeper"));
     }
     #[test]
     fn non_numeric_attribute_is_rejected() {
         let mut p=sample_player(); p["source_attributes"]["mental"]["decisions"]=json!("65");
-        assert!(validate_fm_source_attributes(&p).unwrap_err().contains("mental.decisions"));
+        assert!(validate_fm_source_attributes(&p).err().unwrap().contains("mental.decisions"));
     }
     #[test]
     fn all_runtime_database_players_pass_source_attribute_validation() {
