@@ -56,6 +56,15 @@ if not "!EXIT_CODE!"=="0" (
   goto :failed
 )
 
+echo [35%%] STAGE=CORE_MATCH_BALANCE_TESTS
+set "STAGE=CORE_MATCH_BALANCE_TESTS"
+cargo test --locked --manifest-path "%CORE%" --lib fc_sim_live_balance >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Live match balance override tests failed"
+  goto :failed
+)
+
 echo [40%%] STAGE=NATIVE_CHECK
 set "STAGE=NATIVE_CHECK"
 cargo check --locked --manifest-path "%NATIVE%" >> "%LOG%" 2>&1
