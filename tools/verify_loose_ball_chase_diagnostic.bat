@@ -42,11 +42,9 @@ echo [0%%] LOOSE_BALL_CHASE_DIAGNOSTIC_VERIFICATION
 echo LOG=%LOG%
 
 echo [15%%] STAGE=CHECK_DIAGNOSTIC_FIELDS
-for %%M in (ball_gap_xy= target_gap_xy= landing_gap_xy= aim_mode= aerial_share= taken_share= brake_share=) do (
-    findstr /C:"%%M" "%SOURCE%" >nul 2>&1
-    if errorlevel 1 goto fail_source_check
-)
-echo REQUIRED_DIAGNOSTIC_FIELDS=ALL_PRESENT>> "%LOG%"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$p = '%SOURCE%'; $required = @('ball_gap_xy=','target_gap_xy=','landing_gap_xy=','aim_mode=','aerial_share=','taken_share=','brake_share='); $missing = @($required | Where-Object { -not (Select-String -LiteralPath $p -SimpleMatch -Pattern $_ -Quiet) }); if ($missing.Count -gt 0) { Write-Output ('MISSING_FIELDS=' + ($missing -join ',')); exit 1 }; Write-Output 'REQUIRED_DIAGNOSTIC_FIELDS=ALL_PRESENT'; exit 0" >> "%LOG%" 2>&1
+set "RC=%ERRORLEVEL%"
+if not "%RC%"=="0" goto fail_source_check
 
 echo [35%%] DIAGNOSTIC_FIELDS=PASS
 echo STAGE=LOOSE_BALL_SEPARATION_REGRESSION>> "%LOG%"
