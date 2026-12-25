@@ -545,7 +545,7 @@ fn live_shot_bar_config(fixture_id: &str) {
     let (source, effective) = valid(&fc_env)
         .map(|value| ("FC_SIM_SHOT_BAR", value))
         .or_else(|| valid(&of_env).map(|value| ("OF_SHOT_BAR_FALLBACK", value)))
-        .unwrap_or(("CODE_DEFAULT", 0.780));
+        .unwrap_or(("CODE_DEFAULT", 0.820));
     fc_print!("[FC_Sim][ShotDecisionConfig] fixture_id={} fc_sim_shot_bar_env={} of_shot_bar_env={} effective_shot_bar={:.3} source={} settle_ms_env={} settle_ms_default=900000 scope=LIVE_FIXTURE_START config_value_logged_not_runtime_application_proof=true",
         fixture_id, fc_env, of_env, effective, source, settle_env);
 }
@@ -1983,7 +1983,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let (shot_bar_source, shot_bar_effective) = valid_shot_bar(&fc_shot_bar_env)
         .map(|value| ("FC_SIM_SHOT_BAR", value))
         .or_else(|| valid_shot_bar(&of_shot_bar_env).map(|value| ("OF_SHOT_BAR_FALLBACK", value)))
-        .unwrap_or(("CODE_DEFAULT", 0.780));
+        .unwrap_or(("CODE_DEFAULT", 0.820));
     godot_print!("[FC_Sim][ShotDecisionConfig] fc_sim_shot_bar_env={} of_shot_bar_env={} effective_shot_bar={:.3} source={} settle_ms_env={} settle_ms_default=900000",
         fc_shot_bar_env, of_shot_bar_env, shot_bar_effective, shot_bar_source, shot_settle_env);
     ForwardCensus::reset();
