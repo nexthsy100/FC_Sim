@@ -65,7 +65,7 @@ if not "%RC%"=="0" goto fail_check_logs
 echo [78%%] CORE_LIBRARY_CHECK_WITH_MATCH_LOGS=PASS
 echo STAGE=CORE_LIBRARY_CHECK_PRODUCTION>> "%LOG%"
 echo COMMAND=cargo check --manifest-path "%MANIFEST%" --lib>> "%LOG%"
-echo [78%%] STAGE=CORE_LIBRARY_CHECK_PRODUCTION
+echo [80%%] STAGE=CORE_LIBRARY_CHECK_PRODUCTION
 cargo check --manifest-path "%MANIFEST%" --lib >> "%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto fail_check_production
