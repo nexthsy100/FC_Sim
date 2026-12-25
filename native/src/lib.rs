@@ -1857,10 +1857,17 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         extra_player_metadata.is_some(), career_metadata_id,
         career_metadata_id.map(|id| id <= u32::MAX as u64 && player_ids.contains(&(id as u32))).unwrap_or(false));
     let player_metadata_json = build_player_metadata_json_with_extra(&player_ids, extra_player_metadata)?;
-    let shot_bar_env = std::env::var("OF_SHOT_BAR").unwrap_or_else(|_| String::from("unset"));
+    let fc_shot_bar_env = std::env::var("FC_SIM_SHOT_BAR").unwrap_or_else(|_| String::from("unset"));
+    let of_shot_bar_env = std::env::var("OF_SHOT_BAR").unwrap_or_else(|_| String::from("unset"));
     let shot_settle_env = std::env::var("OF_SHOT_SETTLE_MS").unwrap_or_else(|_| String::from("unset"));
-    godot_print!("[FC_Sim][ShotDecisionConfig] shot_bar_env={} shot_bar_default=0.820 settle_ms_env={} settle_ms_default=900000",
-        shot_bar_env, shot_settle_env);
+    let valid_shot_bar = |raw: &str| raw.trim().parse::<f32>().ok()
+        .filter(|value| value.is_finite() && (0.500..=1.200).contains(value));
+    let (shot_bar_source, shot_bar_effective) = valid_shot_bar(&fc_shot_bar_env)
+        .map(|value| ("FC_SIM_SHOT_BAR", value))
+        .or_else(|| valid_shot_bar(&of_shot_bar_env).map(|value| ("OF_SHOT_BAR_FALLBACK", value)))
+        .unwrap_or(("CODE_DEFAULT", 0.780));
+    godot_print!("[FC_Sim][ShotDecisionConfig] fc_sim_shot_bar_env={} of_shot_bar_env={} effective_shot_bar={:.3} source={} settle_ms_env={} settle_ms_default=900000",
+        fc_shot_bar_env, of_shot_bar_env, shot_bar_effective, shot_bar_source, shot_settle_env);
     ForwardCensus::reset();
     MidfielderCensus::reset();
     helper_diag::HelperDiag::reset();
