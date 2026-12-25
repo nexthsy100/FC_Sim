@@ -6357,9 +6357,8 @@ const SHOT_BAR_BASE: f32 = 0.820;
 const SHOT_BAR_MIN: f32 = 0.500;
 const SHOT_BAR_MAX: f32 = 1.200;
 
-// A live FC_Sim fixture may override the process default before its session is
-// created. Zero means "use the environment/default value". The override is
-// cleared when that live fixture is finished or cancelled.
+// FC_Sim applies these thread-local overrides only while a live match is
+// initialized or advanced. Zero means "use the environment/default value".
 thread_local! {
     static FC_SIM_LIVE_SHOT_BAR_BITS: std::cell::Cell<u32> = std::cell::Cell::new(0);
     static FC_SIM_LIVE_SHOT_SETTLE_MS: std::cell::Cell<Option<u64>> = std::cell::Cell::new(None);
@@ -6391,8 +6390,8 @@ impl ShotBarPopulation {
     }
 }
 
-/// Read once per process so every shot opportunity in a match uses the
-/// same selection threshold.
+/// Prefer the scoped FC_Sim live-tick override; otherwise read the process
+/// environment/default once so a non-live match keeps one stable threshold.
 impl ShotBarPopulation {
     #[inline]
     fn base() -> f32 {
