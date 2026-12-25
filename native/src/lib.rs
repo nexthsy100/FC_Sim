@@ -734,9 +734,6 @@ impl OpenFootballRuntime {
             if !balance_value.is_finite() || !(0.500..=1.200).contains(&balance_value) {
                 return Err(format!("Invalid match balance shot_bar_base={balance_value}; expected 0.500..=1.200"));
             }
-            set_fc_sim_live_shot_bar_base(Some(balance_value));
-            fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=shot_bar_base value={:.3} source=GAME_SETTINGS scope=LIVE_FIXTURE",
-                fixture_id, balance_value);
             let home = build_kleague_squad_with_states(&home_club_id, 1, date, &player_states)?;
             let away = build_kleague_squad_with_states(&away_club_id, 2, date, &player_states)?;
             let home_player_ids: Vec<u32> = home.main_squad.iter().chain(home.substitutes.iter()).map(|player| player.id).collect();
@@ -749,6 +746,9 @@ impl OpenFootballRuntime {
             ForwardCensus::reset();
             helper_diag::HelperDiag::reset();
             live_shot_bar_config(&fixture_id);
+            set_fc_sim_live_shot_bar_base(Some(balance_value));
+            fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=shot_bar_base value={:.3} source=GAME_SETTINGS scope=LIVE_FIXTURE",
+                fixture_id, balance_value);
             fc_print!("[FC_Sim][LIVE_MATCH_STARTED] fixture_id={} home={} away={} date={} seed={:?} diagnostics_reset=true",
                 fixture_id, home_club_id, away_club_id, date, config.seed);
             let session = LiveMatchSession::<840, 545>::new(home, away, config);
