@@ -6360,16 +6360,18 @@ const SHOT_BAR_MAX: f32 = 1.200;
 
 /// FC_Sim owns the primary tuning knob. The legacy Open Football variable
 /// remains a fallback for existing diagnostic/tuning workflows.
-fn configured_shot_bar_base(fc_sim: Option<&str>, open_football: Option<&str>) -> f32 {
-    fn valid(value: Option<&str>) -> Option<f32> {
-        value
-            .and_then(|raw| raw.trim().parse::<f32>().ok())
-            .filter(|value| value.is_finite() && (SHOT_BAR_MIN..=SHOT_BAR_MAX).contains(value))
-    }
+impl ShotBarPopulation {
+    fn configured_base(fc_sim: Option<&str>, open_football: Option<&str>) -> f32 {
+        fn valid(value: Option<&str>) -> Option<f32> {
+            value
+                .and_then(|raw| raw.trim().parse::<f32>().ok())
+                .filter(|value| value.is_finite() && (SHOT_BAR_MIN..=SHOT_BAR_MAX).contains(value))
+        }
 
-    valid(fc_sim)
-        .or_else(|| valid(open_football))
-        .unwrap_or(SHOT_BAR_BASE)
+        valid(fc_sim)
+            .or_else(|| valid(open_football))
+            .unwrap_or(SHOT_BAR_BASE)
+    }
 }
 
 /// Read once per process so every shot opportunity in a match uses the
@@ -6380,7 +6382,7 @@ impl ShotBarPopulation {
         use std::sync::OnceLock;
         static R: OnceLock<f32> = OnceLock::new();
         *R.get_or_init(|| {
-            configured_shot_bar_base(
+            Self::configured_base(
                 var("FC_SIM_SHOT_BAR").ok().as_deref(),
                 var("OF_SHOT_BAR").ok().as_deref(),
             )
@@ -8107,16 +8109,16 @@ impl ShotDecision {
 
 #[cfg(test)]
 mod fc_sim_shot_bar_config_tests {
-    use super::{configured_shot_bar_base, SHOT_BAR_BASE};
+    use super::{ShotBarPopulation, SHOT_BAR_BASE};
 
     #[test]
     fn fc_sim_setting_takes_precedence_over_legacy_open_football_setting() {
-        assert!((configured_shot_bar_base(Some("0.760"), Some("0.900")) - 0.760).abs() < 1e-6);
+        assert!((ShotBarPopulation::configured_base(Some("0.760"), Some("0.900")) - 0.760).abs() < 1e-6);
     }
 
     #[test]
     fn legacy_setting_remains_a_fallback() {
-        assert!((configured_shot_bar_base(None, Some("0.840")) - 0.840).abs() < 1e-6);
+        assert!((ShotBarPopulation::configured_base(None, Some("0.840")) - 0.840).abs() < 1e-6);
     }
 
     #[test]
