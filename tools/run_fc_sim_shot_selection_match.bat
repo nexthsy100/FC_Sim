@@ -73,13 +73,15 @@ set "STAGE=ONE_MATCH_SESSION"
 "%GODOT_EXE%" --path "%ROOT%" 2>&1 | findstr /I /L ^
  /C:"ShotLaunch" ^
  /C:"ShotFate" ^
- /C:"ShotBar" ^
  /C:"ShotDecisionConfig" ^
  /C:"ForwardShotDecisionDiag" ^
+ /C:"ForwardShotBlindGateDiag" ^
  /C:"ForwardShotDistanceBand" ^
  /C:"ForwardShotFactorByDistance" ^
- /C:"ShotDecision" ^
- /C:"ShotOpportunity" ^
+ /C:"ForwardShotOpportunityBand" ^
+ /C:"ForwardShotOpportunityTrace" ^
+ /C:"ForwardShotHoldSummary" ^
+ /C:"ForwardShotHoldTrace" ^
  /C:"FC_SIM_SHOT_" ^
  /C:"LIVE_MATCH" ^
  /C:"NativeEngineStage" ^
