@@ -46,18 +46,26 @@ cargo test --manifest-path "%MANIFEST%" --lib --features match-logs takeball_sta
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto fail_takeball_test
 
-echo [45%%] TAKEBALL_STATE_DIAGNOSTIC_TEST=PASS
+echo [40%%] TAKEBALL_STATE_DIAGNOSTIC_TEST=PASS
+echo STAGE=TAKEBALL_TRANSITION_WINDOW_TEST>> "%LOG%"
+echo COMMAND=cargo test --manifest-path "%MANIFEST%" --lib --features match-logs takeball_transition_window_counters>> "%LOG%"
+echo [40%%] STAGE=TAKEBALL_TRANSITION_WINDOW_TEST
+cargo test --manifest-path "%MANIFEST%" --lib --features match-logs takeball_transition_window_counters >> "%LOG%" 2>&1
+set "RC=%ERRORLEVEL%"
+if not "%RC%"=="0" goto fail_takeball_transition_test
+
+echo [52%%] TAKEBALL_TRANSITION_WINDOW_TEST=PASS
 echo STAGE=CORE_LIBRARY_CHECK_WITH_MATCH_LOGS>> "%LOG%"
 echo COMMAND=cargo check --manifest-path "%MANIFEST%" --lib --features match-logs>> "%LOG%"
-echo [45%%] STAGE=CORE_LIBRARY_CHECK_WITH_MATCH_LOGS
+echo [52%%] STAGE=CORE_LIBRARY_CHECK_WITH_MATCH_LOGS
 cargo check --manifest-path "%MANIFEST%" --lib --features match-logs >> "%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto fail_check_logs
 
-echo [75%%] CORE_LIBRARY_CHECK_WITH_MATCH_LOGS=PASS
+echo [78%%] CORE_LIBRARY_CHECK_WITH_MATCH_LOGS=PASS
 echo STAGE=CORE_LIBRARY_CHECK_PRODUCTION>> "%LOG%"
 echo COMMAND=cargo check --manifest-path "%MANIFEST%" --lib>> "%LOG%"
-echo [75%%] STAGE=CORE_LIBRARY_CHECK_PRODUCTION
+echo [78%%] STAGE=CORE_LIBRARY_CHECK_PRODUCTION
 cargo check --manifest-path "%MANIFEST%" --lib >> "%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto fail_check_production
@@ -67,6 +75,7 @@ if not "%RC%"=="0" goto fail_check_production
     echo RESULT=PASS
     echo MOTION_WAYPOINT_TRACE_TESTS=PASS
     echo TAKEBALL_STATE_DIAGNOSTIC_TEST=PASS
+    echo TAKEBALL_TRANSITION_WINDOW_TEST=PASS
     echo CORE_LIBRARY_CHECK_WITH_MATCH_LOGS=PASS
     echo CORE_LIBRARY_CHECK_PRODUCTION=PASS
     echo MATCH_SIMULATION=NOT_STARTED
@@ -75,6 +84,7 @@ if not "%RC%"=="0" goto fail_check_production
 echo [100%%] VERIFICATION_OK
 echo MOTION_WAYPOINT_TRACE_TESTS=PASS
 echo TAKEBALL_STATE_DIAGNOSTIC_TEST=PASS
+echo TAKEBALL_TRANSITION_WINDOW_TEST=PASS
 echo CORE_LIBRARY_CHECK_WITH_MATCH_LOGS=PASS
 echo CORE_LIBRARY_CHECK_PRODUCTION=PASS
 goto show_tail
@@ -91,6 +101,13 @@ echo RESULT=FAIL EXIT_CODE=%RC%>> "%LOG%"
 echo [FAIL] STAGE=TAKEBALL_STATE_DIAGNOSTIC_TEST
 echo EXIT_CODE=%RC%
 echo CAUSE=TakeBall state classification test failed or could not compile.
+goto show_tail
+
+:fail_takeball_transition_test
+echo RESULT=FAIL EXIT_CODE=%RC%>> "%LOG%"
+echo [FAIL] STAGE=TAKEBALL_TRANSITION_WINDOW_TEST
+echo EXIT_CODE=%RC%
+echo CAUSE=TakeBall transition entry/exit window counter test failed or could not compile.
 goto show_tail
 
 :fail_check_logs
