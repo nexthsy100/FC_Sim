@@ -80,31 +80,18 @@ thread_local! {
     static FC_SIM_LIVE_BOX_STRIKE_BITS: std::cell::Cell<u32> = std::cell::Cell::new(0);
 }
 
-/// Set or clear the thread-local FC_Sim box-staging thresholds for a live tick. Zero means no override.
-pub fn set_fc_sim_live_box_staging(approach: Option<f32>, strike: Option<f32>) {
-    let approach_bits = approach
-        .filter(|v| v.is_finite() && (0.40..=0.48).contains(v))
-        .map(f32::to_bits)
-        .unwrap_or(0);
-    let strike_bits = strike
-        .filter(|v| v.is_finite() && (0.65..=0.85).contains(v))
-        .map(f32::to_bits)
-        .unwrap_or(0);
-    FC_SIM_LIVE_BOX_APPROACH_BITS.with(|slot| slot.set(approach_bits));
-    FC_SIM_LIVE_BOX_STRIKE_BITS.with(|slot| slot.set(strike_bits));
-}
-
-pub fn fc_sim_live_box_approach() -> f32 {
-    BoxMovement::approach()
-}
-
-pub fn fc_sim_live_box_strike() -> f32 {
-    BoxMovement::strike()
-}
-
-pub struct BoxMovement;
+ pub struct BoxMovement;
 
 impl BoxMovement {
+    pub fn set_fc_sim_live_box_staging(approach:Option<f32>,strike:Option<f32>) {
+        let a=approach.filter(|v|v.is_finite()&&(0.40..=0.48).contains(v)).map(f32::to_bits).unwrap_or(0);
+        let s=strike.filter(|v|v.is_finite()&&(0.65..=0.85).contains(v)).map(f32::to_bits).unwrap_or(0);
+        FC_SIM_LIVE_BOX_APPROACH_BITS.with(|slot|slot.set(a));
+        FC_SIM_LIVE_BOX_STRIKE_BITS.with(|slot|slot.set(s));
+    }
+    pub fn fc_sim_live_box_approach()->f32 { Self::approach() }
+    pub fn fc_sim_live_box_strike()->f32 { Self::strike() }
+
     /// Attacking progress at which an occupant starts leaving the block
     /// and heading for his patch: the ball is crossing halfway.
     const APPROACH: f32 = 0.48;
@@ -586,9 +573,9 @@ impl BoxMovement {
 mod fc_sim_live_balance_box_tests {
     #[test]
     fn fc_sim_live_balance_box_staging_roundtrips() {
-        super::set_fc_sim_live_box_staging(Some(0.460), Some(0.720));
-        assert!((super::fc_sim_live_box_approach() - 0.460).abs() < 1e-6);
-        assert!((super::fc_sim_live_box_strike() - 0.720).abs() < 1e-6);
-        super::set_fc_sim_live_box_staging(None, None);
+        BoxMovement::set_fc_sim_live_box_staging(Some(0.460), Some(0.720));
+        assert!((BoxMovement::fc_sim_live_box_approach() - 0.460).abs() < 1e-6);
+        assert!((BoxMovement::fc_sim_live_box_strike() - 0.720).abs() < 1e-6);
+        BoxMovement::set_fc_sim_live_box_staging(None, None);
     }
 }
