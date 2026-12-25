@@ -8172,6 +8172,22 @@ mod fc_sim_shot_bar_config_tests {
     fn default_fc_sim_bar_restores_open_football_calibration() {
         assert!((SHOT_BAR_BASE - 0.820).abs() < 1e-6);
     }
+
+    #[test]
+    fn fc_sim_live_balance_shot_bar_override_roundtrips() {
+        super::set_fc_sim_live_shot_bar_base(Some(0.910));
+        assert!((super::fc_sim_live_shot_bar_base() - 0.910).abs() < 1e-6);
+        super::set_fc_sim_live_shot_bar_base(None);
+    }
+
+    #[test]
+    fn fc_sim_live_balance_shot_settle_override_supports_zero_and_positive_windows() {
+        super::set_fc_sim_live_shot_settle_ms(Some(0));
+        assert_eq!(super::fc_sim_live_shot_settle_ms(), 0);
+        super::set_fc_sim_live_shot_settle_ms(Some(1_200_000));
+        assert_eq!(super::fc_sim_live_shot_settle_ms(), 1_200_000);
+        super::set_fc_sim_live_shot_settle_ms(None);
+    }
 }
 
 #[cfg(test)]
