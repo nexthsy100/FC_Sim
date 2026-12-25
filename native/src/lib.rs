@@ -559,8 +559,13 @@ fn log_live_shot_diagnostics(fixture_id: &str, session_id: u64, phase: &str) {
         helper_diag::HOLD_NO_LANE.load(Relaxed),
         helper_diag::HOLD_NO_ANGLE.load(Relaxed),
         hold_traces.len());
-    for trace in hold_traces {
-        fc_print!("[FC_Sim][ForwardShotHoldTrace] fixture_id={} session_id={} phase={} {}", fixture_id, session_id, phase, trace);
+    if hold_traces.is_empty() {
+        fc_print!("[FC_Sim][ForwardShotHoldTrace] fixture_id={} session_id={} phase={} sample=none reason=no_hold_trace_sampled",
+            fixture_id, session_id, phase);
+    } else {
+        for trace in hold_traces {
+            fc_print!("[FC_Sim][ForwardShotHoldTrace] fixture_id={} session_id={} phase={} {}", fixture_id, session_id, phase, trace);
+        }
     }
 }
 
