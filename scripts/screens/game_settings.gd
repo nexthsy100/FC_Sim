@@ -223,6 +223,7 @@ func _add_balance_slider(parent: VBoxContainer, key: String, title_text: String,
 	slider.min_value = limits.x
 	slider.max_value = limits.y
 	slider.step = limits.z
+	slider.custom_minimum_size.y = 44
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.value = MatchBalanceSettings.get_value(key)
 	range_row.add_child(slider)
