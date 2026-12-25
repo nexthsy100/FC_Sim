@@ -70,6 +70,30 @@ func _run() -> void:
 		"SETTING_DEFAULT_VALUE_RESTORED")
 
 	_check(ClassDB.class_exists("OpenFootballRuntime"), "NATIVE_EXTENSION_CLASS_REGISTERED")
+	var native_methods := ClassDB.class_get_method_list("OpenFootballRuntime")
+	var has_live_balance_update := false
+	for method_info in native_methods:
+		if str(method_info.get("name", "")) == "update_live_fixture_balance":
+			has_live_balance_update = true
+	_check(has_live_balance_update, "NATIVE_LIVE_BALANCE_UPDATE_API_REGISTERED")
+
+	var match_scene := load("res://scenes/match_start.tscn") as PackedScene
+	_check(match_scene != null, "MATCH_START_SCENE_RESOURCE_LOADS")
+	if match_scene != null:
+		var match_screen := match_scene.instantiate() as Control
+		_check(match_screen != null, "MATCH_START_SCENE_INSTANTIATES")
+		if match_screen != null:
+			root.add_child(match_screen)
+			await process_frame
+			if match_screen.has_method("_build_live_balance_controls"):
+				match_screen.call("_build_live_balance_controls")
+				var live_sliders: Array[HSlider] = []
+				_collect_sliders(match_screen.get_node("SettingsDialog"), live_sliders)
+				_check(live_sliders.size() == 7, "SEVEN_IN_MATCH_LIVE_BALANCE_SLIDERS")
+			else:
+				_check(false, "IN_MATCH_LIVE_BALANCE_BUILDER_EXISTS")
+			match_screen.queue_free()
+			await process_frame
 	var packed := load("res://scenes/game_settings.tscn") as PackedScene
 	_check(packed != null, "GAME_SETTINGS_SCENE_RESOURCE_LOADS")
 	if packed == null:
@@ -116,7 +140,7 @@ func _run() -> void:
 
 func _finish() -> void:
 	if failures.is_empty():
-		print("[MATCH_BALANCE_SETTINGS_VERIFY_OK] settings=7 sliders=7 tabs=2 native_extension=true live_match_started=false match_ticks=0")
+		print("[MATCH_BALANCE_SETTINGS_VERIFY_OK] settings=7 sliders=7 tabs=2 live_sliders=7 live_update_api=true native_extension=true live_match_started=false match_ticks=0")
 		quit(0)
 	else:
 		print("[MATCH_BALANCE_SETTINGS_VERIFY_FAILED] failures=", failures.size())
