@@ -54,42 +54,7 @@ thread_local! {
     static FC_SIM_LIVE_READ_SPAN_BITS: std::cell::Cell<u32> = std::cell::Cell::new(0);
 }
 
-/// Set or clear thread-local FC_Sim marking/evasion calibration values for a live tick.
-pub fn set_fc_sim_live_evasion_balance(
-    offset: Option<f32>,
-    edge: Option<f32>,
-    read_span: Option<f32>,
-) {
-    let offset_bits = offset
-        .filter(|v| v.is_finite() && (28.0..=64.0).contains(v))
-        .map(f32::to_bits)
-        .unwrap_or(0);
-    let edge_bits = edge
-        .filter(|v| v.is_finite() && (0.50..=0.85).contains(v))
-        .map(f32::to_bits)
-        .unwrap_or(0);
-    let read_span_bits = read_span
-        .filter(|v| v.is_finite() && (14.0..=24.0).contains(v))
-        .map(f32::to_bits)
-        .unwrap_or(0);
-    FC_SIM_LIVE_EVASION_OFFSET_BITS.with(|slot| slot.set(offset_bits));
-    FC_SIM_LIVE_EVASION_EDGE_BITS.with(|slot| slot.set(edge_bits));
-    FC_SIM_LIVE_READ_SPAN_BITS.with(|slot| slot.set(read_span_bits));
-}
-
-pub fn fc_sim_live_evasion_offset() -> f32 {
-    MarkerEvasion::max_offset()
-}
-
-pub fn fc_sim_live_evasion_edge() -> f32 {
-    MarkerEvasion::edge_spread()
-}
-
-pub fn fc_sim_live_read_span() -> f32 {
-    MarkerEvasion::read_span()
-}
-
-/// What the attacker can see of the man marking him.
+ /// What the attacker can see of the man marking him.
 #[derive(Clone, Copy)]
 pub struct MarkerRead {
     pub marker: MatchPlayerLite,
@@ -121,6 +86,18 @@ impl MarkerRead {
 pub struct MarkerEvasion;
 
 impl MarkerEvasion {
+    pub fn set_fc_sim_live_evasion_balance(offset:Option<f32>,edge:Option<f32>,read_span:Option<f32>) {
+        let o=offset.filter(|v|v.is_finite()&&(28.0..=64.0).contains(v)).map(f32::to_bits).unwrap_or(0);
+        let e=edge.filter(|v|v.is_finite()&&(0.50..=0.85).contains(v)).map(f32::to_bits).unwrap_or(0);
+        let r=read_span.filter(|v|v.is_finite()&&(14.0..=24.0).contains(v)).map(f32::to_bits).unwrap_or(0);
+        FC_SIM_LIVE_EVASION_OFFSET_BITS.with(|slot|slot.set(o));
+        FC_SIM_LIVE_EVASION_EDGE_BITS.with(|slot|slot.set(e));
+        FC_SIM_LIVE_READ_SPAN_BITS.with(|slot|slot.set(r));
+    }
+    pub fn fc_sim_live_evasion_offset()->f32 { Self::max_offset() }
+    pub fn fc_sim_live_evasion_edge()->f32 { Self::edge_spread() }
+    pub fn fc_sim_live_read_span()->f32 { Self::read_span() }
+
     /// Radius inside which an opponent counts as marking me (~7.5 m).
     const MARK_RADIUS: f32 = 60.0;
     /// Largest offset the evasion may apply (~8 m). A forward moves
@@ -547,10 +524,10 @@ impl MarkerEvasion {
 mod fc_sim_live_balance_evasion_tests {
     #[test]
     fn fc_sim_live_balance_evasion_values_roundtrip() {
-        super::set_fc_sim_live_evasion_balance(Some(40.0), Some(0.70), Some(18.0));
-        assert!((super::fc_sim_live_evasion_offset() - 40.0).abs() < 1e-6);
-        assert!((super::fc_sim_live_evasion_edge() - 0.70).abs() < 1e-6);
-        assert!((super::fc_sim_live_read_span() - 18.0).abs() < 1e-6);
-        super::set_fc_sim_live_evasion_balance(None, None, None);
+        MarkerEvasion::set_fc_sim_live_evasion_balance(Some(40.0), Some(0.70), Some(18.0));
+        assert!((MarkerEvasion::fc_sim_live_evasion_offset() - 40.0).abs() < 1e-6);
+        assert!((MarkerEvasion::fc_sim_live_evasion_edge() - 0.70).abs() < 1e-6);
+        assert!((MarkerEvasion::fc_sim_live_read_span() - 18.0).abs() < 1e-6);
+        MarkerEvasion::set_fc_sim_live_evasion_balance(None, None, None);
     }
 }
