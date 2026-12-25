@@ -1,0 +1,3 @@
+[FC_Sim] Match balance settings verification
+[INFO] branch-only verification; no match simulation; no match ticks
+[INFO] isolated user data=C:\Users\NEXTHS~1\AppData\Local\Temp\FC_Sim_MatchBalanceVerify
