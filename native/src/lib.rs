@@ -1092,7 +1092,7 @@ impl OpenFootballRuntime {
         if session_id <= 0 || tick_budget <= 0 {
             return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"session_id and tick_budget must be positive\"}");
         }
-        let result = LIVE_MATCH_SESSIONS.with(|sessions| {
+        let result: Result<String, String> = LIVE_MATCH_SESSIONS.with(|sessions| {
             let mut sessions = sessions.borrow_mut();
             let entry = sessions.get_mut(&(session_id as u64))
                 .ok_or_else(|| String::from("Unknown live match session ID"))?;
@@ -1109,7 +1109,7 @@ impl OpenFootballRuntime {
         if session_id <= 0 {
             return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"session_id must be positive\"}");
         }
-        let result = LIVE_MATCH_SESSIONS.with(|sessions| {
+        let result: Result<String, String> = LIVE_MATCH_SESSIONS.with(|sessions| {
             let mut sessions = sessions.borrow_mut();
             let entry = sessions.get_mut(&(session_id as u64))
                 .ok_or_else(|| String::from("Unknown live match session ID"))?;
