@@ -1,0 +1,503 @@
+[FC_Sim] Isolated halftime relocation unit tests
+[INFO] No full match simulation or match clock progression is run.
+   Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12m 13s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
+
+running 2 tests
+[FC_Sim][HomeAdvantageSkillPriced] player_id=100 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=100 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=100 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=100 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=100 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=100 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=100 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=100 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=100 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=100 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=100 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=100 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=100 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=100 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=100 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=101 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=101 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=101 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=100 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=101 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=101 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=101 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=101 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=101 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=101 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=101 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=101 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=101 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=101 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=102 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=102 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=101 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=101 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=102 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=102 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=102 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=102 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=102 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=101 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=102 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=102 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=103 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=103 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=103 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=103 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=102 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=102 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=102 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=102 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=103 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=103 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=103 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=103 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=104 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=104 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=104 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=104 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=102 team_id=1 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=102 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=102 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=103 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=103 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=104 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=104 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=105 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=105 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=106 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=106 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=107 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=107 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=105 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=105 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=106 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=106 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=108 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=108 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=109 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=109 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=107 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=107 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=108 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=108 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=110 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=110 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=200 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=109 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=109 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=110 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=110 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=200 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=200 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=200 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=200 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=200 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=200 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=200 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=200 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=200 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=200 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=200 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=200 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=200 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=201 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=201 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=201 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=200 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=200 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=201 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=201 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=201 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=201 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=201 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=201 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=201 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=201 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=201 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=201 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=201 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=201 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=201 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=202 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=202 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=202 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=202 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=202 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=202 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=202 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=202 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=202 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=202 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=202 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=202 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=202 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=202 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=202 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=202 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=203 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=203 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=203 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=203 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=203 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=203 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillPriced] player_id=203 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=203 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=203 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillPriced] player_id=203 team_id=2 minute=0 condition=9000 crowd=1.00000 recovered_technical=1.00000 recovered_mental=1.00000 recovered_explosive=1.00000 settling=1.00000 settledness=0.95000 form=1.00000 injury=1.00000
+[FC_Sim][HomeAdvantageSkillApply] player_id=203 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=203 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=204 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=204 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=204 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=205 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=205 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=206 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=206 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=204 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=205 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=205 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=206 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=206 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=207 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=207 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=208 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=208 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=209 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=209 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=207 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=207 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=210 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=210 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=208 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=208 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=209 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=209 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=210 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=210 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=100 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=100 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=101 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=101 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=102 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=102 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=103 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=103 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=104 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=104 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=105 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=105 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=106 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=106 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=107 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=107 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=108 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=108 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=109 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=109 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=110 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=110 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=200 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=200 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=201 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=201 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=202 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=202 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=203 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=203 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=204 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=204 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=205 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=205 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=206 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=206 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=207 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=207 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=208 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=208 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=209 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=209 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=210 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=210 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=100 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=100 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=101 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=100 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=100 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=101 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=102 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=102 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=103 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=103 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=104 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=104 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=105 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=105 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=101 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=101 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=102 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=102 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=103 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=103 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=104 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=104 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=105 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=105 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=106 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=106 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=106 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=106 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=107 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=107 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=108 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=108 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=107 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=107 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=108 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=108 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=109 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=109 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=109 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=109 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=110 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=110 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=110 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=110 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=200 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=200 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=200 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=201 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=201 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=202 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=202 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=203 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=203 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=204 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=204 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=205 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=200 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=201 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=201 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=202 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=205 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=206 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=206 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=207 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=207 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=202 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=203 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=203 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=204 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=208 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=208 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=204 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=209 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=209 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=205 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=205 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=206 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=206 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=210 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=210 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=207 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=207 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=208 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=208 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=100 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=100 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=101 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=101 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=209 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=209 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=210 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=210 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=102 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=102 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=103 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=103 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=104 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=104 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=200 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=200 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=201 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=201 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=105 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=105 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=106 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=106 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=202 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=202 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=203 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=203 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=107 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=107 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=108 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=108 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=109 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=109 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=110 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=110 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=204 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=204 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=205 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=205 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=200 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=200 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=201 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=201 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=202 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=202 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=203 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=203 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=206 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=206 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=207 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=207 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=204 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=204 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=205 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=205 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=206 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=206 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=207 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=207 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=208 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=208 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=209 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=209 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=208 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=208 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=209 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=209 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=210 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=210 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=100 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=100 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=210 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=210 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=200 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=101 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=101 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=102 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=102 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=200 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=201 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=201 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=202 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=202 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=103 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=103 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=104 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=104 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=203 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=203 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=204 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=204 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=205 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=105 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=105 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=106 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=106 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=107 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=107 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=205 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=206 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=206 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=207 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=207 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=108 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=108 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=109 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=109 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=208 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=208 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=209 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=209 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=210 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=210 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=100 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=100 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=101 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=101 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=110 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=110 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=102 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=102 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=103 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=103 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=104 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=104 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=105 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=105 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=106 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=106 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=107 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=107 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=108 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=108 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=109 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=109 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=110 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillApply] player_id=110 minute=0 crowd=1.00000 memo_current=false
+[FC_Sim][HomeAdvantageSkillSync] player_id=100 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=101 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=100 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=101 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=102 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=102 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=103 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=104 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=103 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=104 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=105 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=105 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=106 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=107 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=106 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=107 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=108 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=109 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=110 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=200 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=108 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=109 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=110 field_crowd=1.01375 context_crowd=1.01375 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=201 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=200 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=201 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=202 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=202 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=203 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=204 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=203 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=204 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=205 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=205 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=206 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=207 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=208 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=209 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=206 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=207 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=208 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=210 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=209 field_crowd=0.99203 context_crowd=0.99203 match=true
+[FC_Sim][HomeAdvantageSkillSync] player_id=210 field_crowd=0.99203 context_crowd=0.99203 match=true
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::relocation_moves_players_without_advancing_match_or_ball ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::second_half_is_blocked_until_all_players_arrive_and_only_starts_once ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6911 filtered out; finished in 0.02s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/4c947f93f5458ae0\out\function_structure-4c947f93f5458ae0.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+HALFTIME_ENGINE_UNIT_TESTS_OK
