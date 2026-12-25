@@ -1045,10 +1045,43 @@ pub const REVERSAL_FAST_SPEED_U: f32 = 0.18;
 pub static BALL_REVERSALS: AtomicU64 = AtomicU64::new(0);
 pub static BALL_TICKS: AtomicU64 = AtomicU64::new(0);
 
+/// Position/path accumulator sampled on every engine tick. This is deliberately
+/// separate from the direction-reversal counters: it can prove whether the ball
+/// itself was stationary during the same match-time window as player traces.
+#[derive(Debug, Default)]
+struct BallMotionWindow {
+    seeded: bool,
+    start_x: f32,
+    start_y: f32,
+    prev_x: f32,
+    prev_y: f32,
+    path_u: f64,
+    still_ticks: u32,
+    ticks: u32,
+}
+
+static BALL_MOTION_WINDOW: Mutex<BallMotionWindow> =
+    Mutex::new(BallMotionWindow {
+        seeded: false,
+        start_x: 0.0,
+        start_y: 0.0,
+        prev_x: 0.0,
+        prev_y: 0.0,
+        path_u: 0.0,
+        still_ticks: 0,
+        ticks: 0,
+    });
+
 impl MotionDiagnostics {
-    /// Sample the ball's own direction stability for one tick.
+    /// Sample the ball's direction and position on every engine tick.
+    /// Emits one compact 1-second movement window, aligned to match time.
     #[inline]
-    pub fn note_ball(velocity: Vector3<f32>, prev: Vector3<f32>) {
+    pub fn note_ball(
+        position: Vector3<f32>,
+        velocity: Vector3<f32>,
+        prev: Vector3<f32>,
+        t_ms: u64,
+    ) {
         BALL_TICKS.fetch_add(1, Ordering::Relaxed);
         // Same test the player sampler uses, on the ball's own 2D travel.
         let flat = Vector3::new(velocity.x, velocity.y, 0.0);
@@ -1058,6 +1091,43 @@ impl MotionDiagnostics {
             && flat.dot(&flat_prev) < 0.0
         {
             BALL_REVERSALS.fetch_add(1, Ordering::Relaxed);
+        }
+
+        let mut window = BALL_MOTION_WINDOW.lock().unwrap();
+        if !window.seeded {
+            window.seeded = true;
+            window.start_x = position.x;
+            window.start_y = position.y;
+            window.prev_x = position.x;
+            window.prev_y = position.y;
+            return;
+        }
+
+        let dx = position.x - window.prev_x;
+        let dy = position.y - window.prev_y;
+        let step = (dx * dx + dy * dy).sqrt();
+        window.path_u += step as f64;
+        if step < STILL_STEP_U {
+            window.still_ticks += 1;
+        }
+        window.prev_x = position.x;
+        window.prev_y = position.y;
+        window.ticks += 1;
+
+        if window.ticks >= WINDOW_TICKS {
+            let net_x = position.x - window.start_x;
+            let net_y = position.y - window.start_y;
+            let net_u = (net_x * net_x + net_y * net_y).sqrt();
+            println!(
+                "[MatchBallMovementWindowDiag] t_ms={} pos=({:.2},{:.2}) velocity=({:.3},{:.3}) path_u={:.3} net_u={:.3} still_ticks={} ticks={} classification=PERIODIC_WINDOW_RAW_NOT_VERDICT",
+                t_ms, position.x, position.y, velocity.x, velocity.y,
+                window.path_u, net_u, window.still_ticks, window.ticks
+            );
+            window.start_x = position.x;
+            window.start_y = position.y;
+            window.path_u = 0.0;
+            window.still_ticks = 0;
+            window.ticks = 0;
         }
     }
 
@@ -1083,6 +1153,7 @@ impl MotionDiagnostics {
         *EPISODES.lock().unwrap() = Some(BTreeMap::new());
         BALL_REVERSALS.store(0, Ordering::Relaxed);
         BALL_TICKS.store(0, Ordering::Relaxed);
+        *BALL_MOTION_WINDOW.lock().unwrap() = BallMotionWindow::default();
         for i in 0..REV_SLOTS {
             REV_BY_STATE[i].store(0, Ordering::Relaxed);
             REV_FAST_BY_STATE[i].store(0, Ordering::Relaxed);
