@@ -105,7 +105,8 @@ func _populate_screen() -> void:
 			prepare_match_button.visible = false
 
 func _show_settings() -> void:
-	_show_text_dialog("설정", "FC_Sim 게임 설정\n화면 방향: 세로\n기준 해상도: 1080 × 2340\n\n세부 설정 항목은 순차적으로 연결합니다.")
+	MatchBalanceSettings.return_scene_path = "res://scenes/career_lobby.tscn"
+	get_tree().change_scene_to_file("res://scenes/game_settings.tscn")
 
 func _refresh_career_date_label() -> void:
 	var current_date := GameState.get_current_date()
