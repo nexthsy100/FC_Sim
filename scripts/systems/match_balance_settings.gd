@@ -23,13 +23,16 @@ func set_shot_bar_base(value: float) -> bool:
 	if not is_finite(value) or value < MIN_SHOT_BAR_BASE or value > MAX_SHOT_BAR_BASE:
 		push_warning("[MatchBalanceSettings] Rejected shot_bar_base outside 0.500..1.200: %s" % value)
 		return false
-	_shot_bar_base = snappedf(value, 0.005)
+	var previous_value := _shot_bar_base
+	var next_value := snappedf(value, 0.005)
 	var config := ConfigFile.new()
-	config.set_value("shooting", "shot_bar_base", _shot_bar_base)
+	config.set_value("shooting", "shot_bar_base", next_value)
 	var error := config.save(CONFIG_PATH)
 	if error != OK:
+		_shot_bar_base = previous_value
 		push_error("[MatchBalanceSettings] SAVE_FAILED error=%s" % error_string(error))
 		return false
+	_shot_bar_base = next_value
 	print("[MatchBalanceSettings] SAVED key=shot_bar_base value=%.3f path=%s applies=NEXT_LIVE_FIXTURE" % [_shot_bar_base, CONFIG_PATH])
 	return true
 
