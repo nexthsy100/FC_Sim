@@ -123,6 +123,8 @@ pub struct MotionTrace {
     pub win_takeball_zero_velocity_result_ticks: u32,
     /// TakeBall decisions whose post-limiter velocity was near zero.
     pub win_takeball_zero_applied_velocity_ticks: u32,
+    /// All sampled movement ticks spent in a TakeBall state.
+    pub win_takeball_motion_ticks: u32,
     /// TakeBall movement samples with negligible actual displacement.
     pub win_takeball_still_ticks: u32,
     /// TakeBall movement samples with applied velocity but negligible displacement.
@@ -257,6 +259,7 @@ impl Default for MotionTrace {
             win_takeball_no_velocity_result_ticks: 0,
             win_takeball_zero_velocity_result_ticks: 0,
             win_takeball_zero_applied_velocity_ticks: 0,
+            win_takeball_motion_ticks: 0,
             win_takeball_still_ticks: 0,
             win_takeball_pre_move_velocity_still_ticks: 0,
             win_waypoint_queries: Cell::new(0),
