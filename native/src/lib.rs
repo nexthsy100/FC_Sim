@@ -468,6 +468,50 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+#[derive(Clone, Copy)]
+struct LiveMatchBalance {
+    shot_bar_base: f32,
+    box_approach: f32,
+    box_strike: f32,
+    evasion_offset: f32,
+    evasion_edge: f32,
+    marking_read_span: f32,
+}
+
+impl LiveMatchBalance {
+    fn apply(self) {
+        set_fc_sim_live_shot_bar_base(Some(self.shot_bar_base));
+        set_fc_sim_live_box_staging(Some(self.box_approach), Some(self.box_strike));
+        set_fc_sim_live_evasion_balance(
+            Some(self.evasion_offset), Some(self.evasion_edge), Some(self.marking_read_span),
+        );
+    }
+
+    fn clear() {
+        set_fc_sim_live_shot_bar_base(None);
+        set_fc_sim_live_box_staging(None, None);
+        set_fc_sim_live_evasion_balance(None, None, None);
+    }
+}
+
+/// Activates the snapshot only while a live match tick is executing.
+/// Drop guarantees that batch/preview/other engine calls on this thread do
+/// not inherit the live player's balance settings between ticks.
+struct LiveMatchBalanceGuard;
+
+impl LiveMatchBalanceGuard {
+    fn activate(balance: LiveMatchBalance) -> Self {
+        balance.apply();
+        Self
+    }
+}
+
+impl Drop for LiveMatchBalanceGuard {
+    fn drop(&mut self) {
+        LiveMatchBalance::clear();
+    }
+}
+
 struct LiveMatchEntry {
     session: LiveMatchSession<840, 545>,
     home_player_ids: Vec<u32>,
@@ -475,6 +519,7 @@ struct LiveMatchEntry {
     career_player_metadata: Option<serde_json::Value>,
     fixture_id: String,
     finish_logged: bool,
+    balance: LiveMatchBalance,
 }
 
 thread_local! {
@@ -775,9 +820,11 @@ impl OpenFootballRuntime {
             ForwardCensus::reset();
             helper_diag::HelperDiag::reset();
             live_shot_bar_config(&fixture_id);
-            set_fc_sim_live_shot_bar_base(Some(shot_bar_base));
-            set_fc_sim_live_box_staging(Some(box_approach), Some(box_strike));
-            set_fc_sim_live_evasion_balance(Some(evasion_offset), Some(evasion_edge), Some(marking_read_span));
+            let balance = LiveMatchBalance {
+                shot_bar_base, box_approach, box_strike,
+                evasion_offset, evasion_edge, marking_read_span,
+            };
+            let balance_guard = LiveMatchBalanceGuard::activate(balance);
             let applied_shot_bar_base = fc_sim_live_shot_bar_base();
             let applied_box_approach = fc_sim_live_box_approach();
             let applied_box_strike = fc_sim_live_box_strike();
@@ -798,13 +845,14 @@ impl OpenFootballRuntime {
                 fixture_id, applied_marking_read_span);
             fc_print!("[FC_Sim][LIVE_MATCH_STARTED] fixture_id={} home={} away={} date={} seed={:?} diagnostics_reset=true",
                 fixture_id, home_club_id, away_club_id, date, config.seed);
+            drop(balance_guard);
             let session = LiveMatchSession::<840, 545>::new(home, away, config);
             let session_id = NEXT_LIVE_MATCH_SESSION_ID.fetch_add(1, Ordering::Relaxed);
             let snapshot = session.snapshot();
             let career_player_metadata = player_states.get("__career_player").cloned();
             let entry = LiveMatchEntry {
                 session, home_player_ids, away_player_ids, career_player_metadata,
-                fixture_id: fixture_id.clone(), finish_logged: false,
+                fixture_id: fixture_id.clone(), finish_logged: false, balance,
             };
             LIVE_MATCH_SESSIONS.with(|sessions| { sessions.borrow_mut().insert(session_id, entry); });
             Ok(live_snapshot_json(session_id, snapshot))
@@ -813,9 +861,7 @@ impl OpenFootballRuntime {
             Ok(payload) => payload,
             Err(error) => {
                 // A failed start must never leave a process-wide override behind.
-                set_fc_sim_live_shot_bar_base(None);
-                set_fc_sim_live_box_staging(None, None);
-                set_fc_sim_live_evasion_balance(None, None, None);
+                LiveMatchBalance::clear();
                 format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))
             }
         };
@@ -837,7 +883,9 @@ impl OpenFootballRuntime {
                 ));
             }
             let session = sessions.get_mut(&(session_id as u64)).expect("session checked above");
+            let balance_guard = LiveMatchBalanceGuard::activate(session.balance);
             session.session.advance(tick_budget as usize);
+            drop(balance_guard);
             let snapshot = session.session.snapshot();
             if snapshot.is_finished && !session.finish_logged {
                 session.finish_logged = true;
@@ -923,9 +971,7 @@ impl OpenFootballRuntime {
             sessions.borrow_mut().remove(&(session_id as u64)).is_some()
         });
         if removed {
-            set_fc_sim_live_shot_bar_base(None);
-            set_fc_sim_live_box_staging(None, None);
-            set_fc_sim_live_evasion_balance(None, None, None);
+            LiveMatchBalance::clear();
             GString::from("{\"status\":\"LIVE_MATCH_CANCELLED\"}")
         } else {
             GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"Unknown live match session ID\"}")
