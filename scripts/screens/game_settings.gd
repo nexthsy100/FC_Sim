@@ -1,7 +1,6 @@
 extends Control
 
-var _shot_slider: HSlider
-var _shot_value: Label
+var _setting_controls: Dictionary = {}
 var _status: Label
 
 
@@ -73,90 +72,151 @@ func _build_match_balance_tab() -> Control:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var page := VBoxContainer.new()
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.add_theme_constant_override("separation", 16)
+	page.add_theme_constant_override("separation", 14)
 	scroll.add_child(page)
 
 	var intro := Label.new()
-	intro.text = "실제 경기 판정식에 연결된 조절값과 엔진 내부 보정값을 구분해 표시합니다. 변경값은 저장되며 다음 라이브 경기 시작 시 적용됩니다."
+	intro.text = "아래 조절값은 다음 라이브 경기 시작부터 적용됩니다. 현재 경기에는 소급 적용되지 않습니다. 엔진 내부 보정값은 의미와 영향 확인을 위해 읽기 전용으로 표시합니다."
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(intro)
 
-	var section := Label.new()
-	section.text = "슈팅 판단"
-	section.add_theme_font_size_override("font_size", 22)
-	page.add_child(section)
+	_add_section_title(page, "슈팅 선택")
+	_add_balance_slider(page, "shot_bar_base", "슈팅 선택 기준값",
+		"선수의 슈팅 의향(Appetite)과 비교하는 기준선입니다. 낮추면 슈팅 선택이 쉬워지고, 높이면 패스·드리블을 더 유지합니다. 슈팅 정확도·xG·골키퍼 선방률을 직접 바꾸지는 않습니다.")
 
-	var shot_title := Label.new()
-	shot_title.text = "슈팅 선택 기준값"
-	shot_title.add_theme_font_size_override("font_size", 18)
-	page.add_child(shot_title)
+	_add_section_title(page, "공격수 박스 움직임")
+	_add_balance_slider(page, "box_approach", "박스 진입 시작 지점",
+		"공격 전개가 어느 정도 진행됐을 때 박스 점유 선수가 자기 위치로 이동하기 시작할지 정합니다. 낮추면 더 이른 시점부터 박스 진입 준비를 합니다.")
+	_add_balance_slider(page, "box_strike", "박스 위치 도달 지점",
+		"공격 전개 중 박스 점유 선수가 마무리 위치에 도달하는 기준입니다. 낮추면 더 일찍 위치를 잡고, 높이면 더 늦게 진입합니다.")
 
-	var explanation := Label.new()
-	explanation.text = "선수의 슈팅 의향(Appetite)과 비교하는 기준선입니다. 낮추면 슈팅 선택이 쉬워져 시도 횟수가 늘고, 높이면 패스·드리블을 더 선택합니다. 슈팅 정확도나 골키퍼 선방률을 직접 바꾸지는 않습니다."
-	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	page.add_child(explanation)
-
-	var value_row := HBoxContainer.new()
-	page.add_child(value_row)
-	var min_label := Label.new()
-	min_label.text = "0.500"
-	value_row.add_child(min_label)
-	_shot_slider = HSlider.new()
-	_shot_slider.min_value = MatchBalanceSettings.MIN_SHOT_BAR_BASE
-	_shot_slider.max_value = MatchBalanceSettings.MAX_SHOT_BAR_BASE
-	_shot_slider.step = 0.005
-	_shot_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_shot_slider.value = MatchBalanceSettings.get_shot_bar_base()
-	value_row.add_child(_shot_slider)
-	var max_label := Label.new()
-	max_label.text = "1.200"
-	value_row.add_child(max_label)
-
-	_shot_value = Label.new()
-	_shot_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_shot_value.add_theme_font_size_override("font_size", 25)
-	page.add_child(_shot_value)
-	_update_shot_value(_shot_slider.value)
-	_shot_slider.value_changed.connect(_on_shot_bar_changed)
-
-	var defaults := Label.new()
-	defaults.text = "기본값: 0.820  ·  조절 범위: 0.500 ~ 1.200  ·  간격: 0.005"
-	defaults.add_theme_color_override("font_color", Color("#aab8c5"))
-	page.add_child(defaults)
+	_add_section_title(page, "오프더볼 움직임 · 마킹")
+	_add_balance_slider(page, "evasion_offset", "마킹 회피 최대 이동량",
+		"공격수가 마커를 벗어나기 위해 기존 이동 목표에 더하는 최대 오프셋입니다. 낮추면 움직임이 얌전해지고, 높이면 마커와의 분리 움직임이 커집니다.")
+	_add_balance_slider(page, "evasion_edge", "마커 경합 능력 차이 반영",
+		"공격수의 오프더볼·가속·민첩성과 수비수의 위치선정·예측·집중력 차이를 움직임 경합에 반영하는 강도입니다. 높을수록 능력치 차이가 움직임 결과에 더 크게 반영됩니다.")
+	_add_balance_slider(page, "marking_read_span", "수비수 마킹 예측 범위",
+		"수비수가 공격수의 다음 움직임을 얼마나 앞서 또는 늦게 읽는지 결정하는 범위입니다. 높이면 예측 능력 차이에 따른 마킹 반응 차이가 커집니다.")
 
 	var reset := Button.new()
-	reset.text = "기본값 0.820으로 초기화"
+	reset.text = "경기 밸런스 기본값 복원"
 	reset.custom_minimum_size.y = 54
-	reset.pressed.connect(_reset_shot_bar)
+	reset.pressed.connect(_reset_all_settings)
 	page.add_child(reset)
 
 	_status = Label.new()
-	_status.text = "현재 저장값은 다음 라이브 경기 시작 시 적용됩니다."
+	_status.text = "설정은 저장되며 다음 라이브 경기 시작 시 엔진에 전달됩니다."
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.add_theme_color_override("font_color", Color("#8fd3a8"))
 	page.add_child(_status)
 
-	var fixed_title := Label.new()
-	fixed_title.text = "엔진 내부 보정값 · 직접 조절 불가"
-	fixed_title.add_theme_font_size_override("font_size", 20)
-	page.add_child(fixed_title)
+	_add_section_title(page, "슈팅 판정식 내부 보정값 · 읽기 전용")
+	_add_read_only_row(page, "장거리 슈팅 완화", "0.140", "거리 증가에 따라 슈팅 기준선을 낮추는 보정량입니다. 거리별 슈팅 비율을 바꿉니다.")
+	_add_read_only_row(page, "슈팅 기준선 하한", "0.200", "거리 완화가 적용된 뒤 기준선이 내려갈 수 있는 하한입니다.")
+	_add_read_only_row(page, "보정 기준점", "0.520", "거리 완화·분산·하한 보정이 맞춰진 기준점입니다.")
+	_add_read_only_row(page, "첫 터치 부담", "0.800", "공을 받은 직후 첫 터치 상황에서 슈팅 의향을 낮추는 계수입니다.")
+	_add_read_only_row(page, "볼 경합 중 균형 부담", "0.450", "선수가 뻗거나 균형이 불안정한 상황에서 슈팅 의향을 낮춥니다.")
+	_add_read_only_row(page, "선수단 수준 보정 기울기", "0.000", "현재 비활성화된 보정입니다. 기본값 0으로 유지합니다.")
 
-	_add_read_only_row(page, "장거리 슈팅 완화", "0.140", "거리 증가에 따라 슈팅 기준선을 낮추는 보정량입니다. 장거리 슈팅 판단에 영향을 줍니다.")
-	_add_read_only_row(page, "슈팅 기준선 하한", "0.200", "거리 보정이 적용된 뒤 기준선이 내려갈 수 있는 최소값입니다.")
-	_add_read_only_row(page, "보정 기준점", "0.520", "거리 완화·분산·하한 보정의 기준점입니다. 기준값과 함께 변경하면 거리별 슈팅 비율이 달라질 수 있습니다.")
-	_add_read_only_row(page, "첫 터치 부담", "0.800", "공을 받은 직후의 불안정한 상황에서 슈팅 의향에 반영되는 부담값입니다.")
-	_add_read_only_row(page, "볼 경합 중 신체 균형 부담", "0.450", "선수가 균형을 잃거나 뻗는 동작에서 슈팅 의향을 낮추는 계수입니다.")
-	_add_read_only_row(page, "선수단 수준 보정 기울기", "0.000", "현재 엔진 기본값은 0으로 비활성화되어 있습니다. 별도 재보정 없이 활성화하지 않습니다.")
+	_add_section_title(page, "공격 전개 · 지원 위치 내부값")
+	_add_read_only_row(page, "박스 내 움직임 주기", "4,000 ms", "공격수가 자기 구역 안에서 위치를 조정하는 움직임의 반복 주기입니다.")
+	_add_read_only_row(page, "박스 내 이동량", "5.0 + 기술 × 9.0", "기본 이동량과 오프더볼 능력에 따라 박스 안에서 움직이는 폭이 달라집니다.")
+	_add_read_only_row(page, "박스 정착 거리", "26.0 / 8.0", "공격 대기 단계와 크로스·패스 공격 단계의 감속 거리를 각각 정합니다.")
+	_add_read_only_row(page, "박스 진입 전달 감지", "280.0 u / 0.35", "공이 골대에 가까우면서 충분한 속도로 이동할 때 공격수의 도착 동작을 활성화합니다.")
+	_add_read_only_row(page, "지원 선수 거리", "76.0 ~ 160.0 u", "볼 소유자에게 패스 선택지를 제공하는 짧은 지원 위치의 거리 범위입니다.")
+	_add_read_only_row(page, "지원 위치 가중치", "0.62 / 0.26 / 0.12", "선수 자신의 각도, 압박 수비수 반대 방향, 전진 방향을 조합해 지원 위치를 계산합니다.")
+	_add_read_only_row(page, "공격 혼잡 판정", "반경 15.0 u · 6명", "15 유닛 안에 6명 이상 모이면 공격 공간을 혼잡한 구역으로 판단합니다.")
 
-	var other_title := Label.new()
-	other_title.text = "그 외 경기 영역"
-	other_title.add_theme_font_size_override("font_size", 20)
-	page.add_child(other_title)
+	_add_section_title(page, "수비 · 클리어링 내부값")
+	_add_read_only_row(page, "수비 위협 탐색", "100.0 u", "수비수가 위험한 공격 움직임을 탐색하는 기본 범위입니다.")
+	_add_read_only_row(page, "위험 침투 속도 기준", "0.40 u/tick", "수비수가 추적해야 할 위험한 침투 움직임을 구분합니다.")
+	_add_read_only_row(page, "수비 관여 거리", "60.0 u", "수비수가 공격 위협에 직접 관여하는 거리 기준입니다.")
+	_add_read_only_row(page, "커버·도움 탐색", "140.0 / 120.0 u", "수비수가 커버 위치와 동료 지원 대상을 찾는 거리입니다.")
+	_add_read_only_row(page, "압박 협력 능력 폭", "0.40", "팀 압박 강도와 선수 teamwork 능력치를 결합해 개인의 압박 참여도를 최대 ±20% 조정합니다.")
+	_add_read_only_row(page, "클리어링 위험 구역", "132.0 u", "자기 골대 앞 페널티 구역 깊이를 기준으로 급박한 걷어내기 판단에 사용합니다.")
+	_add_read_only_row(page, "클리어링 출구 탐색", "220.0 u", "수비수가 걷어내기 대신 연결할 동료를 찾는 범위입니다.")
+	_add_read_only_row(page, "클리어링 판단 계수", "0.40 + 기술 × 0.42", "상황 위험도와 수비 기술을 함께 사용해 걷어내기 여부를 판단합니다.")
+
+	_add_section_title(page, "마킹 · 선수 능력 보정 내부값")
+	_add_read_only_row(page, "마커 인식 반경", "60.0 u", "공격수를 마킹 중인 수비수를 판별하는 거리입니다.")
+	_add_read_only_row(page, "더블 무브먼트 주기", "2,200 ms", "공격수가 짧게 보여준 뒤 반대 방향으로 빠지는 움직임의 반복 주기입니다.")
+	_add_read_only_row(page, "체크 동작 비율", "0.35", "더블 무브먼트 주기 중 먼저 짧게 보여주는 구간의 비율입니다.")
+	_add_read_only_row(page, "컨디션 기술 페널티", "최대 0.22", "컨디션 저하에 따른 기술 능력치 감소의 상한입니다.")
+	_add_read_only_row(page, "컨디션 정신 페널티", "최대 0.18", "컨디션 저하에 따른 정신 능력치 감소의 상한입니다.")
+	_add_read_only_row(page, "컨디션 폭발력 페널티", "최대 0.32", "컨디션 저하에 따른 폭발력 능력치 감소의 상한입니다.")
+	_add_read_only_row(page, "컨디션 정상 기준", "0.80", "컨디션이 이 값 이상이면 피로 페널티가 시작되지 않습니다.")
+	_add_read_only_row(page, "교체 선수 적응 시간", "240,000 ms", "교체 선수는 출전 직후 경기 템포 적응 페널티를 받고 4분에 걸쳐 정상화됩니다.")
+	_add_read_only_row(page, "골키퍼 모집단 기준", "0.479", "골키퍼 복합 능력치 보정의 모집단 중심값입니다. 선방률을 직접 설정하는 값은 아닙니다.")
+
+	_add_section_title(page, "기타 경기 모델")
 	var other_note := Label.new()
-	other_note.text = "패스·드리블·공격 움직임·수비 압박·태클·골키퍼·재시작·이동/정체 판정은 여러 함수와 선수 능력치, 전술, 상황값이 함께 관여합니다. 독립된 단일 계수로 확인되지 않은 내부 상수를 임의로 설정값으로 노출하지 않았습니다. 해당 항목은 판정 경로와 실제 영향 로그를 확인한 뒤 별도 조절값으로 연결해야 합니다. 상세 소스 목록: docs/MATCH_BALANCE_AUDIT.md"
+	other_note.text = "패스 선택은 패스 후보 공간·안전 점수, 드리블은 공격수와 수비수의 기술 경합, 슈팅 후 결과는 xG·슛 정확도·골키퍼 판정, 세트피스는 전용 킥 모델을 사용합니다. 이 모델들은 단일 전역 계수 하나로 조절되지 않으므로 현재 임의의 성공률 슬라이더를 만들지 않았습니다. 경기장 규격·시간 규칙·선수 위치 좌표는 밸런스 설정 대상에서 제외했습니다. 전체 소스 감사: docs/MATCH_BALANCE_AUDIT.md"
 	other_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(other_note)
 	return scroll
+
+
+func _add_section_title(parent: VBoxContainer, text_value: String) -> void:
+	var heading := Label.new()
+	heading.text = text_value
+	heading.add_theme_font_size_override("font_size", 21)
+	heading.add_theme_color_override("font_color", Color("#f2c879"))
+	parent.add_child(heading)
+
+
+func _add_balance_slider(parent: VBoxContainer, key: String, title_text: String, description: String) -> void:
+	var limits: Vector3 = MatchBalanceSettings.LIMITS[key]
+	var card := PanelContainer.new()
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 6)
+	card.add_child(body)
+
+	var heading := HBoxContainer.new()
+	body.add_child(heading)
+	var title := Label.new()
+	title.text = title_text
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_child(title)
+	var value_label := Label.new()
+	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value_label.add_theme_color_override("font_color", Color("#f2c879"))
+	heading.add_child(value_label)
+
+	var detail := Label.new()
+	detail.text = description
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail.add_theme_color_override("font_color", Color("#aab8c5"))
+	body.add_child(detail)
+
+	var range_row := HBoxContainer.new()
+	body.add_child(range_row)
+	var min_label := Label.new()
+	min_label.text = _format_setting_value(key, limits.x)
+	range_row.add_child(min_label)
+	var slider := HSlider.new()
+	slider.min_value = limits.x
+	slider.max_value = limits.y
+	slider.step = limits.z
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.value = MatchBalanceSettings.get_value(key)
+	range_row.add_child(slider)
+	var max_label := Label.new()
+	max_label.text = _format_setting_value(key, limits.y)
+	range_row.add_child(max_label)
+
+	var default_label := Label.new()
+	default_label.text = "기본값: %s  ·  조절 범위: %s ~ %s" % [
+		_format_setting_value(key, MatchBalanceSettings.DEFAULTS[key]),
+		_format_setting_value(key, limits.x),
+		_format_setting_value(key, limits.y)
+	]
+	default_label.add_theme_color_override("font_color", Color("#8797a5"))
+	body.add_child(default_label)
+
+	_setting_controls[key] = {"slider": slider, "value_label": value_label}
+	_update_setting_value_label(key, slider.value)
+	slider.value_changed.connect(_on_balance_setting_changed.bind(key))
+	parent.add_child(card)
 
 
 func _add_read_only_row(parent: VBoxContainer, title_text: String, value_text: String, description: String) -> void:
@@ -182,21 +242,45 @@ func _add_read_only_row(parent: VBoxContainer, title_text: String, value_text: S
 	parent.add_child(card)
 
 
-func _on_shot_bar_changed(value: float) -> void:
-	_update_shot_value(value)
-	if MatchBalanceSettings.set_shot_bar_base(value):
-		_status.text = "저장 완료 · %.3f · 다음 라이브 경기 시작 시 적용" % value
+func _on_balance_setting_changed(value: float, key: String) -> void:
+	_update_setting_value_label(key, value)
+	if MatchBalanceSettings.set_value(key, value):
+		_status.text = "저장 완료 · %s = %s · 다음 라이브 경기 시작 시 적용" % [key, _format_setting_value(key, value)]
 	else:
-		_status.text = "저장 실패 · 설정 파일을 확인하세요."
+		var controls: Dictionary = _setting_controls.get(key, {})
+		var slider: HSlider = controls.get("slider")
+		if is_instance_valid(slider):
+			slider.set_value_no_signal(MatchBalanceSettings.get_value(key))
+		_update_setting_value_label(key, MatchBalanceSettings.get_value(key))
+		_status.text = "저장 실패 · 기존 저장값을 유지했습니다."
 
 
-func _update_shot_value(value: float) -> void:
-	if is_instance_valid(_shot_value):
-		_shot_value.text = "현재 설정값  %.3f" % value
+func _update_setting_value_label(key: String, value: float) -> void:
+	var controls: Dictionary = _setting_controls.get(key, {})
+	var label: Label = controls.get("value_label")
+	if is_instance_valid(label):
+		label.text = _format_setting_value(key, value)
 
 
-func _reset_shot_bar() -> void:
-	_shot_slider.value = MatchBalanceSettings.DEFAULT_SHOT_BAR_BASE
+func _format_setting_value(key: String, value: float) -> String:
+	if key == "evasion_offset":
+		return "%.0f u" % value
+	if key == "marking_read_span":
+		return "%.1f ticks" % value
+	return "%.3f" % value
+
+
+func _reset_all_settings() -> void:
+	if not MatchBalanceSettings.reset_defaults():
+		_status.text = "기본값 저장 실패 · 기존 설정을 유지했습니다."
+		return
+	for key in _setting_controls.keys():
+		var controls: Dictionary = _setting_controls[key]
+		var slider: HSlider = controls.get("slider")
+		if is_instance_valid(slider):
+			slider.set_value_no_signal(MatchBalanceSettings.get_value(key))
+		_update_setting_value_label(key, MatchBalanceSettings.get_value(key))
+	_status.text = "기본값 복원 완료 · 다음 라이브 경기 시작 시 적용됩니다."
 
 
 func _go_back() -> void:
