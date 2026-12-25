@@ -69,6 +69,33 @@ pub const TWITCH_NET_M: f32 = 0.30;
 /// (0.02 u/tick = 0.25 m/s).
 pub const STILL_STEP_U: f32 = 0.02;
 
+/// Why a TakeBall player had no measurable displacement on this sample.
+/// This is a diagnostic classification, not a claim about the active target.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TakeBallStationaryCause {
+    NoFreshVelocityResult,
+    ExplicitZeroVelocityResult,
+    NonzeroResultSuppressedBeforeMove,
+    AppliedVelocityWithoutDisplacement,
+}
+
+#[inline]
+pub fn takeball_stationary_cause(
+    velocity_result_present: bool,
+    velocity_result_speed: f32,
+    pre_move_speed: f32,
+) -> TakeBallStationaryCause {
+    if pre_move_speed >= STILL_STEP_U {
+        TakeBallStationaryCause::AppliedVelocityWithoutDisplacement
+    } else if !velocity_result_present {
+        TakeBallStationaryCause::NoFreshVelocityResult
+    } else if velocity_result_speed < STILL_STEP_U {
+        TakeBallStationaryCause::ExplicitZeroVelocityResult
+    } else {
+        TakeBallStationaryCause::NonzeroResultSuppressedBeforeMove
+    }
+}
+
 /// Minimum per-tick speed for a velocity sample to take part in the
 /// reversal test — below this the direction is noise, not a decision.
 pub const REVERSAL_MIN_SPEED_U: f32 = 0.05;
@@ -129,6 +156,12 @@ pub struct MotionTrace {
     pub win_takeball_still_ticks: u32,
     /// TakeBall movement samples with applied velocity but negligible displacement.
     pub win_takeball_pre_move_velocity_still_ticks: u32,
+    /// TakeBall stationary samples with no fresh velocity result and no applied motion.
+    pub win_takeball_still_no_velocity_result_ticks: u32,
+    /// TakeBall stationary samples where the handler explicitly returned zero velocity.
+    pub win_takeball_still_explicit_zero_result_ticks: u32,
+    /// TakeBall stationary samples where a nonzero result became zero before integration.
+    pub win_takeball_still_result_suppressed_ticks: u32,
     /// Actual transitions into a TakeBall state during this match-clock window.
     pub win_takeball_state_entries: u32,
     /// Actual transitions out of a TakeBall state during this match-clock window.
@@ -266,6 +299,9 @@ impl Default for MotionTrace {
             win_takeball_motion_ticks: 0,
             win_takeball_still_ticks: 0,
             win_takeball_pre_move_velocity_still_ticks: 0,
+            win_takeball_still_no_velocity_result_ticks: 0,
+            win_takeball_still_explicit_zero_result_ticks: 0,
+            win_takeball_still_result_suppressed_ticks: 0,
             win_takeball_state_entries: 0,
             win_takeball_state_exits: 0,
             win_waypoint_queries: Cell::new(0),
@@ -1383,6 +1419,28 @@ mod tests {
     const A: u16 = 1;
     const B: u16 = 2;
     const C: u16 = 3;
+
+    #[test]
+    fn takeball_stationary_samples_separate_missing_zero_suppressed_and_applied_velocity() {
+        use TakeBallStationaryCause::*;
+
+        assert_eq!(
+            takeball_stationary_cause(false, 0.0, 0.0),
+            NoFreshVelocityResult
+        );
+        assert_eq!(
+            takeball_stationary_cause(true, 0.0, 0.0),
+            ExplicitZeroVelocityResult
+        );
+        assert_eq!(
+            takeball_stationary_cause(true, 0.5, 0.0),
+            NonzeroResultSuppressedBeforeMove
+        );
+        assert_eq!(
+            takeball_stationary_cause(false, 0.0, STILL_STEP_U),
+            AppliedVelocityWithoutDisplacement
+        );
+    }
 
     #[test]
     fn player_motion_window_closes_on_match_time_not_sample_count() {
