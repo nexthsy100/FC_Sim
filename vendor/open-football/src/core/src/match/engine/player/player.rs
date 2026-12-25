@@ -2126,10 +2126,27 @@ impl MatchPlayer {
             if in_takeball_state {
                 t.win_takeball_still_ticks += 1;
             }
-            if pre_move_velocity.xy().norm() >= motion_diag::STILL_STEP_U {
-                if in_takeball_state {
-                    t.win_takeball_pre_move_velocity_still_ticks += 1;
+            if in_takeball_state {
+                match motion_diag::takeball_stationary_cause(
+                    t.last_velocity_result_present,
+                    t.last_velocity_result.xy().norm(),
+                    pre_move_velocity.xy().norm(),
+                ) {
+                    motion_diag::TakeBallStationaryCause::NoFreshVelocityResult => {
+                        t.win_takeball_still_no_velocity_result_ticks += 1;
+                    }
+                    motion_diag::TakeBallStationaryCause::ExplicitZeroVelocityResult => {
+                        t.win_takeball_still_explicit_zero_result_ticks += 1;
+                    }
+                    motion_diag::TakeBallStationaryCause::NonzeroResultSuppressedBeforeMove => {
+                        t.win_takeball_still_result_suppressed_ticks += 1;
+                    }
+                    motion_diag::TakeBallStationaryCause::AppliedVelocityWithoutDisplacement => {
+                        t.win_takeball_pre_move_velocity_still_ticks += 1;
+                    }
                 }
+            }
+            if pre_move_velocity.xy().norm() >= motion_diag::STILL_STEP_U {
                 t.win_pre_move_velocity_still += 1;
             } else {
                 t.win_low_pre_move_velocity_still += 1;
@@ -2246,7 +2263,7 @@ impl MatchPlayer {
                     0.0
                 };
                 println!(
-                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} opponent_carrier_contact_ticks={} opponent_carrier_reach_ticks={} tackle_cooldown_ticks={} pos=({:.2},{:.2}) velocity_update_kind={} velocity_result_present={} velocity_result_state={:?} window_full_ai_ticks={} window_velocity_result_ticks={} window_no_velocity_result_ticks={} window_zero_velocity_result_ticks={} window_zero_applied_velocity_ticks={} window_lod_skip_ticks={} window_takeball_full_ai_ticks={} window_takeball_velocity_result_ticks={} window_takeball_no_velocity_result_ticks={} window_takeball_zero_velocity_result_ticks={} window_takeball_zero_applied_velocity_ticks={} window_takeball_motion_ticks={} window_takeball_still_ticks={} window_takeball_pre_move_velocity_still_ticks={} window_takeball_state_entries={} window_takeball_state_exits={} window_waypoint_queries={} window_waypoint_follow={} window_waypoint_disarmed={} window_waypoint_carrier={} window_waypoint_chaser={} window_waypoint_crowded={} window_waypoint_default={} last_waypoint_exit={} window_boundary_velocity_clamp_ticks={} window_boundary_position_clamp_ticks={} handler_velocity_result=({:.3},{:.3}) applied_velocity=({:.3},{:.3}) pre_move_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) boundary_velocity_delta={:.3} boundary_velocity_clamped={} pre_boundary_pos=({:.2},{:.2}) boundary_position_delta={:.3} boundary_position_clamped={} boundary_clamped={} route_index={} route_count={} route_completed={} route_target_valid={} route_target=({:.2},{:.2}) route_gap={:.2} route_velocity_alignment={:.3} route_context=NOT_CONFIRMED_ACTIVE_TARGET ball_gap={:.2} still_ticks={} pre_move_velocity_still_ticks={} low_pre_move_velocity_still_ticks={} path_u={:.3} net_u={:.3} classification=PERIODIC_WINDOW_RAW_NOT_VERDICT",
+                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} opponent_carrier_contact_ticks={} opponent_carrier_reach_ticks={} tackle_cooldown_ticks={} pos=({:.2},{:.2}) velocity_update_kind={} velocity_result_present={} velocity_result_state={:?} window_full_ai_ticks={} window_velocity_result_ticks={} window_no_velocity_result_ticks={} window_zero_velocity_result_ticks={} window_zero_applied_velocity_ticks={} window_lod_skip_ticks={} window_takeball_full_ai_ticks={} window_takeball_velocity_result_ticks={} window_takeball_no_velocity_result_ticks={} window_takeball_zero_velocity_result_ticks={} window_takeball_zero_applied_velocity_ticks={} window_takeball_motion_ticks={} window_takeball_still_ticks={} window_takeball_pre_move_velocity_still_ticks={} window_takeball_still_no_velocity_result_ticks={} window_takeball_still_explicit_zero_result_ticks={} window_takeball_still_result_suppressed_ticks={} window_takeball_state_entries={} window_takeball_state_exits={} window_waypoint_queries={} window_waypoint_follow={} window_waypoint_disarmed={} window_waypoint_carrier={} window_waypoint_chaser={} window_waypoint_crowded={} window_waypoint_default={} last_waypoint_exit={} window_boundary_velocity_clamp_ticks={} window_boundary_position_clamp_ticks={} handler_velocity_result=({:.3},{:.3}) applied_velocity=({:.3},{:.3}) pre_move_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) boundary_velocity_delta={:.3} boundary_velocity_clamped={} pre_boundary_pos=({:.2},{:.2}) boundary_position_delta={:.3} boundary_position_clamped={} boundary_clamped={} route_index={} route_count={} route_completed={} route_target_valid={} route_target=({:.2},{:.2}) route_gap={:.2} route_velocity_alignment={:.3} route_context=NOT_CONFIRMED_ACTIVE_TARGET ball_gap={:.2} still_ticks={} pre_move_velocity_still_ticks={} low_pre_move_velocity_still_ticks={} path_u={:.3} net_u={:.3} classification=PERIODIC_WINDOW_RAW_NOT_VERDICT",
                     id, t_ms, group, state, self.in_state_time,
                     self.contact_ticks, self.stretch_ticks, self.tackle_cooldown,
                     pos.x, pos.y, t.last_velocity_update_kind, t.last_velocity_result_present, t.last_velocity_result_state,
@@ -2256,6 +2273,9 @@ impl MatchPlayer {
                     t.win_takeball_no_velocity_result_ticks, t.win_takeball_zero_velocity_result_ticks,
                     t.win_takeball_zero_applied_velocity_ticks, t.win_takeball_motion_ticks,
                     t.win_takeball_still_ticks, t.win_takeball_pre_move_velocity_still_ticks,
+                    t.win_takeball_still_no_velocity_result_ticks,
+                    t.win_takeball_still_explicit_zero_result_ticks,
+                    t.win_takeball_still_result_suppressed_ticks,
                     t.win_takeball_state_entries, t.win_takeball_state_exits,
                     t.win_waypoint_queries.get(), t.win_waypoint_follow.get(),
                     t.win_waypoint_disarmed.get(), t.win_waypoint_carrier.get(),
@@ -2301,6 +2321,9 @@ impl MatchPlayer {
             t.win_takeball_motion_ticks = 0;
             t.win_takeball_still_ticks = 0;
             t.win_takeball_pre_move_velocity_still_ticks = 0;
+            t.win_takeball_still_no_velocity_result_ticks = 0;
+            t.win_takeball_still_explicit_zero_result_ticks = 0;
+            t.win_takeball_still_result_suppressed_ticks = 0;
             t.win_takeball_state_entries = 0;
             t.win_takeball_state_exits = 0;
             t.win_waypoint_queries.set(0);
