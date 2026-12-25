@@ -1806,6 +1806,36 @@ mod state_id_tests {
     use crate::r#match::midfielders::states::MidfielderState;
     use std::collections::BTreeSet;
 
+    #[cfg(feature = "match-logs")]
+    #[test]
+    fn takeball_state_detection_covers_all_roles_and_rejects_other_states() {
+        let takeball_states = [
+            PlayerState::Goalkeeper(GoalkeeperState::TakeBall),
+            PlayerState::Defender(DefenderState::TakeBall),
+            PlayerState::Midfielder(MidfielderState::TakeBall),
+            PlayerState::Forward(ForwardState::TakeBall),
+        ];
+        for state in takeball_states {
+            assert!(
+                PlayerMatchState::is_takeball_state(state),
+                "TakeBall state was not recognized: {state:?}"
+            );
+        }
+
+        let other_states = [
+            PlayerState::Goalkeeper(GoalkeeperState::Standing),
+            PlayerState::Defender(DefenderState::Standing),
+            PlayerState::Midfielder(MidfielderState::Standing),
+            PlayerState::Forward(ForwardState::Standing),
+        ];
+        for state in other_states {
+            assert!(
+                !PlayerMatchState::is_takeball_state(state),
+                "non-TakeBall state was incorrectly recognized: {state:?}"
+            );
+        }
+    }
+
     #[test]
     fn restart_taker_speed_boost_only_applies_during_fetch_and_carry() {
         assert_eq!(
