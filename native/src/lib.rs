@@ -917,6 +917,65 @@ impl OpenFootballRuntime {
     }
 
     #[func]
+    fn update_live_fixture_balance(&self, session_id: i64, balance_json: GString) -> GString {
+        if session_id <= 0 {
+            return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"session_id must be positive\"}");
+        }
+        let parsed: serde_json::Value = match serde_json::from_str(&balance_json.to_string()) {
+            Ok(value) if value.is_object() => value,
+            Ok(_) => return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"match balance payload must be a JSON object\"}"),
+            Err(error) => return GString::from(format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"invalid match balance payload: {}\"}}", escape_json_string(&error.to_string())).as_str()),
+        };
+        let read = |key: &str, default: f64| -> f64 {
+            parsed.get(key).and_then(|value| value.as_f64()).unwrap_or(default)
+        };
+        let values = (
+            read("shot_bar_base", 0.820),
+            read("shot_settle_ms", 900000.0),
+            read("box_approach", 0.480),
+            read("box_strike", 0.650),
+            read("evasion_offset", 64.0),
+            read("evasion_edge", 0.850),
+            read("marking_read_span", 24.0),
+        );
+        let valid = values.0.is_finite() && (0.500..=1.200).contains(&values.0)
+            && values.1.is_finite() && (0.0..=1800000.0).contains(&values.1)
+            && values.2.is_finite() && (0.400..=0.480).contains(&values.2)
+            && values.3.is_finite() && (0.650..=0.850).contains(&values.3)
+            && values.4.is_finite() && (28.0..=64.0).contains(&values.4)
+            && values.5.is_finite() && (0.500..=0.850).contains(&values.5)
+            && values.6.is_finite() && (14.0..=24.0).contains(&values.6);
+        if !valid {
+            return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"one or more live match balance values are outside allowed ranges\"}");
+        }
+        let balance = LiveMatchBalance {
+            shot_bar_base: values.0 as f32,
+            shot_settle_ms: values.1.round() as u64,
+            box_approach: values.2 as f32,
+            box_strike: values.3 as f32,
+            evasion_offset: values.4 as f32,
+            evasion_edge: values.5 as f32,
+            marking_read_span: values.6 as f32,
+        };
+        let result = LIVE_MATCH_SESSIONS.with(|sessions| {
+            let mut sessions = sessions.borrow_mut();
+            let entry = sessions.get_mut(&(session_id as u64))
+                .ok_or_else(|| String::from("unknown live match session"))?;
+            entry.balance = balance;
+            Ok::<(), String>(())
+        });
+        match result {
+            Ok(()) => {
+                fc_print!("[FC_Sim][MatchBalanceUpdated] session_id={} values={{\"shot_bar_base\":{:.3},\"shot_settle_ms\":{},\"box_approach\":{:.3},\"box_strike\":{:.3},\"evasion_offset\":{:.1},\"evasion_edge\":{:.3},\"marking_read_span\":{:.1}}} applies=NEXT_ADVANCE_TICK",
+                    session_id, balance.shot_bar_base, balance.shot_settle_ms, balance.box_approach,
+                    balance.box_strike, balance.evasion_offset, balance.evasion_edge, balance.marking_read_span);
+                GString::from("{\"status\":\"LIVE_MATCH_BALANCE_UPDATED\",\"applies_on\":\"NEXT_ADVANCE_TICK\"}")
+            }
+            Err(error) => GString::from(format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error)).as_str()),
+        }
+    }
+
+    #[func]
     fn advance_live_fixture(&self, session_id: i64, tick_budget: i64) -> GString {
         if session_id <= 0 || tick_budget <= 0 {
             return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"session_id and tick_budget must be positive\"}");
