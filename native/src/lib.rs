@@ -399,7 +399,7 @@ mod fm_position_mapping_tests {
     fn injured_or_banned_career_player_is_not_forced_into_starting_eleven() {
         use super::{build_kleague_squad_with_states, KLEAGUE_PLAYERS_JSON};
         let date = chrono::NaiveDate::from_ymd_opt(2027, 3, 1).unwrap();
-        let (club_id, career, _) = career_test_case("MF");
+        let (club_id, mut career, _) = career_test_case("MF");
 
         for (injured, banned, label) in [(true, false, "injured"), (false, true, "banned")] {
             let payload = career_state_payload(&career, injured, banned);
