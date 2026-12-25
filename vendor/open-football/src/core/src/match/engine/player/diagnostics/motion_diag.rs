@@ -218,6 +218,18 @@ pub struct MotionTrace {
 }
 
 impl MotionTrace {
+    /// Mark a movement-only light tick as having no fresh state-handler result.
+    /// The stored velocity still advances the player, but it must not inherit
+    /// the previous full-AI tick's handler result in per-sample diagnostics.
+    #[inline]
+    pub fn note_light_tick(&mut self, applied_velocity: Vector3<f32>) {
+        self.last_velocity_result_present = false;
+        self.last_velocity_update_kind = "LIGHT_TICK";
+        self.last_velocity_result = Vector3::zeros();
+        self.last_velocity_applied = applied_velocity;
+        self.last_velocity_result_state = None;
+    }
+
     /// Record whether the waypoint predicate allowed the legacy route to
     /// participate this tick. This is eligibility only, not proof that the
     /// route became the final movement target.
@@ -1420,6 +1432,26 @@ mod tests {
     const A: u16 = 1;
     const B: u16 = 2;
     const C: u16 = 3;
+
+    #[test]
+    fn light_tick_clears_previous_full_ai_velocity_result() {
+        let mut trace = MotionTrace::default();
+        trace.last_velocity_result_present = true;
+        trace.last_velocity_update_kind = "FULL_AI";
+        trace.last_velocity_result = Vector3::new(0.4, -0.2, 0.0);
+        trace.last_velocity_result_state = Some(PlayerState::Forward(
+            crate::r#match::forwarders::states::ForwardState::TakeBall,
+        ));
+
+        let carried_velocity = Vector3::new(0.12, 0.03, 0.0);
+        trace.note_light_tick(carried_velocity);
+
+        assert!(!trace.last_velocity_result_present);
+        assert_eq!(trace.last_velocity_update_kind, "LIGHT_TICK");
+        assert_eq!(trace.last_velocity_result, Vector3::zeros());
+        assert_eq!(trace.last_velocity_applied, carried_velocity);
+        assert_eq!(trace.last_velocity_result_state, None);
+    }
 
     #[test]
     fn takeball_stationary_samples_separate_missing_zero_suppressed_and_applied_velocity() {
