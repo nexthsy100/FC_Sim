@@ -1,54 +1,54 @@
    Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 47s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 35s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
 
 running 30 tests
 test r#match::engine::tests::loose_ball_chase_tests::a_ball_in_the_air_is_priced_at_its_landing_spot ... ok
-test r#match::engine::tests::loose_ball_chase_tests::a_ball_rolled_at_him_is_met_in_front_of_him ... ok
+test r#match::engine::tests::loose_ball_chase_tests::a_ball_sent_to_rest_somewhere_rests_there ... ok
 test r#match::engine::tests::loose_ball_chase_tests::a_ball_rolling_straight_away_is_chased_straight ... ok
+test r#match::engine::tests::loose_ball_chase_tests::a_ball_rolled_at_him_is_met_in_front_of_him ... ok
 test r#match::engine::tests::loose_ball_chase_tests::a_ball_granted_ahead_of_him_rolls_on_and_he_runs_onto_it ... ok
 test r#match::engine::tests::loose_ball_chase_tests::a_ball_in_his_gloves_is_still_brought_into_his_body ... ok
-test r#match::engine::tests::loose_ball_chase_tests::a_ball_sent_to_rest_somewhere_rests_there ... ok
-test r#match::engine::tests::loose_ball_chase_tests::a_ball_crossing_faster_than_he_can_run_is_still_cut_off ... ok
-test r#match::engine::tests::loose_ball_chase_tests::a_man_whose_ball_is_beyond_his_feet_is_sent_to_collect_it ... ok
+test r#match::engine::tests::loose_ball_chase_tests::a_ball_coming_to_him_is_his_to_play_where_he_stands ... ok
 test r#match::engine::tests::loose_ball_chase_tests::a_ball_at_rest_is_simply_run_at_and_stopped_on ... ok
 test r#match::engine::tests::loose_ball_chase_tests::a_path_that_ends_early_is_a_fixed_point_from_there ... ok
-test r#match::engine::tests::loose_ball_chase_tests::a_team_mate_standing_over_his_ball_does_not_take_it_off_him ... ok
-test r#match::engine::tests::loose_ball_chase_tests::a_pass_in_flight_ends_where_its_receiver_takes_it ... ok
-test r#match::engine::tests::loose_ball_chase_tests::a_ball_coming_to_him_is_his_to_play_where_he_stands ... ok
 test r#match::engine::tests::loose_ball_chase_tests::a_pass_arriving_within_a_stride_is_touched_onto_his_feet ... ok
-test r#match::engine::tests::loose_ball_chase_tests::the_election_sends_the_man_who_meets_the_roll_first ... ok
-test r#match::engine::tests::loose_ball_chase_tests::the_earliest_meeting_sits_upstream_of_the_resting_point ... ok
+test r#match::engine::tests::loose_ball_chase_tests::a_man_whose_ball_is_beyond_his_feet_is_sent_to_collect_it ... ok
+test r#match::engine::tests::loose_ball_chase_tests::a_team_mate_standing_over_his_ball_does_not_take_it_off_him ... ok
+test r#match::engine::tests::loose_ball_chase_tests::a_ball_crossing_faster_than_he_can_run_is_still_cut_off ... ok
 test r#match::engine::tests::loose_ball_chase_tests::a_defender_cuts_off_a_ball_crossing_in_front_of_him ... ok
-test r#match::engine::tests::loose_ball_chase_tests::the_meeting_point_leads_a_rolling_ball ... ok
-test r#match::engine::tests::loose_ball_chase_tests::a_far_meeting_is_still_run_on_the_converging_line ... ok
+test r#match::engine::tests::loose_ball_chase_tests::the_election_sends_the_man_who_meets_the_roll_first ... ok
+test r#match::engine::tests::loose_ball_chase_tests::a_pass_in_flight_ends_where_its_receiver_takes_it ... ok
 test r#match::engine::tests::loose_ball_chase_tests::the_election_time_is_a_real_appointment ... ok
-test r#match::engine::tests::loose_ball_chase_tests::the_meeting_point_of_a_still_ball_is_the_ball ... ok
-test r#match::engine::tests::loose_ball_chase_tests::the_dispatcher_elects_by_time_to_the_ball ... ok
+test r#match::engine::tests::loose_ball_chase_tests::take_ball_keeps_chasing_his_own_ball_until_it_is_at_his_feet ... ok
+test r#match::engine::tests::loose_ball_chase_tests::the_earliest_meeting_sits_upstream_of_the_resting_point ... ok
+test r#match::engine::tests::loose_ball_chase_tests::the_roll_prediction_matches_the_ball_physics ... ok
 test r#match::engine::tests::loose_ball_chase_tests::the_roll_prediction_saturates_at_the_resting_point ... ok
 test r#match::engine::tests::loose_ball_chase_tests::the_roll_rest_time_agrees_with_the_roll_range ... ok
-test r#match::engine::tests::loose_ball_chase_tests::the_roll_prediction_matches_the_ball_physics ... ok
-test r#match::engine::tests::loose_ball_chase_tests::take_ball_keeps_chasing_his_own_ball_until_it_is_at_his_feet ... ok
+test r#match::engine::tests::loose_ball_chase_tests::the_meeting_point_leads_a_rolling_ball ... ok
 test r#match::engine::tests::loose_ball_chase_tests::the_roll_time_to_a_distance_inverts_the_roll ... ok
+test r#match::engine::tests::loose_ball_chase_tests::the_meeting_point_of_a_still_ball_is_the_ball ... ok
+test r#match::engine::tests::loose_ball_chase_tests::the_dispatcher_elects_by_time_to_the_ball ... ok
 test r#match::engine::tests::loose_ball_chase_tests::the_receiver_is_braked_into_where_he_takes_his_pass ... ok
 test r#match::engine::tests::loose_ball_chase_tests::the_tables_are_consistent ... ok
+test r#match::engine::tests::loose_ball_chase_tests::a_far_meeting_is_still_run_on_the_converging_line ... ok
 test r#match::engine::tests::loose_ball_chase_tests::a_lost_ball_is_met_where_it_slows_not_escorted_out ... ok
 
-test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 6881 filtered out; finished in 0.03s
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 6885 filtered out; finished in 0.02s
 
    Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 19s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 41.49s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
 
 running 41 tests
+test r#match::engine::ball::ball::contest::interception::interception_contest_tests::nothing_is_a_certainty ... ok
+test r#match::engine::ball::ball::contest::interception::interception_contest_tests::he_needs_time_to_read_it ... ok
+test r#match::engine::ball::ball::contest::interception::interception_duel_tests::an_even_duel_resolves_identically_at_every_level ... ok
 test r#match::engine::ball::ball::contest::interception::interception_contest_tests::a_driven_ball_is_harder ... ok
 test r#match::engine::ball::ball::contest::interception::interception_contest_tests::a_ball_through_his_feet_is_a_real_chance ... ok
 test r#match::engine::ball::ball::contest::interception::interception_contest_tests::a_man_already_in_the_lane_asks_less_of_his_read ... ok
-test r#match::engine::ball::ball::contest::interception::interception_contest_tests::he_needs_time_to_read_it ... ok
-test r#match::engine::ball::ball::contest::interception::interception_contest_tests::nothing_is_a_certainty ... ok
-test r#match::engine::ball::ball::contest::interception::interception_duel_tests::an_even_duel_resolves_identically_at_every_level ... ok
-test r#match::engine::ball::ball::contest::interception::interception_contest_tests::the_chance_falls_with_the_stretch_to_zero_at_the_edge ... ok
 test r#match::engine::ball::ball::contest::interception::interception_contest_tests::the_sharper_reader_is_ready_sooner ... ok
+test r#match::engine::ball::ball::contest::interception::interception_contest_tests::the_chance_falls_with_the_stretch_to_zero_at_the_edge ... ok
 test r#match::engine::ball::ball::contest::interception::interception_duel_tests::the_axis_is_monotone_and_bounded ... ok
 test r#match::engine::ball::ball::contest::interception::interception_duel_tests::the_edge_still_decides_the_duel ... ok
 test r#match::engine::player::statistics::tests::block_zone_credit_independent_of_interception ... ok
@@ -62,20 +62,20 @@ test r#match::engine::player::strategies::processor::merge_tests::interception_c
 test r#match::engine::tests::interception_tests::a_ball_charged_down_keeps_heading_for_the_goal_line ... ok
 test r#match::engine::tests::defender_law_tests::a_kept_block_is_one_block_and_no_interception ... ok
 test r#match::engine::tests::interception_tests::a_charge_down_meets_a_ball_a_lunge_cannot_reach ... ok
+test r#match::engine::tests::door_contract_tests::a_pass_he_cannot_reach_first_is_not_an_interception ... ok
 test r#match::engine::tests::door_contract_tests::a_carried_ball_is_not_an_interception ... ok
 test r#match::engine::tests::interception_tests::a_man_already_rolled_is_not_rolled_again ... ok
-test r#match::engine::tests::door_contract_tests::a_pass_he_cannot_reach_first_is_not_an_interception ... ok
 test r#match::engine::tests::interception_tests::a_cross_past_a_closer_is_still_possible_with_less_appetite ... ok
 test r#match::engine::tests::interception_tests::a_read_block_is_sent_away_from_goal ... ok
-test r#match::engine::tests::interception_tests::an_interception_on_the_run_carries_the_ball_away_with_him ... ok
 test r#match::engine::tests::interception_tests::a_pass_beside_him_is_never_turned_and_never_credited ... ok
 test r#match::engine::tests::interception_tests::the_ball_over_him_beats_the_ball_through_him ... ok
-test r#match::engine::tests::interception_tests::the_block_channel_does_not_consume_his_interception ... ok
+test r#match::engine::tests::interception_tests::an_interception_on_the_run_carries_the_ball_away_with_him ... ok
 test r#match::engine::tests::interception_tests::the_passer_prices_a_block_he_cannot_intercept ... ok
+test r#match::engine::tests::interception_tests::the_block_channel_does_not_consume_his_interception ... ok
 test r#match::engine::tests::interception_tests::the_receiver_keeps_the_ball_a_trailing_defender_cannot_reach_first ... ok
 test r#match::engine::tests::interception_tests::the_striker_and_the_contest_measure_one_geometry ... ok
-test r#match::engine::tests::interception_tests::the_roll_is_made_where_the_ball_draws_level_with_him ... ok
 test r#match::engine::tests::interception_tests::a_pass_through_his_feet_keeps_its_pace_and_line_until_he_meets_it ... ok
+test r#match::engine::tests::interception_tests::the_roll_is_made_where_the_ball_draws_level_with_him ... ok
 test r#match::engine::tests::interception_tests::a_defender_inside_the_receivers_last_stride_still_contests ... ok
 test r#match::engine::tests::interception_tests::the_man_behind_the_ball_gets_nothing ... ok
 test r#match::engine::tests::interception_tests::every_man_the_ball_passes_gets_his_own_roll ... ok
@@ -83,42 +83,42 @@ test r#match::engine::tests::interception_tests::a_ball_just_struck_is_gone_befo
 test r#match::engine::tests::interception_tests::through_his_feet_is_often_taken_and_a_stretch_rarely_is ... ok
 test r#match::engine::tests::interception_tests::a_driven_ball_is_harder_to_take ... ok
 
-test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 6870 filtered out; finished in 2.81s
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 6874 filtered out; finished in 3.00s
 
    Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 10s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 03s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/6c85ce44caae29d6\out\core-6c85ce44caae29d6.exe)
 
 running 4 tests
+test r#match::engine::player::strategies::shared::players::ops::attacking::forward_shot_decision::fc_sim_shot_bar_config_tests::fc_sim_live_balance_shot_settle_override_supports_zero_and_positive_windows ... ok
 test r#match::engine::player::strategies::shared::players::ops::attacking::box_movement::fc_sim_live_balance_box_tests::fc_sim_live_balance_box_staging_roundtrips ... ok
 test r#match::engine::player::strategies::shared::players::ops::attacking::forward_shot_decision::fc_sim_shot_bar_config_tests::fc_sim_live_balance_shot_bar_override_roundtrips ... ok
 test r#match::engine::player::strategies::shared::players::ops::duels::marker_evasion::fc_sim_live_balance_evasion_tests::fc_sim_live_balance_evasion_values_roundtrip ... ok
-test r#match::engine::player::strategies::shared::players::ops::attacking::forward_shot_decision::fc_sim_shot_bar_config_tests::fc_sim_live_balance_shot_settle_override_supports_zero_and_positive_windows ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 6907 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 6911 filtered out; finished in 0.00s
 
    Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
    Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
-    Finished `test` profile [optimized + debuginfo] target(s) in 3m 39s
+    Finished `test` profile [optimized + debuginfo] target(s) in 3m 26s
      Running unittests src\lib.rs (native\target\debug\build\fc_sim_native/5ca11a3411c822e2\out\fc_sim_native-5ca11a3411c822e2.exe)
 
 running 4 tests
 test live_match_balance_scope_tests::live_balance_guard_applies_all_seven_values_and_restores_baseline ... ok
+test live_match_balance_scope_tests::live_balance_payload_rejects_out_of_range_values ... ok
 test live_match_balance_scope_tests::live_balance_payload_rejects_fractional_milliseconds ... ok
 test live_match_balance_scope_tests::live_balance_payload_requires_all_seven_numeric_fields ... ok
-test live_match_balance_scope_tests::live_balance_payload_rejects_out_of_range_values ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.00s
 
    Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
     Checking fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
-    Finished `dev` profile [optimized + debuginfo] target(s) in 39.14s
+    Finished `dev` profile [optimized + debuginfo] target(s) in 49.42s
    Compiling core v1.9.330 (D:\FC\FC_Sim\vendor\open-football\src\core)
    Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
-    Finished `release` profile [optimized] target(s) in 3m 57s
+    Finished `release` profile [optimized] target(s) in 5m 01s
         1 file(s) copied.
 [INFO] GDEXTENSION_CONFIG=D:\FC\FC_Sim\dll\fc_sim_native.gdextension
 [INFO] DEBUG_AND_RELEASE_LIBRARY=D:\FC\FC_Sim\dll\fc_sim_native.dll
 [INFO] DEBUG_DLL_REQUIRED=false
-[BUILD_SHA256] 7528C7AEF39DD08025FDC6FCBA21C2A16047B3D8E3E748D2D9C8F33E4F6F39D0
-[INSTALLED_SHA256] 7528C7AEF39DD08025FDC6FCBA21C2A16047B3D8E3E748D2D9C8F33E4F6F39D0
+[BUILD_SHA256] 58B1ED6F99E183432C43976CAF284D3CF3CFD757540BB73F501917A8D76C3D5A
+[INSTALLED_SHA256] 58B1ED6F99E183432C43976CAF284D3CF3CFD757540BB73F501917A8D76C3D5A
