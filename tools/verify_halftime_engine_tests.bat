@@ -1,0 +1,45 @@
+@echo off
+setlocal EnableExtensions EnableDelayedExpansion
+cd /d "%~dp0.."
+if errorlevel 1 (
+    echo [FAIL] STAGE=REPO_ROOT EXIT_CODE=1 CAUSE=Cannot enter repository root
+    exit /b 1
+)
+if not exist "Log" mkdir "Log"
+set "LOG=%CD%\Log\halftime_engine_tests.txt"
+> "%LOG%" echo [FC_Sim] Isolated halftime relocation unit tests
+>> "%LOG%" echo [INFO] No full match simulation or match clock progression is run.
+
+echo [0%%] 하프타임 엔진 독립 테스트 시작
+echo [INFO] 전체 경기 시뮬레이션은 실행하지 않습니다.
+echo [25%%] STAGE=HALFTIME_ENGINE_UNIT_TESTS
+cargo test --manifest-path "vendor/open-football/Cargo.toml" -p core halftime_relocation_tests -- --nocapture >> "%LOG%" 2>&1
+if errorlevel 1 (
+    set "RC=!ERRORLEVEL!"
+    call :fail HALFTIME_ENGINE_UNIT_TESTS !RC!
+    exit /b !RC!
+)
+findstr /c:"2 passed" "%LOG%" >nul
+if errorlevel 1 (
+    call :fail TEST_RESULT_MARKER 2
+    exit /b 2
+)
+>> "%LOG%" echo HALFTIME_ENGINE_UNIT_TESTS_OK
+echo [100%%] HALFTIME_ENGINE_UNIT_TESTS_OK
+echo [INFO] 경기 진행 없이 하프타임 이동 및 후반 시작 가드만 검증했습니다.
+echo LOG=%LOG%
+exit /b 0
+
+:fail
+set "FAIL_STAGE=%~1"
+set "FAIL_CODE=%~2"
+>> "%LOG%" echo [FAIL] STAGE=!FAIL_STAGE! EXIT_CODE=!FAIL_CODE!
+echo.
+echo ========================================
+echo FAILED STAGE: !FAIL_STAGE!
+echo EXIT_CODE: !FAIL_CODE!
+echo CAUSE: Isolated halftime unit test failed or expected pass marker missing.
+echo ----- LOG TAIL (last 50 lines) -----
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%LOG%' -Tail 50"
+echo ========================================
+exit /b !FAIL_CODE!
