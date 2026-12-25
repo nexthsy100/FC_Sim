@@ -483,6 +483,59 @@ thread_local! {
 }
 static NEXT_LIVE_MATCH_SESSION_ID: AtomicU64 = AtomicU64::new(1);
 
+fn live_snapshot_json(session_id: u64, snapshot: LiveMatchSnapshot) -> String {
+    let players: Vec<serde_json::Value> = snapshot.players.into_iter().map(|player| {
+        serde_json::json!({
+            "player_id": player.player_id, "team_id": player.team_id,
+            "x": player.x, "y": player.y, "z": player.z,
+            "facing_radians": player.facing_radians, "state": player.state,
+            "on_pitch": player.on_pitch
+        })
+    }).collect();
+    serde_json::to_string(&serde_json::json!({
+        "session_id": session_id,
+        "native_thread_id": format!("{:?}", std::thread::current().id()),
+        "status": snapshot.status,
+        "match_clock_ms": snapshot.match_clock_ms, "period": snapshot.period,
+        "home_score": snapshot.home_score, "away_score": snapshot.away_score,
+        "field_width": snapshot.field_width, "field_height": snapshot.field_height,
+        "ball": {"x": snapshot.ball_x, "y": snapshot.ball_y, "z": snapshot.ball_z, "owner_id": snapshot.ball_owner_id},
+        "playing_phase": snapshot.playing_phase,
+        "restart_origin": snapshot.restart_origin,
+        "dead_time_reason": snapshot.dead_time_reason,
+        "players": players, "events": [], "is_finished": snapshot.is_finished
+    })).unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error.to_string())))
+}
+
+use godot::prelude::*;
+use open_football_core::club::player::builder::PlayerBuilder;
+use open_football_core::club::player::{PlayerPosition, PlayerPositions};
+use open_football_core::club::team::tactics::MatchTacticType;
+use open_football_core::r#match::{
+    engine::{CoachCard, GamePlan, LiveMatchSession, LiveMatchSnapshot},
+    CompetitionKind, FixtureContext, MatchEngineConfig, MatchSquad,
+};
+#[cfg(test)]
+use open_football_core::r#match::FootballEngine;
+use open_football_core::r#match::squad::selection::SelectionContext;
+use open_football_core::r#match::engine::player::state::UserActionCommand;
+use open_football_core::shared::fullname::FullName;
+use open_football_core::{
+    MatchRuntime, PersonAttributes, PlayerAttributes, PlayerCollection, PlayerPositionType,
+    PlayerSkills, StaffCollection, Tactics, Team, TeamReputation, TeamType, TrainingSchedule,
+};
+use open_football_core::{forward_census::ForwardCensus, helper_diag, midfielder_census::MidfielderCensus, mid_run_diag::KeeperChaseDiag, time_band_diag};
+
+#[cfg(any(feature = "standalone", test))]
+macro_rules! fc_print {
+    ($($arg:tt)*) => { println!($($arg)*); };
+}
+#[cfg(not(any(feature = "standalone", test)))]
+macro_rules! fc_print {
+    ($($arg:tt)*) => { godot_print!($($arg)*); };
+}
+
+
 fn live_shot_bar_config(fixture_id: &str) {
     let fc_env = std::env::var("FC_SIM_SHOT_BAR").unwrap_or_else(|_| String::from("unset"));
     let of_env = std::env::var("OF_SHOT_BAR").unwrap_or_else(|_| String::from("unset"));
@@ -569,57 +622,6 @@ fn log_live_shot_diagnostics(fixture_id: &str, session_id: u64, phase: &str) {
     }
 }
 
-fn live_snapshot_json(session_id: u64, snapshot: LiveMatchSnapshot) -> String {
-    let players: Vec<serde_json::Value> = snapshot.players.into_iter().map(|player| {
-        serde_json::json!({
-            "player_id": player.player_id, "team_id": player.team_id,
-            "x": player.x, "y": player.y, "z": player.z,
-            "facing_radians": player.facing_radians, "state": player.state,
-            "on_pitch": player.on_pitch
-        })
-    }).collect();
-    serde_json::to_string(&serde_json::json!({
-        "session_id": session_id,
-        "native_thread_id": format!("{:?}", std::thread::current().id()),
-        "status": snapshot.status,
-        "match_clock_ms": snapshot.match_clock_ms, "period": snapshot.period,
-        "home_score": snapshot.home_score, "away_score": snapshot.away_score,
-        "field_width": snapshot.field_width, "field_height": snapshot.field_height,
-        "ball": {"x": snapshot.ball_x, "y": snapshot.ball_y, "z": snapshot.ball_z, "owner_id": snapshot.ball_owner_id},
-        "playing_phase": snapshot.playing_phase,
-        "restart_origin": snapshot.restart_origin,
-        "dead_time_reason": snapshot.dead_time_reason,
-        "players": players, "events": [], "is_finished": snapshot.is_finished
-    })).unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error.to_string())))
-}
-
-use godot::prelude::*;
-use open_football_core::club::player::builder::PlayerBuilder;
-use open_football_core::club::player::{PlayerPosition, PlayerPositions};
-use open_football_core::club::team::tactics::MatchTacticType;
-use open_football_core::r#match::{
-    engine::{CoachCard, GamePlan, LiveMatchSession, LiveMatchSnapshot},
-    CompetitionKind, FixtureContext, MatchEngineConfig, MatchSquad,
-};
-#[cfg(test)]
-use open_football_core::r#match::FootballEngine;
-use open_football_core::r#match::squad::selection::SelectionContext;
-use open_football_core::r#match::engine::player::state::UserActionCommand;
-use open_football_core::shared::fullname::FullName;
-use open_football_core::{
-    MatchRuntime, PersonAttributes, PlayerAttributes, PlayerCollection, PlayerPositionType,
-    PlayerSkills, StaffCollection, Tactics, Team, TeamReputation, TeamType, TrainingSchedule,
-};
-use open_football_core::{forward_census::ForwardCensus, helper_diag, midfielder_census::MidfielderCensus, mid_run_diag::KeeperChaseDiag, time_band_diag};
-
-#[cfg(any(feature = "standalone", test))]
-macro_rules! fc_print {
-    ($($arg:tt)*) => { println!($($arg)*); };
-}
-#[cfg(not(any(feature = "standalone", test)))]
-macro_rules! fc_print {
-    ($($arg:tt)*) => { godot_print!($($arg)*); };
-}
 
 struct FcSimExtension;
 
