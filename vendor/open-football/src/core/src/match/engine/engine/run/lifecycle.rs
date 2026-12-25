@@ -1455,6 +1455,9 @@ mod halftime_relocation_tests {
         let before_tick = session.context.current_tick();
         let before_ball = session.field.ball.position;
         let before_player = session.field.players[0].position;
+        let before_target = session.field.players[0].start_position;
+        let max_step = session.field.players[0].max_speed_with_condition_cached() * 0.20;
+        let before_distance = (before_target.x - before_player.x).hypot(before_target.y - before_player.y);
 
         assert!(!session.advance(50), "normal match advance must stay paused");
         assert_eq!(session.context.total_match_time, before_clock);
@@ -1463,7 +1466,10 @@ mod halftime_relocation_tests {
         let complete = session.advance_half_time_movement(1);
         let after_player = session.field.players[0].position;
         assert_ne!(after_player, before_player, "a player should move toward his target");
-        assert!(after_player.x <= before_player.x || after_player.x >= before_player.x);
+        let after_distance = (before_target.x - after_player.x).hypot(before_target.y - after_player.y);
+        let travelled = (after_player.x - before_player.x).hypot(after_player.y - before_player.y);
+        assert!(after_distance < before_distance, "movement must reduce the distance to the target");
+        assert!(travelled <= max_step + 0.001, "one step {travelled} exceeded the 20% walk cap {max_step}");
         assert_eq!(session.context.total_match_time, before_clock);
         assert_eq!(session.context.current_tick(), before_tick);
         assert_eq!(session.field.ball.position, before_ball, "the ball must remain frozen");
