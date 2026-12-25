@@ -519,7 +519,7 @@ use open_football_core::r#match::{
 use open_football_core::r#match::FootballEngine;
 use open_football_core::r#match::squad::selection::SelectionContext;
 use open_football_core::r#match::engine::player::state::UserActionCommand;
-use open_football_core::r#match::engine::player::strategies::players::ops::attacking::forward_shot_decision::set_fc_sim_live_shot_bar_base;
+use open_football_core::r#match::engine::player::strategies::players::ops::attacking::forward_shot_decision::{fc_sim_live_shot_bar_base, set_fc_sim_live_shot_bar_base};
 use open_football_core::shared::fullname::FullName;
 use open_football_core::{
     MatchRuntime, PersonAttributes, PlayerAttributes, PlayerCollection, PlayerPositionType,
@@ -747,8 +747,9 @@ impl OpenFootballRuntime {
             helper_diag::HelperDiag::reset();
             live_shot_bar_config(&fixture_id);
             set_fc_sim_live_shot_bar_base(Some(balance_value));
-            fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=shot_bar_base value={:.3} source=GAME_SETTINGS scope=LIVE_FIXTURE",
-                fixture_id, balance_value);
+            let applied_shot_bar_base = fc_sim_live_shot_bar_base();
+            fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=shot_bar_base value={:.3} source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true",
+                fixture_id, applied_shot_bar_base);
             fc_print!("[FC_Sim][LIVE_MATCH_STARTED] fixture_id={} home={} away={} date={} seed={:?} diagnostics_reset=true",
                 fixture_id, home_club_id, away_club_id, date, config.seed);
             let session = LiveMatchSession::<840, 545>::new(home, away, config);
