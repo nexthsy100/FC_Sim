@@ -47,7 +47,8 @@ func _go_back_to_career() -> void:
 	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
 
 func _show_settings() -> void:
-	settings_dialog.popup_centered(Vector2i(680, 820))
+	MatchBalanceSettings.return_scene_path = "res://scenes/match_preparation.tscn"
+	get_tree().change_scene_to_file("res://scenes/game_settings.tscn")
 
 func _load_open_football_lineup_preview() -> void:
 	if not ClassDB.class_exists("OpenFootballRuntime"):
