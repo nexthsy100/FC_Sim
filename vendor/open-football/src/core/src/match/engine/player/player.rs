@@ -2222,10 +2222,10 @@ impl MatchPlayer {
                     pos.x, pos.y, t.last_velocity_update_kind, t.last_velocity_result_present, t.last_velocity_result_state,
                     t.win_full_ai_ticks, t.win_velocity_result_ticks, t.win_no_velocity_result_ticks,
                     t.win_zero_velocity_result_ticks, t.win_zero_applied_velocity_ticks, t.win_lod_skip_ticks,
-                    t.win_waypoint_queries, t.win_waypoint_follow,
-                    t.win_waypoint_disarmed, t.win_waypoint_carrier,
-                    t.win_waypoint_chaser, t.win_waypoint_crowded,
-                    t.win_waypoint_default, t.last_waypoint_exit,
+                    t.win_waypoint_queries.get(), t.win_waypoint_follow.get(),
+                    t.win_waypoint_disarmed.get(), t.win_waypoint_carrier.get(),
+                    t.win_waypoint_chaser.get(), t.win_waypoint_crowded.get(),
+                    t.win_waypoint_default.get(), t.last_waypoint_exit.get(),
                     t.win_boundary_velocity_clamp_ticks, t.win_boundary_position_clamp_ticks,
                     t.last_velocity_result.x, t.last_velocity_result.y,
                     t.last_velocity_applied.x, t.last_velocity_applied.y,
@@ -2257,14 +2257,14 @@ impl MatchPlayer {
             t.win_zero_velocity_result_ticks = 0;
             t.win_zero_applied_velocity_ticks = 0;
             t.win_lod_skip_ticks = 0;
-            t.win_waypoint_queries = 0;
-            t.win_waypoint_follow = 0;
-            t.win_waypoint_disarmed = 0;
-            t.win_waypoint_carrier = 0;
-            t.win_waypoint_chaser = 0;
-            t.win_waypoint_crowded = 0;
-            t.win_waypoint_default = 0;
-            t.last_waypoint_exit = "NOT_QUERIED";
+            t.win_waypoint_queries.set(0);
+            t.win_waypoint_follow.set(0);
+            t.win_waypoint_disarmed.set(0);
+            t.win_waypoint_carrier.set(0);
+            t.win_waypoint_chaser.set(0);
+            t.win_waypoint_crowded.set(0);
+            t.win_waypoint_default.set(0);
+            t.last_waypoint_exit.set("NOT_QUERIED");
         }
     }
 
@@ -2466,7 +2466,7 @@ impl MatchPlayer {
         &self.cached_waypoints
     }
 
-    pub fn should_follow_waypoints(&mut self, ctx: &StateProcessingContext) -> bool {
+    pub fn should_follow_waypoints(&self, ctx: &StateProcessingContext) -> bool {
         let exit = self.waypoint_exit(ctx);
         #[cfg(feature = "match-logs")]
         {
