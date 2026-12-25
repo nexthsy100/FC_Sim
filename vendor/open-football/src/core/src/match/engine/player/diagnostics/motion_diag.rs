@@ -129,6 +129,10 @@ pub struct MotionTrace {
     pub win_takeball_still_ticks: u32,
     /// TakeBall movement samples with applied velocity but negligible displacement.
     pub win_takeball_pre_move_velocity_still_ticks: u32,
+    /// Actual transitions into a TakeBall state during this match-clock window.
+    pub win_takeball_state_entries: u32,
+    /// Actual transitions out of a TakeBall state during this match-clock window.
+    pub win_takeball_state_exits: u32,
     /// Per-window waypoint predicate outcomes. These identify whether the
     /// legacy route was eligible to steer, not whether it was the final
     /// movement target after state-specific steering and shape constraints.
@@ -262,6 +266,8 @@ impl Default for MotionTrace {
             win_takeball_motion_ticks: 0,
             win_takeball_still_ticks: 0,
             win_takeball_pre_move_velocity_still_ticks: 0,
+            win_takeball_state_entries: 0,
+            win_takeball_state_exits: 0,
             win_waypoint_queries: Cell::new(0),
             win_waypoint_follow: Cell::new(0),
             win_waypoint_disarmed: Cell::new(0),
