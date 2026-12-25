@@ -1,0 +1,29 @@
+[FC_Sim] Half-time engine-to-popup UI transition verification
+[INFO] No match simulation is run; a synthetic halftime snapshot is passed to the real screen handler.
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards balanced)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 integration=GDExtension loaded; Open Football core linked
+[CareerProfile] PROFILE_LOADED name=66566 club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=34 schema=1
+[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
+WARNING: [MatchBalanceSettings] INVALID_SAVED_VALUE key=box_approach fallback=0.48
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _load_settings (res://scripts/systems/match_balance_settings.gd:110)
+       [1] _ready (res://scripts/systems/match_balance_settings.gd:30)
+[MatchBalanceSettings] READY values={"box_approach":0.48,"box_strike":0.649999985471368,"evasion_edge":0.849999981001019,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.819999981671572,"shot_settle_ms":900000.0} source=USER_CONFIG
+[SeasonSchedule] SOURCE_LOADED path=user://season_schedule.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+ERROR: [MatchStart] 경기 일정 또는 커리어 프로필을 찾을 수 없습니다.
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _show_error (res://scripts/screens/match_start.gd:862)
+       [1] _ready (res://scripts/screens/match_start.gd:76)
+       [2] _run (res://tools/verify_halftime_transition_ui.gd:15)
+[MatchMotionDiag] wall_elapsed_s=0.00 match_clock_ms=0 match_clock_ms_per_wall_s=n/a period=unknown status=unknown field_units=?x? player_id=0 player_xy=unavailable player_state=unavailable player_on_pitch=false player_native_units_per_s=-1.00 player_mps=-1.00 player_kmh=-1.00 ball_xy=unavailable ball_owner_id=none ball_native_units_per_s=-1.00 ball_mps=-1.00 ball_kmh=-1.00 advance_batches=0 advance_avg_ms=0.00 advance_max_ms=0.00
+HALFTIME_UI_TRANSITION_OK dialog_visible=true start_button_disabled=true duplicate_guard=true
