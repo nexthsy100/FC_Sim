@@ -19,14 +19,14 @@ if errorlevel 1 (
     call :fail HALFTIME_ENGINE_UNIT_TESTS !RC!
     exit /b !RC!
 )
-findstr /c:"2 passed" "%LOG%" >nul
+findstr /c:"3 passed" "%LOG%" >nul
 if errorlevel 1 (
     call :fail TEST_RESULT_MARKER 2
     exit /b 2
 )
 >> "%LOG%" echo HALFTIME_ENGINE_UNIT_TESTS_OK
 echo [100%%] HALFTIME_ENGINE_UNIT_TESTS_OK
-echo [INFO] 경기 진행 없이 하프타임 이동 및 후반 시작 가드만 검증했습니다.
+echo [INFO] 경기 진행 없이 진영 교대, 선수 이동, 경기 정지 및 후반 시작 가드를 검증했습니다.
 echo LOG=%LOG%
 exit /b 0
 
