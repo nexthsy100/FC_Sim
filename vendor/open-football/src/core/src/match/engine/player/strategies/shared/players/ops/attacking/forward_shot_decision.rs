@@ -6027,9 +6027,21 @@ const LONG_RANGE_FLOOR: f32 = 0.20;
 /// would otherwise double-count. Making it a per-player contest was the
 /// obvious alternative and it is the wrong one — it would hand the worse
 /// player the lower bar, which is neither the football nor the fix.
-struct ShotBarPopulation;
+pub struct ShotBarPopulation;
 
 impl ShotBarPopulation {
+    pub fn set_fc_sim_live_shot_bar_base(value: Option<f32>) {
+        let bits=value.filter(|v|v.is_finite()&&(SHOT_BAR_MIN..=SHOT_BAR_MAX).contains(v)).map(f32::to_bits).unwrap_or(0);
+        FC_SIM_LIVE_SHOT_BAR_BITS.with(|slot|slot.set(bits));
+    }
+    pub fn fc_sim_live_shot_bar_base()->f32 { Self::base() }
+    pub fn set_fc_sim_live_shot_settle_ms(value:Option<u64>) {
+        FC_SIM_LIVE_SHOT_SETTLE_MS.with(|slot|slot.set(value.filter(|v|*v<=1_800_000)));
+    }
+    pub fn fc_sim_live_shot_settle_ms()->u64 {
+        FC_SIM_LIVE_SHOT_SETTLE_MS.with(|slot|slot.get()).unwrap_or_else(||var("OF_SHOT_SETTLE_MS").ok().and_then(|v|v.parse::<u64>().ok()).unwrap_or(900_000))
+    }
+
     /// The standard of football the bar's height was calibrated at.
     ///
     /// **Measured, not chosen.** `SHOT_BAR_BASE` and every relief around
@@ -6364,17 +6376,7 @@ thread_local! {
     static FC_SIM_LIVE_SHOT_SETTLE_MS: std::cell::Cell<Option<u64>> = std::cell::Cell::new(None);
 }
 
-/// Set or clear the shot-selection base for the active FC_Sim live fixture.
-/// The value is read on every decision so a setting is not trapped by OnceLock.
-pub fn set_fc_sim_live_shot_bar_base(value: Option<f32>) {
-    let bits = value
-        .filter(|v| v.is_finite() && (SHOT_BAR_MIN..=SHOT_BAR_MAX).contains(v))
-        .map(f32::to_bits)
-        .unwrap_or(0);
-    FC_SIM_LIVE_SHOT_BAR_BITS.with(|slot| slot.set(bits));
-}
-
-/// FC_Sim owns the primary tuning knob. The legacy Open Football variable
+ /// FC_Sim owns the primary tuning knob. The legacy Open Football variable
 /// remains a fallback for existing diagnostic/tuning workflows.
 impl ShotBarPopulation {
     fn configured_base(fc_sim: Option<&str>, open_football: Option<&str>) -> f32 {
@@ -6410,29 +6412,7 @@ impl ShotBarPopulation {
     }
 }
 
-/// Return the exact base value consumed by the live shot threshold formula.
-pub fn fc_sim_live_shot_bar_base() -> f32 {
-    ShotBarPopulation::base()
-}
-
-/// Set or clear the early-match shot-settling window for the active live tick.
-/// Zero disables the settling window; None restores the environment/default path.
-pub fn set_fc_sim_live_shot_settle_ms(value: Option<u64>) {
-    let validated = value.filter(|v| *v <= 1_800_000);
-    FC_SIM_LIVE_SHOT_SETTLE_MS.with(|slot| slot.set(validated));
-}
-
-/// Return the exact settling window consumed by the shot appetite formula.
-pub fn fc_sim_live_shot_settle_ms() -> u64 {
-    if let Some(value) = FC_SIM_LIVE_SHOT_SETTLE_MS.with(|slot| slot.get()) {
-        return value;
-    }
-    var("OF_SHOT_SETTLE_MS")
-        .ok()
-        .and_then(|value| value.parse::<u64>().ok())
-        .unwrap_or(900_000)
-}
-/// The base the three reliefs, the spread and the floor were all sized
+ /// The base the three reliefs, the spread and the floor were all sized
 /// against. Changing this re-shapes the bar; changing `SHOT_BAR_BASE`
 /// does not.
 const RELIEF_REFERENCE_BASE: f32 = 0.520;
