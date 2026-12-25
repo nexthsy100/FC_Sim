@@ -845,8 +845,8 @@ impl OpenFootballRuntime {
                 fixture_id, applied_marking_read_span);
             fc_print!("[FC_Sim][LIVE_MATCH_STARTED] fixture_id={} home={} away={} date={} seed={:?} diagnostics_reset=true",
                 fixture_id, home_club_id, away_club_id, date, config.seed);
-            drop(balance_guard);
             let session = LiveMatchSession::<840, 545>::new(home, away, config);
+            drop(balance_guard);
             let session_id = NEXT_LIVE_MATCH_SESSION_ID.fetch_add(1, Ordering::Relaxed);
             let snapshot = session.snapshot();
             let career_player_metadata = player_states.get("__career_player").cloned();
@@ -860,7 +860,7 @@ impl OpenFootballRuntime {
         let response = match result {
             Ok(payload) => payload,
             Err(error) => {
-                // A failed start must never leave a process-wide override behind.
+                // A failed start must never leave a thread-local override behind.
                 LiveMatchBalance::clear();
                 format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))
             }
