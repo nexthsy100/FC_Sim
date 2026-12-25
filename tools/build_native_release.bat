@@ -43,7 +43,7 @@ set "STAGE=CORE_LOOSE_BALL_TESTS"
 cargo test --locked --manifest-path "%CORE%" --lib loose_ball_chase_tests >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Focused Loose Ball chase tests failed"
+  set "CAUSE=Core compilation or focused Loose Ball chase tests failed; check the first compiler error in the log (the test may not have started)."
   goto :failed
 )
 
@@ -52,7 +52,7 @@ set "STAGE=CORE_INTERCEPTION_TESTS"
 cargo test --locked --manifest-path "%CORE%" --lib interception >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Focused interception tests failed"
+  set "CAUSE=Core compilation or focused interception tests failed; check the first compiler error in the log (the test may not have started)."
   goto :failed
 )
 
@@ -61,7 +61,7 @@ set "STAGE=CORE_MATCH_BALANCE_TESTS"
 cargo test --locked --manifest-path "%CORE%" --lib fc_sim_live_balance >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Live match balance override tests failed"
+  set "CAUSE=Core compilation or live match balance override tests failed; check the first compiler error in the log (the test may not have started)."
   goto :failed
 )
 
