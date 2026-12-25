@@ -497,9 +497,9 @@ impl LiveMatchBalance {
     }
 }
 
-/// Activates the snapshot only while a live match tick is executing.
+/// Activates the snapshot only during live-session initialization or a live tick.
 /// Drop guarantees that batch/preview/other engine calls on this thread do
-/// not inherit the live player's balance settings between ticks.
+/// not inherit the live player's balance settings between those scopes.
 struct LiveMatchBalanceGuard;
 
 impl LiveMatchBalanceGuard {
