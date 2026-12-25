@@ -353,8 +353,9 @@ func _process(delta: float) -> void:
 	if not _started or _live_session_id <= 0:
 		return
 	_live_accumulator += delta
-	# One 10 ms physics iteration per 10 ms of wall time. The match clock
-	# advances 180 ms inside Rust, independently of player/ball movement.
+	# Run ten 10 ms engine iterations for each 100 ms of accumulated wall time.
+	# The engine match clock advances 180 ms per iteration (1.8 s per batch),
+	# giving 18 match-seconds per wall-second at the intended steady-state rate.
 	while _live_accumulator >= 0.10 and _started and _live_session_id > 0:
 		_live_accumulator -= 0.10
 		var advance_started_usec := Time.get_ticks_usec()
