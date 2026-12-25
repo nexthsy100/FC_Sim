@@ -571,6 +571,8 @@ impl BoxMovement {
 
 #[cfg(test)]
 mod fc_sim_live_balance_box_tests {
+    use super::BoxMovement;
+
     #[test]
     fn fc_sim_live_balance_box_staging_roundtrips() {
         BoxMovement::set_fc_sim_live_box_staging(Some(0.460), Some(0.720));
