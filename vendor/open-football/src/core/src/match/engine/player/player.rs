@@ -2165,7 +2165,7 @@ impl MatchPlayer {
         }
         t.prev_velocity = vel;
 
-        if t.win_ticks >= motion_diag::WINDOW_TICKS {
+        if t_ms.saturating_sub(t.win_start_t_ms) >= motion_diag::MOTION_WINDOW_MS {
             let net = (pos - t.win_start).norm();
             motion_diag::MotionDiagnostics::record_window(
                 id,
@@ -2181,8 +2181,7 @@ impl MatchPlayer {
                 t.win_ticks,
             );
             // Emit the player's actual match-clock interval alongside the
-            // tick-count window. This lets the ball and player windows be aligned
-            // from logs rather than assuming 100 sampled ticks always equal 1000 ms.
+            // time-based window. Sample counts can vary with Full-AI cadence.
             println!(
                 "[MatchPlayerMovementWindowTimeDiag] player_id={} t_start_ms={} t_end_ms={} duration_ms={} ticks={} classification=WINDOW_CLOCK_AUDIT",
                 id, t.win_start_t_ms, t_ms, t_ms.saturating_sub(t.win_start_t_ms), t.win_ticks
