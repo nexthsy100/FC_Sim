@@ -44,11 +44,13 @@ func set_value(key: String, value: float) -> bool:
 		push_warning("[MatchBalanceSettings] Unknown setting key=%s" % key)
 		return false
 	var limits: Vector3 = LIMITS[key]
-	if not is_finite(value) or value < limits.x or value > limits.y:
+	if not is_finite(value) or value < limits.x - VALUE_EPSILON or value > limits.y + VALUE_EPSILON:
 		push_warning("[MatchBalanceSettings] Rejected key=%s value=%s range=%s..%s" % [key, value, limits.x, limits.y])
 		return false
 	var previous_value := get_value(key)
-	var next_value := snappedf(value, limits.z)
+	# Vector3 stores limits as float32; tolerate representation noise at endpoints.
+	var bounded_value := clampf(value, limits.x, limits.y)
+	var next_value := snappedf(bounded_value, limits.z)
 	_values[key] = next_value
 	if not _save_settings():
 		_values[key] = previous_value
