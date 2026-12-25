@@ -515,6 +515,52 @@ impl Drop for LiveMatchBalanceGuard {
     }
 }
 
+#[cfg(test)]
+mod live_match_balance_scope_tests {
+    use super::*;
+
+    #[test]
+    fn live_balance_guard_applies_all_seven_values_and_restores_baseline() {
+        let baseline = (
+            ShotBarPopulation::fc_sim_live_shot_bar_base(),
+            ShotBarPopulation::fc_sim_live_shot_settle_ms(),
+            BoxMovement::fc_sim_live_box_approach(),
+            BoxMovement::fc_sim_live_box_strike(),
+            MarkerEvasion::fc_sim_live_evasion_offset(),
+            MarkerEvasion::fc_sim_live_evasion_edge(),
+            MarkerEvasion::fc_sim_live_read_span(),
+        );
+        let balance = LiveMatchBalance {
+            shot_bar_base: 0.731,
+            shot_settle_ms: 123_456,
+            box_approach: 0.431,
+            box_strike: 0.777,
+            evasion_offset: 41.0,
+            evasion_edge: 0.623,
+            marking_read_span: 17.5,
+        };
+
+        {
+            let _guard = LiveMatchBalanceGuard::activate(balance);
+            assert!((ShotBarPopulation::fc_sim_live_shot_bar_base() - balance.shot_bar_base).abs() < 0.0001);
+            assert_eq!(ShotBarPopulation::fc_sim_live_shot_settle_ms(), balance.shot_settle_ms);
+            assert!((BoxMovement::fc_sim_live_box_approach() - balance.box_approach).abs() < 0.0001);
+            assert!((BoxMovement::fc_sim_live_box_strike() - balance.box_strike).abs() < 0.0001);
+            assert!((MarkerEvasion::fc_sim_live_evasion_offset() - balance.evasion_offset).abs() < 0.0001);
+            assert!((MarkerEvasion::fc_sim_live_evasion_edge() - balance.evasion_edge).abs() < 0.0001);
+            assert!((MarkerEvasion::fc_sim_live_read_span() - balance.marking_read_span).abs() < 0.0001);
+        }
+
+        assert!((ShotBarPopulation::fc_sim_live_shot_bar_base() - baseline.0).abs() < 0.0001);
+        assert_eq!(ShotBarPopulation::fc_sim_live_shot_settle_ms(), baseline.1);
+        assert!((BoxMovement::fc_sim_live_box_approach() - baseline.2).abs() < 0.0001);
+        assert!((BoxMovement::fc_sim_live_box_strike() - baseline.3).abs() < 0.0001);
+        assert!((MarkerEvasion::fc_sim_live_evasion_offset() - baseline.4).abs() < 0.0001);
+        assert!((MarkerEvasion::fc_sim_live_evasion_edge() - baseline.5).abs() < 0.0001);
+        assert!((MarkerEvasion::fc_sim_live_read_span() - baseline.6).abs() < 0.0001);
+    }
+}
+
 struct LiveMatchEntry {
     session: LiveMatchSession<840, 545>,
     home_player_ids: Vec<u32>,
@@ -1075,9 +1121,7 @@ impl OpenFootballRuntime {
             serde_json::to_string(&payload)
                 .map_err(|error| format!("Could not serialize completed live fixture: {error}"))
         });
-        ShotBarPopulation::set_fc_sim_live_shot_bar_base(None);
-        BoxMovement::set_fc_sim_live_box_staging(None, None);
-        MarkerEvasion::set_fc_sim_live_evasion_balance(None, None, None);
+        LiveMatchBalance::clear();
         GString::from(result.unwrap_or_else(|error| format!(
             "{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}",
             escape_json_string(&error)
