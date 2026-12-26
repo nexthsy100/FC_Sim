@@ -30,6 +30,7 @@ GameState="*res://scripts/systems/fc_training_game_state.gd"
 SeasonSchedule="*res://scripts/systems/season_schedule.gd"
 FixtureMatchRunner="*res://scripts/systems/fixture_match_runner.gd"
 LeagueStandings="*res://scripts/systems/league_standings.gd"
+GodotMCPChatGPTRuntime="*uid://c6srd3gb4xjbn"
 
 [display]
 
@@ -41,6 +42,10 @@ window/size/window_height_override=1040
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/godot_mcp_chatgpt/plugin.cfg")
 
 [rendering]
 
