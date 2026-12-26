@@ -89,14 +89,20 @@ impl PassOriginRestart {
     /// covers choosing a target, organising the wall and setting up.
     /// Shape changes overlap preparation and the chasing side can hurry.
     pub fn set_routine_ticks(self) -> u64 {
+        // FC_Sim compresses the match clock by 18x while the physics
+        // clock remains the real simulation tick. Keep routine setup beats
+        // on that compressed match-time scale; 2.0's fetch/run-up movement
+        // remains simulated separately before this routine phase.
         match self {
-            PassOriginRestart::ThrowIn => 1_150,
-            // Goal kicks wait separately for the shape and a clear area.
-            PassOriginRestart::GoalKick => 250,
-            PassOriginRestart::Corner => 2_100,
-            PassOriginRestart::DirectFreeKick => 2_400,
-            PassOriginRestart::IndirectFreeKick => 1_500,
-            PassOriginRestart::Penalty => 6_000,
+            // 10 match seconds at 18x compression = 56 physics ticks.
+            PassOriginRestart::ThrowIn => 56,
+            // 1.0 s placing beat; legal area clearance is enforced by setup.
+            PassOriginRestart::GoalKick => 100,
+            PassOriginRestart::Corner => 1_500,
+            // Short placing beats; RestartShape still enforces retreat/wall rules.
+            PassOriginRestart::DirectFreeKick => 80,
+            PassOriginRestart::IndirectFreeKick => 60,
+            PassOriginRestart::Penalty => 4_000,
             PassOriginRestart::OpenPlay | PassOriginRestart::DropBall => 0,
         }
     }
