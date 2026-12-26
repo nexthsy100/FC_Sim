@@ -1691,3 +1691,31 @@ mod state_id_tests {
         assert!(!PlayerState::Goalkeeper(GoalkeeperState::TakeBall).is_committed_action());
     }
 }
+
+
+// FC_Sim regression coverage for the queued live-player action API.
+#[cfg(test)]
+mod fc_user_action_tests {
+    use super::{DefenderState, ForwardState, GoalkeeperState, MidfielderState, PlayerState, UserActionCommand};
+    use crate::PlayerFieldPositionGroup::{Defender, Forward, Goalkeeper, Midfielder};
+
+    #[test]
+    fn user_action_destinations_match_supported_role_states() {
+        assert_eq!(UserActionCommand::Pass.destination(Defender), Some(PlayerState::Defender(DefenderState::Passing)));
+        assert_eq!(UserActionCommand::Shoot.destination(Defender), Some(PlayerState::Defender(DefenderState::Shooting)));
+        assert_eq!(UserActionCommand::Dribble.destination(Defender), None);
+
+        assert_eq!(UserActionCommand::Pass.destination(Midfielder), Some(PlayerState::Midfielder(MidfielderState::Passing)));
+        assert_eq!(UserActionCommand::Shoot.destination(Midfielder), Some(PlayerState::Midfielder(MidfielderState::Shooting)));
+        assert_eq!(UserActionCommand::Dribble.destination(Midfielder), Some(PlayerState::Midfielder(MidfielderState::Dribbling)));
+
+        assert_eq!(UserActionCommand::Pass.destination(Forward), Some(PlayerState::Forward(ForwardState::Passing)));
+        assert_eq!(UserActionCommand::Shoot.destination(Forward), Some(PlayerState::Forward(ForwardState::Shooting)));
+        assert_eq!(UserActionCommand::Dribble.destination(Forward), Some(PlayerState::Forward(ForwardState::Dribbling)));
+
+        for command in [UserActionCommand::Pass, UserActionCommand::Shoot, UserActionCommand::Dribble] {
+            assert_eq!(command.destination(Goalkeeper), None);
+        }
+        let _ = GoalkeeperState::ALL;
+    }
+}
