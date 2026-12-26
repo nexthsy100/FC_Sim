@@ -3,11 +3,84 @@
 [INFO] Expected branch=upgrade/open-football-2.0.0
 [INFO] GODOT_EXE=D:\godot\Godot_v472.exe
    Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
-error[E0432]: unresolved import `engine::MATCH_TIME_INCREMENT_MS`
-  --> src\core\src\match\mod.rs:73:5
-   |
-73 |     MATCH_TIME_INCREMENT_MS,
-   |     ^^^^^^^^^^^^^^^^^^^^^^^ no `MATCH_TIME_INCREMENT_MS` in `r#match::engine`
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 04s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
 
-For more information about this error, try `rustc --explain E0432`.
-error: could not compile `core` (lib test) due to 1 previous error
+running 1 test
+test r#match::engine::player::state::fc_user_action_tests::user_action_destinations_match_supported_role_states ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7378 filtered out; finished in 0.00s
+
+[0%] FC_Sim focused checks and Release DLL build
+[INFO] PROJECT=D:\FC\FC_Sim
+[INFO] LOG=D:\FC\FC_Sim\Log\native_release_build.txt
+[10%] STAGE=CORE_LOOSE_BALL_TESTS
+[25%] STAGE=CORE_INTERCEPTION_TESTS
+[35%] STAGE=CORE_MATCH_BALANCE_TESTS
+[40%] STAGE=NATIVE_MATCH_BALANCE_SCOPE_TESTS
+
+[ERROR] STAGE=NATIVE_MATCH_BALANCE_SCOPE_TESTS
+[ERROR] EXIT_CODE=101
+[ERROR] CAUSE=Native live balance scope regression test failed; check the first compiler or assertion error in the log.
+[ERROR] LOG=D:\FC\FC_Sim\Log\native_release_build.txt
+[ERROR] LOG_TAIL:
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 7349 filtered out; finished in 0.02s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.60s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
+
+running 39 tests
+test r#match::engine::ball::ball::contest::interception::interception_contest_tests::a_ball_through_his_feet_is_a_real_chance ... ok
+test r#match::engine::ball::ball::contest::interception::interception_contest_tests::a_driven_ball_is_harder ... ok
+test r#match::engine::ball::ball::contest::interception::interception_contest_tests::a_man_already_in_the_lane_asks_less_of_his_read ... ok
+test r#match::engine::ball::ball::contest::interception::interception_contest_tests::he_needs_time_to_read_it ... ok
+test r#match::engine::ball::ball::contest::interception::interception_contest_tests::the_extra_control_is_for_a_roller_at_his_feet ... ok
+test r#match::engine::ball::ball::contest::interception::interception_contest_tests::nothing_is_a_certainty ... ok
+test r#match::engine::ball::ball::contest::interception::interception_contest_tests::the_sharper_reader_is_ready_sooner ... ok
+test r#match::engine::ball::ball::contest::interception::interception_contest_tests::the_chance_falls_with_the_stretch_to_zero_at_the_edge ... ok
+test r#match::engine::ball::ball::contest::interception::interception_duel_tests::an_even_duel_resolves_identically_at_every_level ... ok
+test r#match::engine::ball::ball::contest::interception::interception_duel_tests::the_axis_is_monotone_and_bounded ... ok
+test r#match::engine::ball::ball::contest::interception::interception_duel_tests::the_edge_still_decides_the_duel ... ok
+test r#match::engine::player::statistics::tests::block_zone_credit_independent_of_interception ... ok
+test r#match::engine::player::statistics::tests::controlled_block_credits_both_block_and_interception ... ok
+test r#match::engine::player::statistics::tests::middle_third_interception_records_middle_third_only ... ok
+test r#match::engine::tests::defender_law_tests::a_kept_block_is_one_block_and_no_interception ... ok
+test r#match::engine::tests::interception_tests::a_ball_charged_down_keeps_heading_for_the_goal_line ... ok
+test r#match::engine::tests::interception_tests::a_charge_down_meets_a_ball_a_lunge_cannot_reach ... ok
+test r#match::engine::tests::door_contract_tests::a_carried_ball_is_not_an_interception ... ok
+test r#match::engine::tests::door_contract_tests::a_pass_he_cannot_reach_first_is_not_an_interception ... ok
+test r#match::engine::tests::interception_tests::a_cross_past_a_closer_is_still_possible_with_less_appetite ... ok
+test r#match::engine::tests::interception_tests::a_man_already_rolled_is_not_rolled_again ... ok
+test r#match::engine::tests::interception_tests::a_pass_beside_him_is_never_turned_and_never_credited ... ok
+test r#match::engine::tests::interception_tests::a_read_block_is_sent_away_from_goal ... ok
+test r#match::engine::tests::interception_tests::an_interception_on_the_run_carries_the_ball_away_with_him ... ok
+test r#match::engine::tests::interception_tests::moving_after_release_does_not_change_who_was_set_for_the_pass ... ok
+test r#match::engine::tests::interception_tests::the_block_channel_does_not_consume_his_interception ... ok
+test r#match::engine::tests::interception_tests::the_ball_over_him_beats_the_ball_through_him ... ok
+test r#match::engine::tests::interception_tests::the_passer_prices_a_block_he_cannot_intercept ... ok
+test r#match::engine::tests::interception_tests::a_pass_through_his_feet_keeps_its_pace_and_line_until_he_meets_it ... ok
+test r#match::engine::tests::interception_tests::the_receiver_keeps_the_ball_a_trailing_defender_cannot_reach_first ... ok
+test r#match::engine::tests::interception_tests::the_striker_and_the_contest_measure_one_geometry ... ok
+test r#match::engine::tests::interception_tests::a_defender_inside_the_receivers_last_stride_still_contests ... ok
+test r#match::engine::tests::interception_tests::the_roll_is_made_where_the_ball_draws_level_with_him ... ok
+test r#match::engine::tests::interception_tests::the_man_behind_the_ball_gets_nothing ... ok
+test r#match::engine::tests::interception_tests::every_man_the_ball_passes_gets_his_own_roll ... ok
+test r#match::engine::tests::interception_tests::a_ball_just_struck_is_gone_before_the_man_beside_the_passer_moves ... ok
+test r#match::engine::tests::interception_tests::through_his_feet_is_often_taken_and_a_stretch_rarely_is ... ok
+test r#match::engine::tests::interception_tests::better_readers_win_more_of_the_same_passes_with_the_same_random_draws ... ok
+test r#match::engine::tests::interception_tests::a_driven_ball_is_harder_to_take ... ok
+
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 7340 filtered out; finished in 3.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.60s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
+
+running 3 tests
+test r#match::engine::player::strategies::shared::players::ops::attacking::forward_shot_decision::fc_sim_shot_bar_config_tests::fc_sim_live_balance_shot_bar_override_roundtrips ... ok
+test r#match::engine::player::strategies::shared::players::ops::attacking::forward_shot_decision::fc_sim_shot_bar_config_tests::fc_sim_live_balance_shot_settle_override_supports_zero_and_positive_windows ... ok
+test r#match::engine::player::strategies::shared::players::ops::duels::marker_evasion::fc_sim_live_balance_evasion_tests::fc_sim_live_balance_evasion_values_roundtrip ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 7376 filtered out; finished in 0.00s
+
+error: cannot update the lock file D:\FC\FC_Sim\native\Cargo.lock because --locked was passed to prevent this
+help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
