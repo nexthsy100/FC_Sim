@@ -149,3 +149,16 @@ Compared the stable baseline vendor tree with upstream v1.9.330 and v2.0.0:
 - Restored `ShotFate` at the v2.0.0 centralized shot-fate close point. The new line reports current tick, outcome, and distance; removed legacy xG/xGOT/shooter fields are not fabricated.
 - Restored bounded `HomeAdvantageSkillRefresh`, `HomeAdvantageSkillRefreshPriced`, and `HomeAdvantageSkillRefreshDone` diagnostics around the v2.0.0 skill-read refresh path.
 - Source-level tag checks confirm these diagnostic families are present in the upgrade branch. `PassingPathDiag`, `RunningPathDiag`, and the player movement-window output contract still require a dedicated audit. No Rust compile/test result is claimed.
+
+
+### Ball-exit diagnostic audit — 2026-12-27
+- Compared the stable and upgrade versions of `ball/ball/tick.rs`.
+- The v2.0.0 port retained the centralized `census_shot_fate` implementation, but omitted its call on two early-return paths: when the ball is already in the goal net and while an awaited restart remains active.
+- Restored the `match-logs`-gated census call on both paths in commit `0d436086e11bfbe6f619250b72ae092bc2b49a61`. The normal live-tick path and the existing restart census-close path were left intact.
+- Source-level verification confirms both calls are present. This is not a Rust compile or runtime pass.
+
+### Player movement diagnostic gap — still open
+- The stable `player/player.rs` emits `MatchPlayerMovementWindowDiag` once per player per elapsed movement window, with velocity-result, take-ball, waypoint, boundary-clamp, and route-context counters.
+- The upgrade `player/player.rs` retains the older compact `MotionDiagnostics::record_window` path but does not contain the `MatchPlayerMovementWindowDiag` or `MatchPlayerMovementWindowTimeDiag` output. The associated stable-only window counters and sample collection also need a semantic port; adding only a println would be incomplete.
+- The exact strings `PassingPathDiag` and `RunningPathDiag` were not found in the audited stable/upgrade `player.rs`, `state.rs`, or `native/src/lib.rs` files. Their prior output source remains unresolved; no claim is made that they are globally absent.
+- Next: trace the movement-window counter producers and their call sites across the 40 overlapping engine files, then port the smallest complete instrumentation unit while retaining v2.0.0 movement behavior. In parallel, continue the ownership/restart semantic diff before attempting local compilation.
