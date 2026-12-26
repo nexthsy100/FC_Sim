@@ -135,6 +135,11 @@ if exist "%LOG%" (
  powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%LOG%' -Tail 60"
  echo ----- END VERIFY LOG TAIL -----
 )
+if /I "%STAGE%"=="GODOT_EDITOR_PROJECT_SCAN" if exist "%PARSE_LOG%" (
+ echo ----- GODOT PROJECT SCAN LOG TAIL -----
+ powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%PARSE_LOG%' -Tail 80"
+ echo ----- END GODOT PROJECT SCAN LOG TAIL -----
+)
 if /I "%STAGE%"=="BUILD_AND_FOCUSED_TESTS" if exist "%BUILD_LOG%" (
  echo ----- BUILD LOG TAIL -----
  powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%BUILD_LOG%' -Tail 60"
