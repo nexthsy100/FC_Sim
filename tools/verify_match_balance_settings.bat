@@ -90,8 +90,10 @@ set "STAGE=GODOT_SETTINGS_SCENE_SMOKE"
 echo [95%%] GODOT_SETTINGS_SCENE_SMOKE
 echo GODOT_EXE=%GODOT_EXE%
 echo USER_DATA=%VERIFY_USER_DATA%
+set "FC_SIM_SAFE_VERIFY=1"
 "%GODOT_EXE%" --headless --path "%ROOT%" --user-data-dir "%VERIFY_USER_DATA%" --script "tools/verify_match_balance_settings.gd" > "%RAW_LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
+set "FC_SIM_SAFE_VERIFY="
 if exist "%RAW_LOG%" (
  type "%RAW_LOG%" >> "%LOG%"
  del "%RAW_LOG%" >nul 2>&1
