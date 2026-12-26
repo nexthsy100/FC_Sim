@@ -297,3 +297,79 @@
 - 파싱 단계는 실제 게임 실행이나 경기 advance를 호출하지 않는다.
 - 실패 시 `STAGE`, `EXIT_CODE`, `CAUSE`와 파싱 로그 경로를 CMD에 표시한다.
 - 아직 사용자의 Windows 로컬 환경에서 실행한 결과는 없으므로 통과로 간주하지 않는다.
+
+
+## 2026-12-26 실행 경로 추적 및 검증 보강
+
+### 1. 설정 Smoke Test의 가짜 경기 컨텍스트
+
+기존 설정 Smoke Test는 match_start.tscn을 인스턴스화하면서 SeasonSchedule의 선택 경기와 CareerProfile이 비어 있어 다음 오류를 출력할 수 있었다.
+
+- [MatchStart] 경기 일정 또는 커리어 프로필을 찾을 수 없습니다.
+
+이는 설정 화면 검증에 필요하지 않은 경기 컨텍스트 누락이었다. 다음과 같이 보완했다.
+
+- 검증 프로세스 메모리에만 FC_SEOUL vs DAEJEON_HANA, 2027 K1 R01 테스트 fixture를 주입한다.
+- 테스트 커리어 프로필도 메모리에만 주입하며 파일로 저장하지 않는다.
+- FC_SIM_SAFE_VERIFY=1일 때 MatchStart는 경기 화면 데이터와 라이브 설정 슬라이더까지만 구성한다.
+- 이 모드에서는 네이티브 선발 미리보기 호출을 생략하고 경기 시작 버튼을 비활성화한다.
+- 검증 종료 시 별도 프로세스와 격리 user-data 디렉터리가 폐기된다.
+
+성공 로그에 SAFE_FIXTURE_INJECTED와 SAFE_VERIFY_CONTEXT_READY가 모두 있어야 테스트 컨텍스트 주입이 확인된 것이다. 이 경로는 실제 경기 시작이나 match tick을 실행하지 않는다.
+
+### 2. 7개 설정값의 실제 전달 경로와 적용 시점
+
+Godot 설정 저장만으로 엔진 적용이 끝나는 것은 아니다. 현재 소스 경로는 다음과 같다.
+
+1. MatchBalanceSettings.get_native_payload()가 7개 값을 Dictionary로 복제한다.
+2. FixtureMatchRunner.begin_live_fixture()가 이 Dictionary를 state_payload["__match_balance"]에 넣어 JSON으로 직렬화한다.
+3. Native begin_live_fixture가 7개 필드의 숫자형/범위를 검사하고 LiveMatchBalance로 변환한다.
+4. LiveMatchBalanceGuard가 경기 세션 생성과 각 live advance 범위에서 엔진 override를 활성화한다.
+5. 각 엔진 getter를 다시 읽어 [MatchBalanceApplied] / [MatchBalanceTickApplied]에 기록한다.
+6. Guard가 범위를 벗어날 때 모든 override를 기본 상태로 복원한다.
+
+| 설정 | 엔진 소비 지점 | 적용 시점 / 실제 역할 |
+|---|---|---|
+| shot_bar_base | ShotBarPopulation::base() → ForwardShot::threshold() | 경기 시작 시 세션 생성 및 각 live advance. 슈팅 의향과 비교하는 기준 막대 전체 높이를 조정한다. 슈팅 정확도/선방률은 변경하지 않는다. |
+| shot_settle_ms | ShotBarPopulation::fc_sim_live_shot_settle_ms() → ForwardShot::situational() | 경기 시계가 설정 시간에 도달하기 전 situational appetite에 0.55 + 0.45 × progress 보정을 적용한다. 0이면 초반 안정화 보정이 없다. |
+| box_approach | BoxMovement::approach() | 공격 진행도가 해당 값에 도달할 때 박스 점유 선수의 접근/스테이징 단계가 시작된다. 값을 높이면 시작이 늦어진다. |
+| box_strike | BoxMovement::strike() | 접근 단계가 마무리/도착 단계로 넘어가는 공격 진행도 기준이다. 값을 높이면 마무리 위치 도달이 늦어진다. |
+| evasion_offset | MarkerEvasion::max_offset() | 마커 회피 목표점에 곱해지는 최대 공간 오프셋의 크기다. |
+| evasion_edge | MarkerEvasion::edge_spread() | 공격수와 마커의 능력 차이가 경합 edge에 반영되는 폭이다. 최종 edge는 0.5 + (mover - holder) × edge_spread를 0.05~0.95로 제한한다. |
+| marking_read_span | MarkerEvasion::read_span() | 수비수의 마킹 읽기/예측 지연 폭을 결정한다. MarkerEvasion의 read-span override로 전달된다. |
+
+경기 중 변경은 Godot에서 값을 저장한 뒤 update_live_fixture_balance를 호출한다. Native는 세션의 다음 advance 적용용 설정을 갱신하고 LIVE_MATCH_BALANCE_UPDATED를 반환한다. 다음 advance_live_fixture에서 이전 슈팅 진단 구간을 PRE_BALANCE_UPDATE로 닫고, 진단 카운터만 초기화한 다음 새 7개 값을 getter로 읽어 MatchBalanceTickApplied를 출력하고 그 advance에 적용한다. 선수/공/경기 시계는 초기화하지 않는다.
+
+### 3. Appetite와 Threshold의 실제 판정식
+
+현재 판정은 다음 두 값을 계산해 비교한다.
+
+- Appetite: urge ^ discernment × boldness × situational × desire × shot_history
+- Threshold: max((shape × (shot_bar_base / 0.520) × population), (0.20 × (shot_bar_base / 0.520) × population))
+- shape = 0.520 + spread × 0.24 - range_ease
+- population = clamp(1 + (양 팀 평균 attacking_quality - 0.638) × population_slope, min_scale, max_scale)
+
+Appetite가 Threshold 이상이면 Shoot다. 미달이면 더 좋은 위치의 동료가 있을 때 Pass, 제한된 상황에서 유효한 패스 출구가 있을 때 Pass, 나머지는 Hold다. 따라서 hold_after_roll은 골키퍼 선방이나 슈팅 정확도 문제가 아니라 슈팅 선택 비교에서 탈락하고 패스 조건도 충족하지 못한 결과다.
+
+추가로 중요한 구현 특성:
+
+- spread/threshold는 선수 ID와 해당 소유권 시작 tick을 이용해 possession 단위로 고정된다. 같은 선수가 공을 계속 소유하는 동안 매 tick마다 새 확률을 다시 뽑는 구조가 아니다.
+- shot_settle_ms는 Appetite의 situational 구성 요소를 경기 초반에 낮추는 값이다.
+- shot_bar_base는 Threshold를 조절하는 값이다. 값을 낮추면 Shoot 판정이 더 자주 통과할 수 있지만, 슈팅 정확도나 xG를 직접 높이지 않는다.
+- ForwardShotOpportunityTrace는 개별 소유권의 appetite/threshold 구성요소와 gap을 추적한다. ForwardShotOpportunityBand는 거리대별 고유 기회 수, Shoot/Pass/Hold, threshold 통과 기회, 평균 appetite/threshold/gap을 요약한다.
+- ForwardShotDecisionDiag의 roll 횟수는 판정 평가 횟수다. 고유 possession 수와 동일하다고 해석하면 안 된다.
+
+이전 로그의 155 roll 도달 / 2 승인 / 153 Hold는 비교 지점이 슈팅 정확도나 골키퍼가 아니라 Appetite-Threshold 및 이후 Pass/Hold 분기임을 확인해 준다. 다만 그 로그에는 경기 중 설정 변경 전후가 합산되어 있으므로 새 값의 효과를 판정하는 기준 데이터로 사용하지 않는다. 이후에는 PRE_BALANCE_UPDATE와 FINAL_WHISTLE 구간을 분리해 비교한다.
+
+### 4. 검증 범위와 남은 확인
+
+- [x] 설정 Smoke Test에 격리 메모리 fixture/profile 주입 및 실제 경기 시작 차단
+- [x] Smoke Test에서 7개 payload key와 기본값을 개별 확인
+- [x] Native live-balance guard 테스트에서 7개 getter 적용 및 guard 종료 후 복원 확인
+- [x] 7개 값의 Godot → FixtureMatchRunner → Native parse → Core setter/getter 경로 소스 추적
+- [x] 경기 중 설정 변경 API의 다음 advance 적용 시점 소스 추적
+- [x] Appetite/Threshold 및 Hold/Pass/Shoot 분기 소스 추적
+- [ ] 사용자의 Windows 환경에서 새 안전 Smoke Test 및 native focused tests 재실행
+- [ ] 실제 경기에서 시작 시 7개 MatchBalanceApplied 로그 확인
+- [ ] 실제 경기 중 한 설정 변경 후 MatchBalanceUpdated → LIVE_BALANCE_UPDATE_CONFIRMED → 다음 advance의 MatchBalanceTickApplied 순서 확인
+- [ ] 설정별 경기 변화량은 승인된 대표 경기 A/B 비교로 확인. 이번 Smoke Test는 경기를 실행하지 않으므로 변화량을 검증한 것으로 간주하지 않는다.
