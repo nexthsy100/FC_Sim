@@ -3996,7 +3996,7 @@ mod fc_sim_halftime_balance_ab {
             assert!(session.start_second_half(),
                 "SECOND_HALF_START_FAILED fixture={fixture_id}");
 
-            let first_stats = capture_half_stats();
+            let first_stats = capture_half_stats("FIRST_HALF");
             helper_diag::HelperDiag::reset();
             time_band_diag::TimeBandDiag::reset();
 
@@ -4008,7 +4008,7 @@ mod fc_sim_halftime_balance_ab {
             advance_to_fulltime(&mut session, second_balance, &fixture_id);
             let fulltime = session.snapshot();
             assert!(fulltime.is_finished, "FULLTIME_FLAG_MISSING fixture={fixture_id}");
-            let second_stats = capture_half_stats();
+            let second_stats = capture_half_stats("SECOND_HALF");
 
             total_first.decisions += first_stats.decisions;
             total_first.reached_roll += first_stats.reached_roll;
