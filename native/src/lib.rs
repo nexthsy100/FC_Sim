@@ -495,25 +495,44 @@ fn parse_live_match_balance(parsed: &serde_json::Value) -> Result<LiveMatchBalan
         read("box_strike"), read("evasion_offset"), read("evasion_edge"),
         read("marking_read_span"),
     );
-    let valid = values.0.is_finite() && (0.500..=1.200).contains(&values.0)
-        && values.1.is_finite() && values.1.fract() == 0.0
-        && (0.0..=1800000.0).contains(&values.1)
-        && values.2.is_finite() && (0.400..=0.480).contains(&values.2)
-        && values.3.is_finite() && (0.650..=0.850).contains(&values.3)
-        && values.4.is_finite() && (28.0..=64.0).contains(&values.4)
-        && values.5.is_finite() && (0.500..=0.850).contains(&values.5)
-        && values.6.is_finite() && (14.0..=24.0).contains(&values.6);
-    if !valid {
-        return Err(String::from("one or more live match balance values are outside allowed ranges"));
+    // Godot slider limits are stored in Vector3 (float32). A legal endpoint
+    // such as 0.650 can therefore arrive as 0.649999976 in JSON. Accept only
+    // tiny representation noise, then clamp to the authoritative native range.
+    const FLOAT_BOUNDARY_EPSILON: f64 = 0.00001;
+    let in_range = |value: f64, min: f64, max: f64| {
+        value.is_finite()
+            && value >= min - FLOAT_BOUNDARY_EPSILON
+            && value <= max + FLOAT_BOUNDARY_EPSILON
+    };
+    let checks = [
+        ("shot_bar_base", values.0, 0.500, 1.200),
+        ("box_approach", values.2, 0.400, 0.480),
+        ("box_strike", values.3, 0.650, 0.850),
+        ("evasion_offset", values.4, 28.0, 64.0),
+        ("evasion_edge", values.5, 0.500, 0.850),
+        ("marking_read_span", values.6, 14.0, 24.0),
+    ];
+    for (key, value, min, max) in checks {
+        if !in_range(value, min, max) {
+            return Err(format!(
+                "live match balance field {key}={value} outside allowed range {min}..={max}"
+            ));
+        }
+    }
+    if !values.1.is_finite() || values.1.fract() != 0.0 || !(0.0..=1800000.0).contains(&values.1) {
+        return Err(format!(
+            "live match balance field shot_settle_ms={} must be an integer in 0..=1800000",
+            values.1
+        ));
     }
     Ok(LiveMatchBalance {
-        shot_bar_base: values.0 as f32,
-        shot_settle_ms: values.1.round() as u64,
-        box_approach: values.2 as f32,
-        box_strike: values.3 as f32,
-        evasion_offset: values.4 as f32,
-        evasion_edge: values.5 as f32,
-        marking_read_span: values.6 as f32,
+        shot_bar_base: values.0.clamp(0.500, 1.200) as f32,
+        shot_settle_ms: values.1 as u64,
+        box_approach: values.2.clamp(0.400, 0.480) as f32,
+        box_strike: values.3.clamp(0.650, 0.850) as f32,
+        evasion_offset: values.4.clamp(28.0, 64.0) as f32,
+        evasion_edge: values.5.clamp(0.500, 0.850) as f32,
+        marking_read_span: values.6.clamp(14.0, 24.0) as f32,
     })
 }
 
@@ -581,6 +600,26 @@ mod live_match_balance_scope_tests {
             "marking_read_span": 24.0
         });
         assert!(parse_live_match_balance(&wrong_type).err().unwrap().contains("shot_bar_base"));
+    }
+
+    #[test]
+    fn live_balance_payload_accepts_float32_slider_endpoints_and_normalizes_them() {
+        let slider_endpoints = serde_json::json!({
+            "shot_bar_base": (1.200_f32 as f64),
+            "shot_settle_ms": 900000,
+            "box_approach": (0.480_f32 as f64),
+            "box_strike": (0.650_f32 as f64),
+            "evasion_offset": (64.0_f32 as f64),
+            "evasion_edge": (0.850_f32 as f64),
+            "marking_read_span": (24.0_f32 as f64)
+        });
+        let balance = parse_live_match_balance(&slider_endpoints)
+            .expect("float32 slider endpoints must be accepted");
+        assert!((balance.shot_bar_base - 1.200).abs() < 0.0001);
+        assert!((balance.box_approach - 0.480).abs() < 0.0001);
+        assert!((balance.box_strike - 0.650).abs() < 0.0001);
+        assert!((balance.evasion_edge - 0.850).abs() < 0.0001);
+        assert!((balance.marking_read_span - 24.0).abs() < 0.0001);
     }
 
     #[test]
