@@ -87,8 +87,20 @@ func _run() -> void:
 		"marking_read_span"
 	]
 	_check(payload.size() == expected_keys.size(), "SEVEN_SETTINGS_IN_NATIVE_PAYLOAD")
+	var expected_defaults := {
+		"shot_bar_base": 0.820,
+		"shot_settle_ms": 900000.0,
+		"box_approach": 0.480,
+		"box_strike": 0.650,
+		"evasion_offset": 64.0,
+		"evasion_edge": 0.850,
+		"marking_read_span": 24.0
+	}
 	for key in expected_keys:
 		_check(payload.has(key), "PAYLOAD_KEY:" + key)
+		if payload.has(key):
+			_check(absf(float(payload[key]) - float(expected_defaults[key])) < 0.0001,
+				"DEFAULT_NATIVE_PAYLOAD_VALUE:" + key)
 
 	var saved_ok: bool = settings.call("set_value", "shot_bar_base", 0.900)
 	_check(saved_ok, "SETTING_SAVE_SUCCEEDS")
@@ -132,7 +144,8 @@ func _run() -> void:
 		if match_screen != null:
 			root.add_child(match_screen)
 			await process_frame
-			_check(str(match_screen.get_node_or_null("SafeArea/Content/Status").text).contains("테스트 경기 데이터 확인 완료"),
+			var safe_status := match_screen.get_node_or_null("SafeArea/Content/Status") as Label
+			_check(safe_status != null and safe_status.text.contains("테스트 경기 데이터 확인 완료"),
 				"SAFE_VERIFY_MATCH_SCREEN_USES_INJECTED_FIXTURE")
 			var start_button := match_screen.get_node_or_null("SafeArea/Content/StartButton") as Button
 			_check(start_button != null and start_button.disabled, "SAFE_VERIFY_MATCH_START_REMAINS_DISABLED")
