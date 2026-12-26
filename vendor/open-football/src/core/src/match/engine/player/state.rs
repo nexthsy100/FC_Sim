@@ -1371,6 +1371,26 @@ impl PlayerMatchState {
         requested.min(walk + (requested - walk).max(0.0) * urgency)
     }
 
+    /// Speed fraction for the restart taker while fetching or carrying the dead ball.
+    /// The current owner is the carrier in v2.0.0; restart_taker identifies the
+    /// designated player for both legs of the retrieval sequence.
+    fn restart_taker_speed_fraction(state: PlayerState, carrying: bool) -> Option<f32> {
+        const RESTART_FETCH_SPEED_FRACTION: f32 = 0.90;
+        const RESTART_CARRY_SPEED_FRACTION: f32 = 0.68;
+        if carrying {
+            Some(RESTART_CARRY_SPEED_FRACTION)
+        } else if matches!(
+            state,
+            PlayerState::Defender(DefenderState::TakeBall)
+                | PlayerState::Midfielder(MidfielderState::TakeBall)
+                | PlayerState::Forward(ForwardState::TakeBall)
+        ) {
+            Some(RESTART_FETCH_SPEED_FRACTION)
+        } else {
+            None
+        }
+    }
+
     fn dead_ball_speed_ceiling(
         player: &MatchPlayer,
         context: &MatchContext,
@@ -1393,6 +1413,19 @@ impl PlayerMatchState {
         if let Some(team) = tick_context.ball.restarting_team
             && player_position_group != PlayerFieldPositionGroup::Goalkeeper
         {
+            // Retrieving and returning the dead ball is presentation downtime,
+            // not live-play movement. Keep the taker's speed physical and
+            // bounded by his conditioned sprint capability, but avoid the
+            // ordinary dead-ball shuffle. In v2.0.0 current_owner is the
+            // carrying signal that replaced the old restart_carrier field.
+            if tick_context.ball.restart_taker == Some(player.id)
+                && let Some(fraction) = Self::restart_taker_speed_fraction(
+                    player.state,
+                    tick_context.ball.current_owner == Some(player.id),
+                )
+            {
+                return sprint_capability * fraction;
+            }
             max_speed = max_speed.min(
                 sprint_capability
                     * MovementEffort::dead_ball_ceiling(
@@ -1833,5 +1866,45 @@ mod fc_user_action_tests {
             assert_eq!(command.destination(Goalkeeper), None);
         }
         let _ = GoalkeeperState::ALL;
+    }
+}
+
+// FC_Sim regression coverage for restart taker retrieval movement.
+#[cfg(test)]
+mod fc_restart_taker_speed_tests {
+    use super::{DefenderState, ForwardState, GoalkeeperState, MidfielderState, PlayerMatchState, PlayerState};
+
+    #[test]
+    fn restart_taker_speed_boost_only_applies_during_fetch_and_carry() {
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Defender(DefenderState::TakeBall), false,
+            ), Some(0.90),
+        );
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Midfielder(MidfielderState::TakeBall), false,
+            ), Some(0.90),
+        );
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Forward(ForwardState::TakeBall), false,
+            ), Some(0.90),
+        );
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Defender(DefenderState::Standing), true,
+            ), Some(0.68),
+        );
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Defender(DefenderState::Standing), false,
+            ), None,
+        );
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Goalkeeper(GoalkeeperState::TakeBall), false,
+            ), None,
+        );
     }
 }
