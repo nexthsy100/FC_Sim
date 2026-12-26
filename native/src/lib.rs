@@ -3802,3 +3802,216 @@ mod fc_sim_full_kleague_round_robin {
         assert_eq!(goal_audit_mismatches, 0, "FULL_SEASON_GOAL_SCORE_RECONCILIATION");
     }
 }
+
+
+// Explicit CI-only experiment: each seeded live session uses 0.820 for the
+// first half, performs the real engine halftime transition, then updates the
+// live balance to 0.900 before the second-half kickoff. This is intentionally
+// ignored by normal cargo test runs; the dedicated Actions workflow opts in.
+#[cfg(test)]
+mod fc_sim_halftime_balance_ab {
+    use super::*;
+    use std::sync::atomic::Ordering::Relaxed;
+
+    const MATCHES: usize = 100;
+    const TICK_BUDGET: usize = 100;
+    const HOME: &str = "SUWON_BLUEWINGS";
+    const AWAY: &str = "FC_SEOUL";
+    const BASE_SEED: u64 = 7_045_471_627_906_345_742;
+
+    fn balance(shot_bar_base: f32) -> LiveMatchBalance {
+        LiveMatchBalance {
+            shot_bar_base,
+            shot_settle_ms: 900_000,
+            box_approach: 0.480,
+            box_strike: 0.650,
+            evasion_offset: 64.0,
+            evasion_edge: 0.850,
+            marking_read_span: 24.0,
+        }
+    }
+
+    #[derive(Default)]
+    struct HalfStats {
+        decisions: u64,
+        reached_roll: u64,
+        approved: u64,
+        pass_deferral: u64,
+        hold_after_roll: u64,
+        shots: u64,
+        on_target: u64,
+        shot_goals: u64,
+    }
+
+    fn capture_half_stats() -> HalfStats {
+        let distance = time_band_diag::TimeBandDiag::distance_snapshot();
+        let mut stats = HalfStats {
+            decisions: helper_diag::CALLS.load(Relaxed),
+            reached_roll: helper_diag::REACHED_ROLL.load(Relaxed),
+            approved: helper_diag::ROLL_PASSED.load(Relaxed),
+            pass_deferral: helper_diag::PASS_DEFERRAL.load(Relaxed),
+            ..HalfStats::default()
+        };
+        stats.hold_after_roll = stats.reached_roll
+            .saturating_sub(stats.approved.saturating_add(stats.pass_deferral));
+        for band in 0..time_band_diag::BANDS {
+            stats.shots += distance[0][band];
+            stats.on_target += distance[7][band];
+            stats.shot_goals += distance[8][band];
+        }
+        stats
+    }
+
+    fn advance_to_halftime(
+        session: &mut LiveMatchSession<840, 545>,
+        first_half_balance: LiveMatchBalance,
+        fixture_id: &str,
+    ) {
+        for _ in 0..10_000 {
+            if session.snapshot().half_time_waiting {
+                return;
+            }
+            let _guard = LiveMatchBalanceGuard::activate(first_half_balance);
+            let finished = session.advance(TICK_BUDGET);
+            assert!(!finished, "MATCH_FINISHED_BEFORE_HALFTIME fixture={fixture_id}");
+        }
+        panic!("HALFTIME_NOT_REACHED fixture={fixture_id}");
+    }
+
+    fn advance_to_fulltime(
+        session: &mut LiveMatchSession<840, 545>,
+        second_half_balance: LiveMatchBalance,
+        fixture_id: &str,
+    ) {
+        for _ in 0..10_000 {
+            if session.snapshot().is_finished {
+                return;
+            }
+            let _guard = LiveMatchBalanceGuard::activate(second_half_balance);
+            if session.advance(TICK_BUDGET) {
+                return;
+            }
+        }
+        panic!("FULLTIME_NOT_REACHED fixture={fixture_id}");
+    }
+
+    #[test]
+    #[ignore = "Runs 100 full seeded live matches with a real halftime balance update; invoked only by the dedicated GitHub Actions workflow."]
+    fn run_100_live_matches_first_half_0820_second_half_0900() {
+        let date = NaiveDate::from_ymd_opt(2027, 3, 1).expect("valid test date");
+        let first_balance = balance(0.820);
+        let second_balance = balance(0.900);
+        let previous_events_mode = MatchRuntime::events_mode();
+        MatchRuntime::set_events_mode(false);
+
+        let mut total_first = HalfStats::default();
+        let mut total_second = HalfStats::default();
+        let mut total_first_half_goals = 0u64;
+        let mut total_second_half_goals = 0u64;
+        let mut total_home_goals = 0u64;
+        let mut total_away_goals = 0u64;
+
+        for index in 0..MATCHES {
+            let seed = BASE_SEED + index as u64;
+            let fixture_id = format!("FC_SIM_BALANCE_AB_{:03}", index + 1);
+            let home = build_kleague_squad(HOME, 1, date)
+                .unwrap_or_else(|error| panic!("HOME_SQUAD_BUILD_FAILED fixture={fixture_id}: {error}"));
+            let away = build_kleague_squad(AWAY, 2, date)
+                .unwrap_or_else(|error| panic!("AWAY_SQUAD_BUILD_FAILED fixture={fixture_id}: {error}"));
+            let fixture = FixtureContext::new(&fixture_id, date, CompetitionKind::League, false);
+            let mut config = MatchEngineConfig::for_fixture(&fixture, false);
+            config.seed = Some(seed);
+            config.match_recordings = false;
+
+            helper_diag::HelperDiag::reset();
+            time_band_diag::TimeBandDiag::reset();
+            let mut session = {
+                let _guard = LiveMatchBalanceGuard::activate(first_balance);
+                LiveMatchSession::<840, 545>::new(home, away, config)
+            };
+            {
+                let _guard = LiveMatchBalanceGuard::activate(first_balance);
+                assert!((ShotBarPopulation::fc_sim_live_shot_bar_base() - 0.820).abs() < 0.0001,
+                    "FIRST_HALF_ENGINE_READBACK_FAILED fixture={fixture_id}");
+            }
+
+            advance_to_halftime(&mut session, first_balance, &fixture_id);
+            let halftime = session.snapshot();
+            assert!(halftime.half_time_waiting, "HALFTIME_WAIT_FLAG_MISSING fixture={fixture_id}");
+            assert!(session.advance_half_time_movement(0),
+                "HALFTIME_RELOCATION_FAILED fixture={fixture_id}");
+            assert!(session.start_second_half(),
+                "SECOND_HALF_START_FAILED fixture={fixture_id}");
+
+            let first_stats = capture_half_stats();
+            helper_diag::HelperDiag::reset();
+            time_band_diag::TimeBandDiag::reset();
+
+            {
+                let _guard = LiveMatchBalanceGuard::activate(second_balance);
+                assert!((ShotBarPopulation::fc_sim_live_shot_bar_base() - 0.900).abs() < 0.0001,
+                    "SECOND_HALF_ENGINE_READBACK_FAILED fixture={fixture_id}");
+            }
+            advance_to_fulltime(&mut session, second_balance, &fixture_id);
+            let fulltime = session.snapshot();
+            assert!(fulltime.is_finished, "FULLTIME_FLAG_MISSING fixture={fixture_id}");
+            let second_stats = capture_half_stats();
+
+            total_first.decisions += first_stats.decisions;
+            total_first.reached_roll += first_stats.reached_roll;
+            total_first.approved += first_stats.approved;
+            total_first.pass_deferral += first_stats.pass_deferral;
+            total_first.hold_after_roll += first_stats.hold_after_roll;
+            total_first.shots += first_stats.shots;
+            total_first.on_target += first_stats.on_target;
+            total_first.shot_goals += first_stats.shot_goals;
+
+            total_second.decisions += second_stats.decisions;
+            total_second.reached_roll += second_stats.reached_roll;
+            total_second.approved += second_stats.approved;
+            total_second.pass_deferral += second_stats.pass_deferral;
+            total_second.hold_after_roll += second_stats.hold_after_roll;
+            total_second.shots += second_stats.shots;
+            total_second.on_target += second_stats.on_target;
+            total_second.shot_goals += second_stats.shot_goals;
+
+            let first_goals = u64::from(halftime.home_score) + u64::from(halftime.away_score);
+            let full_goals = u64::from(fulltime.home_score) + u64::from(fulltime.away_score);
+            let second_goals = full_goals.saturating_sub(first_goals);
+            total_first_half_goals += first_goals;
+            total_second_half_goals += second_goals;
+            total_home_goals += u64::from(fulltime.home_score);
+            total_away_goals += u64::from(fulltime.away_score);
+
+            let result = session.into_result();
+            assert!(result.match_time_ms > 0, "MATCH_DURATION_ZERO fixture={fixture_id}");
+            assert!(!result.player_stats.is_empty(), "PLAYER_STATS_EMPTY fixture={fixture_id}");
+
+            println!(
+                "[FC_SIM_HALFTIME_BALANCE_AB_MATCH] index={} seed={} fixture={} first_bar=0.820 second_bar=0.900 halftime_score={}-{} fulltime_score={}-{} first_shots={} first_sot={} first_shot_goals={} first_decisions={} first_rolls={} first_approved={} first_hold={} second_shots={} second_sot={} second_shot_goals={} second_decisions={} second_rolls={} second_approved={} second_hold={} duration_ms={} status=PASS",
+                index + 1, seed, fixture_id,
+                halftime.home_score, halftime.away_score,
+                fulltime.home_score, fulltime.away_score,
+                first_stats.shots, first_stats.on_target, first_stats.shot_goals,
+                first_stats.decisions, first_stats.reached_roll, first_stats.approved,
+                first_stats.hold_after_roll,
+                second_stats.shots, second_stats.on_target, second_stats.shot_goals,
+                second_stats.decisions, second_stats.reached_roll, second_stats.approved,
+                second_stats.hold_after_roll, result.match_time_ms
+            );
+        }
+
+        MatchRuntime::set_events_mode(previous_events_mode);
+        println!(
+            "[FC_SIM_HALFTIME_BALANCE_AB_SUMMARY] matches={} home={} away={} first_bar=0.820 second_bar=0.900 first_shots={} first_sot={} first_shot_goals={} first_decisions={} first_rolls={} first_approved={} first_hold={} first_half_goals={} second_shots={} second_sot={} second_shot_goals={} second_decisions={} second_rolls={} second_approved={} second_hold={} second_half_goals={} fulltime_home_goals={} fulltime_away_goals={} result=PASS",
+            MATCHES, HOME, AWAY,
+            total_first.shots, total_first.on_target, total_first.shot_goals,
+            total_first.decisions, total_first.reached_roll, total_first.approved,
+            total_first.hold_after_roll, total_first_half_goals,
+            total_second.shots, total_second.on_target, total_second.shot_goals,
+            total_second.decisions, total_second.reached_roll, total_second.approved,
+            total_second.hold_after_roll, total_second_half_goals,
+            total_home_goals, total_away_goals
+        );
+    }
+}
