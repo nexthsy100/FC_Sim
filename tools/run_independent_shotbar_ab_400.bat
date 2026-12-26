@@ -53,7 +53,7 @@ echo [20%%] RUNNING_20_MATCH_COMPARISON
 echo [INFO] Running 10 matches at 0.820 and 10 at 0.920.
 echo [INFO] Full Cargo output is saved to %RAW%
 
-cargo test --quiet --release --manifest-path native/Cargo.toml --lib -- --ignored --exact fc_sim_halftime_balance_ab::run_10_matches_shotbar_0820_vs_0920 --nocapture --test-threads=1 > "%RAW%" 2>&1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "tools\run_independent_shotbar_ab_400.ps1" -OutputPath "%RAW%"
 set "RC=%ERRORLEVEL%"
 
 echo [80%%] EXTRACT_TXT_REPORTS
