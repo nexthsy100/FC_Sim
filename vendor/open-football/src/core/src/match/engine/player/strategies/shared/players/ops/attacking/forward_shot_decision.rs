@@ -7090,22 +7090,6 @@ struct ForwardShot<'a> {
     #[cfg(feature = "match-logs")]
     sight_pressure_clarity: f32,
     sight_cover: f32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_candidates: u32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_inside: u32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_mean_perp: f32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_nearest_perp: f32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_nearest_projection: f32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_nearest_id: u32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_strongest_block: f32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_strongest_id: u32,
     striking_range: f32,
     comfortable: f32,
     reach: f32,
@@ -7174,11 +7158,13 @@ impl<'a> ForwardShot<'a> {
             {
                 helper_diag::HOLD_NO_CLEAR.fetch_add(1, Ordering::Relaxed);
                 TimeBandDiag::record_reject(3, distance);
-                match sight.blind_reason {
-                    1 => helper_diag::HOLD_BLIND_ANGLE.fetch_add(1, Ordering::Relaxed),
-                    2 => helper_diag::HOLD_BLIND_PRESSURE.fetch_add(1, Ordering::Relaxed),
-                    _ => helper_diag::HOLD_BLIND_OTHER.fetch_add(1, Ordering::Relaxed),
-                };
+                // Open Football 2.0 no longer exposes a blind-reason code.
+                // Count only a confirmed angle rejection; otherwise keep an aggregate.
+                if sight.angle_quality <= 0.0 {
+                    helper_diag::HOLD_BLIND_ANGLE.fetch_add(1, Ordering::Relaxed);
+                } else {
+                    helper_diag::HOLD_BLIND_OTHER.fetch_add(1, Ordering::Relaxed);
+                }
                 if sight.lane <= 0.0 {
                     helper_diag::HOLD_NO_LANE.fetch_add(1, Ordering::Relaxed);
                 }
@@ -7237,22 +7223,6 @@ impl<'a> ForwardShot<'a> {
             #[cfg(feature = "match-logs")]
             sight_pressure_clarity: sight.pressure_clarity,
             sight_cover: sight.cover,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_candidates: sight.corridor_candidates,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_inside: sight.corridor_inside,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_mean_perp: sight.corridor_mean_perp,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_nearest_perp: sight.corridor_nearest_perp,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_nearest_projection: sight.corridor_nearest_projection,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_nearest_id: sight.corridor_nearest_id,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_strongest_block: sight.corridor_strongest_block,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_strongest_id: sight.corridor_strongest_id,
             striking_range,
             comfortable,
             reach,
@@ -7960,7 +7930,7 @@ impl<'a> ForwardShot<'a> {
                 ).abs();
                 let outlet_margin_ok = outlet_goal_distance < self.distance - 96.0;
                 format!(
-                    "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} role={:?} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} corridor_candidates={} corridor_inside={} corridor_mean_perp={:.1} corridor_nearest_perp={:.1} corridor_nearest_projection={:.1} corridor_nearest_id={} corridor_strongest_block={:.3} corridor_strongest_id={} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} releasable={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                    "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} role={:?} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} releasable={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
                     self.ctx.context.total_match_time, self.ctx.player.id,
                     self.ctx.current_tick().saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64),
                     self.ctx.tick_context.ball.ownership_duration, self.tag,
@@ -7985,10 +7955,6 @@ impl<'a> ForwardShot<'a> {
                     diag_first_touch_skill, diag_composure_skill, diag_physical_balance, diag_balance_factor,
                     diag_first_time, diag_first_time_factor,
                     self.sight_angle_clarity, diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset,
-                    self.sight_corridor_candidates, self.sight_corridor_inside,
-                    self.sight_corridor_mean_perp, self.sight_corridor_nearest_perp,
-                    self.sight_corridor_nearest_projection, self.sight_corridor_nearest_id,
-                    self.sight_corridor_strongest_block, self.sight_corridor_strongest_id,
                     bar.better_placed, outlet_id, outlet_goal_distance, outlet_goal_margin,
                     outlet_ratio_ok, outlet_margin_ok, outlet_unmarked, releasable,
                     self.ctx.player.position.x, self.ctx.player.position.y, self.ctx.player.position.z,
