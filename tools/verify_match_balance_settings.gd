@@ -35,11 +35,16 @@ func _find_tab_container(node: Node) -> TabContainer:
 func _inject_safe_fixture_context() -> bool:
 	var schedule := root.get_node_or_null("SeasonSchedule")
 	var career := root.get_node_or_null("CareerProfile")
-	if schedule == null or career == null or not TestDatabase.loaded:
+	var database := root.get_node_or_null("TestDatabase")
+	if schedule == null or career == null or database == null:
+		return false
+	if not bool(database.get("loaded")):
 		return false
 	const home_id := "FC_SEOUL"
 	const away_id := "DAEJEON_HANA"
-	if TestDatabase.get_team(home_id).is_empty() or TestDatabase.get_team(away_id).is_empty():
+	if (database.call("get_team", home_id) as Dictionary).is_empty():
+		return false
+	if (database.call("get_team", away_id) as Dictionary).is_empty():
 		return false
 	var fixture_id: String = schedule.call("build_fixture_id", 2027, "K1", 1, home_id, away_id)
 	schedule.set("fixtures", {
