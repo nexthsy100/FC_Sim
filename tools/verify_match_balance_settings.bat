@@ -58,8 +58,30 @@ if not exist "dll\fc_sim_native.dll" (
  goto :failed
 )
 
+set "STAGE=GODOT_PROJECT_SCRIPT_PARSE"
+echo [80%%] GODOT_PROJECT_SCRIPT_PARSE
+set "PARSE_LOG=%ROOT%\Log\godot_project_script_parse.txt"
+"%GODOT_EXE%" --headless --editor --path "%ROOT%" --quit > "%PARSE_LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+ set "CAUSE=Godot editor project scan or script parsing failed. See godot_project_script_parse.txt."
+ goto :failed
+)
+findstr /I /C:"SCRIPT ERROR" /C:"Parse Error" /C:"Failed to load script" "%PARSE_LOG%" >nul
+if not errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Godot reported a script parse/load error. See godot_project_script_parse.txt."
+ goto :failed
+)
+findstr /I /C:"match_start.gd" "%PARSE_LOG%" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Godot project scan did not report match_start.gd; parse verification is inconclusive."
+ goto :failed
+)
+
 set "STAGE=PREPARE_ISOLATED_USER_DATA"
-echo [80%%] PREPARE_ISOLATED_USER_DATA
+echo [85%%] PREPARE_ISOLATED_USER_DATA
 if exist "%VERIFY_USER_DATA%" rmdir /s /q "%VERIFY_USER_DATA%"
 mkdir "%VERIFY_USER_DATA%"
 if errorlevel 1 (
@@ -69,7 +91,7 @@ if errorlevel 1 (
 )
 
 set "STAGE=GODOT_SETTINGS_SCENE_SMOKE"
-echo [90%%] GODOT_SETTINGS_SCENE_SMOKE
+echo [95%%] GODOT_SETTINGS_SCENE_SMOKE
 echo GODOT_EXE=%GODOT_EXE%
 echo USER_DATA=%VERIFY_USER_DATA%
 "%GODOT_EXE%" --headless --path "%ROOT%" --user-data-dir "%VERIFY_USER_DATA%" --script "tools/verify_match_balance_settings.gd" > "%RAW_LOG%" 2>&1
@@ -95,7 +117,7 @@ if not errorlevel 1 (
  goto :failed
 )
 
-echo [100%%] PASS: seven settings, in-match live sliders, native update API and Godot smoke verified
+echo [100%%] PASS: native build, project script parse, seven settings and Godot smoke verified
 echo STAGE=COMPLETE
 echo EXIT_CODE=0
 echo LOG=%LOG%
