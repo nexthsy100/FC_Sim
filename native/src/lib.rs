@@ -804,17 +804,17 @@ fn log_live_shot_diagnostics(fixture_id: &str, session_id: u64, phase: &str) {
     for row in helper_diag::HelperDiag::opportunity_band_summary() {
         fc_print!("[FC_Sim][ForwardShotOpportunityBand] fixture_id={} session_id={} phase={} {}", fixture_id, session_id, phase, row);
     }
-    for trace in helper_diag::HelperDiag::opportunity_trace() {
+    // Keep Godot's bounded output buffer usable: summaries retain all samples,
+    // while detailed opportunity traces are capped to a small representative set.
+    for trace in helper_diag::HelperDiag::opportunity_trace().into_iter().take(3) {
         fc_print!("[FC_Sim][ForwardShotOpportunityTrace] fixture_id={} session_id={} phase={} {}", fixture_id, session_id, phase, trace);
     }
-    const FACTORS: [&str; 31] = [
+    // Emit the factors that explain the decision threshold and appetite.
+    // The remaining factors are available in the in-memory diagnostic snapshot.
+    const FACTORS: [&str; 12] = [
         "urge", "reach", "angle_quality", "lane", "poise", "boldness",
-        "situational", "psychology", "final_appetite", "pressure_clarity",
-        "corridor_clarity", "threshold", "population_quality", "match_standard",
-        "keeper_standard", "defensive_quality", "target_size", "angle_term",
-        "corridor", "clear_run", "pressure_lift", "discernment", "desire",
-        "shot_history", "spread", "range_ease", "bar_shape", "bar_level",
-        "bar_population", "bar_unfloored", "threshold_floor",
+        "situational", "final_appetite", "threshold", "discernment",
+        "desire", "shot_history",
     ];
     const BANDS: [&str; 6] = ["under_48", "48_88", "88_132", "132_176", "176_240", "240_plus"];
     let (sums, samples) = helper_diag::HelperDiag::factor_snapshot();
@@ -844,7 +844,7 @@ fn log_live_shot_diagnostics(fixture_id: &str, session_id: u64, phase: &str) {
         fc_print!("[FC_Sim][ForwardShotHoldTrace] fixture_id={} session_id={} phase={} sample=none reason=no_hold_trace_sampled",
             fixture_id, session_id, phase);
     } else {
-        for trace in hold_traces {
+        for trace in hold_traces.into_iter().take(3) {
             fc_print!("[FC_Sim][ForwardShotHoldTrace] fixture_id={} session_id={} phase={} {}", fixture_id, session_id, phase, trace);
         }
     }
@@ -1128,6 +1128,18 @@ impl OpenFootballRuntime {
                 time_band_diag::TimeBandDiag::reset();
                 fc_print!("[FC_Sim][MatchBalanceDiagnosticBoundary] fixture_id={} session_id={} next_phase=POST_BALANCE_UPDATE counters_reset=true match_state_reset=false",
                     session.fixture_id, session_id);
+                // The pending revision is acknowledged only after the next engine advance.
+                // This avoids reporting a successful tick application before it has occurred.
+                fc_print!("[FC_Sim][MatchBalanceApplyPending] fixture_id={} session_id={} revision={} tick_budget={} phase=WAITING_FOR_ADVANCE",
+                    session.fixture_id, session_id, session.balance_revision, tick_budget);
+            }
+            let match_clock_before = session.session.snapshot().match_clock_ms;
+            let advance_started = std::time::Instant::now();
+            session.session.advance(tick_budget as usize);
+            let advance_elapsed_ms = advance_started.elapsed().as_millis();
+            drop(balance_guard);
+            let snapshot = session.session.snapshot();
+            if session.balance_update_pending {
                 let applied = (
                     ShotBarPopulation::fc_sim_live_shot_bar_base(),
                     ShotBarPopulation::fc_sim_live_shot_settle_ms(),
@@ -1137,19 +1149,18 @@ impl OpenFootballRuntime {
                     MarkerEvasion::fc_sim_live_evasion_edge(),
                     MarkerEvasion::fc_sim_live_read_span(),
                 );
-                let applied_match_clock_ms = session.session.snapshot().match_clock_ms;
-                fc_print!("[FC_Sim][MatchBalanceTickApplied] fixture_id={} session_id={} revision={} values={{\"shot_bar_base\":{:.3},\"shot_settle_ms\":{},\"box_approach\":{:.3},\"box_strike\":{:.3},\"evasion_offset\":{:.1},\"evasion_edge\":{:.3},\"marking_read_span\":{:.1}}} engine_readback=true applied_at_match_clock_ms={} tick_budget={} phase=POST_BALANCE_UPDATE",
+                let clock_delta_ms = snapshot.match_clock_ms.saturating_sub(match_clock_before);
+                let tick_advanced = clock_delta_ms > 0;
+                fc_print!("[FC_Sim][MatchBalanceTickApplied] fixture_id={} session_id={} revision={} values={{\"shot_bar_base\":{:.3},\"shot_settle_ms\":{},\"box_approach\":{:.3},\"box_strike\":{:.3},\"evasion_offset\":{:.1},\"evasion_edge\":{:.3},\"marking_read_span\":{:.1}}} engine_readback=true applied_at_match_clock_ms={} clock_delta_ms={} tick_budget={} tick_advanced={} phase=POST_BALANCE_UPDATE",
                     session.fixture_id, session_id, session.balance_revision,
                     applied.0, applied.1, applied.2, applied.3, applied.4, applied.5, applied.6,
-                    applied_match_clock_ms, tick_budget);
+                    snapshot.match_clock_ms, clock_delta_ms, tick_budget, tick_advanced);
+                if !tick_advanced {
+                    fc_print!("[FC_Sim][MatchBalanceApplyWarning] fixture_id={} session_id={} revision={} reason=NO_MATCH_CLOCK_ADVANCE settings_readback_confirmed=true",
+                        session.fixture_id, session_id, session.balance_revision);
+                }
                 session.balance_update_pending = false;
             }
-            let match_clock_before = session.session.snapshot().match_clock_ms;
-            let advance_started = std::time::Instant::now();
-            session.session.advance(tick_budget as usize);
-            let advance_elapsed_ms = advance_started.elapsed().as_millis();
-            drop(balance_guard);
-            let snapshot = session.session.snapshot();
             if advance_elapsed_ms >= 100 {
                 fc_print!("[FC_Sim][LiveAdvancePerfDiag] fixture_id={} session_id={} elapsed_ms={} tick_budget={} match_clock_before_ms={} match_clock_after_ms={} match_clock_delta_ms={} status={} period={} playing_phase={}",
                     session.fixture_id, session_id, advance_elapsed_ms, tick_budget,
