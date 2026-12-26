@@ -10,7 +10,7 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [PlayerCareerState] loaded players=661 condition_scale=0..10000 fitness_scale=0..10000
 [PlayerCareerStats] loaded matches=0 schema=1
 [PlayerCareerGrowth] loaded career_players=0 frozen_source_attributes=true
-[MatchBalanceSettings] READY values={"box_approach":0.479999989271164,"box_strike":0.649999985471368,"evasion_edge":0.849999981001019,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.819999981671572,"shot_settle_ms":900000.0} source=USER_CONFIG
+[MatchBalanceSettings] READY values={"box_approach":0.479999989271164,"box_strike":0.649999985471368,"evasion_edge":0.849999981001019,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.899999979883432,"shot_settle_ms":900000.0} source=USER_CONFIG
 [SeasonSchedule] SOURCE_LOADED path=res://data/k_league_2027/season_schedule_2027.json
 [SeasonSchedule] loaded fixtures=546 schema=1
 [FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
