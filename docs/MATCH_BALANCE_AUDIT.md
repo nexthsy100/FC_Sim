@@ -373,3 +373,19 @@ Appetite가 Threshold 이상이면 Shoot다. 미달이면 더 좋은 위치의 �
 - [ ] 실제 경기에서 시작 시 7개 MatchBalanceApplied 로그 확인
 - [ ] 실제 경기 중 한 설정 변경 후 MatchBalanceUpdated → LIVE_BALANCE_UPDATE_CONFIRMED → 다음 advance의 MatchBalanceTickApplied 순서 확인
 - [ ] 설정별 경기 변화량은 승인된 대표 경기 A/B 비교로 확인. 이번 Smoke Test는 경기를 실행하지 않으므로 변화량을 검증한 것으로 간주하지 않는다.
+
+### 2026-12-26 추가 — 라이브 밸런스 변경 revision 추적
+
+실제 경기에서 설정 변경 요청과 다음 엔진 advance 적용 로그를 동일 변경 건으로 연결하도록 Native 진단을 보강했다.
+
+- LiveMatchEntry에 세션별 balance_revision을 추가한다. 새 라이브 세션은 revision 0에서 시작하고, 유효한 설정 변경 요청이 수락될 때마다 1씩 증가한다.
+- [MatchBalanceUpdated]에 fixture_id, session_id, revision, 요청된 7개 값을 기록한다. 반환 JSON에도 fixture와 revision을 포함한다.
+- 다음 advance에서 엔진 getter로 다시 읽은 7개 값을 [MatchBalanceTickApplied]에 기록하며, 같은 fixture_id/session_id/revision, 적용 당시 경기 시계, tick budget을 함께 남긴다.
+- 따라서 로그에서 같은 revision의 MatchBalanceUpdated와 MatchBalanceTickApplied가 연결되는지 확인할 수 있다. 슬라이더 변경이 여러 번 다음 advance 전에 들어오면 마지막으로 수락된 revision이 적용되며, 적용 로그는 실제 엔진 readback 값을 보여준다.
+- 이 계측은 값 전달·엔진 적용을 확인하기 위한 것이다. 설정값이 경기 전술/판정 결과에 미친 변화량을 증명하지는 않는다. 슈팅 전후 집계는 기존 PRE_BALANCE_UPDATE 및 FINAL_WHISTLE 구간과 함께 해석한다.
+
+검증 상태:
+- [x] Native 소스에 세션별 revision 및 요청/적용 로그 연결 추가
+- [ ] 로컬 Rust focused tests 및 Release DLL 빌드
+- [ ] Godot 프로젝트 스캔 및 기존 안전 설정 Smoke Test
+- [ ] 실제 경기에서 동일 fixture/session/revision의 요청·적용 로그 확인
