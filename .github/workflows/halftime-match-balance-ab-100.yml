@@ -1,0 +1,103 @@
+name: FC_Sim 100-Match Halftime Shot-Bar A/B
+
+on:
+  push:
+    branches:
+      - balance/match-balance
+    paths:
+      - "native/src/lib.rs"
+      - ".github/workflows/halftime-match-balance-ab-100.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: halftime-match-balance-ab-{{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  live-halftime-ab:
+    name: 100 seeded live matches (0.820 first half / 0.900 second half)
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout FC_Sim and pinned Open Football source
+        uses: actions/checkout@v4
+        with:
+          ref: balance/match-balance
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            native -> native/target
+            vendor/open-football/src/core -> vendor/open-football/src/core/target
+
+      - name: Verify pinned source and prepare logs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f native/Cargo.toml
+          test -f vendor/open-football/src/core/Cargo.toml
+          git submodule status | tee /tmp/fc-sim-submodule-status.txt
+          rustc --version
+          cargo --version
+          mkdir -p Log/actions-match-balance-ab
+
+      - name: Run 100 real live-session halftime updates
+        shell: bash
+        run: |
+          set +e
+          LOG="Log/actions-match-balance-ab/100-match-live-halftime-ab.log"
+          echo "[0%] BUILD_AND_RUN_100_LIVE_MATCHES"
+          echo "FIRST_HALF_SHOT_BAR=0.820"
+          echo "SECOND_HALF_SHOT_BAR=0.900"
+          echo "MATCHES=100"
+          cargo test --release --manifest-path native/Cargo.toml --lib -- \
+            --ignored --exact \
+            fc_sim_halftime_balance_ab::run_100_live_matches_first_half_0820_second_half_0900 \
+            --nocapture --test-threads=1 > "$LOG" 2>&1
+          code=$?
+          if [ "$code" -ne 0 ]; then
+            echo "STAGE=RUN_100_LIVE_HALFTIME_AB"
+            echo "EXIT_CODE=$code"
+            echo "CAUSE=Rust live-session test failed; see artifact log."
+            tail -n 100 "$LOG"
+            exit "$code"
+          fi
+
+          matches=$(grep -c '^\[FC_SIM_HALFTIME_BALANCE_AB_MATCH\]' "$LOG" || true)
+          summary=$(grep '^\[FC_SIM_HALFTIME_BALANCE_AB_SUMMARY\]' "$LOG" | tail -n 1)
+          echo "$summary" | tee Log/actions-match-balance-ab/summary.txt
+          if [ "$matches" -ne 100 ]; then
+            echo "STAGE=VERIFY_MATCH_COUNT"
+            echo "EXIT_CODE=1"
+            echo "CAUSE=Expected 100 completed match records; found $matches."
+            tail -n 100 "$LOG"
+            exit 1
+          fi
+          if [ -z "$summary" ] || ! grep -q 'matches=100' <<< "$summary" || ! grep -q 'result=PASS' <<< "$summary"; then
+            echo "STAGE=VERIFY_BATCH_SUMMARY"
+            echo "EXIT_CODE=1"
+            echo "CAUSE=Final 100-match PASS summary is missing or invalid."
+            tail -n 100 "$LOG"
+            exit 1
+          fi
+          echo "[100%] PASS: completed=$matches first_half_shot_bar=0.820 second_half_shot_bar=0.900"
+
+      - name: Upload A/B logs and summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: halftime-match-balance-ab-100-{{ github.run_id }}
+          path: |
+            Log/actions-match-balance-ab/
+            /tmp/fc-sim-submodule-status.txt
+          if-no-files-found: warn
+          retention-days: 30
