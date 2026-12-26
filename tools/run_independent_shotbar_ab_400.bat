@@ -32,7 +32,8 @@ if not exist "%OUT%" (
   goto :fail
 )
 
-set "RAW=%OUT%\full_console.txt"
+set "RAW=%OUT%\shot_only.txt"
+set "PLAYER_SHOTS=%OUT%\player_shots.txt"
 set "MATCHES=%OUT%\match_records.txt"
 set "A=%OUT%\group_0820.txt"
 set "B=%OUT%\group_0900.txt"
@@ -41,15 +42,16 @@ set "ERROR=%OUT%\error.txt"
 
 echo [10%%] CHECK_SOURCE_AND_PREPARE_LOGS
 echo [20%%] RUNNING_1_MATCH_LOG_CHECK
-echo [INFO] 0.820 기준 경기 1회만 실행합니다. 상세 엔진 출력은 full_console.txt에 저장합니다.
+echo [INFO] 0.820 기준 경기 1회만 실행합니다. 슈팅 관련 로그만 저장합니다.
 echo [INFO] 실행 중 CMD에는 상세 엔진 로그가 표시되지 않습니다.
-echo [INFO] RAW_LOG=%RAW%
+echo [INFO] SHOT_LOG=%RAW%
 
-cargo test --quiet --release --manifest-path native/Cargo.toml --lib -- --ignored --exact fc_sim_halftime_balance_ab::run_one_match_log_volume_check --nocapture --test-threads=1 > "%RAW%" 2>&1
+powershell -NoProfile -Command "$ErrorActionPreference='Continue'; & cargo test --quiet --release --manifest-path native/Cargo.toml --lib -- --ignored --exact fc_sim_halftime_balance_ab::run_one_match_log_volume_check --nocapture --test-threads=1 2>&1 | ForEach-Object { $s=[string]$_; if ($s -match '^\[FC_SIM_PLAYER_SHOT\]|^\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_(MATCH|SUMMARY)\]|^\[FC_Sim\]\[(ShotDecisionConfig|ForwardShotDecisionDiag|ForwardShotBlindGateDiag|ForwardShotOpportunityBand|ForwardShotOpportunityTrace|ForwardShotFactorByDistance|ForwardShotDistanceBand|ForwardShotHoldSummary|ForwardShotHoldTrace)\]|^test result:|^error:|panicked at|FAILED|error\[E[0-9]+\]') { $s } }; exit $LASTEXITCODE" > "%RAW%" 2>&1
 set "RC=%ERRORLEVEL%"
 
 echo [80%%] EXTRACT_TXT_REPORTS
 findstr /l /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_MATCH]" "%RAW%" > "%MATCHES%"
+findstr /l /c:"[FC_SIM_PLAYER_SHOT]" "%RAW%" > "%PLAYER_SHOTS%"
 findstr /c:"group=A082" "%MATCHES%" > "%A%"
 findstr /c:"group=B090" "%MATCHES%" > "%B%"
 findstr /l /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY]" "%RAW%" > "%SUMMARY%"
@@ -57,10 +59,10 @@ findstr /l /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY]" "%RAW%" > "%SUMMAR
 if not "%RC%"=="0" (
   >"%ERROR%" echo STAGE=RUN_1_LIVE_MATCH
   >>"%ERROR%" echo EXIT_CODE=%RC%
-  >>"%ERROR%" echo CAUSE=Rust test command failed. See full_console.txt for complete output.
+  >>"%ERROR%" echo CAUSE=Rust test command failed. See shot_only.txt and error.txt for filtered output.
   echo [FAIL] STAGE=RUN_1_LIVE_MATCH
   echo [FAIL] EXIT_CODE=%RC%
-  echo [FAIL] 전체 원인 로그: %RAW%
+  echo [FAIL] 필터링된 로그: %RAW%
   echo [FAIL] 마지막 로그 40줄:
   powershell -NoProfile -Command "Get-Content -LiteralPath '%RAW%' -Tail 40"
   echo [100%%] FAILED
@@ -89,7 +91,8 @@ echo [90%%] VERIFY_1_MATCH_RECORD
 echo [100%%] PASS - A082=1, B090=0, TOTAL=1
 echo.
 echo [SAVED TXT FILES]
-echo FULL   : %RAW%
+echo SHOT LOG: %RAW%
+echo PLAYERS : %PLAYER_SHOTS%
 echo MATCHES: %MATCHES%
 echo A082   : %A%
 echo B090   : %B%
@@ -102,7 +105,7 @@ exit /b 0
 >"%ERROR%" echo STAGE=VERIFY_1_MATCH_RECORD
 >>"%ERROR%" echo EXIT_CODE=1
 >>"%ERROR%" echo CAUSE=Expected A082=1, B090=0, SUMMARY=1. Actual A082=%COUNT_A%, B090=%COUNT_B%, SUMMARY=%COUNT_SUM%.
-echo [FAIL] STAGE=VERIFY_200_MATCH_RECORDS
+echo [FAIL] STAGE=VERIFY_1_MATCH_RECORD
 echo [FAIL] EXIT_CODE=1
 echo [FAIL] 원인: %ERROR%
 echo [FAIL] 전체 로그 마지막 40줄:
