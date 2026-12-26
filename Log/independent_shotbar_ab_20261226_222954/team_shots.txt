@@ -1,0 +1,8 @@
+[FC_SIM_SHOT_TEAM_TOTAL] fixture=FC_SIM_BALANCE_A082_10MATCH_001 side=HOME players=18 shots=1 on_target=1 goals=0 xg=0.046
+[FC_SIM_SHOT_TEAM_TOTAL] fixture=FC_SIM_BALANCE_A082_10MATCH_001 side=AWAY players=18 shots=1 on_target=0 goals=0 xg=0.129
+[FC_SIM_SHOT_TEAM_TOTAL] fixture=FC_SIM_BALANCE_A082_10MATCH_002 side=HOME players=18 shots=1 on_target=1 goals=1 xg=0.206
+[FC_SIM_SHOT_TEAM_TOTAL] fixture=FC_SIM_BALANCE_A082_10MATCH_002 side=AWAY players=18 shots=0 on_target=0 goals=0 xg=0.000
+[FC_SIM_SHOT_TEAM_TOTAL] fixture=FC_SIM_BALANCE_A082_10MATCH_003 side=HOME players=18 shots=0 on_target=0 goals=0 xg=0.000
+[FC_SIM_SHOT_TEAM_TOTAL] fixture=FC_SIM_BALANCE_A082_10MATCH_003 side=AWAY players=18 shots=1 on_target=1 goals=0 xg=0.123
+[FC_SIM_SHOT_TEAM_TOTAL] fixture=FC_SIM_BALANCE_A082_10MATCH_004 side=HOME players=18 shots=2 on_target=0 goals=0 xg=0.173
+[FC_SIM_SHOT_TEAM_TOTAL] fixture=FC_SIM_BALANCE_A082_10MATCH_004 side=AWAY players=18 shots=3 on_target=0 goals=0 xg=0.362

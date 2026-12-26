@@ -1,0 +1,3 @@
+STAGE=RUN_1_LIVE_MATCH
+EXIT_CODE=101
+CAUSE=Rust test command failed. shot_only.txt retains compiler diagnostics and source context.
