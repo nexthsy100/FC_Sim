@@ -69,14 +69,14 @@ jobs:
             echo "EXIT_CODE=$code"
             echo "CAUSE=Rust live-session test failed; raw log tail follows."
             tail -n 120 "$RAW_LOG"
-            grep '^\\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_' "$RAW_LOG" > "$LOG" || true
+            grep '^\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_' "$RAW_LOG" > "$LOG" || true
             exit "$code"
           fi
 
-          grep '^\\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_' "$RAW_LOG" > "$LOG" || true
-          matches=$(grep -c '^\\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_MATCH\\]' "$RAW_LOG" || true)
-          summaries=$(grep -c '^\\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY\\]' "$RAW_LOG" || true)
-          grep '^\\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY\\]' "$RAW_LOG" | tee Log/actions-match-balance-independent-ab/summary.txt
+          grep '^\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_' "$RAW_LOG" > "$LOG" || true
+          matches=$(grep -c '^\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_MATCH\\]' "$RAW_LOG" || true)
+          summaries=$(grep -c '^\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY\\]' "$RAW_LOG" || true)
+          grep '^\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY\\]' "$RAW_LOG" | tee Log/actions-match-balance-independent-ab/summary.txt
           if [ "$matches" -ne 400 ] || [ "$summaries" -ne 2 ]; then
             echo "STAGE=VERIFY_GROUP_COUNTS"
             echo "EXIT_CODE=1"
