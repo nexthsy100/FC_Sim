@@ -516,9 +516,14 @@ func update_live_fixture_balance(session_id: int) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(raw)
 	if not parsed is Dictionary or str(parsed.get("status", "")) != "LIVE_MATCH_BALANCE_UPDATED":
 		return _live_failure("native_live_balance_update_failed: " + raw.left(1200))
-	print("[FixtureMatchRunner] LIVE_BALANCE_UPDATE_CONFIRMED session=", session_id,
+	var revision := int(parsed.get("revision", 0))
+	var fixture_id := str(parsed.get("fixture_id", ""))
+	if revision <= 0 or fixture_id.is_empty():
+		return _live_failure("native_live_balance_update_missing_revision_or_fixture: " + raw.left(1200))
+	print("[FixtureMatchRunner] LIVE_BALANCE_UPDATE_QUEUED fixture_id=", fixture_id,
+		" session=", session_id, " revision=", revision,
 		" values=", JSON.stringify(payload), " applies=NEXT_ADVANCE_TICK")
-	return {"success": true, "payload": parsed}
+	return {"success": true, "payload": parsed, "requested_values": payload}
 
 
 func get_live_fixture_snapshot(session_id: int) -> Dictionary:
