@@ -1,2 +1,0 @@
-[FC_SIM_SHOT_TEAM_TOTAL] fixture=FC_SIM_BALANCE_A082_SINGLE_001 side=HOME players=18 shots=1 on_target=1 goals=0 xg=0.046
-[FC_SIM_SHOT_TEAM_TOTAL] fixture=FC_SIM_BALANCE_A082_SINGLE_001 side=AWAY players=18 shots=1 on_target=0 goals=0 xg=0.129

@@ -1,3 +1,0 @@
-STAGE=RUN_1_LIVE_MATCH
-EXIT_CODE=101
-CAUSE=Rust test command failed. See shot_only.txt and error.txt for filtered output.
