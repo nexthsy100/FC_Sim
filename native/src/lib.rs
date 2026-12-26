@@ -4014,4 +4014,171 @@ mod fc_sim_halftime_balance_ab {
             total_home_goals, total_away_goals
         );
     }
+
+    struct PairedOutcome {
+        first: HalfStats,
+        second: HalfStats,
+        first_half_goals: u64,
+        second_half_goals: u64,
+        home_goals: u64,
+        away_goals: u64,
+    }
+
+    fn run_paired_fixture(
+        seed: u64,
+        first_balance: LiveMatchBalance,
+        second_balance: LiveMatchBalance,
+        fixture_id: &str,
+    ) -> PairedOutcome {
+        let date = NaiveDate::from_ymd_opt(2027, 3, 1).expect("valid test date");
+        let home = build_kleague_squad(HOME, 1, date)
+            .unwrap_or_else(|error| panic!("HOME_SQUAD_BUILD_FAILED fixture={fixture_id}: {error}"));
+        let away = build_kleague_squad(AWAY, 2, date)
+            .unwrap_or_else(|error| panic!("AWAY_SQUAD_BUILD_FAILED fixture={fixture_id}: {error}"));
+        let fixture = FixtureContext::new(fixture_id, date, CompetitionKind::League, false);
+        let mut config = MatchEngineConfig::for_fixture(&fixture, false);
+        config.seed = Some(seed);
+        config.match_recordings = false;
+
+        helper_diag::HelperDiag::reset();
+        time_band_diag::TimeBandDiag::reset();
+        let mut session = {
+            let _guard = LiveMatchBalanceGuard::activate(first_balance);
+            LiveMatchSession::<840, 545>::new(home, away, config)
+        };
+        {
+            let _guard = LiveMatchBalanceGuard::activate(first_balance);
+            assert!(
+                (ShotBarPopulation::fc_sim_live_shot_bar_base() - first_balance.shot_bar_base).abs() < 0.0001,
+                "FIRST_HALF_ENGINE_READBACK_FAILED fixture={fixture_id}"
+            );
+        }
+
+        advance_to_halftime(&mut session, first_balance, fixture_id);
+        let halftime = session.snapshot();
+        assert!(halftime.half_time_waiting, "HALFTIME_WAIT_FLAG_MISSING fixture={fixture_id}");
+        assert!(session.advance_half_time_movement(0), "HALFTIME_RELOCATION_FAILED fixture={fixture_id}");
+        assert!(session.start_second_half(), "SECOND_HALF_START_FAILED fixture={fixture_id}");
+
+        let first = capture_half_stats();
+        helper_diag::HelperDiag::reset();
+        time_band_diag::TimeBandDiag::reset();
+
+        {
+            let _guard = LiveMatchBalanceGuard::activate(second_balance);
+            assert!(
+                (ShotBarPopulation::fc_sim_live_shot_bar_base() - second_balance.shot_bar_base).abs() < 0.0001,
+                "SECOND_HALF_ENGINE_READBACK_FAILED fixture={fixture_id}"
+            );
+        }
+        advance_to_fulltime(&mut session, second_balance, fixture_id);
+        let fulltime = session.snapshot();
+        assert!(fulltime.is_finished, "FULLTIME_FLAG_MISSING fixture={fixture_id}");
+        let second = capture_half_stats();
+
+        let first_half_goals = u64::from(halftime.home_score) + u64::from(halftime.away_score);
+        let fulltime_goals = u64::from(fulltime.home_score) + u64::from(fulltime.away_score);
+        let result = session.into_result();
+        assert!(result.match_time_ms > 0, "MATCH_DURATION_ZERO fixture={fixture_id}");
+        assert!(!result.player_stats.is_empty(), "PLAYER_STATS_EMPTY fixture={fixture_id}");
+
+        PairedOutcome {
+            first,
+            second,
+            first_half_goals,
+            second_half_goals: fulltime_goals.saturating_sub(first_half_goals),
+            home_goals: u64::from(fulltime.home_score),
+            away_goals: u64::from(fulltime.away_score),
+        }
+    }
+
+    #[test]
+    #[ignore = "Runs 100 paired same-seed live matches: 0.820->0.820 control versus 0.820->0.900 experiment."]
+    fn run_100_paired_live_matches_control_0820_vs_experiment_0900() {
+        let first_balance = balance(0.820);
+        let control_second = balance(0.820);
+        let experiment_second = balance(0.900);
+        let previous_events_mode = MatchRuntime::events_mode();
+        MatchRuntime::set_events_mode(false);
+
+        let mut control = HalfStats::default();
+        let mut experiment = HalfStats::default();
+        let mut control_second_goals = 0u64;
+        let mut experiment_second_goals = 0u64;
+        let mut control_first_goals = 0u64;
+        let mut experiment_first_goals = 0u64;
+        let mut control_home_goals = 0u64;
+        let mut control_away_goals = 0u64;
+        let mut experiment_home_goals = 0u64;
+        let mut experiment_away_goals = 0u64;
+
+        for index in 0..MATCHES {
+            let seed = BASE_SEED + index as u64;
+            let fixture_id = format!("FC_SIM_BALANCE_PAIRED_{:03}", index + 1);
+            let baseline = run_paired_fixture(seed, first_balance, control_second, &fixture_id);
+            let changed = run_paired_fixture(seed, first_balance, experiment_second, &fixture_id);
+
+            assert_eq!(baseline.first.decisions, changed.first.decisions, "PAIRED_FIRST_HALF_DECISIONS_MISMATCH fixture={fixture_id}");
+            assert_eq!(baseline.first.reached_roll, changed.first.reached_roll, "PAIRED_FIRST_HALF_ROLLS_MISMATCH fixture={fixture_id}");
+            assert_eq!(baseline.first.approved, changed.first.approved, "PAIRED_FIRST_HALF_APPROVED_MISMATCH fixture={fixture_id}");
+            assert_eq!(baseline.first.hold_after_roll, changed.first.hold_after_roll, "PAIRED_FIRST_HALF_HOLD_MISMATCH fixture={fixture_id}");
+            assert_eq!(baseline.first.shots, changed.first.shots, "PAIRED_FIRST_HALF_SHOTS_MISMATCH fixture={fixture_id}");
+            assert_eq!(baseline.first.on_target, changed.first.on_target, "PAIRED_FIRST_HALF_SOT_MISMATCH fixture={fixture_id}");
+            assert_eq!(baseline.first_half_goals, changed.first_half_goals, "PAIRED_FIRST_HALF_SCORE_MISMATCH fixture={fixture_id}");
+
+            control.decisions += baseline.second.decisions;
+            control.reached_roll += baseline.second.reached_roll;
+            control.approved += baseline.second.approved;
+            control.pass_deferral += baseline.second.pass_deferral;
+            control.hold_after_roll += baseline.second.hold_after_roll;
+            control.shots += baseline.second.shots;
+            control.on_target += baseline.second.on_target;
+            control.shot_goals += baseline.second.shot_goals;
+
+            experiment.decisions += changed.second.decisions;
+            experiment.reached_roll += changed.second.reached_roll;
+            experiment.approved += changed.second.approved;
+            experiment.pass_deferral += changed.second.pass_deferral;
+            experiment.hold_after_roll += changed.second.hold_after_roll;
+            experiment.shots += changed.second.shots;
+            experiment.on_target += changed.second.on_target;
+            experiment.shot_goals += changed.second.shot_goals;
+
+            control_first_goals += baseline.first_half_goals;
+            experiment_first_goals += changed.first_half_goals;
+            control_second_goals += baseline.second_half_goals;
+            experiment_second_goals += changed.second_half_goals;
+            control_home_goals += baseline.home_goals;
+            control_away_goals += baseline.away_goals;
+            experiment_home_goals += changed.home_goals;
+            experiment_away_goals += changed.away_goals;
+
+            println!(
+                "[FC_SIM_HALFTIME_BALANCE_PAIRED_MATCH] index={} seed={} control_second_bar=0.820 experiment_second_bar=0.900 control_second_shots={} experiment_second_shots={} control_second_sot={} experiment_second_sot={} control_second_goals={} experiment_second_goals={} control_second_hold={} experiment_second_hold={} status=PASS",
+                index + 1, seed,
+                baseline.second.shots, changed.second.shots,
+                baseline.second.on_target, changed.second.on_target,
+                baseline.second_half_goals, changed.second_half_goals,
+                baseline.second.hold_after_roll, changed.second.hold_after_roll
+            );
+        }
+
+        MatchRuntime::set_events_mode(previous_events_mode);
+        println!(
+            "[FC_SIM_HALFTIME_BALANCE_PAIRED_SUMMARY] matches={} home={} away={} first_bar=0.820 control_second_bar=0.820 experiment_second_bar=0.900 control_second_shots={} experiment_second_shots={} control_second_sot={} experiment_second_sot={} control_second_shot_goals={} experiment_second_shot_goals={} control_second_decisions={} experiment_second_decisions={} control_second_rolls={} experiment_second_rolls={} control_second_approved={} experiment_second_approved={} control_second_hold={} experiment_second_hold={} control_first_half_goals={} experiment_first_half_goals={} control_second_half_goals={} experiment_second_half_goals={} control_fulltime_home_goals={} control_fulltime_away_goals={} experiment_fulltime_home_goals={} experiment_fulltime_away_goals={} result=PASS",
+            MATCHES, HOME, AWAY,
+            control.shots, experiment.shots,
+            control.on_target, experiment.on_target,
+            control.shot_goals, experiment.shot_goals,
+            control.decisions, experiment.decisions,
+            control.reached_roll, experiment.reached_roll,
+            control.approved, experiment.approved,
+            control.hold_after_roll, experiment.hold_after_roll,
+            control_first_goals, experiment_first_goals,
+            control_second_goals, experiment_second_goals,
+            control_home_goals, control_away_goals,
+            experiment_home_goals, experiment_away_goals
+        );
+    }
+
 }
