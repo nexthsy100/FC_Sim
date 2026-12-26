@@ -656,6 +656,7 @@ struct LiveMatchEntry {
     finish_logged: bool,
     balance: LiveMatchBalance,
     balance_update_pending: bool,
+    balance_revision: u64,
 }
 
 thread_local! {
@@ -990,7 +991,8 @@ impl OpenFootballRuntime {
             let career_player_metadata = player_states.get("__career_player").cloned();
             let entry = LiveMatchEntry {
                 session, home_player_ids, away_player_ids, career_player_metadata,
-                fixture_id: fixture_id.clone(), finish_logged: false, balance, balance_update_pending: false,
+                fixture_id: fixture_id.clone(), finish_logged: false, balance,
+                balance_update_pending: false, balance_revision: 0,
             };
             LIVE_MATCH_SESSIONS.with(|sessions| { sessions.borrow_mut().insert(session_id, entry); });
             Ok(live_snapshot_json(session_id, snapshot))
@@ -1029,14 +1031,21 @@ impl OpenFootballRuntime {
                 .ok_or_else(|| String::from("unknown live match session"))?;
             entry.balance = balance;
             entry.balance_update_pending = true;
-            Ok::<(), String>(())
+            entry.balance_revision = entry.balance_revision.saturating_add(1);
+            Ok::<(String, u64), String>((entry.fixture_id.clone(), entry.balance_revision))
         });
         match result {
-            Ok(()) => {
-                fc_print!("[FC_Sim][MatchBalanceUpdated] session_id={} values={{\"shot_bar_base\":{:.3},\"shot_settle_ms\":{},\"box_approach\":{:.3},\"box_strike\":{:.3},\"evasion_offset\":{:.1},\"evasion_edge\":{:.3},\"marking_read_span\":{:.1}}} applies=NEXT_ADVANCE_TICK",
-                    session_id, balance.shot_bar_base, balance.shot_settle_ms, balance.box_approach,
-                    balance.box_strike, balance.evasion_offset, balance.evasion_edge, balance.marking_read_span);
-                GString::from("{\"status\":\"LIVE_MATCH_BALANCE_UPDATED\",\"applies_on\":\"NEXT_ADVANCE_TICK\"}")
+            Ok((fixture_id, revision)) => {
+                fc_print!("[FC_Sim][MatchBalanceUpdated] fixture_id={} session_id={} revision={} values={{\"shot_bar_base\":{:.3},\"shot_settle_ms\":{},\"box_approach\":{:.3},\"box_strike\":{:.3},\"evasion_offset\":{:.1},\"evasion_edge\":{:.3},\"marking_read_span\":{:.1}}} applies=NEXT_ADVANCE_TICK",
+                    fixture_id, session_id, revision, balance.shot_bar_base, balance.shot_settle_ms,
+                    balance.box_approach, balance.box_strike, balance.evasion_offset,
+                    balance.evasion_edge, balance.marking_read_span);
+                GString::from(serde_json::json!({
+                    "status": "LIVE_MATCH_BALANCE_UPDATED",
+                    "applies_on": "NEXT_ADVANCE_TICK",
+                    "fixture_id": fixture_id,
+                    "revision": revision
+                }).to_string().as_str())
             }
             Err(error) => GString::from(format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error)).as_str()),
         }
@@ -1075,8 +1084,11 @@ impl OpenFootballRuntime {
                     MarkerEvasion::fc_sim_live_evasion_edge(),
                     MarkerEvasion::fc_sim_live_read_span(),
                 );
-                fc_print!("[FC_Sim][MatchBalanceTickApplied] session_id={} values={{\"shot_bar_base\":{:.3},\"shot_settle_ms\":{},\"box_approach\":{:.3},\"box_strike\":{:.3},\"evasion_offset\":{:.1},\"evasion_edge\":{:.3},\"marking_read_span\":{:.1}}} engine_readback=true tick_budget={}",
-                    session_id, applied.0, applied.1, applied.2, applied.3, applied.4, applied.5, applied.6, tick_budget);
+                let applied_match_clock_ms = session.session.snapshot().match_clock_ms;
+                fc_print!("[FC_Sim][MatchBalanceTickApplied] fixture_id={} session_id={} revision={} values={{\"shot_bar_base\":{:.3},\"shot_settle_ms\":{},\"box_approach\":{:.3},\"box_strike\":{:.3},\"evasion_offset\":{:.1},\"evasion_edge\":{:.3},\"marking_read_span\":{:.1}}} engine_readback=true applied_at_match_clock_ms={} tick_budget={} phase=POST_BALANCE_UPDATE",
+                    session.fixture_id, session_id, session.balance_revision,
+                    applied.0, applied.1, applied.2, applied.3, applied.4, applied.5, applied.6,
+                    applied_match_clock_ms, tick_budget);
                 session.balance_update_pending = false;
             }
             let match_clock_before = session.session.snapshot().match_clock_ms;
