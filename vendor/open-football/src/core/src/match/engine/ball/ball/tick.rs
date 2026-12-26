@@ -908,6 +908,22 @@ impl Ball {
         } else {
             return; // still in the air
         };
+        let outcome = match end {
+            ShotEnd::Goal => "goal",
+            ShotEnd::OutOfPlay => "out_of_play",
+            ShotEnd::Keeper => "keeper",
+            ShotEnd::Attack => "claimed_attack",
+            ShotEnd::Defence => "claimed_defence",
+            ShotEnd::Stopped => "stopped",
+            ShotEnd::TimedOut => "timed_out",
+            ShotEnd::Superseded => "superseded",
+        };
+        println!(
+            "[FC_Sim][ShotFate] tick={} outcome={} distance_m={:.2}",
+            context.current_tick(),
+            outcome,
+            self.census_shot_dist * 0.125,
+        );
         context.keeper_census.borrow_mut().close_shot(end);
         self.census_shot_live = false;
     }
