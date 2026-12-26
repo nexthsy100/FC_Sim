@@ -609,7 +609,7 @@ impl MatchPlayer {
                 println!(
                     "[FC_Sim][HomeAdvantageSkillRefreshPriced] player_id={} team_id={} minute={} live_crowd={:.5} bands_crowd={:.5} condition={} cache_current_before=false",
                     self.id, self.team_id, minute, self.crowd_arousal,
-                    bands.crowd_multiplier(), self.player_attributes.condition
+                    self.crowd_arousal, self.player_attributes.condition
                 );
             }
         }
