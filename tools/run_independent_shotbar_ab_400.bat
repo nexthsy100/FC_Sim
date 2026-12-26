@@ -51,7 +51,7 @@ echo [INFO] 0.820 기준 경기 1회만 실행합니다. 슈팅 관련 로그만
 echo [INFO] 실행 중 CMD에는 상세 엔진 로그가 표시되지 않습니다.
 echo [INFO] SHOT_LOG=%RAW%
 
-powershell -NoProfile -Command "$ErrorActionPreference='Continue'; & cargo test --quiet --release --manifest-path native/Cargo.toml --lib -- --ignored --exact fc_sim_halftime_balance_ab::run_one_match_log_volume_check --nocapture --test-threads=1 2>&1 | ForEach-Object { $s=[string]$_; if ($s -match '^\[FC_SIM_PLAYER_SHOT\]|^\[FC_SIM_SHOT_|^\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_(MATCH|SUMMARY)\]|^test result:|^error:|panicked at|FAILED|error\[E[0-9]+\]') { $s } }; exit $LASTEXITCODE" > "%RAW%" 2>&1
+powershell -NoProfile -Command "$ErrorActionPreference='Continue'; & cargo test --quiet --release --manifest-path native/Cargo.toml --lib -- --ignored --exact fc_sim_halftime_balance_ab::run_one_match_log_volume_check --nocapture --test-threads=1 2>&1 | ForEach-Object { $s=[string]$_; if ($s -match '^\[FC_SIM_PLAYER_SHOT\]|^\[FC_SIM_SHOT_|^\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_(MATCH|SUMMARY)\]|^test result:|^error:|panicked at|FAILED|error\[E[0-9]+\]|^\s*--> |^\s*\||^\s*=\s*(note|help|warning|error):|^For more information') { $s } }; exit $LASTEXITCODE" > "%RAW%" 2>&1
 set "RC=%ERRORLEVEL%"
 
 echo [80%%] EXTRACT_TXT_REPORTS
@@ -69,7 +69,7 @@ findstr /l /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY]" "%RAW%" > "%SUMMAR
 if not "%RC%"=="0" (
   >"%ERROR%" echo STAGE=RUN_1_LIVE_MATCH
   >>"%ERROR%" echo EXIT_CODE=%RC%
-  >>"%ERROR%" echo CAUSE=Rust test command failed. See shot_only.txt and error.txt for filtered output.
+  >>"%ERROR%" echo CAUSE=Rust test command failed. shot_only.txt retains compiler diagnostics and source context.
   echo [FAIL] STAGE=RUN_1_LIVE_MATCH
   echo [FAIL] EXIT_CODE=%RC%
   echo [FAIL] 필터링된 로그: %RAW%
