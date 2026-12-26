@@ -316,6 +316,8 @@ impl Ball {
         // directly.
         if self.in_net.is_some() {
             self.tick_net(&context.goal_positions);
+            #[cfg(feature = "match-logs")]
+            self.census_shot_fate(context, players);
             trace.close(self, TickTrace::STAGE_BALL_NET);
             return;
         }
@@ -352,6 +354,8 @@ impl Ball {
             self.tick_awaited_restart(context, players, events);
             if self.awaiting_restart.is_some() {
                 self.update_landing_cache();
+                #[cfg(feature = "match-logs")]
+                self.census_shot_fate(context, players);
                 trace.close(self, TickTrace::STAGE_BALL_RESTART);
                 return;
             }
