@@ -77,9 +77,19 @@ No full match batch is authorized by this plan.
 - [x] Upgrade branch and compatibility assessment exist.
 - [x] Exact v2.0.0 source revision confirmed.
 - [x] Initial six-file comparison completed.
-- [ ] Full FC-only vendor file inventory completed.
-- [ ] Upstream 2.0.0 source baseline imported.
-- [ ] FC_Sim custom APIs and diagnostics ported.
+- [x] Recursive upstream source-tree audit completed (22 loan-test TSV fixtures still missing).\n- [x] FC match-engine patch inventory classified: 69 safe restores, 40 overlapping semantic merges, 1 FC-only test.
+- [x] Open Football 2.0.0 source baseline uploaded to the upgrade branch.
+- [ ] FC_Sim custom APIs and diagnostics fully ported (queued player actions restored; 40 conflict files and diagnostics audit remain).
 - [ ] Rust/native/Godot verification passed.
 
 This document records a port plan, not a claim that the code has already been ported or compiled.
+
+
+## Implementation checkpoint — 2026-12-27
+
+- The branch received the 69 safe FC_Sim match-engine file restores. Each selected file was copied only where its upstream v1.9.330 blob is byte-identical to upstream v2.0.0; this avoids reverting any upstream 2.0.0 change.
+- The FC-only `home_advantage_aerial_reach_tests.rs` was restored.
+- The FC_Sim queued action path was restored into the v2.0.0 player files: `UserActionCommand`, `pending_user_action`, both player constructors, and action consumption in `PlayerMatchState::process`.
+- The remaining 40 overlapping files are intentionally not whole-file copied. Their upstream changes and FC_Sim changes need a semantic merge.
+- The initial upload omitted 22 upstream loan-test TSV fixtures. These are tracked upstream test data and must be restored before broad upstream test execution.
+- Local verification is still pending.
