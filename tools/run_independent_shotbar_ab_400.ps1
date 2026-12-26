@@ -3,7 +3,7 @@ param(
     [string]$OutputPath
 )
 
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"
 $fullPath = [System.IO.Path]::GetFullPath($OutputPath)
 $parent = [System.IO.Path]::GetDirectoryName($fullPath)
 if (-not (Test-Path -LiteralPath $parent)) {
