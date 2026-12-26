@@ -149,6 +149,9 @@ func _run() -> void:
 				"SAFE_VERIFY_MATCH_SCREEN_USES_INJECTED_FIXTURE")
 			var start_button := match_screen.get_node_or_null("SafeArea/Content/StartButton") as Button
 			_check(start_button != null and start_button.disabled, "SAFE_VERIFY_MATCH_START_REMAINS_DISABLED")
+			_check(not bool(match_screen.get("_started")) and int(match_screen.get("_live_session_id")) == 0,
+				"SAFE_VERIFY_HAS_NO_LIVE_MATCH_SESSION_OR_TICKS")
+			_check(match_screen.get("_runtime") == null, "SAFE_VERIFY_DOES_NOT_CREATE_NATIVE_MATCH_RUNTIME")
 			var live_dialog := match_screen.get_node_or_null("SettingsDialog") as AcceptDialog
 			_check(live_dialog != null, "IN_MATCH_SETTINGS_DIALOG_EXISTS")
 			if live_dialog != null:
