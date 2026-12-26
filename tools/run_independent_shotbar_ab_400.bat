@@ -49,10 +49,10 @@ cargo test --release --manifest-path native/Cargo.toml --lib -- --ignored --exac
 set "RC=%ERRORLEVEL%"
 
 echo [80%%] EXTRACT_TXT_REPORTS
-findstr /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_" "%RAW%" > "%DETAIL%"
+findstr /l /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_" "%RAW%" > "%DETAIL%"
 findstr /c:"group=A082" "%DETAIL%" > "%A%"
 findstr /c:"group=B090" "%DETAIL%" > "%B%"
-findstr /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY]" "%RAW%" > "%SUMMARY%"
+findstr /l /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY]" "%RAW%" > "%SUMMARY%"
 
 if not "%RC%"=="0" (
   >"%ERROR%" echo STAGE=RUN_400_INDEPENDENT_LIVE_MATCHES
