@@ -73,6 +73,7 @@ if not "%RC%"=="0" (
 for /f %%I in ('find /c /v "" ^< "%A%"') do set "COUNT_A=%%I"
 for /f %%I in ('find /c /v "" ^< "%B%"') do set "COUNT_B=%%I"
 for /f %%I in ('find /c /v "" ^< "%SUMMARY%"') do set "COUNT_SUM=%%I"
+for /f %%I in ('find /c /v "" ^< "%PLAYER_SHOTS%"') do set "COUNT_PLAYER=%%I"
 
 if not "%COUNT_A%"=="1" (
   echo [FAIL] A082 경기 기록 수가 1이 아닙니다: %COUNT_A%
@@ -83,12 +84,16 @@ if not "%COUNT_B%"=="0" (
   goto :count_fail
 )
 if not "%COUNT_SUM%"=="1" (
-  echo [FAIL] 요약 기록 수가 2가 아닙니다: %COUNT_SUM%
+  echo [FAIL] 요약 기록 수가 1이 아닙니다: %COUNT_SUM%
+  goto :count_fail
+)
+if "%COUNT_PLAYER%"=="0" (
+  echo [FAIL] 선수별 슈팅 기록이 없습니다.
   goto :count_fail
 )
 
 echo [90%%] VERIFY_1_MATCH_RECORD
-echo [100%%] PASS - A082=1, B090=0, TOTAL=1
+echo [100%%] PASS - A082=1, B090=0, TOTAL=1, PLAYER_SHOT_ROWS=%COUNT_PLAYER%
 echo.
 echo [SAVED TXT FILES]
 echo SHOT LOG: %RAW%
@@ -104,7 +109,7 @@ exit /b 0
 :count_fail
 >"%ERROR%" echo STAGE=VERIFY_1_MATCH_RECORD
 >>"%ERROR%" echo EXIT_CODE=1
->>"%ERROR%" echo CAUSE=Expected A082=1, B090=0, SUMMARY=1. Actual A082=%COUNT_A%, B090=%COUNT_B%, SUMMARY=%COUNT_SUM%.
+>>"%ERROR%" echo CAUSE=Expected A082=1, B090=0, SUMMARY=1, PLAYER_SHOT_ROWS greater than 0. Actual A082=%COUNT_A%, B090=%COUNT_B%, SUMMARY=%COUNT_SUM%, PLAYER_SHOT_ROWS=%COUNT_PLAYER%.
 echo [FAIL] STAGE=VERIFY_1_MATCH_RECORD
 echo [FAIL] EXIT_CODE=1
 echo [FAIL] 원인: %ERROR%
