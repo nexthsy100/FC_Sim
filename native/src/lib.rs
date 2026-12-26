@@ -515,7 +515,7 @@ fn parse_live_match_balance(parsed: &serde_json::Value) -> Result<LiveMatchBalan
     for (key, value, min, max) in checks {
         if !in_range(value, min, max) {
             return Err(format!(
-                "live match balance field {key}={value} outside allowed range {min}..={max}"
+                "live match balance field {key}={value} outside allowed ranges {min}..={max}"
             ));
         }
     }
