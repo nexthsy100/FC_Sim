@@ -40,6 +40,12 @@ static PASSING_RUNNING_TRACE_COUNTS: [AtomicU64; 4096] =
 #[cfg(feature = "match-logs")]
 static PASSING_RUNNING_DECISION_COUNTS: [AtomicU64; 4096] =
     [const { AtomicU64::new(0) }; 4096];
+#[cfg(feature = "match-logs")]
+static PASSING_PATH_COUNTS: [AtomicU64; 4096] =
+    [const { AtomicU64::new(0) }; 4096];
+#[cfg(feature = "match-logs")]
+static RUNNING_PATH_COUNTS: [AtomicU64; 4096] =
+    [const { AtomicU64::new(0) }; 4096];
 
 use nalgebra::Vector3;
 use std::fmt::Display;
@@ -620,6 +626,75 @@ impl PlayerMatchState {
         }
         #[cfg(feature = "match-logs")]
         let requested_state = state_change_result.state;
+        #[cfg(feature = "match-logs")]
+        {
+            let is_passing = |state: PlayerState| {
+                matches!(
+                    state,
+                    PlayerState::Forward(ForwardState::Passing)
+                        | PlayerState::Midfielder(MidfielderState::Passing)
+                )
+            };
+            let is_running = |state: PlayerState| {
+                matches!(
+                    state,
+                    PlayerState::Forward(ForwardState::Running)
+                        | PlayerState::Midfielder(MidfielderState::Running)
+                )
+            };
+            let requested_or_current = requested_state;
+            let passing_active = is_passing(state_before_overrides)
+                || requested_or_current.is_some_and(is_passing);
+            let running_active = is_running(state_before_overrides)
+                || requested_or_current.is_some_and(is_running);
+            // Record state entry, explicit hand-off decisions, and a bounded
+            // periodic sample while a player remains in Passing/Running.
+            let sample_due = player.in_state_time == 0
+                || player.in_state_time % 50 == 0
+                || requested_state.is_some();
+            if sample_due && (passing_active || running_active) {
+                let slot = (player.id as usize) & (PASSING_PATH_COUNTS.len() - 1);
+                let counter = if passing_active {
+                    &PASSING_PATH_COUNTS[slot]
+                } else {
+                    &RUNNING_PATH_COUNTS[slot]
+                };
+                let trace_index = counter.fetch_add(1, Ordering::Relaxed);
+                if trace_index < 32 {
+                    let handler_velocity = state_change_result.velocity.unwrap_or_default();
+                    let velocity_present = state_change_result.velocity.is_some();
+                    let ball_position = tick_context.positions.ball.position;
+                    let waypoint_count = player.get_waypoints_as_vectors().len();
+                    let tag = if passing_active {
+                        "PassingPathDiag"
+                    } else {
+                        "RunningPathDiag"
+                    };
+                    println!(
+                        "[FC_Sim][{}] player_id={} t_ms={} state={:?} requested_state={:?} state_ticks={} handler_velocity_present={} handler_velocity=({:.3},{:.3}) applied_velocity=({:.3},{:.3}) player_pos=({:.2},{:.2}) ball_pos=({:.2},{:.2}) ball_owner={:?} waypoint_index={} waypoint_count={} trace_index={}",
+                        tag,
+                        player.id,
+                        context.total_match_time,
+                        state_before_overrides,
+                        requested_state,
+                        player.in_state_time,
+                        velocity_present,
+                        handler_velocity.x,
+                        handler_velocity.y,
+                        player.velocity.x,
+                        player.velocity.y,
+                        player.position.x,
+                        player.position.y,
+                        ball_position.x,
+                        ball_position.y,
+                        tick_context.ball.current_owner,
+                        player.waypoint_manager.current_index,
+                        waypoint_count,
+                        trace_index + 1
+                    );
+                }
+            }
+        }
         let new_state = Self::held_state(player, &state_change_result);
         #[cfg(feature = "match-logs")]
         let candidate_state = new_state;
