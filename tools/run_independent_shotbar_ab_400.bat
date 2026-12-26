@@ -35,6 +35,7 @@ if not exist "%OUT%" (
 set "RAW=%OUT%\shot_only.txt"
 set "PLAYER_SHOTS=%OUT%\player_shots.txt"
 set "TEAM_SHOTS=%OUT%\team_shots.txt"
+set "RECONCILIATION=%OUT%\reconciliation.txt"
 set "HOLD_REASONS=%OUT%\hold_reasons.txt"
 set "DISTANCE_BANDS=%OUT%\distance_bands.txt"
 set "OPPORTUNITY_BANDS=%OUT%\opportunity_bands.txt"
@@ -58,12 +59,13 @@ echo [80%%] EXTRACT_TXT_REPORTS
 findstr /l /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_MATCH]" "%RAW%" > "%MATCHES%"
 findstr /l /c:"[FC_SIM_PLAYER_SHOT]" "%RAW%" > "%PLAYER_SHOTS%"
 findstr /l /c:"[FC_SIM_SHOT_TEAM_TOTAL]" "%RAW%" > "%TEAM_SHOTS%"
+findstr /l /c:"[FC_SIM_SHOT_RECONCILIATION]" "%RAW%" > "%RECONCILIATION%"
 findstr /l /c:"[FC_SIM_SHOT_HOLD_REASONS]" "%RAW%" > "%HOLD_REASONS%"
 findstr /l /c:"[FC_SIM_SHOT_DISTANCE_BAND]" "%RAW%" > "%DISTANCE_BANDS%"
 findstr /l /c:"[FC_SIM_SHOT_OPPORTUNITY_BAND]" "%RAW%" > "%OPPORTUNITY_BANDS%"
 findstr /l /c:"[FC_SIM_SHOT_HOLD_TRACE]" "%RAW%" > "%HOLD_TRACES%"
 findstr /c:"group=A082" "%MATCHES%" > "%A%"
-findstr /c:"group=B090" "%MATCHES%" > "%B%"
+findstr /c:"group=B092" "%MATCHES%" > "%B%"
 findstr /l /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY]" "%RAW%" > "%SUMMARY%"
 
 if not "%RC%"=="0" (
@@ -85,6 +87,7 @@ for /f %%I in ('find /c /v "" ^< "%B%"') do set "COUNT_B=%%I"
 for /f %%I in ('find /c /v "" ^< "%SUMMARY%"') do set "COUNT_SUM=%%I"
 for /f %%I in ('find /c /v "" ^< "%PLAYER_SHOTS%"') do set "COUNT_PLAYER=%%I"
 for /f %%I in ('find /c /v "" ^< "%TEAM_SHOTS%"') do set "COUNT_TEAM=%%I"
+for /f %%I in ('find /c /v "" ^< "%RECONCILIATION%"') do set "COUNT_RECON=%%I"
 for /f %%I in ('find /c /v "" ^< "%HOLD_REASONS%"') do set "COUNT_HOLD=%%I"
 for /f %%I in ('find /c /v "" ^< "%DISTANCE_BANDS%"') do set "COUNT_DISTANCE=%%I"
 
@@ -104,6 +107,10 @@ if "%COUNT_PLAYER%"=="0" (
   echo [FAIL] 선수별 슈팅 기록이 없습니다.
   goto :count_fail
 )
+if not "%COUNT_RECON%"=="20" (
+  echo [FAIL] 경기별 슈팅 진단 대조 기록이 20개가 아닙니다: %COUNT_RECON%
+  goto :count_fail
+)
 if not "%COUNT_TEAM%"=="40" (
   echo [FAIL] 팀별 슈팅 합계가 40개가 아닙니다: %COUNT_TEAM%
   goto :count_fail
@@ -118,12 +125,13 @@ if not "%COUNT_DISTANCE%"=="240" (
 )
 
 echo [90%%] VERIFY_20_MATCH_RECORD
-echo [100%%] PASS - A082=10, B092=10, TOTAL=20, PLAYER_SHOT_ROWS=%COUNT_PLAYER%, TEAM_ROWS=%COUNT_TEAM%, HOLD_REASON_ROWS=%COUNT_HOLD%, DISTANCE_ROWS=%COUNT_DISTANCE%
+echo [100%%] PASS - A082=10, B092=10, TOTAL=20, PLAYER_SHOT_ROWS=%COUNT_PLAYER%, TEAM_ROWS=%COUNT_TEAM%, RECONCILIATION_ROWS=%COUNT_RECON%, HOLD_REASON_ROWS=%COUNT_HOLD%, DISTANCE_ROWS=%COUNT_DISTANCE%
 echo.
 echo [SAVED TXT FILES]
 echo SHOT LOG: %RAW%
 echo PLAYERS : %PLAYER_SHOTS%
 echo TEAMS   : %TEAM_SHOTS%
+echo RECON   : %RECONCILIATION%
 echo HOLDS   : %HOLD_REASONS%
 echo DISTANCE: %DISTANCE_BANDS%
 echo OPPORTUNITY: %OPPORTUNITY_BANDS%
