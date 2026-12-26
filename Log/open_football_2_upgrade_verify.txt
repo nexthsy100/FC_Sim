@@ -2,7 +2,8 @@
 [INFO] No full match simulation; no match ticks.
 [INFO] Expected branch=upgrade/open-football-2.0.0
 [INFO] GODOT_EXE=D:\godot\Godot_v472.exe
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.63s
+   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 39s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
 
 running 1 test
@@ -23,63 +24,63 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7378 filtered out; f
 [ERROR] CAUSE=Native live balance scope regression test failed; check the first compiler or assertion error in the log.
 [ERROR] LOG=D:\FC\FC_Sim\Log\native_release_build.txt
 [ERROR] LOG_TAIL:
-    --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7243:42
-     |
-7243 |             sight_corridor_inside: sight.corridor_inside,
-     |                                          ^^^^^^^^^^^^^^^ unknown field
-     |
-     = note: available fields are: `angle_clarity`, `angle_quality`, `lane`, `pressure_clarity`, `corridor_clarity`, `cover`
+    |
+653 |             BoxMovement::fc_sim_live_box_approach(),
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
 
-error[E0609]: no field `corridor_mean_perp` on type `GoalSight`
-    --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7245:45
-     |
-7245 |             sight_corridor_mean_perp: sight.corridor_mean_perp,
-     |                                             ^^^^^^^^^^^^^^^^^^ unknown field
-     |
-     = note: available fields are: `angle_clarity`, `angle_quality`, `lane`, `pressure_clarity`, `corridor_clarity`, `cover`
+error[E0599]: no associated function or constant named `fc_sim_live_box_strike` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
+   --> src\lib.rs:654:26
+    |
+654 |             BoxMovement::fc_sim_live_box_strike(),
+    |                          ^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
 
-error[E0609]: no field `corridor_nearest_perp` on type `GoalSight`
-    --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7247:48
-     |
-7247 |             sight_corridor_nearest_perp: sight.corridor_nearest_perp,
-     |                                                ^^^^^^^^^^^^^^^^^^^^^ unknown field
-     |
-     = note: available fields are: `angle_clarity`, `angle_quality`, `lane`, `pressure_clarity`, `corridor_clarity`, `cover`
+error[E0599]: no associated function or constant named `fc_sim_live_box_approach` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
+   --> src\lib.rs:673:35
+    |
+673 |             assert!((BoxMovement::fc_sim_live_box_approach() - balance.box_approach).abs() < 0.0001);
+    |                                   ^^^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
 
-error[E0609]: no field `corridor_nearest_projection` on type `GoalSight`
-    --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7249:54
-     |
-7249 |             sight_corridor_nearest_projection: sight.corridor_nearest_projection,
-     |                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^ unknown field
-     |
-     = note: available fields are: `angle_clarity`, `angle_quality`, `lane`, `pressure_clarity`, `corridor_clarity`, `cover`
+error[E0599]: no associated function or constant named `fc_sim_live_box_strike` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
+   --> src\lib.rs:674:35
+    |
+674 |             assert!((BoxMovement::fc_sim_live_box_strike() - balance.box_strike).abs() < 0.0001);
+    |                                   ^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
 
-error[E0609]: no field `corridor_nearest_id` on type `GoalSight`
-    --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7251:46
-     |
-7251 |             sight_corridor_nearest_id: sight.corridor_nearest_id,
-     |                                              ^^^^^^^^^^^^^^^^^^^ unknown field
-     |
-     = note: available fields are: `angle_clarity`, `angle_quality`, `lane`, `pressure_clarity`, `corridor_clarity`, `cover`
+error[E0599]: no associated function or constant named `fc_sim_live_box_approach` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
+   --> src\lib.rs:682:31
+    |
+682 |         assert!((BoxMovement::fc_sim_live_box_approach() - baseline.2).abs() < 0.0001);
+    |                               ^^^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
 
-error[E0609]: no field `corridor_strongest_block` on type `GoalSight`
-    --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7253:51
-     |
-7253 |             sight_corridor_strongest_block: sight.corridor_strongest_block,
-     |                                                   ^^^^^^^^^^^^^^^^^^^^^^^^ unknown field
-     |
-     = note: available fields are: `angle_clarity`, `angle_quality`, `lane`, `pressure_clarity`, `corridor_clarity`, `cover`
+error[E0599]: no associated function or constant named `fc_sim_live_box_strike` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
+   --> src\lib.rs:683:31
+    |
+683 |         assert!((BoxMovement::fc_sim_live_box_strike() - baseline.3).abs() < 0.0001);
+    |                               ^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
 
-error[E0609]: no field `corridor_strongest_id` on type `GoalSight`
-    --> D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\attacking\forward_shot_decision.rs:7255:48
+error[E0599]: no associated function or constant named `fc_sim_live_box_approach` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
+    --> src\lib.rs:1019:53
      |
-7255 |             sight_corridor_strongest_id: sight.corridor_strongest_id,
-     |                                                ^^^^^^^^^^^^^^^^^^^^^ unknown field
-     |
-     = note: available fields are: `angle_clarity`, `angle_quality`, `lane`, `pressure_clarity`, `corridor_clarity`, `cover`
+1019 |             let applied_box_approach = BoxMovement::fc_sim_live_box_approach();
+     |                                                     ^^^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
 
-   Compiling godot v0.5.6
-Some errors have detailed explanations: E0061, E0599, E0609.
-For more information about an error, try `rustc --explain E0061`.
-error: could not compile `core` (lib) due to 15 previous errors
-warning: build failed, waiting for other jobs to finish...
+error[E0599]: no associated function or constant named `fc_sim_live_box_strike` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
+    --> src\lib.rs:1020:51
+     |
+1020 |             let applied_box_strike = BoxMovement::fc_sim_live_box_strike();
+     |                                                   ^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
+
+error[E0599]: no associated function or constant named `fc_sim_live_box_approach` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
+    --> src\lib.rs:1145:34
+     |
+1145 |                     BoxMovement::fc_sim_live_box_approach(),
+     |                                  ^^^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
+
+error[E0599]: no associated function or constant named `fc_sim_live_box_strike` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
+    --> src\lib.rs:1146:34
+     |
+1146 |                     BoxMovement::fc_sim_live_box_strike(),
+     |                                  ^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `fc_sim_native` (lib test) due to 12 previous errors
