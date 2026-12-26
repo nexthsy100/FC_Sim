@@ -3,13 +3,22 @@
 [INFO] Expected branch=upgrade/open-football-2.0.0
 [INFO] GODOT_EXE=D:\godot\Godot_v472.exe
    Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 29s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 40s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
 
 running 1 test
 test r#match::engine::player::state::fc_user_action_tests::user_action_destinations_match_supported_role_states ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7379 filtered out; finished in 0.00s
+
+   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 55s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+
+running 1 test
+test r#match::engine::player::strategies::shared::players::player::goal_sight_corridor_diag_tests::diagnostic_fields_have_neutral_sentinels_for_synthetic_sight ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7422 filtered out; finished in 0.00s
 
 [0%] FC_Sim focused checks and Release DLL build
 [INFO] PROJECT=D:\FC\FC_Sim
@@ -23,11 +32,11 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7379 filtered out; f
 [80%] STAGE=COPY_RELEASE_DLL
 [90%] STAGE=GENERATE_GDEXTENSION_CONFIG
 [100%] PASS: focused tests, native check, Release build, DLL install and hash verification
-[INFO] DLL=D:\FC\FC_Sim\dll\fc_sim_native.dll SIZE=9915392
+[INFO] DLL=D:\FC\FC_Sim\dll\fc_sim_native.dll SIZE=9937920
 [INFO] LOG=D:\FC\FC_Sim\Log\native_release_build.txt
 [0%] FC_SIM_NATIVE_DLL_RUNTIME_VERIFICATION
 ROOT=D:\FC\FC_Sim
-LOG=D:\FC\FC_Sim\Log\verify_native_dll_runtime_20261227_022517.txt
+LOG=D:\FC\FC_Sim\Log\verify_native_dll_runtime_20261227_084131.txt
 [10%] CHECK_GODOT
 [20%] CHECK_NATIVE_FILES
 [30%] CHECK_NATIVE_PROBE
@@ -38,7 +47,7 @@ COMMAND="D:\godot\Godot_v472.exe" --headless --path "D:\FC\FC_Sim" --quit-after 
 [100%] PASS: Native DLL loaded and runtime probe completed.
 STAGE=COMPLETE
 EXIT_CODE=0
-LOG=D:\FC\FC_Sim\Log\verify_native_dll_runtime_20261227_022517.txt
+LOG=D:\FC\FC_Sim\Log\verify_native_dll_runtime_20261227_084131.txt
 ----- NATIVE LOAD RESULT -----
 [FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 integration=GDExtension loaded; Open Football core linked
 ----- END RESULT -----
