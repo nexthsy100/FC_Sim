@@ -1372,13 +1372,19 @@ impl MatchPlayer {
         // fraction off-field (dumps caught x = -0.2) and was dragged
         // back the next, which is a velocity reversal per tick for as
         // long as his state kept pointing outward.
+        #[cfg(feature = "match-logs")]
+        let pre_move_velocity = self.velocity;
         self.move_to();
+        #[cfg(feature = "match-logs")]
+        let pre_boundary_position = self.position;
         self.check_boundary_collision(context, tick_context.ball.restart_taker);
         #[cfg(feature = "match-logs")]
         self.trace_motion(
             context,
             tick_context.positions.ball.position,
             tick_context.positions.ball.velocity,
+            pre_move_velocity,
+            pre_boundary_position,
         );
     }
 
@@ -1416,6 +1422,15 @@ impl MatchPlayer {
         // processed again.
         self.contact_ticks = 0;
         self.stretch_ticks = 0;
+        #[cfg(feature = "match-logs")]
+        {
+            self.motion_trace.last_velocity_result_present = false;
+            self.motion_trace.last_velocity_update_kind = "LOD_SKIP";
+            self.motion_trace.win_lod_skip_ticks += 1;
+            self.motion_trace.last_velocity_result = Vector3::zeros();
+            self.motion_trace.last_velocity_applied = self.velocity;
+            self.motion_trace.last_velocity_result_state = Some(self.state);
+        }
 
         let half_ms = MATCH_HALF_TIME_MS as f32;
         let full_ms = half_ms * 2.0;
@@ -1458,10 +1473,20 @@ impl MatchPlayer {
         // fraction off-field (dumps caught x = -0.2) and was dragged
         // back the next, which is a velocity reversal per tick for as
         // long as his state kept pointing outward.
+        #[cfg(feature = "match-logs")]
+        let pre_move_velocity = self.velocity;
         self.move_to();
+        #[cfg(feature = "match-logs")]
+        let pre_boundary_position = self.position;
         self.check_boundary_collision(context, restart_taker);
         #[cfg(feature = "match-logs")]
-        self.trace_motion(context, ball_pos, ball_vel);
+        self.trace_motion(
+            context,
+            ball_pos,
+            ball_vel,
+            pre_move_velocity,
+            pre_boundary_position,
+        );
     }
 
     /// Keep the player on the pitch — **unless he is the man fetching a
@@ -1976,10 +2001,19 @@ impl MatchPlayer {
         context: &MatchContext,
         ball_pos: Vector3<f32>,
         ball_vel: Vector3<f32>,
+        pre_move_velocity: Vector3<f32>,
+        pre_boundary_position: Vector3<f32>,
     ) {
         let pos = self.position;
         let vel = self.velocity;
         let state = self.state;
+        let in_takeball_state = matches!(
+            state,
+            PlayerState::Goalkeeper(GoalkeeperState::TakeBall)
+                | PlayerState::Defender(DefenderState::TakeBall)
+                | PlayerState::Midfielder(MidfielderState::TakeBall)
+                | PlayerState::Forward(ForwardState::TakeBall)
+        );
         let group = match self.tactical_position.current_position.position_group() {
             PlayerFieldPositionGroup::Goalkeeper => 0u8,
             PlayerFieldPositionGroup::Defender => 1,
@@ -1990,22 +2024,143 @@ impl MatchPlayer {
         let t_ms = context.total_match_time;
         let t = &mut self.motion_trace;
 
+        // Sample the newest stoppage stamp and measure this player's first
+        // observed movement/state response. Baseline delay is reported explicitly.
+        let (event_seq, event_kind, event_t_ms) = motion_diag::MotionDiagnostics::latest_stoppage_event();
+        if event_seq > t.last_stoppage_event_seq {
+            t.last_stoppage_event_seq = event_seq;
+            // Ignore a previous fixture's stamp or a delayed LOD sample;
+            // neither is a valid response window for this event.
+            if event_t_ms <= t_ms {
+                let sample_delay_ms = t_ms.saturating_sub(event_t_ms);
+                if sample_delay_ms <= 1000 {
+                    t.pending_stoppage_event_kind = event_kind;
+                    t.pending_stoppage_event_t_ms = event_t_ms;
+                    t.pending_stoppage_observed_t_ms = t_ms;
+                    t.pending_stoppage_start_pos = pos;
+                    t.pending_stoppage_start_state_id = state.compact_id();
+                } else {
+                    let event_label = match event_kind {
+                        motion_diag::STOPPAGE_THROW_IN => "THROW_IN",
+                        motion_diag::STOPPAGE_GOAL_KICK => "GOAL_KICK",
+                        motion_diag::STOPPAGE_CORNER => "CORNER",
+                        motion_diag::STOPPAGE_FOUL => "FOUL",
+                        motion_diag::STOPPAGE_SUBSTITUTION => "SUBSTITUTION",
+                motion_diag::STOPPAGE_OFFSIDE => "OFFSIDE",
+                        _ => "UNKNOWN",
+                    };
+                    println!(
+                        "[MatchStoppagePlayerResponseDiag] event={} player_id={} event_t_ms={} first_sample_t_ms={} first_sample_delay_ms={} classification=FIRST_SAMPLE_AFTER_1S_NO_INTERMEDIATE_TRACE",
+                        event_label, id, event_t_ms, t_ms, sample_delay_ms
+                    );
+                }
+            }
+        }
+        if t.pending_stoppage_event_kind != 0 {
+            let elapsed_ms = t_ms.saturating_sub(t.pending_stoppage_event_t_ms);
+            let moved_u = (pos.xy() - t.pending_stoppage_start_pos.xy()).norm();
+            let state_changed = state.compact_id() != t.pending_stoppage_start_state_id;
+            let event_label = match t.pending_stoppage_event_kind {
+                motion_diag::STOPPAGE_THROW_IN => "THROW_IN",
+                motion_diag::STOPPAGE_GOAL_KICK => "GOAL_KICK",
+                motion_diag::STOPPAGE_CORNER => "CORNER",
+                motion_diag::STOPPAGE_FOUL => "FOUL",
+                motion_diag::STOPPAGE_SUBSTITUTION => "SUBSTITUTION",
+                motion_diag::STOPPAGE_OFFSIDE => "OFFSIDE",
+                _ => "UNKNOWN",
+            };
+            if moved_u >= motion_diag::STILL_STEP_U || state_changed {
+                println!(
+                    "[MatchStoppagePlayerResponseDiag] event={} player_id={} event_t_ms={} first_sample_t_ms={} first_sample_delay_ms={} response_t_ms={} response_delay_ms={} moved_u={:.3} state_changed={} state_id_before={} state_id_after={} classification=FIRST_OBSERVED_RESPONSE_RAW",
+                    event_label, id, t.pending_stoppage_event_t_ms,
+                    t.pending_stoppage_observed_t_ms,
+                    t.pending_stoppage_observed_t_ms.saturating_sub(t.pending_stoppage_event_t_ms),
+                    t_ms, elapsed_ms, moved_u, state_changed,
+                    t.pending_stoppage_start_state_id, state.compact_id()
+                );
+                t.pending_stoppage_event_kind = 0;
+            } else if elapsed_ms >= 1000 {
+                println!(
+                    "[MatchStoppagePlayerResponseDiag] event={} player_id={} event_t_ms={} first_sample_t_ms={} first_sample_delay_ms={} observed_t_ms={} no_response_ms={} moved_u={:.3} state_id={} classification=NO_RESPONSE_WITHIN_1S_RAW_NOT_VERDICT",
+                    event_label, id, t.pending_stoppage_event_t_ms,
+                    t.pending_stoppage_observed_t_ms,
+                    t.pending_stoppage_observed_t_ms.saturating_sub(t.pending_stoppage_event_t_ms),
+                    t_ms, elapsed_ms, moved_u, state.compact_id()
+                );
+                t.pending_stoppage_event_kind = 0;
+            }
+        }
+
         if !t.seeded {
             t.seeded = true;
             t.win_start = pos;
+            t.win_start_t_ms = t_ms;
             t.prev_pos = pos;
             t.prev_velocity = vel;
             return;
         }
 
+        let boundary_velocity_delta = (pre_move_velocity - vel).norm();
+        let boundary_position_delta = (pos - pre_boundary_position).xy().norm();
+        if boundary_velocity_delta >= motion_diag::STILL_STEP_U {
+            t.win_boundary_velocity_clamp_ticks += 1;
+        }
+        if boundary_position_delta >= motion_diag::STILL_STEP_U {
+            t.win_boundary_position_clamp_ticks += 1;
+        }
+
         let step = (pos - t.prev_pos).norm();
+        let movement_result_present = t.last_velocity_result_present;
+        let movement_result_speed = t.last_velocity_result.xy().norm();
+        let movement_applied_speed = pre_move_velocity.xy().norm();
+        let movement_boundary_changed =
+            boundary_velocity_delta >= motion_diag::STILL_STEP_U
+                || boundary_position_delta >= motion_diag::STILL_STEP_U;
+        t.note_movement_sample(
+            movement_result_present,
+            movement_result_speed,
+            movement_applied_speed,
+            step,
+            movement_boundary_changed,
+        );
         t.prev_pos = pos;
         t.win_path += step;
         t.win_ticks += 1;
         t.total_path_u += step as f64;
         t.total_ticks += 1;
+        if in_takeball_state {
+            t.win_takeball_motion_ticks += 1;
+        }
         if step < motion_diag::STILL_STEP_U {
             t.win_still += 1;
+            if in_takeball_state {
+                t.win_takeball_still_ticks += 1;
+            }
+            if in_takeball_state {
+                match motion_diag::MotionDiagnostics::takeball_stationary_cause(
+                    t.last_velocity_result_present,
+                    t.last_velocity_result.xy().norm(),
+                    pre_move_velocity.xy().norm(),
+                ) {
+                    motion_diag::TakeBallStationaryCause::NoFreshVelocityResult => {
+                        t.win_takeball_still_no_velocity_result_ticks += 1;
+                    }
+                    motion_diag::TakeBallStationaryCause::ExplicitZeroVelocityResult => {
+                        t.win_takeball_still_explicit_zero_result_ticks += 1;
+                    }
+                    motion_diag::TakeBallStationaryCause::NonzeroResultSuppressedBeforeMove => {
+                        t.win_takeball_still_result_suppressed_ticks += 1;
+                    }
+                    motion_diag::TakeBallStationaryCause::AppliedVelocityWithoutDisplacement => {
+                        t.win_takeball_pre_move_velocity_still_ticks += 1;
+                    }
+                }
+            }
+            if pre_move_velocity.xy().norm() >= motion_diag::STILL_STEP_U {
+                t.win_pre_move_velocity_still += 1;
+            } else {
+                t.win_low_pre_move_velocity_still += 1;
+            }
         }
 
         // Direction reversal: this tick's velocity points back against the
@@ -2060,7 +2215,7 @@ impl MatchPlayer {
         }
         t.prev_velocity = vel;
 
-        if t.win_ticks >= motion_diag::WINDOW_TICKS {
+        if motion_diag::MotionDiagnostics::motion_window_elapsed(t.win_start_t_ms, t_ms) {
             let net = (pos - t.win_start).norm();
             motion_diag::MotionDiagnostics::record_window(
                 id,
@@ -2075,13 +2230,129 @@ impl MatchPlayer {
                 t.win_still,
                 t.win_ticks,
             );
+            // Emit the player's actual match-clock interval alongside the
+            // time-based window. Sample counts can vary with Full-AI cadence.
+            println!(
+                "[MatchPlayerMovementWindowTimeDiag] player_id={} t_start_ms={} t_end_ms={} duration_ms={} ticks={} classification=WINDOW_CLOCK_AUDIT",
+                id, t.win_start_t_ms, t_ms, t_ms.saturating_sub(t.win_start_t_ms), t.win_ticks
+            );
+            // Emit one compact raw movement record for every player at every
+            // one-second window. Previously this was gated to stationary windows,
+            // so ordinary players never exposed the four velocity-result counters.
+            {
+                let ball_gap = (pos.xy() - ball_pos.xy()).norm();
+                // Velocity is captured immediately before move_to/boundary
+                // handling. A material change afterwards is evidence that
+                // the boundary resolver altered movement, not proof of a
+                // player-to-player collision or pathfinding blockage.
+                let boundary_velocity_delta = (pre_move_velocity - vel).norm();
+                let boundary_position_delta = (pos - pre_boundary_position).xy().norm();
+                let boundary_velocity_clamped =
+                    boundary_velocity_delta >= motion_diag::STILL_STEP_U;
+                let boundary_position_clamped =
+                    boundary_position_delta >= motion_diag::STILL_STEP_U;
+                let boundary_clamped =
+                    boundary_velocity_clamped || boundary_position_clamped;
+
+                // Route context is deliberately not called the active movement
+                // target: carrier/chaser states may bypass waypoints, and other
+                // state handlers can steer toward independent targets.
+                let route_index = self.waypoint_manager.current_index;
+                let route_count = self.cached_waypoints.len();
+                let route_completed = self.waypoint_manager.path_completed;
+                let route_target = self.cached_waypoints.get(route_index).copied();
+                let route_target_valid = route_target.is_some();
+                let route_target_pos = route_target.unwrap_or_else(Vector3::zeros);
+                let route_delta = (route_target_pos - pos).xy();
+                let route_gap = if route_target_valid { route_delta.norm() } else { -1.0 };
+                let command_speed = pre_move_velocity.xy().norm();
+                let route_speed = route_delta.norm();
+                let route_velocity_alignment = if route_target_valid && command_speed > 0.001 && route_speed > 0.001 {
+                    pre_move_velocity.xy().dot(&route_delta) / (command_speed * route_speed)
+                } else {
+                    0.0
+                };
+                println!(
+                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} opponent_carrier_contact_ticks={} opponent_carrier_reach_ticks={} tackle_cooldown_ticks={} pos=({:.2},{:.2}) velocity_update_kind={} velocity_result_present={} velocity_result_state={:?} window_full_ai_ticks={} window_velocity_result_ticks={} window_no_velocity_result_ticks={} window_zero_velocity_result_ticks={} window_zero_applied_velocity_ticks={} window_lod_skip_ticks={} window_takeball_full_ai_ticks={} window_takeball_velocity_result_ticks={} window_takeball_no_velocity_result_ticks={} window_takeball_zero_velocity_result_ticks={} window_takeball_zero_applied_velocity_ticks={} window_takeball_motion_ticks={} window_takeball_still_ticks={} window_takeball_pre_move_velocity_still_ticks={} window_takeball_still_no_velocity_result_ticks={} window_takeball_still_explicit_zero_result_ticks={} window_takeball_still_result_suppressed_ticks={} window_takeball_state_entries={} window_takeball_state_exits={} window_waypoint_queries={} window_waypoint_follow={} window_waypoint_disarmed={} window_waypoint_carrier={} window_waypoint_chaser={} window_waypoint_crowded={} window_waypoint_default={} last_waypoint_exit={} window_boundary_velocity_clamp_ticks={} window_boundary_position_clamp_ticks={} window_move_no_fresh_result_ticks={} window_move_explicit_zero_result_ticks={} window_move_result_suppressed_ticks={} window_move_integrated_ticks={} window_move_integration_stall_ticks={} window_move_boundary_clamp_ticks={} handler_velocity_result=({:.3},{:.3}) applied_velocity=({:.3},{:.3}) pre_move_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) boundary_velocity_delta={:.3} boundary_velocity_clamped={} pre_boundary_pos=({:.2},{:.2}) boundary_position_delta={:.3} boundary_position_clamped={} boundary_clamped={} route_index={} route_count={} route_completed={} route_target_valid={} route_target=({:.2},{:.2}) route_gap={:.2} route_velocity_alignment={:.3} route_context=NOT_CONFIRMED_ACTIVE_TARGET ball_gap={:.2} still_ticks={} pre_move_velocity_still_ticks={} low_pre_move_velocity_still_ticks={} path_u={:.3} net_u={:.3} classification=PERIODIC_WINDOW_RAW_NOT_VERDICT",
+                    id, t_ms, group, state, self.in_state_time,
+                    self.contact_ticks, self.stretch_ticks, self.tackle_cooldown,
+                    pos.x, pos.y, t.last_velocity_update_kind, t.last_velocity_result_present, t.last_velocity_result_state,
+                    t.win_full_ai_ticks, t.win_velocity_result_ticks, t.win_no_velocity_result_ticks,
+                    t.win_zero_velocity_result_ticks, t.win_zero_applied_velocity_ticks, t.win_lod_skip_ticks,
+                    t.win_takeball_full_ai_ticks, t.win_takeball_velocity_result_ticks,
+                    t.win_takeball_no_velocity_result_ticks, t.win_takeball_zero_velocity_result_ticks,
+                    t.win_takeball_zero_applied_velocity_ticks, t.win_takeball_motion_ticks,
+                    t.win_takeball_still_ticks, t.win_takeball_pre_move_velocity_still_ticks,
+                    t.win_takeball_still_no_velocity_result_ticks,
+                    t.win_takeball_still_explicit_zero_result_ticks,
+                    t.win_takeball_still_result_suppressed_ticks,
+                    t.win_takeball_state_entries, t.win_takeball_state_exits,
+                    t.win_waypoint_queries.get(), t.win_waypoint_follow.get(),
+                    t.win_waypoint_disarmed.get(), t.win_waypoint_carrier.get(),
+                    t.win_waypoint_chaser.get(), t.win_waypoint_crowded.get(),
+                    t.win_waypoint_default.get(), t.last_waypoint_exit.get(),
+                    t.win_boundary_velocity_clamp_ticks, t.win_boundary_position_clamp_ticks,
+                    t.win_move_no_fresh_result_ticks, t.win_move_explicit_zero_result_ticks,
+                    t.win_move_result_suppressed_ticks, t.win_move_integrated_ticks,
+                    t.win_move_integration_stall_ticks, t.win_move_boundary_clamp_ticks,
+                    t.last_velocity_result.x, t.last_velocity_result.y,
+                    t.last_velocity_applied.x, t.last_velocity_applied.y,
+                    pre_move_velocity.x, pre_move_velocity.y,
+                    vel.x, vel.y, boundary_velocity_delta, boundary_velocity_clamped,
+                    pre_boundary_position.x, pre_boundary_position.y,
+                    boundary_position_delta, boundary_position_clamped, boundary_clamped,
+                    route_index, route_count, route_completed, route_target_valid,
+                    route_target_pos.x, route_target_pos.y, route_gap,
+                    route_velocity_alignment,
+                    ball_gap, t.win_still, t.win_pre_move_velocity_still,
+                    t.win_low_pre_move_velocity_still, t.win_path, net
+                );
+            }
             t.win_start = pos;
+            t.win_start_t_ms = t_ms;
             t.win_path = 0.0;
             t.win_ticks = 0;
             t.win_reversals = 0;
             t.win_reversals_in_state = 0;
             t.win_state_changes = 0;
             t.win_still = 0;
+            t.win_pre_move_velocity_still = 0;
+            t.win_low_pre_move_velocity_still = 0;
+            t.win_boundary_velocity_clamp_ticks = 0;
+            t.win_boundary_position_clamp_ticks = 0;
+            t.win_move_no_fresh_result_ticks = 0;
+            t.win_move_explicit_zero_result_ticks = 0;
+            t.win_move_result_suppressed_ticks = 0;
+            t.win_move_integrated_ticks = 0;
+            t.win_move_integration_stall_ticks = 0;
+            t.win_move_boundary_clamp_ticks = 0;
+            t.win_full_ai_ticks = 0;
+            t.win_velocity_result_ticks = 0;
+            t.win_no_velocity_result_ticks = 0;
+            t.win_zero_velocity_result_ticks = 0;
+            t.win_zero_applied_velocity_ticks = 0;
+            t.win_lod_skip_ticks = 0;
+            t.win_takeball_full_ai_ticks = 0;
+            t.win_takeball_velocity_result_ticks = 0;
+            t.win_takeball_no_velocity_result_ticks = 0;
+            t.win_takeball_zero_velocity_result_ticks = 0;
+            t.win_takeball_zero_applied_velocity_ticks = 0;
+            t.win_takeball_motion_ticks = 0;
+            t.win_takeball_still_ticks = 0;
+            t.win_takeball_pre_move_velocity_still_ticks = 0;
+            t.win_takeball_still_no_velocity_result_ticks = 0;
+            t.win_takeball_still_explicit_zero_result_ticks = 0;
+            t.win_takeball_still_result_suppressed_ticks = 0;
+            t.win_takeball_state_entries = 0;
+            t.win_takeball_state_exits = 0;
+            t.win_waypoint_queries.set(0);
+            t.win_waypoint_follow.set(0);
+            t.win_waypoint_disarmed.set(0);
+            t.win_waypoint_carrier.set(0);
+            t.win_waypoint_chaser.set(0);
+            t.win_waypoint_crowded.set(0);
+            t.win_waypoint_default.set(0);
+            t.last_waypoint_exit.set("NOT_QUERIED");
         }
     }
 
