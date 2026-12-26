@@ -166,6 +166,14 @@ Compared the stable baseline vendor tree with upstream v1.9.330 and v2.0.0:
 - Restored the FC_Sim restart-taker fetch/carry speed fractions in `player/state.rs`: 0.90 of conditioned sprint capability while in an outfield `TakeBall` fetch state, and 0.68 while the restart taker owns/carries the ball. In v2.0.0, `current_owner == Some(player.id)` supplies the carry signal that the stable implementation read from `restart_carrier`; the 2.0.0 goalkeeper goal-kick hurry path remains unchanged. Added focused regression tests for the role/state fractions. Commit: `e8cc4d1`. Source-level checks only; Rust tests have not been run.
 
 
+### Stale-owner guard restored — 2026-12-27
+
+- The first 2.0.0 ownership comparison exposed a missed FC_Sim safeguard: `release_missing_owner` was absent from the upgraded `process_ownership` path. The normal owner lookup later in `check_ball_ownership` is not sufficient because the in-flight shortcut can return before that scan.
+- Restored the guard before the in-flight branch. If `current_owner` is no longer present in the live roster, it clears the stale owner, previous owner, matching touch/carry/possession references, ownership duration, and held-in-hands flag. It does not alter the in-flight counter.
+- Carried over the focused `stale_owner_tests::missing_owner_is_released_before_in_flight_ownership_shortcut` regression test.
+- Added the test as a dedicated stage in `tools/verify_open_football_2_upgrade.bat`.
+- Commit: `1cc4dfbf59f5664a57b56ec7518bcfa5c08e80af`. Source change is committed; local test execution is pending.
+
 ### Ownership and restart compatibility audit — 2026-12-27
 
 - Compared the stable and 2.0.0 versions of `ball/ball/contest/ownership.rs`, `ball/ball/restarts/awaited.rs`, `ball/ball/tick.rs`, and `engine/tick/driver.rs`.
