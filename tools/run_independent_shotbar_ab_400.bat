@@ -49,7 +49,6 @@ cargo test --quiet --release --manifest-path native/Cargo.toml --lib -- --ignore
 set "RC=%ERRORLEVEL%"
 
 echo [80%%] EXTRACT_TXT_REPORTS
-findstr /l /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_" "%RAW%" > "%DETAIL%"
 findstr /l /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_MATCH]" "%RAW%" > "%MATCHES%"
 findstr /c:"group=A082" "%MATCHES%" > "%A%"
 findstr /c:"group=B090" "%MATCHES%" > "%B%"
@@ -87,7 +86,7 @@ if not "%COUNT_SUM%"=="2" (
 )
 
 echo [90%%] VERIFY_200_MATCH_RECORDS
-echo [100%%] PASS - A082=100, B090=100, TOTAL=400
+echo [100%%] PASS - A082=100, B090=100, TOTAL=200
 echo.
 echo [SAVED TXT FILES]
 echo FULL   : %RAW%
