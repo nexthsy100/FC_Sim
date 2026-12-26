@@ -585,16 +585,16 @@ impl MatchPlayer {
     /// update (the minute) and on a condition change.
     pub fn refresh_skill_reads(&mut self, minute: u32) {
         #[cfg(feature = "match-logs")]
-        {
-            static HOME_SKILL_REFRESH_DIAG: AtomicU64 = AtomicU64::new(0);
-            let refresh_index = HOME_SKILL_REFRESH_DIAG.fetch_add(1, Ordering::Relaxed);
-            if refresh_index < 8 {
-                println!(
-                    "[FC_Sim][HomeAdvantageSkillRefresh] player_id={} team_id={} minute={} crowd={:.5} cache_current_before={}",
-                    self.id, self.team_id, minute, self.crowd_arousal,
-                    self.skill_reads_at(minute).is_some()
-                );
-            }
+        static HOME_SKILL_REFRESH_DIAG: AtomicU64 = AtomicU64::new(0);
+        #[cfg(feature = "match-logs")]
+        let refresh_index = HOME_SKILL_REFRESH_DIAG.fetch_add(1, Ordering::Relaxed);
+        #[cfg(feature = "match-logs")]
+        if refresh_index < 8 {
+            println!(
+                "[FC_Sim][HomeAdvantageSkillRefresh] player_id={} team_id={} minute={} crowd={:.5} cache_current_before={}",
+                self.id, self.team_id, minute, self.crowd_arousal,
+                self.skill_reads_at(minute).is_some()
+            );
         }
         if self.skill_reads_at(minute).is_some() {
             return;
