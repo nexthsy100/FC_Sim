@@ -47,6 +47,32 @@ pub enum PlayerState {
     Forward(ForwardState),
 }
 
+/// A user-requested football action. The existing role state machine remains
+/// responsible for deciding whether and how the action is actually carried out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UserActionCommand {
+    Pass,
+    Shoot,
+    Dribble,
+}
+
+impl UserActionCommand {
+    /// Resolve only to an action state the current role actually implements.
+    pub fn destination(self, group: PlayerFieldPositionGroup) -> Option<PlayerState> {
+        match (group, self) {
+            (PlayerFieldPositionGroup::Defender, Self::Pass) => Some(PlayerState::Defender(DefenderState::Passing)),
+            (PlayerFieldPositionGroup::Defender, Self::Shoot) => Some(PlayerState::Defender(DefenderState::Shooting)),
+            (PlayerFieldPositionGroup::Midfielder, Self::Pass) => Some(PlayerState::Midfielder(MidfielderState::Passing)),
+            (PlayerFieldPositionGroup::Midfielder, Self::Shoot) => Some(PlayerState::Midfielder(MidfielderState::Shooting)),
+            (PlayerFieldPositionGroup::Midfielder, Self::Dribble) => Some(PlayerState::Midfielder(MidfielderState::Dribbling)),
+            (PlayerFieldPositionGroup::Forward, Self::Pass) => Some(PlayerState::Forward(ForwardState::Passing)),
+            (PlayerFieldPositionGroup::Forward, Self::Shoot) => Some(PlayerState::Forward(ForwardState::Shooting)),
+            (PlayerFieldPositionGroup::Forward, Self::Dribble) => Some(PlayerState::Forward(ForwardState::Dribbling)),
+            _ => None,
+        }
+    }
+}
+
 impl PlayerState {
     /// Closing a man down or going in on him — what makes a carry past him
     /// a take-on rather than a run past somebody who was standing there.
@@ -531,6 +557,21 @@ impl PlayerMatchState {
         events: &mut EventCollection,
     ) {
         let player_position_group = player.tactical_position.current_position.position_group();
+        // Treat player input as an intent; the normal role state handler still
+        // owns the actual pass, shot, or dribble decision and execution.
+        if let Some(command) = player.pending_user_action.take()
+            && tick_context.ball.current_owner == Some(player.id)
+            && !player.off_pitch
+            && !player.state.is_committed_action()
+        {
+            if let Some(destination) = command.destination(player_position_group) {
+                if command == UserActionCommand::Shoot {
+                    player.pending_shot_reason = Some("USER_COMMAND");
+                }
+                player.transition_to(destination, TransitionSource::UserCommand);
+            }
+        }
+
         #[cfg(feature = "match-logs")]
         let state_before_overrides = player.state;
 
