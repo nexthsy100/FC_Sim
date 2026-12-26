@@ -69,7 +69,6 @@ pub(crate) use engine::{
     HighlightSelector,
     MATCH_EXTRA_TIME_MS,
     MATCH_HALF_TIME_MS,
-    MATCH_TIME_INCREMENT_MS,
     MATCH_TIME_MS,
     MAX_OWNER_TRACK_DISTANCE,
     MatchCoach,
@@ -164,7 +163,10 @@ pub use engine::{
 pub(crate) use state::GameState;
 
 // A match in progress, for harnesses and the worker wire.
-pub use engine::{CoachCard, FootballEngine, MatchEngineConfig, MatchPlayer, PlayerSide};
+pub use engine::{
+    CoachCard, FootballEngine, LiveMatchSession, LiveMatchSnapshot, LivePlayerActionError, LivePlayerSnapshot,
+    MatchEngineConfig, MatchPlayer, PlayerSide,
+};
 
 // Recording/replay value types.
 pub use result::{

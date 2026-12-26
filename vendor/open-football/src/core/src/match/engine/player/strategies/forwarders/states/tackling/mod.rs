@@ -64,6 +64,9 @@ impl StateProcessingHandler for ForwardTacklingState {
                     TackleDecision::carrier_threat(ctx, &carrier),
                     carrier.distance(ctx),
                     RecoveryChallenge::lead(ctx, carrier.position),
+                    "forward_tackling",
+                    carrier.id,
+                    carrier.team_id,
                 )
             }
         };
@@ -135,7 +138,7 @@ impl ForwardTacklingState {
         ctx: &StateProcessingContext,
         opponent: &MatchPlayerLite,
     ) -> TackleOutcome {
-        BlockChallenge::from_ctx(ctx, opponent)
+        BlockChallenge::from_ctx(ctx, opponent, "forward_tackling")
     }
 
     fn attempt_tackle(

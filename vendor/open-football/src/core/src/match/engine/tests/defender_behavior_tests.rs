@@ -300,3 +300,225 @@ fn closers_of_the_same_pace_take_the_same_point_whatever_their_role() {
         assert!((point - points[0]).norm() < 1.0e-4, "{points:?}");
     }
 }
+
+#[test]
+fn dismissed_defender_is_not_selected_as_the_team_presser() {
+    let (mut field, mut context) = setup(PlayerSide::Left);
+    field.get_player_mut(101).unwrap().off_pitch = true;
+
+    DefensivePlan::refresh(
+        &mut context.defence_home,
+        &mut context.defence_away,
+        &DefenceRefreshInputs {
+            field: &field,
+            possession_holder: Some(2),
+            home_team_id: 1,
+            away_team_id: 2,
+            home_keeper_voice: 0.5,
+            away_keeper_voice: 0.5,
+        },
+    );
+
+    let presser = context.defence_home.presser();
+    assert_ne!(
+        presser,
+        Some(101),
+        "a dismissed player must not receive the pressing duty"
+    );
+    assert!(presser.is_some(), "the remaining unit should still nominate a presser");
+}
+
+#[test]
+fn dismissed_defender_is_not_selected_as_cover() {
+    let (mut field, mut context) = setup(PlayerSide::Left);
+    field.get_player_mut(102).unwrap().off_pitch = true;
+
+    DefensivePlan::refresh(
+        &mut context.defence_home,
+        &mut context.defence_away,
+        &DefenceRefreshInputs {
+            field: &field,
+            possession_holder: Some(2),
+            home_team_id: 1,
+            away_team_id: 2,
+            home_keeper_voice: 0.5,
+            away_keeper_voice: 0.5,
+        },
+    );
+
+    assert_ne!(
+        context.defence_home.cover(),
+        Some(102),
+        "a dismissed player must not receive the cover duty"
+    );
+}
+
+#[test]
+fn dismissed_opponent_is_not_a_marking_or_keeper_call_target() {
+    let (mut field, mut context) = setup(PlayerSide::Left);
+    field.get_player_mut(210).unwrap().position = Vector3::new(100.0, 272.0, 0.0);
+    field.get_player_mut(210).unwrap().off_pitch = true;
+    for id in [101, 102, 103, 104] {
+        field.get_player_mut(id).unwrap().position = Vector3::new(400.0, 400.0, 0.0);
+    }
+    field.get_player_mut(103).unwrap().position = Vector3::new(180.0, 272.0, 0.0);
+
+    DefensivePlan::refresh(
+        &mut context.defence_home,
+        &mut context.defence_away,
+        &DefenceRefreshInputs {
+            field: &field,
+            possession_holder: Some(2),
+            home_team_id: 1,
+            away_team_id: 2,
+            home_keeper_voice: 0.5,
+            away_keeper_voice: 0.5,
+        },
+    );
+
+    assert!(
+        !context.defence_home.is_marked(210),
+        "a dismissed opponent must not consume a defensive marking assignment"
+    );
+    assert_ne!(
+        context.defence_home.keeper_call,
+        Some(210),
+        "the goalkeeper must not call out a dismissed opponent"
+    );
+}
+
+#[test]
+fn dismissed_defender_does_not_count_as_cover_for_keeper_voice() {
+    let (mut field, mut context) = setup(PlayerSide::Left);
+    field.get_player_mut(210).unwrap().position = Vector3::new(100.0, 272.0, 0.0);
+    for id in [101, 102, 103, 104] {
+        field.get_player_mut(id).unwrap().position = Vector3::new(400.0, 400.0, 0.0);
+    }
+    field.get_player_mut(103).unwrap().position = Vector3::new(140.0, 272.0, 0.0);
+    field.get_player_mut(103).unwrap().off_pitch = true;
+
+    DefensivePlan::refresh(
+        &mut context.defence_home,
+        &mut context.defence_away,
+        &DefenceRefreshInputs {
+            field: &field,
+            possession_holder: Some(2),
+            home_team_id: 1,
+            away_team_id: 2,
+            home_keeper_voice: 0.5,
+            away_keeper_voice: 0.5,
+        },
+    );
+
+    assert_eq!(
+        context.defence_home.keeper_call,
+        Some(210),
+        "a dismissed defender must not make an opponent appear covered"
+    );
+}
+
+
+#[test]
+fn dismissed_defender_is_not_assigned_a_marking_target() {
+    let (mut field, mut context) = setup(PlayerSide::Left);
+    field.get_player_mut(103).unwrap().off_pitch = true;
+
+    DefensivePlan::refresh(
+        &mut context.defence_home,
+        &mut context.defence_away,
+        &DefenceRefreshInputs {
+            field: &field,
+            possession_holder: Some(2),
+            home_team_id: 1,
+            away_team_id: 2,
+            home_keeper_voice: 0.5,
+            away_keeper_voice: 0.5,
+        },
+    );
+
+    assert_eq!(
+        context.defence_home.mark_of(103),
+        None,
+        "a dismissed player must not receive an individual marking target"
+    );
+    assert_eq!(
+        context.defence_home.duty_of(103),
+        DefensiveDuty::HoldZone,
+        "a dismissed player must not remain in the active defensive unit"
+    );
+}
+
+
+#[test]
+fn dismissed_players_are_excluded_from_roster_join_and_spatial_grid() {
+    let (mut field, context) = setup(PlayerSide::Left);
+    for id in [103, 210] {
+        let player = field.get_player_mut(id).unwrap();
+        player.off_pitch = true;
+        player.position = Vector3::new(-500.0, -500.0, 0.0);
+        player.velocity = Vector3::zeros();
+    }
+
+    let tick = GameTickContext::new(&field, &context.players);
+
+    assert!(
+        !field.get_player(103).unwrap().can_play_ball(),
+        "dismissed player must not be eligible to play the ball"
+    );
+    assert!(
+        field.get_player(102).unwrap().can_play_ball(),
+        "active player must remain eligible to play the ball"
+    );
+    assert!(
+        tick.roster.iter_team(1).all(|player| player.id != 103),
+        "dismissed teammate must not remain in tactical roster joins"
+    );
+    assert!(
+        tick.roster
+            .iter_other_team(1)
+            .all(|player| player.id != 210),
+        "dismissed opponent must not remain in tactical roster joins"
+    );
+    assert!(
+        tick.grid.player_at(103).is_none(),
+        "dismissed teammate must not be addressable in the proximity grid"
+    );
+    assert!(
+        tick.grid.player_at(210).is_none(),
+        "dismissed opponent must not be addressable in the proximity grid"
+    );
+    assert!(
+        tick.grid.player_at(102).is_some(),
+        "active players must remain in the proximity grid"
+    );
+}
+
+#[test]
+fn dismissed_players_are_removed_from_existing_roster_join_and_spatial_grid() {
+    let (mut field, context) = setup(PlayerSide::Left);
+    let mut tick = GameTickContext::new(&field, &context.players);
+
+    // Both players are visible in the cached tick snapshot before the
+    // dismissal event changes the live field state.
+    assert!(tick.roster.iter_team(1).any(|player| player.id == 103));
+    assert!(tick.roster.iter_other_team(1).any(|player| player.id == 210));
+    assert!(tick.grid.player_at(103).is_some());
+    assert!(tick.grid.player_at(210).is_some());
+
+    // A red card happens after this tick context was built. The next
+    // refresh must propagate off_pitch into PlayerFieldData, RosterJoin
+    // and SpatialGrid rather than leaving stale candidates for one tick.
+    for id in [103, 210] {
+        let player = field.get_player_mut(id).unwrap();
+        player.off_pitch = true;
+        player.position = Vector3::new(-500.0, -500.0, 0.0);
+        player.velocity = Vector3::zeros();
+    }
+    tick.update(&field, &context.players);
+
+    assert!(!tick.roster.iter_team(1).any(|player| player.id == 103));
+    assert!(!tick.roster.iter_other_team(1).any(|player| player.id == 210));
+    assert!(tick.grid.player_at(103).is_none());
+    assert!(tick.grid.player_at(210).is_none());
+    assert!(tick.grid.player_at(102).is_some());
+}

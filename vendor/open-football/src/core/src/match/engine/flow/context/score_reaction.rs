@@ -321,6 +321,20 @@ impl MatchContext {
         *FLAT.get_or_init(|| var("OF_HOME_FLAT").is_ok())
     }
 
+    /// FC_Sim diagnostic-only decomposition switch. Defaults to false.
+    pub fn home_tactics_flat() -> bool {
+        use std::sync::OnceLock;
+        static FLAT: OnceLock<bool> = OnceLock::new();
+        *FLAT.get_or_init(|| var("OF_HOME_TACTICS_FLAT").is_ok())
+    }
+
+    /// FC_Sim diagnostic-only decomposition switch. Defaults to false.
+    pub fn home_referee_flat() -> bool {
+        use std::sync::OnceLock;
+        static FLAT: OnceLock<bool> = OnceLock::new();
+        *FLAT.get_or_init(|| var("OF_HOME_REFEREE_FLAT").is_ok())
+    }
+
     /// Titration override for the two `crowd_arousal` constants:
     /// `OF_HOME_AROUSAL=<home>,<away>`, e.g. `0.06,0.035`.
     ///

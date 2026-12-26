@@ -210,16 +210,16 @@ fn a_header_is_measured_across_the_grass() {
     let man = pitch.field.get_player(MCL).unwrap();
     let above = Vector3::new(man.position.x, man.position.y, 2.4);
     assert!(
-        PlayerReach::can_head(above, man),
+        PlayerReach::can_head_at(above, man, 10),
         "2.4 m up, straight above him"
     );
     let wide = Vector3::new(man.position.x + 12.0, man.position.y, 2.0);
     assert!(
-        !PlayerReach::can_head(wide, man),
+        !PlayerReach::can_head_at(wide, man, 10),
         "1.5 m away across the grass"
     );
     let low = Vector3::new(man.position.x, man.position.y, 1.2);
-    assert!(!PlayerReach::can_head(low, man), "a ball for his boot");
+    assert!(!PlayerReach::can_head_at(low, man, 10), "a ball for his boot");
 }
 
 /// A ball the contest has given him, coming down on him at `x` as he meets

@@ -9,6 +9,7 @@ use crate::r#match::player::diagnostics::defender_census::HeaderBooking;
 #[cfg(feature = "match-logs")]
 use crate::r#match::player::diagnostics::forward_census::{ForwardCensus, FwdHeadingExit};
 use crate::r#match::player::events::{PlayerEvent, ShootingEventContext};
+use crate::r#match::player::strategies::players::ops::skill_composites as sc;
 use crate::r#match::player::strategies::players::{ShotType, WonHeader};
 #[cfg(feature = "match-logs")]
 use crate::r#match::player::strategies::shared::players::ops::forward_shot_decision::mid_run_diag::CROSS_HEADER_ON_GOAL;
@@ -57,14 +58,24 @@ impl StateProcessingHandler for ForwardHeadingState {
         };
         let across = (position - ctx.player.position).xy().norm();
         if falling && !ctx.player.is_airborne() && across <= take_off {
-            let apex = AerialReach::header_leap_for(position.z, ctx.player.skills.physical.jumping)
+            let apex = AerialReach::header_leap_for(
+                position.z,
+                PlayerReach::effective_jumping(
+                    ctx.player,
+                    sc::minute_from_ms(ctx.context.total_match_time),
+                ),
+            )
                 .max(Self::HOP);
             return Some(StateChangeResult::with_forward_state_and_event(
                 ForwardState::Heading,
                 Event::PlayerEvent(PlayerEvent::Leap(me, apex)),
             ));
         }
-        if !his_to_strike || !PlayerReach::can_head(position, ctx.player) {
+        if !his_to_strike || !PlayerReach::can_head_at(
+                position,
+                ctx.player,
+                sc::minute_from_ms(ctx.context.total_match_time),
+            ) {
             return None;
         }
         Some(self.strike(ctx))

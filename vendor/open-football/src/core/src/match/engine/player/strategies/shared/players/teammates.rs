@@ -48,6 +48,7 @@ impl<'b> PlayerTeammatesOperationsImpl<'b> {
             .filter(move |entry| entry.position_type.position_group() == position_group)
             .map(|entry| MatchPlayerLite {
                 id: entry.id,
+                team_id: entry.team_id,
                 position: entry.position,
                 tactical_positions: entry.position_type,
             })
@@ -76,6 +77,7 @@ impl<'b> PlayerTeammatesOperationsImpl<'b> {
             })
             .map(|entry| MatchPlayerLite {
                 id: entry.id,
+                team_id: entry.team_id,
                 position: entry.position,
                 tactical_positions: entry.position_type,
             })
@@ -105,6 +107,7 @@ impl<'b> PlayerTeammatesOperationsImpl<'b> {
             )
             .map(|(gp, _dist)| MatchPlayerLite {
                 id: gp.id,
+                team_id: gp.team_id,
                 position: gp.position,
                 tactical_positions: gp.tactical_position,
             })
@@ -127,6 +130,7 @@ impl<'b> PlayerTeammatesOperationsImpl<'b> {
             )
             .map(|(gp, _dist)| MatchPlayerLite {
                 id: gp.id,
+                team_id: gp.team_id,
                 position: gp.position,
                 tactical_positions: gp.tactical_position,
             })

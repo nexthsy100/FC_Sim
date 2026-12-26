@@ -210,6 +210,7 @@ impl KeeperVoice {
         let mut in_zone = 0u32;
         for opponent in field.players.iter() {
             if opponent.team_id == team_id
+                || opponent.off_pitch
                 || opponent.tactical_position.current_position.is_goalkeeper()
             {
                 continue;
@@ -226,7 +227,9 @@ impl KeeperVoice {
                 .players
                 .iter()
                 .filter(|d| {
-                    d.team_id == team_id && !d.tactical_position.current_position.is_goalkeeper()
+                    d.team_id == team_id
+                        && !d.off_pitch
+                        && !d.tactical_position.current_position.is_goalkeeper()
                 })
                 .map(|d| (d.position - opponent.position).magnitude())
                 .fold(f32::MAX, f32::min);

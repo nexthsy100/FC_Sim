@@ -41,7 +41,7 @@ use crate::r#match::engine::goal::GOAL_WIDTH;
 use crate::r#match::engine::result::Score;
 use crate::r#match::{
     GameTickContext, MatchContext, MatchField, MatchPlayerCollection, PassOriginRestart,
-    PlayerSide, ResultMatchPositionData,
+    MatchState, PlayerSide, ResultMatchPositionData,
 };
 use nalgebra::Vector3;
 
@@ -80,6 +80,11 @@ impl RunOutMatch {
         let players = MatchPlayerCollection::from_squads(&home, &away);
         let field = MatchField::new(WIDTH, HEIGHT, home, away);
         let mut context = MatchContext::new(&field, players, Score::new(1, 2), false, false);
+        // MatchContext::new() deliberately starts at Initial. A live match
+        // tick requires a timed period; keep the period clock and whole-match
+        // clock aligned at the fixture's 10-minute starting point.
+        context.state.set(MatchState::FirstHalf);
+        context.time.time = 10 * 60 * 1000;
         context.total_match_time = 10 * 60 * 1000;
         let tick_context = GameTickContext::new(&field, &context.players);
         RunOutMatch {
@@ -90,8 +95,35 @@ impl RunOutMatch {
         }
     }
 
+    fn restart_debug(&self) -> String {
+        let ball = &self.field.ball;
+        let restart = ball.awaiting_restart.map(|r| format!(
+            "origin={:?} taker={} spot=({:.1},{:.1},{:.1}) take_from={:?} settled={} carrying={} patience={} awarded={} settled_tick={:?}",
+            r.origin, r.taker_id, r.spot.x, r.spot.y, r.spot.z, r.take_from,
+            r.settled, r.carrying, r.patience_ticks, r.awarded_tick, r.settled_tick
+        )).unwrap_or_else(|| "none".to_string());
+        let taker = ball.awaiting_restart.and_then(|r| self.field.players.iter().find(|p| p.id == r.taker_id))
+            .map(|p| format!(
+                "id={} pos=({:.1},{:.1}) speed={:.3} state={} off_pitch={} station={:?}",
+                p.id, p.position.x, p.position.y, p.velocity.norm(), p.state.compact_id(),
+                p.off_pitch, p.set_piece_station
+            )).unwrap_or_else(|| "none".to_string());
+        format!(
+            "tick={} ball=({:.1},{:.1},{:.1}) vel=({:.3},{:.3},{:.3}) restart=[{}] run_up={:?} taker=[{}]",
+            self.context.current_tick(), ball.position.x, ball.position.y, ball.position.z,
+            ball.velocity.x, ball.velocity.y, ball.velocity.z, restart, ball.goal_kick_run_up, taker
+        )
+    }
+
     fn tick(&mut self) {
-        self.context.increment_time();
+        assert!(
+            self.context.increment_time(),
+            "the RunOutMatch fixture must remain inside a timed match period"
+        );
+        // MatchLoopState::advance() records these clocks before running the
+        // live tick. Calling game_tick() directly does not advance them.
+        self.context.note_simulation_step();
+        self.context.note_physics_step();
         FootballEngine::<WIDTH, HEIGHT>::game_tick(
             &mut self.field,
             &mut self.context,
@@ -137,6 +169,27 @@ impl RunOutMatch {
         }
         None
     }
+}
+
+/// The direct-tick fixture must advance the same clocks as the live
+/// MatchLoopState driver before invoking the engine tick.
+#[test]
+fn run_out_fixture_advances_live_match_clocks() {
+    let mut m = RunOutMatch::new();
+    let before_tick = m.context.current_tick();
+    let before_physics = m.context.physics_tick();
+    let before_match_time = m.context.total_match_time;
+
+    m.tick();
+
+    assert_eq!(m.context.current_tick(), before_tick + 1);
+    assert_eq!(m.context.physics_tick(), before_physics + 1);
+    assert_eq!(
+        m.context.total_match_time,
+        before_match_time + 180,
+        "the timed first-half clock must advance by one match-clock step"
+    );
+    assert_eq!(m.context.state.match_state, MatchState::FirstHalf);
 }
 
 /// **The ball goes past the goal, and stops out there.**
@@ -310,7 +363,7 @@ fn the_keeper_fetches_it_from_behind_the_goal_and_restarts_on_the_pitch() {
             break;
         }
     }
-    let elapsed = resolved.expect("the goal kick never got taken");
+    let elapsed = resolved.unwrap_or_else(|| panic!("the goal kick never got taken: {}", m.restart_debug()));
 
     assert_eq!(
         m.field.ball.pending_set_piece_teleport, None,
@@ -420,7 +473,7 @@ fn a_taken_restart_leaves_nobody_holding_a_station() {
                 break;
             }
         }
-        assert!(done, "the goal kick never got taken");
+        assert!(done, "the goal kick never got taken: {}", m.restart_debug());
         seen
     };
     assert!(

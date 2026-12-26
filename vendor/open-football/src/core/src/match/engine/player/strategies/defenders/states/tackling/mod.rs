@@ -35,7 +35,10 @@ pub struct DefenderTacklingState {}
 impl StateProcessingHandler for DefenderTacklingState {
     fn process(&self, ctx: &StateProcessingContext) -> Option<StateChangeResult> {
         #[cfg(feature = "match-logs")]
-        DEF_TICKS_IN_STATE.fetch_add(1, Ordering::Relaxed);
+        {
+            DEF_TICKS_IN_STATE.fetch_add(1, Ordering::Relaxed);
+            DefenderCensus::note_tackling_process_entry();
+        }
 
         let (Some(kind), Some(carrier)) = (
             ctx.player.staged_challenge,
@@ -45,29 +48,31 @@ impl StateProcessingHandler for DefenderTacklingState {
         };
         #[cfg(feature = "match-logs")]
         DEF_ATTEMPTS.fetch_add(1, Ordering::Relaxed);
-        let outcome = match kind {
+        let (outcome, diag) = match kind {
             ChallengeKind::Block => self.attempt_block_tackle(ctx, &carrier),
             _ => {
                 let distance = carrier.distance(ctx);
                 let lead = RecoveryChallenge::lead(ctx, carrier.position);
                 let minute = sc::minute_from_ms(ctx.context.total_match_time);
-                RecoveryChallenge::resolve(
-                    ctx,
-                    sc::defensive_duel(ctx.player, minute),
-                    DefenderSkillProfile::from_ctx(ctx).discipline,
-                    TackleDecision::carrier_threat(ctx, &carrier),
-                    distance,
-                    lead,
-                )
+                let defender_score = sc::defensive_duel(ctx.player, minute);
+                let profile = DefenderSkillProfile::from_ctx(ctx);
+                let attacker_score = TackleDecision::carrier_threat(ctx, &carrier);
+                let outcome = RecoveryChallenge::resolve(
+                    ctx, defender_score, profile.discipline, attacker_score, distance, lead, "defender_tackling", carrier.id, carrier.team_id,
+                );
+                (outcome, [
+                    defender_score, attacker_score, ctx.player.skills.mental.aggression,
+                    profile.discipline, profile.def_condition_mult, distance, lead, 0.0,
+                ])
             }
         };
+        #[cfg(not(feature = "match-logs"))]
+        let _ = diag;
         #[cfg(feature = "match-logs")]
         DefenderCensus::note_challenge(
-            ctx,
-            carrier.id,
-            carrier.position,
-            kind,
-            ChallengeOutcome::of(&outcome),
+            ctx, carrier.id, carrier.position, kind, ChallengeOutcome::of(&outcome), diag,
+            (ctx.player.position - ctx.tick_context.positions.ball.position).xy().norm(),
+            ctx.player.yellow_cards > 0,
         );
         let mut result = self.settle(ctx, outcome, kind, carrier.id);
         result.start_tackle_cooldown = true;
@@ -122,29 +127,33 @@ impl DefenderTacklingState {
         &self,
         ctx: &StateProcessingContext,
         opponent: &MatchPlayerLite,
-    ) -> TackleOutcome {
+    ) -> (TackleOutcome, [f32; 8]) {
         let minute = sc::minute_from_ms(ctx.context.total_match_time);
-        // The defender profile's discipline — the composure / decisions /
-        // concentration blend — suppresses fouls.
+        // Capture the exact values passed to the existing resolver. Diagnostics
+        // only observe these locals; they do not recalculate or consume RNG.
         let profile = DefenderSkillProfile::from_ctx(ctx);
-        BlockChallenge {
-            tackle: sc::defensive_duel(ctx.player, minute),
-            carry: TackleDecision::carrier_threat(ctx, opponent),
-            aggression: ctx.player.skills.mental.aggression,
-            discipline: profile.discipline,
-            condition: profile.def_condition_mult,
-            in_own_box: ctx
-                .context
-                .penalty_area(ctx.player.side == Some(PlayerSide::Left))
-                .contains(&ctx.tick_context.positions.ball.position),
-            booked: ctx.player.yellow_cards > 0,
-            rush: BlockChallenge::rush_of(
-                ctx.player,
-                opponent.position,
-                ctx.tick_context.positions.players.velocity(opponent.id),
-            ),
-        }
-        .resolve(&ctx.context.rng, ctx.context.psychology.get(ctx.player.id))
+        let tackle = sc::defensive_duel(ctx.player, minute);
+        let carry = TackleDecision::carrier_threat(ctx, opponent);
+        let aggression = ctx.player.skills.mental.aggression;
+        let discipline = profile.discipline;
+        let condition = profile.def_condition_mult;
+        let distance = opponent.distance(ctx);
+        let lead = RecoveryChallenge::lead(ctx, opponent.position);
+        let in_own_box = ctx.context.penalty_area(ctx.player.side == Some(PlayerSide::Left))
+            .contains(&ctx.tick_context.positions.ball.position);
+        let booked = ctx.player.yellow_cards > 0;
+        let rush = BlockChallenge::rush_of(
+            ctx.player, opponent.position,
+            ctx.tick_context.positions.players.velocity(opponent.id),
+        );
+        BlockChallenge::log_skill_inputs(
+            ctx, "defender_tackling", opponent.id, opponent.team_id,
+            tackle, carry, discipline,
+        );
+        let outcome = BlockChallenge {
+            tackle, carry, aggression, discipline, condition, in_own_box, booked, rush,
+        }.resolve(&ctx.context.rng, ctx.context.psychology.get(ctx.player.id), "defender_tackling", ctx.player.id, opponent.id, ctx.player.team_id, opponent.team_id);
+        (outcome, [tackle, carry, aggression, discipline, condition, distance, lead, rush])
     }
 }
 

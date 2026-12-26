@@ -25,8 +25,10 @@
 
 use crate::r#match::ActivityIntensity;
 use crate::r#match::player::state::PlayerState;
+use crate::r#match::player::waypoints::WaypointExit;
 use crate::r#match::player::transition::TransitionSource;
 use nalgebra::Vector3;
+use std::cell::Cell;
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::panic::Location;
@@ -34,11 +36,24 @@ use std::ptr::eq;
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 
-/// Simulation ticks per motion window. The engine ticks at 10 ms, so 100
-/// ticks is one second of match time — long enough that a purposeful run
-/// covers real ground, short enough that a genuine stop-turn-go does not
-/// average out into a false twitch.
-pub const WINDOW_TICKS: u32 = 100;
+/// Match-local stoppage event stamp consumed independently by each player's motion trace.
+static STOPPAGE_EVENT_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+static STOPPAGE_EVENT_TIME_MS: AtomicU64 = AtomicU64::new(0);
+static STOPPAGE_EVENT_KIND: AtomicU8 = AtomicU8::new(0);
+
+pub const STOPPAGE_THROW_IN: u8 = 1;
+pub const STOPPAGE_GOAL_KICK: u8 = 2;
+pub const STOPPAGE_CORNER: u8 = 3;
+pub const STOPPAGE_FOUL: u8 = 4;
+pub const STOPPAGE_SUBSTITUTION: u8 = 5;
+pub const STOPPAGE_OFFSIDE: u8 = 6;
+
+/// Shared match-clock duration for ball and player movement windows.
+/// Player samples are less frequent than ball samples, so duration—not sample
+/// count—defines the comparison interval.
+pub const MOTION_WINDOW_MS: u64 = 1_000;
+
+
 
 /// Metres per field unit (pitch is 840x545 units ≈ 105x68 m).
 pub const M_PER_UNIT: f32 = 0.125;
@@ -54,6 +69,16 @@ pub const TWITCH_NET_M: f32 = 0.30;
 /// (0.02 u/tick = 0.25 m/s).
 pub const STILL_STEP_U: f32 = 0.02;
 
+/// Why a TakeBall player had no measurable displacement on this sample.
+/// This is a diagnostic classification, not a claim about the active target.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TakeBallStationaryCause {
+    NoFreshVelocityResult,
+    ExplicitZeroVelocityResult,
+    NonzeroResultSuppressedBeforeMove,
+    AppliedVelocityWithoutDisplacement,
+}
+
 /// Minimum per-tick speed for a velocity sample to take part in the
 /// reversal test — below this the direction is noise, not a decision.
 pub const REVERSAL_MIN_SPEED_U: f32 = 0.05;
@@ -62,8 +87,10 @@ pub const REVERSAL_MIN_SPEED_U: f32 = 0.05;
 /// construction: only the owning player writes it, once per tick.
 #[derive(Debug, Clone)]
 pub struct MotionTrace {
-    /// Position at the start of the open window.
+    /// Position and match-clock timestamp at the start of the open window.
     pub win_start: Vector3<f32>,
+    /// Match-clock timestamp for auditing actual window duration against the ball.
+    pub win_start_t_ms: u64,
     /// Position on the previous tick, for the per-tick step length.
     pub prev_pos: Vector3<f32>,
     /// Velocity on the previous tick, for the direction-reversal test.
@@ -76,6 +103,95 @@ pub struct MotionTrace {
     pub win_reversals: u32,
     /// Near-stationary ticks inside the open window.
     pub win_still: u32,
+    /// Ticks with non-trivial pre-move velocity but negligible displacement.
+    pub win_pre_move_velocity_still: u32,
+    /// Ticks with negligible pre-move velocity and negligible displacement.
+    pub win_low_pre_move_velocity_still: u32,
+    /// Ticks where boundary resolution materially changed velocity.
+    pub win_boundary_velocity_clamp_ticks: u32,
+    /// Ticks where boundary resolution materially corrected position.
+    pub win_boundary_position_clamp_ticks: u32,
+    /// Movement samples without a fresh state-handler velocity result (including LOD/light ticks).
+    pub win_move_no_fresh_result_ticks: u32,
+    /// Movement samples whose latest explicit handler result was near zero.
+    pub win_move_explicit_zero_result_ticks: u32,
+    /// Movement samples where a nonzero handler result became near zero before integration.
+    pub win_move_result_suppressed_ticks: u32,
+    /// Samples where integration produced measurable displacement.
+    pub win_move_integrated_ticks: u32,
+    /// Samples with applied velocity but no measurable displacement.
+    pub win_move_integration_stall_ticks: u32,
+    /// Samples where boundary resolution changed position or velocity.
+    pub win_move_boundary_clamp_ticks: u32,
+    /// Number of full state-handler decisions in the open motion window.
+    pub win_full_ai_ticks: u32,
+    /// Full-AI ticks whose state handler returned Some(velocity).
+    pub win_velocity_result_ticks: u32,
+    /// Full-AI ticks whose state handler returned None (not a zero command).
+    pub win_no_velocity_result_ticks: u32,
+    /// Explicit handler velocity results at or below the zero threshold.
+    pub win_zero_velocity_result_ticks: u32,
+    /// Full-AI ticks whose post-limiter applied velocity was near zero.
+    pub win_zero_applied_velocity_ticks: u32,
+    /// Number of intentional LOD-skipped updates in the open motion window.
+    pub win_lod_skip_ticks: u32,
+    /// Full-AI decisions made while the handler was in a TakeBall state.
+    pub win_takeball_full_ai_ticks: u32,
+    /// TakeBall handler decisions that supplied an explicit velocity.
+    pub win_takeball_velocity_result_ticks: u32,
+    /// TakeBall handler decisions that supplied no new velocity.
+    pub win_takeball_no_velocity_result_ticks: u32,
+    /// TakeBall handler decisions that explicitly requested zero velocity.
+    pub win_takeball_zero_velocity_result_ticks: u32,
+    /// TakeBall decisions whose post-limiter velocity was near zero.
+    pub win_takeball_zero_applied_velocity_ticks: u32,
+    /// All sampled movement ticks spent in a TakeBall state.
+    pub win_takeball_motion_ticks: u32,
+    /// TakeBall movement samples with negligible actual displacement.
+    pub win_takeball_still_ticks: u32,
+    /// TakeBall movement samples with applied velocity but negligible displacement.
+    pub win_takeball_pre_move_velocity_still_ticks: u32,
+    /// TakeBall stationary samples with no fresh velocity result and no applied motion.
+    pub win_takeball_still_no_velocity_result_ticks: u32,
+    /// TakeBall stationary samples where the handler explicitly returned zero velocity.
+    pub win_takeball_still_explicit_zero_result_ticks: u32,
+    /// TakeBall stationary samples where a nonzero result became zero before integration.
+    pub win_takeball_still_result_suppressed_ticks: u32,
+    /// Actual transitions into a TakeBall state during this match-clock window.
+    pub win_takeball_state_entries: u32,
+    /// Actual transitions out of a TakeBall state during this match-clock window.
+    pub win_takeball_state_exits: u32,
+    /// Per-window waypoint predicate outcomes. These identify whether the
+    /// legacy route was eligible to steer, not whether it was the final
+    /// movement target after state-specific steering and shape constraints.
+    pub win_waypoint_queries: Cell<u32>,
+    pub win_waypoint_follow: Cell<u32>,
+    pub win_waypoint_disarmed: Cell<u32>,
+    pub win_waypoint_carrier: Cell<u32>,
+    pub win_waypoint_chaser: Cell<u32>,
+    pub win_waypoint_crowded: Cell<u32>,
+    pub win_waypoint_default: Cell<u32>,
+    pub last_waypoint_exit: Cell<&'static str>,
+    /// Whether the last full-AI handler emitted an explicit velocity result. `false` means no new velocity was supplied; it does not mean a zero-velocity command.
+    pub last_velocity_result_present: bool,
+    /// Whether this sample came from a full state decision or an intentional LOD skip.
+    pub last_velocity_update_kind: &'static str,
+    /// Raw velocity value returned by the state handler when `last_velocity_result_present` is true.
+    pub last_velocity_result: Vector3<f32>,
+    /// Velocity after the shared movement-effort / acceleration limiter.
+    pub last_velocity_applied: Vector3<f32>,
+    /// State whose handler returned the last explicit velocity result.
+    pub last_velocity_result_state: Option<PlayerState>,
+    /// Per-player cap for raw stationary-window diagnostic lines.
+    pub reported_stationary_windows: u8,
+    /// Latest stoppage event sequence sampled by this player.
+    pub last_stoppage_event_seq: u64,
+    /// Pending stoppage event details until a response or one-second timeout.
+    pub pending_stoppage_event_kind: u8,
+    pub pending_stoppage_event_t_ms: u64,
+    pub pending_stoppage_observed_t_ms: u64,
+    pub pending_stoppage_start_pos: Vector3<f32>,
+    pub pending_stoppage_start_state_id: u16,
     /// Of `win_reversals`, those that happened while the player stayed in
     /// ONE state — the state's own velocity fn reversed under it. The
     /// rest coincided with a state change, i.e. two states pulling in
@@ -113,6 +229,81 @@ pub struct MotionTrace {
     pub total_state_changes: u64,
 }
 
+impl MotionTrace {
+    /// Mark a movement-only light tick as having no fresh state-handler result.
+    /// The stored velocity still advances the player, but it must not inherit
+    /// the previous full-AI tick's handler result in per-sample diagnostics.
+    #[inline]
+    pub fn note_light_tick(&mut self, applied_velocity: Vector3<f32>) {
+        self.last_velocity_result_present = false;
+        self.last_velocity_update_kind = "LIGHT_TICK";
+        self.last_velocity_result = Vector3::zeros();
+        self.last_velocity_applied = applied_velocity;
+        self.last_velocity_result_state = None;
+    }
+
+    /// Fold one completed movement sample into independent decision and integration counters.
+    /// A missing handler result is not conflated with an explicit zero command;
+    /// boundary correction is counted independently from an integration stall.
+    #[inline]
+    pub fn note_movement_sample(
+        &mut self,
+        result_present: bool,
+        result_speed: f32,
+        applied_speed: f32,
+        integrated_step: f32,
+        boundary_changed: bool,
+    ) {
+        if !result_present {
+            self.win_move_no_fresh_result_ticks += 1;
+        } else if result_speed < STILL_STEP_U {
+            self.win_move_explicit_zero_result_ticks += 1;
+        } else if applied_speed < STILL_STEP_U {
+            self.win_move_result_suppressed_ticks += 1;
+        }
+
+        if integrated_step >= STILL_STEP_U {
+            self.win_move_integrated_ticks += 1;
+        } else if applied_speed >= STILL_STEP_U {
+            self.win_move_integration_stall_ticks += 1;
+        }
+        if boundary_changed {
+            self.win_move_boundary_clamp_ticks += 1;
+        }
+    }
+
+    /// Record whether the waypoint predicate allowed the legacy route to
+    /// participate this tick. This is eligibility only, not proof that the
+    /// route became the final movement target.
+    pub fn note_waypoint_exit(&self, exit: WaypointExit) {
+        self.win_waypoint_queries.set(self.win_waypoint_queries.get() + 1);
+        match exit {
+            WaypointExit::Disarmed => {
+                self.win_waypoint_disarmed.set(self.win_waypoint_disarmed.get() + 1);
+                self.last_waypoint_exit.set("DISARMED");
+            }
+            WaypointExit::Carrier => {
+                self.win_waypoint_carrier.set(self.win_waypoint_carrier.get() + 1);
+                self.last_waypoint_exit.set("CARRIER");
+            }
+            WaypointExit::Chaser => {
+                self.win_waypoint_chaser.set(self.win_waypoint_chaser.get() + 1);
+                self.last_waypoint_exit.set("CHASER");
+            }
+            WaypointExit::Crowded => {
+                self.win_waypoint_crowded.set(self.win_waypoint_crowded.get() + 1);
+                self.win_waypoint_follow.set(self.win_waypoint_follow.get() + 1);
+                self.last_waypoint_exit.set("CROWDED_FOLLOW");
+            }
+            WaypointExit::Default => {
+                self.win_waypoint_default.set(self.win_waypoint_default.get() + 1);
+                self.win_waypoint_follow.set(self.win_waypoint_follow.get() + 1);
+                self.last_waypoint_exit.set("DEFAULT_FOLLOW");
+            }
+        }
+    }
+}
+
 /// Ticks of context kept either side of a captured reversal.
 pub const RING: usize = 6;
 
@@ -120,12 +311,62 @@ impl Default for MotionTrace {
     fn default() -> Self {
         MotionTrace {
             win_start: Vector3::zeros(),
+            win_start_t_ms: 0,
             prev_pos: Vector3::zeros(),
             prev_velocity: Vector3::zeros(),
             win_path: 0.0,
             win_ticks: 0,
             win_reversals: 0,
             win_still: 0,
+            win_pre_move_velocity_still: 0,
+            win_low_pre_move_velocity_still: 0,
+            win_boundary_velocity_clamp_ticks: 0,
+            win_boundary_position_clamp_ticks: 0,
+            win_move_no_fresh_result_ticks: 0,
+            win_move_explicit_zero_result_ticks: 0,
+            win_move_result_suppressed_ticks: 0,
+            win_move_integrated_ticks: 0,
+            win_move_integration_stall_ticks: 0,
+            win_move_boundary_clamp_ticks: 0,
+            win_full_ai_ticks: 0,
+            win_velocity_result_ticks: 0,
+            win_no_velocity_result_ticks: 0,
+            win_zero_velocity_result_ticks: 0,
+            win_zero_applied_velocity_ticks: 0,
+            win_lod_skip_ticks: 0,
+            win_takeball_full_ai_ticks: 0,
+            win_takeball_velocity_result_ticks: 0,
+            win_takeball_no_velocity_result_ticks: 0,
+            win_takeball_zero_velocity_result_ticks: 0,
+            win_takeball_zero_applied_velocity_ticks: 0,
+            win_takeball_motion_ticks: 0,
+            win_takeball_still_ticks: 0,
+            win_takeball_pre_move_velocity_still_ticks: 0,
+            win_takeball_still_no_velocity_result_ticks: 0,
+            win_takeball_still_explicit_zero_result_ticks: 0,
+            win_takeball_still_result_suppressed_ticks: 0,
+            win_takeball_state_entries: 0,
+            win_takeball_state_exits: 0,
+            win_waypoint_queries: Cell::new(0),
+            win_waypoint_follow: Cell::new(0),
+            win_waypoint_disarmed: Cell::new(0),
+            win_waypoint_carrier: Cell::new(0),
+            win_waypoint_chaser: Cell::new(0),
+            win_waypoint_crowded: Cell::new(0),
+            win_waypoint_default: Cell::new(0),
+            last_waypoint_exit: Cell::new("NOT_QUERIED"),
+            last_velocity_result_present: false,
+            last_velocity_update_kind: "UNSET",
+            last_velocity_result: Vector3::zeros(),
+            last_velocity_applied: Vector3::zeros(),
+            last_velocity_result_state: None,
+            reported_stationary_windows: 0,
+            last_stoppage_event_seq: 0,
+            pending_stoppage_event_kind: 0,
+            pending_stoppage_event_t_ms: 0,
+            pending_stoppage_observed_t_ms: 0,
+            pending_stoppage_start_pos: Vector3::zeros(),
+            pending_stoppage_start_state_id: 0,
             win_reversals_in_state: 0,
             last_state: None,
             win_state_changes: 0,
@@ -162,6 +403,57 @@ const MAX_EPISODES_PER_STATE: usize = 6;
 pub struct MotionDiagnostics;
 
 impl MotionDiagnostics {
+    /// Whether a sampled interval has reached the shared match-time window.
+    /// A backwards clock is not a completed window; callers can reseed separately.
+    #[inline]
+    pub fn motion_window_elapsed(start_t_ms: u64, end_t_ms: u64) -> bool {
+        end_t_ms >= start_t_ms && end_t_ms - start_t_ms >= MOTION_WINDOW_MS
+    }
+
+    /// Classify why a TakeBall sample had no measurable displacement.
+    #[inline]
+    pub fn takeball_stationary_cause(
+        velocity_result_present: bool,
+        velocity_result_speed: f32,
+        pre_move_speed: f32,
+    ) -> TakeBallStationaryCause {
+        if pre_move_speed >= STILL_STEP_U {
+            TakeBallStationaryCause::AppliedVelocityWithoutDisplacement
+        } else if !velocity_result_present {
+            TakeBallStationaryCause::NoFreshVelocityResult
+        } else if velocity_result_speed < STILL_STEP_U {
+            TakeBallStationaryCause::ExplicitZeroVelocityResult
+        } else {
+            TakeBallStationaryCause::NonzeroResultSuppressedBeforeMove
+        }
+    }
+
+    /// Stamp an awarded stoppage without changing match behaviour.
+    pub fn note_stoppage_event(kind: u8, t_ms: u64) {
+        STOPPAGE_EVENT_TIME_MS.store(t_ms, Ordering::Relaxed);
+        STOPPAGE_EVENT_KIND.store(kind, Ordering::Relaxed);
+        let sequence = STOPPAGE_EVENT_SEQUENCE.fetch_add(1, Ordering::Release) + 1;
+        let label = match kind {
+            STOPPAGE_THROW_IN => "THROW_IN",
+            STOPPAGE_GOAL_KICK => "GOAL_KICK",
+            STOPPAGE_CORNER => "CORNER",
+            STOPPAGE_FOUL => "FOUL",
+            STOPPAGE_SUBSTITUTION => "SUBSTITUTION",
+            STOPPAGE_OFFSIDE => "OFFSIDE",
+            _ => "UNKNOWN",
+        };
+        println!("[MatchStoppageEventDiag] event_seq={} event={} event_t_ms={} classification=EVENT_STAMP_ONLY", sequence, label, t_ms);
+    }
+
+    #[inline]
+    pub fn latest_stoppage_event() -> (u64, u8, u64) {
+        (
+            STOPPAGE_EVENT_SEQUENCE.load(Ordering::Acquire),
+            STOPPAGE_EVENT_KIND.load(Ordering::Relaxed),
+            STOPPAGE_EVENT_TIME_MS.load(Ordering::Relaxed),
+        )
+    }
+
     /// Record a fast in-state reversal with its surrounding ticks.
     pub fn capture_reversal(
         state: PlayerState,
@@ -891,10 +1183,121 @@ pub const REVERSAL_FAST_SPEED_U: f32 = 0.18;
 pub static BALL_REVERSALS: AtomicU64 = AtomicU64::new(0);
 pub static BALL_TICKS: AtomicU64 = AtomicU64::new(0);
 
+/// Position/path accumulator sampled on every engine tick. This is deliberately
+/// separate from the direction-reversal counters. Its windows use match-clock
+/// timestamps so their actual duration remains explicit even if tick cadence varies.
+#[derive(Debug, Default)]
+struct BallMotionWindow {
+    seeded: bool,
+    start_t_ms: u64,
+    start_x: f32,
+    start_y: f32,
+    prev_x: f32,
+    prev_y: f32,
+    path_u: f64,
+    still_ticks: u32,
+    ticks: u32,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct BallMotionWindowSample {
+    start_t_ms: u64,
+    end_t_ms: u64,
+    x: f32,
+    y: f32,
+    velocity_x: f32,
+    velocity_y: f32,
+    path_u: f64,
+    net_u: f32,
+    still_ticks: u32,
+    ticks: u32,
+}
+
+impl BallMotionWindow {
+    fn sample(
+        &mut self,
+        position: Vector3<f32>,
+        velocity: Vector3<f32>,
+        t_ms: u64,
+    ) -> Option<BallMotionWindowSample> {
+        if !self.seeded || t_ms < self.start_t_ms {
+            *self = Self {
+                seeded: true,
+                start_t_ms: t_ms,
+                start_x: position.x,
+                start_y: position.y,
+                prev_x: position.x,
+                prev_y: position.y,
+                ..Self::default()
+            };
+            return None;
+        }
+
+        let dx = position.x - self.prev_x;
+        let dy = position.y - self.prev_y;
+        let step = (dx * dx + dy * dy).sqrt();
+        self.path_u += step as f64;
+        if step < STILL_STEP_U {
+            self.still_ticks += 1;
+        }
+        self.prev_x = position.x;
+        self.prev_y = position.y;
+        self.ticks += 1;
+
+        if !MotionDiagnostics::motion_window_elapsed(self.start_t_ms, t_ms) {
+            return None;
+        }
+
+        let net_x = position.x - self.start_x;
+        let net_y = position.y - self.start_y;
+        let sample = BallMotionWindowSample {
+            start_t_ms: self.start_t_ms,
+            end_t_ms: t_ms,
+            x: position.x,
+            y: position.y,
+            velocity_x: velocity.x,
+            velocity_y: velocity.y,
+            path_u: self.path_u,
+            net_u: (net_x * net_x + net_y * net_y).sqrt(),
+            still_ticks: self.still_ticks,
+            ticks: self.ticks,
+        };
+        *self = Self {
+            seeded: true,
+            start_t_ms: t_ms,
+            start_x: position.x,
+            start_y: position.y,
+            prev_x: position.x,
+            prev_y: position.y,
+            ..Self::default()
+        };
+        Some(sample)
+    }
+}
+
+static BALL_MOTION_WINDOW: Mutex<BallMotionWindow> =
+    Mutex::new(BallMotionWindow {
+        seeded: false,
+        start_t_ms: 0,
+        start_x: 0.0,
+        start_y: 0.0,
+        prev_x: 0.0,
+        prev_y: 0.0,
+        path_u: 0.0,
+        still_ticks: 0,
+        ticks: 0,
+    });
+
 impl MotionDiagnostics {
-    /// Sample the ball's own direction stability for one tick.
+    /// Sample the ball's direction and position on every engine tick.
+    /// Emits one compact 1-second movement window, aligned to match time.
     #[inline]
-    pub fn note_ball(velocity: Vector3<f32>, prev: Vector3<f32>) {
+    pub fn note_ball(
+        position: Vector3<f32>,
+        velocity: Vector3<f32>,
+        prev: Vector3<f32>,
+        t_ms: u64,
+    ) {
         BALL_TICKS.fetch_add(1, Ordering::Relaxed);
         // Same test the player sampler uses, on the ball's own 2D travel.
         let flat = Vector3::new(velocity.x, velocity.y, 0.0);
@@ -904,6 +1307,27 @@ impl MotionDiagnostics {
             && flat.dot(&flat_prev) < 0.0
         {
             BALL_REVERSALS.fetch_add(1, Ordering::Relaxed);
+        }
+
+        let sample = BALL_MOTION_WINDOW
+            .lock()
+            .unwrap()
+            .sample(position, velocity, t_ms);
+        if let Some(sample) = sample {
+            println!(
+                "[MatchBallMovementWindowDiag] t_start_ms={} t_end_ms={} duration_ms={} pos=({:.2},{:.2}) velocity=({:.3},{:.3}) path_u={:.3} net_u={:.3} still_ticks={} ticks={} classification=PERIODIC_WINDOW_RAW_NOT_VERDICT",
+                sample.start_t_ms,
+                sample.end_t_ms,
+                sample.end_t_ms.saturating_sub(sample.start_t_ms),
+                sample.x,
+                sample.y,
+                sample.velocity_x,
+                sample.velocity_y,
+                sample.path_u,
+                sample.net_u,
+                sample.still_ticks,
+                sample.ticks
+            );
         }
     }
 
@@ -929,6 +1353,7 @@ impl MotionDiagnostics {
         *EPISODES.lock().unwrap() = Some(BTreeMap::new());
         BALL_REVERSALS.store(0, Ordering::Relaxed);
         BALL_TICKS.store(0, Ordering::Relaxed);
+        *BALL_MOTION_WINDOW.lock().unwrap() = BallMotionWindow::default();
         for i in 0..REV_SLOTS {
             REV_BY_STATE[i].store(0, Ordering::Relaxed);
             REV_FAST_BY_STATE[i].store(0, Ordering::Relaxed);
@@ -1055,6 +1480,128 @@ mod tests {
     const A: u16 = 1;
     const B: u16 = 2;
     const C: u16 = 3;
+
+    #[test]
+    fn light_tick_clears_previous_full_ai_velocity_result() {
+        let mut trace = MotionTrace::default();
+        trace.last_velocity_result_present = true;
+        trace.last_velocity_update_kind = "FULL_AI";
+        trace.last_velocity_result = Vector3::new(0.4, -0.2, 0.0);
+        trace.last_velocity_result_state = Some(PlayerState::Forward(
+            crate::r#match::forwarders::states::ForwardState::TakeBall,
+        ));
+
+        let carried_velocity = Vector3::new(0.12, 0.03, 0.0);
+        trace.note_light_tick(carried_velocity);
+
+        assert!(!trace.last_velocity_result_present);
+        assert_eq!(trace.last_velocity_update_kind, "LIGHT_TICK");
+        assert_eq!(trace.last_velocity_result, Vector3::zeros());
+        assert_eq!(trace.last_velocity_applied, carried_velocity);
+        assert_eq!(trace.last_velocity_result_state, None);
+    }
+
+    #[test]
+    fn takeball_stationary_samples_separate_missing_zero_suppressed_and_applied_velocity() {
+        use TakeBallStationaryCause::*;
+
+        assert_eq!(
+            MotionDiagnostics::takeball_stationary_cause(false, 0.0, 0.0),
+            NoFreshVelocityResult
+        );
+        assert_eq!(
+            MotionDiagnostics::takeball_stationary_cause(true, 0.0, 0.0),
+            ExplicitZeroVelocityResult
+        );
+        assert_eq!(
+            MotionDiagnostics::takeball_stationary_cause(true, 0.5, 0.0),
+            NonzeroResultSuppressedBeforeMove
+        );
+        assert_eq!(
+            MotionDiagnostics::takeball_stationary_cause(false, 0.0, STILL_STEP_U),
+            AppliedVelocityWithoutDisplacement
+        );
+    }
+
+    #[test]
+    fn player_motion_window_closes_on_match_time_not_sample_count() {
+        assert!(!MotionDiagnostics::motion_window_elapsed(5_000, 5_500));
+        assert!(MotionDiagnostics::motion_window_elapsed(5_000, 6_000));
+        assert!(MotionDiagnostics::motion_window_elapsed(5_000, 6_250));
+    }
+
+    #[test]
+    fn player_motion_window_does_not_close_when_match_clock_rewinds() {
+        assert!(!MotionDiagnostics::motion_window_elapsed(8_000, 7_000));
+    }
+
+    #[test]
+    fn ball_motion_window_closes_on_match_time_not_sample_count() {
+        let mut window = BallMotionWindow::default();
+        let p0 = Vector3::new(0.0, 0.0, 0.0);
+        let p1 = Vector3::new(1.0, 0.0, 0.0);
+        assert!(window.sample(p0, Vector3::zeros(), 5_000).is_none());
+        assert!(window.sample(p1, Vector3::zeros(), 5_500).is_none());
+        let closed = window.sample(p1, Vector3::zeros(), 6_000).expect("one second window");
+        assert_eq!(closed.start_t_ms, 5_000);
+        assert_eq!(closed.end_t_ms, 6_000);
+        assert_eq!(closed.ticks, 2);
+        assert!((closed.path_u - 1.0).abs() < 0.0001);
+        assert!((closed.net_u - 1.0).abs() < 0.0001);
+        assert_eq!(closed.still_ticks, 1);
+        assert!(window.sample(p1, Vector3::zeros(), 6_500).is_none());
+    }
+
+    #[test]
+    fn ball_motion_window_reseeds_when_match_clock_rewinds() {
+        let mut window = BallMotionWindow::default();
+        let first = Vector3::new(10.0, 20.0, 0.0);
+        let next = Vector3::new(30.0, 40.0, 0.0);
+        assert!(window.sample(first, Vector3::zeros(), 8_000).is_none());
+        assert!(window.sample(next, Vector3::zeros(), 7_000).is_none());
+        assert_eq!(window.start_t_ms, 7_000);
+        assert_eq!(window.ticks, 0);
+        assert_eq!(window.path_u, 0.0);
+    }
+
+    #[test]
+    fn movement_samples_separate_handler_intent_from_integration_and_boundary() {
+        let mut trace = MotionTrace::default();
+        trace.note_movement_sample(false, 0.0, 0.0, 0.0, false);
+        trace.note_movement_sample(true, 0.0, 0.0, 0.0, false);
+        trace.note_movement_sample(true, 0.5, 0.0, 0.0, false);
+        trace.note_movement_sample(false, 0.0, 0.4, 0.0, true);
+        trace.note_movement_sample(true, 0.4, 0.4, 0.2, false);
+
+        assert_eq!(trace.win_move_no_fresh_result_ticks, 2);
+        assert_eq!(trace.win_move_explicit_zero_result_ticks, 1);
+        assert_eq!(trace.win_move_result_suppressed_ticks, 1);
+        assert_eq!(trace.win_move_integrated_ticks, 1);
+        assert_eq!(trace.win_move_integration_stall_ticks, 1);
+        assert_eq!(trace.win_move_boundary_clamp_ticks, 1);
+    }
+
+    #[test]
+    fn waypoint_exit_counts_separate_follow_and_bypass_reasons() {
+        let trace = MotionTrace::default();
+        for exit in [
+            WaypointExit::Disarmed,
+            WaypointExit::Carrier,
+            WaypointExit::Chaser,
+            WaypointExit::Crowded,
+            WaypointExit::Default,
+        ] {
+            trace.note_waypoint_exit(exit);
+        }
+        assert_eq!(trace.win_waypoint_queries.get(), 5);
+        assert_eq!(trace.win_waypoint_follow.get(), 2);
+        assert_eq!(trace.win_waypoint_disarmed.get(), 1);
+        assert_eq!(trace.win_waypoint_carrier.get(), 1);
+        assert_eq!(trace.win_waypoint_chaser.get(), 1);
+        assert_eq!(trace.win_waypoint_crowded.get(), 1);
+        assert_eq!(trace.win_waypoint_default.get(), 1);
+        assert_eq!(trace.last_waypoint_exit.get(), "DEFAULT_FOLLOW");
+    }
 
     #[test]
     fn a_cycle_through_three_states_is_named_though_nothing_reversed() {

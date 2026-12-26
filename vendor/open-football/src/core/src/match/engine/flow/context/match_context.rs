@@ -62,8 +62,14 @@ pub struct MatchContext {
 
     pub(crate) logging_enabled: bool,
 
-    // Track cumulative time across all match states
+    // Track cumulative time across all match states. This is the match-clock axis.
     pub total_match_time: u64,
+    /// Simulated elapsed time advanced by each engine iteration, including dead-time windows.
+    /// This remains on the real simulation cadence and is not the accelerated match clock.
+    pub simulation_elapsed_ms: u64,
+    /// Time for which the live ball/player simulation has actually been stepped.
+    /// Dead-time cutscenes and period breaks do not contribute.
+    pub physics_elapsed_ms: u64,
 
     pub substitutions: Vec<SubstitutionRecord>,
     pub max_substitutions_per_team: usize,
@@ -130,7 +136,7 @@ pub struct MatchContext {
     #[cfg(feature = "match-logs")]
     pub team_census: TeamCensus,
 
-    // Global goal cooldown: tick when last goal was scored
+    // Match-clock tick when the last goal was scored.
     // Prevents immediate scoring after kickoff restart
     pub last_goal_tick: u64,
 
@@ -140,7 +146,7 @@ pub struct MatchContext {
     /// their next attacking moves (decision-making rushed, body language
     /// shaken, defensive lines slow to reset). The forward shot-decision
     /// helper reads this to dampen willingness for ~1 minute of match
-    /// time after a goal. Without this, the engine's equal-skill
+    /// time after a goal. This timestamp uses match-clock ticks. Without this, the engine's equal-skill
     /// scoreline distribution showed 2-2 / 3-3 / 4-4 draws at 2-4× real
     /// PL rates — every concede triggered an immediate equalizer.
     /// Index 0 = home, index 1 = away. `u64::MAX` = never conceded.
@@ -463,6 +469,8 @@ impl MatchContext {
             field_away_team_id: field.away_team_id,
             logging_enabled: false,
             total_match_time: 0,
+            simulation_elapsed_ms: 0,
+            physics_elapsed_ms: 0,
             substitutions: Vec::new(),
             // Total substitution budget is sourced from the competition
             // rule set. Friendlies pass `usize::MAX` to waive the cap.

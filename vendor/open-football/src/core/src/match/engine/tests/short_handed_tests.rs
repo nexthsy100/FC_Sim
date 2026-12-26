@@ -118,6 +118,39 @@ fn the_ten_man_shape_survives_the_change_of_ends() {
 }
 
 #[test]
+fn dismissed_player_departure_is_snapshotted_at_the_sending_off_minute() {
+    let (mut field, mut context) = kickoff();
+    let dismissed_id = holder(&field, 1, PlayerPositionType::DefenderCenterLeft).unwrap();
+
+    context.total_match_time = 63 * 60_000;
+    let dismissed = field.get_player(dismissed_id).unwrap();
+    context.record_departure(dismissed);
+    field.take_off(dismissed_id, FormationLine::Attack);
+    context.players.remove_player(dismissed_id);
+
+    // Advancing to full time must not extend the dismissed player's
+    // appearance or physical-load snapshot.
+    context.total_match_time = 90 * 60_000;
+
+    let (stats_id, stats) = context
+        .substituted_out_stats
+        .iter()
+        .find(|(id, _)| *id == dismissed_id)
+        .expect("dismissed player's stat line is retained");
+    assert_eq!(*stats_id, dismissed_id);
+    assert_eq!(stats.minutes_played, 63);
+
+    let snapshot = context
+        .substituted_out_physical_snapshots
+        .iter()
+        .find(|snapshot| snapshot.player_id == dismissed_id)
+        .expect("dismissed player's exit-time physical snapshot is retained");
+    assert!((snapshot.minutes_played - 63.0).abs() < 0.001);
+    assert!(field.get_player(dismissed_id).unwrap().off_pitch);
+    assert!(context.players.by_id(dismissed_id).is_none());
+}
+
+#[test]
 fn a_coach_a_man_down_protects_from_the_first_minute() {
     let coach_at = |difference: i32, minute: f32| {
         let mut coach = MatchCoach::new();

@@ -208,6 +208,27 @@ impl Ball {
                         auto_goal: own_goal,
                     }));
 
+                    // Independent goal-site snapshot for reconciling credited goals
+                    // against the per-shot fate census. This is diagnostic only:
+                    // it does not participate in goal credit or ball state.
+                    #[cfg(feature = "match-logs")]
+                    println!(
+                        "[FC_Sim][ShotGoal] tick={} goal_side={:?} scorer_id={} own_goal={} shot_live={} shot_tick={} shot_shooter_id={} shot_xg={:.4} shot_xgot={:.4} last_shot_shooter_id={} last_shot_tick={} last_touch_player_id={} last_touch_tick={}",
+                        context.current_tick(),
+                        goal_side,
+                        scorer,
+                        own_goal,
+                        self.census_shot_live,
+                        self.census_shot_tick,
+                        self.census_shot_shooter_id,
+                        self.census_shot_xg,
+                        self.census_shot_xgot,
+                        self.last_shot_shooter_id.unwrap_or(0),
+                        self.last_shot_struck_tick,
+                        self.last_touch_player_id.unwrap_or(0),
+                        self.last_touch_tick,
+                    );
+
                     // …and against the distance mix, which counts the shots
                     // but cannot say which of them went in. Read off the
                     // BALL's own strike distance so a goal that arrives via a
@@ -501,6 +522,29 @@ impl Ball {
         players: &[MatchPlayer],
         events: &mut EventCollection,
     ) {
+        #[cfg(feature = "match-logs")]
+        crate::r#match::player::diagnostics::motion_diag::MotionDiagnostics::note_stoppage_event(
+            crate::r#match::player::diagnostics::motion_diag::STOPPAGE_GOAL_KICK,
+            context.total_match_time,
+        );
+        #[cfg(feature = "match-logs")]
+        {
+            let keeper = players.iter().find(|p| p.id == gk_id);
+            println!(
+                "[RestartAwardDiag] origin=GoalKick taker={} team={:?} side={:?} ball=({:.2},{:.2},{:.2}) spot=({:.2},{:.2}) walk={:.2} runs_out={} owner_before={:?}",
+                gk_id,
+                keeper.map(|p| p.team_id),
+                keeper.and_then(|p| p.side),
+                self.position.x,
+                self.position.y,
+                self.position.z,
+                spot.x,
+                spot.y,
+                keeper.map(|p| (p.position - spot).norm()).unwrap_or(f32::INFINITY),
+                runs_out,
+                self.current_owner,
+            );
+        }
         // How far he has to come. Read BEFORE anything is mutated, and used
         // for real — it sets how long the ball waits for him.
         let walk = players
@@ -784,6 +828,30 @@ impl Ball {
         players: &[MatchPlayer],
         events: &mut EventCollection,
     ) {
+        #[cfg(feature = "match-logs")]
+        crate::r#match::player::diagnostics::motion_diag::MotionDiagnostics::note_stoppage_event(
+            crate::r#match::player::diagnostics::motion_diag::STOPPAGE_CORNER,
+            context.total_match_time,
+        );
+        #[cfg(feature = "match-logs")]
+        println!(
+            "[RestartAwardDiag] origin=Corner taker={} team={} side={:?} ball=({:.2},{:.2},{:.2}) died_at=({:.2},{:.2}) arc=({:.2},{:.2}) walk={} runs_out={} taker_xy=({:.2},{:.2}) fetch_gap={:.2}",
+            taker.id,
+            taker.team_id,
+            taker.side,
+            self.position.x,
+            self.position.y,
+            self.position.z,
+            setup.died_at.x,
+            setup.died_at.y,
+            setup.arc.x,
+            setup.arc.y,
+            setup.walked,
+            setup.runs_out,
+            taker.position.x,
+            taker.position.y,
+            (taker.position - setup.died_at).norm(),
+        );
         let CornerSetup {
             arc,
             died_at,
