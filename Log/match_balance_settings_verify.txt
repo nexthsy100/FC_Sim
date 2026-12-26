@@ -7,24 +7,30 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
 [TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
 [FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 integration=GDExtension loaded; Open Football core linked
-[CareerProfile] PROFILE_LOADED name=윤홍 club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
-[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
-[PlayerCareerStats] loaded matches=35 schema=1
-[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
-[MatchBalanceSettings] READY values={"box_approach":0.429999990388751,"box_strike":0.664999985136092,"evasion_edge":0.849999981001019,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.584999986924231,"shot_settle_ms":600000.0} source=USER_CONFIG
-[SeasonSchedule] SOURCE_LOADED path=user://season_schedule.json
+[PlayerCareerState] loaded players=661 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[PlayerCareerGrowth] loaded career_players=0 frozen_source_attributes=true
+[MatchBalanceSettings] READY values={"box_approach":0.479999989271164,"box_strike":0.649999985471368,"evasion_edge":0.849999981001019,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.819999981671572,"shot_settle_ms":900000.0} source=USER_CONFIG
+[SeasonSchedule] SOURCE_LOADED path=res://data/k_league_2027/season_schedule_2027.json
 [SeasonSchedule] loaded fixtures=546 schema=1
 [FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
 [MATCH_BALANCE_VERIFY] isolated_user_data=true live_match_started=false match_ticks=0
 [MATCH_BALANCE_CHECK_OK] MATCH_BALANCE_AUTOLOAD_AVAILABLE
 [MATCH_BALANCE_CHECK_OK] SEVEN_SETTINGS_IN_NATIVE_PAYLOAD
 [MATCH_BALANCE_CHECK_OK] PAYLOAD_KEY:shot_bar_base
+[MATCH_BALANCE_CHECK_OK] DEFAULT_NATIVE_PAYLOAD_VALUE:shot_bar_base
 [MATCH_BALANCE_CHECK_OK] PAYLOAD_KEY:shot_settle_ms
+[MATCH_BALANCE_CHECK_OK] DEFAULT_NATIVE_PAYLOAD_VALUE:shot_settle_ms
 [MATCH_BALANCE_CHECK_OK] PAYLOAD_KEY:box_approach
+[MATCH_BALANCE_CHECK_OK] DEFAULT_NATIVE_PAYLOAD_VALUE:box_approach
 [MATCH_BALANCE_CHECK_OK] PAYLOAD_KEY:box_strike
+[MATCH_BALANCE_CHECK_OK] DEFAULT_NATIVE_PAYLOAD_VALUE:box_strike
 [MATCH_BALANCE_CHECK_OK] PAYLOAD_KEY:evasion_offset
+[MATCH_BALANCE_CHECK_OK] DEFAULT_NATIVE_PAYLOAD_VALUE:evasion_offset
 [MATCH_BALANCE_CHECK_OK] PAYLOAD_KEY:evasion_edge
+[MATCH_BALANCE_CHECK_OK] DEFAULT_NATIVE_PAYLOAD_VALUE:evasion_edge
 [MATCH_BALANCE_CHECK_OK] PAYLOAD_KEY:marking_read_span
+[MATCH_BALANCE_CHECK_OK] DEFAULT_NATIVE_PAYLOAD_VALUE:marking_read_span
 [MatchBalanceSettings] SAVED key=shot_bar_base value=0.900 path=user://match_balance.cfg applies=NEXT_LIVE_FIXTURE
 [MATCH_BALANCE_CHECK_OK] SETTING_SAVE_SUCCEEDS
 [MATCH_BALANCE_CHECK_OK] SETTING_VALUE_UPDATES_IN_MEMORY
@@ -40,14 +46,15 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [MatchBalanceSettings] RESET_DEFAULTS saved=true
 [MATCH_BALANCE_CHECK_OK] NATIVE_EXTENSION_CLASS_REGISTERED
 [MATCH_BALANCE_CHECK_OK] NATIVE_LIVE_BALANCE_UPDATE_API_REGISTERED
+[MATCH_BALANCE_VERIFY] SAFE_FIXTURE_INJECTED fixture_id=2027:K1:R01:FC_SEOUL:DAEJEON_HANA persisted=false match_started=false match_ticks=0
+[MATCH_BALANCE_CHECK_OK] SAFE_VERIFY_FIXTURE_AND_CAREER_PROFILE_INJECTED_IN_MEMORY
 [MATCH_BALANCE_CHECK_OK] MATCH_START_SCENE_RESOURCE_LOADS
 [MATCH_BALANCE_CHECK_OK] MATCH_START_SCENE_INSTANTIATES
-ERROR: [MatchStart] 경기 일정 또는 커리어 프로필을 찾을 수 없습니다.
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _show_error (res://scripts/screens/match_start.gd:892)
-       [1] _ready (res://scripts/screens/match_start.gd:80)
-       [2] _run (res://tools/verify_match_balance_settings.gd:92)
+[MatchStart] SAFE_VERIFY_CONTEXT_READY fixture_id=2027:K1:R01:FC_SEOUL:DAEJEON_HANA native_preview=false match_started=false match_ticks=0
+[MATCH_BALANCE_CHECK_OK] SAFE_VERIFY_MATCH_SCREEN_USES_INJECTED_FIXTURE
+[MATCH_BALANCE_CHECK_OK] SAFE_VERIFY_MATCH_START_REMAINS_DISABLED
+[MATCH_BALANCE_CHECK_OK] SAFE_VERIFY_HAS_NO_LIVE_MATCH_SESSION_OR_TICKS
+[MATCH_BALANCE_CHECK_OK] SAFE_VERIFY_DOES_NOT_CREATE_NATIVE_MATCH_RUNTIME
 [MATCH_BALANCE_CHECK_OK] IN_MATCH_SETTINGS_DIALOG_EXISTS
 [MATCH_BALANCE_CHECK_OK] SEVEN_IN_MATCH_LIVE_BALANCE_SLIDERS
 [MATCH_BALANCE_CHECK_OK] GAME_SETTINGS_SCENE_RESOURCE_LOADS
