@@ -7,7 +7,7 @@ if errorlevel 1 (
 )
 if not exist "Log" mkdir "Log"
 set "LOG=%CD%\Log\halftime_engine_tests.txt"
-> "%LOG%" echo [FC_Sim] Isolated halftime relocation unit tests
+> "%LOG%" echo [FC_Sim] Isolated halftime instant-relocation unit tests
 >> "%LOG%" echo [INFO] No full match simulation or match clock progression is run.
 
 echo [0%%] 하프타임 엔진 독립 테스트 시작
@@ -26,7 +26,7 @@ if errorlevel 1 (
 )
 >> "%LOG%" echo HALFTIME_ENGINE_UNIT_TESTS_OK
 echo [100%%] HALFTIME_ENGINE_UNIT_TESTS_OK
-echo [INFO] 경기 진행 없이 전반 종료 상태 진입, 진영 교대, 선수 이동, 경기 정지 및 후반 시작 가드를 검증했습니다.
+echo [INFO] 경기 진행 없이 전반 종료 상태 진입, 진영 교대, 선수 순간 재배치, 경기 정지 및 후반 시작 가드를 검증했습니다.
 echo LOG=%LOG%
 exit /b 0
 
