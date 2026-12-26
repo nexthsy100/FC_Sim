@@ -1137,7 +1137,6 @@ impl OpenFootballRuntime {
             let advance_started = std::time::Instant::now();
             session.session.advance(tick_budget as usize);
             let advance_elapsed_ms = advance_started.elapsed().as_millis();
-            drop(balance_guard);
             let snapshot = session.session.snapshot();
             if session.balance_update_pending {
                 let applied = (
@@ -1161,6 +1160,7 @@ impl OpenFootballRuntime {
                 }
                 session.balance_update_pending = false;
             }
+            drop(balance_guard);
             if advance_elapsed_ms >= 100 {
                 fc_print!("[FC_Sim][LiveAdvancePerfDiag] fixture_id={} session_id={} elapsed_ms={} tick_budget={} match_clock_before_ms={} match_clock_after_ms={} match_clock_delta_ms={} status={} period={} playing_phase={}",
                     session.fixture_id, session_id, advance_elapsed_ms, tick_budget,
