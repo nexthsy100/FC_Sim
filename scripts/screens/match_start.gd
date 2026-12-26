@@ -466,6 +466,10 @@ func _begin_half_time_ui() -> void:
 	add_child(dialog)
 	dialog.confirmed.connect(func() -> void: dialog.queue_free())
 	dialog.popup_centered(Vector2i(620, 260))
+	# Relocation is an instantaneous formation snap, not a walk animation.
+	# Complete it immediately so the user can start the second half without
+	# waiting through a long player-by-player repositioning sequence.
+	_advance_half_time_relocation()
 
 
 func _advance_half_time_relocation() -> void:
