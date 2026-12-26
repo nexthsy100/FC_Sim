@@ -182,3 +182,18 @@ Compared the stable baseline vendor tree with upstream v1.9.330 and v2.0.0:
 - Kept Open Football 2.0.0's new awaited-taker movement, fetch/run-up, setup, and restart progression code unchanged. The adjustment is limited to the routine wait after the taker reaches the restart location.
 - The timing comments explicitly distinguish the compressed match clock from the physical simulation tick clock.
 - Commit: `e2581f7255f1a81aa3255da555339688d62cea75`. Source inspection only; focused tests and runtime verification remain pending.
+
+
+### Player movement-window diagnostics restored — 2026-12-27
+
+- Restored the stable FC_Sim `MatchPlayer::trace_motion` implementation from `balance/match-balance` into the 2.0.0 player implementation. The diagnostic module `player/diagnostics/motion_diag.rs` is byte-identical between the two branches (blob `34e15decae7b6c165575c63a9e48c1cfbaa05c0e`), so the restored function uses the existing 2.0.0 diagnostic data contract rather than introducing new fields.
+- Full-AI and LOD movement paths now capture velocity immediately before `move_to` and position immediately before boundary resolution, then pass both samples to `trace_motion`.
+- Restored per-player time-window output: `MatchPlayerMovementWindowDiag`, `MatchPlayerMovementWindowTimeDiag`, and stoppage-response output `MatchStoppagePlayerResponseDiag`.
+- Restored counters and raw context for handler velocity result, applied/pre-move/post-boundary velocity, boundary correction, movement integration/stall, TakeBall stationary causes, waypoint route context, ball gap, and actual match-clock window duration.
+- LOD samples again explicitly mark the absence of a fresh handler velocity result and retain the applied velocity, preventing a skipped AI update from being misclassified as a new zero-velocity decision.
+- Source-level checks confirm both movement call sites pass the additional samples and the three diagnostic tags are present. Rust compilation, focused tests, native release build, and runtime logging remain pending.
+- Commit: `21be0a62188007fa1e718dae6450d0adf09ca824`.
+
+### PassingPathDiag / RunningPathDiag naming audit
+
+- Exact-string searches and the stable branch's recursive source tree did not locate these two tags in the current vendored source. They are not claimed as restored by this change. The current movement-window record provides path length, net displacement, state changes, velocity-result provenance, boundary effects, and waypoint context, but it is not a substitute for any separate historical path-specific record unless its original emission contract is located.
