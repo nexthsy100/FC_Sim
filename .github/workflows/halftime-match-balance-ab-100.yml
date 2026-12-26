@@ -39,10 +39,10 @@ jobs:
           set -euo pipefail
           test -f native/Cargo.toml
           test -f vendor/open-football/src/core/Cargo.toml
+          mkdir -p Log/actions-match-balance-ab
           git submodule status | tee Log/actions-match-balance-ab/submodule-status.txt
           rustc --version
           cargo --version
-          mkdir -p Log/actions-match-balance-ab
 
       - name: Run 100 real live-session halftime updates
         shell: bash
