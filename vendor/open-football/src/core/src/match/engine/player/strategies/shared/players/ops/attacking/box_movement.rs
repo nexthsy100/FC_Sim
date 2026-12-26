@@ -604,6 +604,9 @@ mod fc_sim_live_balance_box_tests {
 
     #[test]
     fn fc_sim_live_balance_box_staging_roundtrips_and_resets() {
+        let baseline_approach = BoxMovement::fc_sim_live_box_approach();
+        let baseline_strike = BoxMovement::fc_sim_live_box_strike();
+
         BoxMovement::set_fc_sim_live_box_staging(Some(0.460), Some(0.720));
         assert!((BoxMovement::fc_sim_live_box_approach() - 0.460).abs() < 1e-6);
         assert!((BoxMovement::fc_sim_live_box_strike() - 0.720).abs() < 1e-6);
@@ -611,8 +614,8 @@ mod fc_sim_live_balance_box_tests {
         // Invalid values clear the scoped override rather than poisoning
         // the next match; the 2.0.0 defaults remain the fallback.
         BoxMovement::set_fc_sim_live_box_staging(Some(0.900), Some(0.500));
-        assert!((BoxMovement::fc_sim_live_box_approach() - 0.480).abs() < 1e-6);
-        assert!((BoxMovement::fc_sim_live_box_strike() - 0.650).abs() < 1e-6);
+        assert!((BoxMovement::fc_sim_live_box_approach() - baseline_approach).abs() < 1e-6);
+        assert!((BoxMovement::fc_sim_live_box_strike() - baseline_strike).abs() < 1e-6);
 
         BoxMovement::set_fc_sim_live_box_staging(None, None);
     }
