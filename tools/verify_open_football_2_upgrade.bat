@@ -67,6 +67,15 @@ if not "!EXIT_CODE!"=="0" (
  goto :failed
 )
 
+set "STAGE=STALE_OWNER_RELEASE_TESTS"
+echo [36%%] STALE_OWNER_RELEASE_TESTS
+cargo test --locked --manifest-path "%CORE%" --lib stale_owner_tests >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+ set "CAUSE=FC_Sim stale-owner release regression test or core compilation failed."
+ goto :failed
+)
+
 set "STAGE=FOCUSED_TESTS_AND_NATIVE_RELEASE_BUILD"
 echo [40%%] FOCUSED_TESTS_AND_NATIVE_RELEASE_BUILD
 call "tools\build_native_release.bat" >> "%LOG%" 2>&1
