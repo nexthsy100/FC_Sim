@@ -142,3 +142,10 @@ Compared the stable baseline vendor tree with upstream v1.9.330 and v2.0.0:
 - The 2.0.0 tick-driver port had reduced the FC_Sim ball-motion diagnostic call to a two-argument call even though the retained `MotionDiagnostics::note_ball` API requires position, current velocity, previous velocity, and match timestamp.
 - Restored the four-argument call in the light tick and restored the corresponding ball-motion sampling in the full tick. Both call sites now match the retained diagnostic API at source level.
 - This is a source inspection/fix only; Rust compilation has not yet been run, so it is not a compile-pass claim.
+
+### FC_Sim diagnostic restoration (follow-up)
+- Restored bounded `StateCycleDiag`, `PassingRunningDecisionDiag`, and `PassingRunningTransitionDiag` instrumentation in the v2.0.0 player-state resolver, retaining the v2.0.0 decision/commitment flow and user-action queue.
+- Restored `KeeperShotStateTrack` using the shot-target fields still available in v2.0.0. The old tick/shooter identifiers were removed from the v2.0.0 tick context, so they are intentionally not fabricated in this log.
+- Restored `ShotFate` at the v2.0.0 centralized shot-fate close point. The new line reports current tick, outcome, and distance; removed legacy xG/xGOT/shooter fields are not fabricated.
+- Restored bounded `HomeAdvantageSkillRefresh`, `HomeAdvantageSkillRefreshPriced`, and `HomeAdvantageSkillRefreshDone` diagnostics around the v2.0.0 skill-read refresh path.
+- Source-level tag checks confirm these diagnostic families are present in the upgrade branch. `PassingPathDiag`, `RunningPathDiag`, and the player movement-window output contract still require a dedicated audit. No Rust compile/test result is claimed.
