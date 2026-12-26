@@ -93,4 +93,5 @@ This document records a port plan, not a claim that the code has already been po
 - The remaining 40 overlapping files are intentionally not whole-file copied. Their upstream changes and FC_Sim changes need a semantic merge.
 - All 22 upstream loan-test TSV fixtures have now been restored from the exact upstream v2.0.0 commit. The fixture paths are present in the current upgrade-branch tree.
 - GoalSight corridor diagnostics were restored on 2026-12-27 as `match-logs`-gated fields and `[FC_Sim][GoalSightCorridorDiag]` samples; focused regression coverage was added to the upgrade verification script.
+- The ownership audit found and restored the FC_Sim stale-owner release guard before the 2.0.0 in-flight ownership shortcut. A focused regression test now runs in the upgrade verification script; local verification is pending.
 - Local verification of this latest change is still pending.
