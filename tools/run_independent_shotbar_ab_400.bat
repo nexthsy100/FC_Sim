@@ -51,7 +51,7 @@ set "ERROR=%OUT%\error.txt"
 echo [10%%] PRECHECK_OK
 echo [20%%] RUNNING_20_MATCH_COMPARISON
 echo [INFO] Running 10 matches at 0.820 and 10 at 0.920.
-echo [INFO] Full Cargo output is saved to %RAW%
+echo [INFO] Filtered Cargo test and shot diagnostics are saved to %RAW%
 
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "tools\run_independent_shotbar_ab_400.ps1" -OutputPath "%RAW%"
 set "RC=%ERRORLEVEL%"
