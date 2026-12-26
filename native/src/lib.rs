@@ -4205,9 +4205,9 @@ mod fc_sim_halftime_balance_ab {
         let mut home_goals = 0u64;
         let mut away_goals = 0u64;
 
-        for index in 0..200usize {
+        for index in 0..1usize {
             let seed = BASE_SEED + seed_offset + index as u64;
-            let fixture_id = format!("FC_SIM_BALANCE_{}_200_{:03}", label, index + 1);
+            let fixture_id = format!("FC_SIM_BALANCE_{}_020_{:03}", label, index + 1);
             let outcome = run_paired_fixture(seed, setting, setting, &fixture_id);
             add_half_stats(&mut first, &outcome.first);
             add_half_stats(&mut second, &outcome.second);
@@ -4231,7 +4231,7 @@ mod fc_sim_halftime_balance_ab {
 
         MatchRuntime::set_events_mode(previous_events_mode);
         println!(
-            "[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY] group={} matches=200 home={} away={} shot_bar={:.3} first_shots={} first_sot={} first_shot_goals={} first_decisions={} first_rolls={} first_approved={} first_hold={} first_goals={} second_shots={} second_sot={} second_shot_goals={} second_decisions={} second_rolls={} second_approved={} second_hold={} second_goals={} total_shots={} total_sot={} total_shot_goals={} total_decisions={} total_rolls={} total_approved={} total_hold={} total_goals={} fulltime_home_goals={} fulltime_away_goals={} result=PASS",
+            "[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY] group={} matches=1 home={} away={} shot_bar={:.3} first_shots={} first_sot={} first_shot_goals={} first_decisions={} first_rolls={} first_approved={} first_hold={} first_goals={} second_shots={} second_sot={} second_shot_goals={} second_decisions={} second_rolls={} second_approved={} second_hold={} second_goals={} total_shots={} total_sot={} total_shot_goals={} total_decisions={} total_rolls={} total_approved={} total_hold={} total_goals={} fulltime_home_goals={} fulltime_away_goals={} result=PASS",
             label, HOME, AWAY, shot_bar,
             first.shots, first.on_target, first.shot_goals, first.decisions,
             first.reached_roll, first.approved, first.hold_after_roll, first_goals,
@@ -4246,10 +4246,10 @@ mod fc_sim_halftime_balance_ab {
     }
 
     #[test]
-    #[ignore = "Runs 400 independent full live matches: 200 at 0.820/0.820 and 200 at 0.900/0.900."]
-    fn run_200_independent_matches_0820_vs_0900() {
+    #[ignore = "Runs one baseline live match at 0.820/0.820 to inspect log volume."]
+    fn run_one_match_log_volume_check() {
+        // Single-match log-volume diagnostic: baseline 0.820 only.
         run_independent_200_batch("A082", 0.820, 0);
-        run_independent_200_batch("B090", 0.900, 1_000_000);
     }
 
 }
