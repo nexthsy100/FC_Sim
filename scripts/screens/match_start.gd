@@ -87,6 +87,15 @@ func _ready() -> void:
 		return
 	_configure_screen_data()
 	_build_live_balance_controls()
+	if OS.get_environment("FC_SIM_SAFE_VERIFY") == "1":
+		# The settings smoke test injects an in-memory fixture/profile and must not
+		# request a native lineup preview or make the match-start action available.
+		_start_button.disabled = true
+		_start_button.text = "검증 모드 · 경기 시작 차단"
+		_status_label.text = "테스트 경기 데이터 확인 완료 · 엔진 미실행"
+		print("[MatchStart] SAFE_VERIFY_CONTEXT_READY fixture_id=", _fixture_id,
+			" native_preview=false match_started=false match_ticks=0")
+		return
 	_configure_runtime()
 
 
