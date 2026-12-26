@@ -3811,6 +3811,7 @@ mod fc_sim_full_kleague_round_robin {
 #[cfg(test)]
 mod fc_sim_halftime_balance_ab {
     use super::*;
+    use std::collections::HashSet;
     use std::sync::atomic::Ordering::Relaxed;
 
     const MATCHES: usize = 100;
