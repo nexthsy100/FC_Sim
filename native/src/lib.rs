@@ -4181,4 +4181,75 @@ mod fc_sim_halftime_balance_ab {
         );
     }
 
+
+    fn add_half_stats(total: &mut HalfStats, part: &HalfStats) {
+        total.decisions += part.decisions;
+        total.reached_roll += part.reached_roll;
+        total.approved += part.approved;
+        total.pass_deferral += part.pass_deferral;
+        total.hold_after_roll += part.hold_after_roll;
+        total.shots += part.shots;
+        total.on_target += part.on_target;
+        total.shot_goals += part.shot_goals;
+    }
+
+    fn run_independent_200_batch(label: &str, shot_bar: f32, seed_offset: u64) {
+        let setting = balance(shot_bar);
+        let previous_events_mode = MatchRuntime::events_mode();
+        MatchRuntime::set_events_mode(false);
+
+        let mut first = HalfStats::default();
+        let mut second = HalfStats::default();
+        let mut first_goals = 0u64;
+        let mut second_goals = 0u64;
+        let mut home_goals = 0u64;
+        let mut away_goals = 0u64;
+
+        for index in 0..200usize {
+            let seed = BASE_SEED + seed_offset + index as u64;
+            let fixture_id = format!("FC_SIM_BALANCE_{}_200_{:03}", label, index + 1);
+            let outcome = run_paired_fixture(seed, setting, setting, &fixture_id);
+            add_half_stats(&mut first, &outcome.first);
+            add_half_stats(&mut second, &outcome.second);
+            first_goals += outcome.first_half_goals;
+            second_goals += outcome.second_half_goals;
+            home_goals += outcome.home_goals;
+            away_goals += outcome.away_goals;
+
+            println!(
+                "[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_MATCH] group={} index={} seed={} shot_bar={:.3} first_shots={} first_sot={} first_shot_goals={} first_decisions={} first_rolls={} first_approved={} first_hold={} first_goals={} second_shots={} second_sot={} second_shot_goals={} second_decisions={} second_rolls={} second_approved={} second_hold={} second_goals={} fulltime_home={} fulltime_away={} status=PASS",
+                label, index + 1, seed, shot_bar,
+                outcome.first.shots, outcome.first.on_target, outcome.first.shot_goals,
+                outcome.first.decisions, outcome.first.reached_roll, outcome.first.approved,
+                outcome.first.hold_after_roll, outcome.first_half_goals,
+                outcome.second.shots, outcome.second.on_target, outcome.second.shot_goals,
+                outcome.second.decisions, outcome.second.reached_roll, outcome.second.approved,
+                outcome.second.hold_after_roll, outcome.second_half_goals,
+                outcome.home_goals, outcome.away_goals
+            );
+        }
+
+        MatchRuntime::set_events_mode(previous_events_mode);
+        println!(
+            "[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY] group={} matches=200 home={} away={} shot_bar={:.3} first_shots={} first_sot={} first_shot_goals={} first_decisions={} first_rolls={} first_approved={} first_hold={} first_goals={} second_shots={} second_sot={} second_shot_goals={} second_decisions={} second_rolls={} second_approved={} second_hold={} second_goals={} total_shots={} total_sot={} total_shot_goals={} total_decisions={} total_rolls={} total_approved={} total_hold={} total_goals={} fulltime_home_goals={} fulltime_away_goals={} result=PASS",
+            label, HOME, AWAY, shot_bar,
+            first.shots, first.on_target, first.shot_goals, first.decisions,
+            first.reached_roll, first.approved, first.hold_after_roll, first_goals,
+            second.shots, second.on_target, second.shot_goals, second.decisions,
+            second.reached_roll, second.approved, second.hold_after_roll, second_goals,
+            first.shots + second.shots, first.on_target + second.on_target,
+            first.shot_goals + second.shot_goals, first.decisions + second.decisions,
+            first.reached_roll + second.reached_roll, first.approved + second.approved,
+            first.hold_after_roll + second.hold_after_roll, first_goals + second_goals,
+            home_goals, away_goals
+        );
+    }
+
+    #[test]
+    #[ignore = "Runs 400 independent full live matches: 200 at 0.820/0.820 and 200 at 0.900/0.900."]
+    fn run_200_independent_matches_0820_vs_0900() {
+        run_independent_200_batch("A082", 0.820, 0);
+        run_independent_200_batch("B090", 0.900, 1_000_000);
+    }
+
 }
