@@ -79,7 +79,7 @@ No full match batch is authorized by this plan.
 - [x] Initial six-file comparison completed.
 - [x] Recursive upstream source-tree audit completed; all 22 upstream loan-test TSV fixtures restored in commit `6628a32f`.\n- [x] FC match-engine patch inventory classified: 69 safe restores, 40 overlapping semantic merges, 1 FC-only test.
 - [x] Open Football 2.0.0 source baseline uploaded to the upgrade branch.
-- [ ] FC_Sim custom APIs and diagnostics fully ported (queued player actions restored; overlapping engine files and exact diagnostic output contracts still require audit).
+- [ ] FC_Sim custom APIs and diagnostics fully ported (queued player actions and GoalSight corridor census restored; remaining overlapping engine files and broader diagnostic output contracts still require audit).
 - [ ] Rust/native/Godot verification passed.
 
 This document records a port plan, not a claim that the code has already been ported or compiled.
@@ -92,4 +92,5 @@ This document records a port plan, not a claim that the code has already been po
 - The FC_Sim queued action path was restored into the v2.0.0 player files: `UserActionCommand`, `pending_user_action`, both player constructors, and action consumption in `PlayerMatchState::process`.
 - The remaining 40 overlapping files are intentionally not whole-file copied. Their upstream changes and FC_Sim changes need a semantic merge.
 - All 22 upstream loan-test TSV fixtures have now been restored from the exact upstream v2.0.0 commit. The fixture paths are present in the current upgrade-branch tree.
-- Local verification is still pending.
+- GoalSight corridor diagnostics were restored on 2026-12-27 as `match-logs`-gated fields and `[FC_Sim][GoalSightCorridorDiag]` samples; focused regression coverage was added to the upgrade verification script.
+- Local verification of this latest change is still pending.
