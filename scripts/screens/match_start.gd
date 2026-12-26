@@ -54,6 +54,10 @@ const FULL_FREEZE_POSITION_EPSILON := 0.01
 const FULL_FREEZE_LOG_AFTER_MS := 500
 const BALL_STALL_LOG_AFTER_MS := 1000
 const USER_STALL_LOG_AFTER_MS := 1000
+# A long OS/window stall must not trigger an unbounded catch-up loop on the
+# main thread. Simulation time is paused for the excess frame delta.
+const MAX_SIMULATION_FRAME_DELTA := 0.25
+const MAX_ADVANCE_BATCHES_PER_FRAME := 3
 @onready var _start_button: Button = $SafeArea/Content/StartButton
 @onready var _status_label: Label = $SafeArea/Content/Status
 @onready var _pitch_stage: Control = $SafeArea/Content/PitchStage
@@ -508,12 +512,23 @@ func _handle_live_snapshot(snapshot: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if not _started or _live_session_id <= 0:
 		return
-	_live_accumulator += delta
+	var accepted_delta := minf(maxf(delta, 0.0), MAX_SIMULATION_FRAME_DELTA)
+	if delta > MAX_SIMULATION_FRAME_DELTA:
+		print("[MatchFrameDeltaClamped] raw_frame_delta=%.4f accepted_delta=%.4f discarded_wall_time=%.4f reason=prevent_unbounded_match_catchup" % [
+			delta, accepted_delta, delta - accepted_delta
+		])
+	_live_accumulator += accepted_delta
 	# Run ten 10 ms engine iterations for each 100 ms of accumulated wall time.
 	# The engine match clock advances 180 ms per iteration (1.8 s per batch),
 	# giving 18 match-seconds per wall-second at the intended steady-state rate.
-	while _live_accumulator >= 0.10 and _started and _live_session_id > 0:
+	# Bound work per rendered frame so a delayed frame cannot monopolize the
+	# main thread while trying to replay minutes of missed wall time.
+	var advance_batches_this_frame := 0
+	for _batch_index in range(MAX_ADVANCE_BATCHES_PER_FRAME):
+		if _live_accumulator < 0.10 or not _started or _live_session_id <= 0:
+			break
 		_live_accumulator -= 0.10
+		advance_batches_this_frame += 1
 		if _half_time_waiting_ui:
 			_advance_half_time_relocation()
 			continue
@@ -559,6 +574,10 @@ func _process(delta: float) -> void:
 				_status_label.text = "경기 결과 저장 실패: " + str(finished.get("error", "unknown"))
 				push_error("[MatchStart] LIVE_FINISH_FAILED " + str(finished.get("error", "unknown")))
 			return
+	if _live_accumulator >= 0.10:
+		print("[MatchFrameAdvanceBacklog] batches=%d pending_accumulator=%.4f frame_delta=%.4f cap=%d" % [
+			advance_batches_this_frame, _live_accumulator, delta, MAX_ADVANCE_BATCHES_PER_FRAME
+		])
 
 
 func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
