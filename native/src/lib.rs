@@ -971,13 +971,21 @@ impl OpenFootballRuntime {
             let evasion_offset = read_balance("evasion_offset", 64.0);
             let evasion_edge = read_balance("evasion_edge", 0.850);
             let marking_read_span = read_balance("marking_read_span", 24.0);
-            let ranges_valid = shot_bar_base.is_finite() && (0.500..=1.200).contains(&shot_bar_base)
+            // MatchBalanceSettings slider bounds are represented by Godot
+            // Vector3 float32 values. Permit only endpoint representation noise.
+            const FLOAT_BOUNDARY_EPSILON: f32 = 0.00001;
+            let in_range = |value: f32, min: f32, max: f32| {
+                value.is_finite()
+                    && value >= min - FLOAT_BOUNDARY_EPSILON
+                    && value <= max + FLOAT_BOUNDARY_EPSILON
+            };
+            let ranges_valid = in_range(shot_bar_base, 0.500, 1.200)
                 && shot_settle_ms_value.is_finite() && (0.0..=1_800_000.0).contains(&shot_settle_ms_value)
-                && box_approach.is_finite() && (0.400..=0.480).contains(&box_approach)
-                && box_strike.is_finite() && (0.650..=0.850).contains(&box_strike)
-                && evasion_offset.is_finite() && (28.0..=64.0).contains(&evasion_offset)
-                && evasion_edge.is_finite() && (0.500..=0.850).contains(&evasion_edge)
-                && marking_read_span.is_finite() && (14.0..=24.0).contains(&marking_read_span);
+                && in_range(box_approach, 0.400, 0.480)
+                && in_range(box_strike, 0.650, 0.850)
+                && in_range(evasion_offset, 28.0, 64.0)
+                && in_range(evasion_edge, 0.500, 0.850)
+                && in_range(marking_read_span, 14.0, 24.0);
             if !ranges_valid {
                 return Err(format!(
                     "Invalid match balance values shot_bar_base={shot_bar_base} shot_settle_ms={shot_settle_ms_value} box_approach={box_approach} box_strike={box_strike} evasion_offset={evasion_offset} evasion_edge={evasion_edge} marking_read_span={marking_read_span}"
@@ -996,8 +1004,13 @@ impl OpenFootballRuntime {
             helper_diag::HelperDiag::reset();
             live_shot_bar_config(&fixture_id);
             let balance = LiveMatchBalance {
-                shot_bar_base, shot_settle_ms, box_approach, box_strike,
-                evasion_offset, evasion_edge, marking_read_span,
+                shot_bar_base: shot_bar_base.clamp(0.500, 1.200),
+                shot_settle_ms,
+                box_approach: box_approach.clamp(0.400, 0.480),
+                box_strike: box_strike.clamp(0.650, 0.850),
+                evasion_offset: evasion_offset.clamp(28.0, 64.0),
+                evasion_edge: evasion_edge.clamp(0.500, 0.850),
+                marking_read_span: marking_read_span.clamp(14.0, 24.0),
             };
             let balance_guard = LiveMatchBalanceGuard::activate(balance);
             let applied_shot_bar_base = ShotBarPopulation::fc_sim_live_shot_bar_base();
