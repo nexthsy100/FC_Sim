@@ -1124,53 +1124,18 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
         true
     }
 
-    /// Move only player coordinates toward their swapped formation slots.
-    /// This is deliberately not a match tick: no player state, fatigue, ball,
-    /// clock, RNG, or tactical decision processing runs during the interval.
-    pub fn advance_half_time_movement(&mut self, tick_budget: usize) -> bool {
+    /// Snap every on-pitch player to the swapped formation slot at half-time.
+    /// This is a presentation transition, not a match tick: no player state,
+    /// fatigue, ball, clock, RNG, or tactical decision processing runs.
+    pub fn advance_half_time_movement(&mut self, _tick_budget: usize) -> bool {
         if !self.half_time_waiting {
             return false;
         }
-        const WALK_SPEED_FACTOR: f32 = 0.20;
-        const ARRIVAL_EPSILON: f32 = 0.01;
-        for _ in 0..tick_budget {
-            for player in self.field.players.iter_mut().filter(|player| !player.off_pitch && player.touchline.is_none()) {
-                let dx = player.start_position.x - player.position.x;
-                let dy = player.start_position.y - player.position.y;
-                let distance = dx.hypot(dy);
-                if !distance.is_finite() {
-                    player.velocity.x = 0.0;
-                    player.velocity.y = 0.0;
-                    continue;
-                }
-                if distance <= ARRIVAL_EPSILON {
-                    player.position.x = player.start_position.x;
-                    player.position.y = player.start_position.y;
-                    player.velocity.x = 0.0;
-                    player.velocity.y = 0.0;
-                    continue;
-                }
-                let speed = player.max_speed_with_condition_cached() * WALK_SPEED_FACTOR;
-                if !speed.is_finite() || speed <= 0.0 {
-                    player.velocity.x = 0.0;
-                    player.velocity.y = 0.0;
-                    continue;
-                }
-                let step = speed.min(distance);
-                player.velocity.x = dx / distance * step;
-                player.velocity.y = dy / distance * step;
-                player.position.x += player.velocity.x;
-                player.position.y += player.velocity.y;
-                if distance <= step + ARRIVAL_EPSILON {
-                    player.position.x = player.start_position.x;
-                    player.position.y = player.start_position.y;
-                    player.velocity.x = 0.0;
-                    player.velocity.y = 0.0;
-                }
-            }
-            if self.half_time_movement_complete() {
-                return true;
-            }
+        for player in self.field.players.iter_mut().filter(|player| !player.off_pitch && player.touchline.is_none()) {
+            player.position.x = player.start_position.x;
+            player.position.y = player.start_position.y;
+            player.velocity.x = 0.0;
+            player.velocity.y = 0.0;
         }
         self.half_time_movement_complete()
     }
@@ -1503,32 +1468,27 @@ mod halftime_relocation_tests {
     }
 
     #[test]
-    fn relocation_moves_players_without_advancing_match_or_ball() {
+    fn halftime_relocation_snaps_all_players_without_advancing_match_or_ball() {
         let mut session = halftime_session();
         let before_clock = session.context.total_match_time;
         let before_tick = session.context.current_tick();
         let before_ball = session.field.ball.position;
-        let before_player = session.field.players[0].position;
-        let before_target = session.field.players[0].start_position;
-        let max_step = session.field.players[0].max_speed_with_condition_cached() * 0.20;
-        let before_distance = (before_target.x - before_player.x).hypot(before_target.y - before_player.y);
 
         assert!(!session.advance(50), "normal match advance must stay paused");
         assert_eq!(session.context.total_match_time, before_clock);
         assert_eq!(session.context.current_tick(), before_tick);
 
-        let complete = session.advance_half_time_movement(1);
-        let after_player = session.field.players[0].position;
-        assert_ne!(after_player, before_player, "a player should move toward his target");
-        let after_distance = (before_target.x - after_player.x).hypot(before_target.y - after_player.y);
-        let travelled = (after_player.x - before_player.x).hypot(after_player.y - before_player.y);
-        assert!(after_distance < before_distance, "movement must reduce the distance to the target");
-        assert!(travelled <= max_step + 0.001, "one step {travelled} exceeded the 20% walk cap {max_step}");
-        assert_eq!(session.context.total_match_time, before_clock);
-        assert_eq!(session.context.current_tick(), before_tick);
+        assert!(session.advance_half_time_movement(1), "one relocation call must place the full team");
+        assert!(session.half_time_movement_complete());
+        for player in session.field.players.iter().filter(|player| !player.off_pitch && player.touchline.is_none()) {
+            assert_eq!(player.position.x, player.start_position.x, "player x must snap to the new slot");
+            assert_eq!(player.position.y, player.start_position.y, "player y must snap to the new slot");
+            assert_eq!(player.velocity.x, 0.0);
+            assert_eq!(player.velocity.y, 0.0);
+        }
+        assert_eq!(session.context.total_match_time, before_clock, "relocation must not advance the match clock");
+        assert_eq!(session.context.current_tick(), before_tick, "relocation must not advance engine ticks");
         assert_eq!(session.field.ball.position, before_ball, "the ball must remain frozen");
-        assert!(!complete, "one relocation step should not finish the full-team move");
-        assert!(!session.half_time_movement_complete());
     }
 
     #[test]
