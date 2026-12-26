@@ -208,3 +208,24 @@ Compared the stable baseline vendor tree with upstream v1.9.330 and v2.0.0:
 - This is instrumentation, not a gameplay behavior change. It is intended to distinguish: no handler velocity result, explicit zero velocity, momentum still applied, possession lost, and waypoint context not aligned with the player's current action.
 - Source-level checks confirm both tags, per-player counters, cap, cadence, and required fields. Rust compile/tests and live-log validation remain pending.
 - Commit: `a8c4912734f1ff23a3c4b6314497e2437cd5c4c1`.
+
+### Open Football 2.0 GoalSight contract and FC_Sim diagnostic compatibility — 2026-12-27
+
+- The 2.0.0 `GoalSight` contract is semantic, not a rename of the old FC_Sim diagnostic payload. Its fields are `angle_clarity`, `angle_quality`, `lane`, `pressure_clarity`, `corridor_clarity`, and `cover`.
+- Upstream comments define the distinctions:
+  - `angle_clarity`: visible goal opening against an absolute reference; it falls with distance and describes chance quality.
+  - `angle_quality`: visible opening relative to the widest opening at the shooter's current distance; it describes positional quality and does not decay merely because the shot is farther away.
+  - `pressure_clarity`: nearest-opponent pressure around the shooter.
+  - `corridor_clarity`: bodies obstructing the line from the ball to goal.
+  - `lane`: the product of pressure and corridor clarity; it describes whether the ball can be struck cleanly now.
+  - `cover`: whether defenders remain between the shooter and goal, a different question from whether the immediate shot lane is clear.
+- Upstream comments explicitly warn that pressure and corridor clarity must remain separate: immediate pressure can be a reason to shoot now, while a defender in the shot corridor is a reason not to shoot. Folding them into one decision input hides those opposing meanings.
+- The old FC_Sim diagnostic-only values (`corridor_candidates`, `corridor_inside`, mean/nearest perpendicular distance, nearest projection/defender, strongest block/defender) were computed during the old `goal_sight` opponent scan. They are not members of the 2.0.0 `GoalSight` API. They must not be reconstructed from `lane` or `corridor_clarity`, because those aggregate values do not contain enough information to recover counts, distances, or defender identities.
+- `blind_reason` was also removed from the 2.0.0 `GoalSight` contract. The shot-decision diagnostic now records an angle-specific rejection only when `angle_quality` confirms that gate; other zero-lane rejections are counted as aggregate/other rather than falsely attributed to pressure.
+- Compatibility edits preserve the 2.0.0 gameplay decision values and remove only stale diagnostic field reads. Per-defender corridor detail is temporarily not emitted; restoring it requires a separate diagnostic-only observation pass or an explicit diagnostic extension to `GoalSight`, with no change to its decision values.
+- Additional compile-compatibility repairs in this batch:
+  - Goal-site diagnostics no longer read removed per-shot census fields from `Ball`; they retain scorer, last-shot, and last-touch identifiers/ticks.
+  - The movement trace call now passes pre-move velocity and pre-boundary position, matching the restored `trace_motion` signature.
+  - The skill-refresh diagnostic reads the current crowd value directly instead of calling the removed `SkillBands::crowd_multiplier()` method.
+- Commits: `797a1c53a6082899d840d5f5da70efa461d6d23f`, `718df1c254382d14c8004627a5b1d1040a2c4ac8`, `6574e1fb413140d5ae23307f88944d75b5d2629e`, `3d8a4fd7f2ad84b958e90c5b431dcf91d091836a`.
+- These are source-level compatibility repairs only. No Rust compile, focused test, native release build, Godot project scan, or DLL runtime pass is claimed until the local verification script succeeds.
