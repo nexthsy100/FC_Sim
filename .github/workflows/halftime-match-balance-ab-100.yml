@@ -1,4 +1,4 @@
-name: FC_Sim 100-Match Halftime Shot-Bar A/B
+name: FC_Sim Independent 400-Match Shot-Bar A/B
 
 on:
   workflow_dispatch:
@@ -12,12 +12,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: halftime-match-balance-ab-${{ github.ref }}
-  cancel-in-progress: true
+  group: halftime-match-balance-independent-ab-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   live-halftime-ab:
-    name: 100 paired same-seed live matches (0.820->0.820 control vs 0.820->0.900 experiment)
+    name: 200 independent live matches per shot-bar setting
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -38,67 +38,67 @@ jobs:
             native -> native/target
             vendor/open-football/src/core -> vendor/open-football/src/core/target
 
-      - name: Verify pinned source and prepare logs
+      - name: Verify source and prepare logs
         shell: bash
         run: |
           set -euo pipefail
           test -f native/Cargo.toml
           test -f vendor/open-football/src/core/Cargo.toml
-          mkdir -p Log/actions-match-balance-ab
-          git submodule status | tee Log/actions-match-balance-ab/submodule-status.txt
+          mkdir -p Log/actions-match-balance-independent-ab
+          git submodule status | tee Log/actions-match-balance-independent-ab/submodule-status.txt
           rustc --version
           cargo --version
 
-      - name: Run 100 paired same-seed live-session halftime comparisons
+      - name: Run 400 independent live matches (200 per setting)
         shell: bash
         run: |
           set +e
-          RAW_LOG="$RUNNER_TEMP/100-match-live-halftime-ab-raw.log"
-          LOG="Log/actions-match-balance-ab/100-match-live-halftime-ab.log"
-          echo "[0%] BUILD_AND_RUN_100_PAIRED_MATCHES"
-          echo "FIRST_HALF_SHOT_BAR=0.820"
-          echo "CONTROL_SECOND_HALF_SHOT_BAR=0.820"
-          echo "EXPERIMENT_SECOND_HALF_SHOT_BAR=0.900"
-          echo "PAIRS=100 (200 full live-session simulations)"
+          RAW_LOG="$RUNNER_TEMP/400-independent-live-matches.log"
+          LOG="Log/actions-match-balance-independent-ab/match-details.log"
+          echo "[0%] BUILD_AND_RUN_400_INDEPENDENT_MATCHES"
+          echo "GROUP_A=200 matches; first_half=0.820; second_half=0.820"
+          echo "GROUP_B=200 matches; first_half=0.900; second_half=0.900"
+          echo "TOTAL=400 full live-session simulations"
           cargo test --release --manifest-path native/Cargo.toml --lib -- \
             --ignored --exact \
-            fc_sim_halftime_balance_ab::run_100_paired_live_matches_control_0820_vs_experiment_0900 \
+            fc_sim_halftime_balance_ab::run_200_independent_matches_0820_vs_0900 \
             --nocapture --test-threads=1 > "$RAW_LOG" 2>&1
           code=$?
           if [ "$code" -ne 0 ]; then
-            echo "STAGE=RUN_100_PAIRED_LIVE_HALFTIME_AB"
+            echo "STAGE=RUN_400_INDEPENDENT_LIVE_MATCHES"
             echo "EXIT_CODE=$code"
             echo "CAUSE=Rust live-session test failed; raw log tail follows."
-            tail -n 100 "$RAW_LOG"
-            grep '^\[FC_SIM_HALFTIME_BALANCE_PAIRED_' "$RAW_LOG" > "$LOG" || true
+            tail -n 120 "$RAW_LOG"
+            grep '^\\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_' "$RAW_LOG" > "$LOG" || true
             exit "$code"
           fi
 
-          grep '^\[FC_SIM_HALFTIME_BALANCE_PAIRED_' "$RAW_LOG" > "$LOG" || true
-          matches=$(grep -c '^\[FC_SIM_HALFTIME_BALANCE_PAIRED_MATCH\]' "$RAW_LOG" || true)
-          summary=$(grep '^\[FC_SIM_HALFTIME_BALANCE_PAIRED_SUMMARY\]' "$RAW_LOG" | tail -n 1)
-          echo "$summary" | tee Log/actions-match-balance-ab/summary.txt
-          if [ "$matches" -ne 100 ]; then
-            echo "STAGE=VERIFY_MATCH_COUNT"
+          grep '^\\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_' "$RAW_LOG" > "$LOG" || true
+          matches=$(grep -c '^\\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_MATCH\\]' "$RAW_LOG" || true)
+          summaries=$(grep -c '^\\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY\\]' "$RAW_LOG" || true)
+          grep '^\\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY\\]' "$RAW_LOG" | tee Log/actions-match-balance-independent-ab/summary.txt
+          if [ "$matches" -ne 400 ] || [ "$summaries" -ne 2 ]; then
+            echo "STAGE=VERIFY_GROUP_COUNTS"
             echo "EXIT_CODE=1"
-            echo "CAUSE=Expected 100 completed paired-match records; found $matches."
-            tail -n 100 "$RAW_LOG"
+            echo "CAUSE=Expected 400 match records and 2 group summaries; found matches=$matches summaries=$summaries."
+            tail -n 120 "$RAW_LOG"
             exit 1
           fi
-          if [ -z "$summary" ] || ! grep -q 'matches=100' <<< "$summary" || ! grep -q 'result=PASS' <<< "$summary"; then
-            echo "STAGE=VERIFY_BATCH_SUMMARY"
+          if ! grep -q 'group=A082 matches=200 .*shot_bar=0.820 .*result=PASS' Log/actions-match-balance-independent-ab/summary.txt || \
+             ! grep -q 'group=B090 matches=200 .*shot_bar=0.900 .*result=PASS' Log/actions-match-balance-independent-ab/summary.txt; then
+            echo "STAGE=VERIFY_GROUP_SUMMARIES"
             echo "EXIT_CODE=1"
-            echo "CAUSE=Final 100-match PASS summary is missing or invalid."
-            tail -n 100 "$RAW_LOG"
+            echo "CAUSE=One or both 200-match group summaries are missing or invalid."
+            tail -n 120 "$RAW_LOG"
             exit 1
           fi
-          echo "[100%] PASS: pairs=$matches control=0.820->0.820 experiment=0.820->0.900"
+          echo "[100%] PASS: group_A=200 at 0.820/0.820; group_B=200 at 0.900/0.900; total=400"
 
-      - name: Upload compact A/B logs and summary
+      - name: Upload per-match logs and summaries
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: halftime-match-balance-ab-100-${{ github.run_id }}
-          path: Log/actions-match-balance-ab/
+          name: independent-shot-bar-ab-400-${{ github.run_id }}
+          path: Log/actions-match-balance-independent-ab/
           if-no-files-found: warn
           retention-days: 30
