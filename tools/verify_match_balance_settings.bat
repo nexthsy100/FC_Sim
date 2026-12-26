@@ -108,6 +108,12 @@ if errorlevel 1 (
  set "CAUSE=Verifier exited without MATCH_BALANCE_SETTINGS_VERIFY_OK."
  goto :failed
 )
+findstr /C:"SAFE_FIXTURE_INJECTED" /C:"SAFE_VERIFY_CONTEXT_READY" "%LOG%" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Safe fixture injection or match-start smoke context was not confirmed."
+ goto :failed
+)
 findstr /I /C:"SCRIPT ERROR" "%LOG%" >nul
 if not errorlevel 1 (
  set "EXIT_CODE=1"
