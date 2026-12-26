@@ -2100,9 +2100,6 @@ fn build_kleague_squad_with_states(club_id: &str, team_id: u32, match_date: Naiv
         if !selected_ids.insert(player.id) {
             return Err(format!("Open Football selector duplicated starter {} for {club_id}", player.id));
         }
-        let source = roster.iter().find(|row| {
-            row.get("native_id").and_then(|v| v.as_u64()) == Some(u64::from(player.id))
-        });
         // Per-player selector traces are intentionally omitted from normal logs.
         // Duplicate/eligibility validation remains active for every selected player.
     }
