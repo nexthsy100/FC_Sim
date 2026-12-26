@@ -164,8 +164,13 @@ func _commit_live_balance_value(key: String, slider: HSlider, value_label: Label
 		if not bool(updated.get("success", false)):
 			push_error("[MatchStart] LIVE_BALANCE_UPDATE_FAILED key=%s error=%s" % [key, updated.get("error", "unknown")])
 		else:
-			print("[MatchStart] LIVE_BALANCE_APPLIED_NEXT_TICK key=", key,
-				" value=", _live_balance_format(key, MatchBalanceSettings.get_value(key)))
+			var update_payload: Dictionary = updated.get("payload", {})
+			print("[MatchStart] LIVE_BALANCE_UPDATE_QUEUED fixture_id=", str(update_payload.get("fixture_id", _fixture_id)),
+				" session=", _live_session_id,
+				" revision=", int(update_payload.get("revision", 0)),
+				" changed_key=", key,
+				" changed_value=", _live_balance_format(key, MatchBalanceSettings.get_value(key)),
+				" applies=NEXT_ADVANCE_TICK; WAIT_FOR_MatchBalanceTickApplied")
 	else:
 		print("[MatchStart] LIVE_BALANCE_SAVED_FOR_NEXT_FIXTURE key=", key)
 
