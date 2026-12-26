@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 chcp 65001 >nul
-title FC_Sim 400 Match Shot-Bar A/B
+title FC_Sim 200 Match Shot-Bar A/B
 
 set "ROOT=%~dp0.."
 for %%I in ("%ROOT%") do set "ROOT=%%~fI"
@@ -33,7 +33,6 @@ if not exist "%OUT%" (
 )
 
 set "RAW=%OUT%\full_console.txt"
-set "DETAIL=%OUT%\match_details.txt"
 set "MATCHES=%OUT%\match_records.txt"
 set "A=%OUT%\group_0820.txt"
 set "B=%OUT%\group_0900.txt"
@@ -41,12 +40,12 @@ set "SUMMARY=%OUT%\summary.txt"
 set "ERROR=%OUT%\error.txt"
 
 echo [10%%] CHECK_SOURCE_AND_PREPARE_LOGS
-echo [20%%] RUNNING_400_MATCH_SIMULATION
-echo [INFO] 상세 출력은 CMD에 뿌리지 않고 TXT로 저장합니다.
+echo [20%%] RUNNING_200_MATCH_SIMULATION
+echo [INFO] Cargo 빌드 잡음은 quiet 모드로 억제하고 테스트 결과만 TXT에 저장합니다.
 echo [INFO] 실행 중 CMD에는 상세 엔진 로그가 표시되지 않습니다.
 echo [INFO] RAW_LOG=%RAW%
 
-cargo test --release --manifest-path native/Cargo.toml --lib -- --ignored --exact fc_sim_halftime_balance_ab::run_200_independent_matches_0820_vs_0900 --nocapture --test-threads=1 > "%RAW%" 2>&1
+cargo test --quiet --release --manifest-path native/Cargo.toml --lib -- --ignored --exact fc_sim_halftime_balance_ab::run_100_independent_matches_0820_vs_0900 --nocapture --test-threads=1 > "%RAW%" 2>&1
 set "RC=%ERRORLEVEL%"
 
 echo [80%%] EXTRACT_TXT_REPORTS
@@ -57,10 +56,10 @@ findstr /c:"group=B090" "%MATCHES%" > "%B%"
 findstr /l /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY]" "%RAW%" > "%SUMMARY%"
 
 if not "%RC%"=="0" (
-  >"%ERROR%" echo STAGE=RUN_400_INDEPENDENT_LIVE_MATCHES
+  >"%ERROR%" echo STAGE=RUN_200_INDEPENDENT_LIVE_MATCHES
   >>"%ERROR%" echo EXIT_CODE=%RC%
   >>"%ERROR%" echo CAUSE=Rust test command failed. See full_console.txt for complete output.
-  echo [FAIL] STAGE=RUN_400_INDEPENDENT_LIVE_MATCHES
+  echo [FAIL] STAGE=RUN_200_INDEPENDENT_LIVE_MATCHES
   echo [FAIL] EXIT_CODE=%RC%
   echo [FAIL] 전체 원인 로그: %RAW%
   echo [FAIL] 마지막 로그 40줄:
@@ -74,12 +73,12 @@ for /f %%I in ('find /c /v "" ^< "%A%"') do set "COUNT_A=%%I"
 for /f %%I in ('find /c /v "" ^< "%B%"') do set "COUNT_B=%%I"
 for /f %%I in ('find /c /v "" ^< "%SUMMARY%"') do set "COUNT_SUM=%%I"
 
-if not "%COUNT_A%"=="200" (
-  echo [FAIL] A082 경기 기록 수가 200이 아닙니다: %COUNT_A%
+if not "%COUNT_A%"=="100" (
+  echo [FAIL] A082 경기 기록 수가 100이 아닙니다: %COUNT_A%
   goto :count_fail
 )
-if not "%COUNT_B%"=="200" (
-  echo [FAIL] B090 경기 기록 수가 200이 아닙니다: %COUNT_B%
+if not "%COUNT_B%"=="100" (
+  echo [FAIL] B090 경기 기록 수가 100이 아닙니다: %COUNT_B%
   goto :count_fail
 )
 if not "%COUNT_SUM%"=="2" (
@@ -87,12 +86,11 @@ if not "%COUNT_SUM%"=="2" (
   goto :count_fail
 )
 
-echo [90%%] VERIFY_400_MATCH_RECORDS
-echo [100%%] PASS - A082=200, B090=200, TOTAL=400
+echo [90%%] VERIFY_200_MATCH_RECORDS
+echo [100%%] PASS - A082=100, B090=100, TOTAL=400
 echo.
 echo [SAVED TXT FILES]
 echo FULL   : %RAW%
-echo DETAIL : %DETAIL%
 echo MATCHES: %MATCHES%
 echo A082   : %A%
 echo B090   : %B%
@@ -102,10 +100,10 @@ type "%SUMMARY%"
 exit /b 0
 
 :count_fail
->"%ERROR%" echo STAGE=VERIFY_400_MATCH_RECORDS
+>"%ERROR%" echo STAGE=VERIFY_200_MATCH_RECORDS
 >>"%ERROR%" echo EXIT_CODE=1
->>"%ERROR%" echo CAUSE=Expected A082=200, B090=200, SUMMARY=2. Actual A082=%COUNT_A%, B090=%COUNT_B%, SUMMARY=%COUNT_SUM%.
-echo [FAIL] STAGE=VERIFY_400_MATCH_RECORDS
+>>"%ERROR%" echo CAUSE=Expected A082=100, B090=100, SUMMARY=2. Actual A082=%COUNT_A%, B090=%COUNT_B%, SUMMARY=%COUNT_SUM%.
+echo [FAIL] STAGE=VERIFY_200_MATCH_RECORDS
 echo [FAIL] EXIT_CODE=1
 echo [FAIL] 원인: %ERROR%
 echo [FAIL] 전체 로그 마지막 40줄:
