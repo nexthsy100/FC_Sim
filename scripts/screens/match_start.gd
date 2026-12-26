@@ -466,6 +466,10 @@ func _begin_half_time_ui() -> void:
 	add_child(dialog)
 	dialog.confirmed.connect(func() -> void: dialog.queue_free())
 	dialog.popup_centered(Vector2i(620, 260))
+	# Relocation is an instantaneous formation snap, not a walk animation.
+	# Complete it immediately so the user can start the second half without
+	# waiting through a long player-by-player repositioning sequence.
+	_advance_half_time_relocation()
 
 
 func _advance_half_time_relocation() -> void:
@@ -512,8 +516,13 @@ func _start_second_half_from_ui() -> void:
 
 
 func _handle_live_snapshot(snapshot: Dictionary) -> void:
-	if bool(snapshot.get("half_time_waiting", false)):
+	if bool(snapshot.get("half_time_waiting", false)) and not _half_time_waiting_ui:
+		# _begin_half_time_ui performs the relocation immediately and renders
+		# its authoritative post-snap snapshot. Do not overwrite it with the
+		# stale pre-relocation half-time snapshot passed into this handler.
 		_begin_half_time_ui()
+		_log_live_motion_diagnostics(snapshot)
+		return
 	_render_live_snapshot(snapshot)
 	_log_live_motion_diagnostics(snapshot)
 
@@ -539,7 +548,8 @@ func _process(delta: float) -> void:
 		_live_accumulator -= 0.10
 		advance_batches_this_frame += 1
 		if _half_time_waiting_ui:
-			_advance_half_time_relocation()
+			if _start_button.disabled:
+				_advance_half_time_relocation()
 			continue
 		var advance_started_usec := Time.get_ticks_usec()
 		var advanced := FixtureMatchRunner.advance_live_fixture(_live_session_id, 10)
