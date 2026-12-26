@@ -81,6 +81,11 @@ func _run() -> void:
 		_finish()
 		return
 
+	# Normalize the isolated smoke-test profile before checking code defaults.
+	# Godot may resolve user:// through an existing app-data profile even when a
+	# temporary user-data directory is supplied by the batch runner.
+	var defaults_reset: bool = settings.call("reset_defaults")
+	_check(defaults_reset, "VERIFY_PROFILE_RESET_TO_CODE_DEFAULTS")
 	var payload: Dictionary = settings.call("get_native_payload")
 	var expected_keys: Array[String] = [
 		"shot_bar_base",
