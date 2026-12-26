@@ -4314,7 +4314,7 @@ mod fc_sim_halftime_balance_ab {
 
         for index in 0..1usize {
             let seed = BASE_SEED + seed_offset + index as u64;
-            let fixture_id = format!("FC_SIM_BALANCE_{}_020_{:03}", label, index + 1);
+            let fixture_id = format!("FC_SIM_BALANCE_{}_SINGLE_{:03}", label, index + 1);
             let outcome = run_paired_fixture(seed, setting, setting, &fixture_id);
             for line in &outcome.player_shot_lines {
                 println!("{line}");
