@@ -58,19 +58,21 @@ if not exist "dll\fc_sim_native.dll" (
  goto :failed
 )
 
-set "STAGE=GODOT_PROJECT_SCRIPT_PARSE"
-echo [80%%] GODOT_PROJECT_SCRIPT_PARSE
+set "STAGE=GODOT_EDITOR_PROJECT_SCAN"
+echo [80%%] GODOT_EDITOR_PROJECT_SCAN
 set "PARSE_LOG=%ROOT%\Log\godot_project_script_parse.txt"
-"%GODOT_EXE%" --headless --path "%ROOT%" --check-only --script "res://scripts/screens/match_start.gd" > "%PARSE_LOG%" 2>&1
+rem --check-only --script compiles a script outside the project editor context and can miss project autoload globals.
+rem A headless editor startup scans the project with project.godot autoloads registered, then exits without running a match.
+"%GODOT_EXE%" --headless --editor --path "%ROOT%" --quit > "%PARSE_LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
- set "CAUSE=Godot editor project scan or script parsing failed. See godot_project_script_parse.txt."
+ set "CAUSE=Godot headless editor project scan failed. See godot_project_script_parse.txt."
  goto :failed
 )
 findstr /I /C:"SCRIPT ERROR" /C:"Parse Error" /C:"Failed to load script" "%PARSE_LOG%" >nul
 if not errorlevel 1 (
  set "EXIT_CODE=1"
- set "CAUSE=Godot reported a script parse/load error. See godot_project_script_parse.txt."
+ set "CAUSE=Godot project scan reported a script parse/load error. See godot_project_script_parse.txt."
  goto :failed
 )
 
@@ -111,7 +113,7 @@ if not errorlevel 1 (
  goto :failed
 )
 
-echo [100%%] PASS: native build, project script parse, seven settings and Godot smoke verified
+echo [100%%] PASS: native build, Godot editor project scan, seven settings and Godot smoke verified
 echo STAGE=COMPLETE
 echo EXIT_CODE=0
 echo LOG=%LOG%
