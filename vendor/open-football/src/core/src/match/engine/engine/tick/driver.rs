@@ -119,7 +119,12 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         let (ball_pos, ball_vel) = (field.ball.position, field.ball.velocity);
         #[cfg(feature = "match-logs")]
         {
-            motion_diag::MotionDiagnostics::note_ball(ball_vel, tick_ctx.positions.ball.velocity);
+            motion_diag::MotionDiagnostics::note_ball(
+                ball_pos,
+                ball_vel,
+                tick_ctx.positions.ball.velocity,
+                context.total_match_time,
+            );
         }
 
         // Read before the loop borrows `field.players` — the man fetching a
@@ -292,6 +297,13 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
 
         let t = prof_on.then(Instant::now);
         Self::play_ball(field, context, tick_ctx, events);
+        #[cfg(feature = "match-logs")]
+        motion_diag::MotionDiagnostics::note_ball(
+            field.ball.position,
+            field.ball.velocity,
+            tick_ctx.positions.ball.velocity,
+            context.total_match_time,
+        );
         #[cfg(feature = "match-logs")]
         relocation.ball_update(field, tc::STAGE_BALL_UPDATE);
         Self::apply_pending_set_piece_teleport(field);
