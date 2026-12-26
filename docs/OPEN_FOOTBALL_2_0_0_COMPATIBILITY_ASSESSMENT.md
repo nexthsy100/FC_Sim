@@ -9,7 +9,7 @@
 - Current Open Football source: tag `v2.0.0`, commit `389bcd5f7ea7a4d2c4d3b61d21c782a4132caffe`
 - Previous Open Football source: tag `v1.9.330`, commit `d758679d2ab8aa1a0b7a9a57c6d37603f0423e9b`
 
-The exact Open Football v2.0.0 vendor tree has been uploaded on the upgrade branch. The initial recursive Git-tree audit found 2,266 of 2,288 upstream blobs identical, no extra vendor files, and 22 missing loan-test TSV fixtures. Since that audit, 69 FC_Sim match-engine files whose upstream blobs are unchanged between v1.9.330 and v2.0.0 have been restored from the stable baseline, the FC-only aerial-reach test has been carried over, and the queued player-action API has been reintroduced into `player.rs` and `state.rs`. Forty overlapping FC_Sim/upstream match-engine files still require semantic reconciliation. This document now records implementation progress, not just pre-port findings.
+The exact Open Football v2.0.0 vendor tree has been uploaded on the upgrade branch. The initial recursive Git-tree audit found 2,266 of 2,288 upstream blobs identical, no extra vendor files, and 22 missing loan-test TSV fixtures. Since that audit, 69 FC_Sim match-engine files whose upstream blobs are unchanged between v1.9.330 and v2.0.0 have been restored from the stable baseline, the FC-only aerial-reach test has been carried over, the queued player-action API has been reintroduced into `player.rs` and `state.rs`, and all 22 missing loan-test TSV fixtures have been restored from the exact upstream commit. The overlapping FC_Sim/upstream match-engine files still require semantic reconciliation. This document now records implementation progress, not just pre-port findings.
 
 ## Upstream version difference
 
@@ -116,7 +116,7 @@ Recommended implementation order:
 - Uploaded vendor tree before FC patch restoration: 2,266 files.
 - Exact blob matches: 2,266.
 - Extra vendor files: 0.
-- Missing upstream files: 22, all under `src/tests/loans/*.tsv` (test fixture data; not match-engine runtime code). These remain to be restored before claiming a complete upstream test-data mirror.
+- Missing upstream files: 0. All 22 `src/tests/loans/*.tsv` fixture files were restored from upstream commit `389bcd5f7ea7a4d2c4d3b61d21c782a4132caffe` in upgrade-branch commit `6628a32fc60f7884fa417010ced074ce48226b40`.
 
 ### FC_Sim match-engine patch classification
 Compared the stable baseline vendor tree with upstream v1.9.330 and v2.0.0:
@@ -133,8 +133,7 @@ Compared the stable baseline vendor tree with upstream v1.9.330 and v2.0.0:
 
 ### Remaining critical merge work
 - Semantic merge of the 40 overlapping files, especially ball interception/ownership/save/flight/restart, tick driver/shape, player context/events/player/state, goalkeeper decision paths, and team duties.
-- Restore the 22 missing upstream loan-test TSV fixtures.
-- Recheck all FC_Sim diagnostics and match-balance hooks; do not assume that upstream `match-logs` alone preserves every FC_Sim diagnostic.
+- Recheck all FC_Sim diagnostics and match-balance hooks; do not assume that upstream `match-logs` alone preserves every FC_Sim diagnostic. Initial inspection confirms several restart, set-piece, keeper, ball-flight, interception, and motion diagnostic hooks remain, but the exact prior `StateCycleDiag`, `PassingPathDiag`, `RunningPathDiag`, and `MatchPlayerMovementWindowDiag` output contracts have not yet been fully verified.
 - Local Rust tests, native release build, Godot 4.7.2 runtime, and match-entry/halftime smoke tests remain unrun.
 
 **No compile or runtime pass is claimed.** The baseline branch remains untouched; no merge to `main` has occurred.
