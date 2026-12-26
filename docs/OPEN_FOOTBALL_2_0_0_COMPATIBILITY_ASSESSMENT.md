@@ -197,3 +197,14 @@ Compared the stable baseline vendor tree with upstream v1.9.330 and v2.0.0:
 ### PassingPathDiag / RunningPathDiag naming audit
 
 - Exact-string searches and the stable branch's recursive source tree did not locate these two tags in the current vendored source. They are not claimed as restored by this change. The current movement-window record provides path length, net displacement, state changes, velocity-result provenance, boundary effects, and waypoint context, but it is not a substitute for any separate historical path-specific record unless its original emission contract is located.
+
+
+### Passing / Running path decision traces — 2026-12-27
+
+- Added the previously missing exact log tags `PassingPathDiag` and `RunningPathDiag` in `player/state.rs` for Forward and Midfielder states.
+- Each sample records player and match-clock time, current/requested state, state dwell ticks, whether the handler supplied a fresh velocity, handler-requested velocity, currently applied velocity, player and ball positions, current ball owner, and waypoint index/count.
+- Sampling occurs on state entry, handler decision/transition ticks, and every 50 state ticks. Each player has an independent 32-record cap per trace type to avoid flooding logs.
+- Existing `PassingRunningDecisionDiag` and `PassingRunningTransitionDiag` remain unchanged; the new records complement them with movement inputs and route context.
+- This is instrumentation, not a gameplay behavior change. It is intended to distinguish: no handler velocity result, explicit zero velocity, momentum still applied, possession lost, and waypoint context not aligned with the player's current action.
+- Source-level checks confirm both tags, per-player counters, cap, cadence, and required fields. Rust compile/tests and live-log validation remain pending.
+- Commit: `a8c4912734f1ff23a3c4b6314497e2437cd5c4c1`.
