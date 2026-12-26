@@ -58,6 +58,15 @@ if not "!EXIT_CODE!"=="0" (
  goto :failed
 )
 
+set "STAGE=GOAL_SIGHT_CORRIDOR_DIAG_TESTS"
+echo [32%%] GOAL_SIGHT_CORRIDOR_DIAG_TESTS
+cargo test --locked --manifest-path "%CORE%" --lib --features match-logs goal_sight_corridor_diag_tests >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+ set "CAUSE=Diagnostic-only GoalSight corridor census regression test or core compilation failed."
+ goto :failed
+)
+
 set "STAGE=FOCUSED_TESTS_AND_NATIVE_RELEASE_BUILD"
 echo [40%%] FOCUSED_TESTS_AND_NATIVE_RELEASE_BUILD
 call "tools\build_native_release.bat" >> "%LOG%" 2>&1
