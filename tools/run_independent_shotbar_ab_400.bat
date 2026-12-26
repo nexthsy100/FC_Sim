@@ -34,6 +34,11 @@ if not exist "%OUT%" (
 
 set "RAW=%OUT%\shot_only.txt"
 set "PLAYER_SHOTS=%OUT%\player_shots.txt"
+set "TEAM_SHOTS=%OUT%\team_shots.txt"
+set "HOLD_REASONS=%OUT%\hold_reasons.txt"
+set "DISTANCE_BANDS=%OUT%\distance_bands.txt"
+set "OPPORTUNITY_BANDS=%OUT%\opportunity_bands.txt"
+set "HOLD_TRACES=%OUT%\hold_traces.txt"
 set "MATCHES=%OUT%\match_records.txt"
 set "A=%OUT%\group_0820.txt"
 set "B=%OUT%\group_0900.txt"
@@ -46,12 +51,17 @@ echo [INFO] 0.820 기준 경기 1회만 실행합니다. 슈팅 관련 로그만
 echo [INFO] 실행 중 CMD에는 상세 엔진 로그가 표시되지 않습니다.
 echo [INFO] SHOT_LOG=%RAW%
 
-powershell -NoProfile -Command "$ErrorActionPreference='Continue'; & cargo test --quiet --release --manifest-path native/Cargo.toml --lib -- --ignored --exact fc_sim_halftime_balance_ab::run_one_match_log_volume_check --nocapture --test-threads=1 2>&1 | ForEach-Object { $s=[string]$_; if ($s -match '^\[FC_SIM_PLAYER_SHOT\]|^\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_(MATCH|SUMMARY)\]|^\[FC_Sim\]\[(ShotDecisionConfig|ForwardShotDecisionDiag|ForwardShotBlindGateDiag|ForwardShotOpportunityBand|ForwardShotOpportunityTrace|ForwardShotFactorByDistance|ForwardShotDistanceBand|ForwardShotHoldSummary|ForwardShotHoldTrace)\]|^test result:|^error:|panicked at|FAILED|error\[E[0-9]+\]') { $s } }; exit $LASTEXITCODE" > "%RAW%" 2>&1
+powershell -NoProfile -Command "$ErrorActionPreference='Continue'; & cargo test --quiet --release --manifest-path native/Cargo.toml --lib -- --ignored --exact fc_sim_halftime_balance_ab::run_one_match_log_volume_check --nocapture --test-threads=1 2>&1 | ForEach-Object { $s=[string]$_; if ($s -match '^\[FC_SIM_PLAYER_SHOT\]|^\[FC_SIM_SHOT_|^\[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_(MATCH|SUMMARY)\]|^test result:|^error:|panicked at|FAILED|error\[E[0-9]+\]') { $s } }; exit $LASTEXITCODE" > "%RAW%" 2>&1
 set "RC=%ERRORLEVEL%"
 
 echo [80%%] EXTRACT_TXT_REPORTS
 findstr /l /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_MATCH]" "%RAW%" > "%MATCHES%"
 findstr /l /c:"[FC_SIM_PLAYER_SHOT]" "%RAW%" > "%PLAYER_SHOTS%"
+findstr /l /c:"[FC_SIM_SHOT_TEAM_TOTAL]" "%RAW%" > "%TEAM_SHOTS%"
+findstr /l /c:"[FC_SIM_SHOT_HOLD_REASONS]" "%RAW%" > "%HOLD_REASONS%"
+findstr /l /c:"[FC_SIM_SHOT_DISTANCE_BAND]" "%RAW%" > "%DISTANCE_BANDS%"
+findstr /l /c:"[FC_SIM_SHOT_OPPORTUNITY_BAND]" "%RAW%" > "%OPPORTUNITY_BANDS%"
+findstr /l /c:"[FC_SIM_SHOT_HOLD_TRACE]" "%RAW%" > "%HOLD_TRACES%"
 findstr /c:"group=A082" "%MATCHES%" > "%A%"
 findstr /c:"group=B090" "%MATCHES%" > "%B%"
 findstr /l /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY]" "%RAW%" > "%SUMMARY%"
@@ -74,6 +84,9 @@ for /f %%I in ('find /c /v "" ^< "%A%"') do set "COUNT_A=%%I"
 for /f %%I in ('find /c /v "" ^< "%B%"') do set "COUNT_B=%%I"
 for /f %%I in ('find /c /v "" ^< "%SUMMARY%"') do set "COUNT_SUM=%%I"
 for /f %%I in ('find /c /v "" ^< "%PLAYER_SHOTS%"') do set "COUNT_PLAYER=%%I"
+for /f %%I in ('find /c /v "" ^< "%TEAM_SHOTS%"') do set "COUNT_TEAM=%%I"
+for /f %%I in ('find /c /v "" ^< "%HOLD_REASONS%"') do set "COUNT_HOLD=%%I"
+for /f %%I in ('find /c /v "" ^< "%DISTANCE_BANDS%"') do set "COUNT_DISTANCE=%%I"
 
 if not "%COUNT_A%"=="1" (
   echo [FAIL] A082 경기 기록 수가 1이 아닙니다: %COUNT_A%
@@ -91,13 +104,30 @@ if "%COUNT_PLAYER%"=="0" (
   echo [FAIL] 선수별 슈팅 기록이 없습니다.
   goto :count_fail
 )
+if not "%COUNT_TEAM%"=="2" (
+  echo [FAIL] 팀별 슈팅 합계가 2개가 아닙니다: %COUNT_TEAM%
+  goto :count_fail
+)
+if not "%COUNT_HOLD%"=="2" (
+  echo [FAIL] 전후반 슈팅 보류 사유 기록이 2개가 아닙니다: %COUNT_HOLD%
+  goto :count_fail
+)
+if not "%COUNT_DISTANCE%"=="12" (
+  echo [FAIL] 전후반 거리 구간 기록이 12개가 아닙니다: %COUNT_DISTANCE%
+  goto :count_fail
+)
 
 echo [90%%] VERIFY_1_MATCH_RECORD
-echo [100%%] PASS - A082=1, B090=0, TOTAL=1, PLAYER_SHOT_ROWS=%COUNT_PLAYER%
+echo [100%%] PASS - A082=1, B090=0, TOTAL=1, PLAYER_SHOT_ROWS=%COUNT_PLAYER%, TEAM_ROWS=%COUNT_TEAM%, HOLD_REASON_ROWS=%COUNT_HOLD%, DISTANCE_ROWS=%COUNT_DISTANCE%
 echo.
 echo [SAVED TXT FILES]
 echo SHOT LOG: %RAW%
 echo PLAYERS : %PLAYER_SHOTS%
+echo TEAMS   : %TEAM_SHOTS%
+echo HOLDS   : %HOLD_REASONS%
+echo DISTANCE: %DISTANCE_BANDS%
+echo OPPORTUNITY: %OPPORTUNITY_BANDS%
+echo HOLD TRACE: %HOLD_TRACES%
 echo MATCHES: %MATCHES%
 echo A082   : %A%
 echo B090   : %B%
@@ -109,7 +139,7 @@ exit /b 0
 :count_fail
 >"%ERROR%" echo STAGE=VERIFY_1_MATCH_RECORD
 >>"%ERROR%" echo EXIT_CODE=1
->>"%ERROR%" echo CAUSE=Expected A082=1, B090=0, SUMMARY=1, PLAYER_SHOT_ROWS greater than 0. Actual A082=%COUNT_A%, B090=%COUNT_B%, SUMMARY=%COUNT_SUM%, PLAYER_SHOT_ROWS=%COUNT_PLAYER%.
+>>"%ERROR%" echo CAUSE=Expected A082=1, B090=0, SUMMARY=1, PLAYER_SHOT_ROWS greater than 0, TEAM_ROWS=2, HOLD_REASON_ROWS=2, DISTANCE_ROWS=12. Actual A082=%COUNT_A%, B090=%COUNT_B%, SUMMARY=%COUNT_SUM%, PLAYER_SHOT_ROWS=%COUNT_PLAYER%, TEAM_ROWS=%COUNT_TEAM%, HOLD_REASON_ROWS=%COUNT_HOLD%, DISTANCE_ROWS=%COUNT_DISTANCE%.
 echo [FAIL] STAGE=VERIFY_1_MATCH_RECORD
 echo [FAIL] EXIT_CODE=1
 echo [FAIL] 원인: %ERROR%
