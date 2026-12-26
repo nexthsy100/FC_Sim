@@ -1,0 +1,12 @@
+[FC_SIM_SHOT_OPPORTUNITY_BAND] phase=FIRST_HALF band=under_48 opportunities=0 shoot=0 pass=0 hold=0 appetite_cleared=0 mean_max_appetite=0.0000 mean_threshold=0.0000 mean_max_gap=0.0000 mean_samples=0.00
+[FC_SIM_SHOT_OPPORTUNITY_BAND] phase=FIRST_HALF band=48_88 opportunities=0 shoot=0 pass=0 hold=0 appetite_cleared=0 mean_max_appetite=0.0000 mean_threshold=0.0000 mean_max_gap=0.0000 mean_samples=0.00
+[FC_SIM_SHOT_OPPORTUNITY_BAND] phase=FIRST_HALF band=88_132 opportunities=0 shoot=0 pass=0 hold=0 appetite_cleared=0 mean_max_appetite=0.0000 mean_threshold=0.0000 mean_max_gap=0.0000 mean_samples=0.00
+[FC_SIM_SHOT_OPPORTUNITY_BAND] phase=FIRST_HALF band=132_176 opportunities=4 shoot=1 pass=0 hold=3 appetite_cleared=1 mean_max_appetite=0.4263 mean_threshold=0.6106 mean_max_gap=-0.1887 mean_samples=163.00
+[FC_SIM_SHOT_OPPORTUNITY_BAND] phase=FIRST_HALF band=176_240 opportunities=3 shoot=0 pass=0 hold=3 appetite_cleared=0 mean_max_appetite=0.5921 mean_threshold=0.8273 mean_max_gap=-0.2369 mean_samples=14.00
+[FC_SIM_SHOT_OPPORTUNITY_BAND] phase=FIRST_HALF band=240_plus opportunities=3 shoot=0 pass=0 hold=3 appetite_cleared=0 mean_max_appetite=0.2288 mean_threshold=0.9205 mean_max_gap=-0.6930 mean_samples=31.33
+[FC_SIM_SHOT_OPPORTUNITY_BAND] phase=SECOND_HALF band=under_48 opportunities=0 shoot=0 pass=0 hold=0 appetite_cleared=0 mean_max_appetite=0.0000 mean_threshold=0.0000 mean_max_gap=0.0000 mean_samples=0.00
+[FC_SIM_SHOT_OPPORTUNITY_BAND] phase=SECOND_HALF band=48_88 opportunities=1 shoot=1 pass=0 hold=0 appetite_cleared=1 mean_max_appetite=0.8122 mean_threshold=0.6614 mean_max_gap=0.1508 mean_samples=238.00
+[FC_SIM_SHOT_OPPORTUNITY_BAND] phase=SECOND_HALF band=88_132 opportunities=0 shoot=0 pass=0 hold=0 appetite_cleared=0 mean_max_appetite=0.0000 mean_threshold=0.0000 mean_max_gap=0.0000 mean_samples=0.00
+[FC_SIM_SHOT_OPPORTUNITY_BAND] phase=SECOND_HALF band=132_176 opportunities=0 shoot=0 pass=0 hold=0 appetite_cleared=0 mean_max_appetite=0.0000 mean_threshold=0.0000 mean_max_gap=0.0000 mean_samples=0.00
+[FC_SIM_SHOT_OPPORTUNITY_BAND] phase=SECOND_HALF band=176_240 opportunities=0 shoot=0 pass=0 hold=0 appetite_cleared=0 mean_max_appetite=0.0000 mean_threshold=0.0000 mean_max_gap=0.0000 mean_samples=0.00
+[FC_SIM_SHOT_OPPORTUNITY_BAND] phase=SECOND_HALF band=240_plus opportunities=0 shoot=0 pass=0 hold=0 appetite_cleared=0 mean_max_appetite=0.0000 mean_threshold=0.0000 mean_max_gap=0.0000 mean_samples=0.00
