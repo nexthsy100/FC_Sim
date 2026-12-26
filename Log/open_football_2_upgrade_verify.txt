@@ -3,13 +3,13 @@
 [INFO] Expected branch=upgrade/open-football-2.0.0
 [INFO] GODOT_EXE=D:\godot\Godot_v472.exe
    Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 39s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 29s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
 
 running 1 test
 test r#match::engine::player::state::fc_user_action_tests::user_action_destinations_match_supported_role_states ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7378 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7379 filtered out; finished in 0.00s
 
 [0%] FC_Sim focused checks and Release DLL build
 [INFO] PROJECT=D:\FC\FC_Sim
@@ -18,69 +18,27 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7378 filtered out; f
 [25%] STAGE=CORE_INTERCEPTION_TESTS
 [35%] STAGE=CORE_MATCH_BALANCE_TESTS
 [40%] STAGE=NATIVE_MATCH_BALANCE_SCOPE_TESTS
-
-[ERROR] STAGE=NATIVE_MATCH_BALANCE_SCOPE_TESTS
-[ERROR] EXIT_CODE=101
-[ERROR] CAUSE=Native live balance scope regression test failed; check the first compiler or assertion error in the log.
-[ERROR] LOG=D:\FC\FC_Sim\Log\native_release_build.txt
-[ERROR] LOG_TAIL:
-    |
-653 |             BoxMovement::fc_sim_live_box_approach(),
-    |                          ^^^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
-
-error[E0599]: no associated function or constant named `fc_sim_live_box_strike` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
-   --> src\lib.rs:654:26
-    |
-654 |             BoxMovement::fc_sim_live_box_strike(),
-    |                          ^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
-
-error[E0599]: no associated function or constant named `fc_sim_live_box_approach` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
-   --> src\lib.rs:673:35
-    |
-673 |             assert!((BoxMovement::fc_sim_live_box_approach() - balance.box_approach).abs() < 0.0001);
-    |                                   ^^^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
-
-error[E0599]: no associated function or constant named `fc_sim_live_box_strike` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
-   --> src\lib.rs:674:35
-    |
-674 |             assert!((BoxMovement::fc_sim_live_box_strike() - balance.box_strike).abs() < 0.0001);
-    |                                   ^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
-
-error[E0599]: no associated function or constant named `fc_sim_live_box_approach` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
-   --> src\lib.rs:682:31
-    |
-682 |         assert!((BoxMovement::fc_sim_live_box_approach() - baseline.2).abs() < 0.0001);
-    |                               ^^^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
-
-error[E0599]: no associated function or constant named `fc_sim_live_box_strike` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
-   --> src\lib.rs:683:31
-    |
-683 |         assert!((BoxMovement::fc_sim_live_box_strike() - baseline.3).abs() < 0.0001);
-    |                               ^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
-
-error[E0599]: no associated function or constant named `fc_sim_live_box_approach` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
-    --> src\lib.rs:1019:53
-     |
-1019 |             let applied_box_approach = BoxMovement::fc_sim_live_box_approach();
-     |                                                     ^^^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
-
-error[E0599]: no associated function or constant named `fc_sim_live_box_strike` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
-    --> src\lib.rs:1020:51
-     |
-1020 |             let applied_box_strike = BoxMovement::fc_sim_live_box_strike();
-     |                                                   ^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
-
-error[E0599]: no associated function or constant named `fc_sim_live_box_approach` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
-    --> src\lib.rs:1145:34
-     |
-1145 |                     BoxMovement::fc_sim_live_box_approach(),
-     |                                  ^^^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
-
-error[E0599]: no associated function or constant named `fc_sim_live_box_strike` found for struct `core::r#match::engine::player::strategies::players::BoxMovement` in the current scope
-    --> src\lib.rs:1146:34
-     |
-1146 |                     BoxMovement::fc_sim_live_box_strike(),
-     |                                  ^^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `core::r#match::engine::player::strategies::players::BoxMovement`
-
-For more information about this error, try `rustc --explain E0599`.
-error: could not compile `fc_sim_native` (lib test) due to 12 previous errors
+[50%] STAGE=NATIVE_CHECK
+[65%] STAGE=BUILD_NATIVE_RELEASE
+[80%] STAGE=COPY_RELEASE_DLL
+[90%] STAGE=GENERATE_GDEXTENSION_CONFIG
+[100%] PASS: focused tests, native check, Release build, DLL install and hash verification
+[INFO] DLL=D:\FC\FC_Sim\dll\fc_sim_native.dll SIZE=9915392
+[INFO] LOG=D:\FC\FC_Sim\Log\native_release_build.txt
+[0%] FC_SIM_NATIVE_DLL_RUNTIME_VERIFICATION
+ROOT=D:\FC\FC_Sim
+LOG=D:\FC\FC_Sim\Log\verify_native_dll_runtime_20261227_022517.txt
+[10%] CHECK_GODOT
+[20%] CHECK_NATIVE_FILES
+[30%] CHECK_NATIVE_PROBE
+[45%] RUN_GODOT_HEADLESS
+COMMAND="D:\godot\Godot_v472.exe" --headless --path "D:\FC\FC_Sim" --quit-after 10
+[INFO] Launching main scene for 10 frames only; no match simulation is requested.
+[80%] VERIFY_NATIVE_LOAD_MARKER
+[100%] PASS: Native DLL loaded and runtime probe completed.
+STAGE=COMPLETE
+EXIT_CODE=0
+LOG=D:\FC\FC_Sim\Log\verify_native_dll_runtime_20261227_022517.txt
+----- NATIVE LOAD RESULT -----
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 integration=GDExtension loaded; Open Football core linked
+----- END RESULT -----
