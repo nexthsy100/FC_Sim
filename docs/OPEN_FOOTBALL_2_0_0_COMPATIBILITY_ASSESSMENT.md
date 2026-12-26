@@ -137,3 +137,8 @@ Compared the stable baseline vendor tree with upstream v1.9.330 and v2.0.0:
 - Local Rust tests, native release build, Godot 4.7.2 runtime, and match-entry/halftime smoke tests remain unrun.
 
 **No compile or runtime pass is claimed.** The baseline branch remains untouched; no merge to `main` has occurred.
+
+### Diagnostic compatibility follow-up
+- The 2.0.0 tick-driver port had reduced the FC_Sim ball-motion diagnostic call to a two-argument call even though the retained `MotionDiagnostics::note_ball` API requires position, current velocity, previous velocity, and match timestamp.
+- Restored the four-argument call in the light tick and restored the corresponding ball-motion sampling in the full tick. Both call sites now match the retained diagnostic API at source level.
+- This is a source inspection/fix only; Rust compilation has not yet been run, so it is not a compile-pass claim.
