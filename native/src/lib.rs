@@ -1777,7 +1777,9 @@ fn build_fm_player_for_selection(
     let fitness = player_state.and_then(|value| value.get("fitness")).and_then(|value| value.as_i64()).unwrap_or(9000).clamp(0, 10000) as i16;
     let is_injured = player_state.and_then(|value| value.get("is_injured")).and_then(|value| value.as_bool()).unwrap_or(false);
     let is_banned = player_state.and_then(|value| value.get("is_banned")).and_then(|value| value.as_bool()).unwrap_or(false);
-    fc_print!("[FC_Sim][PlayerStateMap] player={} native_id={} condition={} fitness={} is_injured={} is_banned={} source=FC_Sim_PlayerCareerState", name, player_id, condition, fitness, is_injured, is_banned);
+    if row.get("is_career_player").and_then(|value| value.as_bool()) == Some(true) {
+        fc_print!("[FC_Sim][PlayerStateMap] player={} native_id={} condition={} fitness={} is_injured={} is_banned={} source=FC_Sim_PlayerCareerState", name, player_id, condition, fitness, is_injured, is_banned);
+    }
     let age = row.get("age").and_then(|v| v.as_u64()).unwrap_or(25).clamp(16, 45) as i32;
     let birth_date = NaiveDate::from_ymd_opt(2027 - age, 6, 1)
         .ok_or_else(|| format!("Invalid birth date for {name}"))?;
@@ -1792,18 +1794,20 @@ fn build_fm_player_for_selection(
     };
     let current_ability = fm_ability(row, "fm_ca", 50);
     let potential_ability = fm_ability(row, "fm_pa", current_ability);
-    fc_print!("[FC_Sim][PlayerSkillMap] player={} id={} fm_position_group={} source_finishing={:.1} source_long_shots={:.1} source_dribbling={:.1} source_positioning={:.1} source_decisions={:.1} source_composure={:.1} source_pace={:.1} mapped_finishing={:.2} mapped_long_shots={:.2} mapped_technique={:.2} mapped_off_the_ball={:.2} mapped_decisions={:.2} mapped_composure={:.2} mapped_pace={:.2} ca={} pa={}",
-        name, player_id, row.get("position").and_then(|v| v.as_str()).unwrap_or("UNKNOWN"),
-        fm_source_value(row, "technical", "finishing"),
-        fm_source_value(row, "technical", "long_shots"),
-        fm_source_value(row, "technical", "dribbling"),
-        fm_source_value(row, "mental", "positioning"),
-        fm_source_value(row, "mental", "decisions"),
-        fm_source_value(row, "mental", "composure"),
-        fm_source_value(row, "physical", "pace"),
-        skills.technical.finishing, skills.technical.long_shots, skills.technical.technique,
-        skills.mental.off_the_ball, skills.mental.decisions, skills.mental.composure,
-        skills.physical.pace, current_ability, potential_ability);
+    if row.get("is_career_player").and_then(|value| value.as_bool()) == Some(true) {
+        fc_print!("[FC_Sim][PlayerSkillMap] player={} id={} fm_position_group={} source_finishing={:.1} source_long_shots={:.1} source_dribbling={:.1} source_positioning={:.1} source_decisions={:.1} source_composure={:.1} source_pace={:.1} mapped_finishing={:.2} mapped_long_shots={:.2} mapped_technique={:.2} mapped_off_the_ball={:.2} mapped_decisions={:.2} mapped_composure={:.2} mapped_pace={:.2} ca={} pa={}",
+            name, player_id, row.get("position").and_then(|v| v.as_str()).unwrap_or("UNKNOWN"),
+            fm_source_value(row, "technical", "finishing"),
+            fm_source_value(row, "technical", "long_shots"),
+            fm_source_value(row, "technical", "dribbling"),
+            fm_source_value(row, "mental", "positioning"),
+            fm_source_value(row, "mental", "decisions"),
+            fm_source_value(row, "mental", "composure"),
+            fm_source_value(row, "physical", "pace"),
+            skills.technical.finishing, skills.technical.long_shots, skills.technical.technique,
+            skills.mental.off_the_ball, skills.mental.decisions, skills.mental.composure,
+            skills.physical.pace, current_ability, potential_ability);
+    }
 
     // Keep normal runtime logs compact. The concise PlayerSkillMap line above
     // records representative source-to-engine values; full attribute dumps are
@@ -2099,18 +2103,18 @@ fn build_kleague_squad_with_states(club_id: &str, team_id: u32, match_date: Naiv
         let source = roster.iter().find(|row| {
             row.get("native_id").and_then(|v| v.as_u64()) == Some(u64::from(player.id))
         });
-        let name = source.and_then(|row| row.get("display_name_ko").or_else(|| row.get("name")))
-            .and_then(|v| v.as_str()).unwrap_or("Unknown");
-        fc_print!(
-            "[FC_Sim][NativeSquadSelection] club={} player={} id={} selection_source=OpenFootball::Team::get_enhanced_match_squad",
-            team_name, name, player.id
-        );
+        // Per-player selector traces are intentionally omitted from normal logs.
+        // Duplicate/eligibility validation remains active for every selected player.
     }
     for player in &squad.substitutes {
         if !selected_ids.insert(player.id) {
             return Err(format!("Open Football selector duplicated matchday player {} for {club_id}", player.id));
         }
     }
+    fc_print!(
+        "[FC_Sim][NativeSquadSelectionSummary] club={} starters={} substitutes={} selected={} selector=OpenFootball::Team::get_enhanced_match_squad",
+        team_name, squad.main_squad.len(), squad.substitutes.len(), selected_ids.len()
+    );
 
     fc_print!(
         "[FC_Sim][TeamTacticsSource] club={} native_club_id={} formation={} source={} style={:?} press={:.2} counter_press={:.2} defensive_line={:.2} compactness={:.2} plan_width={:.2} plan_tempo={:.2} plan_directness={:.2} commitment={:.2} selector=OpenFootball::SquadSelector bench={} coach_card=OpenFootball::Tactics-derived",
