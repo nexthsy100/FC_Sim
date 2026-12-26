@@ -272,3 +272,21 @@
   - `[MatchAdvanceSlowCall]` 및 `[FC_Sim][LiveAdvancePerfDiag]`: 100ms 이상 지연이 Godot 호출 구간과 네이티브 엔진 구간에서 함께 나타나는지
   - `[FC_Sim][MatchBalanceDiagnosticBoundary]`, `[FC_Sim][ForwardShotDecisionDiag]`, `[FC_Sim][ForwardShotOpportunityBand]`: 변경 전/후 슈팅 선택이 별도 구간으로 기록되는지
 - 이 로그만으로 `shot_bar_base` 또는 다른 슈팅 임계값을 추가 하향하는 것은 보류했다. 155회 appetite roll 중 153회 Hold라는 결과는 심각한 억제 신호지만, 같은 경기 중 설정이 바뀌었고 전후 구간이 합산되어 있어 추가 하향 폭을 정할 근거가 충분하지 않다. 먼저 분리된 전후 통계를 확보한다.
+### 2026-12-26 추가 개선 — 라이브 경기 프레임 정체 후 무제한 catch-up 방지
+
+- `scripts/screens/match_start.gd`의 `_process()`가 프레임 누적 시간만큼 `while` 루프를 제한 없이 반복하던 구조를 수정했다.
+- 창/OS 정지 후 큰 `delta`가 들어와도 한 프레임에서 수천 번의 네이티브 advance를 연속 호출하지 않도록 입력 delta를 최대 0.25초로 제한한다.
+- 한 렌더 프레임에서 엔진 advance는 최대 3회로 제한한다.
+- 초과된 프레임 시간은 경기 시뮬레이션 시간에 반영하지 않는다. 즉, 앱/창이 멈춘 시간을 경기 진행으로 한꺼번에 따라잡지 않고 경기 진행을 일시 정지한 것으로 처리한다.
+- 진단 로그:
+  - `[MatchFrameDeltaClamped]`: 큰 프레임 지연과 버린 wall-time 기록
+  - `[MatchFrameAdvanceBacklog]`: 프레임당 advance 제한으로 남은 누적 시간 기록
+  - 기존 `[MatchAdvanceSlowCall]` / `[FC_Sim][LiveAdvancePerfDiag]`: 각각 Godot 호출 전체와 Rust 엔진 내부 처리시간 비교
+- 목적은 실제 210초 정체의 원인을 단정하는 것이 아니라, 장시간 프레임 지연이 무제한 catch-up으로 이어져 메인 스레드를 추가로 막는 2차 문제를 예방하는 것이다.
+
+검증 상태:
+- [x] GitHub 브랜치에 프레임 delta 제한 및 프레임당 advance 상한 반영
+- [x] 수정된 `_process()` 구간 원격 파일 재조회 및 구조 확인
+- [ ] 로컬 Godot 4.7.2 스크립트 파싱/프로젝트 빌드
+- [ ] 로컬 Rust focused tests 및 Release DLL 빌드
+- [ ] 실제 경기에서 프레임 지연 로그 확인 (사용자 시작 승인 필요)
