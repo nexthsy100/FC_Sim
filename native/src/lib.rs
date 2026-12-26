@@ -3842,23 +3842,75 @@ mod fc_sim_halftime_balance_ab {
         shots: u64,
         on_target: u64,
         shot_goals: u64,
+        diagnostic_lines: Vec<String>,
     }
 
-    fn capture_half_stats() -> HalfStats {
+    fn capture_half_stats(phase: &str) -> HalfStats {
         let distance = time_band_diag::TimeBandDiag::distance_snapshot();
+        let calls = helper_diag::CALLS.load(Relaxed);
+        let hardgate = helper_diag::HOLD_HARDGATE.load(Relaxed);
+        let beyond_range = helper_diag::HOLD_FAR.load(Relaxed);
+        let no_clear = helper_diag::HOLD_NO_CLEAR.load(Relaxed);
+        let reached_roll = helper_diag::REACHED_ROLL.load(Relaxed);
+        let approved = helper_diag::ROLL_PASSED.load(Relaxed);
+        let pass_deferral = helper_diag::PASS_DEFERRAL.load(Relaxed);
+        let hold_after_roll = reached_roll.saturating_sub(approved.saturating_add(pass_deferral));
+        let pre_roll_unclassified = calls.saturating_sub(
+            hardgate.saturating_add(beyond_range).saturating_add(no_clear).saturating_add(reached_roll)
+        );
         let mut stats = HalfStats {
-            decisions: helper_diag::CALLS.load(Relaxed),
-            reached_roll: helper_diag::REACHED_ROLL.load(Relaxed),
-            approved: helper_diag::ROLL_PASSED.load(Relaxed),
-            pass_deferral: helper_diag::PASS_DEFERRAL.load(Relaxed),
+            decisions: calls,
+            reached_roll,
+            approved,
+            pass_deferral,
+            hold_after_roll,
             ..HalfStats::default()
         };
-        stats.hold_after_roll = stats.reached_roll
-            .saturating_sub(stats.approved.saturating_add(stats.pass_deferral));
         for band in 0..time_band_diag::BANDS {
             stats.shots += distance[0][band];
             stats.on_target += distance[7][band];
             stats.shot_goals += distance[8][band];
+        }
+
+        stats.diagnostic_lines.push(format!(
+            "[FC_SIM_SHOT_HOLD_REASONS] phase={} calls={} hardgate={} beyond_range={} no_clear_lane_or_angle={} pre_roll_unclassified={} reached_roll={} roll_approved={} pass_deferral={} hold_after_roll={} blind_angle={} blind_pressure={} blind_other={} final_hold={} team_gate={} player_gate={} hold_far={} no_lane={} no_angle={}",
+            phase, calls, hardgate, beyond_range, no_clear, pre_roll_unclassified,
+            reached_roll, approved, pass_deferral, hold_after_roll,
+            helper_diag::HOLD_BLIND_ANGLE.load(Relaxed),
+            helper_diag::HOLD_BLIND_PRESSURE.load(Relaxed),
+            helper_diag::HOLD_BLIND_OTHER.load(Relaxed),
+            helper_diag::FINAL_HOLD.load(Relaxed),
+            helper_diag::HOLD_TEAM_GATE.load(Relaxed),
+            helper_diag::HOLD_PLAYER_GATE.load(Relaxed),
+            helper_diag::HOLD_FAR.load(Relaxed),
+            helper_diag::HOLD_NO_LANE.load(Relaxed),
+            helper_diag::HOLD_NO_ANGLE.load(Relaxed)
+        ));
+
+        for row in helper_diag::HelperDiag::opportunity_band_summary() {
+            stats.diagnostic_lines.push(format!(
+                "[FC_SIM_SHOT_OPPORTUNITY_BAND] phase={} {}", phase, row
+            ));
+        }
+
+        let (factor_sums, samples) = helper_diag::HelperDiag::factor_snapshot();
+        const BANDS: [&str; 6] = ["under_48", "48_88", "88_132", "132_176", "176_240", "240_plus"];
+        for (band, band_name) in BANDS.iter().enumerate() {
+            let mean = |factor: usize| {
+                if samples[band] > 0 {
+                    factor_sums[factor][band] as f64 / 1_000_000.0 / samples[band] as f64
+                } else { 0.0 }
+            };
+            stats.diagnostic_lines.push(format!(
+                "[FC_SIM_SHOT_DISTANCE_BAND] phase={} band={} samples={} mean_appetite={:.6} mean_threshold={:.6} mean_discernment={:.6}",
+                phase, band_name, samples[band], mean(7), mean(8), mean(9)
+            ));
+        }
+
+        for trace in helper_diag::HelperDiag::hold_trace_snapshot().into_iter().take(3) {
+            stats.diagnostic_lines.push(format!(
+                "[FC_SIM_SHOT_HOLD_TRACE] phase={} {}", phase, trace
+            ));
         }
         stats
     }
@@ -4067,7 +4119,7 @@ mod fc_sim_halftime_balance_ab {
         assert!(session.advance_half_time_movement(0), "HALFTIME_RELOCATION_FAILED fixture={fixture_id}");
         assert!(session.start_second_half(), "SECOND_HALF_START_FAILED fixture={fixture_id}");
 
-        let first = capture_half_stats();
+        let first = capture_half_stats("FIRST_HALF");
         helper_diag::HelperDiag::reset();
         time_band_diag::TimeBandDiag::reset();
 
@@ -4081,27 +4133,60 @@ mod fc_sim_halftime_balance_ab {
         advance_to_fulltime(&mut session, second_balance, fixture_id);
         let fulltime = session.snapshot();
         assert!(fulltime.is_finished, "FULLTIME_FLAG_MISSING fixture={fixture_id}");
-        let second = capture_half_stats();
+        let second = capture_half_stats("SECOND_HALF");
 
         let first_half_goals = u64::from(halftime.home_score) + u64::from(halftime.away_score);
         let fulltime_goals = u64::from(fulltime.home_score) + u64::from(fulltime.away_score);
         let result = session.into_result();
         assert!(result.match_time_ms > 0, "MATCH_DURATION_ZERO fixture={fixture_id}");
         assert!(!result.player_stats.is_empty(), "PLAYER_STATS_EMPTY fixture={fixture_id}");
-        let player_shot_lines = result.player_stats.iter().map(|(player_id, stats)| {
+        let mut player_shot_lines = Vec::new();
+        let mut home_shots = 0u64;
+        let mut home_sot = 0u64;
+        let mut home_goals = 0u64;
+        let mut home_xg = 0.0f64;
+        let mut away_shots = 0u64;
+        let mut away_sot = 0u64;
+        let mut away_goals = 0u64;
+        let mut away_xg = 0.0f64;
+        for (player_id, stats) in result.player_stats.iter() {
             let side = if home_ids.contains(player_id) {
+                home_shots += stats.shots_total as u64;
+                home_sot += stats.shots_on_target as u64;
+                home_goals += stats.goals as u64;
+                home_xg += stats.xg as f64;
                 "HOME"
             } else if away_ids.contains(player_id) {
+                away_shots += stats.shots_total as u64;
+                away_sot += stats.shots_on_target as u64;
+                away_goals += stats.goals as u64;
+                away_xg += stats.xg as f64;
                 "AWAY"
             } else {
                 panic!("UNKNOWN_MATCH_STAT_PLAYER fixture={} player_id={}", fixture_id, player_id);
             };
-            format!(
+            player_shot_lines.push(format!(
                 "[FC_SIM_PLAYER_SHOT] fixture={} player_id={} side={} shots={} on_target={} goals={} xg={:.3}",
                 fixture_id, player_id, side, stats.shots_total, stats.shots_on_target,
                 stats.goals, stats.xg
-            )
-        }).collect::<Vec<_>>();
+            ));
+        }
+        assert_eq!(
+            home_shots + away_shots, first.shots + second.shots,
+            "PLAYER_SHOT_TOTAL_MISMATCH fixture={fixture_id}"
+        );
+        assert_eq!(
+            home_sot + away_sot, first.on_target + second.on_target,
+            "PLAYER_SOT_TOTAL_MISMATCH fixture={fixture_id}"
+        );
+        player_shot_lines.push(format!(
+            "[FC_SIM_SHOT_TEAM_TOTAL] fixture={} side=HOME players={} shots={} on_target={} goals={} xg={:.3}",
+            fixture_id, home_ids.len(), home_shots, home_sot, home_goals, home_xg
+        ));
+        player_shot_lines.push(format!(
+            "[FC_SIM_SHOT_TEAM_TOTAL] fixture={} side=AWAY players={} shots={} on_target={} goals={} xg={:.3}",
+            fixture_id, away_ids.len(), away_shots, away_sot, away_goals, away_xg
+        ));
 
         PairedOutcome {
             first,
@@ -4232,6 +4317,9 @@ mod fc_sim_halftime_balance_ab {
             let fixture_id = format!("FC_SIM_BALANCE_{}_020_{:03}", label, index + 1);
             let outcome = run_paired_fixture(seed, setting, setting, &fixture_id);
             for line in &outcome.player_shot_lines {
+                println!("{line}");
+            }
+            for line in outcome.first.diagnostic_lines.iter().chain(outcome.second.diagnostic_lines.iter()) {
                 println!("{line}");
             }
             add_half_stats(&mut first, &outcome.first);
