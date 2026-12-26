@@ -137,7 +137,6 @@ fn late_ticks(head: PsychState, running: bool, ticks: u64) -> u32 {
             p.velocity = if running { run * 0.5 } else { run * 0.1 };
             MatchPlayerLite {
                 id: p.id,
-                team_id: p.team_id,
                 position: p.position,
                 tactical_positions: p.tactical_position.current_position,
             }
