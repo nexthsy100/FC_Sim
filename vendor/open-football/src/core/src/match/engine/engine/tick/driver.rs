@@ -148,10 +148,15 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
                 continue;
             }
             // Move first, then clamp — see `MatchPlayer::update`.
+            #[cfg(feature = "match-logs")]
+            let pre_move_velocity = player.velocity;
             player.move_to();
+            // Preserve the integrated position before boundary correction.
+            #[cfg(feature = "match-logs")]
+            let pre_boundary_position = player.position;
             player.check_boundary_collision(context, restart_taker);
             #[cfg(feature = "match-logs")]
-            player.trace_motion(context, ball_pos, ball_vel);
+            player.trace_motion(context, ball_pos, ball_vel, pre_move_velocity, pre_boundary_position);
         }
 
         #[cfg(feature = "match-logs")]
