@@ -630,7 +630,8 @@ mod live_match_balance_scope_tests {
             "evasion_offset": 64.0, "evasion_edge": 0.850,
             "marking_read_span": 24.0
         });
-        assert!(parse_live_match_balance(&invalid).err().unwrap().contains("outside allowed ranges"));
+        assert!(parse_live_match_balance(&invalid).err().unwrap().contains("shot_settle_ms"));
+        assert!(parse_live_match_balance(&invalid).err().unwrap().contains("must be an integer"));
     }
 
     #[test]
