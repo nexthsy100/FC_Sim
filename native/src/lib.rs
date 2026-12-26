@@ -4022,6 +4022,7 @@ mod fc_sim_halftime_balance_ab {
         second_half_goals: u64,
         home_goals: u64,
         away_goals: u64,
+        player_shot_lines: Vec<String>,
     }
 
     fn run_paired_fixture(
@@ -4035,6 +4036,11 @@ mod fc_sim_halftime_balance_ab {
             .unwrap_or_else(|error| panic!("HOME_SQUAD_BUILD_FAILED fixture={fixture_id}: {error}"));
         let away = build_kleague_squad(AWAY, 2, date)
             .unwrap_or_else(|error| panic!("AWAY_SQUAD_BUILD_FAILED fixture={fixture_id}: {error}"));
+        let home_ids: HashSet<u32> = home.main_squad.iter()
+            .chain(home.substitutes.iter()).map(|player| player.id).collect();
+        let away_ids: HashSet<u32> = away.main_squad.iter()
+            .chain(away.substitutes.iter()).map(|player| player.id).collect();
+        assert!(home_ids.is_disjoint(&away_ids), "PLAYER_IN_BOTH_TEAMS fixture={fixture_id}");
         let fixture = FixtureContext::new(fixture_id, date, CompetitionKind::League, false);
         let mut config = MatchEngineConfig::for_fixture(&fixture, false);
         config.seed = Some(seed);
@@ -4081,6 +4087,20 @@ mod fc_sim_halftime_balance_ab {
         let result = session.into_result();
         assert!(result.match_time_ms > 0, "MATCH_DURATION_ZERO fixture={fixture_id}");
         assert!(!result.player_stats.is_empty(), "PLAYER_STATS_EMPTY fixture={fixture_id}");
+        let player_shot_lines = result.player_stats.iter().map(|(player_id, stats)| {
+            let side = if home_ids.contains(player_id) {
+                "HOME"
+            } else if away_ids.contains(player_id) {
+                "AWAY"
+            } else {
+                panic!("UNKNOWN_MATCH_STAT_PLAYER fixture={} player_id={}", fixture_id, player_id);
+            };
+            format!(
+                "[FC_SIM_PLAYER_SHOT] fixture={} player_id={} side={} shots={} on_target={} goals={} xg={:.3}",
+                fixture_id, player_id, side, stats.shots_total, stats.shots_on_target,
+                stats.goals, stats.xg
+            )
+        }).collect::<Vec<_>>();
 
         PairedOutcome {
             first,
@@ -4089,6 +4109,7 @@ mod fc_sim_halftime_balance_ab {
             second_half_goals: fulltime_goals.saturating_sub(first_half_goals),
             home_goals: u64::from(fulltime.home_score),
             away_goals: u64::from(fulltime.away_score),
+            player_shot_lines,
         }
     }
 
@@ -4209,6 +4230,9 @@ mod fc_sim_halftime_balance_ab {
             let seed = BASE_SEED + seed_offset + index as u64;
             let fixture_id = format!("FC_SIM_BALANCE_{}_020_{:03}", label, index + 1);
             let outcome = run_paired_fixture(seed, setting, setting, &fixture_id);
+            for line in &outcome.player_shot_lines {
+                println!("{line}");
+            }
             add_half_stats(&mut first, &outcome.first);
             add_half_stats(&mut second, &outcome.second);
             first_goals += outcome.first_half_goals;
