@@ -4300,7 +4300,7 @@ mod fc_sim_halftime_balance_ab {
         total.shot_goals += part.shot_goals;
     }
 
-    fn run_independent_200_batch(label: &str, shot_bar: f32, seed_offset: u64) {
+    fn run_independent_10_batch(label: &str, shot_bar: f32, seed_offset: u64) {
         let setting = balance(shot_bar);
         let previous_events_mode = MatchRuntime::events_mode();
         MatchRuntime::set_events_mode(false);
@@ -4312,9 +4312,9 @@ mod fc_sim_halftime_balance_ab {
         let mut home_goals = 0u64;
         let mut away_goals = 0u64;
 
-        for index in 0..1usize {
+        for index in 0..10usize {
             let seed = BASE_SEED + seed_offset + index as u64;
-            let fixture_id = format!("FC_SIM_BALANCE_{}_SINGLE_{:03}", label, index + 1);
+            let fixture_id = format!("FC_SIM_BALANCE_{}_10MATCH_{:03}", label, index + 1);
             let outcome = run_paired_fixture(seed, setting, setting, &fixture_id);
             for line in &outcome.player_shot_lines {
                 println!("{line}");
@@ -4344,7 +4344,7 @@ mod fc_sim_halftime_balance_ab {
 
         MatchRuntime::set_events_mode(previous_events_mode);
         println!(
-            "[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY] group={} matches=1 home={} away={} shot_bar={:.3} first_shots={} first_sot={} first_shot_goals={} first_decisions={} first_rolls={} first_approved={} first_hold={} first_goals={} second_shots={} second_sot={} second_shot_goals={} second_decisions={} second_rolls={} second_approved={} second_hold={} second_goals={} total_shots={} total_sot={} total_shot_goals={} total_decisions={} total_rolls={} total_approved={} total_hold={} total_goals={} fulltime_home_goals={} fulltime_away_goals={} result=PASS",
+            "[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY] group={} matches=10 home={} away={} shot_bar={:.3} first_shots={} first_sot={} first_shot_goals={} first_decisions={} first_rolls={} first_approved={} first_hold={} first_goals={} second_shots={} second_sot={} second_shot_goals={} second_decisions={} second_rolls={} second_approved={} second_hold={} second_goals={} total_shots={} total_sot={} total_shot_goals={} total_decisions={} total_rolls={} total_approved={} total_hold={} total_goals={} fulltime_home_goals={} fulltime_away_goals={} result=PASS",
             label, HOME, AWAY, shot_bar,
             first.shots, first.on_target, first.shot_goals, first.decisions,
             first.reached_roll, first.approved, first.hold_after_roll, first_goals,
@@ -4359,10 +4359,12 @@ mod fc_sim_halftime_balance_ab {
     }
 
     #[test]
-    #[ignore = "Runs one baseline live match at 0.820/0.820 to inspect log volume."]
-    fn run_one_match_log_volume_check() {
-        // Single-match log-volume diagnostic: baseline 0.820 only.
-        run_independent_200_batch("A082", 0.820, 0);
+    #[ignore = "Runs 10 seeded live matches at 0.820 and 10 at 0.920 for an independent shot-bar comparison."]
+    fn run_10_matches_shotbar_0820_vs_0920() {
+        // Both groups use the same ten seeds so the shot-bar setting is the
+        // controlled variable; each group is a separate full-match run.
+        run_independent_10_batch("A082", 0.820, 0);
+        run_independent_10_batch("B092", 0.920, 0);
     }
 
 }
