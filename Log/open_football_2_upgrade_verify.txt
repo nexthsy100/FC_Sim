@@ -1,0 +1,332 @@
+[FC_Sim] Open Football 2.0.0 upgrade verification
+[INFO] No full match simulation; no match ticks.
+[INFO] Expected branch=upgrade/open-football-2.0.0
+[INFO] GODOT_EXE=D:\godot\Godot_v472.exe
+   Compiling proc-macro2 v1.0.107
+   Compiling autocfg v1.5.1
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libm v0.2.16
+   Compiling serde_core v1.0.229
+   Compiling cfg-if v1.0.5
+   Compiling crossbeam-utils v0.8.23
+   Compiling serde v1.0.229
+   Compiling getrandom v0.4.4
+   Compiling rand_core v0.10.1
+   Compiling crossbeam-epoch v0.9.21
+   Compiling cpufeatures v0.3.1
+   Compiling bytemuck v1.25.2
+   Compiling crossbeam-deque v0.8.8
+   Compiling num-traits v0.2.19
+   Compiling safe_arch v1.2.0
+   Compiling matrixmultiply v0.3.11
+   Compiling chacha20 v0.10.2
+   Compiling syn v3.0.10
+   Compiling rayon-core v1.13.0
+   Compiling zmij v1.0.23
+   Compiling crc32fast v1.5.6
+   Compiling rand v0.10.4
+   Compiling wide v1.7.1
+   Compiling syn v2.0.119
+   Compiling simd-adler32 v0.3.10
+   Compiling either v1.19.0
+   Compiling approx v0.5.1
+   Compiling num-integer v0.1.47
+   Compiling serde_json v1.0.157
+   Compiling adler2 v2.0.1
+   Compiling rawpointer v0.2.1
+   Compiling miniz_oxide v0.9.1
+   Compiling num-rational v0.4.2
+   Compiling rand_distr v0.6.0
+   Compiling windows-link v0.2.1
+   Compiling memchr v2.8.4
+   Compiling typenum v1.20.1
+   Compiling itoa v1.0.19
+   Compiling flate2 v1.1.11
+   Compiling rayon v1.12.0
+   Compiling itertools v0.15.0
+   Compiling deunicode v1.6.2
+   Compiling rustc-hash v2.1.4
+   Compiling log v0.4.35
+   Compiling serde_derive v1.0.229
+   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
+   Compiling nalgebra-macros v0.3.0
+   Compiling num-complex v0.4.6
+   Compiling chrono v0.4.45
+   Compiling simba v0.10.2
+   Compiling nalgebra v0.35.0
+error[E0432]: unresolved import `crate::r#match::MATCH_TIME_INCREMENT_MS`
+ --> src\core\src\match\engine\flow\arena\field.rs:3:5
+  |
+3 | use crate::r#match::MATCH_TIME_INCREMENT_MS;
+  |     ^^^^^^^^^^^^^^^^-----------------------
+  |                     |
+  |                     no `MATCH_TIME_INCREMENT_MS` in `r#match`
+
+error[E0432]: unresolved import `crate::r#match::MATCH_TIME_INCREMENT_MS`
+ --> src\core\src\match\engine\player\strategies\shared\ball.rs:3:32
+  |
+3 | use crate::r#match::{BallSide, MATCH_TIME_INCREMENT_MS, PlayerSide, StateProcessingContext};
+  |                                ^^^^^^^^^^^^^^^^^^^^^^^ no `MATCH_TIME_INCREMENT_MS` in `r#match`
+
+error[E0432]: unresolved import `crate::r#match::MATCH_TIME_INCREMENT_MS`
+  --> src\core\src\match\engine\player\strategies\shared\states\engagement\duel.rs:18:5
+   |
+18 |     MATCH_TIME_INCREMENT_MS, MatchContext, MatchPlayer, MatchPlayerLite, MatchRng, PlayerSide,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^ no `MATCH_TIME_INCREMENT_MS` in `r#match`
+
+error[E0560]: struct `r#match::engine::player::player::MatchPlayerLite` has no field named `team_id`
+  --> src\core\src\match\engine\player\strategies\shared\players\teammates.rs:51:17
+   |
+51 |                 team_id: entry.team_id,
+   |                 ^^^^^^^ `r#match::engine::player::player::MatchPlayerLite` does not have this field
+   |
+   = note: all struct fields are already assigned
+
+error[E0560]: struct `r#match::engine::player::player::MatchPlayerLite` has no field named `team_id`
+  --> src\core\src\match\engine\player\strategies\shared\players\teammates.rs:80:17
+   |
+80 |                 team_id: entry.team_id,
+   |                 ^^^^^^^ `r#match::engine::player::player::MatchPlayerLite` does not have this field
+   |
+   = note: all struct fields are already assigned
+
+error[E0560]: struct `r#match::engine::player::player::MatchPlayerLite` has no field named `team_id`
+   --> src\core\src\match\engine\player\strategies\shared\players\teammates.rs:110:17
+    |
+110 |                 team_id: gp.team_id,
+    |                 ^^^^^^^ `r#match::engine::player::player::MatchPlayerLite` does not have this field
+    |
+    = note: all struct fields are already assigned
+
+error[E0560]: struct `r#match::engine::player::player::MatchPlayerLite` has no field named `team_id`
+   --> src\core\src\match\engine\player\strategies\shared\players\teammates.rs:133:17
+    |
+133 |                 team_id: gp.team_id,
+    |                 ^^^^^^^ `r#match::engine::player::player::MatchPlayerLite` does not have this field
+    |
+    = note: all struct fields are already assigned
+
+error[E0063]: missing field `minute` in initializer of `attack::AttackRefreshInputs<'_>`
+   --> src\core\src\match\engine\engine\tick\shape.rs:333:29
+    |
+333 |         let attack_inputs = AttackRefreshInputs {
+    |                             ^^^^^^^^^^^^^^^^^^^ missing `minute`
+
+error[E0609]: no field `team_id` on type `r#match::engine::player::player::MatchPlayerLite`
+  --> src\core\src\match\engine\player\strategies\defenders\states\tackling\mod.rs:61:135
+   |
+61 | ...tance, lead, "defender_tackling", carrier.id, carrier.team_id,
+   |                                                          ^^^^^^^ unknown field
+   |
+   = note: available fields are: `id`, `position`, `tactical_positions`
+
+error[E0061]: this function takes 6 arguments but 9 arguments were supplied
+    --> src\core\src\match\engine\player\strategies\defenders\states\tackling\mod.rs:60:31
+     |
+  60 | ...come = RecoveryChallenge::resolve(
+     |           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  61 | ..., defender_score, profile.discipline, attacker_score, distance, lead, "defender_tackling", carrier.id, carrier.team_id,
+     |                                                                          -------------------  ----------  --------------- unexpected argument #9
+     |                                                                          |                    |
+     |                                                                          |                    unexpected argument #8 of type `u32`
+     |                                                                          unexpected argument #7 of type `&'static str`
+     |
+note: associated function defined here
+    --> src\core\src\match\engine\player\strategies\shared\states\engagement\duel.rs:1201:12
+     |
+1201 |     pub fn resolve(
+     |            ^^^^^^^
+help: remove the extra arguments
+     |
+  61 -                     ctx, defender_score, profile.discipline, attacker_score, distance, lead, "defender_tackling", carrier.id, carrier.team_id,
+  61 +                     ctx, defender_score, profile.discipline, attacker_score, distance, lead,
+     |
+
+error[E0599]: no associated function or constant named `log_skill_inputs` found for struct `duel::BlockChallenge` in the current scope
+   --> src\core\src\match\engine\player\strategies\defenders\states\tackling\mod.rs:149:25
+    |
+149 |         BlockChallenge::log_skill_inputs(
+    |                         ^^^^^^^^^^^^^^^^ associated function or constant not found in `duel::BlockChallenge`
+    |
+   ::: src\core\src\match\engine\player\strategies\shared\states\engagement\duel.rs:731:1
+    |
+731 | pub struct BlockChallenge {
+    | ------------------------- associated function or constant `log_skill_inputs` not found for this struct
+    |
+note: if you're trying to build a new `duel::BlockChallenge`, consider using `duel::BlockChallenge::between` which returns `duel::BlockChallenge`
+   --> src\core\src\match\engine\player\strategies\shared\states\engagement\duel.rs:819:5
+    |
+819 | /     pub fn between(
+820 | |         challenger: &MatchPlayer,
+821 | |         carrier: &MatchPlayer,
+822 | |         context: &MatchContext,
+823 | |     ) -> Self {
+    | |_____________^
+
+error[E0609]: no field `team_id` on type `&r#match::engine::player::player::MatchPlayerLite`
+   --> src\core\src\match\engine\player\strategies\defenders\states\tackling\mod.rs:150:61
+    |
+150 |             ctx, "defender_tackling", opponent.id, opponent.team_id,
+    |                                                             ^^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `position`, `tactical_positions`
+
+error[E0609]: no field `team_id` on type `&r#match::engine::player::player::MatchPlayerLite`
+   --> src\core\src\match\engine\player\strategies\defenders\states\tackling\mod.rs:155:158
+    |
+155 | ...player.id, opponent.id, ctx.player.team_id, opponent.team_id);
+    |                                                         ^^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `position`, `tactical_positions`
+
+error[E0061]: this method takes 2 arguments but 7 arguments were supplied
+   --> src\core\src\match\engine\player\strategies\defenders\states\tackling\mod.rs:155:11
+    |
+155 | ... }.resolve(&ctx.context.rng, ctx.context.psychology.get(ctx.player.id), "defender_tackling", ctx.player.id, opponent.id, ctx.player.team_id, opponent.team_id);
+    |       ^^^^^^^                                                              -------------------  -------------  -----------  ------------------  ---------------- unexpected argument #7
+    |                                                                            |                    |              |            |
+    |                                                                            |                    |              |            unexpected argument #6 of type `u32`
+    |                                                                            |                    |              unexpected argument #5 of type `u32`
+    |                                                                            |                    unexpected argument #4 of type `u32`
+    |                                                                            unexpected argument #3 of type `&'static str`
+    |
+note: method defined here
+   --> src\core\src\match\engine\player\strategies\shared\states\engagement\duel.rs:864:12
+    |
+864 |     pub fn resolve(&self, rng: &MatchRng, psychology: Option<&PsychState>) -> TackleOutcome {
+    |            ^^^^^^^
+help: remove the extra arguments
+    |
+155 -         }.resolve(&ctx.context.rng, ctx.context.psychology.get(ctx.player.id), "defender_tackling", ctx.player.id, opponent.id, ctx.player.team_id, opponent.team_id);
+155 +         }.resolve(&ctx.context.rng, ctx.context.psychology.get(ctx.player.id));
+    |
+
+error[E0609]: no field `team_id` on type `r#match::engine::player::player::MatchPlayerLite`
+  --> src\core\src\match\engine\player\strategies\forwarders\states\tackling\mod.rs:69:29
+   |
+69 |                     carrier.team_id,
+   |                             ^^^^^^^ unknown field
+   |
+   = note: available fields are: `id`, `position`, `tactical_positions`
+
+error[E0061]: this function takes 6 arguments but 9 arguments were supplied
+    --> src\core\src\match\engine\player\strategies\forwarders\states\tackling\mod.rs:60:17
+     |
+  60 |                 RecoveryChallenge::resolve(
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+  67 |                     "forward_tackling",
+     |                     ------------------ unexpected argument #7 of type `&'static str`
+  68 |                     carrier.id,
+     |                     ---------- unexpected argument #8 of type `u32`
+  69 |                     carrier.team_id,
+     |                     --------------- unexpected argument #9
+     |
+note: associated function defined here
+    --> src\core\src\match\engine\player\strategies\shared\states\engagement\duel.rs:1201:12
+     |
+1201 |     pub fn resolve(
+     |            ^^^^^^^
+help: remove the extra arguments
+     |
+  66 -                     RecoveryChallenge::lead(ctx, carrier.position),
+  67 -                     "forward_tackling",
+  68 -                     carrier.id,
+  69 -                     carrier.team_id,
+  66 +                     RecoveryChallenge::lead(ctx, carrier.position),
+     |
+
+error[E0061]: this function takes 2 arguments but 3 arguments were supplied
+   --> src\core\src\match\engine\player\strategies\forwarders\states\tackling\mod.rs:141:9
+    |
+141 |         BlockChallenge::from_ctx(ctx, opponent, "forward_tackling")
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^                ------------------ unexpected argument #3 of type `&'static str`
+    |
+note: associated function defined here
+   --> src\core\src\match\engine\player\strategies\shared\states\engagement\duel.rs:754:12
+    |
+754 |     pub fn from_ctx(ctx: &StateProcessingContext, opponent: &MatchPlayerLite) -> TackleOutcome {
+    |            ^^^^^^^^
+help: remove the extra argument
+    |
+141 -         BlockChallenge::from_ctx(ctx, opponent, "forward_tackling")
+141 +         BlockChallenge::from_ctx(ctx, opponent)
+    |
+
+error[E0609]: no field `team_id` on type `r#match::engine::player::player::MatchPlayerLite`
+  --> src\core\src\match\engine\player\strategies\midfielders\states\tackling\mod.rs:66:29
+   |
+66 |                     carrier.team_id,
+   |                             ^^^^^^^ unknown field
+   |
+   = note: available fields are: `id`, `position`, `tactical_positions`
+
+error[E0061]: this function takes 6 arguments but 9 arguments were supplied
+    --> src\core\src\match\engine\player\strategies\midfielders\states\tackling\mod.rs:57:17
+     |
+  57 |                 RecoveryChallenge::resolve(
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+  64 |                     "midfielder_tackling",
+     |                     --------------------- unexpected argument #7 of type `&'static str`
+  65 |                     carrier.id,
+     |                     ---------- unexpected argument #8 of type `u32`
+  66 |                     carrier.team_id,
+     |                     --------------- unexpected argument #9
+     |
+note: associated function defined here
+    --> src\core\src\match\engine\player\strategies\shared\states\engagement\duel.rs:1201:12
+     |
+1201 |     pub fn resolve(
+     |            ^^^^^^^
+help: remove the extra arguments
+     |
+  63 -                     RecoveryChallenge::lead(ctx, carrier.position),
+  64 -                     "midfielder_tackling",
+  65 -                     carrier.id,
+  66 -                     carrier.team_id,
+  63 +                     RecoveryChallenge::lead(ctx, carrier.position),
+     |
+
+error[E0061]: this function takes 2 arguments but 3 arguments were supplied
+   --> src\core\src\match\engine\player\strategies\midfielders\states\tackling\mod.rs:140:9
+    |
+140 |         BlockChallenge::from_ctx(ctx, opponent, "midfielder_tackling")
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^                --------------------- unexpected argument #3 of type `&'static str`
+    |
+note: associated function defined here
+   --> src\core\src\match\engine\player\strategies\shared\states\engagement\duel.rs:754:12
+    |
+754 |     pub fn from_ctx(ctx: &StateProcessingContext, opponent: &MatchPlayerLite) -> TackleOutcome {
+    |            ^^^^^^^^
+help: remove the extra argument
+    |
+140 -         BlockChallenge::from_ctx(ctx, opponent, "midfielder_tackling")
+140 +         BlockChallenge::from_ctx(ctx, opponent)
+    |
+
+error[E0599]: no method named `test_shot_is_within_keeper_reach` found for struct `r#match::engine::ball::ball::Ball` in the current scope
+   --> src\core\src\match\engine\tests\keeper_save_contact_tests.rs:460:10
+    |
+458 |     field
+459 |         .ball
+460 |         .test_shot_is_within_keeper_reach(&context, &players)
+    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `r#match::engine::ball::ball::Ball`
+    |
+   ::: src\core\src\match\engine\ball\ball\mod.rs:170:1
+    |
+170 | pub struct Ball {
+    | --------------- method `test_shot_is_within_keeper_reach` not found for this struct
+
+error[E0560]: struct `r#match::engine::player::player::MatchPlayerLite` has no field named `team_id`
+   --> src\core\src\match\engine\tests\nerves_outcome_tests.rs:140:17
+    |
+140 |                 team_id: p.team_id,
+    |                 ^^^^^^^ `r#match::engine::player::player::MatchPlayerLite` does not have this field
+    |
+    = note: all struct fields are already assigned
+
+Some errors have detailed explanations: E0061, E0063, E0432, E0560, E0599, E0609.
+For more information about an error, try `rustc --explain E0061`.
+error: could not compile `core` (lib test) due to 22 previous errors
