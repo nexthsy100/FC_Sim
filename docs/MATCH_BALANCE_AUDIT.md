@@ -290,3 +290,10 @@
 - [ ] 로컬 Godot 4.7.2 스크립트 파싱/프로젝트 빌드
 - [ ] 로컬 Rust focused tests 및 Release DLL 빌드
 - [ ] 실제 경기에서 프레임 지연 로그 확인 (사용자 시작 승인 필요)
+### 2026-12-26 검증 스크립트 보강
+
+- `tools/verify_match_balance_settings.bat`에 Godot 4.7.2의 `--check-only --script res://scripts/screens/match_start.gd` 검증 단계를 추가했다.
+- Rust focused tests / native check / Release DLL 생성 및 해시 확인 후, 라이브 경기 화면 스크립트 자체의 파싱을 검사한다.
+- 파싱 단계는 실제 게임 실행이나 경기 advance를 호출하지 않는다.
+- 실패 시 `STAGE`, `EXIT_CODE`, `CAUSE`와 파싱 로그 경로를 CMD에 표시한다.
+- 아직 사용자의 Windows 로컬 환경에서 실행한 결과는 없으므로 통과로 간주하지 않는다.
