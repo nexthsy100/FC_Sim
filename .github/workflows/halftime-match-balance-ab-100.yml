@@ -2,6 +2,11 @@ name: FC_Sim 100-Match Halftime Shot-Bar A/B
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - balance/match-balance
+    paths:
+      - .github/workflows/halftime-match-balance-ab-100.yml
 
 permissions:
   contents: read
@@ -65,13 +70,13 @@ jobs:
             echo "EXIT_CODE=$code"
             echo "CAUSE=Rust live-session test failed; raw log tail follows."
             tail -n 100 "$RAW_LOG"
-            grep '^\[FC_SIM_HALFTIME_BALANCE_PAIRED_' "$RAW_LOG" > "$LOG" || true
+            grep '^\\[FC_SIM_HALFTIME_BALANCE_PAIRED_' "$RAW_LOG" > "$LOG" || true
             exit "$code"
           fi
 
-          grep '^\[FC_SIM_HALFTIME_BALANCE_PAIRED_' "$RAW_LOG" > "$LOG" || true
-          matches=$(grep -c '^\[FC_SIM_HALFTIME_BALANCE_PAIRED_MATCH\]' "$RAW_LOG" || true)
-          summary=$(grep '^\[FC_SIM_HALFTIME_BALANCE_PAIRED_SUMMARY\]' "$RAW_LOG" | tail -n 1)
+          grep '^\\[FC_SIM_HALFTIME_BALANCE_PAIRED_' "$RAW_LOG" > "$LOG" || true
+          matches=$(grep -c '^\\[FC_SIM_HALFTIME_BALANCE_PAIRED_MATCH\\]' "$RAW_LOG" || true)
+          summary=$(grep '^\\[FC_SIM_HALFTIME_BALANCE_PAIRED_SUMMARY\\]' "$RAW_LOG" | tail -n 1)
           echo "$summary" | tee Log/actions-match-balance-ab/summary.txt
           if [ "$matches" -ne 100 ]; then
             echo "STAGE=VERIFY_MATCH_COUNT"
