@@ -32,6 +32,42 @@ func _find_tab_container(node: Node) -> TabContainer:
 	return null
 
 
+func _inject_safe_fixture_context() -> bool:
+	var schedule := root.get_node_or_null("SeasonSchedule")
+	var career := root.get_node_or_null("CareerProfile")
+	if schedule == null or career == null or not TestDatabase.loaded:
+		return false
+	const home_id := "FC_SEOUL"
+	const away_id := "DAEJEON_HANA"
+	if TestDatabase.get_team(home_id).is_empty() or TestDatabase.get_team(away_id).is_empty():
+		return false
+	var fixture_id: String = schedule.call("build_fixture_id", 2027, "K1", 1, home_id, away_id)
+	schedule.set("fixtures", {
+		fixture_id: {
+			"fixture_id": fixture_id,
+			"season": 2027,
+			"competition_id": "K1",
+			"round_number": 1,
+			"date": "2027-03-06",
+			"home_club_id": home_id,
+			"away_club_id": away_id,
+			"status": "scheduled"
+		}
+	})
+	schedule.set("selected_fixture_id", fixture_id)
+	schedule.set("loaded", true)
+	career.set("profile", {
+		"name": "SAFE_VERIFY_TEST_PLAYER",
+		"native_id": 4294000001,
+		"age": 18,
+		"club_id": home_id,
+		"position": "FW"
+	})
+	print("[MATCH_BALANCE_VERIFY] SAFE_FIXTURE_INJECTED fixture_id=", fixture_id,
+		" persisted=false match_started=false match_ticks=0")
+	return true
+
+
 func _run() -> void:
 	print("[MATCH_BALANCE_VERIFY] isolated_user_data=true live_match_started=false match_ticks=0")
 	var settings := root.get_node_or_null("MatchBalanceSettings")
@@ -83,6 +119,11 @@ func _run() -> void:
 			has_live_balance_update = true
 	_check(has_live_balance_update, "NATIVE_LIVE_BALANCE_UPDATE_API_REGISTERED")
 
+	_check(_inject_safe_fixture_context(), "SAFE_VERIFY_FIXTURE_AND_CAREER_PROFILE_INJECTED_IN_MEMORY")
+	if not failures.is_empty():
+		_finish()
+		return
+
 	var match_scene := load("res://scenes/match_start.tscn") as PackedScene
 	_check(match_scene != null, "MATCH_START_SCENE_RESOURCE_LOADS")
 	if match_scene != null:
@@ -91,6 +132,10 @@ func _run() -> void:
 		if match_screen != null:
 			root.add_child(match_screen)
 			await process_frame
+			_check(str(match_screen.get_node_or_null("SafeArea/Content/Status").text).contains("테스트 경기 데이터 확인 완료"),
+				"SAFE_VERIFY_MATCH_SCREEN_USES_INJECTED_FIXTURE")
+			var start_button := match_screen.get_node_or_null("SafeArea/Content/StartButton") as Button
+			_check(start_button != null and start_button.disabled, "SAFE_VERIFY_MATCH_START_REMAINS_DISABLED")
 			var live_dialog := match_screen.get_node_or_null("SettingsDialog") as AcceptDialog
 			_check(live_dialog != null, "IN_MATCH_SETTINGS_DIALOG_EXISTS")
 			if live_dialog != null:
