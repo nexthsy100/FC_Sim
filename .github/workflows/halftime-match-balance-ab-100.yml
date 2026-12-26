@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   live-halftime-ab:
-    name: 100 seeded live matches (0.820 first half / 0.900 second half)
+    name: 100 paired same-seed live matches (0.820->0.820 control vs 0.820->0.900 experiment)
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -44,38 +44,39 @@ jobs:
           rustc --version
           cargo --version
 
-      - name: Run 100 real live-session halftime updates
+      - name: Run 100 paired same-seed live-session halftime comparisons
         shell: bash
         run: |
           set +e
           RAW_LOG="$RUNNER_TEMP/100-match-live-halftime-ab-raw.log"
           LOG="Log/actions-match-balance-ab/100-match-live-halftime-ab.log"
-          echo "[0%] BUILD_AND_RUN_100_LIVE_MATCHES"
+          echo "[0%] BUILD_AND_RUN_100_PAIRED_MATCHES"
           echo "FIRST_HALF_SHOT_BAR=0.820"
-          echo "SECOND_HALF_SHOT_BAR=0.900"
-          echo "MATCHES=100"
+          echo "CONTROL_SECOND_HALF_SHOT_BAR=0.820"
+          echo "EXPERIMENT_SECOND_HALF_SHOT_BAR=0.900"
+          echo "PAIRS=100 (200 full live-session simulations)"
           cargo test --release --manifest-path native/Cargo.toml --lib -- \
             --ignored --exact \
-            fc_sim_halftime_balance_ab::run_100_live_matches_first_half_0820_second_half_0900 \
+            fc_sim_halftime_balance_ab::run_100_paired_live_matches_control_0820_vs_experiment_0900 \
             --nocapture --test-threads=1 > "$RAW_LOG" 2>&1
           code=$?
           if [ "$code" -ne 0 ]; then
-            echo "STAGE=RUN_100_LIVE_HALFTIME_AB"
+            echo "STAGE=RUN_100_PAIRED_LIVE_HALFTIME_AB"
             echo "EXIT_CODE=$code"
             echo "CAUSE=Rust live-session test failed; raw log tail follows."
             tail -n 100 "$RAW_LOG"
-            grep '^\[FC_SIM_HALFTIME_BALANCE_AB_' "$RAW_LOG" > "$LOG" || true
+            grep '^\[FC_SIM_HALFTIME_BALANCE_PAIRED_' "$RAW_LOG" > "$LOG" || true
             exit "$code"
           fi
 
-          grep '^\[FC_SIM_HALFTIME_BALANCE_AB_' "$RAW_LOG" > "$LOG" || true
-          matches=$(grep -c '^\[FC_SIM_HALFTIME_BALANCE_AB_MATCH\]' "$RAW_LOG" || true)
-          summary=$(grep '^\[FC_SIM_HALFTIME_BALANCE_AB_SUMMARY\]' "$RAW_LOG" | tail -n 1)
+          grep '^\[FC_SIM_HALFTIME_BALANCE_PAIRED_' "$RAW_LOG" > "$LOG" || true
+          matches=$(grep -c '^\[FC_SIM_HALFTIME_BALANCE_PAIRED_MATCH\]' "$RAW_LOG" || true)
+          summary=$(grep '^\[FC_SIM_HALFTIME_BALANCE_PAIRED_SUMMARY\]' "$RAW_LOG" | tail -n 1)
           echo "$summary" | tee Log/actions-match-balance-ab/summary.txt
           if [ "$matches" -ne 100 ]; then
             echo "STAGE=VERIFY_MATCH_COUNT"
             echo "EXIT_CODE=1"
-            echo "CAUSE=Expected 100 completed match records; found $matches."
+            echo "CAUSE=Expected 100 completed paired-match records; found $matches."
             tail -n 100 "$RAW_LOG"
             exit 1
           fi
@@ -86,7 +87,7 @@ jobs:
             tail -n 100 "$RAW_LOG"
             exit 1
           fi
-          echo "[100%] PASS: completed=$matches first_half_shot_bar=0.820 second_half_shot_bar=0.900"
+          echo "[100%] PASS: pairs=$matches control=0.820->0.820 experiment=0.820->0.900"
 
       - name: Upload compact A/B logs and summary
         if: always()
