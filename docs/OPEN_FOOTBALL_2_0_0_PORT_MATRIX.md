@@ -1,0 +1,85 @@
+# Open Football 2.0.0 Port Matrix
+
+## Target and safety boundary
+
+- Repository: `nexthsy100/FC_Sim`
+- Working branch: `upgrade/open-football-2.0.0`
+- Baseline: `balance/match-balance` at `693cfd5e78dab3315c0d4f8bb8b2a3afd0ac85a4`
+- Upstream: `ZOXEXIVO/open-football` tag `v2.0.0`, commit `389bcd5f7ea7a4d2c4d3b61d21c782a4132caffe`
+
+Do not change the baseline branch or merge to `main`. Do not replace the vendor tree wholesale. This matrix is the source-by-source plan for the controlled port.
+
+## Exact file comparison (FC_Sim branch vs upstream v2.0.0)
+
+Line counts and exact-line membership counts were collected from the current GitHub file contents. They are triage indicators, not a semantic diff: repeated lines and moved code can affect the counts.
+
+| File (relative to core source) | FC_Sim lines | Upstream 2.0.0 lines | FC lines not found verbatim upstream | Upstream lines not found verbatim in FC | Port decision |
+|---|---:|---:|---:|---:|---|
+| `match/engine/engine/run/lifecycle.rs` | 1,512 | 926 | 563 | 79 | Highest-risk manual merge; preserve resumable session API and port upstream lifecycle changes by behavior |
+| `match/mod.rs` | 179 | 177 | 2 | 2 | Small export merge; preserve FC public live-match exports and include any required upstream exports |
+| `match/engine/engine/mod.rs` | 333 | 332 | 1 | 0 | Retain FC delta; verify upstream 2.0.0 internal types and module exports |
+| `match/engine/engine/types/clock.rs` | 47 | 37 | 11 | 7 | Keep FC 45-minute Debug/Release clock contract; selectively port non-clock upstream additions only after inspection |
+| `match/engine/player/player.rs` | 2,990 | 2,609 | 338 | 39 | High-risk semantic merge; retain FC user-action, diagnostics, and safety patches while porting upstream player changes |
+| `match/engine/player/state.rs` | 2,103 | 1,653 | 400 | 107 | High-risk semantic merge; retain FC state diagnostics and merge upstream state/decision changes |
+
+## Required FC_Sim contracts
+
+| Contract | FC_Sim implementation | Acceptance condition |
+|---|---|---|
+| Resumable match lifecycle | `LiveMatchSession`, bounded `advance`, snapshots, period lifecycle | Native can advance, pause, resume, and finish a match without restarting simulation |
+| Half-time handling | Explicit period boundary and resume flow | First-half completion pauses correctly; second half begins only after the existing Godot transition flow |
+| Player commands | `UserActionCommand`, pending Pass/Shoot/Dribble action | Native commands compile and are consumed exactly once by the intended player |
+| Native data contract | `LiveMatchSnapshot`, `LivePlayerSnapshot`, action errors | Existing GDExtension calls and serialized fields remain compatible |
+| Match clock | 45 simulated minutes per half in Debug and Release | Debug and Release tests assert the same displayed/simulated 45+45 clock |
+| Diagnostics | State-cycle, movement, Passing/Running, keeper, shot and end-of-match logs | Existing diagnostics remain available behind their intended features and no required end-of-match summary is lost |
+| FC_Sim balance layer | Existing runtime balance overrides/settings | Defaults, ranges, live overrides, and explanations remain unchanged unless separately approved |
+
+## Port sequence
+
+### Phase 0 — Freeze and inventory
+- Confirm the upgrade branch head and baseline commit.
+- Record every FC-only file under the vendor match engine and whether upstream v2.0.0 also changed it.
+- Identify native call sites for every FC-only public type and method.
+- No source replacement in this phase.
+
+### Phase 1 — Bring in upstream 2.0.0 baseline
+- Update the vendored Open Football core to the exact upstream v2.0.0 source revision.
+- Preserve FC_Sim's non-vendor project files and native integration.
+- Record upstream revision and vendored file inventory in the repository.
+- Do not change match-clock behavior to upstream Debug defaults.
+
+### Phase 2 — Restore FC_Sim contracts
+- Reintroduce the live-match lifecycle and public exports.
+- Reintroduce player command plumbing.
+- Reapply clock behavior and FC diagnostics.
+- Resolve overlapping player, state, event, tick, and lifecycle changes as semantic merges, not whole-file copies.
+
+### Phase 3 — Compile gates
+1. Core crate compile and focused unit tests.
+2. Native crate compile and native API tests.
+3. Release DLL build and runtime load verification.
+4. Godot 4.7.2 project launch and live-match entry smoke tests.
+5. Halftime pause/reposition/resume tests.
+6. Targeted match regression checks only after all prior gates pass.
+
+No full match batch is authorized by this plan.
+
+## Initial source-level observations
+
+- The FC lifecycle is substantially larger than upstream and contains the resumable session implementation absent from upstream.
+- `match/mod.rs` has a small but critical public-export delta.
+- The FC clock intentionally differs from upstream Debug clock constants; this is a product contract, not an accidental upstream patch.
+- FC player and state files contain significant non-upstream content and also overlap upstream modifications. These require careful function-level reconciliation.
+- A line-count comparison alone is not enough to select code. Each conflicting function must be reviewed with its callers, data types, tests, and native bindings.
+
+## Status
+
+- [x] Upgrade branch and compatibility assessment exist.
+- [x] Exact v2.0.0 source revision confirmed.
+- [x] Initial six-file comparison completed.
+- [ ] Full FC-only vendor file inventory completed.
+- [ ] Upstream 2.0.0 source baseline imported.
+- [ ] FC_Sim custom APIs and diagnostics ported.
+- [ ] Rust/native/Godot verification passed.
+
+This document records a port plan, not a claim that the code has already been ported or compiled.
