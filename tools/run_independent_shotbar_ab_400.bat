@@ -10,8 +10,8 @@ cd /d "%ROOT%" || goto :fail_root
 echo [0%%] FC_SIM_INDEPENDENT_SHOTBAR_AB
 echo ROOT=%ROOT%
 
-git branch --show-current | findstr /x /c:"balance/match-balance" >nul
-if errorlevel 1 (
+for /f "delims=" %%B in ('git branch --show-current 2^>nul') do set "CURRENT_BRANCH=%%B"
+if not "%CURRENT_BRANCH%"=="balance/match-balance" (
   echo [FAIL] 현재 브랜치가 balance/match-balance가 아닙니다.
   echo [INFO] main 또는 다른 브랜치에서는 실행하지 않습니다.
   goto :fail
@@ -34,6 +34,7 @@ if not exist "%OUT%" (
 
 set "RAW=%OUT%\full_console.txt"
 set "DETAIL=%OUT%\match_details.txt"
+set "MATCHES=%OUT%\match_records.txt"
 set "A=%OUT%\group_0820.txt"
 set "B=%OUT%\group_0900.txt"
 set "SUMMARY=%OUT%\summary.txt"
@@ -50,8 +51,9 @@ set "RC=%ERRORLEVEL%"
 
 echo [80%%] EXTRACT_TXT_REPORTS
 findstr /l /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_" "%RAW%" > "%DETAIL%"
-findstr /c:"group=A082" "%DETAIL%" > "%A%"
-findstr /c:"group=B090" "%DETAIL%" > "%B%"
+findstr /l /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_MATCH]" "%RAW%" > "%MATCHES%"
+findstr /c:"group=A082" "%MATCHES%" > "%A%"
+findstr /c:"group=B090" "%MATCHES%" > "%B%"
 findstr /l /c:"[FC_SIM_HALFTIME_BALANCE_INDEPENDENT_SUMMARY]" "%RAW%" > "%SUMMARY%"
 
 if not "%RC%"=="0" (
@@ -91,6 +93,7 @@ echo.
 echo [SAVED TXT FILES]
 echo FULL   : %RAW%
 echo DETAIL : %DETAIL%
+echo MATCHES: %MATCHES%
 echo A082   : %A%
 echo B090   : %B%
 echo SUMMARY: %SUMMARY%
