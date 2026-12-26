@@ -76,9 +76,40 @@ use nalgebra::Vector3;
 use std::env::var;
 use std::f32::consts::TAU;
 
+// FC_Sim live match overrides are thread-local so simultaneous match
+// sessions cannot leak balance settings into one another.
+thread_local! {
+    static FC_SIM_LIVE_BOX_APPROACH_BITS: std::cell::Cell<u32> = std::cell::Cell::new(0);
+    static FC_SIM_LIVE_BOX_STRIKE_BITS: std::cell::Cell<u32> = std::cell::Cell::new(0);
+}
+
 pub struct BoxMovement;
 
 impl BoxMovement {
+    /// Apply validated FC_Sim live-match staging values. A missing or
+    /// out-of-range value clears that override and restores the configured
+    /// Open Football default/environment fallback.
+    pub fn set_fc_sim_live_box_staging(approach: Option<f32>, strike: Option<f32>) {
+        let approach_bits = approach
+            .filter(|value| value.is_finite() && (0.40..=0.48).contains(value))
+            .map(f32::to_bits)
+            .unwrap_or(0);
+        let strike_bits = strike
+            .filter(|value| value.is_finite() && (0.65..=0.85).contains(value))
+            .map(f32::to_bits)
+            .unwrap_or(0);
+        FC_SIM_LIVE_BOX_APPROACH_BITS.with(|slot| slot.set(approach_bits));
+        FC_SIM_LIVE_BOX_STRIKE_BITS.with(|slot| slot.set(strike_bits));
+    }
+
+    pub fn fc_sim_live_box_approach() -> f32 {
+        Self::approach()
+    }
+
+    pub fn fc_sim_live_box_strike() -> f32 {
+        Self::strike()
+    }
+
     /// Attacking progress at which an occupant starts leaving the block
     /// and heading for his patch: the ball is crossing halfway.
     const APPROACH: f32 = 0.48;
@@ -124,6 +155,10 @@ impl BoxMovement {
     /// picked. Read once per process.
     #[inline]
     fn approach() -> f32 {
+        let live_bits = FC_SIM_LIVE_BOX_APPROACH_BITS.with(|slot| slot.get());
+        if live_bits != 0 {
+            return f32::from_bits(live_bits);
+        }
         use std::sync::OnceLock;
         static R: OnceLock<f32> = OnceLock::new();
         *R.get_or_init(|| Self::env_f32("OF_BOX_APPROACH", Self::APPROACH))
@@ -131,6 +166,10 @@ impl BoxMovement {
 
     #[inline]
     fn strike() -> f32 {
+        let live_bits = FC_SIM_LIVE_BOX_STRIKE_BITS.with(|slot| slot.get());
+        if live_bits != 0 {
+            return f32::from_bits(live_bits);
+        }
         use std::sync::OnceLock;
         static R: OnceLock<f32> = OnceLock::new();
         *R.get_or_init(|| Self::env_f32("OF_BOX_STRIKE", Self::STRIKE))
