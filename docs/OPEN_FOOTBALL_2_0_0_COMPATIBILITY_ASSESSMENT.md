@@ -229,3 +229,15 @@ Compared the stable baseline vendor tree with upstream v1.9.330 and v2.0.0:
   - The skill-refresh diagnostic reads the current crowd value directly instead of calling the removed `SkillBands::crowd_multiplier()` method.
 - Commits: `797a1c53a6082899d840d5f5da70efa461d6d23f`, `718df1c254382d14c8004627a5b1d1040a2c4ac8`, `6574e1fb413140d5ae23307f88944d75b5d2629e`, `3d8a4fd7f2ad84b958e90c5b431dcf91d091836a`.
 - These are source-level compatibility repairs only. No Rust compile, focused test, native release build, Godot project scan, or DLL runtime pass is claimed until the local verification script succeeds.
+
+## FC_Sim live box-staging API restoration (2026-12-27)
+
+The Open Football 2.0.0 port initially retained the FC_Sim native bridge and regression tests that call `BoxMovement::set_fc_sim_live_box_staging`, `fc_sim_live_box_approach`, and `fc_sim_live_box_strike`, but the corresponding implementation had not been carried into the 2.0.0 `box_movement.rs`. This caused the native live-balance scope test to fail at compile time (E0599).
+
+Restored the existing FC_Sim behavior from `balance/match-balance` without changing the 2.0.0 staging formula or defaults:
+- Thread-local approach/strike overrides, isolated per match thread.
+- Approach accepted only in 0.40..=0.48; strike accepted only in 0.65..=0.85; non-finite/out-of-range/None clears the respective override.
+- The getters use the live override when present and otherwise retain the 2.0.0 `OF_BOX_APPROACH` / `OF_BOX_STRIKE` environment fallback and defaults (0.48 / 0.65).
+- Existing box-staging regression test remains in place.
+
+Source restoration is committed as `fe216186f0232b54ea6fcec6b1ff500386918398`. Local Rust/native/Godot verification is still pending; do not treat this source commit as a passing build.
