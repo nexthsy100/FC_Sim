@@ -186,6 +186,7 @@ fn a_january_loan_retains_only_borrower_evidence_across_the_season_rollover() {
         date: arrival,
         loan_contract,
         borrowing_club_id: 7,
+        borrowing_country_id: 1,
         parent_league_reputation: 3_000,
     });
     let mut league = starter;
@@ -235,6 +236,7 @@ fn a_january_loan_retains_only_borrower_evidence_across_the_season_rollover() {
     assert_eq!(record.average_rating, None);
 }
 
+mod friendlies;
 mod objectives;
 
 mod recruitment_pledge {
@@ -6643,7 +6645,7 @@ mod relationship_arc {
             p.happiness
                 .add_event_default(HappinessEventType::MatchDropped);
         }
-        p.maybe_emit_asked_for_private_talk();
+        p.maybe_emit_asked_for_private_talk(d(2026, 8, 1));
         let stored = p
             .happiness
             .recent_events
@@ -6667,7 +6669,7 @@ mod relationship_arc {
         let mut p = make_player();
         // Happy player — no unresolved concern; private talk must NOT fire.
         p.happiness.morale = 75.0;
-        p.maybe_emit_asked_for_private_talk();
+        p.maybe_emit_asked_for_private_talk(d(2026, 8, 1));
         assert_eq!(
             count_events(&p, &HappinessEventType::AskedForPrivateTalk),
             0,
@@ -6683,9 +6685,9 @@ mod relationship_arc {
             p.happiness
                 .add_event_default(HappinessEventType::LackOfPlayingTime);
         }
-        p.maybe_emit_asked_for_private_talk();
+        p.maybe_emit_asked_for_private_talk(d(2026, 8, 1));
         // Simulate the next weekly tick — cooldown should suppress.
-        p.maybe_emit_asked_for_private_talk();
+        p.maybe_emit_asked_for_private_talk(d(2026, 8, 8));
         assert_eq!(
             count_events(&p, &HappinessEventType::AskedForPrivateTalk),
             1,

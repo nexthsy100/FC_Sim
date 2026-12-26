@@ -8,7 +8,7 @@ use crate::r#match::forwarders::states::ForwardState;
 use crate::r#match::forwarders::states::shared::{
     ActivityIntensity, ForwardCondition, ForwardRead, ForwardShot,
 };
-use crate::r#match::midfielders::states::shared::{CarryHeading, LaneAhead};
+use crate::r#match::midfielders::states::shared::{CarryHeading, LaneAhead, Opportunity};
 #[cfg(feature = "match-logs")]
 use crate::r#match::player::diagnostics::forward_census::{
     ForwardCensus, FwdLimit, FwdRequest, FwdVerdict,
@@ -58,7 +58,12 @@ impl StateProcessingHandler for ForwardRunningState {
         if let Some(step) = self.snapshot(ctx, distance_to_goal) {
             return step.into_option();
         }
-        if let Some(result) = self.patient_recycle(ctx, distance_to_goal) {
+        if ctx.ball().settling_in_space() {
+            return None;
+        }
+        if !ctx.ball().preparing_to_pass()
+            && let Some(result) = self.patient_recycle(ctx, distance_to_goal)
+        {
             return Some(result);
         }
         if let Some(step) = self.point_blank(ctx, distance_to_goal) {
@@ -1064,31 +1069,6 @@ impl ForwardRunningState {
         .velocity
     }
 
-    /// Resolve a non-zero escape direction when a carrier has settled
-    /// over the ball. If a defender is exactly on the carrier's position,
-    /// the away vector has no direction; fall back toward the opponent goal
-    /// rather than returning a zero movement vector and pinning the carrier.
-    fn settle_direction(
-        me: Vector3<f32>,
-        nearest_opponent: Option<Vector3<f32>>,
-        opponent_goal: Vector3<f32>,
-    ) -> Vector3<f32> {
-        let away = nearest_opponent.map(|position| me - position);
-        let candidate = match away {
-            Some(direction) if direction.norm_squared() >= 1.0e-4 => direction,
-            _ => opponent_goal - me,
-        };
-
-        if candidate.norm_squared() >= 1.0e-4 {
-            candidate.normalize()
-        } else {
-            // Degenerate geometry must still produce a deterministic
-            // non-zero direction; the match player's goal vector is
-            // normally non-degenerate, so this is only a final safeguard.
-            Vector3::x()
-        }
-    }
-
     /// What a carrier does when the carry model has run out of things to
     /// say — the target has collapsed to within touching distance of his
     /// own feet.
@@ -1129,11 +1109,22 @@ impl ForwardRunningState {
                 da.partial_cmp(&db).unwrap_or(Ordering::Equal)
             });
 
-        let direction = Self::settle_direction(
-            me,
-            nearest.map(|opponent| opponent.position),
-            ctx.player().opponent_goal_position(),
-        );
+        let direction = match nearest {
+            Some(opponent) => {
+                let away = me - opponent.position;
+                if away.norm_squared() < 1.0e-4 {
+                    return Vector3::zeros();
+                }
+                away.normalize()
+            }
+            None => {
+                let to_goal = ctx.player().opponent_goal_position() - me;
+                if to_goal.norm_squared() < 1.0e-4 {
+                    return Vector3::zeros();
+                }
+                to_goal.normalize()
+            }
+        };
 
         SteeringBehavior::Seek {
             target: me + direction * SHIELD_REACH,
@@ -1254,7 +1245,6 @@ impl ForwardRunningState {
         // predicates below take a slice either way).
         let mut teammates_buf = [MatchPlayerLite {
             id: 0,
-            team_id: 0,
             position: Vector3::zeros(),
             tactical_positions: PlayerPositionType::Goalkeeper,
         }; 11];
@@ -1272,9 +1262,12 @@ impl ForwardRunningState {
             return false;
         }
 
-        // Core skill curves — sigmoid-rolled per evaluation so the
-        // full 1-20 range matters for each decision branch, replacing
-        // `> 0.7` cliffs that flattened mid-skill players.
+        // Keep the player's read for this possession. Rechecking the
+        // available options is useful. Redrawing his willingness at
+        // every AI tick made even weak passers release almost at once.
+        const PRESSURE: u64 = 0xD117_3C09;
+        const VISION: u64 = 0xA7CB_6F11;
+        const TEAM_PLAY: u64 = 0x685C_2B37;
         let vision_raw = ctx.player.skills.mental.vision;
         let passing_raw = ctx.player.skills.technical.passing;
         let decisions_raw = ctx.player.skills.mental.decisions;
@@ -1288,7 +1281,7 @@ impl ForwardRunningState {
         // 1. MUST PASS: Heavy pressure or exhaustion
         if under_pressure {
             let pass_p = SkillCurve::new(passing_raw, 10.0, 0.6).probability();
-            if ctx.context.rng.unit_f32() < pass_p || stamina < 0.4 {
+            if Opportunity::draw(ctx, PRESSURE) < pass_p || stamina < 0.4 {
                 return self.has_safe_passing_option(ctx, teammates);
             }
         }
@@ -1297,7 +1290,7 @@ impl ForwardRunningState {
         let quality_p = SkillCurve::new(vision_raw, 14.0, 0.6)
             .probability()
             .max(SkillCurve::new(passing_raw, 14.0, 0.6).probability());
-        if ctx.context.rng.unit_f32() < quality_p
+        if Opportunity::draw(ctx, VISION) < quality_p
             && self.has_teammate_in_dangerous_position(ctx, teammates, distance_to_goal)
         {
             return true;
@@ -1306,7 +1299,7 @@ impl ForwardRunningState {
         // 3. TEAM PLAY: teamwork and decisions blend smoothly
         let team_p = SkillCurve::new(teamwork_raw, 14.0, 0.6).probability()
             * SkillCurve::new(decisions_raw, 12.0, 0.6).probability();
-        if ctx.context.rng.unit_f32() < team_p {
+        if Opportunity::draw(ctx, TEAM_PLAY) < team_p {
             return self.has_good_passing_option(ctx, teammates);
         }
 
@@ -1616,61 +1609,5 @@ impl ForwardRunningState {
             })
             .max_by(|a, b| a.1.total_cmp(&b.1))
             .map(|(t, _)| t)
-    }
-}
-
-
-#[cfg(test)]
-mod settle_over_the_ball_tests {
-    use super::ForwardRunningState;
-    use nalgebra::Vector3;
-
-    #[test]
-    fn overlapping_opponent_uses_goal_direction_instead_of_zero() {
-        let me = Vector3::new(10.0, 20.0, 0.0);
-        let direction = ForwardRunningState::settle_direction(
-            me,
-            Some(me),
-            Vector3::new(110.0, 20.0, 0.0),
-        );
-
-        assert!((direction.x - 1.0).abs() < 1.0e-5);
-        assert!(direction.y.abs() < 1.0e-5);
-        assert!((direction.norm() - 1.0).abs() < 1.0e-5);
-    }
-
-    #[test]
-    fn nearby_opponent_keeps_the_normal_away_direction() {
-        let me = Vector3::new(10.0, 20.0, 0.0);
-        let direction = ForwardRunningState::settle_direction(
-            me,
-            Some(Vector3::new(10.0, 10.0, 0.0)),
-            Vector3::new(110.0, 20.0, 0.0),
-        );
-
-        assert!(direction.x.abs() < 1.0e-5);
-        assert!((direction.y - 1.0).abs() < 1.0e-5);
-    }
-
-    #[test]
-    fn no_nearby_opponent_uses_goal_direction() {
-        let me = Vector3::new(10.0, 20.0, 0.0);
-        let direction = ForwardRunningState::settle_direction(
-            me,
-            None,
-            Vector3::new(10.0, 120.0, 0.0),
-        );
-
-        assert!(direction.x.abs() < 1.0e-5);
-        assert!((direction.y - 1.0).abs() < 1.0e-5);
-    }
-
-    #[test]
-    fn degenerate_goal_geometry_still_returns_nonzero_direction() {
-        let me = Vector3::new(10.0, 20.0, 0.0);
-        let direction = ForwardRunningState::settle_direction(me, Some(me), me);
-
-        assert!(direction.norm() > 0.99);
-        assert!(direction.x > 0.99);
     }
 }

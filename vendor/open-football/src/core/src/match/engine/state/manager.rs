@@ -23,11 +23,6 @@ impl StateManager {
         self.current_state
     }
 
-    #[cfg(test)]
-    pub(crate) fn set_current_state_for_test(&mut self, state: MatchState) {
-        self.current_state = state;
-    }
-
     /// Advance to the next state. Needs `score` + `is_knockout` so we can
     /// decide whether the second half / extra time lead to the end or into
     /// the tiebreak branch (extra time → shootout).

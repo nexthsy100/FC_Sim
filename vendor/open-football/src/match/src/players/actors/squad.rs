@@ -29,7 +29,7 @@ pub(super) struct Sampling {
 }
 
 impl Sampling {
-    pub(super) fn read(recording: &mut Recording) -> Self {
+    pub(super) fn read(recording: &mut Recording, clip_end: f64) -> Self {
         let Recording {
             playback,
             loader,
@@ -72,14 +72,20 @@ impl Sampling {
             Actors::next_reception(&mut tracks.ball, now)
         };
 
+        let inside = |c: &Contact| now + f64::from(c.delay) * 1000. <= clip_end;
+        let coming = coming.filter(inside);
+        let named = coming.and_then(|contact| contact.named(&tracks.events, now));
         Self {
             now,
             delta,
             covered,
             ball_position,
             coming,
-            arriving,
-            cast: Cast::default(),
+            arriving: arriving.filter(inside),
+            cast: Cast {
+                named,
+                ..Cast::default()
+            },
         }
     }
 
@@ -126,6 +132,7 @@ impl Sampling {
 
 pub struct PlayerSlot {
     pub actor: PlayerActor,
+    keeper_step: Option<Box<PlayerActor>>,
     pub root: Transform,
     pub shown: bool,
     pub dressed: bool,
@@ -134,6 +141,34 @@ pub struct PlayerSlot {
 }
 
 impl PlayerSlot {
+    /// Camera visibility is independent of participation in play and shadows.
+    pub(crate) fn visible_from(&self, first_person: Option<u32>) -> bool {
+        self.shown && first_person != Some(self.actor.id)
+    }
+
+    fn animate(&mut self, context: &Animate<'_>) {
+        let player = &mut self.actor;
+        if !self.shown
+            || player.recorded.is_none()
+            || player.at_attention.is_some()
+            || context.match_delta > 1. / 15. + 1e-5
+        {
+            self.keeper_step = None;
+            Actors::animate_tick(context, player, &mut self.root, self.shown);
+            return;
+        }
+        let checkpoint = self
+            .keeper_step
+            .get_or_insert_with(|| Box::new(player.clone()));
+        if context.playback.seeked
+            || player.previous.is_none()
+            || !player.advance_keeper(context, &mut self.root, checkpoint)
+        {
+            Actors::animate_tick(context, player, &mut self.root, true);
+            checkpoint.as_mut().clone_from(player);
+        }
+    }
+
     pub fn dress(&mut self) {
         self.rig
             .get_or_insert_with(|| Rig::new(self.actor.is_goalkeeper));
@@ -168,6 +203,7 @@ impl Squad {
                 let scale = Vec3::new(width, Complexion::height(id), width);
                 PlayerSlot {
                     actor: PlayerActor::new(id, keeper, home),
+                    keeper_step: None,
                     root: Transform::from_scale(scale),
                     shown: false,
                     dressed: false,
@@ -183,8 +219,26 @@ impl Squad {
     }
 
     pub fn follow(&mut self, recording: &mut Recording) {
-        let mut sample = Sampling::read(recording);
+        let now = recording.playback.time_ms;
+        let bounds = recording
+            .spans
+            .spans()
+            .iter()
+            .copied()
+            .find(|&(lo, hi)| now >= lo && now <= hi)
+            .unwrap_or((f64::NEG_INFINITY, f64::INFINITY));
+        let mut sample = Sampling::read(recording, bounds.1);
         for slot in &mut self.players {
+            let frame = recording
+                .tracks
+                .keepers
+                .at(slot.actor.id, sample.now, bounds.0, bounds.1);
+            slot.actor.read_role(frame, recording.playback.seeked);
+            if let Some(rig) = &mut slot.rig
+                && rig.keeper() != slot.actor.is_goalkeeper
+            {
+                *rig = Rig::new(slot.actor.is_goalkeeper);
+            }
             sample.watch(
                 recording,
                 &mut self.ball,
@@ -205,11 +259,49 @@ impl Squad {
         for slot in self.players.iter().filter(|slot| slot.shown) {
             siege.observe(slot.actor.is_home, slot.root.translation);
         }
-        let Some(context) = Actors::context(recording, &self.ball, &self.aftermath, siege) else {
-            return;
-        };
+        let context = Actors::context(recording, &self.ball, &self.aftermath, siege);
+        let mut claims = Claims::default();
+        let mut dribbler = None;
+        let mut held = self.ball.cradle;
         for slot in &mut self.players {
-            Actors::animate_tick(&context, &mut slot.actor, &mut slot.root, slot.shown);
+            if let Some(context) = &context {
+                slot.animate(context);
+            }
+            if !slot.shown || !self.ball.on_pitch {
+                continue;
+            }
+            let actor = &slot.actor;
+            let punt = actor.punting();
+            if actor.protects_ball() && !punt {
+                continue;
+            }
+            if let Some(claim) = actor.meeting(&slot.root, self.ball.position) {
+                // A drop kick leaves this keeper's hands during his wind-up.
+                if punt && self.ball.held_by == Some(actor.id) {
+                    held = 0.;
+                }
+                claims.offer(claim);
+            }
+            if self.ball.held_by.is_none()
+                && self.ball.velocity.length() < Actors::LOOSE
+                && self.ball.position.y < Actors::HEADED
+                && self
+                    .ball
+                    .nearest
+                    .is_some_and(|(id, range)| id == actor.id && range < Actors::AT_HIS_FEET)
+                && !actor.playing_it_away()
+            {
+                dribbler = Some((
+                    actor.id,
+                    slot.root.transform_point(actor.ball_at_his_feet()),
+                ));
+            }
+        }
+        if self.ball.on_pitch {
+            let ball = &mut self.ball;
+            ball.dribble(dribbler, &recording.playback);
+            ball.drawn =
+                Some(claims.drawn(ball.carried(), ball.led_by.map(|by| (by, ball.lead)), held));
         }
     }
 
@@ -238,6 +330,7 @@ impl Squad {
 }
 
 struct Dressed {
+    keeper: bool,
     outfit: Outfit<Appearance>,
     figure: Figure,
     revision: u64,
@@ -299,6 +392,7 @@ impl Players {
         let rig = slot.rig.as_ref().unwrap();
         let figure = Figure::dress(&self.cuts[0], rig, &outfit);
         self.wearing[index] = Some(Dressed {
+            keeper: rig.keeper(),
             outfit,
             figure,
             revision: rig.revision,
@@ -405,7 +499,8 @@ impl Players {
             let wanted = dressed.figure.grain.at_height(pixels, finest);
             let cut = &self.cuts[wanted.available(finest, self.cuts.len())];
             count[cut.grain.rank()] += 1;
-            if dressed.figure.grain != cut.grain {
+            if dressed.figure.grain != cut.grain || dressed.keeper != rig.keeper() {
+                dressed.keeper = rig.keeper();
                 dressed.figure = Figure::dress(cut, rig, &dressed.outfit);
                 dressed.revision = rig.revision;
             }
@@ -415,15 +510,22 @@ impl Players {
 
     fn visible(
         &mut self,
+        first_person: Option<u32>,
         mut draw: impl FnMut(&mut Figure) -> Result<(), JsValue>,
     ) -> Result<usize, JsValue> {
         let mut count = 0;
         for (slot, wearing) in self.squad.players.iter().zip(&mut self.wearing) {
-            if !slot.shown {
+            if !slot.visible_from(first_person) {
                 continue;
             }
             let Some(dressed) = wearing else { continue };
             let rig = slot.rig.as_ref().unwrap();
+            if dressed.keeper != rig.keeper() {
+                let cut = &self.cuts[dressed.figure.grain.rank() - self.cuts[0].grain.rank()];
+                dressed.figure = Figure::dress(cut, rig, &dressed.outfit);
+                dressed.keeper = rig.keeper();
+                dressed.revision = rig.revision;
+            }
             if dressed.revision != rig.revision {
                 dressed.figure.update(rig);
                 dressed.revision = rig.revision;
@@ -465,7 +567,7 @@ impl Players {
         program: &Program,
         lineup: bool,
     ) -> Result<usize, JsValue> {
-        self.visible(|figure| figure.shadow(surface, program, lineup))
+        self.visible(None, |figure| figure.shadow(surface, program, lineup))
     }
 
     pub fn draw(
@@ -474,8 +576,11 @@ impl Players {
         light: &Lighting,
         samples: u32,
         lineup: bool,
+        first_person: Option<u32>,
     ) -> Result<usize, JsValue> {
-        self.visible(|figure| figure.draw(surface, light, samples, lineup))
+        self.visible(first_person, |figure| {
+            figure.draw(surface, light, samples, lineup)
+        })
     }
 }
 

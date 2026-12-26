@@ -1,4 +1,5 @@
 use crate::club::news::TeamNewsroom;
+use crate::club::player::mind::access::campaign::CampaignDates;
 use crate::club::player::model::assurance::{
     AssuranceObservation, AssuranceOffer, AssuranceSource, ConsequenceContext,
 };
@@ -89,6 +90,7 @@ pub struct Team {
     /// for a PAST season rather than the current one. See
     /// [`TeamLeagueHistory`].
     pub league_history: TeamLeagueHistory,
+    pub(crate) campaign: Option<CampaignDates>,
 
     /// The division this side was in before promotion / relegation moved
     /// it, held until the season-end snapshot consumes it.
@@ -294,11 +296,12 @@ impl Team {
         development_lean: Option<f32>,
     ) {
         self.read_the_market();
-        if !self
-            .staffs
-            .head_coach()
-            .squad_plan
-            .is_stale(&self.players, &self.tactics(), date)
+        if !self.review_loan_arrivals(date)
+            && !self
+                .staffs
+                .head_coach()
+                .squad_plan
+                .is_stale(&self.players, &self.tactics(), date)
         {
             return;
         }

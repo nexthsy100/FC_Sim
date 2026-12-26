@@ -25,6 +25,7 @@ use crate::Country;
 use crate::transfers::pipeline::{ShortlistCandidate, TransferShortlist};
 
 use super::*;
+use crate::transfers::loan::observation::LoanReview;
 
 /// One buying club, resolved once: what it can spend, what its wage bill will
 /// bear, and how many negotiations it may still open.
@@ -263,9 +264,7 @@ impl DomesticApproachPass {
             .transfer_requests
             .iter()
             .find(|r| r.id == shortlist.transfer_request_id);
-        if request.is_some_and(|r| !Self::request_is_live(r))
-            || !ClubView::can_accept_for(buyer.club, request.and_then(TransferRequest::youth_team))
-        {
+        if request.is_some_and(|r| !Self::request_is_live(r)) {
             return None;
         }
 
@@ -407,7 +406,7 @@ impl DomesticApproachPass {
                 has_option_to_buy,
                 is_prospect_purchase,
             },
-            &Self::drift(buyer, pursuit, player_id),
+            &Self::drift(buyer, pursuit, player_id, is_loan),
         );
 
         match outcome {
@@ -418,7 +417,12 @@ impl DomesticApproachPass {
 
     /// The inputs on which the domestic reach differs from the cross-border
     /// one, read off the shortlist this bid belongs to.
-    fn drift(buyer: &DomesticBuyer<'_>, pursuit: &Pursuit<'_>, player_id: u32) -> ApproachDrift {
+    fn drift(
+        buyer: &DomesticBuyer<'_>,
+        pursuit: &Pursuit<'_>,
+        player_id: u32,
+        loan: bool,
+    ) -> ApproachDrift {
         let country = buyer.country;
         let team = buyer.team;
         ApproachDrift {
@@ -433,7 +437,7 @@ impl DomesticApproachPass {
             competition_count: Some(
                 country
                     .transfer_market
-                    .active_rival_bids(player_id, buyer.club.id)
+                    .active_rival_bids(player_id, buyer.club.id, loan)
                     .min(u8::MAX as u32) as u8,
             ),
             loan_appearance_fee: true,
@@ -531,6 +535,11 @@ impl DomesticApproachPass {
         );
 
         let is_loan = !matches!(approach, TransferApproach::PermanentTransfer);
+        if !is_loan
+            && !ClubView::can_accept_for(club, request.and_then(TransferRequest::youth_team))
+        {
+            return TargetOutcome::Skip;
+        }
         let has_option_to_buy = matches!(approach, TransferApproach::LoanWithOption);
         let is_prospect_purchase = !is_loan
             && matches!(
@@ -619,7 +628,7 @@ impl DomesticApproachPass {
                 &mut action.offer,
                 &mut action.mandate,
                 action.shortlist_request_id,
-                action.is_loan,
+                action.is_loan.then_some(action.selling_club_id),
                 false,
                 date,
             ) {
@@ -630,10 +639,9 @@ impl DomesticApproachPass {
             let (p_age, p_ambition) =
                 PlayerView::get_player_negotiation_data(country, action.player_id, date);
 
-            let has_listing = country.transfer_market.listings.iter().any(|l| {
+            let has_listing = country.transfer_market.listings.open().any(|l| {
                 l.player_id == action.player_id
                     && l.club_id == action.selling_club_id
-                    && l.status.is_open()
                     && (l.listing_type == TransferListingType::Loan) == action.is_loan
             });
             if !has_listing {
@@ -644,16 +652,9 @@ impl DomesticApproachPass {
                 };
 
                 let selling_team_id = country
-                    .clubs
-                    .iter()
-                    .find(|c| c.id == action.selling_club_id)
-                    .and_then(|c| {
-                        c.teams
-                            .iter()
-                            .find(|t| t.players.contains(action.player_id))
-                    })
-                    .map(|t| t.id)
-                    .unwrap_or(0);
+                    .club(action.selling_club_id)
+                    .and_then(|c| c.teams.find_team_with_player(action.player_id))
+                    .map_or(0, |t| t.id);
 
                 // The synthetic listing advertises the SELLER's asking price,
                 // not the buyer's budget-capped offer. Pricing it off the
@@ -679,7 +680,7 @@ impl DomesticApproachPass {
             }
 
             if let Some(neg_id) = country.transfer_market.start_for_parent(
-                action.is_loan.then_some(action.selling_club_id),
+                Some((action.selling_club_id, action.is_loan)),
                 action.player_id,
                 action.club_id,
                 action.offer,
@@ -710,6 +711,7 @@ impl DomesticApproachPass {
                     negotiation.reason.rival = action.is_rival;
                 }
 
+                LoanReview::offer(country, neg_id, date);
                 ApproachPass::record_pursuit(
                     country,
                     action.club_id,

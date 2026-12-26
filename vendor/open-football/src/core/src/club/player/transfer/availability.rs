@@ -22,10 +22,12 @@
 
 use chrono::{Duration, NaiveDate};
 
+use crate::club::CareerRunway;
 use crate::club::player::StuckCareerScan;
-use crate::club::player::mind::CareerArc;
+use crate::club::player::mind::GoalKind;
+use crate::club::player::mind::{CareerArc, MindSituation};
 use crate::club::player::player::Player;
-use crate::{Person, PlayerSquadStatus, PlayerStatusType, TeamType};
+use crate::{PlayerSquadStatus, PlayerStatusType, TeamType};
 
 /// Statuses that advertise a signed player as available to the market.
 /// A player carrying any of these is "on the market" for the purposes of
@@ -224,7 +226,7 @@ impl FootballDrought {
     /// The age from which a season out of the first team starts to
     /// count, and the age at which it counts in full — the years a boy
     /// is still meant to be in an age-group side.
-    const YOUTH_FROM: f32 = 17.0;
+    const YOUTH_FROM: f32 = MindSituation::SENIOR_AMBITION_AGE as f32;
     const YOUTH_TO: f32 = 20.0;
 
     pub fn read(player: &Player, today: NaiveDate) -> Self {
@@ -237,7 +239,7 @@ impl FootballDrought {
             in_first_team: matches!(squad_tier, TeamType::Main),
             starter_ratio: player.happiness.starter_ratio,
             appearances_tracked: player.happiness.appearances_tracked,
-            age: player.age(today),
+            age: player.career_age(today),
         }
     }
 
@@ -298,7 +300,7 @@ impl AvailabilityMarketState {
         let cutoff = today - Duration::days(30);
         self.recent_interest_dates
             .iter()
-            .filter(|d| **d >= cutoff)
+            .filter(|d| **d >= cutoff && **d <= today)
             .count()
             .min(255) as u8
     }
@@ -386,6 +388,54 @@ impl Player {
         }
     }
 
+    /// A wish to play now can predate any recorded period on the bench.
+    pub(crate) fn demand_for_football(&self) -> f32 {
+        self.mind
+            .pressure_of(GoalKind::PlayFirstTeamFootball)
+            .max(self.mind.pressure_of(GoalKind::WinBackMyPlace))
+            .max(self.mind.pressure_of(GoalKind::GoOutOnLoan))
+            .clamp(0.0, 1.0)
+    }
+
+    /// A player without a team sheet also learns from waiting through a
+    /// search. A run of daily screens is only one item of evidence. A live
+    /// trial or work at home gives him a reason to hold his terms.
+    pub(crate) fn unanswered_search(&self, today: NaiveDate) -> f32 {
+        let history = &self.mind.career.history;
+        let home = history.home;
+        if history.owner == 0
+            || history.owner != home.club
+            || history.unresolved.is_none_or(|date| date > today)
+            || !home.settled
+            || !home.available
+            || home.internal
+            || home.trial.is_some_and(|t| t.until > today)
+            || self.is_on_loan()
+            || self.statuses.has(PlayerStatusType::Trn)
+            || self.asks_only_for_a_bigger_stage()
+            || !self.can_seek_football_move(today)
+        {
+            return 0.0;
+        }
+        let seen = self.happiness.appearances_tracked >= MindSituation::TRACKED_APPS
+            && self
+                .squad_standing_view
+                .is_none_or(|v| v.squad_tier == TeamType::Main);
+        let share = if seen {
+            self.happiness.starter_ratio
+        } else {
+            0.0
+        };
+        let desire = self
+            .demand_for_football()
+            .max(0.5 + self.attributes.ambition / 40.0);
+        history.waiting_cost(
+            1.0 - CareerRunway::at(self.career_age(today)),
+            desire,
+            share,
+        )
+    }
+
     /// Live read of the player's [`MarketResignation`] curve. Non-zero
     /// while he is genuinely on the permanent market — listed (`Lst`) or
     /// formally requesting out (`Req`) — or while his own football has
@@ -396,9 +446,13 @@ impl Player {
     /// listed resigns from where his sit actually began, not from the
     /// paperwork date.
     pub fn market_resignation(&self, today: NaiveDate) -> f32 {
+        // A bid or enquiry alone establishes no alternative. Only a
+        // specific buyer's screen can exclude that buyer's own offer.
         let listed = self.statuses.has(PlayerStatusType::Lst);
         let requested = self.statuses.has(PlayerStatusType::Req);
-        let drought = self.football_drought(today);
+        let drought = self
+            .football_drought(today)
+            .max(self.unanswered_search(today));
         // A man who has DECIDED to drop a level, or to go home and
         // finish there, has already lowered his sights — that is what
         // the arc is. Without this a `Loa`-only player accrued no
@@ -423,7 +477,7 @@ impl Player {
             .map(|s| s.failed_scans)
             .filter(|_| !waiting_for_a_bigger_stage)
             .unwrap_or(0);
-        let days_on_the_market = if waiting_for_a_bigger_stage {
+        let days_on_the_market = if waiting_for_a_bigger_stage || !listed && !requested {
             0
         } else {
             self.days_available(today)
@@ -448,6 +502,9 @@ impl Player {
     pub fn on_availability_blocked(&mut self, date: NaiveDate, reason: AvailabilityBlockReason) {
         self.ensure_availability_state(date);
         if let Some(state) = self.availability_market.as_mut() {
+            if state.last_block.is_some_and(|(day, _)| day >= date) {
+                return;
+            }
             state.failed_scans = state.failed_scans.saturating_add(1);
             state.last_block = Some((date, reason));
         }
@@ -594,6 +651,45 @@ mod tests {
     }
 
     #[test]
+    fn one_block_per_day_and_a_bounded_cost_for_each_missed_window() {
+        use crate::club::player::mind::access::CareerHistory;
+        let mut history = CareerHistory::default();
+        let young = |h: &CareerHistory| h.waiting_cost(0., 0.8, 0.);
+        let veteran = |h: &CareerHistory| h.waiting_cost(0.9, 0.8, 0.);
+        assert_eq!(young(&history), 0.);
+        history.waiting_days = 120;
+        let short = young(&history);
+        history.waiting_days = 240;
+        let early = young(&history);
+        let late = veteran(&history);
+        assert!(short > 0. && early > short && late > early);
+        history.failed_windows = 1;
+        assert!(young(&history) > early);
+        assert!(veteran(&history) - late > young(&history) - early);
+        assert_eq!(history.waiting_cost(0.9, 0., 0.), 0.);
+        assert_eq!(history.waiting_cost(0.9, 0.8, 0.75), 0.);
+        history.waiting_days = 730;
+        assert_eq!(young(&history), 0.8);
+        history.waiting_days = u16::MAX;
+        history.failed_windows = u8::MAX;
+        assert_eq!(young(&history), veteran(&history));
+        assert_eq!(young(&history), 0.8);
+
+        let day = AvailabilityFixtures::d(2026, 8, 15);
+        let mut player = AvailabilityFixtures::player(day);
+        player
+            .statuses
+            .add(day - Duration::days(60), PlayerStatusType::Lst);
+        player.on_availability_blocked(day, AvailabilityBlockReason::WageTooHigh);
+        let once = player.market_resignation(day);
+        for _ in 0..10 {
+            player.on_availability_blocked(day, AvailabilityBlockReason::WageTooHigh);
+        }
+        assert_eq!(player.availability_market_state().unwrap().failed_scans, 1);
+        assert_eq!(player.market_resignation(day), once);
+    }
+
+    #[test]
     fn interest_resets_failed_streak_and_clears_block() {
         let today = AvailabilityFixtures::d(2026, 6, 15);
         let mut p = AvailabilityFixtures::player(today);
@@ -733,6 +829,52 @@ mod tests {
 
     /// A boy in an age-group side is where he belongs; the same season
     /// starts to count as he outgrows it.
+    #[test]
+    fn unanswered_searches_reach_the_market_without_a_listing_or_a_senior_stats_row() {
+        use crate::club::player::mind::access::{Blockage, CareerAccess};
+        let day = AvailabilityFixtures::d(2026, 8, 15);
+        let mut p = AvailabilityFixtures::player(day);
+        let access = CareerAccess {
+            club: 9,
+            available: true,
+            settled: true,
+            fixtures: Some(0),
+            senior_fixture: true,
+            cause: Some(Blockage::NoProgramme),
+            ..Default::default()
+        };
+        p.mind.career.history.observe(9, day, access);
+        assert_eq!(p.market_resignation(day), 0.0);
+        for week in 1..=52 {
+            p.mind
+                .career
+                .history
+                .observe(9, day + Duration::weeks(week), access);
+        }
+        let today = day + Duration::weeks(52);
+        let waiting = p.market_resignation(today);
+        assert!(waiting > 0.0);
+        p.mind.career.history.failed_windows = 1;
+        let missed = p.market_resignation(today);
+        assert!(missed > waiting);
+        let floor = p.level_floor(today, 8000);
+        for potential in [80, 95, 110, 150, 195] {
+            p.player_attributes.potential_ability = potential;
+            assert_eq!(p.level_floor(today, 8000), floor);
+        }
+        p.on_availability_interest(today);
+        assert_eq!(p.market_resignation(today), missed);
+        assert_eq!(p.level_floor(today, 8000), floor);
+        let later = today + Duration::days(31);
+        assert_eq!(p.market_resignation(later), missed);
+        p.mind.career.history.home.internal = true;
+        assert_eq!(p.market_resignation(later), 0.0);
+        p.mind.career.history.home.internal = false;
+        p.happiness.appearances_tracked = MindSituation::TRACKED_APPS;
+        p.happiness.starter_ratio = 0.7;
+        assert_eq!(p.market_resignation(later), 0.0);
+    }
+
     #[test]
     fn a_youth_season_counts_only_once_he_has_outgrown_the_age_group() {
         let today = AvailabilityFixtures::d(2026, 6, 15);

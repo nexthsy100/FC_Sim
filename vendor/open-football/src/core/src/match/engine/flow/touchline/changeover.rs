@@ -20,8 +20,7 @@
 //! time.
 
 use super::bench::Bench;
-use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
-use crate::r#match::{MatchContext, MatchField};
+use crate::r#match::{MATCH_TIME_INCREMENT_MS, MatchContext, MatchField};
 use nalgebra::Vector3;
 
 /// One change, as the picture sees it: two men and the three points between
@@ -568,7 +567,7 @@ impl SubstitutionBreak {
         // 1 000 ticks, which blows every patience in that file, so the ticks the
         // substitution spent are given back rather than charged to a man who was
         // standing still under orders.
-        let spent = spent_ms / PHYSICS_STEP_MS;
+        let spent = spent_ms / MATCH_TIME_INCREMENT_MS;
         if let Some(restart) = field.ball.awaiting_restart.as_mut() {
             restart.awarded_tick = restart.awarded_tick.saturating_add(spent);
             if let Some(settled) = restart.settled_tick.as_mut() {

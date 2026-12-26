@@ -75,7 +75,7 @@ For a senior continental club fixture the record SHALL retain the competition, f
 
 ### Requirement: A loan return records its cause and the parent spell it restores
 
-When a loan ends, the player's record SHALL store the effective return date, cause (end of spell, recall or cancellation) and the parent spell restored by that return. The association SHALL survive season rollover, squad changes and a later loan. A recorded return SHALL take precedence over inferred dates. A legacy record without the marker SHALL remain readable using the best recorded chronology.
+When a player returns from loan, his record SHALL retain the scheduled end when known, effective return date, cause and the parent spell restored by that return. The cause SHALL distinguish contractual expiry, an agreed borrower return, a parent recall for persistent underuse, a parent recall for emergency cover and an editor cancellation. Each automated early return SHALL retain the initiating club, intended first-team role and evidence used at the time. For underuse this includes known eligible first-team opportunities, minutes played, any agreed share and the review dates. For an emergency this includes the uncovered position and fixture. A later evaluation of his performances SHALL remain separate. The association SHALL survive season rollover, squad changes and a later loan. A recorded return SHALL take precedence over inferred dates. A legacy record without the marker SHALL remain readable using the best recorded chronology.
 
 A qualifying return SHALL place the parent above the final borrower row when they share the same latest campaign. A higher borrower season keeps priority over a lower return season, including while the parent is current. A return event alone SHALL NOT make a closed, empty parent registration visible, move a pre-loan appearance above the loan or give a later club the protection of the first career record.
 
@@ -120,6 +120,21 @@ A qualifying return SHALL place the parent above the final borrower row when the
 - **WHEN** a player returns from A through cancellation and leaves for B that day within the same campaign
 - **THEN** the career records the cancellation of A and places B above A without an empty parent stop between them
 - **AND** any later recall from B retains its own cause and cannot reorder A above B
+
+#### Scenario: The same clubs arrange two loans
+
+- **WHEN** a borrower returns a player for lack of minutes and the parent recalls him for emergency cover during a later loan to the same club
+- **THEN** each registration keeps its own dates, decision and evidence even if both restore the same parent spell
+
+#### Scenario: The player also played at youth level
+
+- **WHEN** the player records five youth appearances and zero first-team minutes before an early return
+- **THEN** his playing record retains the youth games while the decision records zero delivered first-team minutes
+
+#### Scenario: An older return has no specific reason
+
+- **WHEN** an earlier record shows the loan ended before the agreed date with only a generic end marker
+- **THEN** the record preserves the dates without assigning a club, sporting reason or editor action to the return
 
 ### Requirement: Career-history visibility is evidence-based
 
@@ -385,3 +400,45 @@ The same dated career facts SHALL produce the same ordered rows and statistics b
 - **WHEN** an established Juventus player plays eight games on loan at Bari, returns without a match and goes to Palermo on loan for twelve games in the same campaign
 - **THEN** Palermo with twelve precedes Bari with eight, both marked as loans
 - **AND** Juventus remains visible in the previous season with no new empty row between the loans
+
+### Requirement: Player statistics distinguish the competitions played
+
+The player’s current-season club statistics SHALL combine contributions only when they belong to the same competition and kind. Competition identity SHALL survive changes of team, country, squad and loan status. Separate leagues SHALL retain separate figures even if they share a display name. Repeated spells in the same competition SHALL contribute to one season total for that competition. Each appearance and its statistics SHALL contribute exactly once, including when a closed spell and the live spell are both present.
+
+#### Scenario: Two senior divisions and a return
+
+- **WHEN** a player starts four games in one division, nine in a second division and two more in the first division in the same season
+- **THEN** the first division records six starts and the second records nine
+- **AND** a previous season’s games in either division contribute nothing
+
+#### Scenario: The same competition for two clubs
+
+- **WHEN** a player starts twice for one club and appears once as a substitute for another in the same league and season, with ratings of 6, 7 and 8
+- **THEN** that league records two starts, one substitute appearance and a display average of 7.00
+- **AND** career history keeps each club’s own games
+
+#### Scenario: Two leagues have the same name
+
+- **WHEN** a player starts in two different competitions both displayed as Premier League, with one clean sheet in the first and two goals conceded in the second
+- **THEN** the player has two competition records, each with one start and only its own goalkeeper figures
+
+### Requirement: Friendly and youth games retain their club and competition
+
+The player’s record SHALL preserve each known friendly or youth competition within the club, campaign, historical division and loan or permanent spell it belongs to. When a squad has no separate career identity, the record SHALL associate its games with the club’s main registration and keep the competition the player appeared in. The breakdown SHALL retain the same contributions before and after transfer, loan return, season rollover or a repeat read. These games SHALL contribute zero official senior appearances and SHALL NOT make an otherwise hidden registration visible.
+
+#### Scenario: A youth appearance has a recorded loan
+
+- **WHEN** match records show two starts in the borrowing club’s U19 league during an active loan
+- **THEN** the loan’s competition breakdown has two U19 starts even with zero senior games
+- **AND** the owner and any permanent spell at the borrower receive none of those starts
+
+#### Scenario: Multiple friendly competitions in one spell
+
+- **WHEN** a player starts one U18 league match, appears once as a substitute in a different youth league and plays an unnamed preseason friendly in the same spell
+- **THEN** the breakdown has a separate line for each youth league and one generic friendly line
+- **AND** closing the spell preserves each line’s appearances and performance figures once
+
+#### Scenario: Older records lack a reliable competition
+
+- **WHEN** an earlier spell has an indivisible friendly total without a reliable competition identity and a later spell has two identified U19 games
+- **THEN** the older total remains available once as unidentified friendly play and the U19 competition receives only the two known games

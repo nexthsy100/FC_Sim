@@ -56,7 +56,7 @@
 //! kickoff — see `MatchStandard::measure`.
 
 use crate::PlayerPositionType;
-use crate::r#match::{MatchPlayer, StateProcessingContext};
+use crate::r#match::StateProcessingContext;
 use crate::r#match::player::strategies::players::ops::midfielder_skill::MidfielderSkillProfile;
 use std::env::var;
 
@@ -190,33 +190,19 @@ impl MidfieldRole {
     /// Pure in the frozen tick snapshot — no rolls, no memory — so two
     /// call sites in the same tick cannot disagree about who he is.
     pub fn read(ctx: &StateProcessingContext, profile: &MidfieldSkillView) -> Self {
-        Self::of_player(
-            ctx.player,
-            ctx.context.field_size.width as f32,
-            ctx.context.field_size.height as f32,
-            profile,
-        )
-    }
-
-    /// Build the same role from the live player record and pitch dimensions.
-    /// This lets the team attack planner reuse the exact role model without
-    /// fabricating a StateProcessingContext or its tick-local caches.
-    pub fn of_player(
-        player: &MatchPlayer,
-        field_width: f32,
-        field_height: f32,
-        profile: &MidfieldSkillView,
-    ) -> Self {
-        let slot = player.tactical_position.current_position;
+        let field_width = ctx.context.field_size.width as f32;
+        let field_height = ctx.context.field_size.height as f32;
+        let slot = ctx.player.tactical_position.current_position;
 
         // ── Station ──────────────────────────────────────────────────
         // His FORMATION slot, not where he is standing: a holder who has
         // followed the ball into the final third is still a holder, and
         // reading his live position would make the role oscillate with
         // the play — which is the opposite of what a role is for.
-        let slot_progress = player
+        let slot_progress = ctx
+            .player
             .side
-            .map(|s| s.attacking_progress_x(player.start_position.x, field_width))
+            .map(|s| s.attacking_progress_x(ctx.player.start_position.x, field_width))
             .unwrap_or(0.5);
         let banded = ((slot_progress - Self::BAND_DEEP) / (Self::BAND_HIGH - Self::BAND_DEEP))
             .clamp(0.0, 1.0);
@@ -242,7 +228,7 @@ impl MidfieldRole {
 
         // ── Width ────────────────────────────────────────────────────
         let centre_y = field_height * 0.5;
-        let slot_width = ((player.start_position.y - centre_y).abs() / (field_height * 0.42))
+        let slot_width = ((ctx.player.start_position.y - centre_y).abs() / (field_height * 0.42))
             .clamp(0.0, 1.0);
         let label_wide = matches!(
             slot,
@@ -375,13 +361,8 @@ pub struct MidfieldSkillView {
 
 impl MidfieldSkillView {
     pub fn from_profile(ctx: &StateProcessingContext, profile: &MidfielderSkillProfile) -> Self {
-        Self::from_player(ctx.player, profile)
-    }
-
-    /// Reuse the exact skill-view mapping outside a state-processing context.
-    pub fn from_player(player: &MatchPlayer, profile: &MidfielderSkillProfile) -> Self {
         let read = |raw: f32| (raw / 20.0).clamp(0.0, 1.0);
-        let s = &player.skills;
+        let s = &ctx.player.skills;
 
         // `progressive_selection` already blends vision / decisions /
         // passing on the profile's own curve; flair is what turns a

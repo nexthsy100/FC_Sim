@@ -9,7 +9,6 @@ use crate::r#match::player::diagnostics::defender_census::{
     DefenderCensus, HeaderBooking, HeaderRule,
 };
 use crate::r#match::player::events::{PlayerEvent, ShootingEventContext};
-use crate::r#match::player::strategies::players::ops::skill_composites as sc;
 use crate::r#match::player::strategies::players::{ShotType, WonHeader};
 use crate::r#match::{
     ConditionContext, MatchContext, StateChangeResult, StateProcessingContext,
@@ -50,11 +49,7 @@ impl StateProcessingHandler for DefenderHeadingState {
         let position = ctx.tick_context.positions.ball.position;
         if !MatchContext::cross_head_arrival_off()
             && ball.aerial_contest_winner == Some(me)
-            && PlayerReach::can_head_at(
-                position,
-                ctx.player,
-                sc::minute_from_ms(ctx.context.total_match_time),
-            )
+            && PlayerReach::can_head(position, ctx.player)
         {
             return Some(self.strike(ctx));
         }
@@ -84,13 +79,7 @@ impl StateProcessingHandler for DefenderHeadingState {
         }
         let falling = ctx.tick_context.positions.ball.velocity.z <= 0.0;
         if falling && !ctx.player.is_airborne() && ctx.ball().distance() <= Self::TAKE_OFF {
-            let apex = AerialReach::header_leap_for(
-                position.z,
-                PlayerReach::effective_jumping(
-                    ctx.player,
-                    sc::minute_from_ms(ctx.context.total_match_time),
-                ),
-            )
+            let apex = AerialReach::header_leap_for(position.z, ctx.player.skills.physical.jumping)
                 .max(Self::HOP);
             return Some(StateChangeResult::with_defender_state_and_event(
                 DefenderState::Heading,

@@ -31,7 +31,8 @@ use crate::{Club, ClubResult, Player};
 use chrono::{Datelike, NaiveDate};
 use log::debug;
 use rayon::iter::{IndexedParallelIterator, ParallelIterator};
-use rayon::prelude::IntoParallelRefMutIterator;
+use rayon::join;
+use rayon::prelude::{IntoParallelRefIterator, IntoParallelRefMutIterator};
 
 use crate::Team;
 use crate::country::{
@@ -67,7 +68,6 @@ pub struct CountryPendingState {
     pub immediate_results: Vec<LeagueResult>,
 }
 
-#[derive(Clone)]
 pub struct Country {
     pub id: u32,
     pub code: String,
@@ -152,6 +152,48 @@ pub struct Country {
     /// to?" is a question about a passport that no single country can
     /// answer. See [`crate::context::HomeLeagueTable`].
     pub home_leagues: HomeLeagueTable,
+}
+
+/// A large association can still be copying squads and transfer history
+/// after the other countries have finished. Split both during publication.
+impl Clone for Country {
+    fn clone(&self) -> Self {
+        let (clubs, transfer_market) = join(
+            || self.clubs.par_iter().cloned().collect(),
+            || self.transfer_market.clone(),
+        );
+        Self {
+            id: self.id,
+            code: self.code.clone(),
+            slug: self.slug.clone(),
+            name: self.name.clone(),
+            background_color: self.background_color.clone(),
+            foreground_color: self.foreground_color.clone(),
+            continent_id: self.continent_id,
+            leagues: self.leagues.clone(),
+            domestic_cup: self.domestic_cup.clone(),
+            playoffs: self.playoffs.clone(),
+            clubs,
+            reputation: self.reputation,
+            settings: self.settings.clone(),
+            generator_data: self.generator_data.clone(),
+            national_team: self.national_team.clone(),
+            u21_national_team: self.u21_national_team.clone(),
+            transfer_market,
+            economic_factors: self.economic_factors.clone(),
+            international_competitions: self.international_competitions.clone(),
+            media_coverage: self.media_coverage.clone(),
+            scout_visits: self.scout_visits.clone(),
+            regulations: self.regulations.clone(),
+            transfer_profile: self.transfer_profile.clone(),
+            retired_players: self.retired_players.clone(),
+            lookup: self.lookup.clone(),
+            last_snapshotted_season_year: self.last_snapshotted_season_year,
+            months_to_tournament: self.months_to_tournament,
+            tournament_clocks: self.tournament_clocks.clone(),
+            home_leagues: self.home_leagues.clone(),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Default)]
@@ -744,31 +786,24 @@ impl Country {
         match_results: Vec<MatchResult>,
     ) -> CountryMatchdayResults {
         let current_date = ctx.simulation.date.date();
-        let results =
+        let mut results =
             CountryMatchdayResults::route(self, &ctx, current_date, pending, match_results);
-
-        let clubs_results = CountryTicks::run(self, ctx, current_date, results.league_results());
-        let mut results = results.with_clubs(clubs_results);
-
+        let clubs_results = CountryTicks::run(self, ctx, current_date, &results.league_results);
         let lookup = CountryClubFanout::reconcile(self);
-        let (league_results, processed) = CountryLeagueFanout::run(
+        results.processed_match_results = CountryLeagueFanout::run(
             self,
             world,
-            results.take_league_results(),
+            &mut results.league_results,
             &lookup,
-            results.deferred_global_ops_mut(),
+            &mut results.deferred_global_ops,
         );
-        results.set_league_results(league_results);
-        results.record_processed(processed);
-
-        let clubs_results = CountryClubFanout::run(
+        CountryClubFanout::run(
             self,
             world,
-            results.take_clubs(),
+            clubs_results,
             &lookup,
-            results.deferred_global_ops_mut(),
+            &mut results.deferred_global_ops,
         );
-        let results = results.with_clubs(clubs_results);
         CountryClubFanout::restore(self, lookup);
         results
     }
@@ -1456,6 +1491,68 @@ pub(crate) mod fixture_calendar_tests {
             details: None,
             score,
             friendly: false,
+        }
+    }
+
+    #[test]
+    fn simultaneous_leagues_keep_their_order_and_season_flags_after_the_club_pass() {
+        let mut country = country_with_first_teams(64);
+        country.leagues.leagues.push(league(20, 2));
+        let date = KickoffClock::at(d(9, 12), CompetitionLevel::Senior, 0);
+        let mut pending = Vec::new();
+        let mut fixtures = Vec::new();
+        for (league, first) in [(10, 1), (20, 33)] {
+            let competition = country.league_mut(league).unwrap();
+            let teams: Vec<_> = (first..first + 32).map(|id| id * 10).collect();
+            competition.table = LeagueTable::new(&teams);
+            let mut tour = ScheduleTour::new(1, 16);
+            for pair in teams.as_chunks::<2>().0 {
+                let item = ScheduleItem::new(
+                    league,
+                    competition.slug.clone(),
+                    pair[0],
+                    pair[1],
+                    date,
+                    None,
+                );
+                fixtures.push(played_match(
+                    &item.id,
+                    league,
+                    &competition.slug,
+                    pair[0],
+                    pair[1],
+                ));
+                tour.items.push(item);
+            }
+            pending.push(Some(LeaguePendingState {
+                scheduled_matches: tour.items.iter().cloned().map(LeagueMatch::from).collect(),
+                table_result: LeagueTableResult {},
+                new_season_started: league == 20,
+            }));
+            competition.schedule = Schedule { tours: vec![tour] };
+        }
+        fixtures.reverse();
+        let result = run_process(
+            &mut country,
+            date,
+            CountryPendingState {
+                leagues: pending,
+                cup: None,
+                playoffs: vec![],
+                immediate_results: vec![],
+            },
+            fixtures,
+        );
+        assert!(result.clubs.is_empty());
+        assert_eq!(result.leagues.len(), 2);
+        for (i, league) in result.leagues.iter().enumerate() {
+            let id = [10, 20][i];
+            assert_eq!(league.league_id, id);
+            assert_eq!(league.new_season_started, id == 20);
+            assert!(league.match_results.is_none());
+            let (origin, games) = &result.processed_match_results[i];
+            assert_eq!((*origin, games.len(), games[0].league_id), (id, 16, id));
+            assert_eq!(country.league(id).unwrap().table.rows[0].played, 1);
         }
     }
 

@@ -16,7 +16,7 @@
 //! everything outside the mind reads when it wants to know where he
 //! thinks he is going.
 
-use super::anchors::{AnchorView, DreamKind};
+use super::anchors::{AnchorView, DreamDestination, DreamKind};
 use super::objective::OfferPriority;
 use super::organs::goals::GoalOrigin;
 use super::organs::memory::EpochDay;
@@ -231,6 +231,7 @@ impl ArcFormation<'_> {
         let not_playing = self.situation.has_playing_view()
             && self.situation.starter_ratio < CareerPlanner::NOT_PLAYING_SHARE;
         if not_playing
+            && self.situation.considers_senior_football()
             && self.situation.has_squad_view()
             && self.situation.is_settled()
             && !self.situation.is_on_loan
@@ -328,8 +329,6 @@ impl CareerPlan {
     /// Days a returnee gives the club to give him the look his record
     /// earned.
     pub const CLAIM_REVIEW_DAYS: u16 = 120;
-    /// Loans a man will go out on before the answer is a level drop.
-    pub const MAX_PROVE_ATTEMPTS: u8 = 2;
     /// Days a plan with no deadline of its own runs before he looks at
     /// it again. A season.
     pub const DEFAULT_REVIEW_DAYS: u16 = 365;
@@ -687,7 +686,7 @@ impl CareerPlanner {
         if !situation.is_settled() {
             return None;
         }
-        if anchors.reaches_above(situation.club_reputation) {
+        if anchors.reaches_above(situation.senior_standing()) {
             let holds = 0.3 + 0.6 * anchors.conviction;
             return Some((
                 CareerArc::StepUp,
@@ -742,7 +741,8 @@ impl CareerPlanner {
             CareerArc::StepUp if anchors.dream.is_some() => {
                 let a_returnee_still_benched =
                     plan.follows == Some(CareerArc::ClaimMyPlace) && !playing && !anchors.arrived;
-                !anchors.reaches_above(situation.club_reputation) && !a_returnee_still_benched
+                anchors.step_up_destination(situation.senior_standing()) == DreamDestination::Met
+                    && !a_returnee_still_benched
             }
             // Playing AT HIS OWN CLUB. A man out on loan and playing is
             // the plan working, not the plan finished — the spell's
@@ -751,7 +751,7 @@ impl CareerPlanner {
                 !situation.is_on_loan && playing
             }
             CareerArc::ClaimMyPlace | CareerArc::StepDownToPlay => playing,
-            CareerArc::FinishAtHome => !situation.is_abroad,
+            CareerArc::FinishAtHome => situation.at_home() == Some(true),
             // Steady states and open-ended ambitions: only a deadline
             // resolves these.
             CareerArc::StepUp | CareerArc::SettleAtMyLevel | CareerArc::StayAndLead => false,
@@ -775,7 +775,11 @@ impl CareerPlanner {
         // other than minutes are read without it.
         let playing = match Self::playing(situation) {
             Some(playing) => playing,
-            None if matches!(plan.arc, CareerArc::FinishAtHome | CareerArc::StepUp) => false,
+            None if matches!(plan.arc, CareerArc::FinishAtHome | CareerArc::StepUp)
+                || situation.access.cause.is_some() =>
+            {
+                false
+            }
             None => return Some(plan.defer(today, CareerPlan::WINDOW_REVIEW_DAYS)),
         };
 
@@ -785,11 +789,14 @@ impl CareerPlanner {
             CareerArc::BreakThroughHere => {
                 Self::review_break_through(plan, situation, today, runway, playing)
             }
-            // The loan never happened. He asks again while he is young
-            // enough, and accepts a permanent drop when he is not.
-            CareerArc::ProveOnLoan => {
-                Self::review_prove_on_loan(plan, situation, today, runway, playing)
-            }
+            // Only the personal review knows which main windows he spent
+            // seeking a loan and whether a permanent alternative suits him.
+            CareerArc::ProveOnLoan => (!playing || situation.is_on_loan).then(|| {
+                plan.defer(
+                    today,
+                    Self::review_days_for(CareerArc::ProveOnLoan, situation),
+                )
+            }),
             // The look he came home for. He got it, or he did not — and
             // which way he goes then is whether he has outgrown the
             // place or merely been passed over at it.
@@ -838,36 +845,6 @@ impl CareerPlanner {
         )
     }
 
-    fn review_prove_on_loan(
-        plan: &CareerPlan,
-        situation: &MindSituation,
-        today: EpochDay,
-        runway: f32,
-        playing: bool,
-    ) -> Option<CareerPlan> {
-        if plan.attempts + 1 >= CareerPlan::MAX_PROVE_ATTEMPTS && !playing {
-            return Some(
-                plan.succeed_with(
-                    CareerArc::StepDownToPlay,
-                    today,
-                    CareerPlan::DEFAULT_REVIEW_DAYS,
-                    runway,
-                )
-                .already_asked(),
-            );
-        }
-        if playing {
-            return None;
-        }
-        Some(
-            plan.retry(
-                today,
-                Self::review_days_for(CareerArc::ProveOnLoan, situation),
-            )
-            .already_asked(),
-        )
-    }
-
     fn review_claim_my_place(
         plan: &CareerPlan,
         situation: &MindSituation,
@@ -908,7 +885,7 @@ impl CareerPlanner {
         situation: &MindSituation,
         today: EpochDay,
     ) -> Option<CareerPlan> {
-        if !situation.is_abroad {
+        if situation.at_home() == Some(true) {
             return None;
         }
         Some(plan.retry(today, CareerPlan::DEFAULT_REVIEW_DAYS))
@@ -1355,6 +1332,31 @@ mod tests {
             ..ignored
         };
         assert!(CareerPlanner::is_answered(&step_up, &playing, &a_career));
+    }
+
+    #[test]
+    fn missing_club_facts_do_not_answer_a_plan() {
+        let mut s = Fx::settled();
+        let top = AnchorView {
+            dream: Some(DreamKind::ReachTheTop),
+            target_standing: 0.8,
+            ..AnchorView::default()
+        };
+        let step = Fx::plan(CareerArc::StepUp, 0);
+        let home = Fx::plan(CareerArc::FinishAtHome, 0);
+        assert!(!top.reaches_above(s.senior_standing()));
+        assert!(!CareerPlanner::is_answered(&step, &s, &top));
+        assert!(!CareerPlanner::is_answered(&home, &s, &top));
+        s.knows_countries = true;
+        s.set_senior_reputation(7800);
+        assert!(CareerPlanner::is_answered(&step, &s, &top));
+        assert!(CareerPlanner::is_answered(&home, &s, &top));
+        s.starter_ratio = 0.05;
+        assert!(!CareerPlanner::is_answered(
+            &Fx::step_up_after_a_claim(),
+            &s,
+            &top
+        ));
     }
 
     /// Only the claim review's step up waits for minutes. Any other plan to

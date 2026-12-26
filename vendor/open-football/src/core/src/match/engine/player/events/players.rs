@@ -6,6 +6,7 @@ use crate::club::player::PlayerTrait;
 use crate::lane_diag::LaneCensus;
 use crate::r#match::engine::ball::ball::AwaitedRestart;
 use crate::r#match::engine::ball::ball::FoulWalk;
+use crate::r#match::engine::ball::ball::KeeperResult;
 use crate::r#match::engine::ball::ball::MAX_OWNER_TRACK_DISTANCE;
 use crate::r#match::engine::ball::ball::RestartQuiet;
 #[cfg(feature = "match-logs")]
@@ -45,7 +46,7 @@ use crate::r#match::engine::ball::ball::{
     PossessionSource,
 };
 use crate::r#match::engine::environment::EnvModifiers;
-use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
+use crate::r#match::engine::flow::context::MATCH_TIME_INCREMENT_MS;
 use crate::r#match::engine::flow::context::PendingAdvantage;
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::flow::goal::GOAL_HEIGHT;
@@ -104,7 +105,6 @@ use crate::r#match::player::strategies::players::ops::goalkeeper_skill::{
 };
 use crate::r#match::player::strategies::players::ops::skill_composites as sc;
 use crate::r#match::player::strategies::players::ops::xg::ShotType;
-use crate::r#match::player::strategies::players::skills::SkillCurve;
 use crate::r#match::shared_states::{BlockChallenge, ChallengeKind, TackleOutcome};
 use crate::r#match::{
     ChanceDetail, GoalDetail, GoalPosition, HighlightSelector, MatchContext, MatchField,
@@ -1919,11 +1919,7 @@ impl PlayerEventDispatcher {
             .map_or(0.5, |p| sc::passing_execution(p, minute));
         let mut risk = 0.0_f32;
         let mut at_strike: Vec<(u32, f32)> = Vec::new();
-        for p in field
-            .players
-            .iter()
-            .filter(|p| p.team_id != passer_team && !p.off_pitch)
-        {
+        for p in field.players.iter().filter(|p| p.team_id != passer_team) {
             let ox = p.position.x - passer_position.x;
             let oy = p.position.y - passer_position.y;
             let along = ox * dx + oy * dy;
@@ -1949,7 +1945,7 @@ impl PlayerEventDispatcher {
                     miss,
                     pace,
                     arrives,
-                    1.0,
+                    0.0,
                     read,
                     delivery,
                     InterceptionContest::is_set_for_it(perp),
@@ -1986,7 +1982,6 @@ impl PlayerEventDispatcher {
                 .map(|p| {
                     let lite = MatchPlayerLite {
                         id: p.id,
-                        team_id: p.team_id,
                         position: p.position,
                         tactical_positions: p.tactical_position.current_position,
                     };
@@ -2423,7 +2418,7 @@ impl PlayerEventDispatcher {
                 Self::handle_request_ball_receive(id, field, context)
             }
             PlayerEvent::CommitFoul(foul) => Self::handle_commit_foul_event(foul, field, context),
-            PlayerEvent::Offside(id, _) => Self::handle_offside_event(id, field, context),
+            PlayerEvent::Offside(id, _) => Self::handle_offside_event(id, field),
             PlayerEvent::Handball(id, goal_bound) => {
                 Self::whistle_handball(id, goal_bound, field, context)
             }
@@ -2817,16 +2812,15 @@ impl PlayerEventDispatcher {
         if let Some(player) = field.get_player_mut(player_id) {
             player.on_tackle_won(zone);
         }
-        // Failed-dribble producer: the carrier lost a 1-v-1 to the
-        // tackler. Real engine doesn't separately resolve dribble
-        // duels in live play, so we use the tackle outcome as a
-        // proxy. This also gives the rating helper a non-zero
-        // attempted_dribbles signal for fullbacks / wingers who get
-        // tackled while attacking.
+        // A player dispossessed while shielding or preparing to pass
+        // has not necessarily tried to dribble past the tackler.
         if let Some(dispossessed) = dispossessed_id
+            && field.ball.carry_owner == Some(dispossessed)
+            && field.ball.challenged_by(player_id)
             && let Some(p) = field.get_player_mut(dispossessed)
         {
             p.statistics.add_failed_dribble();
+            field.ball.carry_opponents = [None; 3];
         }
         let carrier_velocity = dispossessed_id
             .and_then(|id| field.get_player(id))
@@ -3707,10 +3701,7 @@ impl PlayerEventDispatcher {
         const REACH: f32 = 40.0;
         let mut nearest = f32::MAX;
         let mut inside: u32 = 0;
-        for q in players
-            .iter()
-            .filter(|q| q.team_id != passer_team_id && !q.off_pitch)
-        {
+        for q in players.iter().filter(|q| q.team_id != passer_team_id) {
             let d = (q.position - passer_position).magnitude();
             if d < REACH {
                 inside += 1;
@@ -4355,7 +4346,7 @@ impl PlayerEventDispatcher {
             &field.players,
         );
         let traffic_lifted = event_model.cross_type.is_none()
-            && traffic.nearest <= Self::LIFT_TRIGGER_DISTANCE
+            && traffic.nearest < f32::MAX
             && !matches!(
                 trajectory_type,
                 TrajectoryType::Ground | TrajectoryType::LowDriven
@@ -4545,17 +4536,27 @@ impl PlayerEventDispatcher {
         horizontal_direction * (Ball::pass_pace(distance, conditions) * skill_modifier)
     }
 
-    /// How far down the lane a body has to be to count as stood at the
-    /// passer's feet. 40u = 5 m: within one defensive stride.
-    const LIFT_TRIGGER_DISTANCE: f32 = 40.0;
+    /// There must be room to clip the ball over a marker. Estimate its
+    /// height at the crossing from the same parabola the kick uses.
+    fn lift_over_marker(distance: f32, along: f32, skills: &PassSkills) -> f32 {
+        if along <= 0.0 || along >= distance {
+            return 0.0;
+        }
+        let shape = if distance < 200.0 {
+            TrajectoryType::Chip
+        } else {
+            TrajectoryType::MediumArc
+        };
+        let share = along / distance;
+        let height = 4.0 * share * (1.0 - share) * Self::target_apex(shape, distance);
+        let clearance = ((height - 1.0) / 1.5).clamp(0.0, 1.0);
+        let execution = (skills.technique + skills.passing) * 0.5;
+        clearance * skills.vision * execution
+    }
 
     /// Pick the shape of a pass from how far it has to travel and whether
-    /// a body is stood in the line of it. Distance is the one continuous
-    /// signal: inside 25 m the ball is rolled or driven, and from there the
-    /// odds of lifting it climb to a certainty at 60 m. A body at the
-    /// passer's feet does not put the ball in the air on its own — the dink
-    /// over him is a vision-and-touch minority; most players slide it past
-    /// him on the deck and let the interception model settle it.
+    /// a body is stood in the line of it. When clear, the odds of lifting
+    /// the pass increase with its length from 25 to 60 metres.
     fn select_trajectory_type_contextual(
         horizontal_distance: f32,
         skills: &PassSkills,
@@ -4566,7 +4567,6 @@ impl PlayerEventDispatcher {
         players: &[MatchPlayer],
     ) -> TrajectoryType {
         let traffic = Self::scan_passing_lane(from_position, to_position, passer_team_id, players);
-        let pressed_lane = traffic.nearest <= Self::LIFT_TRIGGER_DISTANCE;
         let metres = horizontal_distance * 0.125;
 
         // 0 at 25 m → 1 at 60 m.
@@ -4576,13 +4576,13 @@ impl PlayerEventDispatcher {
         // Of the balls on the deck, the drive takes over from the roll.
         let drive = ((metres - 12.0) / 20.0).clamp(0.0, 1.0);
 
-        if pressed_lane {
-            // A dink is a short-range answer: past 25 m the ball that goes
-            // over him is the long ball below, not a chip.
-            let vision_p = SkillCurve::new(skills.vision * 20.0, 14.0, 0.6).probability();
-            if rng.bernoulli(vision_p * 0.30 * (1.0 - air)) {
-                return TrajectoryType::Chip;
-            }
+        let lift = Self::lift_over_marker(horizontal_distance, traffic.nearest, skills);
+        if lift > 0.0 && rng.bernoulli(lift * (1.0 - air)) {
+            return if metres < 25.0 {
+                TrajectoryType::Chip
+            } else {
+                TrajectoryType::MediumArc
+            };
         }
 
         if rng.bernoulli(air) {
@@ -4606,9 +4606,7 @@ impl PlayerEventDispatcher {
 
     /// How far down the passing lane the closest opponent stands.
     ///
-    /// Whether a body matters depends on whether it is at the passer's
-    /// feet or thirty yards away — see `LIFT_TRIGGER_DISTANCE` in
-    /// `select_trajectory_type_contextual`.
+    /// Only active opponents can contest a delivery.
     fn scan_passing_lane(
         from_position: &Vector3<f32>,
         to_position: &Vector3<f32>,
@@ -4626,7 +4624,7 @@ impl PlayerEventDispatcher {
         let mut traffic = LaneTraffic::default();
         for player in players {
             // Only count opponents
-            if player.team_id == passer_team_id {
+            if player.team_id == passer_team_id || player.off_pitch {
                 continue;
             }
 
@@ -5259,15 +5257,7 @@ impl PlayerEventDispatcher {
             return false;
         }
         let outcome = BlockChallenge::between(challenger, owner, context)
-            .resolve(
-                &context.rng,
-                context.psychology.get(claimer),
-                "player_event_tackle",
-                challenger.id,
-                owner.id,
-                challenger.team_id,
-                owner.team_id,
-            );
+            .resolve(&context.rng, context.psychology.get(claimer));
         let missed = (outcome == TackleOutcome::Missed).then_some(ChallengeKind::Block);
         if let Some(player) = field.get_player_mut(claimer) {
             player.on_challenge_spent(missed);
@@ -5713,7 +5703,7 @@ impl PlayerEventDispatcher {
         // the shot-accuracy error model is calibrated against.
         let mut pressure_24u: u32 = 0;
         if let Some(side) = shooter_side {
-            for other in field.players.iter().filter(|p| !p.off_pitch) {
+            for other in field.players.iter() {
                 if other.id == shooter_id {
                     continue;
                 }
@@ -5736,7 +5726,7 @@ impl PlayerEventDispatcher {
         let gk_distance = field
             .players
             .iter()
-            .filter(|p| p.side != shooter_side && !p.off_pitch)
+            .filter(|p| p.side != shooter_side)
             .find(|p| {
                 matches!(
                     p.tactical_position.current_position.position_group(),
@@ -6467,7 +6457,7 @@ impl PlayerEventDispatcher {
             && shot_lane_distance > 10.0
             && let Some(side) = setup.shooter_side
         {
-            for other in field.players.iter().filter(|p| !p.off_pitch) {
+            for other in field.players.iter() {
                 if other.id == shoot_event_model.from_player_id {
                     continue;
                 }
@@ -6977,16 +6967,10 @@ impl PlayerEventDispatcher {
     fn note_shot_strike_census(
         setup: &ShotSetup,
         shoot_event_model: &ShootingEventContext,
-        xg: f32,
         field: &mut MatchField,
         context: &mut MatchContext,
     ) {
         use std::sync::atomic::Ordering;
-        // Ball holds one in-flight shot snapshot. If another strike is
-        // launched before the previous flight reaches a terminal state,
-        // close the previous diagnostic episode explicitly rather than
-        // silently overwriting its identity.
-        field.ball.supersede_shot_census(context);
         FATE_STRUCK.fetch_add(1, Ordering::Relaxed);
         FATE_STRUCK_DIST_X100.fetch_add(
             (setup.horizontal_distance * 100.0) as u64,
@@ -6995,10 +6979,6 @@ impl PlayerEventDispatcher {
         field.ball.census_shot_live = true;
         field.ball.census_shot_dist = setup.horizontal_distance;
         field.ball.census_shot_side = setup.shooter_side;
-        field.ball.census_shot_shooter_id = shoot_event_model.from_player_id;
-        field.ball.census_shot_tick = field.ball.last_shot_struck_tick;
-        field.ball.census_shot_xg = xg;
-        field.ball.census_shot_xgot = field.ball.last_shot_xgot;
         if let Some(side) = setup.shooter_side {
             let tick = context.current_tick();
             context
@@ -7006,6 +6986,7 @@ impl PlayerEventDispatcher {
                 .get_mut()
                 .note_strike(field, side.opposite(), tick);
         }
+        let _ = shoot_event_model;
     }
 
     /// Project where the ball crosses the goal line and commit the
@@ -7378,8 +7359,7 @@ impl PlayerEventDispatcher {
         let span_y = goal_line_y - ball_y;
         let span = (span_x * span_x + span_y * span_y).sqrt().max(1.0);
         for p in field.players.iter_mut() {
-            if p.off_pitch
-                || p.side != Some(defending_side)
+            if p.side != Some(defending_side)
                 || p.tactical_position.current_position.position_group()
                     == PlayerFieldPositionGroup::Goalkeeper
             {
@@ -7521,6 +7501,8 @@ impl PlayerEventDispatcher {
         Self::apply_shot_spin(&setup, &placement, &launch, field);
         // Shorter flight protection for shots — allows defenders/GK to claim sooner
         field.ball.flags.in_flight_state = 40;
+        #[cfg(feature = "match-logs")]
+        Self::note_shot_strike_census(&setup, &shoot_event_model, field, context);
         Self::cache_shot_target(
             &setup,
             &placement,
@@ -7528,31 +7510,6 @@ impl PlayerEventDispatcher {
             &launch,
             field,
             context,
-        );
-        // Capture the complete strike identity only after the projected
-        // crossing has stamped xGOT. This snapshot survives gameplay resets.
-        #[cfg(feature = "match-logs")]
-        Self::note_shot_strike_census(&setup, &shoot_event_model, xg, field, context);
-        // Diagnostic-only link between the pre-shot xG ledger, the strike
-        // that was actually launched, and the post-shot keeper expectation.
-        // The tick + shooter pair is reused by ShotFate when the flight ends.
-        #[cfg(feature = "match-logs")]
-        println!(
-            "[FC_Sim][ShotLaunch] tick={} shooter_id={} team_id={} shot_type={:?} xg_recorded={:.4} xgot={:.4} distance_m={:.2} shooter_x_m={:.2} shooter_y_m={:.2} pressure_5u={} pressure_10u={} pressure_24u={} on_target={} speed_mps={:.2}",
-            field.ball.census_shot_tick,
-            field.ball.census_shot_shooter_id,
-            setup.shooter_team_id,
-            setup.shot_type,
-            field.ball.census_shot_xg,
-            field.ball.census_shot_xgot,
-            setup.horizontal_distance * 0.125,
-            setup.shooter_position.x * 0.125,
-            setup.shooter_position.y * 0.125,
-            setup.pressure_5u,
-            setup.pressure_10u,
-            setup.pressure_24u,
-            launch.on_target,
-            launch.final_velocity.norm() * 0.125 / 0.01,
         );
     }
 
@@ -7854,6 +7811,11 @@ impl PlayerEventDispatcher {
         }
 
         if let Some(team_id) = field.get_player(player_id).map(|p| p.team_id) {
+            let carrier = field
+                .ball
+                .controlled_by
+                .filter(|id| field.ball.current_owner == Some(*id));
+            Self::credit_take(player_id, carrier, field, context);
             field
                 .ball
                 .take_into_hands(player_id, team_id, context.current_tick());
@@ -8083,31 +8045,7 @@ impl PlayerEventDispatcher {
         let call_prob = context
             .referee
             .foul_call_prob(&context.environment, call_ctx);
-        let call_roll = context.rng.unit_f32();
-        let called = call_roll < call_prob;
-        static HOME_FOUL_CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        static AWAY_FOUL_CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        static HOME_FOUL_WHISTLES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        static AWAY_FOUL_WHISTLES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let (attempts, whistles) = if call_ctx.fouled_team_is_home {
-            (&HOME_FOUL_CALLS, &HOME_FOUL_WHISTLES)
-        } else {
-            (&AWAY_FOUL_CALLS, &AWAY_FOUL_WHISTLES)
-        };
-        let event_index = attempts.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-        if called {
-            whistles.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        }
-        if event_index <= 256 {
-            println!("[FC_Sim][HomeAdvantageRefereeOutcome] fouled_team_is_home={} event={} severity={:?} source={:?} location={:?} probability={:.5} roll={:.5} called={} home_calls={} home_whistles={} away_calls={} away_whistles={}",
-                call_ctx.fouled_team_is_home, event_index, severity, source, call_ctx.location,
-                call_prob, call_roll, called,
-                HOME_FOUL_CALLS.load(std::sync::atomic::Ordering::Relaxed),
-                HOME_FOUL_WHISTLES.load(std::sync::atomic::Ordering::Relaxed),
-                AWAY_FOUL_CALLS.load(std::sync::atomic::Ordering::Relaxed),
-                AWAY_FOUL_WHISTLES.load(std::sync::atomic::Ordering::Relaxed));
-        }
-        if !called {
+        if context.rng.unit_f32() >= call_prob {
             // Missed / waved-on contact. Nothing is recorded: no foul
             // stat, no card, no restart. Play continues. This is the
             // marginal-call behaviour that lets a lenient referee
@@ -8630,7 +8568,7 @@ impl PlayerEventDispatcher {
         } else {
             RefereeProfile::BOOKING_PAUSE_MS
         };
-        let until = context.current_tick() + pause_ms / PHYSICS_STEP_MS;
+        let until = context.current_tick() + pause_ms / MATCH_TIME_INCREMENT_MS;
         if let Some(restart) = field.ball.awaiting_restart.as_mut() {
             restart.hold_until(DeadTime::Booking, until);
         }
@@ -8648,16 +8586,7 @@ impl PlayerEventDispatcher {
             .record_negative(fouler_id, NegativeEvent::YellowCard, psych_tick);
 
         if ends_with_red && let Some(team_id) = field.get_player(fouler_id).map(|p| p.team_id) {
-            // A dismissal ends this player's appearance just like an
-            // unreplaced injury or substitution. Capture the stat line and
-            // physical state at the sending-off minute before parking him
-            // beyond the touchline; otherwise the final-whistle collector
-            // credits him with the rest of the match.
-            if let Some(player) = field.get_player(fouler_id) {
-                context.record_departure(player);
-            }
             field.take_off(fouler_id, context.coach_for_team(team_id).spare_line());
-            context.players.remove_player(fouler_id);
             context.on_sending_off(team_id);
             // Roster effectively changed (one fewer active player) —
             // invalidate the cached team skill composites.
@@ -8869,16 +8798,7 @@ impl PlayerEventDispatcher {
     /// goes up — where the offence happened, with nothing moved and the
     /// taker walking — so the only thing left for the handler is the
     /// player's own count.
-    fn handle_offside_event(
-        offside_player_id: u32,
-        field: &mut MatchField,
-        _context: &MatchContext,
-    ) {
-        #[cfg(feature = "match-logs")]
-        crate::r#match::player::diagnostics::motion_diag::MotionDiagnostics::note_stoppage_event(
-            crate::r#match::player::diagnostics::motion_diag::STOPPAGE_OFFSIDE,
-            _context.total_match_time,
-        );
+    fn handle_offside_event(offside_player_id: u32, field: &mut MatchField) {
         if let Some(player) = field.players.iter_mut().find(|p| p.id == offside_player_id) {
             player.statistics.offsides += 1;
         }
@@ -9083,6 +9003,15 @@ impl PlayerEventDispatcher {
         // term every week regardless of how he played — the volume-pays
         // failure the keeper rating model exists to avoid.
         let from_the_gloves = field.ball.held_in_hands;
+        if from_the_gloves {
+            field.ball.keeper_contact(clearer_id, KeeperResult::Drop);
+        } else if field.get_player(clearer_id).is_some_and(|p| {
+            p.keeper_motion
+                .and_then(|m| m.action)
+                .is_some_and(|a| a.goes_down())
+        }) {
+            field.ball.keeper_contact(clearer_id, KeeperResult::Block);
+        }
 
         // A clearance is a release: it ends any hold and, for a keeper,
         // arms Law 12's second-touch bar until somebody else plays it.
@@ -9336,11 +9265,6 @@ impl PlayerEventDispatcher {
         ) else {
             return;
         };
-        #[cfg(feature = "match-logs")]
-        crate::r#match::player::diagnostics::motion_diag::MotionDiagnostics::note_stoppage_event(
-            crate::r#match::player::diagnostics::motion_diag::STOPPAGE_FOUL,
-            context.total_match_time,
-        );
         // Measure the taker's penalty composite ONCE per awarded penalty.
         // Noting it where the profile is built instead would weight the
         // mean by how many ticks he stands over the ball, and the value
@@ -9693,6 +9617,19 @@ mod pass_ballistics_tests {
     /// Peak height in metres.
     fn apex(v: &Vector3<f32>) -> f32 {
         Ball::apex_for_launch(v.z)
+    }
+
+    #[test]
+    fn a_skillful_passer_can_clip_over_a_marker_when_the_arc_clears_him() {
+        let lift = PlayerEventDispatcher::lift_over_marker;
+        let mut passer = skills();
+        let middle = lift(160.0, 80.0, &passer);
+        assert!(middle > 0.0 && middle < 1.0);
+        assert_eq!(lift(160.0, f32::MAX, &passer), 0.0);
+        assert_eq!(lift(160.0, 4.0, &passer), 0.0);
+        assert_eq!(lift(160.0, 156.0, &passer), 0.0);
+        passer.vision *= 0.5;
+        assert!(lift(160.0, 80.0, &passer) < middle);
     }
 
     #[test]

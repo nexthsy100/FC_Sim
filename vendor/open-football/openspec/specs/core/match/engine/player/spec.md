@@ -697,25 +697,58 @@ When he already owns the ball, he SHALL always use the same decision between pic
 - **THEN** he chooses between picking it up and playing it with his feet by the same rule, whichever state won him the ball
 
 ### Requirement: A goalkeeper meets a man through on goal with one plan
-An opponent may carry the ball toward goal with no defender goal-side of him. When that happens the goalkeeper SHALL:
-- close him down at running pace to a stand-off point on the line from his goal to the ball;
-- hold that point, without sprinting at the ball;
-- go to ground at the ball only once it is inside his own spread;
-- set himself for the shot if it is struck first.
 
-This SHALL hold whichever state he was in when the one-on-one began. A carrier who is covered by a defender SHALL be left to the defence.
+When an opponent carries the ball directly toward goal through an uncovered lane, an available goalkeeper SHALL close at running pace to a reachable stand-off point on the line from goal to the ball and brake there. He SHALL hold the depth he has gained while the same runner continues straight at him. He SHALL track a cut across goal from the runner's movement and keep within his sweep limit. He SHALL NOT sprint through the point at a ball under close control.
+
+The keeper SHALL stay upright until a low ball comes inside his own spread. If a legal attempt is physically possible, he SHALL commit to a low smother while still in front of the runner, at the latest on the final reachable touch. A shot struck first SHALL take priority. A loose touch the keeper can reach first SHALL be played as a loose ball. Assignment of a pass before the receiver's first touch SHALL NOT count as a controlled dribble.
+
+These decisions SHALL be the same from every starting state in which he is free to act and with replay recording disabled. A carrier covered by a defender in his path SHALL be left to the defence. The keeper SHALL be free to recover when the runner turns away, gets past him or loses the direct route to goal.
 
 #### Scenario: The same one-on-one from two starting states
 - **WHEN** the same breakaway begins once with the keeper at his rest point and once while he is recovering his position
 - **THEN** he closes down to the same stand-off point and holds it in both
 
 #### Scenario: He does not sprint at a man in control
-- **WHEN** a carrier through on goal keeps the ball under close control
-- **THEN** the keeper arrives at his stand-off point and stands there, rather than running through it at the ball
+- **WHEN** a carrier through on goal keeps the ball under close control outside the keeper's spread
+- **THEN** the keeper arrives at his stand-off point and holds it without running through it at the ball
 
 #### Scenario: A covered carrier is the defence's
 - **WHEN** a defender is goal-side of the carrier and in his path
 - **THEN** the keeper does not come out to meet the carrier
+
+#### Scenario: A straight dribble closes the gap
+- **WHEN** a fit keeper is set 8 m off the centre of his line and an uncovered opponent carries the ball straight at him from 13 m at 4 m/s without shooting, passing or losing control
+- **THEN** the keeper gives up at most 0.25 m of depth before making one low attempt in front of the runner
+- **AND** the attempt begins only within his spread and before the runner draws level, at either goal
+
+#### Scenario: A quick runner follows the initial close
+- **WHEN** the keeper comes out before an uncovered runner reaches the area and that runner keeps advancing centrally at speed
+- **THEN** he brakes in time to face the runner and holds the angle until he can smother or the play changes
+- **AND** he does not retreat to recreate the original separation as the runner closes
+
+#### Scenario: The runner cuts across goal
+- **WHEN** two otherwise identical controlled runs pass through the same spot, one straight and one cutting across goal
+- **THEN** the keeper anticipates the cut toward the new lane while keeping his goal covered
+- **AND** if the runner has already passed beyond his reach, he recovers without diving through the runner from behind
+
+#### Scenario: The striker knocks the ball ahead
+- **WHEN** the ball breaks free within a stride of the same runner and the keeper can reach it first inside his sweep limit
+- **THEN** he goes to intercept it immediately, even if the duel has just started
+- **AND** if the runner will reach it first, he protects the angle without a speculative dive
+
+#### Scenario: A pass is still on its way
+- **WHEN** a receiver is running toward goal and has been assigned a nearby pass but has yet to control it
+- **THEN** the keeper judges the moving ball on its path and makes no challenge against the receiver as a carrier
+
+#### Scenario: The striker shoots early
+- **WHEN** a runner shoots before the keeper has committed to a smother
+- **THEN** the keeper responds to the shot from his actual position with the reaction delay appropriate to his movement
+- **AND** he makes no separate challenge against the former carrier
+
+#### Scenario: The threat changes
+- **WHEN** the runner passes, turns away or gains effective defensive cover before the ball is in reach
+- **THEN** the keeper releases his stand-off point and responds to the new play
+- **AND** a later breakaway starts with a fresh approach
 
 ### Requirement: A goalkeeper on the ground gets up before he can save again
 A goalkeeper who goes to ground, whether in a dive, a smother or a block, SHALL stay down for a time that his agility and balance shorten. While he is down he SHALL:
@@ -1575,3 +1608,75 @@ A composed player who plays out from the back SHALL ride pressure that makes a l
 #### Scenario: The limited player puts it out more readily
 - **WHEN** a composed player who plays out from the back and a limited one are each pinned at the touchline under the same pressure with the same outs
 - **THEN** the limited player puts the ball out more often than the composed one
+
+### Requirement: The keeper turns into a collection and brakes on his feet
+
+The simulated goalkeeper SHALL have a facing direction independent of his velocity. His facing, momentum, footing and physical ability SHALL constrain the distance and direction he can cover before contact. On a committed approach to a loose ball, cross or one-on-one stand-off point he SHALL turn into the approach, drive toward the reachable meeting point and brake for the next action. These constraints SHALL apply with replay recording disabled.
+
+#### Scenario: He changes from retreating to collecting
+- **WHEN** a keeper dropping toward his line becomes favourite for an uncontested ball behind one shoulder and has room for a run
+- **THEN** he opens toward the interception, accelerates into forward steps and arrives under control
+- **AND** during the approach from rest or after braking, every running step above 2 m/s has a positive forward component relative to his body
+- **AND** the same approach works at both goals, including after the sides change ends
+
+#### Scenario: A turn costs time
+- **WHEN** the same keeper starts from rest facing first toward and then directly away from an uncontested stationary ball six metres away
+- **THEN** he reaches it in both trials and takes longer in the second
+- **AND** he neither rotates through a half turn in one tick nor reaches running speed backwards while turning
+
+#### Scenario: The target changes while he is running
+- **WHEN** a deflection places a new reachable target behind a keeper running toward the old target
+- **THEN** he brakes or rounds the turn across successive ticks before accelerating back
+- **AND** a steady target thereafter produces one approach without repeated overshoots or oscillation between pursuit and return
+
+#### Scenario: He protects his goal
+- **WHEN** the keeper is adjusting his angle or giving ground with a live threat in front of him
+- **THEN** he can shuffle or backpedal while facing play, open sideways for a faster recovery and settle on the defensive target without chasing the ball
+- **AND** he respects the 4 m/s set limit, the one-on-one stand-off and his sweep limit
+
+#### Scenario: He meets an exposed runner before the box
+- **WHEN** an uncovered attacker is running straight at goal and will reach the area within the keeper's approach time
+- **THEN** the keeper starts closing the angle before the attacker enters the area, brakes at his stand-off point and stays inside his sweep limit
+- **AND** he holds his defensive position if a teammate covers the run or the attacker turns away
+
+#### Scenario: A backpass has yet to reach his feet
+- **WHEN** a rolling pass is assigned to the keeper while it is still outside his control radius
+- **THEN** he keeps moving into the path of the pass until his first touch
+- **AND** he uses his feet when the backpass cannot be handled
+
+#### Scenario: He prepares a goal kick
+- **WHEN** the keeper backs away from the stationary ball to his run-up mark
+- **THEN** he may step backwards watching the ball, stop at the mark and approach facing the kick without entering a gather
+
+### Requirement: A keeper commits his body to a reachable interception at takeoff
+
+The keeper SHALL select a standing action, low smother, lateral dive or upright jump according to the incoming path, the time available after reaction, his momentum and the reach he can achieve. For a leap he SHALL use the expected place, height and time of the encounter and his own spring to set takeoff and flight. A low smother SHALL require a reachable low meeting point during the action, whether the ball is at a carrier's feet or travelling independently. A split-step SHALL remain a readiness movement. The keeper SHALL receive no extra time, reach or knowledge of a later deflection.
+
+#### Scenario: Two crosses at different heights
+- **WHEN** the same keeper can claim one cross standing and a higher one only by jumping
+- **THEN** he stays grounded for the first and pushes off in time to reach the second during a single rise and descent
+- **AND** a later arrival of the same high ball delays his push-off when he has time to wait
+
+#### Scenario: A shot across the keeper
+- **WHEN** a low drive and a high shot call for dives to the same side
+- **THEN** he pushes across toward their predicted crossings at his depth, with a lower trajectory for the drive
+- **AND** a keeper caught moving takes the existing reaction penalty, and a penalty dive respects his committed guess
+
+#### Scenario: The ball passes him in flight
+- **WHEN** a cross passes over him, a shot is parried or a catch changes his possession while airborne
+- **THEN** absent an external collision his horizontal velocity remains the takeoff velocity until landing, with one continuous vertical arc
+- **AND** he can adjust his reach but cannot stop, reverse, chase the deflection or launch a second time in the air
+
+#### Scenario: Landing depends on the action
+- **WHEN** a keeper lands after a missed high claim, a diving parry or a smother with the ball
+- **THEN** he lands on his feet after the high claim and goes to ground after the dive or smother
+- **AND** a grounded keeper retains any legal hold, moves at most 1.5 m/s and regains his feet before he can dive again, with recovery time governed by agility and balance
+
+#### Scenario: A high pass travels across the keeper
+- **WHEN** a pass travels toward the goal area but stays above the keeper's reach throughout its passage across him
+- **THEN** he stays on his feet and tracks play without launching a low smother beneath the ball
+
+#### Scenario: A low ball is moving into reach
+- **WHEN** the keeper goes down for a low ball that will meet him after his push
+- **THEN** he extends toward its expected meeting point with the time and momentum available
+- **AND** he lands and recovers even if the attacker takes the ball away

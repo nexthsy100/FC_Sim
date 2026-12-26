@@ -1,6 +1,4 @@
 use crate::r#match::defenders::states::DefenderState;
-#[cfg(feature = "match-logs")]
-use crate::r#match::player::diagnostics::defender_census::DefenderCensus;
 use crate::r#match::defenders::states::shared::{
     ActivityIntensity, DefenderCondition, DefenderRead, ReadLevel,
 };
@@ -53,8 +51,6 @@ impl StateProcessingHandler for DefenderPressingState {
                 .rng
                 .bernoulli(RecoveryChallenge::commits_now(ctx, distance, lead))
         {
-            #[cfg(feature = "match-logs")]
-            DefenderCensus::note_pressing_to_tackling();
             return Some(
                 StateChangeResult::with_defender_state(DefenderState::Tackling)
                     .with_staged_challenge(ChallengeKind::Slide),

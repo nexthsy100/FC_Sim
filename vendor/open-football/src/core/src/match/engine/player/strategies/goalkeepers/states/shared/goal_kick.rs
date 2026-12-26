@@ -49,9 +49,6 @@
 use crate::PlayerFieldPositionGroup;
 use crate::r#match::goalkeepers::states::state::GoalkeeperState;
 use crate::r#match::{MatchPlayer, PlayerSide, StateProcessingContext};
-use crate::r#match::player::strategies::players::ops::goalkeeper_skill::{
-    GoalkeeperSkillInputs, GoalkeeperSkillProfile,
-};
 use nalgebra::Vector3;
 use std::env::var;
 
@@ -127,19 +124,11 @@ impl KeeperGoalKick {
         spot: Vector3<f32>,
         players: &[MatchPlayer],
         patience: f32,
-        minute: u32,
     ) -> bool {
-        let profile = GoalkeeperSkillProfile::from_player(
-            taker,
-            &GoalkeeperSkillInputs {
-                minute,
-                condition_pct: (taker.player_attributes.condition as f32 / 10_000.0)
-                    .clamp(0.0, 1.0),
-            },
-        );
-        let kick_skill = profile.kicking_power;
-        let short_skill = profile.short_distribution;
-        let composure = profile.composure;
+        let gk = &taker.skills.goalkeeping;
+        let kick_skill = (gk.kicking / 20.0).clamp(0.0, 1.0);
+        let short_skill = ((gk.passing + gk.first_touch) / 40.0).clamp(0.0, 1.0);
+        let composure = (taker.skills.mental.composure / 20.0).clamp(0.0, 1.0);
         let on_pitch = |p: &&MatchPlayer| p.side.is_some() && !p.off_pitch && p.id != taker.id;
         let flat =
             |a: Vector3<f32>, b: Vector3<f32>| Vector3::new(a.x - b.x, a.y - b.y, 0.0).norm();
@@ -173,10 +162,10 @@ impl KeeperGoalKick {
 
     /// The same decision from inside the keeper's own state machine.
     pub fn goes_long_from_ctx(ctx: &StateProcessingContext) -> bool {
-        let profile = GoalkeeperSkillProfile::from_ctx(ctx);
-        let kick_skill = profile.kicking_power;
-        let short_skill = profile.short_distribution;
-        let composure = profile.composure;
+        let gk = &ctx.player.skills.goalkeeping;
+        let kick_skill = (gk.kicking / 20.0).clamp(0.0, 1.0);
+        let short_skill = ((gk.passing + gk.first_touch) / 40.0).clamp(0.0, 1.0);
+        let composure = (ctx.player.skills.mental.composure / 20.0).clamp(0.0, 1.0);
         let squeezing = ctx.players().opponents().nearby(200.0).count() as f32;
         let press = ((squeezing - 1.0) / 3.0).clamp(0.0, 1.0);
         let free_short = ctx

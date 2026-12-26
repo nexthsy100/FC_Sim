@@ -171,6 +171,122 @@ impl Contest {
 }
 
 #[test]
+fn a_left_back_competes_against_the_actual_full_back_and_still_needs_evidence() {
+    use crate::club::staff::coach::projection::BorrowerPlayingTime;
+    use crate::{PlayerClubContract, PlayerSquadStatus};
+    use std::iter::once;
+
+    let eligible = |challenger: &Player, regular_level| {
+        let contest = Contest::new(TeamType::Reserve, regular_level);
+        let team = &contest.team;
+        let ctx = SelectionContext {
+            date: today(),
+            match_importance: 1.0,
+            eligibility: FixtureEligibility {
+                team_id: team.id,
+                club_id: Some(team.club_id),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let mut engine = ScoringEngine::for_fixture(&contest.coach, team, &ctx);
+        let pool: Vec<_> = team.players.iter().chain(once(challenger)).collect();
+        engine.prepare(&pool, &contest.coach, team.club_id, team.id, ctx.date);
+        let tactics = team.tactics();
+        let opposite = PlayerPositionType::DefenderRight;
+        if challenger.contract_loan.is_some() {
+            assert!(
+                engine
+                    .reading_for(challenger, opposite, TacticalDuty::Defend)
+                    .for_shirt()
+                    .is_none()
+            );
+        }
+        FixtureCandidates::read(team, &pool, &ctx, &tactics, &engine)
+            .starters(&tactics)
+            .iter()
+            .any(|p| p.id == CHALLENGER)
+    };
+    let mut p = player(CHALLENGER, ROLE);
+    assert!(!eligible(&p, 80));
+    let mut loan = PlayerClubContract::new_loan(5000, today() + Duration::days(120), 9, 90, 12)
+        .starting_on(today());
+    loan.loan_playing_time = Some(BorrowerPlayingTime {
+        position: ROLE,
+        position_slot: 0,
+        share: 0.7,
+        status: PlayerSquadStatus::FirstTeamRegular,
+    });
+    p.contract_loan = Some(loan.clone());
+    assert!(!eligible(&p, 80));
+    loan.loan_arrival_assessment = Some((today(), 95));
+    p.contract_loan = Some(loan.clone());
+    assert!(eligible(&p, 80));
+    assert!(!eligible(&p, 135));
+    for (club, start, offered, grade) in [
+        (13, 0, 0, 95),
+        (12, 1, 0, 95),
+        (12, -43, -43, 95),
+        (12, 0, 0, 0),
+    ] {
+        loan.loan_to_club_id = Some(club);
+        loan.started = Some(today() + Duration::days(start));
+        loan.loan_arrival_assessment = Some((today() + Duration::days(offered), grade));
+        p.contract_loan = Some(loan.clone());
+        assert!(!eligible(&p, 80));
+    }
+    p.contract_loan = None;
+    TestDisplay::at_level(&mut p, today(), 95);
+    assert!(eligible(&p, 80));
+    assert!(!eligible(&p, 135));
+}
+
+#[test]
+fn an_agreed_trial_uses_the_secondary_shirt_until_its_deadline() {
+    let mut contest = Contest::new(TeamType::Reserve, 122);
+    let p = &mut contest.prospect;
+    p.positions.positions = vec![
+        PlayerPosition {
+            position: PlayerPositionType::WingbackLeft,
+            level: 20,
+        },
+        PlayerPosition {
+            position: ROLE,
+            level: 19,
+        },
+    ];
+    assert_ne!(p.position(), ROLE);
+    let has_trial = |contest: &Contest| {
+        let team = &contest.team;
+        let ctx = SelectionContext {
+            date: today(),
+            match_importance: 0.1,
+            eligibility: FixtureEligibility {
+                team_id: team.id,
+                club_id: Some(team.club_id),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let mut engine = ScoringEngine::for_fixture(&contest.coach, team, &ctx);
+        let pool = SquadSelector::available_pool(team, &[&contest.prospect], &ctx);
+        engine.prepare(&pool, &contest.coach, team.club_id, team.id, ctx.date);
+        let tactics = team.tactics();
+        FixtureCandidates::read(team, &pool, &ctx, &tactics, &engine)
+            .trials(team, &ctx, &tactics, &engine)
+            .contains_key(&CHALLENGER)
+    };
+    assert!(!has_trial(&contest));
+    contest.prospect.mind.career.football.role_trial = Some((ROLE, today() + Duration::days(7)));
+    assert!(has_trial(&contest));
+    contest.pin_regular(true);
+    assert!(!has_trial(&contest));
+    contest.pin_regular(false);
+    contest.prospect.mind.career.football.role_trial = Some((ROLE, today()));
+    assert!(!has_trial(&contest));
+}
+
+#[test]
 fn a_youth_full_back_earns_a_senior_start() {
     let mut contest = Contest::new(TeamType::U19, 122);
     assert_eq!(
@@ -388,4 +504,107 @@ fn board_advice_is_dated_and_player_specific() {
     }
     board.promises.fulfil(PromiseType::SaleMandate);
     assert_eq!(board.selection_advice(today()), Default::default());
+}
+
+#[test]
+fn a_brief_introduction_earns_a_live_option_only_while_the_owner_is_reviewing_it() {
+    use crate::club::player::mind::access::campaign::{Decision, NextAction};
+    use crate::club::player::mind::access::follow_up::Selection;
+    use crate::club::staff::PlayerMatchIntent;
+
+    let mut contest = Contest::new(TeamType::Reserve, 175);
+    let owner = contest.team.club_id;
+    let tactics = contest.team.tactics.as_ref().unwrap();
+    let decision = Decision {
+        action: NextAction::SeekLoan,
+        due: today() + Duration::days(7),
+    };
+    let p = &mut contest.prospect;
+    let first = today() - Duration::days(12);
+    let h = &mut p.mind.career.history;
+    h.senior_selection(owner, first, Selection::Substitute, Some(ROLE), 14);
+    h.home.available = true;
+    h.senior_selection(
+        owner,
+        first + Duration::days(7),
+        Selection::Omitted,
+        None,
+        0,
+    );
+    let r = h.follow_up.as_mut().unwrap();
+    r.reviewed = Some(today() - Duration::days(2));
+    r.decision = Some(decision);
+    let intent = |p: &Player, club, day, room| {
+        PlayerMatchIntent::assess(p, &contest.coach, room).for_bench(p, club, day, tactics)
+    };
+    let bench = intent(p, Some(owner), today(), 0.6);
+    assert!(bench.development && bench.bench_adjustment() > 0.0);
+    assert_eq!(bench.cameo_for(ROLE, 78, 0, 1.0, REGULAR), 0.0);
+    assert!(bench.cameo_for(ROLE, 78, 2, 1.0, REGULAR) > 0.0);
+    assert_eq!(bench.cameo_for(ROLE, 78, 2, 0.3, REGULAR), 0.0);
+    for (club, day, room) in [
+        (None, today(), 0.6),
+        (Some(owner + 1), today(), 0.6),
+        (Some(owner), today(), 0.1),
+        (Some(owner), first + Duration::days(43), 0.6),
+    ] {
+        assert_eq!(intent(p, club, day, room).bench_adjustment(), 0.0);
+    }
+    let h = &mut p.mind.career.history;
+    h.follow_up
+        .as_mut()
+        .unwrap()
+        .decision
+        .as_mut()
+        .unwrap()
+        .action = NextAction::InTalks;
+    assert_eq!(p.follow_up_shirt(owner, today()), None);
+    let h = &mut p.mind.career.history;
+    h.follow_up.as_mut().unwrap().decision = Some(decision);
+    h.senior_selection(owner, today(), Selection::Substitute, Some(ROLE), 31);
+    assert_eq!(p.follow_up_shirt(owner, today() + Duration::days(4)), None);
+    assert_eq!(contest.starter(0.1), REGULAR);
+}
+
+#[test]
+fn a_booked_trial_earns_one_place_subject_to_the_normal_matchday_decision() {
+    use crate::club::player::mind::access::RoleTrial;
+    for (level, stakes, pinned, unavailable, expected) in [
+        (122, 0.1, false, false, CHALLENGER),
+        (122, 0.1, true, false, REGULAR),
+        (122, 1.0, false, false, REGULAR),
+        (122, 0.1, false, true, REGULAR),
+        (175, 0.1, false, false, REGULAR),
+    ] {
+        let mut contest = Contest::new(TeamType::U19, level);
+        let p = &mut contest.prospect;
+        p.mind.career.history.home.trial = Some(RoleTrial {
+            started: Some(today() - Duration::days(7)),
+            fixture: Some(today()),
+            last_fixture: Some(today()),
+            senior_team: Some(contest.team.id),
+            ..RoleTrial::new(ROLE, today(), 0)
+        });
+        p.player_attributes.is_injured = unavailable;
+        contest.pin_regular(pinned);
+        assert_eq!(
+            contest.starter(stakes),
+            expected,
+            "{level} {stakes} {pinned} {unavailable}"
+        );
+        let sheet = contest.team_sheet(stakes);
+        let selected = sheet
+            .main_squad
+            .iter()
+            .chain(&sheet.substitutes)
+            .filter(|p| p.id == CHALLENGER)
+            .count();
+        assert!(selected <= 1);
+        if unavailable {
+            assert_eq!(selected, 0);
+        }
+        assert!(!contest.team.players.contains(CHALLENGER));
+        let trial = contest.prospect.mind.career.history.home.trial.unwrap();
+        assert_eq!((trial.starts, trial.minutes), (0, 0));
+    }
 }

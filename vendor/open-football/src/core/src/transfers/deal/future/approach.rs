@@ -9,7 +9,6 @@ use crate::transfers::gate::{
 };
 use crate::transfers::market::TransferWindowManager;
 use crate::transfers::pipeline::PlayerSummary;
-use crate::transfers::squad::arrival::ArrivalProjection;
 use chrono::NaiveDate;
 
 impl LoanPurchase {
@@ -66,7 +65,8 @@ impl Country {
                 .unwrap_or(Reason::NoSportingUpside));
         }
         let (start, _) = loan.delivery(self, date)?;
-        let role = ArrivalProjection::post_loan_role(self, buyer, target, date, start)
+        let role = suitor
+            .post_loan_role(target, start)
             .filter(|r| r.share > 0.0)
             .ok_or(Reason::NoSportingUpside)?;
         let proposed = offer.personal_terms.get_or_insert_with(Default::default);
@@ -97,6 +97,7 @@ impl Country {
         );
         let delivery = LoanPurchase::propose(&talk, self, loan, start)?;
         talk.after_loan = Some(Box::new(delivery));
+        talk.review_loan_fee(owner.valuation, date);
         talk.selling_country_id = (self.id != owner.country).then_some(owner.country);
         talk.selling_country_code = owner.code.clone();
         talk.selling_club_name = owner.name.clone();
@@ -109,10 +110,11 @@ impl Country {
         talk.player_name = target.player_name.clone();
         talk.is_unsolicited = !owner.listed;
         talk.staged_sporting_drop = Some(assessment.diagnostics.sporting_drop);
-        talk.staged_stance = Some(PlayerStanceBuilder::from_summary(
+        talk.staged_stance = Some(PlayerStanceBuilder::for_buyer(
             target,
             assessment.diagnostics.importance,
             target.region,
+            buyer,
         ));
         talk.buyer_ceiling_fee = Some(suitor.spend());
         talk.foreign_seller_floor = Some(owner.price);

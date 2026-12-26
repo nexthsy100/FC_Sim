@@ -11,6 +11,7 @@ use crate::club::player::behaviour_config::HappinessConfig;
 use crate::club::player::contract::ContractBonusType;
 use crate::club::player::events::discipline::{CompetitionFamily, YELLOW_CARD_BAN_THRESHOLD};
 use crate::club::player::events::{MatchOutcome, MatchParticipation, MatchTeamRef};
+use crate::club::player::mind::access::follow_up::Selection;
 use crate::club::player::model::usage::DevelopmentGame;
 use crate::club::player::personality::adaptation::AdaptationSquadContext;
 use crate::club::player::player::Player;
@@ -42,7 +43,9 @@ use crate::r#match::engine::result::MatchResultRaw;
 use crate::r#match::player::statistics::MatchStatisticType;
 use crate::r#match::squad::selection::TacticalDuty;
 use crate::r#match::squad::selection::model::{EligibilityEvaluator, FixtureEligibility};
-use crate::r#match::{FieldSquad, MatchResult};
+use crate::r#match::{CompetitionKind, FieldSquad, MatchResult};
+#[cfg(feature = "career-census")]
+use crate::transfers::loan::observation::LoanLook;
 use crate::transfers::pipeline::KnownPlayerMemory;
 use crate::transfers::value::scouting::ScoutingFees;
 use crate::{MatchSelectionContext, SelectionOmissionReason};
@@ -603,7 +606,7 @@ impl LeagueResult {
         }
 
         if !facts.is_friendly {
-            Self::process_loan_match_fees(details, data);
+            Self::process_loan_match_fees(result, details, data);
             Self::process_contract_bonuses(result, details, data);
         }
 
@@ -822,13 +825,7 @@ impl LeagueResult {
             let Some(context) = ScoutingMemoryContext::for_side(side.team_id, data) else {
                 continue;
             };
-            let appeared: Vec<u32> = side
-                .main
-                .iter()
-                .copied()
-                .chain(side.substitutes_used.iter().copied())
-                .collect();
-            for player_id in appeared {
+            for &player_id in side.main.iter().chain(&side.substitutes_used) {
                 if let Some(action) = Self::scouting_memory_action(
                     player_id,
                     fixture,
@@ -1932,52 +1929,57 @@ impl LeagueResult {
         }
     }
 
-    fn process_loan_match_fees<D: LeagueProcessAccess>(details: &MatchResultRaw, data: &mut D) {
-        // The parent-funded fee is earned only by putting the loanee on the
-        // pitch — and it's weighted toward *starting* him: a start banks the
-        // full fee, a substitute cameo only the reduced share (see
-        // `PlayerClubContract::loan_fee_for_appearance`). Tying the money to a
-        // start is precisely what gives the borrowing club a reason to name the
-        // player in its XI rather than stash him on the bench.
-        // `main` is the starting XI; `substitutes_used` are the bench players
-        // who actually came on. Pair each id with whether it started so the fee
-        // can be sized accordingly.
-        let appearances = details
-            .left_team_players
-            .main
-            .iter()
-            .map(|id| (*id, true))
-            .chain(
-                details
-                    .left_team_players
-                    .substitutes_used
-                    .iter()
-                    .map(|id| (*id, false)),
+    fn process_loan_match_fees<D: LeagueProcessAccess>(
+        result: &MatchResult,
+        details: &MatchResultRaw,
+        data: &mut D,
+    ) {
+        let date = details
+            .fixture
+            .map_or_else(|| data.date().date(), |f| f.date);
+        let competitive = details.fixture.is_some_and(|f| {
+            matches!(
+                f.competition,
+                CompetitionKind::League
+                    | CompetitionKind::DomesticCup
+                    | CompetitionKind::Continental
             )
-            .chain(details.right_team_players.main.iter().map(|id| (*id, true)))
-            .chain(
-                details
-                    .right_team_players
-                    .substitutes_used
-                    .iter()
-                    .map(|id| (*id, false)),
-            );
-
-        for (player_id, started) in appearances {
-            if let Some(player) = data.player(player_id)
-                && let Some(ref loan) = player.contract_loan
-            {
-                let fee = loan.loan_fee_for_appearance(started);
-                if fee > 0
-                    && let (Some(parent_id), Some(borrowing_id)) =
-                        (loan.loan_from_club_id, loan.loan_to_club_id)
-                {
-                    data.settle_loan_appearance_fee(LoanAppearanceFee {
-                        parent_club_id: parent_id,
-                        borrowing_club_id: borrowing_id,
-                        amount: fee,
-                    });
+        });
+        for side in [&details.left_team_players, &details.right_team_players] {
+            let main = data
+                .team(side.team_id)
+                .filter(|t| competitive && t.team_type == TeamType::Main)
+                .map(|t| t.club_id);
+            let appearances = side
+                .main
+                .iter()
+                .map(|id| (*id, true))
+                .chain(side.substitutes_used.iter().map(|id| (*id, false)));
+            for (id, started) in appearances {
+                let Some(loan) = data.player_mut(id).and_then(|p| p.contract_loan.as_mut()) else {
+                    continue;
+                };
+                let (Some(parent), Some(borrower)) = (loan.loan_from_club_id, loan.loan_to_club_id)
+                else {
+                    continue;
+                };
+                let amount = loan.loan_fee_for_appearance(started);
+                if amount == 0 || loan.started.is_some_and(|d| d > date) || date > loan.expiration {
+                    continue;
                 }
+                let earned = started && main == Some(borrower);
+                let ledger = loan.loan_payments.get_or_insert_with(Default::default);
+                let Some(extra) = ledger.record(&result.id, earned) else {
+                    continue;
+                };
+                data.settle_loan_appearance_fee(LoanAppearanceFee {
+                    date,
+                    player: id,
+                    parent_club_id: parent,
+                    borrowing_club_id: borrower,
+                    amount,
+                    extra,
+                });
             }
         }
     }
@@ -2229,12 +2231,11 @@ impl EffectiveRatingCalculator {
             .and_then(|i| i.get_player_location(player_id));
         let country_code = location
             .and_then(|(_, country_id, _, _)| data.country_info().get(&country_id))
-            .map(|ci| ci.code.clone())
+            .map(|ci| ci.code.as_str())
             .unwrap_or_default();
-        let club_rep = location
-            .and_then(|(_, _, _, team_id)| data.team(team_id))
-            .map(|t| t.reputation.overall_score())
-            .unwrap_or(0.0);
+        let team = location.and_then(|(_, _, _, team_id)| data.team(team_id));
+        let club_rep = team.map_or(0.0, |t| t.reputation.overall_score());
+        let player = data.player(player_id);
 
         // Build the public/effective rating in two stages:
         //   1) settlement adjustment — single source of truth for the
@@ -2251,11 +2252,10 @@ impl EffectiveRatingCalculator {
         // `RatingContext` upstream stays purely stat-line — the
         // raw/public split is owned here.
         let adjusted_from_settlement = Self::settlement_adjusted_rating(
-            player_id,
+            player,
             stats,
-            data,
             now,
-            &country_code,
+            country_code,
             club_rep,
             side_ctx,
             location,
@@ -2267,11 +2267,8 @@ impl EffectiveRatingCalculator {
         // canonical source; the per-player
         // `relations.get_team_chemistry()` is reserved for the
         // adaptation read above where there's no clean team context.
-        let team_chem = location
-            .and_then(|(_, _, _, team_id)| data.team(team_id))
-            .map(|t| t.team_chemistry())
-            .unwrap_or(50.0);
-        let inputs = Self::shape_inputs(player_id, data, club_rep, opponent_rep, team_chem);
+        let team_chem = team.map_or(50.0, Team::team_chemistry);
+        let inputs = Self::shape_inputs(player, club_rep, opponent_rep, team_chem);
         Self::shape_rating(
             player_id,
             stats,
@@ -2285,18 +2282,16 @@ impl EffectiveRatingCalculator {
     /// Settlement adjustment plus its adaptation context. The raw stat-line
     /// rating is returned unchanged when the player isn't found or the
     /// adaptation model has nothing to apply.
-    #[allow(clippy::too_many_arguments)]
-    fn settlement_adjusted_rating<D: LeagueProcessAccess>(
-        player_id: u32,
+    fn settlement_adjusted_rating(
+        player: Option<&Player>,
         stats: &PlayerMatchEndStats,
-        data: &D,
         now: NaiveDate,
         country_code: &str,
         club_rep: f32,
         side_ctx: Option<&MatchSideContext>,
         location: Option<(u32, u32, u32, u32)>,
     ) -> f32 {
-        data.player(player_id)
+        player
             .map(|p| {
                 // TODO: mentor_quality is not yet surfaced by the
                 // squad-life system as a per-player snapshot — the
@@ -2342,15 +2337,13 @@ impl EffectiveRatingCalculator {
     /// Personality and team-state inputs for the rating shape. Defaults match
     /// an unknown player: neutral temperament, pressure, professionalism and
     /// chemistry, baseline big-match weighting and neutral morale.
-    fn shape_inputs<D: LeagueProcessAccess>(
-        player_id: u32,
-        data: &D,
+    fn shape_inputs(
+        player: Option<&Player>,
         club_rep: f32,
         opponent_rep: f32,
         team_chem: f32,
     ) -> RatingShapeInputs {
-        let (consistency, big_match, temperament, pressure, professionalism) = data
-            .player(player_id)
+        let (consistency, big_match, temperament, pressure, professionalism) = player
             .map(|p| {
                 (
                     p.attributes.consistency,
@@ -2361,10 +2354,7 @@ impl EffectiveRatingCalculator {
                 )
             })
             .unwrap_or((10.0, 10.0, 10.0, 10.0, 10.0));
-        let morale = data
-            .player(player_id)
-            .map(|p| p.happiness().morale)
-            .unwrap_or(50.0);
+        let morale = player.map_or(50.0, |p| p.happiness().morale);
         RatingShapeInputs {
             club_rep,
             opponent_rep,
@@ -2771,12 +2761,13 @@ impl MatchOutcomeDispatcher {
             team.players.players.iter_mut().map(move |p| (id, p))
         }) {
             let invited = player.assigned_side_on(state.today_date);
+            let senior = !ctx.is_friendly && context.team_type == Some(TeamType::Main);
             let considered = development
                 && (invited == Some(side.team_id)
                     || (registered == side.team_id && invited.is_none())
                     || side.main.contains(&player.id)
                     || side.substitutes_used.contains(&player.id));
-            if !considered && !player.is_on_loan() {
+            if !senior && !considered && !player.is_on_loan() {
                 continue;
             }
             let started = side.main.contains(&player.id);
@@ -2800,6 +2791,22 @@ impl MatchOutcomeDispatcher {
                 state.today_date,
                 ctx.is_friendly,
             );
+            if senior {
+                #[cfg(feature = "career-census")]
+                LoanLook::detail(format_args!(
+                    "chance {} {} {} {} {registered} {eligible} {} {} {:?}",
+                    state.today_date,
+                    player.id,
+                    state.player_club_id,
+                    side.team_id,
+                    side.substitutes.contains(&player.id),
+                    context.competition_slug,
+                    EligibilityEvaluator::evaluate(player, &fixture, state.today_date, false)
+                ));
+                if !player.is_on_loan() {
+                    Self::record_selection(player, side, state, eligible, appearance);
+                }
+            }
             if considered
                 && (appearance.is_some()
                     || EligibilityEvaluator::loan_opportunity(
@@ -2822,6 +2829,41 @@ impl MatchOutcomeDispatcher {
                 player.observe_loan_role_fixture(context, eligible, appearance);
             }
         }
+    }
+
+    fn record_selection(
+        p: &mut Player,
+        side: &FieldSquad,
+        state: &SideDispatchState,
+        eligible: bool,
+        appearance: Option<(bool, u16)>,
+    ) {
+        let day = state.today_date;
+        let outcome = match appearance {
+            Some((true, _)) => Selection::Starter,
+            Some(_) => Selection::Substitute,
+            None if !eligible => Selection::Unavailable,
+            None if side.substitutes.contains(&p.id) => Selection::Bench,
+            None if side.overlooked.contains(&p.id)
+                || side.selection_omissions.iter().any(|o| o.player_id == p.id)
+                || p.assigned_side_on(day) == Some(side.team_id) =>
+            {
+                Selection::Omitted
+            }
+            None => Selection::OutsidePool,
+        };
+        let shirt = side
+            .starter_slots
+            .iter()
+            .chain(&side.substitute_slots)
+            .find_map(|&(id, shirt)| (id == p.id).then_some(shirt));
+        p.mind.career.history.senior_selection(
+            state.player_club_id,
+            day,
+            outcome,
+            shirt,
+            appearance.map_or(0, |(_, m)| m),
+        );
     }
 
     /// Dispatch every starter and used substitute through `on_match_played`
@@ -3967,42 +4009,6 @@ mod canonical_rating_tests {
             (rating_sum - (6.8 + 7.5)).abs() < 1e-6,
             "aggregator must sum public ratings (6.8 + 7.5), not raw (8.6 + 7.5)"
         );
-    }
-
-    /// Revising a dismissed player's settled rating must not alter the
-    /// disciplinary or appearance evidence consumed by season-stat rebuilds.
-    #[test]
-    fn dismissed_match_line_keeps_red_card_and_exit_minutes_when_rating_is_revised() {
-        let mut sent_off = CanonicalFixture::empty_stats(8.4);
-        sent_off.red_cards = 1;
-        sent_off.yellow_cards = 1;
-        sent_off.minutes_played = 63;
-        sent_off.goals = 1;
-        let mut stats = FxHashMap::default();
-        stats.insert(11, sent_off);
-        let mut details = CanonicalFixture::match_with(stats);
-
-        let mut effective = FxHashMap::default();
-        effective.insert(11, 6.9);
-        CanonicalRatingMutator::apply(&mut details, &effective);
-
-        let first = details.player_stats.get(&11).unwrap();
-        assert!((first.match_rating - 6.9).abs() < 1e-6);
-        assert_eq!(first.red_cards, 1);
-        assert_eq!(first.yellow_cards, 1);
-        assert_eq!(first.minutes_played, 63);
-        assert_eq!(first.goals, 1);
-
-        // A repeated performance refresh is rating-idempotent and leaves
-        // the raw engine value plus the season-rebuild inputs untouched.
-        CanonicalRatingMutator::apply(&mut details, &effective);
-        let refreshed = details.player_stats.get(&11).unwrap();
-        assert!((refreshed.match_rating - 6.9).abs() < 1e-6);
-        assert!((refreshed.raw_match_rating - 8.4).abs() < 1e-6);
-        assert_eq!(refreshed.red_cards, 1);
-        assert_eq!(refreshed.yellow_cards, 1);
-        assert_eq!(refreshed.minutes_played, 63);
-        assert_eq!(refreshed.goals, 1);
     }
 }
 

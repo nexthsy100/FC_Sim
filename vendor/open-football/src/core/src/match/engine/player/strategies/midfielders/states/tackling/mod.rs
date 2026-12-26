@@ -61,9 +61,6 @@ impl StateProcessingHandler for MidfielderTacklingState {
                     TackleDecision::carrier_threat(ctx, &carrier),
                     carrier.distance(ctx),
                     RecoveryChallenge::lead(ctx, carrier.position),
-                    "midfielder_tackling",
-                    carrier.id,
-                    carrier.team_id,
                 )
             }
         };
@@ -137,7 +134,7 @@ impl MidfielderTacklingState {
         ctx: &StateProcessingContext,
         opponent: &MatchPlayerLite,
     ) -> TackleOutcome {
-        BlockChallenge::from_ctx(ctx, opponent, "midfielder_tackling")
+        BlockChallenge::from_ctx(ctx, opponent)
     }
 
     fn attempt_tackle(

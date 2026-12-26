@@ -12,13 +12,16 @@
 //!
 //! [`InterestDraw`]: super::interest::InterestDraw
 //!
-//! **Only physical constraints are hard**, and they live at the call
-//! sites where they belong: the window is open, he has a contract and is
-//! not already on loan, the clubs are not rivals, the route policy allows
-//! it, he is not away with his country, and no negotiation is live for
-//! the pair.
+//! The caller checks the player's contract, an existing loan, rivalries,
+//! route policy, international duty and any active negotiation between
+//! the parties. An agreed loan can register throughout the year.
 
 use super::observation::{LoanCheck, LoanLook};
+use super::{LoanJob, PlacementRequest};
+use crate::club::player::transfer::LevelFloor;
+#[cfg(feature = "career-census")]
+use crate::transfers::gate::Decision;
+use crate::transfers::gate::options::PlayerOptions;
 use chrono::NaiveDate;
 
 use crate::club::Club;
@@ -129,6 +132,7 @@ pub struct ParentWillingness {
 #[derive(Debug, Clone, Copy)]
 pub struct PreviousPlacement {
     borrower: u32,
+    unused: bool,
     delivered: f32,
     missed: f32,
 }
@@ -136,18 +140,26 @@ pub struct PreviousPlacement {
 impl PreviousPlacement {
     pub(super) fn underused(record: &CompletedLoanSpell) -> Option<Self> {
         let evidence = record.spell;
-        if evidence.eligible_fixtures == 0
-            || !matches!(
-                evidence.verdict,
-                LoanSpellVerdict::Peripheral | LoanSpellVerdict::Struggled
-            )
+        let usage = record
+            .assessment
+            .map(|r| r.usage)
+            .filter(|u| u.eligible > 0);
+        let eligible = usage.map_or(evidence.eligible_fixtures, |u| u.eligible);
+        let minutes = usage.map_or(evidence.minutes, |u| u.minutes);
+        let unused = eligible >= 6 && minutes == 0;
+        if eligible == 0
+            || !unused
+                && !matches!(
+                    evidence.verdict,
+                    LoanSpellVerdict::Peripheral | LoanSpellVerdict::Struggled
+                )
         {
             return None;
         }
-        let delivered = (evidence.minutes as f32 / (90.0 * f32::from(evidence.eligible_fixtures)))
-            .clamp(0.0, 1.0);
+        let delivered = (minutes as f32 / (90.0 * f32::from(eligible))).clamp(0.0, 1.0);
         Some(Self {
             borrower: record.borrower_club_id,
+            unused,
             delivered,
             missed: record
                 .promised_share
@@ -156,6 +168,12 @@ impl PreviousPlacement {
     }
 
     fn value(self, proposed: PlacementMinutes) -> f32 {
+        if self.unused
+            && self.borrower == proposed.borrower
+            && proposed.away < (self.missed + 0.15).max(0.5)
+        {
+            return 0.0;
+        }
         let discount = if self.borrower == proposed.borrower {
             self.missed
         } else {
@@ -395,10 +413,6 @@ pub struct BorrowerReading {
     /// How badly this club wants a body in that shirt, 0..1 —
     /// [`BorrowerNeed`].
     pub need: f32,
-    /// Registration room this candidate's passport has here, 0..1 —
-    /// [`crate::transfers::gate::fit::ForeignSlotCount::room_for`]. 1.0
-    /// for a domestic passport and for a league that runs no quota.
-    pub slot_room: f32,
 }
 
 /// How badly the borrowing club wants somebody in that shirt, 0..1.
@@ -471,10 +485,6 @@ impl BorrowerNeed {
 pub struct BorrowerAppetite {
     pub score: f32,
     pub room: f32,
-    /// The registration quota's own term, for the trace: a full appetite
-    /// killed by a full quota is a different story from one killed by a
-    /// full position group.
-    pub slot_room: f32,
     pub minutes_here: f32,
     pub fit_band: f32,
     pub level_floor: f32,
@@ -555,7 +565,6 @@ impl BorrowerAppetite {
             * reading.season_phase
             * shortage
             * room
-            * reading.slot_room.clamp(0.0, 1.0)
             * minutes_here
             * fit_band
             * level_floor
@@ -564,7 +573,6 @@ impl BorrowerAppetite {
         BorrowerAppetite {
             score,
             room,
-            slot_room: reading.slot_room.clamp(0.0, 1.0),
             minutes_here,
             fit_band,
             level_floor,
@@ -621,6 +629,7 @@ impl BorrowerAppetite {
 /// Football the two coaches project, and the borrowing coach's development support.
 #[derive(Debug, Clone, Copy)]
 pub struct PlacementMinutes {
+    pub job: Option<LoanJob>,
     pub borrower: u32,
     pub away: f32,
     pub home: f32,
@@ -628,6 +637,22 @@ pub struct PlacementMinutes {
 }
 
 impl PlacementMinutes {
+    pub(super) fn below(
+        self,
+        floor: LevelFloor,
+        request: Option<PlacementRequest>,
+        division: u16,
+        options: PlayerOptions,
+        pressure: f32,
+    ) -> f32 {
+        let floor = options.floor(floor, pressure, self.borrower);
+        let adjusted = self
+            .job
+            .filter(|_| self.away > self.home)
+            .map_or(floor, |j| options.loan_floor(floor, j, request));
+        adjusted.below(f32::from(division))
+    }
+
     fn consent(self) -> f32 {
         let regular = (self.home - 0.35).max(0.0);
         (1.0 + (self.away - self.home) * (0.6 + regular * 1.6)).clamp(0.0, 1.4)
@@ -848,7 +873,7 @@ impl LoanAgreement {
         format!(
             "agreement={:.3} willingness={:.2} (hold={:.2} minutes={:.2} depth={:.2} \
              placement={:.2}) \
-             appetite={:.2} (room={:.2} slots={:.2} minutes={:.2} band={:.2} floor={:.2}) \
+             appetite={:.2} (room={:.2} minutes={:.2} band={:.2} floor={:.2}) \
              consent={:.2} (plan={:+.2} strange={:.2} floor={:.2}) affordability={:.2}",
             Self::score(parent, borrower, player, money),
             parent.score,
@@ -858,7 +883,6 @@ impl LoanAgreement {
             parent.placement_trust,
             borrower.score,
             borrower.room,
-            borrower.slot_room,
             borrower.minutes_here,
             borrower.fit_band,
             borrower.level_floor,
@@ -877,6 +901,8 @@ impl LoanAgreement {
 /// gate cluster in its own filter chain.
 #[derive(Debug, Clone, Copy)]
 pub struct AgreementInputs {
+    pub foreign: bool,
+    pub options: PlayerOptions,
     pub minutes: PlacementMinutes,
     // ── the parent ──────────────────────────────────────────────
     /// What the parent's own reading of him came to — carried whole so
@@ -905,9 +931,6 @@ pub struct AgreementInputs {
     pub clearly_better_ahead: usize,
     /// 1.0 an open request at the group, 0.6 a vacancy, 0.35 neither.
     pub need: f32,
-    /// Registration room this passport has at the borrower, 0..1 —
-    /// [`crate::transfers::gate::fit::ForeignSlotCount::room_for`].
-    pub slot_room: f32,
     /// The mid-season window is open where the borrower plays.
     pub mid_season_window: bool,
 
@@ -990,12 +1013,15 @@ impl LoanAgreement {
             return Some(1.0);
         }
         if !inputs.parent.entertains() {
+            #[cfg(feature = "career-census")]
+            Decision::Placement(look, inputs, LoanCheck::ParentHold).record();
             return None;
         }
         let (parent, appetite, consent, money) = Self::terms(inputs);
         let score = Self::score(&parent, &appetite, &consent, &money);
-        if score >= Self::FLOOR {
-            look.record(LoanCheck::Priced);
+        let discuss = Self::worth_discussing(inputs.minutes, score);
+        let check = if discuss {
+            LoanCheck::Priced
         } else {
             // This is the weakest factor in a joint score, not a unilateral refusal.
             let factors = [
@@ -1004,11 +1030,20 @@ impl LoanAgreement {
                 (consent.score, LoanCheck::ConsentWeakest),
                 (money.affordability, LoanCheck::MoneyWeakest),
             ];
-            if let Some((_, factor)) = factors.iter().min_by(|a, b| a.0.total_cmp(&b.0)) {
-                look.record(*factor);
-            }
-        }
-        Some(score).filter(|s| *s >= Self::FLOOR)
+            factors.iter().min_by(|a, b| a.0.total_cmp(&b.0)).unwrap().1
+        };
+        look.record(check);
+        #[cfg(feature = "career-census")]
+        Decision::Placement(look, inputs, check).record();
+        discuss.then_some(score)
+    }
+
+    fn worth_discussing(minutes: PlacementMinutes, score: f32) -> bool {
+        score >= Self::FLOOR
+            || score > 0.
+                && minutes.job.is_some()
+                && minutes.away > minutes.home
+                && minutes.away > 0.
     }
 
     /// The four terms themselves. One place builds them, so the score
@@ -1053,7 +1088,6 @@ impl LoanAgreement {
                 standing_ratio: Self::ratio(inputs.borrower_rep, inputs.parent_rep),
                 league_ratio: Self::ratio(inputs.borrower_league_rep, inputs.parent_league_rep),
                 need: inputs.need,
-                slot_room: inputs.slot_room,
             },
             Some(inputs.minutes),
         );
@@ -1063,7 +1097,9 @@ impl LoanAgreement {
             band_here,
             below_floor: inputs.below_floor,
             going_home: inputs.going_home,
-            resignation: inputs.resignation,
+            resignation: inputs
+                .options
+                .pressure(inputs.resignation, inputs.minutes.borrower),
             familiarity: inputs.familiarity,
         });
         let money = LoanMoney::of(&MoneyReading {
@@ -1149,7 +1185,6 @@ mod tests {
                 standing_ratio: 0.5,
                 league_ratio: 0.7,
                 need: 0.6,
-                slot_room: 1.0,
             }
         }
 
@@ -1443,8 +1478,37 @@ mod tests {
     }
 
     #[test]
+    fn an_approved_job_can_be_discussed_at_a_low_positive_product() {
+        use crate::club::player::mind::objective::loans::LoanDuty;
+        use crate::transfers::loan::LoanTerm;
+        use crate::transfers::tests::kit::TestDate;
+        let day = TestDate::today();
+        let mut minutes = PlacementMinutes {
+            job: None,
+            borrower: 2,
+            away: 0.7,
+            home: 0.,
+            coaching: 0.5,
+        };
+        assert!(!LoanAgreement::worth_discussing(minutes, 0.008));
+        minutes.job = Some(LoanJob {
+            duty: LoanDuty::Starter,
+            forecast: 0.9,
+            term: LoanTerm {
+                start: day,
+                end: TestDate::on(2027, 5, 31),
+            },
+        });
+        assert!(LoanAgreement::worth_discussing(minutes, 0.008));
+        assert!(!LoanAgreement::worth_discussing(minutes, 0.));
+        minutes.home = 0.8;
+        assert!(!LoanAgreement::worth_discussing(minutes, 0.008));
+    }
+
+    #[test]
     fn placement_l17() {
         let stay = PlacementMinutes {
+            job: None,
             borrower: 7,
             away: 0.72,
             home: 0.1,
@@ -1467,6 +1531,7 @@ mod tests {
     #[test]
     fn projected_football_and_coaching_distinguish_two_placements() {
         let starting = PlacementMinutes {
+            job: None,
             borrower: 3,
             away: 0.75,
             home: 0.15,
@@ -1498,6 +1563,7 @@ mod tests {
         assert!(starting.development_value(0.85) > bench.development_value(1.0));
         let previous = PreviousPlacement {
             borrower: 1,
+            unused: false,
             delivered: 0.1,
             missed: 0.5,
         };
@@ -1509,6 +1575,26 @@ mod tests {
                     ..starting
                 })
         );
+    }
+
+    #[test]
+    fn a_failed_borrower_needs_a_materially_better_job() {
+        let previous = PreviousPlacement {
+            borrower: 1,
+            unused: true,
+            delivered: 0.0,
+            missed: 0.5,
+        };
+        let offer = |borrower, away| PlacementMinutes {
+            job: None,
+            borrower,
+            away,
+            home: 0.0,
+            coaching: 0.5,
+        };
+        assert_eq!(previous.value(offer(1, 0.5)), 0.0);
+        assert!(previous.value(offer(1, 0.75)) > 0.0);
+        assert!(previous.value(offer(2, 0.5)) > 0.0);
     }
 
     #[test]

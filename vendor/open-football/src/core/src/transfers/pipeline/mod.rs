@@ -33,17 +33,20 @@ use crate::transfers::gate::{
     TransferPlausibilityReason,
 };
 use crate::transfers::loan::interest::LoanApproachMemory;
-use crate::transfers::loan::{LoanRefusal, PlacementRequest};
+use crate::transfers::loan::{LoanEnquiry, LoanRefusal, PlacementRequest, PlacementSearch};
+use crate::transfers::scouting::brief::LoanLead;
 use crate::transfers::scouting::brief::{FollowUp, ScoutingJob};
 use crate::transfers::scouting::config::ScoutingConfig;
 use crate::transfers::scouting::recruitment::{
     RecruitmentMeeting, ScoutMonitoringSource, ScoutMonitoringStatus, ScoutPlayerMonitoring,
 };
 use crate::transfers::scouting::rumours::ScoutTip;
+use crate::transfers::scouting::visit::LoanVisit;
 use crate::transfers::scouting::watch::youth::YouthLead;
 use crate::transfers::squad::ledger::SellListEntry;
 use crate::transfers::squad::plan::{BriefSlot, BriefTier, RecruitmentBrief};
 use crate::transfers::squad::promotion::PromotionReview;
+use crate::transfers::squad::sale::PublicSale;
 use crate::transfers::view::world::WorldPool;
 use crate::transfers::{MarketMap, ScoutingRegion};
 use crate::{
@@ -71,11 +74,13 @@ pub(super) mod processor {
     use crate::club::player::mind::{AnchorView, CareerPlanView};
     use crate::club::player::statistics::{RecruitmentExperience, YouthCampaign};
     use crate::club::player::transfer::LevelFloor;
+    use crate::club::staff::coach::projection::LoanAccess;
     use crate::club::staff::perception::ability::PublicRoles;
     use crate::club::team::squad::SquadAssetClass;
     use crate::transfers::ScoutingRegion;
-    use crate::transfers::loan::PlacementRequest;
+    use crate::transfers::gate::options::PlayerOptions;
     use crate::transfers::loan::guard::ParentLoanView;
+    use crate::transfers::loan::{LoanSupport, PlacementRequest};
     use crate::transfers::squad::standing::CareerRecordSnapshot;
     use crate::transfers::view::player::LoanMarket;
     use crate::{
@@ -206,6 +211,8 @@ pub(super) mod processor {
     #[allow(dead_code)]
     #[derive(Clone)]
     pub struct PlayerSummary {
+        pub(crate) loan_access: LoanAccess,
+        pub options: PlayerOptions,
         pub listed_loan_fee: Option<f64>,
         pub placement_contacts: Option<Arc<[Option<ProspectDestination>; 3]>>,
         pub loan: Option<Arc<LoanMarket>>,
@@ -353,6 +360,8 @@ pub(super) mod processor {
         /// All his standing request asks for is a bigger stage.
         pub asks_for_a_bigger_stage: bool,
         pub parent_subsidy: f32,
+        pub loan_support: LoanSupport,
+        pub registration: u32,
         /// His parent has posted him to the world as a man who would go
         /// home. Set only for LOAN candidates (see
         /// `LoanPipeline::broadcast_listed_loans`) so this never
@@ -1184,10 +1193,14 @@ impl PlayerObservation {
             weight += r.confidence;
             count += 1.0;
         }
-        (weight > 0.0).then(|| RoleReading {
-            level: sum / weight,
-            confidence: weight / count,
-        })
+        if weight > 0.0 {
+            Some(RoleReading {
+                level: sum / weight,
+                confidence: weight / count,
+            })
+        } else {
+            None
+        }
     }
 
     fn refresh(&mut self) {
@@ -1664,6 +1677,8 @@ impl LoanOutReason {
         matches!(
             self,
             LoanOutReason::DevelopmentPathway
+                | LoanOutReason::LackOfPlayingTime
+                | LoanOutReason::PostInjuryFitness
                 | LoanOutReason::NeedsGameTime
                 | LoanOutReason::NeedsFirstTeamMinutes
                 | LoanOutReason::BlockedByDepth
@@ -1690,7 +1705,8 @@ pub struct LoanOutCandidate {
     pub player_id: u32,
     pub reason: LoanOutReason,
     pub status: LoanOutStatus,
-    pub loan_fee: f64,
+    /// None delegates valuation to the market. Some(0) is a public waiver.
+    pub loan_fee: Option<f64>,
     /// Where he would rather go, read off his own wants at the moment the
     /// parent decided to lend him. A ranking term on the broadcast, never
     /// a gate — see [`LoanDestinationPreference`].
@@ -1846,6 +1862,7 @@ pub struct ClubTransferPlan {
     pub total_budget: f64,
     pub spent: f64,
     pub reserved: f64,
+    pub(crate) loan_commitments: u64,
 
     pub transfer_requests: Vec<TransferRequest>,
     pub scouting_assignments: Vec<ScoutingAssignment>,
@@ -1853,6 +1870,17 @@ pub struct ClubTransferPlan {
     pub shortlists: Vec<TransferShortlist>,
 
     pub loan_out_candidates: Vec<LoanOutCandidate>,
+    /// Remains with the owner while a window closes and staff reassess the player.
+    pub(crate) loan_leads: Vec<LoanLead>,
+    pub(crate) loan_visits: Vec<LoanVisit>,
+    pub(crate) loan_enquiries: Vec<LoanEnquiry>,
+    pub(crate) recent_enquiries: Vec<LoanEnquiry>,
+    /// Outgoing loans still in a foreign market at our deadline, by registration.
+    pub(crate) deferred_loan_reviews: Vec<(u32, u32)>,
+    pub(crate) placement_searches: FxHashMap<u32, PlacementSearch>,
+    pub(crate) placement_close: Option<NaiveDate>,
+    /// Last available first-choice standard and active brief for each position group.
+    pub(crate) loan_vacancies: [Option<(u8, bool)>; PlayerFieldPositionGroup::COUNT],
 
     /// Players whose loan intent the club has just withdrawn — promoted
     /// into the first team instead. The club can strip the `Loa` badge and
@@ -2009,6 +2037,8 @@ pub struct ClubTransferPlan {
     /// nothing else. No `Lst` status, no public event, no override of the
     /// squad-asset protections.
     pub sell_list: Vec<SellListEntry>,
+    /// Only current, player-specific grounds can authorise an advertisement.
+    pub(crate) public_sales: FxHashMap<u32, PublicSale>,
     /// Date the ledger was last priced. Shares the planner's cadence.
     pub last_ledger_date: Option<NaiveDate>,
 }
@@ -2565,6 +2595,12 @@ impl ClubTransferPlan {
 
     /// They have signed somewhere: every file the club kept on them closes.
     pub fn forget_players(&mut self, signed: &FxHashSet<u32>) {
+        self.loan_leads.retain(|l| !signed.contains(&l.player));
+        self.loan_visits.retain(|v| !signed.contains(&v.player));
+        self.loan_enquiries.retain(|q| !signed.contains(&q.player));
+        self.recent_enquiries
+            .retain(|q| !signed.contains(&q.player));
+        self.placement_searches.retain(|id, _| !signed.contains(id));
         self.close_player_files(signed, false);
     }
 
@@ -2719,7 +2755,7 @@ impl ClubTransferPlan {
                     reading
                 };
                 for row in rows {
-                    if !self.supports_monitoring(row, player, purchase) {
+                    if !self.supports_monitoring(row, player, purchase, suitor) {
                         review.closed_monitoring.insert(row.id);
                     }
                 }
@@ -2734,6 +2770,7 @@ impl ClubTransferPlan {
         row: &ScoutPlayerMonitoring,
         player: Option<&PlayerSummary>,
         reading: FileReading,
+        suitor: &Suitor<'_>,
     ) -> bool {
         let Some(player) = player.filter(|_| !row.scout_passed) else {
             return false;
@@ -2759,7 +2796,9 @@ impl ClubTransferPlan {
             return false;
         }
         let job = ScoutingJob::requested(request);
-        let action = if row.source == ScoutMonitoringSource::TransferRequest {
+        let action = if row.source == ScoutMonitoringSource::TransferRequest
+            && !suitor.can_wait_for(request, player)
+        {
             job.action()
         } else {
             PursuitAction::KeepFile
@@ -2923,6 +2962,7 @@ impl ClubTransferPlan {
             total_budget: 0.0,
             spent: 0.0,
             reserved: 0.0,
+            loan_commitments: 0,
             transfer_requests: Vec::new(),
             unmet_needs: Vec::new(),
             vacancies: Vec::new(),
@@ -2931,6 +2971,14 @@ impl ClubTransferPlan {
             scouting_reports: Vec::new(),
             shortlists: Vec::new(),
             loan_out_candidates: Vec::new(),
+            placement_searches: FxHashMap::default(),
+            placement_close: None,
+            loan_vacancies: [None; PlayerFieldPositionGroup::COUNT],
+            loan_leads: Vec::new(),
+            loan_visits: Vec::new(),
+            loan_enquiries: Vec::new(),
+            recent_enquiries: Vec::new(),
+            deferred_loan_reviews: Vec::new(),
             loan_withdrawals: Vec::new(),
             loan_broadcasts: FxHashMap::default(),
             transfer_broadcasts: FxHashMap::default(),
@@ -2964,6 +3012,7 @@ impl ClubTransferPlan {
             watchlist: Vec::new(),
             file_readings: FxHashMap::default(),
             sell_list: Vec::new(),
+            public_sales: FxHashMap::default(),
             last_ledger_date: None,
         }
     }
@@ -3092,7 +3141,7 @@ impl ClubTransferPlan {
     }
 
     pub fn available_budget(&self) -> f64 {
-        (self.total_budget - self.spent - self.reserved).max(0.0)
+        (self.total_budget - self.spent - self.reserved - self.loan_commitments as f64).max(0.0)
     }
 
     pub fn next_request_id(&mut self) -> u32 {
@@ -3199,6 +3248,7 @@ impl ClubTransferPlan {
         self.archive_reports_to_shadow();
 
         self.transfer_requests.clear();
+        // Visits and leads keep their own expiry and are rechecked against the current request.
         self.scouting_assignments.clear();
         self.scouting_reports.clear();
         self.shortlists.clear();
@@ -3499,42 +3549,39 @@ impl ClubTransferPlan {
     /// windows a warm start instead of rescouting from scratch — for the men
     /// the club may still keep a file on.
     pub fn seed_active_reports_from_shadow(&mut self, keeps_file: impl Fn(u32) -> bool) {
-        if self.shadow_reports.is_empty() || self.scouting_assignments.is_empty() {
-            return;
-        }
-        let assignments: Vec<(u32, PlayerFieldPositionGroup)> = self
-            .scouting_assignments
-            .iter()
-            .map(|a| (a.id, a.target_position.position_group()))
-            .collect();
+        let reports = self.reports_from_shadow(keeps_file);
+        self.scouting_reports.extend(reports);
+    }
 
-        for shadow in &self.shadow_reports {
-            if !keeps_file(shadow.report.player_id) {
-                continue;
-            }
-            // Bind this shadow report to the first matching active assignment.
-            // Dedupe against existing active reports for the same player.
-            if let Some((assign_id, _)) = assignments
-                .iter()
-                .find(|(_, g)| *g == shadow.position_group)
-            {
-                let already_active = self
-                    .scouting_reports
-                    .iter()
-                    .any(|r| r.player_id == shadow.report.player_id);
-                if already_active {
-                    continue;
+    pub(crate) fn reports_from_shadow(
+        &self,
+        keeps_file: impl Fn(u32) -> bool,
+    ) -> Vec<DetailedScoutingReport> {
+        if self.shadow_reports.is_empty() || self.scouting_assignments.is_empty() {
+            return Vec::new();
+        }
+        let mut first = [None; PlayerFieldPositionGroup::COUNT];
+        for assignment in &self.scouting_assignments {
+            first[assignment.target_position.position_group().index()].get_or_insert(assignment.id);
+        }
+        let mut seen: FxHashSet<_> = self.scouting_reports.iter().map(|r| r.player_id).collect();
+        let config = ScoutingConfig::default();
+        self.shadow_reports
+            .iter()
+            .filter_map(|shadow| {
+                let assignment = first[shadow.position_group.index()]?;
+                let player = shadow.report.player_id;
+                // Plausibility is a property of the player at this club today.
+                // A second file on the same player needs no second valuation.
+                if !seen.insert(player) || !keeps_file(player) {
+                    return None;
                 }
                 let mut seeded = shadow.report.clone();
-                seeded.assignment_id = *assign_id;
-                // Shadow confidence decays with age — a 12-month-old report is
-                // meaningfully less sharp than a fresh one. Decay rate and
-                // floor/ceiling live in `ScoutingConfig::shadow`.
-                seeded.confidence =
-                    ScoutingConfig::default().seeded_shadow_confidence(seeded.confidence);
-                self.scouting_reports.push(seeded);
-            }
-        }
+                seeded.assignment_id = assignment;
+                seeded.confidence = config.seeded_shadow_confidence(seeded.confidence);
+                Some(seeded)
+            })
+            .collect()
     }
 
     pub fn remember_known_player(&mut self, memory: KnownPlayerMemory) {

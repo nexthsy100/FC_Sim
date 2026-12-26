@@ -72,7 +72,10 @@ impl StateProcessingHandler for GoalkeeperCatchingState {
             _ => {}
         }
 
-        if ctx.player.claim_intent.is_none() && self.is_catch_successful(ctx) {
+        if ctx.player.claim_intent.is_none()
+            && ctx.player.keeper_motion.is_none_or(|m| m.action.is_none())
+            && self.is_catch_successful(ctx)
+        {
             // Are hands legal on THIS ball? Asked at the moment the gloves
             // close, NOT while he is moving to it. The Laws bite on the act
             // of handling, and a keeper crossing his own box to reach a
@@ -131,7 +134,7 @@ impl StateProcessingHandler for GoalkeeperCatchingState {
         // save falls to a striker inside the six-yard box more often than
         // anything else in football. See [`KeeperSmother`].
         if let Some(attempt) = KeeperSmother::assess(ctx) {
-            return Some(KeeperSmother::commit(ctx, &attempt));
+            return Some(KeeperSmother::commit(attempt));
         }
 
         // A penalty is a guess made at the strike, not a read. See

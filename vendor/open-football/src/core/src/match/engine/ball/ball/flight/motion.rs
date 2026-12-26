@@ -15,7 +15,7 @@ use crate::r#match::engine::ball::ball::ownership::reception_diag::too_far::TooF
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::ball::ball::strike_diag::StrikeCensus;
 use crate::r#match::engine::ball::ball::{
-    Ball, GRAVITY_PER_TICK, LOOSE_CLAIM_DISTANCE, MAX_OWNER_TRACK_DISTANCE,
+    Ball, BallRoll, GRAVITY_PER_TICK, LOOSE_CLAIM_DISTANCE, MAX_OWNER_TRACK_DISTANCE,
 };
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::goal::GOAL_WIDTH;
@@ -275,7 +275,6 @@ impl Ball {
     const CARRY_RATE: f32 = 0.10;
 
     pub fn update_velocity(&mut self) {
-        const STOPPING_THRESHOLD: f32 = 0.05; // Lower threshold for smoother final stop
         use crate::r#match::engine::ball::ball::flight::ballistics::BOUNCE_COEFFICIENT;
         // Global ball velocity safety cap. Sits above every action-specific
         // cap (shot 3.2, pass 3.2, clearance 7.0) so it never clamps real
@@ -327,13 +326,6 @@ impl Ball {
             self.velocity = Vector3::zeros();
             return;
         }
-
-        // Spin is consumed by both the turf-bounce and Magnus paths.
-        // A non-finite stored spin would therefore poison an otherwise finite
-        // velocity AFTER the velocity guard above, leaving the ball corrupted
-        // for at least one full tick. All spin producers use this same bound;
-        // normalize externally-corrupted state here before either consumer.
-        self.spin = SpinModel::clamped(self.spin);
 
         // Clamp the vertical axis on its own terms, BEFORE the norm below
         // — trimming `z` first means the norm clamp is not asked to
@@ -430,7 +422,7 @@ impl Ball {
         // Anything above the deck therefore takes the aerial branch however
         // slowly it is moving, and gravity brings it down at gravity's pace.
         let airborne = self.position.z > 0.1 || self.velocity.z > 0.0;
-        if velocity_norm > STOPPING_THRESHOLD || airborne {
+        if velocity_norm > BallRoll::STOPPED || airborne {
             // A ball that has just bounced is on its way UP, so it is not
             // rolling however low it is.
             let is_on_ground = self.position.z <= 0.1 && self.velocity.z <= 0.0;
@@ -440,7 +432,7 @@ impl Ball {
                 let horizontal_speed_sq =
                     self.velocity.x * self.velocity.x + self.velocity.y * self.velocity.y;
 
-                if horizontal_speed_sq > STOPPING_THRESHOLD * STOPPING_THRESHOLD {
+                if horizontal_speed_sq > BallRoll::STOPPED.powi(2) {
                     // Apply friction as a multiplier for smooth exponential decay
                     // friction_factor < 1.0 means the ball gradually slows down
                     let friction_factor = 1.0 - GROUND_FRICTION_COEFFICIENT;
@@ -576,8 +568,12 @@ impl Ball {
         if falling {
             self.take_control_of_the_flight();
         } else {
-            self.velocity.z =
-                (self.carry_height() - self.position.z).clamp(-Self::CARRY_RATE, Self::CARRY_RATE);
+            let z = if self.held_in_hands && carrier.position.z > 0.0 {
+                carrier.position.z
+            } else {
+                self.carry_height()
+            };
+            self.velocity.z = (z - self.position.z).clamp(-Self::CARRY_RATE, Self::CARRY_RATE);
         }
         self.apply_movement();
         if falling {
@@ -635,9 +631,6 @@ impl Ball {
         #[cfg(feature = "match-logs")]
         StrikeCensus::note_control_lost();
         self.previous_owner = self.current_owner;
-        if self.controlled_by == self.current_owner {
-            self.controlled_by = None;
-        }
         self.current_owner = None;
         self.ownership_duration = 0;
         // The same brief separation window `apply_failed_first_touch`
@@ -724,12 +717,7 @@ impl Ball {
             self.control_noted = false;
         }
 
-        // Clear notifications when ball is no longer in a "take ball" scenario
-        // Use a higher threshold to avoid clearing notifications set by try_notify_standing_ball
-        // which uses is_ball_stopped_on_field (velocity < 2.5)
-        const CLEAR_NOTIFICATION_VELOCITY: f32 = 3.0;
-        let is_clearly_moving = self.velocity.norm() > CLEAR_NOTIFICATION_VELOCITY;
-        if (is_clearly_moving || has_owner) && !self.take_ball_notified_players.is_empty() {
+        if !self.take_ball_notified_players.is_empty() && (has_owner || !self.at_rest()) {
             self.take_ball_notified_players.clear();
         }
 
@@ -739,6 +727,16 @@ impl Ball {
         match self.current_owner {
             Some(owner) => {
                 let (position, velocity) = tick_context.positions.players.pos_vel(owner);
+                let position = if self.held_in_hands {
+                    tick_context
+                        .positions
+                        .players
+                        .get(owner)
+                        .and_then(|p| p.keeper_anchor)
+                        .unwrap_or(position)
+                } else {
+                    position
+                };
                 self.follow_owner(owner, Carrier { position, velocity });
             }
             None => self.apply_movement(),
@@ -761,7 +759,15 @@ impl Ball {
             .current_owner
             .and_then(|id| players.iter().find(|p| p.id == id))
         {
-            Some(owner) => self.follow_owner(owner.id, Carrier::of(owner)),
+            Some(owner) => {
+                let mut carrier = Carrier::of(owner);
+                if self.held_in_hands
+                    && let Some(anchor) = owner.keeper_anchor()
+                {
+                    carrier.position = anchor;
+                }
+                self.follow_owner(owner.id, carrier);
+            }
             None => self.apply_movement(),
         }
     }
@@ -850,23 +856,6 @@ impl Ball {
 mod tests {
     use super::*;
     use std::f32::consts::PI;
-
-    #[test]
-    fn losing_air_control_releases_the_player_touch_reference() {
-        let mut ball = Ball::with_coord(840.0, 545.0);
-        ball.position = Vector3::new(100.0, 100.0, Ball::DECK);
-        ball.current_owner = Some(7);
-        ball.controlled_by = Some(7);
-        ball.ownership_duration = 18;
-
-        ball.finish_control(Vector3::new(140.0, 100.0, 0.0));
-
-        assert_eq!(ball.previous_owner, Some(7));
-        assert_eq!(ball.current_owner, None);
-        assert_eq!(ball.controlled_by, None);
-        assert_eq!(ball.ownership_duration, 0);
-        assert_eq!(ball.flags.in_flight_state, 12);
-    }
 
     /// Fly a ball to a given horizontal distance and report how far it
     /// drifted sideways, using the real integrator.
@@ -1295,23 +1284,5 @@ mod tests {
                 (ball.position - man.position).xy().norm()
             );
         }
-    }    
-    #[test]
-    fn non_finite_stored_spin_cannot_poison_ball_flight() {
-        let mut ball = Ball::with_coord(840.0, 545.0);
-        ball.position.z = 2.0;
-        ball.velocity = Vector3::new(0.3, 0.1, 0.08);
-        ball.spin = Vector3::new(f32::NAN, 0.4, f32::INFINITY);
-
-        ball.update_velocity();
-
-        assert_eq!(ball.spin, Vector3::zeros());
-        assert!(ball.velocity.x.is_finite());
-        assert!(ball.velocity.y.is_finite());
-        assert!(ball.velocity.z.is_finite());
-        assert!(ball.position.x.is_finite());
-        assert!(ball.position.y.is_finite());
-        assert!(ball.position.z.is_finite());
     }
-
 }

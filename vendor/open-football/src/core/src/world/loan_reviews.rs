@@ -6,19 +6,21 @@ use crate::club::player::model::placement::{Contact, LoanBrief, LoanChallenge};
 use crate::club::player::model::registration::LoanSpellId;
 use crate::club::team::squad_life::MentorshipScorer;
 use crate::country::result::CountryResult;
+use crate::transfers::loan::returning::ReturnPlan;
 use crate::transfers::squad::arrival::ArrivalProjection;
-use crate::{HappinessEventType, Player, Staff, Team};
+use crate::{Player, Staff, Team};
 use chrono::{Datelike, NaiveDate, Weekday};
-use rustc_hash::{FxHashMap, FxHashSet};
+use rayon::prelude::*;
+use rustc_hash::FxHashMap;
 
 #[derive(Default)]
 struct Appointments {
-    calls: FxHashMap<u32, u8>,
-    visits: FxHashSet<u32>,
+    calls: u8,
 }
 
 struct Meeting {
     id: LoanSpellId,
+    alternative: Option<u32>,
     brief: Option<LoanBrief>,
     message: Option<Contact>,
 }
@@ -28,13 +30,7 @@ impl SimulatorData {
         if day.weekday() != Weekday::Mon || !CareerComparison::enabled() {
             return;
         }
-        let mut schedule = Appointments::default();
-        let meetings: Vec<_> = self
-            .clubs()
-            .flat_map(|c| c.teams.loanees())
-            .filter_map(|(team, p)| schedule.stage(self, team, p, day))
-            .collect();
-        for meeting in meetings {
+        for (_, meeting) in Appointments::plan(self, day) {
             if let Some(p) = self.player_mut(meeting.id.player)
                 && p.loan_spell_id(meeting.id.borrower) == Some(meeting.id)
             {
@@ -43,6 +39,9 @@ impl SimulatorData {
                 }
                 if let Some(contact) = meeting.message {
                     p.receive_loan_contact(contact);
+                    if let Some(next) = meeting.alternative {
+                        p.mind.career.history.next_placement = Some((next, day));
+                    }
                 }
             }
         }
@@ -50,25 +49,60 @@ impl SimulatorData {
 }
 
 impl Appointments {
+    /// Only calls from the same coach compete for his time. Keep that
+    /// queue in roster order while other coaches assess their own players.
+    fn plan(data: &SimulatorData, day: NaiveDate) -> Vec<(usize, Meeting)> {
+        let mut agendas = FxHashMap::<_, Vec<_>>::default();
+        let loans = data.clubs().flat_map(|c| c.teams.loanees());
+        for (index, (team, p)) in loans.enumerate() {
+            let Some(id) = p.loan_spell_id(team.club_id) else {
+                continue;
+            };
+            if id.expires < day
+                || id.started.is_some_and(|d| d > day)
+                || id.owner == Some(team.club_id)
+            {
+                continue;
+            }
+            let home = id
+                .owner
+                .and_then(|id| data.club(id))
+                .and_then(|c| c.teams.main());
+            let coach = home.and_then(|t| t.staffs.social_head_coach());
+            agendas
+                .entry(coach.map(|c| c.id))
+                .or_default()
+                .push((index, id, home, coach, team, p));
+        }
+        let mut meetings: Vec<_> = agendas
+            .into_par_iter()
+            .flat_map_iter(|(_, agenda)| {
+                let mut schedule = Self::default();
+                agenda
+                    .into_iter()
+                    .filter_map(move |(index, id, home, coach, team, p)| {
+                        let meeting = schedule.stage(data, team, p, day, id, home, coach)?;
+                        Some((index, meeting))
+                    })
+            })
+            .collect();
+        meetings.sort_unstable_by_key(|(index, _)| *index);
+        meetings
+    }
+
     fn stage(
         &mut self,
         data: &SimulatorData,
         team: &Team,
         p: &Player,
         day: NaiveDate,
+        id: LoanSpellId,
+        home: Option<&Team>,
+        manager: Option<&Staff>,
     ) -> Option<Meeting> {
-        let id = p.loan_spell_id(team.club_id)?;
-        if id.expires < day || id.started.is_some_and(|d| d > day) || id.owner == Some(team.club_id)
-        {
-            return None;
-        }
-        let home = id
-            .owner
-            .and_then(|id| data.club(id))
-            .and_then(|c| c.teams.main());
-        let manager = home.and_then(|t| t.staffs.social_head_coach());
         let mut meeting = Meeting {
             id,
+            alternative: None,
             brief: None,
             message: None,
         };
@@ -96,7 +130,12 @@ impl Appointments {
         }
         let owner = id.owner?;
         let country = data.country_by_club(owner)?;
-        let borrower = team.staffs.social_head_coach();
+        let borrower = data
+            .club(id.borrower)?
+            .teams
+            .main()?
+            .staffs
+            .social_head_coach();
         let delivered = self.allocate(coach);
         let report = (delivered
             && borrower.is_some()
@@ -119,20 +158,28 @@ impl Appointments {
             None
         };
         let share = ArrivalProjection::home_share(country, owner, p, day);
-        let underuse = p.loan_involvement(day).is_some_and(|r| {
-            if r.delivery.is_some() {
-                loan.underused(day)
-            } else {
-                r.severity >= 0.18
-            }
-        });
-        let willing = !p.player_attributes.is_injured
-            && if underuse {
-                p.happiness
-                    .has_recent_event(&HappinessEventType::LoanRecallRequested, 60)
-            } else {
-                p.happiness.morale >= 55.0
-            };
+        let underuse = loan.underused(day);
+        let willing = if underuse {
+            p.willing_to_return()
+        } else {
+            !p.player_attributes.is_injured && p.happiness.morale >= 55.0
+        };
+        let role = (delivered && borrower.is_some() && underuse && loan.excluded())
+            .then(|| ReturnPlan::compare(data, p, id, day))
+            .flatten();
+        if delivered
+            && borrower.is_some()
+            && loan.omissions >= 12
+            && loan.excluded()
+            && role.is_none_or(|job| !loan.better_role(job))
+            && p.mind
+                .career
+                .history
+                .next_placement
+                .is_none_or(|(_, date)| (day - date).num_days() >= 42)
+        {
+            meeting.alternative = ReturnPlan::alternative(data, p, id, day);
+        }
         meeting.message = Some(Contact {
             id,
             date: day,
@@ -141,23 +188,22 @@ impl Appointments {
             share,
             visited,
             report,
-            underuse,
+            role,
             can_recall: CountryResult::recall_window_open(p.contract_loan.as_ref()?, day),
             willing,
             support,
             delivered,
-            arrange_visit: delivered && self.visits.insert(coach.id),
+            arrange_visit: delivered && self.calls == 1,
         });
         Some(meeting)
     }
 
     fn allocate(&mut self, coach: &Staff) -> bool {
-        let count = self.calls.entry(coach.id).or_default();
         let capacity = 1 + coach.staff_attributes.mental.man_management / 5;
-        if *count >= capacity {
+        if self.calls >= capacity {
             return false;
         }
-        *count += 1;
+        self.calls += 1;
         true
     }
 
@@ -220,6 +266,64 @@ mod tests {
     }
 
     #[test]
+    fn parallel_reviews_keep_each_coachs_first_visit_and_call_limit_in_roster_order() {
+        use rayon::ThreadPoolBuilder;
+        let day = NaiveDate::from_ymd_opt(2026, 8, 3).unwrap();
+        let mut countries = vec![Abroad::side(1, None), Abroad::side(2, None)];
+        for (index, owner) in [2, 1, 2, 2, 1, 1].into_iter().enumerate() {
+            let borrower = index as u32 + 3;
+            let mut p = TestPlayer::new(1000 - borrower).age(19).fit().build();
+            p.contract_loan = Some(
+                PlayerClubContract::new_loan(
+                    10_000,
+                    day + Duration::days(200),
+                    owner,
+                    10 * owner,
+                    borrower,
+                )
+                .starting_on(day),
+            );
+            countries.push(Abroad::side(borrower, Some(p)));
+        }
+        for country in &mut countries[..2] {
+            country.clubs[0].teams.teams[0].staffs.staffs[0]
+                .staff_attributes
+                .mental
+                .man_management = 5;
+        }
+        let data = SimulatorData::new(
+            day.and_hms_opt(12, 0, 0).unwrap(),
+            vec![Continent::new(1, "Europe".into(), countries, Vec::new())],
+            GlobalCompetitions::new(vec![]),
+        );
+        for workers in [1, 4] {
+            let pool = ThreadPoolBuilder::new()
+                .num_threads(workers)
+                .build()
+                .unwrap();
+            let meetings = pool.install(|| Appointments::plan(&data, day));
+            let calls: Vec<_> = meetings
+                .into_iter()
+                .map(|(_, m)| {
+                    let c = m.message.unwrap();
+                    (m.id.borrower, c.speaker, c.delivered, c.arrange_visit)
+                })
+                .collect();
+            assert_eq!(
+                calls,
+                [
+                    (3, 200, true, true),
+                    (4, 100, true, true),
+                    (5, 200, true, false),
+                    (6, 200, false, false),
+                    (7, 100, true, false),
+                    (8, 100, false, false),
+                ]
+            );
+        }
+    }
+
+    #[test]
     fn a_settled_loan_gets_a_minutes_discussion_without_a_player_complaint() {
         use crate::PlayerSquadStatus;
         use crate::club::player::PlayerUsage;
@@ -270,7 +374,7 @@ mod tests {
         }
         let parent = data.player(45).unwrap().placement().unwrap().parent;
         assert_eq!(parent.intervention, Some(Intervention::AskForMinutes));
-        assert_eq!(parent.usage_review, Some(10));
+        assert_eq!(parent.usage_review.unwrap().baseline.eligible, 10);
     }
 
     #[test]

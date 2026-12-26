@@ -71,6 +71,7 @@ impl Club {
         let mut assignments = Vec::new();
         self.collect_age_group_moves(date, main_idx, &mut moved, &mut assignments);
         self.execute_moves(date, main_idx, assignments);
+        self.review_career_access(date);
     }
 
     fn progression_moves(
@@ -326,27 +327,10 @@ impl Club {
         if p.is_on_loan() {
             return;
         }
-        // The country listing pass owns the badge and market row.
         if age >= 30 && no_place {
-            if let Some(contract) = &mut p.contract
-                && !contract.is_transfer_listed
-            {
-                contract.is_transfer_listed = true;
-                TransferTrace::list(p, date, "rebalance_squads", "surplus_squad");
-                p.decision_history.add(
-                    date,
-                    "dec_transfer_listed".into(),
-                    "dec_reason_surplus_squad".into(),
-                    "dec_decided_board".into(),
-                );
-            }
+            p.consider_sale(date);
         } else if !p.statuses.has(PlayerStatusType::Loa)
-            && !p.statuses.has(PlayerStatusType::Lst)
-            && !p.statuses.has(PlayerStatusType::Req)
-            && !p
-                .contract
-                .as_ref()
-                .is_some_and(|contract| contract.is_transfer_listed)
+            && p.open_to_placement(date)
             && !self
                 .transfer_plan
                 .loan_out_candidates
@@ -836,6 +820,12 @@ impl ClubSystem for RebalanceSystem {
         ctx: &ClubTickContext<'_>,
         _out: &mut ClubTickResult,
     ) -> SystemOutcome {
+        use crate::transfers::market::TransferCalendar;
+        club.transfer_plan.placement_close = ctx.global().country.as_ref().and_then(|country| {
+            TransferCalendar::for_country(&country.code, ctx.date())
+                .open_on(ctx.date())
+                .map(|(_, close)| close)
+        });
         club.rebalance_squads(ctx.date());
         SystemOutcome::new(0, 1)
     }
@@ -1842,7 +1832,7 @@ mod promotion_guard_tests {
                 player_id: 1,
                 reason: LoanOutReason::DevelopmentPathway,
                 status: LoanOutStatus::Listed,
-                loan_fee: 0.0,
+                loan_fee: None,
                 preferred_destination: LoanDestinationPreference::Any,
                 from_pathway: false,
                 band_target: None,
@@ -1899,6 +1889,7 @@ mod squad_balance_tests {
     use crate::club::player::contract::ContractType;
     use crate::club::player::model::builder::PlayerBuilder;
     use crate::club::player::plan::PlayerPlan;
+    use crate::club::player::squad::plan::OwnershipObjective;
     use crate::club::player::statistics::TestDisplay;
     use crate::shared::Location;
     use crate::shared::fullname::FullName;
@@ -2185,7 +2176,7 @@ mod squad_balance_tests {
     }
 
     #[test]
-    fn a_single_team_club_can_list_a_genuine_surplus_veteran_once() {
+    fn a_surplus_veteran_can_be_marketed_privately() {
         let mut club = Fx::keeper_review(false);
         club.teams.teams.truncate(1);
         club.teams.teams[0]
@@ -2197,14 +2188,12 @@ mod squad_balance_tests {
         for week in 0..2 {
             club.rebalance_squads(Fx::date() + chrono::Duration::weeks(week));
             let main = &club.teams.teams[0];
+            let surplus = main.players.find(553).unwrap();
+            assert!(!surplus.contract.as_ref().unwrap().is_transfer_listed);
             assert!(
-                main.players
-                    .find(553)
-                    .unwrap()
-                    .contract
-                    .as_ref()
-                    .unwrap()
-                    .is_transfer_listed
+                surplus
+                    .plan()
+                    .is_some_and(|p| p.intention.objective == OwnershipObjective::Sell)
             );
             assert!(
                 !main

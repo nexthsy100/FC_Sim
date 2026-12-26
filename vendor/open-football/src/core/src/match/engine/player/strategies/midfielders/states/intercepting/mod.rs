@@ -1,5 +1,6 @@
+use crate::r#match::midfielders::states::MidfielderState;
 use crate::r#match::midfielders::states::shared::{
-    ActivityIntensity, Interception, MidfielderCondition, MidfielderRead, ReadLevel,
+    ActivityIntensity, MidfielderCondition, MidfielderRead,
 };
 use crate::r#match::{
     ConditionContext, StateChangeResult, StateProcessingContext, StateProcessingHandler,
@@ -15,12 +16,7 @@ pub struct MidfielderInterceptingState {}
 
 impl StateProcessingHandler for MidfielderInterceptingState {
     fn process(&self, ctx: &StateProcessingContext) -> Option<StateChangeResult> {
-        if let Some(change) = MidfielderRead::change_above(ctx, ReadLevel::LooseBall) {
-            return Some(change);
-        }
-        let still_his = Interception::is_available(ctx)
-            && ctx.ball().is_towards_player_with_angle(0.8);
-        (!still_his).then(|| MidfielderRead::change(ctx))
+        MidfielderRead::hold(ctx, MidfielderState::Intercepting)
     }
 
     fn velocity(&self, ctx: &StateProcessingContext) -> Option<Vector3<f32>> {

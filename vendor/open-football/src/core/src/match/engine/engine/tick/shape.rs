@@ -211,6 +211,9 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         }
 
         let minute_now = sc::minute_from_ms(context.total_match_time);
+        // Skill reads validate the minute and player inputs on use, including
+        // substitutions and the ticks before the next aggregate refresh.
+        context.players.refresh_skill_reads(minute_now);
         let mut home_skills = SkillAccumulator::new();
         let mut away_skills = SkillAccumulator::new();
         for p in field.players.iter().filter(|p| !p.off_pitch) {
@@ -300,7 +303,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             home_skills: home_skill_aggregates,
             away_skills: away_skill_aggregates,
             // A/B control — see `MatchContext::home_flat`.
-            home_edge: if MatchContext::home_flat() || MatchContext::home_tactics_flat() {
+            home_edge: if MatchContext::home_flat() {
                 0.0
             } else {
                 context.environment.crowd_intensity * context.environment.home_advantage
@@ -312,17 +315,6 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             &mut context.tactical_away,
             &inputs,
         );
-        static HOME_TACTICS_DIAG: std::sync::Once = std::sync::Once::new();
-        HOME_TACTICS_DIAG.call_once(|| {
-            println!("[FC_Sim][HomeAdvantageTacticsApplied] home_edge={:.5} home_press={:.5} home_risk={:.5} home_tempo={:.5} away_press={:.5} away_risk={:.5} away_tempo={:.5}",
-                inputs.home_edge,
-                context.tactical_home.press_intensity,
-                context.tactical_home.risk_appetite,
-                context.tactical_home.tempo,
-                context.tactical_away.press_intensity,
-                context.tactical_away.risk_appetite,
-                context.tactical_away.tempo);
-        });
     }
 
     /// Attacking roles and defensive duties, assigned on the same cadence as
@@ -340,7 +332,6 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         // same one; see `teamplay::attack`.
         let attack_inputs = AttackRefreshInputs {
             field,
-            minute: (context.total_match_time / 60_000) as u32,
             home_team_id: context.field_home_team_id,
             away_team_id: context.field_away_team_id,
             home_attacking: context.tactical_home.wants_bodies_forward(),

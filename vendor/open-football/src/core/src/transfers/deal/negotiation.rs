@@ -1,5 +1,6 @@
 use super::future::LoanPurchase;
 use super::pitch::PitchReply;
+use super::revision::LoanRevision;
 use crate::PlayerFieldPositionGroup;
 use crate::club::board::mandate::SigningMandate;
 use crate::club::player::happiness::Arrival;
@@ -8,6 +9,7 @@ use crate::transfers::deal::offer::TransferOffer;
 use crate::transfers::deal::reason::TransferReason;
 use crate::transfers::gate::appraisal::{PlayerStance, TermsRefusalCause};
 use crate::transfers::gate::fit::SquadFitSnapshot;
+use crate::transfers::loan::LoanFeeReview;
 use crate::transfers::loan::guard::LoanGuardVerdict;
 use crate::transfers::squad::plan::BriefTier;
 use crate::utils::IntegerUtils;
@@ -32,6 +34,7 @@ pub enum NegotiationPhase {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SellerAgreement {
     ReleaseClause,
+    AppreciatedLoan,
     BoardMandate,
     RequestedMove,
     ExceptionalFee,
@@ -143,6 +146,8 @@ pub struct TransferNegotiation {
     pub expiry_date: NaiveDate,
     pub created_date: NaiveDate,
     pub is_loan: bool,
+    pub(crate) loan_revision: Option<LoanRevision>,
+    pub(crate) borrower_walked: bool,
     /// True when the buyer proposed Loan-with-option-to-buy. Recorded as a
     /// contractual option on the resulting loan contract.
     pub has_option_to_buy: bool,
@@ -210,6 +215,7 @@ pub struct TransferNegotiation {
     /// Seller-side reading staged for a foreign approach and refreshed at the fee decision.
     pub foreign_seller_cover: Option<SellerCover>,
     pub seller_agreement: Option<SellerAgreement>,
+    pub loan_fee_review: Option<Box<LoanFeeReview>>,
     pub(crate) seller_decided_on: Option<NaiveDate>,
     /// Foreign moves only: the absolute floor the SELLER's own books put
     /// under the fee, captured at creation. The seller lives in another
@@ -347,6 +353,8 @@ impl TransferNegotiation {
             expiry_date,
             created_date,
             is_loan: false,
+            loan_revision: None,
+            borrower_walked: false,
             is_unsolicited: false,
             buying_league_reputation: 0,
             selling_league_reputation: 0,
@@ -375,6 +383,7 @@ impl TransferNegotiation {
             foreign_seller_cover: None,
             seller_decided_on: None,
             seller_agreement: None,
+            loan_fee_review: None,
             foreign_seller_floor: None,
             foreign_seller_finances: None,
             loan_target_profile: None,
@@ -401,6 +410,19 @@ impl TransferNegotiation {
         }
         if counter.personal_terms.is_none() {
             counter.personal_terms = self.current_offer.personal_terms.clone();
+        }
+        if self.is_loan
+            && let (Some(previous), Some(revised)) = (
+                &self.current_offer.personal_terms,
+                &mut counter.personal_terms,
+            )
+        {
+            revised.loan_match_fee = revised.loan_match_fee.or(previous.loan_match_fee);
+            revised.borrower_wage = revised.borrower_wage.or(previous.borrower_wage);
+            // Neither side can unilaterally increase the owner's commitment.
+            revised.loan_start_bonus = previous
+                .loan_start_bonus
+                .filter(|_| revised.loan_match_fee != Some(0));
         }
         if let Some(terms) = self.current_offer.personal_terms.as_ref()
             && (terms.pitch_eligible.is_some() || terms.pitch.is_some())
@@ -441,15 +463,32 @@ impl TransferNegotiation {
         current_date >= self.phase_expiry && self.status.is_active()
     }
 
+    /// Leave time for the remaining replies and the medical when the player
+    /// has put a deadline on a specific job. Every stage still takes a day
+    /// at minimum. If there is too little time, the consent check still fails.
+    fn reply_on(&self, today: NaiveDate, days: i64, remaining: i64) -> NaiveDate {
+        let permission = self
+            .current_offer
+            .personal_terms
+            .as_ref()
+            .filter(|t| self.is_loan && t.loan_job.is_some())
+            .and_then(|t| t.placement_request?.preference);
+        let wait = permission.map_or(days, |p| {
+            let available = (p.expires - today).num_days() - remaining;
+            days.min(available.max(1))
+        });
+        today
+            .checked_add_signed(Duration::days(wait))
+            .unwrap_or(today)
+    }
+
     pub fn advance_to_club_negotiation(&mut self, current_date: NaiveDate) {
         let duration = IntegerUtils::random(2, 4) as i64;
         self.phase = NegotiationPhase::ClubNegotiation {
             started: current_date,
             round: 1,
         };
-        self.phase_expiry = current_date
-            .checked_add_signed(Duration::days(duration))
-            .unwrap_or(current_date);
+        self.phase_expiry = self.reply_on(current_date, duration, 2);
     }
 
     pub fn advance_club_negotiation_round(&mut self, current_date: NaiveDate) {
@@ -459,21 +498,25 @@ impl TransferNegotiation {
                 started: current_date,
                 round: round + 1,
             };
-            self.phase_expiry = current_date
-                .checked_add_signed(Duration::days(duration))
-                .unwrap_or(current_date);
+            self.phase_expiry = self.reply_on(current_date, duration, 2);
         }
     }
 
-    pub fn advance_to_personal_terms(&mut self, current_date: NaiveDate) {
+    pub(crate) fn personal_reply(&self, current_date: NaiveDate) -> NaiveDate {
         let duration = IntegerUtils::random(1, 3) as i64;
+        self.reply_on(current_date, duration, 1)
+    }
+
+    pub fn advance_to_personal_terms(&mut self, current_date: NaiveDate) {
+        self.invite_player(current_date, self.personal_reply(current_date));
+    }
+
+    pub(crate) fn invite_player(&mut self, current_date: NaiveDate, reply: NaiveDate) {
         self.phase = NegotiationPhase::PersonalTerms {
             started: current_date,
             round: 0,
         };
-        self.phase_expiry = current_date
-            .checked_add_signed(Duration::days(duration))
-            .unwrap_or(current_date);
+        self.phase_expiry = reply;
     }
 
     /// Re-enter the personal-terms phase for another wage round after the
@@ -490,9 +533,7 @@ impl TransferNegotiation {
             started: current_date,
             round,
         };
-        self.phase_expiry = current_date
-            .checked_add_signed(Duration::days(duration))
-            .unwrap_or(current_date);
+        self.phase_expiry = self.reply_on(current_date, duration, 1);
     }
 
     /// Table the buyer's OPENING wage — the figure its own level implies.
@@ -625,6 +666,46 @@ mod personal_terms_round_tests {
                 .loan_min_appearances,
             Some(6)
         );
+    }
+
+    #[test]
+    fn loan_fee_changes_require_new_consent_without_raising_the_cap() {
+        use crate::transfers::deal::offer::PersonalTermsOffer;
+        use crate::transfers::loan::StartBonus;
+        let date = NaiveDate::from_ymd_opt(2026, 7, 1).unwrap();
+        let mut talk = negotiation(date);
+        talk.is_loan = true;
+        let bonus = Some(StartBonus {
+            per_start: 125,
+            limit: 500,
+        });
+        talk.current_offer.personal_terms = Some(PersonalTermsOffer {
+            loan_match_fee: Some(500),
+            borrower_wage: Some(10_000),
+            loan_start_bonus: bonus,
+            ..Default::default()
+        });
+        for (fee, wage) in [(500, 11_000), (600, 11_000), (0, 11_000)] {
+            talk.advance_to_medical(date);
+            let mut counter = talk.current_offer.clone();
+            let terms = counter.personal_terms.as_mut().unwrap();
+            terms.loan_match_fee = Some(fee);
+            terms.borrower_wage = Some(wage);
+            terms.loan_start_bonus = Some(StartBonus {
+                per_start: 1_000,
+                limit: 10_000,
+            });
+            talk.counter_offer(counter);
+            assert!(matches!(talk.phase, NegotiationPhase::PersonalTerms { .. }));
+            assert_eq!(
+                talk.current_offer
+                    .personal_terms
+                    .as_ref()
+                    .unwrap()
+                    .loan_start_bonus,
+                bonus.filter(|_| fee != 0)
+            );
+        }
     }
 
     #[test]

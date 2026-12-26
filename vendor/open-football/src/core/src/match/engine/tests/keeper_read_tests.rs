@@ -12,10 +12,10 @@ use crate::r#match::engine::engine::FootballEngine;
 use crate::r#match::engine::goal::GOAL_WIDTH;
 use crate::r#match::engine::officiating::restart_shape::{RestartShape, RestartStation};
 use crate::r#match::engine::result::Score;
-use crate::r#match::events::Event;
+use crate::r#match::events::{Event, EventCollection};
 use crate::r#match::goalkeepers::states::shared::{
-    KeeperAerialClaim, KeeperBallClaim, KeeperFeetDecision, KeeperOneOnOne, KeeperRestPosition,
-    KeeperSetPieceStance, KeeperSetPosition, KeeperShotReaction,
+    KeeperAerialClaim, KeeperBallClaim, KeeperFeetDecision, KeeperOneOnOne, KeeperRead,
+    KeeperRestPosition, KeeperSetPieceStance, KeeperSetPosition, KeeperShotReaction, KeeperSmother,
 };
 use crate::r#match::goalkeepers::states::state::GoalkeeperState;
 use crate::r#match::goalkeepers::states::{
@@ -26,6 +26,7 @@ use crate::r#match::goalkeepers::states::{
     GoalkeeperTakeBallState, GoalkeeperWalkingState,
 };
 use crate::r#match::player::events::PlayerEvent;
+use crate::r#match::player::keeper_motion::KeeperMotion;
 use crate::r#match::player::state::PlayerState;
 use crate::r#match::player::strategies::passing::CrossType;
 use crate::r#match::player::strategies::players::ops::goalkeeper_skill::GoalkeeperSkillProfile;
@@ -59,11 +60,6 @@ fn kickoff() -> (MatchField, MatchContext) {
     let field = MatchField::new(840, 545, home, away);
     let mut context = MatchContext::new(&field, players, Score::new(1, 2), false, false);
     context.total_match_time = KICKOFF_MS;
-    // Match time and simulation time are separate; save/hand timestamps use
-    // current_tick(), so give these fixtures a non-zero simulation epoch.
-    for _ in 0..1_000 {
-        context.note_simulation_step();
-    }
     (field, context)
 }
 
@@ -282,12 +278,7 @@ fn a_loose_ball_an_opponent_is_nearer_is_not_set_off_for() {
     // Two metres from the keeper, one from the opponent.
     field.ball.position = Vector3::new(804.0, GOAL_Y, 0.11);
     put(&mut field, opponent, 796.0, GOAL_Y);
-    for state in [
-        GoalkeeperState::Standing,
-        GoalkeeperState::Walking,
-        GoalkeeperState::ReturningToGoal,
-        GoalkeeperState::PreparingForSave,
-    ] {
+    for state in READERS {
         let next = destination(&mut field, &context, keeper, state);
         assert!(
             !matches!(
@@ -300,6 +291,115 @@ fn a_loose_ball_an_opponent_is_nearer_is_not_set_off_for() {
             "from {state:?} he set off for it: {next:?}"
         );
     }
+}
+
+#[test]
+fn a_rolling_ball_never_triggers_a_stalled_ball_fetch_or_automatic_claim() {
+    let (mut field, _, keeper) = scene((820.0, GOAL_Y));
+    let mut events = EventCollection::new();
+    field.ball.position = Vector3::new(724.0, GOAL_Y, 0.11);
+    field.ball.velocity = Vector3::new(0.7, 0.0, 0.0);
+    // Sample the same speed through both fallback timers, even as the
+    // ball gets close enough for a deadlock claim.
+    for i in 0..310 {
+        if i == 280 {
+            field.ball.position.x = 816.0;
+        }
+        field
+            .ball
+            .try_notify_standing_ball(&field.players, &mut events);
+        field
+            .ball
+            .force_claim_if_deadlock(&field.players, &mut events);
+        field
+            .ball
+            .force_takeball_if_unowned_too_long(&field.players, &mut events);
+    }
+    assert!(!events.has_events());
+    assert!(field.ball.current_owner.is_none());
+    field.ball.velocity = Vector3::zeros();
+    field
+        .ball
+        .try_notify_standing_ball(&field.players, &mut events);
+    assert!(events.has_events());
+    assert!(!field.ball.take_ball_notified_players.contains(&keeper));
+}
+
+#[test]
+fn the_keeper_claims_an_uncontested_ball_but_yields_it_to_a_closer_back() {
+    let (mut field, context, keeper) = scene((820.0, GOAL_Y));
+    field.ball.position = Vector3::new(788.0, GOAL_Y, 0.11);
+    assert!(read(&field, &context, keeper, KeeperRead::can_sweep));
+    assert_eq!(
+        destination(&mut field, &context, keeper, GoalkeeperState::Standing),
+        GoalkeeperState::ComingOut
+    );
+    let back = outfielders(&field, PlayerSide::Right)[0];
+    put(&mut field, back, 786.0, GOAL_Y);
+    for from in READERS {
+        let next = destination(&mut field, &context, keeper, from);
+        assert!(
+            !matches!(next, GoalkeeperState::ComingOut | GoalkeeperState::TakeBall),
+            "from {from:?} chased his own defender's ball in {next:?}"
+        );
+    }
+}
+
+#[test]
+fn command_of_area_changes_whether_he_commits_to_a_marginal_ball() {
+    let (mut field, context, keeper) = scene((820.0, GOAL_Y));
+    field.ball.position = Vector3::new(765.0, GOAL_Y, 0.11);
+    field.ball.velocity = Vector3::new(0.25, 0.0, 0.0);
+    for (rating, goes) in [(3.0, false), (19.0, true)] {
+        let s = &mut player_mut(&mut field, keeper).skills;
+        s.goalkeeping.command_of_area = rating;
+        s.goalkeeping.communication = rating;
+        s.mental.bravery = rating;
+        s.mental.decisions = rating;
+        s.mental.anticipation = rating;
+        assert_eq!(
+            read(&field, &context, keeper, KeeperRead::can_sweep),
+            goes,
+            "rating {rating}"
+        );
+    }
+}
+
+#[test]
+fn a_fast_ball_across_the_box_does_not_drag_the_keeper_sideways() {
+    let (mut field, context, keeper) = scene((820.0, GOAL_Y));
+    field.ball.position = Vector3::new(789.0, GOAL_Y - 10.0, 0.11);
+    field.ball.velocity = Vector3::new(0.0, 2.4, 0.0);
+    for from in READERS {
+        let next = destination(&mut field, &context, keeper, from);
+        assert!(
+            !matches!(next, GoalkeeperState::ComingOut | GoalkeeperState::TakeBall),
+            "from {from:?} chased an unreachable ball in {next:?}"
+        );
+    }
+}
+
+#[test]
+fn keeper_covers_a_backpass_running_inside_the_posts_without_chasing_it() {
+    let (mut field, context, keeper) = scene((814.0, GOAL_Y + 18.0));
+    let back = outfielders(&field, PlayerSide::Right)[0];
+    let team = field.get_player(keeper).unwrap().team_id;
+    field.ball.position = Vector3::new(700.0, GOAL_Y - 10.0, 0.0);
+    field.ball.velocity = Vector3::new(1.0, 0.0, 0.0);
+    field
+        .ball
+        .note_deliberate_kick(back, team, context.current_tick());
+    // The intended receiver has missed it.
+    field.ball.pass_target_player_id = None;
+    let cover = |field: &MatchField| read(field, &context, keeper, KeeperMotion::backpass_cover);
+    let point = cover(&field).expect("on course for goal");
+    assert_eq!(point, Vector3::new(814.0, GOAL_Y - 10.0, 0.0));
+    field.ball.velocity.x = 0.10;
+    assert!(cover(&field).is_none(), "roll stops short");
+    field.ball.velocity = Vector3::new(1.0, 0.5, 0.0);
+    assert!(cover(&field).is_none(), "passes wide");
+    field.ball.velocity = Vector3::new(-1.0, 0.0, 0.0);
+    assert!(cover(&field).is_none(), "moving away");
 }
 
 #[test]
@@ -395,6 +495,7 @@ fn breakaway(field: &mut MatchField, x: f32) -> u32 {
     field.ball.position = Vector3::new(x + 2.0, GOAL_Y, 0.11);
     field.ball.velocity = Vector3::new(0.45, 0.0, 0.0);
     field.ball.current_owner = Some(striker);
+    field.ball.controlled_by = Some(striker);
     field.ball.previous_owner = Some(striker);
     striker
 }
@@ -417,6 +518,197 @@ fn a_man_through_is_met_from_every_state() {
             "from {state:?}"
         );
     }
+}
+
+#[test]
+fn a_wide_runner_a_stationary_attacker_and_a_reserved_pass_are_not_breakaways() {
+    let (mut field, context, keeper) = scene((826.0, GOAL_Y));
+    let carrier = breakaway(&mut field, 790.0);
+    field.ball.position.y += 150.0;
+    player_mut(&mut field, carrier).position.y += 150.0;
+    let duel = |field: &MatchField| {
+        read(field, &context, keeper, |ctx| {
+            KeeperOneOnOne::duel(ctx).is_some()
+        })
+    };
+    assert!(!duel(&field));
+    let carrier = breakaway(&mut field, 720.0);
+    player_mut(&mut field, carrier).velocity = Vector3::zeros();
+    assert!(!duel(&field));
+    breakaway(&mut field, 720.0);
+    field.ball.position.x += 40.0;
+    assert!(!duel(&field));
+    field.ball.position.x -= 40.0;
+    assert!(duel(&field));
+}
+
+#[test]
+fn keeper_requires_control_before_challenging_a_runner() {
+    let (mut field, context, keeper) = scene((798.0, GOAL_Y));
+    let runner = breakaway(&mut field, 788.0);
+    let reads = |field: &MatchField| {
+        read(field, &context, keeper, |ctx| {
+            (
+                KeeperOneOnOne::duel(ctx).is_some(),
+                KeeperSmother::assess(ctx).is_some(),
+            )
+        })
+    };
+    assert_eq!(reads(&field), (true, true));
+    field.ball.controlled_by = None;
+    field.ball.pass_target_player_id = Some(runner);
+    field.ball.velocity = Vector3::new(0.65, -0.3, 0.);
+    assert_eq!(reads(&field), (false, false));
+    field.ball.controlled_by = Some(runner);
+    field.ball.pass_target_player_id = None;
+    field.ball.held_in_hands = true;
+    assert_eq!(reads(&field), (false, false));
+    field.ball.held_in_hands = false;
+    field.ball.kickoff_taker = Some(runner);
+    assert_eq!(reads(&field), (false, false));
+    field.ball.kickoff_taker = None;
+    field.ball.controlled_by = Some(keeper);
+    assert_eq!(reads(&field), (false, false));
+}
+
+#[test]
+fn keeper_plans_low_contact_in_front_and_only_inside_his_spread() {
+    let (mut field, context, keeper) = scene((800., GOAL_Y));
+    let runner = breakaway(&mut field, 788.);
+    let plan = |field: &MatchField| read(field, &context, keeper, KeeperSmother::assess);
+    player_mut(&mut field, runner).velocity.x = 0.13;
+    let slow = plan(&field).unwrap();
+    player_mut(&mut field, runner).velocity.x = 0.68;
+    let fast = plan(&field).unwrap();
+    assert!(
+        slow.ticks > fast.ticks && fast.ticks > 1.,
+        "{slow:?} {fast:?}"
+    );
+    assert!(fast.target.x > field.ball.position.x);
+    assert_eq!(fast.carrier, Some(runner));
+    for skill in [1., 20.] {
+        let p = player_mut(&mut field, keeper);
+        p.skills.goalkeeping.one_on_ones = skill;
+        p.skills.physical.agility = skill;
+        breakaway(&mut field, 790.);
+        assert!(plan(&field).is_some());
+        breakaway(&mut field, 781.);
+        assert!(plan(&field).is_none());
+        breakaway(&mut field, 801.);
+        assert!(plan(&field).is_none());
+    }
+}
+
+#[test]
+fn keeper_uses_the_last_reachable_touch_before_a_cut_past_his_shoulder() {
+    let (mut field, context, keeper) = scene((800., GOAL_Y));
+    let runner = breakaway(&mut field, 790.);
+    let reach = read(&field, &context, keeper, |ctx| {
+        KeeperSmother::reach(&GoalkeeperSkillProfile::from_ctx(ctx))
+    });
+    let across = ((reach - 0.05).powi(2) - 100.).sqrt();
+    let point = Vector3::new(790., GOAL_Y + across, 0.);
+    let velocity = Vector3::new(0.06, 0.20, 0.);
+    player_mut(&mut field, runner).position = point;
+    field.ball.position = point;
+    let assess = |f: &MatchField| read(f, &context, keeper, KeeperSmother::assess);
+    // At the same separation he waits if the runner keeps coming straight.
+    assert!(assess(&field).is_none());
+    player_mut(&mut field, runner).velocity = velocity;
+    assert!(assess(&field).is_some(), "spread {reach} at {point:?}");
+    player_mut(&mut field, runner).position += velocity * 2.;
+    field.ball.position += velocity * 2.;
+    assert!(assess(&field).is_none());
+}
+
+#[test]
+fn keeper_does_not_launch_a_low_dive_beneath_a_rising_pass() {
+    let (mut field, context, keeper) = scene((800., GOAL_Y));
+    field.ball.position = Vector3::new(786., GOAL_Y, 3.9);
+    field.ball.velocity = Vector3::new(2.35, 0., 0.09);
+    for state in [
+        GoalkeeperState::PreparingForSave,
+        GoalkeeperState::ComingOut,
+    ] {
+        assert_ne!(
+            destination(&mut field, &context, keeper, state),
+            GoalkeeperState::Diving
+        );
+    }
+    field.ball.position.z = 0.11;
+    field.ball.velocity.z = 0.;
+    let change = decide(&mut field, &context, keeper, GoalkeeperState::ComingOut, 2).unwrap();
+    assert_eq!(
+        change.state,
+        Some(PlayerState::Goalkeeper(GoalkeeperState::Diving))
+    );
+    let plan = change.low.unwrap();
+    assert!(plan.carrier.is_none() && plan.ticks > 1. && plan.target.z < 0.5);
+}
+
+#[test]
+fn keeper_reads_a_loose_touch_before_the_first_two_hundred_ms() {
+    let (mut field, context, keeper) = scene((800., GOAL_Y));
+    let carrier = breakaway(&mut field, 766.);
+    field.ball.current_owner = None;
+    field.ball.controlled_by = None;
+    field.ball.velocity = Vector3::zeros();
+    field.ball.position.x = 789.;
+    let choice = |field: &mut MatchField| {
+        decide(field, &context, keeper, GoalkeeperState::OneOnOne, 1).and_then(|c| c.state)
+    };
+    assert_eq!(
+        choice(&mut field),
+        Some(PlayerState::Goalkeeper(GoalkeeperState::ComingOut))
+    );
+    field.ball.position.x = 793.;
+    player_mut(&mut field, carrier).position.x = 771.;
+    assert_eq!(
+        choice(&mut field),
+        Some(PlayerState::Goalkeeper(GoalkeeperState::PickingUpBall))
+    );
+    field.ball.position.x = 789.;
+    player_mut(&mut field, carrier).position.x = 788.;
+    assert!(choice(&mut field).is_none());
+    player_mut(&mut field, carrier).position.x = 766.;
+    let mate = outfielders(&field, PlayerSide::Right)[0];
+    put(&mut field, mate, 789., GOAL_Y);
+    assert!(!read(&field, &context, keeper, KeeperRead::can_sweep));
+    assert_ne!(
+        choice(&mut field),
+        Some(PlayerState::Goalkeeper(GoalkeeperState::ComingOut))
+    );
+}
+
+#[test]
+fn keeper_releases_the_angle_when_the_threat_changes() {
+    let (mut field, context, keeper) = scene((776., GOAL_Y));
+    let runner = breakaway(&mut field, 736.);
+    let change = |field: &mut MatchField| {
+        decide(field, &context, keeper, GoalkeeperState::OneOnOne, 1).and_then(|c| c.state)
+    };
+    assert_eq!(change(&mut field), None);
+    let mate = outfielders(&field, PlayerSide::Right)[0];
+    put(&mut field, mate, 758., GOAL_Y);
+    assert!(change(&mut field).is_some());
+    put(&mut field, mate, 400., GOAL_Y);
+    player_mut(&mut field, runner).velocity.x = -0.5;
+    assert!(change(&mut field).is_some());
+    breakaway(&mut field, 736.);
+    field.ball.controlled_by = None;
+    field.ball.current_owner = None;
+    field.ball.pass_target_player_id = Some(outfielders(&field, PlayerSide::Left)[1]);
+    field.ball.velocity = Vector3::y();
+    assert!(change(&mut field).is_some());
+    breakaway(&mut field, 782.);
+    assert_ne!(
+        change(&mut field),
+        Some(PlayerState::Goalkeeper(GoalkeeperState::Diving))
+    );
+    assert!(read(&field, &context, keeper, |ctx| KeeperOneOnOne::lapse(
+        ctx
+    )
+    .is_some()));
 }
 
 #[test]
@@ -1290,7 +1582,7 @@ fn the_one_on_one_point_reads_where_the_carrier_is_going() {
     let point = |field: &mut MatchField, across: f32| {
         let run = Vector3::new(0.45, across, 0.0);
         player_mut(field, carrier).velocity = run;
-        field.ball.velocity = run;
+        field.ball.velocity = Vector3::zeros();
         let tick = GameTickContext::new(field, &context.players);
         let ctx = StateProcessingContext {
             in_state_time: 20,
@@ -1302,6 +1594,13 @@ fn the_one_on_one_point_reads_where_the_carrier_is_going() {
     };
     let straight = point(&mut field, 0.0);
     let cutting = point(&mut field, 0.5);
+    field.ball.controlled_by = None;
+    field.ball.current_owner = None;
+    field.ball.velocity = -Vector3::y() * 0.5;
+    let released = read(&field, &context, keeper, |ctx| {
+        KeeperOneOnOne::point(ctx, &GoalkeeperSkillProfile::from_ctx(ctx))
+    });
+    assert!(released.y < straight.y - 0.5);
     assert!(
         cutting.y > straight.y + 0.5,
         "met a carrier cutting across at y={:.1}, where he meets one running straight (y={:.1})",

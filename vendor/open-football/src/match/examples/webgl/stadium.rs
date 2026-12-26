@@ -182,14 +182,14 @@ impl Stadium {
             }
         }
         gl.clear_color(0.024, 0.025, 0.029, 1.);
-        self.targets.begin()?;
+        let size = self.targets.begin()?;
         let daylight = self.daylight.as_ref().ok_or("missing daylight")?;
-        daylight.begin(surface, projection, eye, self.shadow.as_ref())?;
+        daylight.begin(surface, size, projection, eye, self.shadow.as_ref())?;
         self.ground.draws.draw(surface, Held::Ground, |m| {
             daylight.material(gl, m, self.sample_count)
         })?;
         if let Some((figure, _)) = &mut self.players {
-            figure.draw(surface, daylight, self.sample_count, false)?;
+            figure.draw(surface, daylight, self.sample_count, false, None)?;
         }
         if let Some((dome, banks)) = &mut self.stands {
             for bank in banks.visible(eye) {
@@ -320,16 +320,20 @@ impl Stadium {
         }
     }
     fn motion(shot: u32, goals: &mut Goals, football: &mut Football) -> Result<(), JsValue> {
-        let t = (shot - 100) as f32;
-        let x = if t < 14. {
-            50.55 + 0.32 * t
-        } else {
-            54.90 - (t - 14.).min(37.) * 0.075
+        let frame = shot - 100;
+        let sample = |i: u32| {
+            let t = i as f32;
+            let x = if i < 14 {
+                50.55 + 0.32 * t
+            } else {
+                54.90 - (t - 14.).min(37.) * 0.075
+            };
+            let point = Vec3::new(x, (0.68 - t * 0.015).max(0.), 0.35 - t * 0.007);
+            (f64::from(i) * 1000. / 60., point)
         };
-        let position = Vec3::new(x, (0.68 - t * 0.015).max(0.), 0.35 - t * 0.007);
-        let rotation = Quat::from_rotation_z(t * -0.56);
-        football.place(position, rotation);
-        goals.ripple(position, 1. / 60., false)?;
+        let position = sample(frame).1;
+        football.place(position, Quat::from_rotation_z(frame as f32 * -0.56));
+        goals.ripple(Some(position), (0..=frame).map(sample))?;
         Ok(())
     }
 }

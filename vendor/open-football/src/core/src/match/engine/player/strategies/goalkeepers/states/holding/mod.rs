@@ -1,5 +1,5 @@
 use crate::r#match::engine::ball::ball::HandlingVerdict;
-use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
+use crate::r#match::engine::flow::context::MATCH_TIME_INCREMENT_MS;
 use crate::r#match::engine::officiating::management::TimeWastingRestart;
 use crate::r#match::events::Event;
 use crate::r#match::goalkeepers::states::shared::{
@@ -120,7 +120,7 @@ impl StateProcessingHandler for GoalkeeperHoldingState {
             .context
             .current_tick()
             .saturating_sub(ctx.tick_context.ball.hands_since_tick)
-            * PHYSICS_STEP_MS
+            * MATCH_TIME_INCREMENT_MS
             / AI_TICK_MS;
         if held > HANDS_LIMIT {
             return Some(StateChangeResult::with_goalkeeper_state_and_event(
@@ -134,7 +134,7 @@ impl StateProcessingHandler for GoalkeeperHoldingState {
         // ahead late sits on it for as long as he dares — and only a poor
         // reader of the referee's count dares past it. His own pace runs on
         // his time in this state; the dare is against the count.
-        let decision = GoalkeeperSkillProfile::from_ctx(ctx).decision_making;
+        let decision = ctx.player.skills.mental.decisions / 20.0;
         let natural = MAX_HOLDING_DURATION
             - ((MAX_HOLDING_DURATION - MIN_HOLDING_DURATION) as f32 * decision) as u64;
         let wasting = ctx.context.time_wasting_delay_ms(
@@ -217,12 +217,13 @@ impl GoalkeeperHoldingState {
     /// available, and what the manager has asked for.
     fn pick_distribution(ctx: &StateProcessingContext) -> DistributionChoice {
         let prof = GoalkeeperSkillProfile::from_ctx(ctx);
+        let gk = &ctx.player.skills.goalkeeping;
 
-        let throw_skill = prof.throwing_power;
-        let kick_skill = prof.kicking_power;
-        let short_skill = prof.short_distribution;
+        let throw_skill = (gk.throwing / 20.0).clamp(0.0, 1.0);
+        let kick_skill = (gk.kicking / 20.0).clamp(0.0, 1.0);
+        let short_skill = ((gk.passing + gk.first_touch) / 40.0).clamp(0.0, 1.0);
         // Composure under pressure gates whether playing out is sane.
-        let composure = prof.composure;
+        let composure = (ctx.player.skills.mental.composure / 20.0).clamp(0.0, 1.0);
 
         let free_short = KeeperRelease::free_outlets(ctx, KeeperRelease::SHORT_RANGE);
         let free_throw = KeeperRelease::free_outlets(ctx, KeeperRelease::THROW_RANGE);

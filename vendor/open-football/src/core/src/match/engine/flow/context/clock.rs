@@ -1,4 +1,4 @@
-//! The match clock: the 180 ms presentation tick, period boundaries, stoppage-time
+//! The match clock: the 10 ms tick, the period boundaries, stoppage-time
 //! accounting, and the goal/concede timestamps the rest of the engine
 //! measures "recently" against.
 
@@ -9,40 +9,29 @@ use crate::r#match::{
     PassOriginRestart, PlayerSide,
 };
 
-/// Real simulation step represented by one engine iteration.
-pub const PHYSICS_STEP_MS: u64 = 10;
-
-/// Match-clock increment per engine iteration. Physics and short-duration
-/// engine timers continue to use PHYSICS_STEP_MS.
-pub const MATCH_CLOCK_STEP_MS: u64 = 180;
-
-/// Backwards-compatible name for existing match-clock duration conversions.
-/// New code should use PHYSICS_STEP_MS or MATCH_CLOCK_STEP_MS explicitly.
-pub const MATCH_TIME_INCREMENT_MS: u64 = MATCH_CLOCK_STEP_MS;
+/// How much match clock one engine tick is worth, in milliseconds.
+///
+/// Public because a tick is the unit every patience bound, cooldown and
+/// commitment clock in the engine is written in, so anything converting a
+/// duration into ticks needs this number rather than its own copy of `10`.
+pub const MATCH_TIME_INCREMENT_MS: u64 = 10;
 const MAX_STOPPAGE_PER_PERIOD_MS: u64 = 15 * 60 * 1000;
 
 impl MatchContext {
     pub fn increment_time(&mut self) -> bool {
-        let period_end = match self.state.match_state {
+        let new_time = self.time.increment(MATCH_TIME_INCREMENT_MS);
+
+        self.total_match_time += MATCH_TIME_INCREMENT_MS;
+
+        match self.state.match_state {
             MatchState::FirstHalf | MatchState::SecondHalf => {
-                MATCH_HALF_TIME_MS + self.period_stoppage_time_ms
+                new_time < MATCH_HALF_TIME_MS + self.period_stoppage_time_ms
             }
             MatchState::ExtraTimeFirst | MatchState::ExtraTimeSecond => {
-                MATCH_EXTRA_TIME_MS + self.period_stoppage_time_ms
+                new_time < MATCH_EXTRA_TIME_MS + self.period_stoppage_time_ms
             }
-            _ => return false,
-        };
-        if self.time.time >= period_end {
-            return false;
+            _ => false,
         }
-
-        // Clamp the final increment to the exact period boundary. This lets
-        // the boundary iteration run its physics step without adding a
-        // phantom clock tick after 45:00 / 90:00.
-        let step_ms = (period_end - self.time.time).min(MATCH_CLOCK_STEP_MS);
-        self.time.increment(step_ms);
-        self.total_match_time += step_ms;
-        true
     }
 
     pub fn reset_period_time(&mut self) {
@@ -91,36 +80,8 @@ impl MatchContext {
         self.total_match_time > 2 * MATCH_TIME_MS / 3
     }
 
-    /// Record one completed engine iteration, including dead-time iterations.
-    pub fn note_simulation_step(&mut self) {
-        self.simulation_elapsed_ms += PHYSICS_STEP_MS;
-    }
-
-    /// Number of completed real simulation iterations, including dead time.
-    pub fn simulation_tick(&self) -> u64 {
-        self.simulation_elapsed_ms / PHYSICS_STEP_MS
-    }
-
-    /// Number of live physics iterations actually integrated.
-    pub fn physics_tick(&self) -> u64 {
-        self.physics_elapsed_ms / PHYSICS_STEP_MS
-    }
-
-    /// Record one live ball/player physics step. Called only when the live
-    /// simulation body runs, not during dead-time windows.
-    pub fn note_physics_step(&mut self) {
-        self.physics_elapsed_ms += PHYSICS_STEP_MS;
-    }
-
-    /// Match-clock tick for match-minute and match-duration windows.
-    pub fn match_tick(&self) -> u64 {
-        self.total_match_time / MATCH_CLOCK_STEP_MS
-    }
-
-    /// Simulation tick for physics, AI cadence, ball timestamps and short
-    /// reaction windows. It deliberately does not use the accelerated clock.
     pub fn current_tick(&self) -> u64 {
-        self.simulation_tick()
+        self.total_match_time / 10
     }
 
     /// How far into the closing stage of the match the clock is, 0..1:
@@ -140,7 +101,7 @@ impl MatchContext {
     }
 
     pub fn record_goal_tick(&mut self) {
-        self.last_goal_tick = self.match_tick();
+        self.last_goal_tick = self.current_tick();
     }
 
     /// Mark that the given side just conceded a goal. Read by the
@@ -148,7 +109,7 @@ impl MatchContext {
     /// post-concede window. See `last_conceded_tick` docs for the
     /// mechanism rationale.
     pub fn record_conceded(&mut self, side: PlayerSide) {
-        let tick = self.match_tick();
+        let tick = self.current_tick();
         let idx = match side {
             PlayerSide::Left => 0,
             PlayerSide::Right => 1,
@@ -156,8 +117,8 @@ impl MatchContext {
         self.last_conceded_tick[idx] = tick;
     }
 
-    /// Did the given side concede within the last `window_ticks` match-clock ticks?
-    /// The duration follows the match clock, not the accelerated simulation cadence.
+    /// Did the given side concede within the last `window_ticks` ticks?
+    /// One tick is 10 ms of match time, so 6000 ticks ≈ 60 s.
     pub fn conceded_recently(&self, side: PlayerSide, window_ticks: u64) -> bool {
         let idx = match side {
             PlayerSide::Left => 0,
@@ -167,6 +128,6 @@ impl MatchContext {
         if last == u64::MAX {
             return false;
         }
-        self.match_tick().saturating_sub(last) < window_ticks
+        self.current_tick().saturating_sub(last) < window_ticks
     }
 }

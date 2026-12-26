@@ -45,12 +45,15 @@ use crate::club::player::statistics::RecruitmentObservation;
 use crate::club::player::statistics::{RecruitmentExperience, YouthCampaign};
 use crate::club::staff::perception::RoleAssessment;
 use crate::r#match::squad::selection::TacticalDuty;
+#[cfg(feature = "career-census")]
+use crate::transfers::loan::observation::LoanLook;
 use crate::transfers::pipeline::ReportBasis;
 use crate::transfers::pipeline::StaffRecommendations;
 use crate::transfers::pipeline::advice::report::AdviceReport;
 use crate::transfers::scouting::ScoutingPass;
 use crate::transfers::view::player::PlayerView;
 use crate::transfers::view::world::ForeignPool;
+use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cmp::Ordering;
 use youth::YouthLead;
@@ -69,8 +72,8 @@ use crate::transfers::pipeline::circulation::BuyerScan;
 use crate::transfers::pipeline::processor::PlayerSummary;
 use crate::transfers::pipeline::trace::TransferTrace;
 use crate::transfers::pipeline::{
-    FileObservation, FileReading, KnownPlayerMemory, RecommendationSource, RecommendationType,
-    StaffRecommendation,
+    ClubTransferPlan, FileObservation, FileReading, KnownPlayerMemory, RecommendationSource,
+    RecommendationType, StaffRecommendation,
 };
 use crate::transfers::scouting::breakout::{BreakoutPerformanceSignal, LeaguePerformanceLookup};
 use crate::transfers::scouting::recruitment::{ScoutMonitoringSource, ScoutMonitoringStatus};
@@ -104,6 +107,25 @@ struct BreakoutCandidate {
 }
 
 impl WatchAction {
+    #[cfg(feature = "career-census")]
+    fn trace_youth(&self, date: NaiveDate, lead: YouthLead) {
+        if let Some(game) = self
+            .observed
+            .as_ref()
+            .map(|o| &o.example)
+            .filter(|r| r.exceptional_youth_game(date))
+        {
+            LoanLook::detail(format_args!(
+                "standout {date} {} {} {} scouting {} {:?}",
+                self.player_id,
+                lead.owner,
+                game.context.fixture_id.as_deref().unwrap_or("-"),
+                self.club_id,
+                lead.duty
+            ));
+        }
+    }
+
     fn basis(&self) -> Option<(ReportBasis, RoleAssessment)> {
         let lead = self.lead?;
         Some((
@@ -326,6 +348,14 @@ struct ScoredFind<'a> {
     reading: FileReading,
 }
 
+struct BuyerSlate<'a> {
+    suitor: Suitor<'a>,
+    recommender_id: u32,
+    club_overall_score: f32,
+    open: usize,
+    scored: Vec<ScoredFind<'a>>,
+}
+
 struct BuyerRead<'a> {
     scan: &'a BuyerScan,
     relevance: &'a InvestmentRelevance,
@@ -403,6 +433,7 @@ impl DomesticBrowse<'_> {
         let admitted_on_standing = standing >= BreakoutPerformanceSignal::BREAKOUT_THRESHOLD
             && standing > breakout.score.max(selection);
         if !breakout.is_breakout()
+            && youth.as_ref().is_none_or(|y| y.standout.is_none())
             && !admitted_on_standing
             && selection < BreakoutPerformanceSignal::BREAKOUT_THRESHOLD
         {
@@ -587,10 +618,10 @@ impl FormWatch {
             return;
         }
 
-        for club in &mut country.clubs {
+        country.clubs.par_iter_mut().for_each(|club| {
             club.transfer_plan
                 .archive_dormant_monitoring(date, MarketKnowledge::ENTRY_FRESH_DAYS);
-        }
+        });
         let performance_lookup = LeaguePerformanceLookup::build(country);
 
         // Strength of the best competition this country can offer. A player
@@ -607,14 +638,11 @@ impl FormWatch {
             .max()
             .unwrap_or(0);
 
-        let mut candidates = Self::domestic_candidates(country, date, &performance_lookup);
-
-        Self::add_foreign_candidates(
-            country,
-            foreign_players,
-            best_league_reputation,
-            &mut candidates,
+        let (mut candidates, foreign) = rayon::join(
+            || Self::domestic_candidates(country, date, &performance_lookup),
+            || Self::foreign_candidates(country, foreign_players, best_league_reputation),
         );
+        candidates.extend(foreign);
 
         if log::log_enabled!(target: "recruitment_census", log::Level::Debug) {
             let home = candidates
@@ -645,36 +673,39 @@ impl FormWatch {
         performance_lookup: &LeaguePerformanceLookup,
     ) -> Vec<BreakoutCandidate> {
         // ── Collect discovery candidates (immutable read). ──
-        let mut candidates: Vec<BreakoutCandidate> = Vec::new();
-        for club in &country.clubs {
-            let parent_league_reputation = country
-                .club_league(club.id)
-                .map(|league| league.reputation)
-                .unwrap_or(0);
-            // One context per club: the standing read asks where every
-            // player sits in his own depth chart, and the summary of an
-            // admitted candidate is projected against the same numbers.
-            let summary_ctx = SummaryClubContext::of(country, club, date, false);
-            let browse = DomesticBrowse {
-                country,
-                club,
-                date,
-                performance_lookup,
-                parent_league_reputation,
-            };
+        country
+            .clubs
+            .par_iter()
+            .flat_map_iter(|club| {
+                let mut candidates = Vec::new();
+                let parent_league_reputation = country
+                    .club_league(club.id)
+                    .map(|league| league.reputation)
+                    .unwrap_or(0);
+                // One context per club: the standing read asks where every
+                // player sits in his own depth chart, and the summary of an
+                // admitted candidate is projected against the same numbers.
+                let summary_ctx = SummaryClubContext::of(country, club, date, false);
+                let browse = DomesticBrowse {
+                    country,
+                    club,
+                    date,
+                    performance_lookup,
+                    parent_league_reputation,
+                };
 
-            for team in &club.teams.teams {
-                for player in &team.players.players {
-                    if let Some(candidate) =
-                        browse.candidate(team, player, &summary_ctx, summary_ctx.ranks())
-                    {
-                        candidates.push(candidate);
+                for team in &club.teams.teams {
+                    for player in &team.players.players {
+                        if let Some(candidate) =
+                            browse.candidate(team, player, &summary_ctx, summary_ctx.ranks())
+                        {
+                            candidates.push(candidate);
+                        }
                     }
                 }
-            }
-        }
-
-        candidates
+                candidates
+            })
+            .collect()
     }
 
     /// Foreign candidates from the world snapshot, judged on what a scout
@@ -682,12 +713,11 @@ impl FormWatch {
     /// standing but not the per-country scoring charts, awards or
     /// personality reads — so a foreigner clears the same bar on less
     /// evidence, which makes his bar effectively higher, never lower.
-    fn add_foreign_candidates(
+    fn foreign_candidates(
         country: &Country,
         foreign_players: ForeignPool<'_>,
         best_league_reputation: u16,
-        candidates: &mut Vec<BreakoutCandidate>,
-    ) {
+    ) -> Vec<BreakoutCandidate> {
         // Foreign candidates from the world snapshot — judged on exactly
         // what a scout abroad can see. The summary carries his output,
         // rating and league standing but not the per-country scoring
@@ -696,70 +726,77 @@ impl FormWatch {
         // evidence, which makes his bar effectively higher, never lower.
         // Whether a club may follow him is the gate's question, asked per
         // buyer — not the reputation of the country he plays in.
-        for s in foreign_players.iter() {
-            let breakout = BreakoutPerformanceSignal::discovery(s);
-            // What a scout in the stands takes away that no scoreline
-            // carries: how far above his own league's starter level he
-            // plays, where he sits in his club's depth chart, how often his
-            // country picks him, and whether the season is a record or a
-            // sample. This is the read that surfaces the defenders and
-            // holding midfielders the breakout signal is structurally
-            // blind to.
-            let standing = StandingSignal::compute(&StandingInputs::from_summary(s)).score;
+        foreign_players
+            .par_iter()
+            .with_min_len(512)
+            .filter_map(|s| {
+                let breakout = BreakoutPerformanceSignal::discovery(s);
+                // What a scout in the stands takes away that no scoreline
+                // carries: how far above his own league's starter level he
+                // plays, where he sits in his club's depth chart, how often his
+                // country picks him, and whether the season is a record or a
+                // sample. This is the read that surfaces the defenders and
+                // holding midfielders the breakout signal is structurally
+                // blind to.
+                let standing = StandingSignal::compute(&StandingInputs::from_summary(s)).score;
 
-            // A player who wants out of a league he has outgrown is himself
-            // a lead — that is what an agent's phone call IS, and it is how
-            // most of these moves actually begin. It lowers the bar; it
-            // never removes it, and only for a watcher who can genuinely
-            // offer him a bigger stage.
-            let bar = FormWatch::discovery_bar(
-                s.seller_ctx.big_stage_inclination,
-                s.seller_ctx.league_reputation,
-                best_league_reputation,
-            );
-            let selection = BreakoutCandidate::selection_score(&s.experience);
-            let admitted_on_standing = standing >= bar && standing > breakout.score.max(selection);
-
-            if TransferTrace::is(s.player_id) {
-                TransferTrace::line(
-                    s.player_id,
-                    "discovery",
-                    format!(
-                        "watcher={} breakout={:.1} standing={:.1} bar={:.1} pull={:.2} \
-                         rank={} caps={} prior={:.2}/{} regular_seasons={} admitted={}",
-                        country.code,
-                        breakout.score,
-                        standing,
-                        bar,
-                        s.seller_ctx.big_stage_inclination,
-                        s.seller_ctx.position_group_rank,
-                        s.international_apps,
-                        s.career_record.prior_season_rating,
-                        s.career_record.prior_season_appearances,
-                        s.career_record.seasons_as_regular,
-                        breakout.score.max(standing).max(selection) >= bar,
-                    ),
+                // A player who wants out of a league he has outgrown is himself
+                // a lead — that is what an agent's phone call IS, and it is how
+                // most of these moves actually begin. It lowers the bar; it
+                // never removes it, and only for a watcher who can genuinely
+                // offer him a bigger stage.
+                let bar = FormWatch::discovery_bar(
+                    s.seller_ctx.big_stage_inclination,
+                    s.seller_ctx.league_reputation,
+                    best_league_reputation,
                 );
-            }
+                let selection = BreakoutCandidate::selection_score(&s.experience);
+                let admitted_on_standing =
+                    standing >= bar && standing > breakout.score.max(selection);
 
-            if breakout.score.max(standing).max(selection) < bar {
-                continue;
-            }
-            let estimated_potential = s.observed_ceiling;
-            candidates.push(BreakoutCandidate {
-                summary: s.clone(),
-                estimated_potential,
-                // Personality is not observable from abroad — neutral.
-                // It only shades the exposure soft score, never a gate.
-                ambition: 10.0,
-                days_available: s.seller_ctx.days_on_market as i64,
-                recent_interest_count: 0,
-                failed_scans: 0,
-                breakout_score: breakout.score,
-                standing_score: standing,
-                admitted_on_standing,
-            });
-        }
+                if TransferTrace::is(s.player_id) {
+                    TransferTrace::line(
+                        s.player_id,
+                        "discovery",
+                        format!(
+                            "watcher={} breakout={:.1} standing={:.1} bar={:.1} pull={:.2} \
+                         rank={} caps={} prior={:.2}/{} regular_seasons={} admitted={}",
+                            country.code,
+                            breakout.score,
+                            standing,
+                            bar,
+                            s.seller_ctx.big_stage_inclination,
+                            s.seller_ctx.position_group_rank,
+                            s.international_apps,
+                            s.career_record.prior_season_rating,
+                            s.career_record.prior_season_appearances,
+                            s.career_record.seasons_as_regular,
+                            breakout.score.max(standing).max(selection) >= bar,
+                        ),
+                    );
+                }
+
+                if breakout.score.max(standing).max(selection) < bar
+                    && s.youth.as_ref().is_none_or(|y| y.standout.is_none())
+                {
+                    return None;
+                }
+                let estimated_potential = s.observed_ceiling;
+                Some(BreakoutCandidate {
+                    summary: s.clone(),
+                    estimated_potential,
+                    // Personality is not observable from abroad — neutral.
+                    // It only shades the exposure soft score, never a gate.
+                    ambition: 10.0,
+                    days_available: s.seller_ctx.days_on_market as i64,
+                    recent_interest_count: 0,
+                    failed_scans: 0,
+                    breakout_score: breakout.score,
+                    standing_score: standing,
+                    admitted_on_standing,
+                })
+            })
+            .collect()
     }
 
     /// Per-buyer evaluation — who, of the names the sweep turned up, is
@@ -775,19 +812,20 @@ impl FormWatch {
             .iter()
             .map(|c| (c.summary.player_id, c))
             .collect();
-        let mut actions: Vec<WatchAction> = Vec::new();
-        for club in &country.clubs {
-            Self::evaluate_buyer(
-                country,
-                club,
-                date,
-                candidates,
-                &indexed,
-                market_map,
-                &mut actions,
-            );
+        // A large league can still have dozens of buyers left after every
+        // other country has finished. Share scoring across the pool, then
+        // draw on the country's own random stream in roster order.
+        let slates: Vec<_> = country
+            .clubs
+            .par_iter()
+            .filter_map(|club| {
+                Self::evaluate_buyer(country, club, date, candidates, &indexed, market_map)
+            })
+            .collect();
+        let mut actions = Vec::new();
+        for slate in slates {
+            Self::draw_finds(slate, &mut actions);
         }
-
         actions
     }
 
@@ -850,6 +888,8 @@ impl FormWatch {
                     && let Some(row) =
                         plan.find_monitoring_mut(action.recommender_staff_id, action.player_id)
                 {
+                    #[cfg(feature = "career-census")]
+                    action.trace_youth(date, lead);
                     row.youth_lead = Some(lead);
                     row.last_observed = observed;
                 }
@@ -909,18 +949,17 @@ impl FormWatch {
 
     /// One club's read of the names the sweep turned up: is any of them
     /// inside its network's reach, plausible for it, and worth a watch.
-    fn evaluate_buyer(
-        country: &Country,
-        club: &Club,
+    fn evaluate_buyer<'a>(
+        country: &'a Country,
+        club: &'a Club,
         date: NaiveDate,
-        candidates: &[BreakoutCandidate],
-        indexed: &FxHashMap<u32, &BreakoutCandidate>,
+        candidates: &'a [BreakoutCandidate],
+        indexed: &FxHashMap<u32, &'a BreakoutCandidate>,
         market_map: &MarketMap,
-        actions: &mut Vec<WatchAction>,
-    ) {
+    ) -> Option<BuyerSlate<'a>> {
         let plan = &club.transfer_plan;
         if !plan.initialized || club.teams.teams.is_empty() {
-            return;
+            return None;
         }
         let club_overall_score = club
             .first_team()
@@ -932,9 +971,7 @@ impl FormWatch {
         // with one part-time scout, and holding every club to the same
         // three-a-week ceiling was itself a wall — a giant could see a
         // standout abroad and simply never have a slot to file him in.
-        let Some(scan) = BuyerScan::build(country, club, date) else {
-            return;
-        };
+        let scan = BuyerScan::build(country, club, date)?;
 
         let team = &club.teams.teams[0];
         let resolved = team.staffs.resolve_for_transfers();
@@ -1010,6 +1047,25 @@ impl FormWatch {
                 "supply day={date} buyer={} association={} channel=watch_slate home={home} foreign={}",
                 club.id, country.id, scored.len() - home);
         }
+        Some(BuyerSlate {
+            suitor,
+            recommender_id,
+            club_overall_score,
+            open,
+            scored,
+        })
+    }
+
+    fn draw_finds(slate: BuyerSlate<'_>, actions: &mut Vec<WatchAction>) {
+        let BuyerSlate {
+            suitor,
+            recommender_id,
+            club_overall_score,
+            open,
+            scored,
+        } = slate;
+        let club = suitor.club;
+        let plan = &club.transfer_plan;
         let slate: Vec<(u32, f32)> = scored
             .iter()
             .enumerate()
@@ -1083,7 +1139,10 @@ impl FormWatch {
             age: s.age,
             appearances: s.appearances,
             observed: if find.lead.is_some() {
-                s.youth.as_ref().and_then(|y| y.sample()).cloned()
+                s.youth
+                    .as_ref()
+                    .and_then(|y| y.standout.as_ref().or_else(|| y.sample()))
+                    .cloned()
             } else {
                 suitor
                     .tournaments
@@ -1097,6 +1156,25 @@ impl FormWatch {
             estimated_value: s.estimated_value,
             reading: find.reading,
         }
+    }
+
+    /// One index for the entire slate. A stale file below the meeting bar
+    /// may still be raised. Rejections stand even after the file goes dormant.
+    fn blocked(plan: &ClubTransferPlan, date: NaiveDate) -> FxHashSet<u32> {
+        let active = plan.scout_monitoring.iter().filter(|m| {
+            m.is_active_interest()
+                && (m.is_ready_for_meeting()
+                    || matches!(
+                        m.status,
+                        ScoutMonitoringStatus::PromotedToShortlist
+                            | ScoutMonitoringStatus::Negotiating
+                    ))
+        });
+        let rejected = plan
+            .rejected_players
+            .iter()
+            .filter_map(|&(id, until)| (until > date).then_some(id));
+        active.map(|m| m.player_id).chain(rejected).collect()
     }
 
     /// Score every name the sweep turned up against this buyer: is he inside
@@ -1114,6 +1192,7 @@ impl FormWatch {
         let reach = read.reach;
         let suitor = read.suitor;
         let market_map = read.market_map;
+        let blocked = Self::blocked(plan, date);
         let mut scored: Vec<ScoredFind> = candidates
             .filter_map(|c| {
                 let s = &c.summary;
@@ -1129,29 +1208,7 @@ impl FormWatch {
                 {
                     return None;
                 }
-                // A file that already says what this find would say, or that
-                // the club is already acting on, needs nothing from the
-                // watch. A stale one below the meeting bar does: the pool
-                // path opens every file at its single-observation
-                // confidence and cannot raise it, so treating any row as
-                // "already tracking him" let one cheap look shut the
-                // standing channel out of a player for good.
-                if plan.monitorings_for_player(s.player_id).iter().any(|m| {
-                    m.is_ready_for_meeting()
-                        || matches!(
-                            m.status,
-                            ScoutMonitoringStatus::PromotedToShortlist
-                                | ScoutMonitoringStatus::Negotiating
-                        )
-                }) {
-                    return None;
-                }
-                // Meeting rejections blocklist the player for 6 months.
-                // The Rejected monitoring row fails is_active_interest,
-                // so the dedup above misses him and the watch used to
-                // re-seed a meeting-ready row the very next Monday —
-                // an agenda churn loop the blocklist exists to stop.
-                if plan.is_rejected(s.player_id, date) {
+                if blocked.contains(&s.player_id) {
                     return None;
                 }
                 // A standing find is a judgement about LEVEL, not a
@@ -1288,12 +1345,10 @@ mod breakout_watch_tests {
             let pool = ScoutingPass::collect_player_pool(&host, date, false);
             let index = WorldPoolIndex::build(&pool);
             let buyer = Fx::country(8200);
-            let mut foreign = Vec::new();
-            FormWatch::add_foreign_candidates(
+            let foreign = FormWatch::foreign_candidates(
                 &buyer,
                 WorldPool::new(&pool, &index).foreign(buyer.id),
                 8000,
-                &mut foreign,
             );
             let clears = |c: &BreakoutCandidate| {
                 c.breakout_score >= BreakoutPerformanceSignal::BREAKOUT_THRESHOLD
@@ -1439,6 +1494,8 @@ mod breakout_watch_tests {
         /// average — contented, unlisted, no market flag of any kind.
         fn massalyga(ability: u8) -> PlayerSummary {
             let mut s = PlayerSummary {
+                loan_access: Default::default(),
+                options: Default::default(),
                 loan: None,
                 listed_loan_fee: None,
                 placement_contacts: None,
@@ -1470,6 +1527,8 @@ mod breakout_watch_tests {
                 anchors: AnchorView::default(),
                 asks_for_a_bigger_stage: false,
                 parent_subsidy: 0.0,
+                loan_support: Default::default(),
+                registration: 0,
                 player_name: "Foreign Star".into(),
                 club_name: "Big Foreign Club".into(),
                 position: PlayerPositionType::MidfielderRight,

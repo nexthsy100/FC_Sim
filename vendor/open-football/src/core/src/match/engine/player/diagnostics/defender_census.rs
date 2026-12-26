@@ -509,9 +509,6 @@ pub struct DefenderCensusSnapshot {
     pub spell_tackling_ticks: u64,
     pub spell_ends: [u64; SpellEnd::COUNT],
     pub tackling_entries: u64,
-    pub pressing_to_tackling: u64,
-    pub jockeying_to_tackling: u64,
-    pub tackling_process_entries: u64,
     pub challenges: [u64; 2],
     pub challenge_outcomes: [[u64; 3]; 2],
     pub challenge_speed_cmps: u64,
@@ -549,10 +546,6 @@ pub struct DefenderCensusSnapshot {
     pub phase_ticks: [u64; Phase::COUNT],
     pub relaxed_alert_changes: u64,
     pub relaxed_alert_reversed: u64,
-    /// Chases entered by the universal dispatcher override, separate from state-owned TakeBall doors.
-    pub dispatcher_forced_chases: u64,
-    /// Existing TakeBall chases yielded by the universal dispatcher override.
-    pub dispatcher_yielded_chases: u64,
     pub chase_entries: [u64; DefenderState::SLOTS],
     pub chase_reversed: [[u64; ChaseYield::COUNT]; DefenderState::SLOTS],
     pub deflections: [u64; DeflectionKind::COUNT],
@@ -585,11 +578,6 @@ static SPELL_PRESSING_TICKS: AtomicU64 = AtomicU64::new(0);
 static SPELL_TACKLING_TICKS: AtomicU64 = AtomicU64::new(0);
 static SPELL_ENDS: [AtomicU64; SpellEnd::COUNT] = [const { AtomicU64::new(0) }; SpellEnd::COUNT];
 static TACKLING_ENTRIES: AtomicU64 = AtomicU64::new(0);
-static PRESSING_TO_TACKLING: AtomicU64 = AtomicU64::new(0);
-static JOCKEYING_TO_TACKLING: AtomicU64 = AtomicU64::new(0);
-static TACKLING_PROCESS_ENTRIES: AtomicU64 = AtomicU64::new(0);
-static DISPATCHER_FORCED_CHASES: AtomicU64 = AtomicU64::new(0);
-static DISPATCHER_YIELDED_CHASES: AtomicU64 = AtomicU64::new(0);
 static CHALLENGES: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
 static CHALLENGE_OUTCOMES: [[AtomicU64; 3]; 2] = [const { [const { AtomicU64::new(0) }; 3] }; 2];
 static CHALLENGE_SPEED_CMPS: AtomicU64 = AtomicU64::new(0);
@@ -776,21 +764,6 @@ impl DefenderCensus {
         self.take_tag = Some((rule, taker, tick));
     }
 
-    /// Record the exact state-machine edge that requested a tackle.
-    pub fn note_pressing_to_tackling() {
-        Self::bump(&PRESSING_TO_TACKLING);
-    }
-
-    pub fn note_jockeying_to_tackling() {
-        Self::bump(&JOCKEYING_TO_TACKLING);
-    }
-
-    /// Count every execution of the Tackling state's processor, including
-    /// entries that have no staged challenge or live carrier.
-    pub fn note_tackling_process_entry() {
-        Self::bump(&TACKLING_PROCESS_ENTRIES);
-    }
-
     /// A challenge a defender's state has just rolled.
     pub fn note_challenge(
         ctx: &StateProcessingContext,
@@ -798,9 +771,6 @@ impl DefenderCensus {
         carrier_position: Vector3<f32>,
         kind: ChallengeKind,
         outcome: ChallengeOutcome,
-        metrics: [f32; 8],
-        defender_ball_distance: f32,
-        booked: bool,
     ) {
         let own_goal = ctx.ball().direction_to_own_goal();
         let goal_side = (ctx.player.position - own_goal).xy().norm()
@@ -827,15 +797,6 @@ impl DefenderCensus {
         if goal_side {
             Self::bump(&CHALLENGE_GOAL_SIDE);
         }
-        let label = if kind == ChallengeKind::Block { "block" } else { "recovery" };
-        println!(
-            "[FC_Sim][DefenderChallengeSample] type={} outcome={:?} defender_id={} carrier_id={} defender_score={:.4} carrier_threat={:.4} aggression={:.2} discipline={:.4} condition_mult={:.4} distance_m={:.3} lead_m={:.3} rush={:.4} defender_ball_distance_m={:.3} goal_side={} in_own_box={} booked={}",
-            label, outcome, ctx.player.id, carrier_id, metrics[0], metrics[1], metrics[2],
-            metrics[3], metrics[4], metrics[5] * Self::METRES_PER_UNIT,
-            metrics[6] * Self::METRES_PER_UNIT, metrics[7], defender_ball_distance * Self::METRES_PER_UNIT,
-            goal_side, ctx.context.penalty_area(ctx.player.side == Some(PlayerSide::Left))
-                .contains(&ctx.tick_context.positions.ball.position), booked
-        );
         let mut census = ctx.context.defender_census.borrow_mut();
         if census.challenges.len() >= 64 {
             census.challenges.remove(0);
@@ -1024,18 +985,6 @@ impl DefenderCensus {
         }
         watch.duty = duty;
         watch.rank = rank;
-
-        if redirect == DispatchRedirect::Force
-            && before != PlayerState::Defender(DefenderState::TakeBall)
-            && ctx.player.state == PlayerState::Defender(DefenderState::TakeBall)
-        {
-            Self::bump(&DISPATCHER_FORCED_CHASES);
-        }
-        if matches!(redirect, DispatchRedirect::Yield(_))
-            && before == PlayerState::Defender(DefenderState::TakeBall)
-        {
-            Self::bump(&DISPATCHER_YIELDED_CHASES);
-        }
 
         Self::follow_chase(watch, before, current, redirect, result);
     }
@@ -1544,9 +1493,6 @@ impl DefenderCensus {
             spell_tackling_ticks: SPELL_TACKLING_TICKS.load(Ordering::Relaxed),
             spell_ends: Self::read(&SPELL_ENDS),
             tackling_entries: TACKLING_ENTRIES.load(Ordering::Relaxed),
-            pressing_to_tackling: PRESSING_TO_TACKLING.load(Ordering::Relaxed),
-            jockeying_to_tackling: JOCKEYING_TO_TACKLING.load(Ordering::Relaxed),
-            tackling_process_entries: TACKLING_PROCESS_ENTRIES.load(Ordering::Relaxed),
             challenges: Self::read(&CHALLENGES),
             challenge_outcomes: Self::read2(&CHALLENGE_OUTCOMES),
             challenge_speed_cmps: CHALLENGE_SPEED_CMPS.load(Ordering::Relaxed),
@@ -1582,8 +1528,6 @@ impl DefenderCensus {
             phase_ticks: Self::read(&PHASE_TICKS),
             relaxed_alert_changes: RELAXED_ALERT_CHANGES.load(Ordering::Relaxed),
             relaxed_alert_reversed: RELAXED_ALERT_REVERSED.load(Ordering::Relaxed),
-            dispatcher_forced_chases: DISPATCHER_FORCED_CHASES.load(Ordering::Relaxed),
-            dispatcher_yielded_chases: DISPATCHER_YIELDED_CHASES.load(Ordering::Relaxed),
             chase_entries: Self::read(&CHASE_ENTRIES),
             chase_reversed: Self::read2(&CHASE_REVERSED),
             deflections: Self::read(&DEFLECTIONS),
@@ -1603,11 +1547,6 @@ impl DefenderCensus {
             &SPELL_PRESSING_TICKS,
             &SPELL_TACKLING_TICKS,
             &TACKLING_ENTRIES,
-            &PRESSING_TO_TACKLING,
-            &JOCKEYING_TO_TACKLING,
-            &TACKLING_PROCESS_ENTRIES,
-            &DISPATCHER_FORCED_CHASES,
-            &DISPATCHER_YIELDED_CHASES,
             &CHALLENGE_SPEED_CMPS,
             &CHALLENGE_GOAL_SIDE,
             &FLIGHTS_BOTH,

@@ -4,6 +4,7 @@ use crate::r#match::goalkeepers::states::shared::{
     KeeperShotReaction, KeeperSweepLimit, ReadLevel, Reading,
 };
 use crate::r#match::goalkeepers::states::state::GoalkeeperState;
+use crate::r#match::player::keeper_motion::LowInterception;
 use crate::r#match::player::strategies::players::ops::goalkeeper_skill::GoalkeeperSkillProfile;
 use crate::r#match::{
     ConditionContext, StateChangeResult, StateProcessingContext, StateProcessingHandler,
@@ -62,11 +63,10 @@ impl StateProcessingHandler for GoalkeeperPreparingForSaveState {
             ));
         }
 
-        // Check if we need to dive
-        if self.should_dive(ctx) {
-            return Some(StateChangeResult::with_goalkeeper_state(
-                GoalkeeperState::Diving,
-            ));
+        if self.should_dive(ctx)
+            && let Some(change) = LowInterception::loose(ctx)
+        {
+            return Some(change);
         }
 
         // Shot in flight: enter Catching immediately — but only inside the
@@ -159,68 +159,17 @@ impl StateProcessingHandler for GoalkeeperPreparingForSaveState {
             // …but only as fast as a set keeper moves. Everything past a
             // side-step has to come out of the dive; see
             // [`KeeperShotReaction`].
-            let steering_velocity = SteeringBehavior::Arrive {
-                target: intercept_point,
-                slowing_distance: 3.0,
-            }
-            .calculate(ctx.player)
-            .velocity
-                * speed_boost;
-            let final_velocity =
-                KeeperShotReaction::on_foot(ctx, &prof, steering_velocity);
-            // Diagnostic-only trace: record the set point, the keeper's
-            // actual position, the live ball, and every gate that can hold
-            // back the on-foot movement. The values below are observations;
-            // the velocity returned to the engine remains unchanged.
-            #[cfg(feature = "match-logs")]
-            {
-                let shot_elapsed = KeeperShotReaction::since_strike(ctx);
-                let reaction_ticks = KeeperShotReaction::reaction_ticks(&prof);
-                let moving_penalty = KeeperShotReaction::moving_penalty(ctx.player);
-                let ticks_left = KeeperShotReaction::ticks_left(ctx);
-                let step_cap = KeeperShotReaction::step_speed(ctx, &prof, ticks_left);
-                let has_reacted = KeeperShotReaction::has_reacted(ctx, &prof);
-                let servo = KeeperShotReaction::servo();
-                // Stable diagnostic fingerprint shared with KeeperBeyondReach.
-                let shot_key = format!("{:.3}:{:.3}:{:.3}:{:.3}", target.struck_from.x, target.struck_from.y, target.goal_line_y, target.goal_line_z);
-                let shot_tick = ctx.tick_context.ball.census_shot_tick;
-                let shooter_id = ctx.tick_context.ball.census_shot_shooter_id;
-                println!(
-                    "[FC_Sim][KeeperShotTrack] shot_key={} shot_tick={} shooter_id={} keeper_id={} keeper_x={:.3} keeper_y={:.3} goal_x={:.3} goal_y={:.3} ball_x={:.3} ball_y={:.3} ball_z={:.3} ball_vx={:.3} ball_vy={:.3} struck_x={:.3} struck_y={:.3} goal_line_y={:.3} goal_line_z={:.3} target_x={:.3} target_y={:.3} steering_vx={:.3} steering_vy={:.3} final_vx={:.3} final_vy={:.3} positioning={:.3} shot_elapsed={:.3} reaction_ticks={:.3} moving_penalty={:.3} ticks_left={:.3} step_cap={:.3} has_reacted={} servo={}",
-                    shot_key,
-                    shot_tick,
-                    shooter_id,
-                    ctx.player.id,
-                    ctx.player.position.x,
-                    ctx.player.position.y,
-                    goal_pos.x,
-                    goal_pos.y,
-                    ball_position.x,
-                    ball_position.y,
-                    ball_position.z,
-                    ball_velocity.x,
-                    ball_velocity.y,
-                    target.struck_from.x,
-                    target.struck_from.y,
-                    target.goal_line_y,
-                    target.goal_line_z,
-                    intercept_point.x,
-                    intercept_point.y,
-                    steering_velocity.x,
-                    steering_velocity.y,
-                    final_velocity.x,
-                    final_velocity.y,
-                    prof.positioning,
-                    shot_elapsed,
-                    reaction_ticks,
-                    moving_penalty,
-                    ticks_left,
-                    step_cap,
-                    has_reacted,
-                    servo
-                );
-            }
-            return Some(final_velocity);
+            return Some(KeeperShotReaction::on_foot(
+                ctx,
+                &prof,
+                SteeringBehavior::Arrive {
+                    target: intercept_point,
+                    slowing_distance: 3.0,
+                }
+                .calculate(ctx.player)
+                .velocity
+                    * speed_boost,
+            ));
         }
 
         // **A dead ball at his goal.** He is set for it on his mark — on
@@ -244,35 +193,6 @@ impl StateProcessingHandler for GoalkeeperPreparingForSaveState {
             field_width,
             prof.positioning,
         );
-        // Diagnostic-only pre-shot positioning trace. Restrict to the
-        // defending third so the local 20-match log stays tractable.
-        #[cfg(feature = "match-logs")]
-        if ball_distance < 300.0 {
-            let delta = set - ctx.player.position;
-            println!(
-                "[FC_Sim][KeeperSetTrack] keeper_id={} keeper_x={:.3} keeper_y={:.3} goal_x={:.3} goal_y={:.3} ball_x={:.3} ball_y={:.3} ball_vx={:.3} ball_vy={:.3} ball_distance={:.3} set_x={:.3} set_y={:.3} delta_x={:.3} delta_y={:.3} positioning={:.3} lateral_error={:.3} depth_error={:.3} lateral_deadzone={:.3} depth_deadzone={:.3} is_set={}",
-                ctx.player.id,
-                ctx.player.position.x,
-                ctx.player.position.y,
-                goal_pos.x,
-                goal_pos.y,
-                ball_position.x,
-                ball_position.y,
-                ball_velocity.x,
-                ball_velocity.y,
-                ball_distance,
-                set.x,
-                set.y,
-                delta.x,
-                delta.y,
-                prof.positioning,
-                delta.y.abs(),
-                delta.x.abs(),
-                KeeperRestPosition::LATERAL_DEADZONE,
-                KeeperRestPosition::SET_DEADZONE,
-                KeeperRestPosition::is_set(ctx.player.position, set),
-            );
-        }
         if KeeperDebug::calm_off() {
             return Some(
                 SteeringBehavior::Pursuit {

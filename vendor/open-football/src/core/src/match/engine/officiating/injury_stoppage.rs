@@ -7,7 +7,7 @@
 //! treatment time, which the referee adds back.
 
 use crate::r#match::engine::ball::ball::RestartHold;
-use crate::r#match::engine::flow::context::MATCH_CLOCK_STEP_MS;
+use crate::r#match::engine::flow::context::MATCH_TIME_INCREMENT_MS;
 use crate::r#match::engine::player::injury::{InjuryGrade, InjuryRisk};
 use crate::r#match::engine::result::DeadTime;
 use crate::r#match::{MatchContext, MatchField, PlayerSide};
@@ -22,7 +22,7 @@ impl InjuryStoppage {
         }
         let now = context.current_tick();
         let hold = RestartHold {
-            until_tick: now + InjuryRisk::treatment_ms(severity) / MATCH_CLOCK_STEP_MS,
+            until_tick: now + InjuryRisk::treatment_ms(severity) / MATCH_TIME_INCREMENT_MS,
             reason: DeadTime::Treatment,
         };
         if let Some(restart) = field.ball.awaiting_restart.as_mut() {

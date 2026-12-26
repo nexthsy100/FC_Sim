@@ -6,22 +6,37 @@
 //! wants.
 
 pub mod agreement;
+use crate::transfers::gate::options::PlayerOptions;
 mod broadcast;
+mod enquiry;
 mod foreign;
+pub(crate) use enquiry::LoanEnquiry;
 pub mod guard;
 pub mod home;
+mod incentive;
 pub mod interest;
+pub use incentive::{LoanPayments, StartBonus};
 pub mod legacy;
 pub mod observation;
 mod placement;
 pub use placement::PlacementRequest;
+pub(crate) use placement::PlacementSearch;
 mod refusal;
+pub(crate) mod release;
+pub(crate) mod returning;
 pub(crate) use refusal::LoanRefusal;
 mod scan;
+mod support;
+pub(crate) use support::Contribution;
+pub use support::LoanSupport;
 mod term;
+mod valuation;
+pub(crate) use valuation::LoanOpening;
+pub use valuation::{LoanFeeReview, LoanValuation};
 #[cfg(test)]
 mod tests;
 
+pub use crate::transfers::squad::arrival::LoanJob;
 pub use agreement::*;
 pub use guard::*;
 pub use home::*;
@@ -29,6 +44,7 @@ pub use term::{LoanLength, LoanTerm};
 
 use crate::PlayerValueCalculator;
 use crate::club::staff::perception::AbilityEstimator;
+use crate::transfers::deal::negotiation::TransferNegotiation;
 use crate::transfers::view::player::PlayerView;
 use crate::transfers::view::world::ForeignPool;
 use chrono::{Datelike, NaiveDate, Weekday};
@@ -104,70 +120,47 @@ impl LoanPipeline {
     ) -> FxHashMap<u32, Vec<(PlayerFieldPositionGroup, u8)>> {
         let mut map: FxHashMap<u32, Vec<(PlayerFieldPositionGroup, u8)>> = FxHashMap::default();
         for negotiation in country.transfer_market.negotiations.values() {
-            if !negotiation.is_loan {
-                continue;
-            }
-            if !negotiation.reserves_arrival() {
-                continue;
-            }
-            // Stamped profile first — a FOREIGN loan target can't be
-            // resolved by the in-country walk, which made in-flight
-            // cross-border loans invisible to the depth cap (a borrower
-            // could stack a domestic keeper loan on top of a pending
-            // foreign one against the same "1 GK" snapshot).
-            let assessed = negotiation
-                .current_offer
-                .personal_terms
-                .as_ref()
-                .and_then(|terms| {
-                    let player = terms.arrival_assessment?;
-                    let role = terms
-                        .playing_time
-                        .as_ref()
-                        .map_or(player.position, |r| r.position);
-                    Some((role.position_group(), player.level))
-                });
-            if let Some(profile) = assessed.or(negotiation.loan_target_profile) {
+            if let Some(profile) = Self::pending_profile(country, date, negotiation) {
                 map.entry(negotiation.buying_club_id)
                     .or_default()
                     .push(profile);
-            } else if let Some(player) =
-                PlayerView::find_player_in_country(country, negotiation.player_id)
-            {
-                map.entry(negotiation.buying_club_id).or_default().push((
-                    player.position().position_group(),
-                    AbilityEstimator::level_on(player, date),
-                ));
             }
         }
         map
     }
 
-    /// Incoming loan approaches in flight that would each take one of the
-    /// borrower's foreign registration slots, per borrowing club.
-    ///
-    /// The quota is a SQUAD fact and the squad does not change until the
-    /// deal executes, so without this a club with one slot free opens four
-    /// approaches on the same slot in one window. Same shape as
-    /// [`Self::pending_incoming_loans_by_club`], which does the identical
-    /// job for position depth.
-    fn pending_foreign_registrations_by_club(country: &Country) -> FxHashMap<u32, u32> {
-        let mut map: FxHashMap<u32, u32> = FxHashMap::default();
-        for negotiation in country.transfer_market.negotiations.values() {
-            if !negotiation.reserves_arrival() {
-                continue;
-            }
-            // Stamped first for the same reason the depth count stamps: a
-            // cross-border target cannot be resolved by the in-country walk.
-            let passport = negotiation.target_nationality.or_else(|| {
-                PlayerView::find_player_in_country(country, negotiation.player_id)
-                    .map(|player| player.country_id)
-            });
-            if matches!(passport, Some(id) if id != 0 && id != country.id) {
-                *map.entry(negotiation.buying_club_id).or_insert(0) += 1;
-            }
+    fn pending_profile(
+        country: &Country,
+        date: NaiveDate,
+        negotiation: &TransferNegotiation,
+    ) -> Option<(PlayerFieldPositionGroup, u8)> {
+        if !negotiation.is_loan || !negotiation.reserves_arrival() {
+            return None;
         }
-        map
+        // Stamped profile first — a FOREIGN loan target can't be
+        // resolved by the in-country walk, which made in-flight
+        // cross-border loans invisible to the depth cap (a borrower
+        // could stack a domestic keeper loan on top of a pending
+        // foreign one against the same "1 GK" snapshot).
+        let assessed = negotiation
+            .current_offer
+            .personal_terms
+            .as_ref()
+            .and_then(|terms| {
+                let player = terms.arrival_assessment?;
+                let role = terms
+                    .playing_time
+                    .as_ref()
+                    .map_or(player.position, |r| r.position);
+                Some((role.position_group(), player.level))
+            });
+        assessed.or(negotiation.loan_target_profile).or_else(|| {
+            let player = PlayerView::find_player_in_country(country, negotiation.player_id)?;
+            Some((
+                player.position().position_group(),
+                AbilityEstimator::level_on(player, date),
+            ))
+        })
     }
 
     /// The date the borrower offers for a rest-of-season loan.
@@ -389,7 +382,9 @@ impl LoanPipeline {
         date: NaiveDate,
     ) -> Option<LoanAssetGuard> {
         let (league_rep, club_rep) = PlayerValuationCalculator::seller_context(country, club);
-        LoanAssetGuard::for_player(club, player, date, league_rep, club_rep)
+        let mut guard = LoanAssetGuard::for_player(club, player, date, league_rep, club_rep)?;
+        guard.options = PlayerOptions::read(country, club, player, date, false);
+        Some(guard)
     }
 
     /// Is this a DEVELOPMENT loan — one the player needs because he is
@@ -489,6 +484,41 @@ impl LoanPipeline {
         FormattingUtils::round_fee(value * 0.10)
     }
 
+    pub(crate) fn public_fee(
+        country: &Country,
+        club: &Club,
+        player: &Player,
+        date: NaiveDate,
+    ) -> CurrencyValue {
+        if let Some(price) = club
+            .transfer_plan
+            .loan_out_candidates
+            .iter()
+            .find(|c| c.player_id == player.id)
+            .and_then(|c| c.loan_fee)
+        {
+            return CurrencyValue::new(price, Currency::Usd);
+        }
+        if let Some(place) = player
+            .mandate()
+            .and_then(|m| m.prospect_appraisal)
+            .filter(|a| a.placement_improves(a.home_share))
+            .and_then(|a| {
+                a.destinations
+                    .into_iter()
+                    .flatten()
+                    .find(|d| d.through > date)
+            })
+        {
+            return CurrencyValue::new(
+                f64::from(place.loan_fee) / LoanMoney::OFFER_SHARE,
+                Currency::Usd,
+            );
+        }
+        let value = Self::listing_value(country, club, player, date);
+        CurrencyValue::new(Self::development_loan_fee(value.amount), value.currency)
+    }
+
     pub(crate) fn listing_value(
         country: &Country,
         club: &Club,
@@ -535,81 +565,61 @@ impl LoanPipeline {
         player_id: u32,
         date: NaiveDate,
     ) -> bool {
-        if country
-            .transfer_market
-            .get_listing_by_player(player_id)
-            .is_some()
+        let existing =
+            country
+                .transfer_market
+                .public_listing(club_id, player_id, TransferListingType::Loan);
+        let Some(club) = country.club(club_id) else {
+            return false;
+        };
+        let Some(candidate) = club
+            .transfer_plan
+            .loan_out_candidates
+            .iter()
+            .find(|c| c.player_id == player_id && c.status == LoanOutStatus::Identified)
+        else {
+            return false;
+        };
+        let Some(team) = club.teams.find_team_with_player(player_id) else {
+            return false;
+        };
+        let Some(player) = team.players.find(player_id) else {
+            return false;
+        };
+        if player.is_on_loan()
+            || player.statuses.has(PlayerStatusType::Trn)
+            || player.contract.is_none()
+            || club.transfer_plan.loan_withdrawals.contains(&player_id)
+            || LoanAssetGuard::committed(club, player, date, &country.code)
+            || (existing.is_some()
+                && (!LoanAssetGuard::willingness_for(club, player, date).entertains()
+                    || club.transfer_plan.keeps_in_the_side(player, date)))
         {
             return false;
         }
+        let request = candidate
+            .placement
+            .or_else(|| PlacementRequest::recommend(team, player, candidate.reason, date));
+        let fresh = existing.is_none();
+        if fresh {
+            let team_id = team.id;
+            let asking_price = Self::public_fee(country, club, player, date);
 
-        let (listing, request) = {
-            let Some(club) = country.clubs.iter().find(|c| c.id == club_id) else {
-                return false;
-            };
-            let Some(candidate) = club
-                .transfer_plan
-                .loan_out_candidates
-                .iter()
-                .find(|c| c.player_id == player_id && c.status == LoanOutStatus::Identified)
-            else {
-                return false;
-            };
-            let Some(player) = PlayerView::find_player_in_club(club, player_id) else {
-                return false;
-            };
-            if player.is_on_loan() {
-                return false;
-            }
-
-            let team_id = club.first_team().map(|t| t.id).unwrap_or(0);
-
-            let quoted = player
-                .mandate()
-                .and_then(|m| m.prospect_appraisal)
-                .filter(|a| a.placement_improves(a.home_share))
-                .and_then(|a| {
-                    a.destinations
-                        .into_iter()
-                        .flatten()
-                        .find(|d| d.through > date)
-                });
-            let asking_price = if let Some(place) = quoted {
-                CurrencyValue::new(
-                    f64::from(place.loan_fee) / LoanMoney::OFFER_SHARE,
-                    Currency::Usd,
-                )
-            } else if candidate.loan_fee > 0.0 {
-                CurrencyValue {
-                    amount: candidate.loan_fee,
-                    currency: Currency::Usd,
-                }
-            } else {
-                let full_value = Self::listing_value(country, club, player, date);
-                CurrencyValue {
-                    amount: Self::development_loan_fee(full_value.amount),
-                    currency: full_value.currency,
-                }
-            };
-
-            let request = candidate.placement.or_else(|| {
-                let team = club.teams.find_team_with_player(player_id)?;
-                PlacementRequest::recommend(team, player, candidate.reason, date)
-            });
-            (
-                TransferListing::new(
-                    player_id,
-                    club.id,
-                    team_id,
-                    asking_price,
-                    date,
-                    TransferListingType::Loan,
-                ),
-                request,
-            )
-        };
-
-        country.transfer_market.add_listing(listing);
+            let mut row = TransferListing::new(
+                player_id,
+                club.id,
+                team_id,
+                asking_price,
+                date,
+                TransferListingType::Loan,
+            );
+            row.reason = Some(
+                row.recorded_reason(player)
+                    .unwrap_or(candidate.reason.as_i18n_key())
+                    .to_owned(),
+            );
+            country.transfer_market.add_listing(row);
+        }
 
         if let Some(club) = country.clubs.iter_mut().find(|c| c.id == club_id) {
             if let Some(candidate) = club
@@ -631,7 +641,7 @@ impl LoanPipeline {
             }
         }
 
-        true
+        fresh
     }
 }
 
@@ -680,6 +690,11 @@ impl UnsolicitedLoanTarget {
             return None;
         }
         match asset_class {
+            SquadAssetClass::FirstTeamUseful | SquadAssetClass::UnknownNeedsEvaluation
+                if player.needs_loan_minutes() =>
+            {
+                Some(false)
+            }
             SquadAssetClass::CorePlayer
             | SquadAssetClass::FirstTeamUseful
             | SquadAssetClass::UnknownNeedsEvaluation => None,

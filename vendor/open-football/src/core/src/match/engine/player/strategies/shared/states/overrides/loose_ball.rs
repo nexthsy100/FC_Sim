@@ -12,35 +12,6 @@ pub struct Interception;
 impl Interception {
     pub const GIVE_UP: f32 = 130.0;
 
-    /// Whether a player can step into the ground-pass lane before the ball
-    /// reaches him, without chasing beyond the pass's collection point.
-    fn can_reach_lane(
-        speed: f32,
-        along: f32,
-        across: f32,
-        player_speed: f32,
-        path_end_along: Option<f32>,
-    ) -> bool {
-        if speed <= BallRoll::STOPPED
-            || along <= 0.0
-            || along > BallRoll::range(speed)
-            || across > InterceptionContest::STEP_IN + InterceptionContest::REACH
-        {
-            return false;
-        }
-        let arrives = BallRoll::ticks_to(speed, along);
-        let step = (arrives * player_speed).min(InterceptionContest::STEP_IN);
-        if across > InterceptionContest::REACH + step {
-            return false;
-        }
-        if path_end_along
-            .is_some_and(|end| along > end + InterceptionContest::REACH)
-        {
-            return false;
-        }
-        true
-    }
-
     pub fn is_available(ctx: &StateProcessingContext) -> bool {
         let ball = &ctx.tick_context.ball;
         let Some(target) = ball.pass_target else {
@@ -66,21 +37,29 @@ impl Interception {
             return false;
         }
         let speed = path.velocity.xy().norm();
-        let dir = path.velocity.xy() / speed.max(f32::EPSILON);
+        if speed < InterceptionContest::MIN_SPEED {
+            return false;
+        }
+        let dir = path.velocity.xy() / speed;
         let along = offset.xy().dot(&dir);
+        if along <= 0.0 || along > BallRoll::range(speed) {
+            return false;
+        }
         let across = (offset.x * dir.y - offset.y * dir.x).abs();
-        let path_end_along = ctx
-            .tick_context
-            .chase
-            .path_end()
-            .map(|end| (end.point - path.position).xy().dot(&dir));
-        if !Self::can_reach_lane(
-            speed,
-            along,
-            across,
-            ctx.player.max_speed_with_condition_cached(),
-            path_end_along,
-        ) {
+        if across > InterceptionContest::STEP_IN + InterceptionContest::REACH {
+            return false;
+        }
+        let arrives = BallRoll::ticks_to(speed, along);
+        let step = (arrives * ctx.player.max_speed_with_condition_cached())
+            .min(InterceptionContest::STEP_IN);
+        if across > InterceptionContest::REACH + step {
+            return false;
+        }
+        // A pass that crosses his feet before it reaches its receiver
+        // is playable even if another player won the longer chase.
+        if let Some(end) = ctx.tick_context.chase.path_end()
+            && along > (end.point - path.position).xy().dot(&dir) + InterceptionContest::REACH
+        {
             return false;
         }
         // Only the elected runner should leave his position to close
@@ -94,12 +73,6 @@ impl Interception {
             && LooseBallChase::can_contest(ctx)
     }
 }
-
-#[cfg(feature = "match-logs")]
-use std::sync::atomic::{AtomicU64, Ordering};
-
-#[cfg(feature = "match-logs")]
-static LOOSE_BALL_ZERO_AIM_TRACE_COUNT: AtomicU64 = AtomicU64::new(0);
 
 /// The ball's projected path, sampled once a tick, that every chase
 /// cost is read off.
@@ -170,6 +143,14 @@ impl ChasePath {
             landing: flat(ball.landing_position),
             aerial: t * t * (3.0 - 2.0 * t),
         };
+        // A carried ball has zero velocity. All twelve samples are the
+        // same point at t=0, including the run-off clamp.
+        if rest_ticks == 0.0 {
+            path.rest = path.roll_at(0.0);
+            path.sample_x[1..].fill(path.rest.x);
+            path.sample_y[1..].fill(path.rest.y);
+            return path;
+        }
         for i in 1..=Self::SAMPLES {
             // Quadratic spacing: the near end of the roll, where almost
             // every meeting happens, gets the resolution.
@@ -261,16 +242,11 @@ impl ChasePath {
         let time_to_spot = |from: Vector3<f32>, speed: f32| {
             ((spot - flat(from)).norm() - CONTROL_DISTANCE).max(0.0) / speed.max(1e-3)
         };
-        // The receiver and the defenders are racing each other to the
-        // collection point. A defender arriving before the BALL is not
-        // enough to reject the pass: if the receiver gets there first,
-        // the defender is closing him down, not beating him to the ball.
-        let receiver_time = time_to_spot(receiver, max_speed);
-        let his = receiver_time <= ball_time;
+        let his = time_to_spot(receiver, max_speed) <= ball_time;
         let contested = || {
             opponents
                 .map(|(position, speed)| time_to_spot(position, speed))
-                .any(|theirs| theirs <= receiver_time)
+                .any(|theirs| theirs <= ball_time)
         };
         (his && !contested()).then_some((spot, ball_time))
     }
@@ -317,6 +293,9 @@ impl ChasePath {
         };
         if gap_sq(0) <= reach * reach {
             return 0.0;
+        }
+        if self.rest_ticks == 0.0 {
+            return (((self.rest - position).norm() - reach).max(0.0) / speed).max(0.0);
         }
         // Every sample at once, four lanes at a time, rather than a walk
         // to the first one in reach: most of the pitch never reaches the
@@ -381,19 +360,6 @@ impl ChasePath {
 pub struct LooseBallChase;
 
 impl LooseBallChase {
-    /// A receiver whose own reception was rejected must not be treated as
-    /// having already collected the ball. Successful receivers return earlier
-    /// from aim; this only governs the remaining chase path.
-    fn path_end_taken_share(receiver_is_self: bool, when: f32, end_tick: f32) -> f32 {
-        if receiver_is_self {
-            0.0
-        } else {
-            let t = ((when - end_tick) / Self::TAKEN_BAND + 0.5).clamp(0.0, 1.0);
-            t * t * (3.0 - 2.0 * t)
-        }
-    }
-
-
     /// Ball height below which the aim point is the ball itself.
     ///
     /// Public because [`SteeringBehavior::Intercept`] keys its own
@@ -515,8 +481,8 @@ impl LooseBallChase {
         // the touchline came ten metres infield for every ball: 23% of
         // passes were aimed within 5-10 m of a touchline and 2.8% were
         // received there. See [`Self::receiving`].
-        let pass_receive = if ctx.tick_context.ball.pass_target == Some(player.id) {
-            ctx.tick_context.ball.pass_aim.and_then(|aim| {
+        if ctx.tick_context.ball.pass_target == Some(player.id)
+            && let Some((spot, _)) = ctx.tick_context.ball.pass_aim.and_then(|aim| {
                 ChasePath::receiving(
                     aim,
                     player.position,
@@ -532,10 +498,7 @@ impl LooseBallChase {
                         .map(|m| (m.position, m.max_speed)),
                 )
             })
-        } else {
-            None
-        };
-        if let Some((spot, _)) = pass_receive {
+        {
             let velocity = SteeringBehavior::Arrive {
                 target: spot,
                 slowing_distance: SLOWING_DISTANCE,
@@ -544,14 +507,6 @@ impl LooseBallChase {
             .velocity;
             return (spot, velocity);
         }
-        #[cfg(feature = "match-logs")]
-        let pass_receive_status = if ctx.tick_context.ball.pass_target != Some(player.id) {
-            "NOT_DESIGNATED_RECEIVER"
-        } else if ctx.tick_context.ball.pass_aim.is_none() {
-            "NO_PASS_AIM"
-        } else {
-            "RECEIVING_REJECTED"
-        };
 
         let t = ((ball_pos.z - Self::GROUND_H) / (Self::AERIAL_H - Self::GROUND_H)).clamp(0.0, 1.0);
         let aerial = t * t * (3.0 - 2.0 * t);
@@ -607,42 +562,6 @@ impl LooseBallChase {
         } else {
             cut_off() * (1.0 - brake_share) + brake() * brake_share
         };
-
-        #[cfg(feature = "match-logs")]
-        if (ball_pos.xy() - player.position.xy()).norm() > 10.0
-            && velocity.xy().norm_squared() <= 1.0e-6
-        {
-            let sample = LOOSE_BALL_ZERO_AIM_TRACE_COUNT.fetch_add(1, Ordering::Relaxed);
-            if sample < 96 {
-                println!(
-                    "[LooseBallChaseZeroAimDiag] player_id={} state={:?} player_pos=({:.2},{:.2}) ball_pos=({:.2},{:.2},{:.2}) ball_vel=({:.4},{:.4}) target=({:.2},{:.2}) ball_gap={:.2} target_gap={:.2} ball_speed={:.4} aerial={:.3} taken={:.3} brake_share={:.3} velocity=({:.5},{:.5}) owner_id={:?} pass_target={:?} pass_aim={:?} pass_receive_status={} sample={}/96 classification=ZERO_AIM_SOURCE_CONTEXT",
-                    player.id,
-                    player.state,
-                    player.position.x,
-                    player.position.y,
-                    ball_pos.x,
-                    ball_pos.y,
-                    ball_pos.z,
-                    ball_vel.x,
-                    ball_vel.y,
-                    target.x,
-                    target.y,
-                    (ball_pos.xy() - player.position.xy()).norm(),
-                    (target.xy() - player.position.xy()).norm(),
-                    ball_vel.xy().norm(),
-                    aerial,
-                    taken,
-                    brake_share,
-                    velocity.x,
-                    velocity.y,
-                    ctx.ball().owner_id(),
-                    ctx.tick_context.ball.pass_target,
-                    ctx.tick_context.ball.pass_aim,
-                    pass_receive_status,
-                    sample + 1,
-                );
-            }
-        }
 
         (target, velocity)
     }
@@ -790,17 +709,11 @@ impl LooseBallChase {
         // still running at it, whose pace it would take and turn round on.
         let (point, taken) = match ctx.tick_context.chase.path_end() {
             Some(end) if end.receiver != ctx.player.id => {
-                let taken = Self::path_end_taken_share(false, when, end.tick);
+                let t = ((when - end.tick) / Self::TAKEN_BAND + 0.5).clamp(0.0, 1.0);
+                let taken = t * t * (3.0 - 2.0 * t);
                 (point + (end.point - point) * taken, taken)
             }
-            // A successful receiver returned from aim above via
-            // ChasePath::receiving. Reaching this branch for our own
-            // receiver id therefore means that reception was rejected
-            // (e.g. an opponent arrives first). Treating the rejected
-            // collection point as already-taken made brake_share = 1,
-            // sending the receiver to his own feet and leaving the live
-            // ball unattended. Keep chasing the real meeting point.
-            Some(_) => (point, Self::path_end_taken_share(true, when, 0.0)),
+            Some(_) => (point, 1.0),
             None => (point, 0.0),
         };
 
@@ -1070,133 +983,5 @@ impl LooseBallSeparation {
             weight,
             claim_distance,
         }
-    }
-}
-
-#[cfg(test)]
-mod path_end_taken_share_tests {
-    use super::LooseBallChase;
-
-    #[test]
-    fn rejected_own_reception_does_not_mark_the_ball_as_taken() {
-        assert_eq!(LooseBallChase::path_end_taken_share(true, 0.0, 0.0), 0.0);
-    }
-
-    #[test]
-    fn another_receivers_collection_still_blends_by_arrival_time() {
-        assert_eq!(LooseBallChase::path_end_taken_share(false, 0.0, 0.0), 0.5);
-        assert_eq!(LooseBallChase::path_end_taken_share(false, 100.0, 0.0), 1.0);
-    }
-}
-
-#[cfg(test)]
-mod interception_lane_tests {
-    use super::Interception;
-
-    #[test]
-    fn uses_the_physics_stopping_threshold_for_ground_passes() {
-        assert!(!Interception::can_reach_lane(0.05, 0.1, 0.0, 1.0, None));
-        assert!(Interception::can_reach_lane(0.051, 0.1, 0.0, 1.0, None));
-    }
-
-    #[test]
-    fn accepts_a_lane_step_within_reach_and_player_step_distance() {
-        assert!(Interception::can_reach_lane(1.0, 20.0, 12.0, 1.0, None));
-        assert!(!Interception::can_reach_lane(1.0, 20.0, 40.0, 1.0, None));
-    }
-
-    #[test]
-    fn does_not_chase_beyond_the_receiver_collection_point() {
-        assert!(Interception::can_reach_lane(1.0, 20.0, 0.0, 1.0, Some(12.0)));
-        assert!(!Interception::can_reach_lane(1.0, 25.0, 0.0, 1.0, Some(12.0)));
-    }
-
-    #[test]
-    fn rejects_a_player_behind_the_rolling_ball_or_past_its_rest_point() {
-        assert!(!Interception::can_reach_lane(1.0, -1.0, 0.0, 1.0, None));
-        assert!(!Interception::can_reach_lane(0.20, 100.0, 0.0, 1.0, None));
-    }
-}
-
-#[cfg(test)]
-mod receiving_tests {
-    use super::ChasePath;
-    use nalgebra::Vector3;
-
-    fn v(x: f32, y: f32) -> Vector3<f32> {
-        Vector3::new(x, y, 0.0)
-    }
-
-    #[test]
-    fn receiver_wins_when_defender_can_reach_before_ball_but_after_receiver() {
-        // Keep both runners outside CONTROL_DISTANCE. The receiver is
-        // 30u away at 4u/tick; the defender is 60u away at 1u/tick.
-        // Both can reach the spot before the slowly rolling ball, but the
-        // receiver reaches it first.
-        let result = ChasePath::receiving(
-            v(60.0, 0.0),
-            v(30.0, 0.0),
-            4.0,
-            v(0.0, 0.0),
-            v(1.0, 0.0),
-            vec![(v(0.0, 0.0), 1.0)].into_iter(),
-        );
-        assert!(result.is_some(), "a later-arriving defender must not reject the receiver");
-    }
-
-    #[test]
-    fn receiver_is_rejected_when_defender_reaches_collection_point_first() {
-        // Both runners are outside CONTROL_DISTANCE. The defender is
-        // 30u away at 4u/tick; the receiver is 60u away at 1u/tick.
-        let result = ChasePath::receiving(
-            v(60.0, 0.0),
-            v(0.0, 0.0),
-            1.0,
-            v(0.0, 0.0),
-            v(1.0, 0.0),
-            vec![(v(30.0, 0.0), 4.0)].into_iter(),
-        );
-        assert!(result.is_none(), "an opponent arriving first must contest the reception");
-    }
-}
-
-#[cfg(test)]
-mod loose_ball_separation_tests {
-    use super::LooseBallChase;
-    use nalgebra::Vector3;
-
-    #[test]
-    fn separation_cannot_reduce_velocity_toward_the_ball() {
-        let to_ball = Vector3::new(1.0, 0.0, 0.0);
-        let separation = Vector3::new(-0.8, 0.6, 0.0);
-
-        let adjusted = LooseBallChase::keep_non_opposing(separation, to_ball);
-
-        assert!(
-            adjusted.dot(&to_ball) >= 0.0,
-            "separation must not push against the chase direction"
-        );
-        assert!((adjusted.y - separation.y).abs() < 1e-6);
-        assert!(adjusted.x.abs() < 1e-6);
-    }
-
-    #[test]
-    fn separation_toward_the_ball_is_preserved() {
-        let to_ball = Vector3::new(1.0, 0.0, 0.0);
-        let separation = Vector3::new(0.4, 0.6, 0.0);
-
-        let adjusted = LooseBallChase::keep_non_opposing(separation, to_ball);
-
-        assert!((adjusted - separation).norm() < 1e-6);
-    }
-
-    #[test]
-    fn zero_length_chase_direction_does_not_corrupt_separation() {
-        let separation = Vector3::new(-0.4, 0.6, 0.0);
-
-        let adjusted =
-            LooseBallChase::keep_non_opposing(separation, Vector3::zeros());
-
-        assert!((adjusted - separation).norm() < 1e-6);
     }
 }

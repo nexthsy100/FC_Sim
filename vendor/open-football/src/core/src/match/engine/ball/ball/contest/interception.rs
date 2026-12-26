@@ -10,7 +10,7 @@ use crate::r#match::engine::ball::ball::lane_diag;
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::ball::ball::strike_diag::{GrantPath, StrikeCensus};
 use crate::r#match::engine::ball::ball::{
-    AerialReach, Ball, PlayerReach, CONTROL_DISTANCE, LOOSE_CLAIM_DISTANCE,
+    AerialReach, Ball, CONTROL_DISTANCE, LOOSE_CLAIM_DISTANCE,
 };
 use crate::r#match::events::EventCollection;
 #[cfg(feature = "match-logs")]
@@ -142,7 +142,7 @@ impl InterceptionContest {
     /// [`InterceptionDuel::PARITY`] is pinned to. The clock is quoted
     /// against it so a man is early or late compared with his PEERS
     /// rather than with a fixed 0-20 scale; see [`Self::read_delay`].
-    const TYPICAL_READ: f32 = 0.66;
+    pub(crate) const TYPICAL_READ: f32 = 0.66;
     /// Scale. **Measured, not chosen** — the same argument
     /// [`PassBlock::GAIN`] carries: the population interception rate is
     /// calibrated and the GEOMETRY was what was wrong, so the rate is
@@ -170,7 +170,10 @@ impl InterceptionContest {
     /// This constant is what the sweep is titrated with, so it is what
     /// moves. Removing the new contacts to hold the total instead would
     /// be putting the geometry back.
-    const GAIN: f32 = 0.30;
+    /// With the foot trap separated from a stretch, 0.30 gave 54
+    /// interceptions per side at level 14. Keep a lunge harder to win.
+    const GAIN: f32 = 0.22;
+    pub(crate) const MIN_SPEED: f32 = 0.20;
     /// Nothing is a certainty.
     pub(crate) const CAP: f32 = 0.95;
     /// How much of the read a man played THROUGH does not have to do.
@@ -200,18 +203,10 @@ impl InterceptionContest {
         perp_at_strike < LOOSE_CLAIM_DISTANCE
     }
 
-    /// What the chase election waits out before it will send this man
-    /// after a pass: [`Self::typical_delay`], halved for one already
-    /// standing in the lane. One clock for both halves of the question,
-    /// so a defender who is eligible to GO is also ready to PLAY it.
+    /// The same skill-adjusted clock governs the first step and contact.
     #[inline]
-    pub fn chase_delay(perp: f32) -> f32 {
-        Self::typical_delay()
-            * if Self::is_set_for_it(perp) {
-                Self::SET_READ_MULT
-            } else {
-                1.0
-            }
+    pub fn chase_delay(read: f32, set: bool) -> f32 {
+        Self::read_delay(read) * if set { Self::SET_READ_MULT } else { 1.0 }
     }
 
     /// Ticks after a strike before a man has read the ball.
@@ -225,16 +220,6 @@ impl InterceptionContest {
     #[inline]
     pub fn read_delay(read: f32) -> f32 {
         Self::READ_SLOW - (Self::READ_SLOW - Self::READ_QUICK) * read.clamp(0.0, 1.0)
-    }
-
-    /// The clock for a man who reads the game like his peers — what the
-    /// chase election waits out before it will send anybody after a pass.
-    /// The election is a question about a HUMAN BODY ("has he reacted
-    /// yet"), not about who is the better reader, so it does not carry a
-    /// skill term at all and cannot walk with the division.
-    #[inline]
-    pub fn typical_delay() -> f32 {
-        Self::read_delay(Self::TYPICAL_READ)
     }
 
     /// **How near the pass line he will be when the ball draws level
@@ -267,7 +252,7 @@ impl InterceptionContest {
         miss: f32,
         speed: f32,
         ticks_since_strike: f32,
-        height_factor: f32,
+        height: f32,
         read: f32,
         delivery: f32,
         set: bool,
@@ -275,12 +260,22 @@ impl InterceptionContest {
         let stretch = (miss / Self::REACH).clamp(0.0, 1.0);
         let reach = 1.0 - stretch * stretch;
         let pace = 1.0 / (1.0 + speed.max(0.0) * Self::SPEED_DRAG);
-        let set = if set { Self::SET_READ_MULT } else { 1.0 };
-        let half = Self::read_delay(read) * set * 0.5;
+        let half = Self::chase_delay(read, set) * 0.5;
         let t = ((ticks_since_strike - half) / half).clamp(0.0, 1.0);
         let ready = t * t * (3.0 - 2.0 * t);
         let skill = InterceptionDuel::advantage(read, delivery);
-        (reach * pace * ready * height_factor * skill * Self::GAIN).clamp(0.0, Self::CAP)
+        // A planted foot stops a low ball through the stance much more
+        // reliably than a lunge. Fade the advantage over half a metre,
+        // and for a driven delivery or one above the ankles.
+        let feet = (1.0 - (miss / 4.0).powi(2)).max(0.0);
+        let low = ((0.5 - height) / 0.3).clamp(0.0, 1.0);
+        let trap = if set {
+            (1.7 - speed).clamp(0.0, 1.0)
+        } else {
+            (0.75 - speed).clamp(0.0, 0.5)
+        };
+        let gain = Self::GAIN + 0.98 * feet * low * trap;
+        (reach * pace * ready * skill * gain).clamp(0.0, Self::CAP)
     }
 }
 
@@ -349,10 +344,30 @@ impl Ball {
             return;
         };
 
+        // Capture the lane once, before the next player decision. Projecting
+        // a player's latest velocity backwards through a turn made his
+        // reaction time change while the same pass was in flight.
+        if self.intercept_set.is_none() {
+            let mut set = 0;
+            for (slot, player) in players.iter().enumerate() {
+                let offset = player.position - self.position;
+                let perp = (offset.x * window.dir.y - offset.y * window.dir.x).abs();
+                if offset.dot(&window.dir) >= 0.0 && InterceptionContest::is_set_for_it(perp) {
+                    set |= 1u64 << slot;
+                }
+            }
+            self.intercept_set = Some(set);
+        }
+
         for (slot, player) in players.iter().enumerate() {
             // A man down injured, or getting up from a challenge he
             // missed, cuts nothing out.
-            if player.team_id == window.passer.team_id || !player.can_play_ball() {
+            if player.team_id == window.passer.team_id
+                || player.off_pitch
+                || !player.can_play_ball()
+                || (player.tactical_position.current_position.is_goalkeeper()
+                    && player.state.is_committed_action())
+            {
                 continue;
             }
             let bit = 1u64 << slot;
@@ -386,11 +401,9 @@ impl Ball {
         let receiver_gap =
             (self.position.x - target.position.x).hypot(self.position.y - target.position.y);
 
-        // Below this the ball is trickling, not travelling, and the claim
-        // scan owns it. 0.25 u/tick is 3.1 m/s.
-        const MIN_INTERCEPTABLE_SPEED: f32 = 0.25;
+        // The loose-ball claim scan takes over at walking pace.
         let speed = (self.velocity.x * self.velocity.x + self.velocity.y * self.velocity.y).sqrt();
-        if speed < MIN_INTERCEPTABLE_SPEED {
+        if speed < InterceptionContest::MIN_SPEED {
             return None;
         }
         let dir = Vector3::new(self.velocity.x, self.velocity.y, 0.0) / speed;
@@ -466,46 +479,21 @@ impl Ball {
         // crossing was his moment too.
         self.intercept_rolled |= bit;
         let height_factor =
-            AerialReach::reach_difficulty(
-                self.position.z,
-                PlayerReach::effective_jumping(player, window.minute),
-            );
+            AerialReach::reach_difficulty(self.position.z, player.skills.physical.jumping);
         if height_factor <= 0.0 {
             return false;
         }
-        // Where he was standing when it was struck, so a man the ball
-        // is rolled THROUGH is told apart from one who ran into its
-        // line. Back-extrapolated from his own velocity, which is the
-        // only record of it the tick carries.
-        let was_there = player.position - player.velocity * window.since_strike;
-        let sx = was_there.x - self.last_release_position.x;
-        let sy = was_there.y - self.last_release_position.y;
-        let set = InterceptionContest::is_set_for_it((sx * window.dir.y - sy * window.dir.x).abs());
-        let interception_skill = sc::interception(player, window.minute);
+        let set = self.intercept_set.is_some_and(|mask| mask & bit != 0);
         let chance = InterceptionContest::chance(
             miss,
             window.speed,
             window.since_strike,
-            height_factor,
-            interception_skill,
+            self.position.z,
+            sc::interception(player, window.minute),
             window.delivery,
             set,
-        );
+        ) * height_factor;
         let fires = context.rng.unit_f32() < chance;
-
-        // FC_Sim diagnostic: actual interception roll, including misses.
-        static HOME_ADV_INTERCEPTION_DIAG: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(0);
-        let interception_diag_index =
-            HOME_ADV_INTERCEPTION_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if interception_diag_index < 256 {
-            println!(
-                "[FC_Sim][HomeAdvantageInterception] defender_id={} defender_team={} passer_id={} receiver_id={} minute={} crowd={:.5} skill={:.5} chance={:.5} miss_distance={:.3} height_factor={:.5} result={}",
-                player.id, player.team_id, window.passer.id, self.pass_target_player_id.unwrap_or(0),
-                window.minute, player.crowd_arousal, interception_skill, chance,
-                miss, height_factor, if fires { "won" } else { "missed" }
-            );
-        }
         #[cfg(feature = "match-logs")]
         {
             let flat = |a: Vector3<f32>, b: Vector3<f32>| (a.x - b.x).hypot(a.y - b.y);
@@ -539,26 +527,18 @@ impl Ball {
                 self.current_tick_cached,
             );
         }
-        self.take_intercepted(player, window.minute, events);
+        self.take_intercepted(player, events);
         true
     }
 
     /// The ball is his, under his touch where he met it: it leaves the
     /// contact at his pace rather than lying dead or running on along the
     /// pass — see [`Ball::touch`].
-    fn take_intercepted(
-        &mut self,
-        interceptor: &MatchPlayer,
-        minute: u32,
-        events: &mut EventCollection,
-    ) {
+    fn take_intercepted(&mut self, interceptor: &MatchPlayer, events: &mut EventCollection) {
         // A ball taken above standing reach is taken in the air. The ball
         // code holds the squad immutably, so it asks for the jump rather
         // than performing it — see `PlayerEvent::Leap`.
-        let leap = AerialReach::leap_for(
-            self.position.z,
-            PlayerReach::effective_jumping(interceptor, minute),
-        );
+        let leap = AerialReach::leap_for(self.position.z, interceptor.skills.physical.jumping);
         if leap > 0.0 {
             events.add_player_event(PlayerEvent::Leap(interceptor.id, leap));
         }
@@ -577,26 +557,12 @@ impl Ball {
         self.pass_target_player_id = None;
         self.flags.in_flight_state = 0;
         self.claim_cooldown = 15;
-        // A shot the defender got a body in front of is a BLOCK, and the
-        // stat sheet should say so. `cached_shot_target` alone under-reports
-        // it — several paths clear it while the ball is still a shot in
-        // flight — so `last_shot_struck_tick` is the robust question.
-        let was_live_shot = self.cached_shot_target.is_some()
-            || (self.last_shot_struck_tick > 0
-                && self
-                    .current_tick_cached
-                    .saturating_sub(self.last_shot_struck_tick)
-                    < 400);
         self.cached_shot_target = None;
         let tick = self.current_tick_cached;
         self.record_touch(interceptor.id, interceptor.team_id, tick, true);
         self.offside_snapshot = None;
         self.pass_origin_restart = PassOriginRestart::OpenPlay;
-        events.add_ball_event(BallEvent::Intercepted(
-            interceptor.id,
-            self.previous_owner,
-            was_live_shot,
-        ));
+        events.add_ball_event(BallEvent::Intercepted(interceptor.id));
     }
 }
 
@@ -675,6 +641,19 @@ mod interception_contest_tests {
     /// …and one who was already standing in the lane when it was struck.
     fn chance_set(miss: f32, speed: f32, ticks: f32, height: f32, read: f32, delivery: f32) -> f32 {
         InterceptionContest::chance(miss, speed, ticks, height, read, delivery, true)
+    }
+
+    #[test]
+    fn the_extra_control_is_for_a_roller_at_his_feet() {
+        let rolled = |miss, height| chance_set(miss, 0.55, READY, height, 0.5, 0.5);
+        let clean = rolled(0.0, 0.1);
+        assert!(clean > 0.5 && clean < InterceptionContest::CAP);
+        assert!(clean > 2.0 * rolled(0.0, 0.6));
+        assert_eq!(rolled(4.0, 0.1), rolled(4.0, 0.6));
+        assert_eq!(
+            chance_set(0.0, 2.0, READY, 0.1, 0.5, 0.5),
+            chance_set(0.0, 2.0, READY, 0.6, 0.5, 0.5)
+        );
     }
 
     /// A ball through an even reader's feet is a real chance — not a

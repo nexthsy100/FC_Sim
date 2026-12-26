@@ -4,6 +4,8 @@
 //! wants.
 
 use crate::club::player::behaviour_config::HappinessConfig;
+use crate::club::player::mind::GoalKind;
+use crate::club::player::mind::objective::Action;
 use crate::club::player::model::player::{Player, TransferRequestReason};
 use crate::club::player::transfer::processing::UNHAPPY_LISTING_MIN_DAYS;
 use crate::transfers::market::window::AGREEMENT_PRE_OPEN_DAYS;
@@ -188,6 +190,7 @@ impl Player {
         self.transfer_request.on_window_clock(days_to_window);
         let mut reasons = Vec::new();
         if ManagerGrievance::is_due(self.transfer_request.refused_talk)
+            && self.can_seek_football_move(today)
             && self.is_short_of_football(today)
         {
             reasons.push(TransferRequestReason::RefusedPlayingTime);
@@ -215,6 +218,26 @@ impl Player {
                 .transfer_request_reasons
                 .iter()
                 .all(|reason| reason.asks_for_a_bigger_stage())
+    }
+
+    /// A formal request and a current choice of a permanent job with an
+    /// explicit non-loan alternative are both needed. Older requests without
+    /// the player's choice cannot establish exclusivity.
+    pub(crate) fn insists_on_sale(&self, owner: u32, day: NaiveDate) -> bool {
+        self.statuses.has(PlayerStatusType::Req)
+            && self
+                .transfer_request_reasons
+                .contains(&TransferRequestReason::WantsFirstTeamFootball)
+            && self.mind.career.history.owner == owner
+            && self.mind.career.objective.is_some_and(|aim| {
+                aim.club == owner
+                    && aim.chosen <= day
+                    && day <= aim.review
+                    && aim.reason == GoalKind::PlayFirstTeamFootball
+                    && aim.action == Action::Move
+                    && aim.fallback.is_some()
+                    && !aim.accepts_placement()
+            })
     }
 
     /// Whether he is asking to go: a formal request, or an unhappiness that

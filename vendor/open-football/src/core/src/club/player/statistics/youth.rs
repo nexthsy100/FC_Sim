@@ -1,13 +1,13 @@
 use super::{AppearanceCompetition, AppearanceEvidence, AppearanceTotal, RecruitmentObservation};
 use crate::Player;
 use crate::club::staff::perception::RoleAssessment;
-use crate::r#match::squad::selection::TacticalDuty;
 use chrono::NaiveDate;
 use std::sync::Arc;
 
 #[derive(Clone, Debug)]
 pub struct YouthCampaign {
     pub latest: NaiveDate,
+    pub standout: Option<RecruitmentObservation>,
     pub freshness: f32,
     pub duties: [RoleAssessment; 3],
     pub total: AppearanceTotal,
@@ -19,6 +19,22 @@ pub struct YouthCampaign {
 }
 
 impl AppearanceEvidence {
+    pub(crate) fn exceptional_youth_game(&self, as_of: NaiveDate) -> bool {
+        let c = &self.context;
+        c.date
+            .is_some_and(|d| (0..28).contains(&(as_of - d).num_days()))
+            && self.performance.is_some_and(|p| {
+                p.credited_goals >= 3
+                    && p.score
+                        .is_some_and(|(scored, _)| u16::from(scored) >= p.credited_goals)
+            })
+            && c.opponent_team_id.is_some()
+            && c.club_id.is_some()
+            && self.position.is_some()
+            && self.minutes.is_some_and(|n| n > 0)
+            && self.competitive_youth()
+    }
+
     pub(crate) fn competitive_youth(&self) -> bool {
         let c = &self.context;
         self.appearances == 1
@@ -61,16 +77,20 @@ impl YouthCampaign {
         if (date - latest).num_days() > 180 {
             return None;
         }
-        let duties = [
-            TacticalDuty::Defend,
-            TacticalDuty::Support,
-            TacticalDuty::Attack,
-        ]
-        .map(|duty| RoleAssessment::campaign(player, &rows, player.position(), duty, date));
+        let duties = RoleAssessment::campaign(player, &rows, player.position(), date);
         let mut campaign = Self {
             freshness: 1.0 / (1.0 + (date - latest).num_days() as f32 / 180.0),
             duties,
             latest,
+            standout: rows
+                .iter()
+                .copied()
+                .filter(|r| r.exceptional_youth_game(date))
+                .max_by_key(|r| r.context.date)
+                .map(|r| RecruitmentObservation {
+                    example: r.clone(),
+                    side_total: AppearanceTotal::from_evidence(r),
+                }),
             total: AppearanceTotal {
                 appearances: 0,
                 starts: Some(0),

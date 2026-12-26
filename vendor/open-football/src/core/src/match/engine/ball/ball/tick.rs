@@ -2,6 +2,8 @@
 use crate::r#match::PlayerSide;
 use crate::r#match::engine::ball::ball::Ball;
 #[cfg(feature = "match-logs")]
+use crate::r#match::engine::ball::ball::PassOriginRestart;
+#[cfg(feature = "match-logs")]
 use crate::r#match::engine::ball::ball::flight_diag;
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::ball::ball::flight_diag::FlightDiag;
@@ -136,20 +138,6 @@ impl TickTrace {
 }
 
 impl Ball {
-    /// A restart's origin describes where the current move began; it does not
-    /// mean the ball has gone out of play. Only an armed, awaited restart is
-    /// a terminal boundary state for an in-flight shot census.
-    #[cfg(feature = "match-logs")]
-    pub(super) fn census_restart_is_out_of_play(&self) -> bool {
-        self.awaiting_restart.is_some()
-    }
-
-    /// Update cached landing position. Call after physics changes position/velocity.
-    #[inline]
-    pub fn update_landing_cache(&mut self) {
-        self.cached_landing_position = self.calculate_landing_position();
-    }
-
     /// Hand the woodwork trace the ball as tick `tick` left it.
     ///
     /// Sampled at the TOP of the update rather than the bottom because the
@@ -256,7 +244,6 @@ impl Ball {
         #[cfg(feature = "match-logs")]
         self.trace_tick(self.current_tick_cached, players);
         self.current_tick_cached = context.current_tick();
-        self.current_match_time_ms_cached = context.total_match_time;
         self.settle_set_piece_kicker();
         #[cfg(feature = "match-logs")]
         goal_kick_diag::GoalKickCensus::follow(
@@ -329,8 +316,6 @@ impl Ball {
         // directly.
         if self.in_net.is_some() {
             self.tick_net(&context.goal_positions);
-            #[cfg(feature = "match-logs")]
-            self.census_shot_fate(context, players);
             trace.close(self, TickTrace::STAGE_BALL_NET);
             return;
         }
@@ -367,8 +352,6 @@ impl Ball {
             self.tick_awaited_restart(context, players, events);
             if self.awaiting_restart.is_some() {
                 self.update_landing_cache();
-                #[cfg(feature = "match-logs")]
-                self.census_shot_fate(context, players);
                 trace.close(self, TickTrace::STAGE_BALL_RESTART);
                 return;
             }
@@ -452,6 +435,7 @@ impl Ball {
             0.0,
         );
         self.tick_carry_tracker(events);
+        self.track_take_on(players);
         // **The keeper's own body**, last of everything that can touch the
         // ball and immediately before the step it would otherwise travel
         // through him on. After ownership because a ball he is entitled to
@@ -640,7 +624,7 @@ impl Ball {
         use crate::r#match::{ActivityIntensity, MovementEffort};
         use std::sync::atomic::Ordering;
 
-        let minute = sc::minute_from_ms(self.current_match_time_ms_cached);
+        let minute = sc::minute_from_ticks(self.current_tick_cached);
         // ⚠ THROUGH `carrier_ceiling`, NOT A COPY OF IT. The first version
         // of this sampler re-derived the carry formula inline and went stale
         // the moment the live path changed, reporting the OLD ceiling
@@ -890,11 +874,9 @@ impl Ball {
         let end = if self.goal_scored {
             resolve(&d::FATE_GOAL, true);
             ShotEnd::Goal
-        } else if self.census_restart_is_out_of_play() {
-            // pass_origin_restart persists as the origin of a free kick,
-            // penalty or corner delivery. It is not an out-of-play signal;
-            // the boundary handlers arm awaiting_restart when the ball
-            // actually leaves the field.
+        } else if self.pass_origin_restart != PassOriginRestart::OpenPlay {
+            // A restart was staged this tick — corner, goal kick or
+            // throw. The shot went out of play.
             resolve(&d::FATE_OUT, false);
             ShotEnd::OutOfPlay
         } else if let Some(owner) = self.current_owner {
@@ -918,56 +900,16 @@ impl Ball {
             ShotEnd::Stopped
         } else if context
             .current_tick()
-            .saturating_sub(self.census_shot_tick)
-            > super::SHOT_CENSUS_TIMEOUT_TICKS
+            .saturating_sub(self.last_shot_struck_tick)
+            > 400
         {
             resolve(&d::FATE_TIMEOUT, false);
             ShotEnd::TimedOut
         } else {
             return; // still in the air
         };
-        self.close_shot_census(context, end);
-    }
-
-    /// Close a still-live shot before its single Ball snapshot is replaced
-    /// by a later strike. This is diagnostic bookkeeping only: the engine's
-    /// ball, ownership and shot resolution are not changed.
-    #[cfg(feature = "match-logs")]
-    pub(crate) fn supersede_shot_census(&mut self, context: &MatchContext) {
-        if self.census_shot_live {
-            self.close_shot_census(context, ShotEnd::Superseded);
-        }
-    }
-
-    #[cfg(feature = "match-logs")]
-    fn close_shot_census(&mut self, context: &MatchContext, end: ShotEnd) {
-        let outcome = match end {
-            ShotEnd::Goal => "goal",
-            ShotEnd::OutOfPlay => "out_of_play",
-            ShotEnd::Keeper => "keeper",
-            ShotEnd::Attack => "claimed_attack",
-            ShotEnd::Defence => "claimed_defence",
-            ShotEnd::Stopped => "stopped",
-            ShotEnd::TimedOut => "timed_out",
-            ShotEnd::Superseded => "superseded",
-        };
-        println!(
-            "[FC_Sim][ShotFate] tick={} shooter_id={} outcome={} xg_recorded={:.4} xgot={:.4} distance_m={:.2}",
-            self.census_shot_tick,
-            self.census_shot_shooter_id,
-            outcome,
-            self.census_shot_xg,
-            self.census_shot_xgot,
-            self.census_shot_dist * 0.125,
-        );
         context.keeper_census.borrow_mut().close_shot(end);
         self.census_shot_live = false;
-        self.census_shot_dist = 0.0;
-        self.census_shot_side = None;
-        self.census_shot_shooter_id = 0;
-        self.census_shot_tick = 0;
-        self.census_shot_xg = 0.0;
-        self.census_shot_xgot = 0.0;
     }
 
     /// Light update: full ball logic but reads owner position from players slice directly.
@@ -988,8 +930,6 @@ impl Ball {
         if self.in_net.is_some() {
             self.tick_net(&context.goal_positions);
             #[cfg(feature = "match-logs")]
-            self.census_shot_fate(context, players);
-            #[cfg(feature = "match-logs")]
             census.close(self, TickTrace::STAGE_BALL_NET);
             return;
         }
@@ -1008,8 +948,6 @@ impl Ball {
             self.tick_awaited_restart(context, players, events);
             if self.awaiting_restart.is_some() {
                 self.update_landing_cache();
-                #[cfg(feature = "match-logs")]
-                self.census_shot_fate(context, players);
                 #[cfg(feature = "match-logs")]
                 census.close(self, TickTrace::STAGE_BALL_RESTART);
                 return;
@@ -1044,11 +982,6 @@ impl Ball {
         self.police_offside(context, players, events);
         self.update_landing_cache();
 
-        // The light tick has the same shot terminal states as the full tick,
-        // but it does not run census_live_tick. Close the shared shot census
-        // here so goals, saves and restarts are not silently omitted.
-        #[cfg(feature = "match-logs")]
-        self.census_shot_fate(context, players);
         #[cfg(feature = "match-logs")]
         census.close(self, TickTrace::STAGE_BALL_LIVE);
 

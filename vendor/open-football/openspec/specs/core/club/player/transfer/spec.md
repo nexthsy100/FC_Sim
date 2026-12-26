@@ -53,7 +53,7 @@ The figure SHALL NOT be negative, and it SHALL NOT depend on why he was listed.
 ### Requirement: A player's level floor is the lowest division he will play in
 A player SHALL carry a level floor on the league-reputation scale (0–10000), made of a standing and a tolerance.
 
-The standing SHALL be the strongest of three claims:
+The strongest of the following three claims SHALL determine standing.
 
 - the division his observable ability places him at, on the same curve clubs' starter baselines are measured on
 - his market reputation, carried further by senior international caps (full reach at about thirty caps)
@@ -73,7 +73,9 @@ the division he plays in.
 
 How far a division sits under the floor SHALL read from zero at the floor to one at a full refusal span under it. It
 SHALL read zero when either the division's reputation or the player's standing is unknown. A division at or above the
-one he plays in now SHALL always read zero: he does not refuse the level he is at.
+one he plays in now SHALL always read zero.
+
+These rules determine the ordinary floor. When the player expressly agrees to consider a lower division for a specific temporary role and term, his floor for that loan SHALL include the agreed level. The change SHALL apply only within those conditions and while current. His ordinary standing, summit, permanent floor and willingness to consider other jobs SHALL remain independent.
 
 #### Scenario: An international does not play in the third tier
 - **WHEN** a 27-year-old fifty-cap international whose ability starts a top-flight side, with no record as a regular at
@@ -93,7 +95,7 @@ one he plays in now SHALL always read zero: he does not refuse the level he is a
 #### Scenario: A man good enough for his division does not drop one to play
 - **WHEN** a 25-year-old backup whose observable ability starts a side in the 9500 division he plays in, with no record
   as a regular there, is measured against that country's second division (7000) and another country's top flight
-  (8750), with and without a plan to prove himself on loan, and after a season on the bench
+  (8750), with and without a plan to prove himself on loan, and after a season on the bench without agreeing to consider a particular lower-level job
 - **THEN** the second division sits a full refusal span under his floor and the other top flight sits at or above it,
   in every case
 - **AND** at 34, with the plan, the second division sits at or above his floor
@@ -128,6 +130,12 @@ one he plays in now SHALL always read zero: he does not refuse the level he is a
 #### Scenario: No view objects to nothing
 - **WHEN** either the division's reputation or the player's standing is unknown
 - **THEN** the division reads as not under his floor at all
+
+#### Scenario: The same division for a temporary and permanent job
+
+- **WHEN** the 25-year-old agrees to consider regular starts in the second division for the remainder of this campaign
+- **THEN** that job is within his loan floor for the agreed term, while an unapproved deputy job and a permanent move retain his ordinary floor
+- **AND** the temporary choice expires if he withdraws it or the agreed opportunity lapses
 
 ### Requirement: A transfer request takes persistence and stands until it is answered
 
@@ -241,3 +249,117 @@ be withdrawn as for any request that ends. What he wants SHALL NOT change becaus
 #### Scenario: A falling-out does not wait
 - **WHEN** he falls out with his manager inside that year
 - **THEN** he asks to leave at once
+
+### Requirement: A player can follow up an unanswered request for football
+
+A player SHALL be able to take a due career decision to the manager while loan-listed or for sale if no agreement answers it. The manager SHALL address the actual request through an attainable role and review, a search for a suitable loan, consideration of a permanent departure, or a reason for declining and a next decision date. The player's record SHALL distinguish a private intention, a conversation, the answer, a formal transfer request and the outcome. A listing initiated by the club alone SHALL confer no player consent.
+
+An expressed preference to move down for regular football SHALL inform which admissible offers the player considers and, if it persists, his existing request for first-team football. Ordinary cooldowns, existing grievance and request periods, live commitments, withdrawal and the player's right to decline SHALL apply. A loan enquiry alone SHALL NOT make a formal transfer request.
+
+At a due review the player SHALL distinguish a preference for a permanent job with a loan as an acceptable alternative from an insistence on permanent departure. A request for first-team football, an unanswered search or unhappiness alone SHALL NOT imply refusal of a loan or authority to advertise a sale. The manager SHALL consider an acceptable placement even while willing to hear private bids. An explicit decision to reject loans, a credible current home trial, required cover or a conflicting agreed move SHALL still prevent an incompatible search.
+
+#### Scenario: Already listed and still waiting
+
+- **WHEN** a reserve's promised search has reached its review without a move, he asks what happens next, the topic is available and no agreement or pending grievance precludes a talk
+- **THEN** the manager addresses the unsuccessful search despite the loan listing
+- **AND** the response leaves one actionable plan and no duplicate listing, promise or repeated talk on the same facts
+
+#### Scenario: The player wants to leave permanently
+
+- **WHEN** a blocked player maintains a wish to move down for regular football for the ordinary two-week period, no trial is in progress and no other reason has already opened a request
+- **THEN** he makes one request for first-team football and his owner reassesses the loan plan and opportunities for a permanent move before the next viable window
+- **AND** if he insists on leaving permanently and rules out loans, the owner ends uncommitted loan work and honours the request to sell
+
+#### Scenario: He prefers a lasting job but would take a season of starts
+
+- **WHEN** a blocked player asks to move down for regular football, names a loan as an acceptable alternative and his club approves the search
+- **THEN** the manager can seek that placement and consider private bids without a public sale listing or a second transfer request
+- **AND** the request, review date and right to decline a specific offer survive a change of squad
+
+#### Scenario: A smaller club offers an immediate job
+
+- **WHEN** a settled reserve seeking regular football can join a smaller club permanently on acceptable terms or move to another crowded bench on similar terms
+- **THEN** the credible job can win even without a previous loan and the player can still reject an unsuitable division, role or wage
+
+#### Scenario: The owner refuses release
+
+- **WHEN** the club needs the player for genuine cover and declines his request
+- **THEN** he can retain his aim for the next eligible review, with the refusal recorded and no invented offer, competing commitment or premature release
+
+### Requirement: The player can propose a different route to senior games
+
+At a due review of a stalled search a player who wants football SHALL compare his best realistic home opportunity and known offers with a temporary drop in level, a shorter term and a different role. His preferences SHALL reflect time spent waiting, prior treatment, likely use, career goals and personal circumstances. He SHALL be able to communicate acceptable alternatives, including one he would take only if a preferred job is unavailable. The owner SHALL retain his conditions and the review date. A listing, manager request or passage of time alone SHALL confer no consent.
+
+#### Scenario: An ambitious prospect chooses a smaller team
+
+- **WHEN** a player asking for games has waited a full season, has been told there is no immediate first-team opening and prefers a season starting in a lower division to another year in a reserve squad
+- **THEN** he asks his club to approach suitable teams at that level without first demanding a permanent transfer
+- **AND** he can preserve his ambition to return and decline a specific offer that fails to provide the role
+
+#### Scenario: The preferred jobs are gone
+
+- **WHEN** a keeper has received no suitable offer of regular starts and considers a named short spell covering an injured starter preferable to staying idle
+- **THEN** he can make that alternative available to staff at the next review while a keeper who still insists on regular starts keeps that condition
+- **AND** neither decision creates a public sale listing or an agreement with a borrower
+
+### Requirement: Learn from the available market
+
+A player SHALL be able to revise his acceptable level when eligible inactivity accumulates without a credible path or demand, including when there are too few appearances for a reliable start ratio. This evidence SHALL be independent of hidden potential.
+
+#### Scenario: An unanswered search
+- **WHEN** repeated efforts to find football fail while the player is available and blocked
+- **THEN** the player can widen the range of acceptable jobs without requiring a public sale listing
+- **AND** repeated checks of the same vacancy do not independently increase the pressure
+
+#### Scenario: Alternatives become real
+- **WHEN** a current approach or bid, an active trial or a credible home route offers a new option
+- **THEN** the player suspends the extra concession attributable to an unanswered search
+
+#### Scenario: An offer is the only offer
+- **WHEN** the buyer and owner agree a fee and approach the player
+- **THEN** the player evaluates this job without treating the same buyer as an alternative
+- **AND** a different club reaching personal terms can restore leverage until that alternative lapses
+
+### Requirement: The cost of waiting for competitive football changes a player's choices
+
+A player seeking senior football SHALL become more willing to consider and accept otherwise viable moves as time he could have played passes without a credible route. With the desire to play, missed opportunities and alternatives held constant, losing the next opportunity SHALL carry more weight when less playing career remains. He SHALL be able to widen the level, duties or duration he will consider at a due review, including without a public listing or a reliable sample of senior starts. The response SHALL be bounded and independent of hidden current and potential ability.
+
+#### Scenario: A season passes without a route
+- **WHEN** a settled senior player has no realistic starts, wants football and has waited through a further eligible window without a viable alternative
+- **THEN** his willingness to consider attainable work at a smaller club increases until he has exhausted the concessions he is willing to make
+- **AND** a useful loan and an affordable permanent job can both enter his search
+
+#### Scenario: A short remaining career
+- **WHEN** two otherwise comparable players face another half-season without football, both want immediate games and neither has reached maximum flexibility
+- **THEN** the player with less playing time left in his career gives greater weight to playing now
+
+#### Scenario: A young player grows into the first team
+- **WHEN** an academy player turns 18 after playing regularly for the youth side without a senior commitment
+- **THEN** his academy years supply no accumulated senior grievance and he has time to settle
+- **AND** an interrupted explicit senior commitment can still prompt a discussion at any age
+
+#### Scenario: The apparent wait includes enforced absence
+- **WHEN** a player misses fixtures through injury, suspension or compulsory absence, has a period without fixtures or appears repeatedly in scouting scans on the same day
+- **THEN** those events add no eligible time lost or extra failed windows
+- **AND** a pre-existing unresolved wait remains distinguishable from the absence
+
+#### Scenario: A cameo and a sustained return
+- **WHEN** a blocked player makes one late substitute appearance and subsequently earns a regular job
+- **THEN** the cameo alone cannot erase the whole wait and the sustained return reduces the pressure to move
+
+### Requirement: Only attainable alternatives justify postponing football
+
+The player SHALL compare the available job with staying and with other credible choices known to him at that decision, including viable loans and permanent transfers. Bargaining power SHALL reflect the quality, timing and likelihood of those choices. A routine enquiry, an unplayable role or the very bid under consideration SHALL NOT by itself cancel the cost of waiting.
+
+#### Scenario: Two routes to one offer
+- **WHEN** a borrower approaches twice and an earlier interested club has withdrawn
+- **THEN** the player sees one job and no rival from those events
+
+#### Scenario: The other job cannot help
+- **WHEN** another club is discussing terms but its position is incompatible or its start date misses the player's available period
+- **THEN** that discussion supplies no immediate alternative to playing now
+
+#### Scenario: A second club offers a real choice
+- **WHEN** a different club has a compatible live permanent job offering secure terms and timely starts while the player considers a loan
+- **THEN** the player can prefer that job
+- **AND** an offer first received later cannot change the earlier decision

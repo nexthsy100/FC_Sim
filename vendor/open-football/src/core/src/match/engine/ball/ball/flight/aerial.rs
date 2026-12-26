@@ -437,7 +437,7 @@ impl Ball {
             if MatchContext::cross_head_arrival_off() {
                 PlayerReach::can_strike(self, p, true)
             } else {
-                PlayerReach::can_head(self, p)
+                PlayerReach::can_head(self.position, p)
             }
         });
         // A man who plays his own header is up for it before the ball comes

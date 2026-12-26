@@ -31,9 +31,6 @@ fn kickoff() -> (MatchField, MatchContext) {
     let field = MatchField::new(840, 545, home, away);
     let mut context = MatchContext::new(&field, players, Score::new(1, 2), false, false);
     context.total_match_time = KICKOFF_MS;
-    // Match time and simulation time are separate clocks. Keep shot timestamps
-    // off the zero sentinel used by has_a_shot_behind_it().
-    context.note_simulation_step();
     (field, context)
 }
 

@@ -43,7 +43,11 @@ impl LoanLifecycleConsistency {
             .iter()
             .rev()
             .find_map(|record| match &record.transfer_type {
-                TransferType::Loan(end) if record.player_id == 500 => Some(*end),
+                TransferType::Loan(end) if record.player_id == 500 => {
+                    let spell = player.loan_spell_id(record.to_club_id).unwrap();
+                    assert_eq!(record.loan_registration, Some(spell.registration));
+                    Some(*end)
+                }
                 _ => None,
             })
             .expect("a completed loan record must exist");
@@ -178,6 +182,16 @@ fn loan_lifecycle_consistency_across_editor_market_foreign_and_loan_back() {
         ("loan-back", LoanLifecycleConsistency::loan_back()),
     ] {
         LoanLifecycleConsistency::assert_same_end(&data, 1, date, origin);
+        let (p, team) = data.player_with_team(500).unwrap();
+        let (id, opening) = p
+            .happiness
+            .loan_performance
+            .as_deref()
+            .unwrap()
+            .opening
+            .unwrap();
+        assert_eq!(p.loan_spell_id(team.club_id), Some(id), "{origin}");
+        assert_eq!(opening.date, date, "{origin}");
     }
 }
 

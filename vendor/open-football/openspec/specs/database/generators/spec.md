@@ -95,22 +95,44 @@ A generated player's skills SHALL receive an additive adjustment based on his na
 - **THEN** the biased skills SHALL trend higher (or lower) on average than an otherwise-identical unbiased population, while individual players SHALL still vary from each other
 
 ### Requirement: A generated Main team always has exactly one manager and a viable backroom
-A newly generated Main team SHALL be created with exactly one permanent manager and a non-empty operational backroom staff, scaled by team reputation; a generated non-Main team SHALL never receive its own manager seat.
+
+A newly generated Main team SHALL start with exactly one permanent manager and a non-empty operational backroom scaled by team reputation. The generator SHALL retain every confirmed appointment, give the senior seat to a confirmed senior manager when present and generate only the shortfall against each role's normal staffing target. A team with no confirmed appointments SHALL use the existing procedural staffing rules. Non-Main appointments SHALL never create an additional senior or caretaker manager seat.
 
 #### Scenario: Even the smallest generated club fields a manager and support staff
+
 - **WHEN** a Main team is generated for a club of minimal reputation
-- **THEN** the generated staff SHALL include exactly one manager and at least a minimal operational backroom (never zero staff)
+- **THEN** its staff include exactly one manager and at least a minimal operational backroom
 
 #### Scenario: A youth or reserve team never gets a second manager
-- **WHEN** a non-Main team (e.g. U18) is generated
-- **THEN** no manager or caretaker-manager role SHALL be generated for that team
+
+- **WHEN** a non-Main team is generated with a recorded manager
+- **THEN** the person keeps the recorded title and serves in a youth or coaching role without receiving a senior or caretaker manager seat
+- **AND** the same rule applies if the person has to be placed with Main because no secondary squad exists
+
+#### Scenario: The backroom is partially staffed
+
+- **WHEN** the club has a confirmed senior manager and one coach for two coaching places
+- **THEN** the generator keeps both people, adds one coach and generates no additional manager
+
+#### Scenario: More than one unqualified senior manager
+
+- **WHEN** multiple appointments claim the senior manager position
+- **THEN** the latest recorded start wins the seat, preferring a known start over a missing one and the lowest staff ID on a tie
+- **AND** the other appointments remain employed in coaching roles
 
 ### Requirement: Every generated Main team fields a goalkeeping coach
-A generated Main team's backroom staff SHALL always include a goalkeeper coach, regardless of club reputation.
+
+Every Main team SHALL start with at least one goalkeeper coach regardless of reputation. It SHALL keep all recorded goalkeeper coaches and generate exactly one if none is present.
 
 #### Scenario: A minimal-reputation club still has a goalkeeping coach
-- **WHEN** a Main team is generated for a club at the lowest reputation tier
-- **THEN** the generated staff SHALL still include exactly one goalkeeper coach
+
+- **WHEN** a Main team is generated for a club at the lowest reputation tier with no recorded goalkeeper coach
+- **THEN** the generated staff include exactly one goalkeeper coach
+
+#### Scenario: A club has multiple confirmed goalkeeper coaches
+
+- **WHEN** Arsenal has two confirmed senior goalkeeper coaches
+- **THEN** both appear on Main and the generator adds no further goalkeeper coach there
 
 ### Requirement: Scout market knowledge is seeded from the club's country's own trade patterns
 A generated scout SHALL start with full knowledge of his employing club's home country and, when the country ships a transfer-market card, partial knowledge of a reputation-scaled number of foreign markets sampled from that country's import corridors (rather than generic regional knowledge). Countries without a shipped card fall back to a region-level corridor table.
@@ -247,3 +269,105 @@ When the database identifies a simulated club as a player's employer and omits t
 
 - **WHEN** one record has no club or loan and another has a simulated owner and a current loan to a different club
 - **THEN** the first player opens unattached and the second opens only at the borrower, with employment at his parent covering the spell
+
+### Requirement: Missing ratings form a plausible profile at the recorded ability
+
+A new world SHALL limit extreme differences among estimated technical skills for the player's age, ability and exact position. It SHALL retain individual variation and distinct role strengths. It SHALL respect the existing CA fit, recorded-value protection, potential limit, age caps where applicable, and independent potential draw. A low supplied value SHALL NOT by itself trigger replacement or an upward adjustment. Player IDs SHALL NOT select exceptions to these rules.
+
+For the following opening checks use 1 August 2026, seed 17 and the reference database identified by the development census. Define a key skill by a scoring weight above the arithmetic mean of the positive weights for the exact primary position. The key technical range is the maximum minus minimum raw rating across present key technical skills. Count source coverage over the 36 lasting outfield fields before filling missing values.
+
+#### Scenario: An attacking midfielder with one supplied rating
+- **WHEN** record 2000588349 opens at age 16 with CA 90, PA band −7, Determination 15 and equally rated AML, AMR and ST in that order
+- **THEN** the primary position remains AML, stored and scored CA are both 90, resolved PA is 123 and Determination remains 15
+- **AND** Crossing remains above Dribbling by at least 1 and at most 7 raw points, Crossing is below 17 and Dribbling is at least 9
+
+#### Scenario: A complete central midfielder has two unusual ratings
+- **WHEN** record 2000241044 opens with all 36 lasting outfield attributes supplied, recorded CA 128 and PA band −8
+- **THEN** all 36 ratings retain their source values, including Marking 4, Long Throws 5, Tackling 7 and Technique 16
+- **AND** the MC profile scores 133 within the existing tolerance, stored CA is 128 and resolved PA is 152
+
+#### Scenario: A high estimate comes beside a supplied speciality
+- **WHEN** a young player has a supplied Crossing of 18 and several missing values that can absorb the CA difference within their permitted range
+- **THEN** Crossing remains 18 and only missing values move to meet the recorded ability
+- **AND** if the remaining difference instead requires the existing whole-profile correction, that correction retains its existing tolerance and PA limit
+
+#### Scenario: Repeating world creation
+- **WHEN** the same source, date and ID are imported twice, or only the PA band changes without constraining the fit
+- **THEN** the opening ratings, personality and body metrics agree, and no new variation comes from future potential
+- **AND** missing CA still derives from the completed skills, readiness remains separate and absent keeper skills remain absent
+
+### Requirement: Generated variety survives calibration against complete profiles
+
+The opening comparison SHALL use fixed players and raw scores. It SHALL reduce extreme estimates without suppressing specialities. The comparison SHALL distinguish recorded, estimated and wholly procedural profiles. A missing reference population SHALL be reported as unverified.
+
+#### Scenario: Young outfielders at comparable recorded ability
+- **WHEN** the reference opening includes the same outfielders aged 15–18 with recorded CA 80–100 inclusive
+- **THEN** among the 715 with zero or one supplied field, at most 5% have any estimated technical rating of 18 or higher, at most 5% have a key technical range of at least 10 and the median range is between 2 and 5.5 inclusive
+- **AND** among the 951 with 2–35 supplied fields, at most 5% have an estimated technical rating of 18 or higher, with supplied high ratings counted separately
+- **AND** the 307 complete controls retain their original import results
+
+#### Scenario: A known profile is hidden for comparison
+- **WHEN** the reference world's complete outfield records with IDs divisible by five are imported again with all playing ratings except Determination hidden, preserving other inputs
+- **THEN** the mean absolute error against hidden key technical ratings is lower than the original generator's for ages 15–18 at recorded CA 80–100
+- **AND** for ages 20–29 at recorded CA 125–155 the error increases by no more than 0.10 raw points, averaging first within each player then across players in each cohort
+
+#### Scenario: Mature specialists and generated squads
+- **WHEN** the existing 50 CA 150, PA 155 striker records without ratings are imported at the reference date
+- **THEN** their mean highest lasting outfield skill exceeds 16.5 and the mean difference between each player's best and average lasting skill exceeds 3
+- **AND** procedurally filled squad players retain their role and age constraints, country tendencies and variation, including the age ceiling when it prevents a young player reaching the requested CA
+
+### Requirement: Each playable staff appointment belongs to one squad
+
+On world creation every appointment for an enabled club SHALL appear exactly once with its supplied ID at that club. An available explicit team type hint SHALL take priority over the stated squad, then an exact squad match SHALL take priority over a fallback. Unqualified posts SHALL go to Main. Missing youth sides SHALL use the nearest available youth age limit, preferring the older side on ties. Missing reserve sides SHALL use Reserve, B, Second or the oldest available youth side in that order. A youth post without any youth side SHALL use an available reserve side in the same order. Main SHALL be the final fallback.
+
+#### Scenario: Explicit assignment takes priority
+
+- **WHEN** a record names U21 and explicitly points to an existing B team
+- **THEN** only the B team lists that person and the parent club remains the employer
+
+#### Scenario: The club fields a different age group
+
+- **WHEN** Arsenal has Main, U20 and U18 teams, and the database assigns managers to the first team, U21 and U18
+- **THEN** the senior appointment belongs to Main, the U21 appointment to U20 and the U18 appointment to U18
+- **AND** the U21 appointment retains its recorded squad designation
+
+#### Scenario: Generated staff cannot collide with imported people
+
+- **WHEN** world construction fills vacancies or a club hires newly generated staff during play
+- **THEN** each generated staff ID is unique among staff and greater than every staff ID supplied in the database
+- **AND** imported people retain their IDs and imported origin when they change clubs
+
+### Requirement: Imported staff keep their identities, titles and recorded strengths
+
+The game SHALL support all 25 supplied positions, preserve the original job title for the appointment and assign existing game duties to each person. It SHALL retain names, nationality, supplied birthday, personal traits and directly representable professional ratings. A single goalkeeping rating SHALL apply to all three keeper coaching skills. For a fixed record, club and opening date, missing personal details, ratings and terms SHALL be reproducible. Generated values SHALL leave supplied ratings intact. Imported scouts SHALL receive the same employer-based market coverage rules as generated scouts.
+
+#### Scenario: A real manager takes charge
+
+- **WHEN** the supplied Arsenal appointment for Mikel Arteta opens on 1 August 2026
+- **THEN** staff ID 6701089 is Arsenal's senior manager, born 26 March 1982, with nationality ID 796
+- **AND** his people management is 16, motivation 19, tactical knowledge 17 and each keeper coaching skill 1
+
+#### Scenario: A title has no dedicated game role
+
+- **WHEN** a doctor, a performance analyst and a set piece coach join their recorded club
+- **THEN** they retain their respective titles while serving as a physio, data analyst and coach respectively
+
+#### Scenario: A sparse record is loaded twice
+
+- **WHEN** the same scout with no birthday and only a recorded judging ability opens twice under the same conditions
+- **THEN** both simulations use the same inferred birthday and professional ratings, keep the supplied judging ability and give the scout full knowledge of the employer's country
+
+### Requirement: Every confirmed appointment starts active
+
+The game SHALL treat confirmed staff at playable clubs as employed on opening day even when a recorded start is later. It SHALL keep a positive supplied annual wage and every expiration strictly after opening. It SHALL assign an estimated positive annual wage when missing or zero and use 30 June of the following year when the expiry is absent or on or before opening. These adjustments SHALL apply only at initial staff import. Normal contract expiry SHALL apply after that.
+
+#### Scenario: A future start and a valid expiry
+
+- **WHEN** Arteta's contract starts 7 October 2026 and expires 30 June 2030, and the world opens on 1 August 2026
+- **THEN** he is already employed on 1 August with an annual wage of 19,500,000 and expiry of 30 June 2030
+
+#### Scenario: Missing, expired and same-day terms
+
+- **WHEN** a world opens on 1 August 2026 with staff whose contracts have no expiry, ended in 2025 or end on opening day
+- **THEN** all three are employed through a replacement term expiring 30 June 2027, with positive annual wages
+- **AND** the first expiry check keeps them employed and the replacement term can expire normally

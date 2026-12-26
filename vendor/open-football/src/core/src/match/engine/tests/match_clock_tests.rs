@@ -13,14 +13,14 @@ use crate::r#match::engine::engine::FootballEngine;
 use crate::r#match::engine::result::{DeadTime, PlayingTime, Score};
 use crate::r#match::{
     MATCH_EXTRA_TIME_MS, MATCH_HALF_TIME_MS, MATCH_TIME_MS, MatchContext, MatchField,
-    MatchPlayerCollection, MatchState, PlayerSide, StateManager, SubstitutionWindows,
+    MatchPlayerCollection, MatchState, StateManager, SubstitutionWindows,
 };
 use nalgebra::Vector3;
 
-/// 30 s of a substitution being played out, rounded down to 180 ms ticks.
-const SUBSTITUTION_TICKS: u32 = 166;
-/// 60 s of a player being treated, rounded down to 180 ms ticks.
-const TREATMENT_TICKS: u32 = 333;
+/// 30 s of a substitution being played out, in 10 ms ticks.
+const SUBSTITUTION_TICKS: u32 = 3_000;
+/// 60 s of a player being treated.
+const TREATMENT_TICKS: u32 = 6_000;
 
 fn second_half() -> (MatchField, MatchContext) {
     let home = squad(1, 100);
@@ -36,73 +36,6 @@ fn play(context: &mut MatchContext, time: PlayingTime, ticks: u32) {
     for _ in 0..ticks {
         context.note_tick(time);
     }
-}
-
-#[test]
-fn simulation_and_integrated_physics_clocks_are_independent() {
-    let (_, mut context) = second_half();
-
-    for _ in 0..10 {
-        assert!(context.increment_time());
-        context.note_simulation_step();
-    }
-    for _ in 0..6 {
-        context.note_physics_step();
-    }
-
-    assert_eq!(context.simulation_elapsed_ms, 100);
-    assert_eq!(context.simulation_tick(), 10);
-    assert_eq!(context.physics_elapsed_ms, 60);
-    assert_eq!(context.physics_tick(), 6);
-    // Both clocks currently advance once per iteration, but retain separate units.
-    assert_eq!(context.current_tick(), 10);
-    assert_eq!(context.match_tick(), 10);
-}
-
-#[test]
-fn current_tick_is_simulation_time_and_match_tick_is_match_clock_time() {
-    let (_, mut context) = second_half();
-    context.simulation_elapsed_ms = 100;
-    context.total_match_time = 3_600;
-
-    assert_eq!(context.current_tick(), 10);
-    assert_eq!(context.simulation_tick(), 10);
-    assert_eq!(context.match_tick(), 20);
-
-    context.record_conceded(PlayerSide::Left);
-    assert_eq!(context.last_conceded_tick[0], 20);
-}
-
-#[test]
-fn post_concede_window_uses_match_clock_duration() {
-    let (_, mut context) = second_half();
-    context.record_conceded(PlayerSide::Left);
-
-    context.total_match_time = 332 * 180;
-    assert!(context.conceded_recently(PlayerSide::Left, 333));
-
-    context.total_match_time = 333 * 180;
-    assert!(!context.conceded_recently(PlayerSide::Left, 333));
-}
-
-#[test]
-fn one_half_is_45_match_minutes_in_150_seconds_of_simulation_time() {
-    let (_, mut context) = second_half();
-
-    for tick in 0..15_000 {
-        assert!(context.increment_time(), "period stopped before tick {tick}");
-        context.note_simulation_step();
-        context.note_physics_step();
-    }
-    assert!(!context.increment_time(), "period must close after the boundary tick");
-
-    assert_eq!(context.time.time, MATCH_HALF_TIME_MS);
-    assert_eq!(context.total_match_time, MATCH_HALF_TIME_MS);
-    assert_eq!(context.simulation_elapsed_ms, 150_000);
-    assert_eq!(context.physics_elapsed_ms, 150_000);
-    assert_eq!(context.simulation_tick(), 15_000);
-    assert_eq!(context.physics_tick(), 15_000);
-    assert_eq!(context.match_tick(), 15_000);
 }
 
 #[test]
@@ -143,7 +76,7 @@ fn waiting_for_a_throw_in_is_not_added_back() {
     let (_, mut context) = second_half();
     play(&mut context, PlayingTime::Dead(DeadTime::Restart), 5_000);
     assert_eq!(context.period_stoppage_time_ms, 0);
-    assert_eq!(context.tally.dead_ms[DeadTime::Restart.index()], 900_000);
+    assert_eq!(context.tally.dead_ms[DeadTime::Restart.index()], 50_000);
 }
 
 #[test]

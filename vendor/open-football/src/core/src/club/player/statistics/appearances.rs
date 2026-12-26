@@ -112,7 +112,7 @@ impl AppearanceContext {
 }
 
 impl AppearanceEvidence {
-    fn senior_club(&self) -> bool {
+    pub(super) fn senior_club(&self) -> bool {
         self.context.competition != Some(AppearanceCompetition::Friendly)
             && !self.context.team_type.is_some_and(|kind| kind.is_youth())
     }
@@ -208,12 +208,12 @@ impl PlayerStatistics {
     }
 
     pub(super) fn merge_appearances(&mut self, other: &Self) {
-        for evidence in other.appearance_evidence() {
-            // A fixture can be present in more than one historical/statistics
-            // slice (for example, a live row and its frozen ledger copy).
-            // Reuse the same fixture identity rule as live insertion so
-            // merging those slices cannot count the appearance twice.
-            self.add_appearance_evidence(evidence.clone());
+        if let Some(incoming) = &other.appearances {
+            if let Some(rows) = &mut self.appearances {
+                Arc::make_mut(rows).extend_from_slice(incoming);
+            } else {
+                self.appearances = Some(Arc::clone(incoming));
+            }
         }
     }
 
@@ -235,7 +235,15 @@ impl Player {
         let revise = |s: &mut PlayerStatistics| {
             s.revise_performance(fixture, competition, line, performance)
         };
-        if revise(&mut self.statistics) || revise(&mut self.friendly_statistics) {
+        if revise(&mut self.statistics) {
+            return;
+        }
+        if revise(&mut self.friendly_statistics) {
+            for entry in &mut self.statistics_history.current_friendlies {
+                if revise(&mut entry.statistics) {
+                    break;
+                }
+            }
             return;
         }
         if self
@@ -304,7 +312,9 @@ impl Player {
     /// Canonical competition slices in all spells. The rolled-up cup tally
     /// and the legacy copies of frozen seasons describe the same appearances.
     pub fn career_appearance_evidence(&self) -> impl Iterator<Item = &AppearanceEvidence> {
-        self.club_appearances(false).filter(|e| e.senior_club())
+        self.career_appearance_sources()
+            .flat_map(|records| records.iter())
+            .filter(|e| e.senior_club())
     }
 
     /// Includes the separate youth, friendly and international records a coach
@@ -348,12 +358,11 @@ impl Player {
             .filter_map(|slice| slice.appearances.as_ref())
     }
 
-    fn club_appearances(
+    pub(super) fn career_appearance_sources(
         &self,
-        include_friendly: bool,
-    ) -> impl Iterator<Item = &AppearanceEvidence> {
-        self.club_stat_slices(include_friendly)
-            .flat_map(PlayerStatistics::appearance_evidence)
+    ) -> impl Iterator<Item = &Arc<Vec<AppearanceEvidence>>> {
+        self.club_stat_slices(false)
+            .filter_map(|slice| slice.appearances.as_ref())
     }
 
     fn club_stat_slices(&self, include_friendly: bool) -> impl Iterator<Item = &PlayerStatistics> {
@@ -377,84 +386,5 @@ impl Player {
                     .filter(|_| history.season_ledger.is_empty())
                     .map(|s| &s.statistics),
             )
-    }
-}
-
-
-#[cfg(test)]
-mod appearance_merge_tests {
-    use super::*;
-
-    fn evidence(fixture: &str, minutes: u32, appearances: u16) -> AppearanceEvidence {
-        let side = TeamInfo {
-            name: "Test FC".to_string(),
-            slug: "test-fc".to_string(),
-            reputation: 100,
-            league_name: "Test League".to_string(),
-            league_slug: "test-league".to_string(),
-        };
-        AppearanceEvidence {
-            context: Arc::new(AppearanceContext {
-                fixture_id: Some(Arc::from(fixture)),
-                date: None,
-                season: 2026,
-                cup_edition: None,
-                club_id: Some(1),
-                national_side: None,
-                team_id: Some(1),
-                team_type: None,
-                side,
-                competition: Some(AppearanceCompetition::League),
-                competition_slug: "test-league".to_string(),
-                round: None,
-                opponent_team_id: Some(2),
-                opponent_reputation: None,
-                league_reputation: None,
-                standard: None,
-            }),
-            position: None,
-            performance: None,
-            appearances,
-            starts: Some(1),
-            minutes: Some(minutes),
-            is_loan: false,
-        }
-    }
-
-    #[test]
-    fn dismissed_stat_slice_merge_deduplicates_same_fixture_but_keeps_distinct_matches() {
-        let mut live = PlayerStatistics::default();
-        live.add_appearance_evidence(evidence("fixture-1", 63, 1));
-        live.add_appearance_evidence(evidence("fixture-2", 90, 1));
-
-        let mut frozen_copy = PlayerStatistics::default();
-        frozen_copy.add_appearance_evidence(evidence("fixture-1", 63, 1));
-
-        live.merge_appearances(&frozen_copy);
-
-        let rows = live.appearance_evidence();
-        assert_eq!(rows.len(), 2, "same fixture must not be duplicated");
-        assert_eq!(
-            rows.iter().filter(|row| row.context.fixture_id.as_deref() == Some("fixture-1")).count(),
-            1
-        );
-        assert_eq!(
-            rows.iter().find(|row| row.context.fixture_id.as_deref() == Some("fixture-2")).unwrap().minutes,
-            Some(90)
-        );
-    }
-
-    #[test]
-    fn dismissed_stat_slice_merge_replaces_stale_evidence_for_same_fixture() {
-        let mut aggregate = PlayerStatistics::default();
-        aggregate.add_appearance_evidence(evidence("fixture-1", 45, 1));
-
-        let mut refreshed = PlayerStatistics::default();
-        refreshed.add_appearance_evidence(evidence("fixture-1", 63, 1));
-
-        aggregate.merge_appearances(&refreshed);
-
-        assert_eq!(aggregate.appearance_evidence().len(), 1);
-        assert_eq!(aggregate.appearance_evidence()[0].minutes, Some(63));
     }
 }

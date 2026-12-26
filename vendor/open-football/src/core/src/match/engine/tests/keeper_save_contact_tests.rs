@@ -40,10 +40,6 @@ fn kickoff() -> (MatchField, MatchContext) {
     let field = MatchField::new(840, 545, home, away);
     let mut context = MatchContext::new(&field, players, Score::new(1, 2), false, false);
     context.total_match_time = KICKOFF_MS;
-    // Shot/contact provenance uses the simulation clock, not match time.
-    for _ in 0..1_000 {
-        context.note_simulation_step();
-    }
     (field, context)
 }
 
@@ -452,12 +448,9 @@ fn engages(posture: impl Fn(&mut MatchPlayer), beside: f32, height: f32) -> bool
             .expect("the keeper"),
     );
     let players = field.players.clone();
-    // `save_rolled` also latches a positioning miss so it cannot be
-    // adjudicated again on later physics ticks. It does NOT mean the keeper
-    // reached the ball; ask the physical reach calculation directly.
-    field
-        .ball
-        .test_shot_is_within_keeper_reach(&context, &players)
+    let mut events = EventCollection::with_capacity(8);
+    field.ball.try_save_shot(&context, &players, &mut events);
+    field.ball.cached_shot_target.is_none_or(|t| t.save_rolled)
 }
 
 fn in_state(state: GoalkeeperState) -> impl Fn(&mut MatchPlayer) {

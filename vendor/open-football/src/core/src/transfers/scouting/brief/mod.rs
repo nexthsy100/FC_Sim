@@ -1,13 +1,90 @@
+use crate::Club;
 use crate::PlayerPositionType;
 use crate::club::player::mind::observation::CareerComparison;
 use crate::club::staff::perception::RoleAssessment;
 use crate::r#match::squad::selection::TacticalDuty;
+use crate::transfers::gate::build::Suitor;
 use crate::transfers::gate::{MoveTerms, PursuitAction};
 use crate::transfers::pipeline::{ClubTransferPlan, PlayerSummary};
 use crate::transfers::pipeline::{
     RecruitmentHorizon, ScoutingAssignment, ScoutingRecommendation, TransferRequest,
 };
+use crate::transfers::scouting::judgement::ScoutView;
 use chrono::NaiveDate;
+
+/// A private question for an existing scout. It carries no grade or observation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct LoanLead {
+    pub player: u32,
+    owner: u32,
+    pub assignment: u32,
+    job: ScoutingJob,
+    date: NaiveDate,
+}
+
+impl LoanLead {
+    pub(crate) fn consider(club: &Club, target: &PlayerSummary, date: NaiveDate) -> Option<Self> {
+        let request = target.placement?;
+        let plan = &club.transfer_plan;
+        let assignment = plan.scouting_assignments.iter().find(|a| {
+            !a.completed
+                && a.scout_staff_id.is_some()
+                && request.duty.fits_shirt(request.position, a.target_position)
+                && a.duty == request.duty
+                && !plan
+                    .loan_leads
+                    .iter()
+                    .any(|lead| lead.assignment == a.id && lead.player != target.player_id)
+        })?;
+        let job = ScoutingJob::assigned(assignment);
+        let brief = plan
+            .transfer_requests
+            .iter()
+            .find(|r| r.id == assignment.transfer_request_id);
+        let view = ScoutView::for_brief(plan, target.player_id, date, brief);
+        let role = target.role(job.position, job.duty);
+        if view.confidence.is_some_and(|c| c >= 0.30)
+            || role.for_shirt().is_some() && !matches!(job.follow_up(role), FollowUp::Watch(_))
+        {
+            return None;
+        }
+        Some(Self {
+            player: target.player_id,
+            owner: target.club_id,
+            assignment: assignment.id,
+            job,
+            date,
+        })
+    }
+
+    pub(crate) fn matches(
+        &self,
+        target: &PlayerSummary,
+        assignment: &ScoutingAssignment,
+        day: NaiveDate,
+    ) -> bool {
+        target.is_loan_listed
+            && self.player == target.player_id
+            && self.owner == target.club_id
+            && self.assignment == assignment.id
+            && self.job == ScoutingJob::assigned(assignment)
+            && (0..=28).contains(&(day - self.date).num_days())
+    }
+}
+
+impl ClubTransferPlan {
+    pub(crate) fn prune_loan_leads(&mut self, date: NaiveDate) {
+        self.loan_leads.retain(|l| {
+            (0..=28).contains(&(date - l.date).num_days())
+                && self.scouting_assignments.iter().any(|a| {
+                    !a.completed
+                        && a.scout_staff_id.is_some()
+                        && a.id == l.assignment
+                        && ScoutingJob::assigned(a) == l.job
+                })
+        });
+    }
+}
 
 /// The sporting terms a scout was asked to judge. A change of job makes an old
 /// decision worth reconsidering even if the player has not played again.
@@ -108,11 +185,26 @@ impl ScoutingJob {
         best.filter(|_| high >= 30.0 && high - second >= 6.0)
     }
 
-    pub fn terms(self, target: &PlayerSummary) -> MoveTerms {
+    pub(super) fn pursuit(
+        self,
+        suitor: &Suitor<'_>,
+        request_id: u32,
+        target: &PlayerSummary,
+    ) -> (MoveTerms, PursuitAction) {
         let terms = MoveTerms::purchase(true);
-        match self.horizon {
-            RecruitmentHorizon::Immediate => terms,
-            RecruitmentHorizon::Development => terms.when_available(target),
+        let later = self.horizon == RecruitmentHorizon::Development
+            || target.loan.is_some()
+                && suitor
+                    .club
+                    .transfer_plan
+                    .transfer_requests
+                    .iter()
+                    .find(|r| r.id == request_id)
+                    .is_some_and(|request| suitor.can_wait_for(request, target));
+        if later {
+            (terms.when_available(target), PursuitAction::KeepFile)
+        } else {
+            (terms, self.action())
         }
     }
 

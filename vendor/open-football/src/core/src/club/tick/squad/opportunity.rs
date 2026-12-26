@@ -1,7 +1,12 @@
 use super::action::{MoveReason, PendingMove};
+mod campaign;
+mod follow_up;
+mod trial;
 use super::depth::SquadSize;
 use crate::club::player::squad::plan::{PlanMilestone, PlanReason};
 use crate::club::staff::perception::AbilityEstimator;
+use crate::transfers::loan::observation::LoanLook;
+use crate::transfers::loan::release::ReleaseGround;
 use crate::transfers::pipeline::LoanOutReason;
 use crate::transfers::pipeline::LoanOutStatus;
 use crate::{Club, Person, Player, PlayerPositionType, RoleLevels, Team, TeamType};
@@ -10,6 +15,228 @@ use chrono::Duration;
 use chrono::NaiveDate;
 use rustc_hash::FxHashSet;
 use std::cmp::Reverse;
+
+use crate::club::player::mind::MindSituation;
+use crate::club::player::mind::access::{Blockage, CareerAccess, RoleTrial};
+use crate::club::player::statistics::StuckCareerScan;
+use crate::club::staff::coach::PlannedRole;
+use crate::club::team::squad::MainSquadMoveGuard;
+
+impl Team {
+    fn senior_fixture_since(
+        &self,
+        date: NaiveDate,
+        reviewed: Option<NaiveDate>,
+        since: NaiveDate,
+    ) -> bool {
+        let last_week = date - Duration::days(7);
+        let after = reviewed.unwrap_or(last_week).max(last_week);
+        self.fixture_window
+            .previous_before(date)
+            .is_some_and(|day| day > after && day >= since)
+    }
+
+    #[cfg(feature = "career-census")]
+    pub fn observed_blockage(
+        &self,
+        p: &Player,
+        date: NaiveDate,
+        since: NaiveDate,
+    ) -> Option<&'static str> {
+        self.career_access(p, date, since)
+            .cause
+            .map(|cause| match cause {
+                Blockage::NoProgramme => "no_programme",
+                Blockage::SeniorOmissions => "senior_omissions",
+                Blockage::DevelopmentOmissions => "development_omissions",
+                Blockage::TrialMissed => "trial_missed",
+            })
+    }
+
+    fn career_access(&self, p: &Player, date: NaiveDate, since: NaiveDate) -> CareerAccess {
+        let tenure = StuckCareerScan::club_tenure_days(p, date)
+            .unwrap_or_default()
+            .max((date - since).num_days());
+        let programme = Programme::of(self, date);
+        let senior = self.team_type == TeamType::Main;
+        let view = if senior {
+            let h = &p.happiness;
+            Opportunity {
+                eligible: h.eligible_official_matches_since_join,
+                starts: h.starts_since_join,
+                minutes: h.official_minutes_since_join,
+                ..Default::default()
+            }
+        } else {
+            Opportunity::read(self, p, date)
+        };
+        let available = !p.player_attributes.is_injured
+            && !p.player_attributes.is_banned
+            && !p.is_suspended_in(self.fixture_window.next_family(date))
+            && !p.statuses.is_on_international_duty()
+            && !p.is_retired();
+        let settled = tenure >= i64::from(MindSituation::SETTLING_DAYS);
+        let cause = if p.contract.is_none() || !available || !settled {
+            None
+        } else if senior
+            && view.eligible >= u16::from(MindSituation::TRACKED_APPS)
+            && p.happiness.appearances_tracked >= MindSituation::TRACKED_APPS
+            && p.happiness.starter_ratio < 0.1
+        {
+            Some(Blockage::SeniorOmissions)
+        } else if programme == Programme::Inactive && !view.regular_guests() {
+            Some(Blockage::NoProgramme)
+        } else if !senior && view.blocked(programme) {
+            Some(Blockage::DevelopmentOmissions)
+        } else {
+            None
+        };
+        let cover = senior
+            && matches!(programme, Programme::Playing(_))
+            && if p.position().is_goalkeeper() {
+                self.staffs
+                    .keeper_plan()
+                    .is_some_and(|k| k.credible_deputy() == Some(p.id))
+            } else {
+                self.staffs
+                    .head_coach()
+                    .squad_plan
+                    .entry(p.id)
+                    .is_some_and(|r| {
+                        r.role == PlannedRole::Cover
+                            && r.shirt.is_some()
+                            && r.share > 0.0
+                            && r.unmet_floor.is_none()
+                    })
+            };
+        CareerAccess {
+            club: self.club_id,
+            team: self.id,
+            available,
+            settled,
+            cause,
+            cover,
+            eligible: view.eligible,
+            starts: view.starts,
+            minutes: view.minutes,
+            fixtures: match programme {
+                Programme::Inactive => Some(0),
+                Programme::AwaitingDates => None,
+                Programme::Playing(n) => Some(n),
+            },
+            ..Default::default()
+        }
+    }
+}
+
+impl Club {
+    /// Gather once after the weekly assignments. A new shirt only offers a
+    /// route if that side actually has games and the player can take part.
+    pub(super) fn review_career_access(&mut self, date: NaiveDate) {
+        let mut readings = Vec::new();
+        let main = self.teams.main();
+        let depth = main.map(|team| MainSquadMoveGuard::new(team, date));
+        for team in self.teams.iter() {
+            for p in team.players.iter() {
+                let owner = p
+                    .contract_loan
+                    .as_ref()
+                    .map_or(self.id, |l| l.loan_from_club_id.unwrap_or(0));
+                let history = &p.mind.career.history;
+                let since = history
+                    .since
+                    .filter(|_| history.owner == owner)
+                    .unwrap_or(date);
+                let mut access = team.career_access(p, date, since);
+                access.senior_fixture = main.is_some_and(|team| {
+                    team.senior_fixture_since(date, history.reviewed_on, since)
+                });
+                // Recheck the actual alternatives each week. A deputy's title
+                // cannot block a move once a fit replacement is available.
+                if team.team_type == TeamType::Main
+                    && access.available
+                    && access.fixtures.is_some_and(|n| n > 0)
+                    && (access.cover
+                        || access.cause.is_some()
+                        || history.unresolved.is_some()
+                        || history.campaign.is_some_and(|c| c.needs_games()))
+                {
+                    access.cover = depth.as_ref().is_some_and(|d| !d.has_required_cover(p));
+                }
+                let old = history.at(p.is_on_loan());
+                access.internal = access.available
+                    && (p
+                        .assigned_side_on(date)
+                        .and_then(|id| self.teams.find(id))
+                        .is_some_and(|side| {
+                            side.id != team.id
+                                && side.fixture_window.plays_on(date)
+                                && (side.team_type == TeamType::Main
+                                    || side.team_type.accepts_development_age(p.birth_date, date))
+                        })
+                        || old.team != 0
+                            && old.team != team.id
+                            && access.fixtures.is_some_and(|n| n > 0));
+                access.trial = history.trial_for_review(old.trial, date);
+                if let Some((position, until)) = p.accepted_trial(date)
+                    && main.is_some_and(|t| {
+                        t.fixture_window
+                            .next_after(date)
+                            .is_some_and(|d| d <= until)
+                    })
+                    && old.trial.is_none_or(|t| {
+                        !t.delivered() && (t.until != until || t.position != position)
+                    })
+                {
+                    access.trial = Some(RoleTrial::new(
+                        position,
+                        until,
+                        p.happiness.eligible_official_matches_since_join,
+                    ));
+                }
+                if access.available
+                    && access.settled
+                    && let Some(trial) = old.trial
+                    && trial.missed(date, p.happiness.eligible_official_matches_since_join)
+                {
+                    access.cause = Some(Blockage::TrialMissed);
+                }
+                let succession = main.and_then(|senior| {
+                    let entry = senior.staffs.head_coach().squad_plan.entry(p.id)?;
+                    let incumbent = entry.succeeds?;
+                    (entry.role == PlannedRole::SuccessionHeir
+                        && entry.unmet_floor.is_none()
+                        && entry.shirt.is_some()
+                        && senior.players.contains(incumbent)
+                        && senior.fixture_window.next_after(date).is_some())
+                    .then_some((date, incumbent))
+                });
+                readings.push((owner, access, succession));
+            }
+        }
+        let players = self
+            .teams
+            .teams
+            .iter_mut()
+            .flat_map(|t| &mut t.players.players);
+        for (p, (owner, access, succession)) in players.zip(readings) {
+            p.mind.career.history.observe(owner, date, access);
+            if p.career_age(date) < MindSituation::SENIOR_AMBITION_AGE {
+                p.mind.career.history.clear_wait();
+            }
+            if owner == self.id
+                && let Some(plan) = &mut p.plan
+            {
+                plan.succession = succession;
+            }
+        }
+        self.review_campaigns(date);
+        self.review_follow_ups(date);
+        self.review_return_searches(date);
+        #[cfg(feature = "career-census")]
+        LoanLook::campaigns(self, date);
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Programme {
@@ -42,6 +269,8 @@ pub(crate) struct Opportunity {
     pub starts: u16,
     pub minutes: u32,
     pub unused_guests: u16,
+    recent_guest_starts: u16,
+    recent_guest_minutes: u32,
     pub last_guest: Option<NaiveDate>,
     pub share: f32,
 }
@@ -71,11 +300,19 @@ impl Opportunity {
             view.starts += u16::from(game.started);
             view.minutes += u32::from(game.minutes);
             if game.guest {
+                if (date - game.date).num_days() <= 28 {
+                    view.recent_guest_starts += u16::from(game.started);
+                    view.recent_guest_minutes += u32::from(game.minutes);
+                }
                 view.last_guest = view.last_guest.max(Some(game.date));
                 view.unused_guests += u16::from(game.minutes == 0);
             }
         }
         view
+    }
+
+    fn regular_guests(&self) -> bool {
+        self.recent_guest_starts >= 2 || self.recent_guest_minutes >= 180
     }
 
     pub(crate) fn shortfall(&self) -> f32 {
@@ -91,7 +328,7 @@ impl Opportunity {
             || self.eligible >= 3
                 && self.starts == 0
                 && (self.minutes == 0 || self.shortfall() >= 0.5)
-            || (programme == Programme::Inactive && self.minutes == 0)
+            || (programme == Programme::Inactive && !self.regular_guests())
     }
 }
 
@@ -99,8 +336,8 @@ impl Opportunity {
 mod tests;
 
 impl Club {
-    pub(super) fn placement_committed(&self, p: &Player) -> bool {
-        p.move_is_agreed()
+    pub(crate) fn placement_committed(&self, p: &Player) -> bool {
+        p.statuses.has(PlayerStatusType::Trn)
             || self.transfer_plan.loan_out_candidates.iter().any(|c| {
                 c.player_id == p.id
                     && matches!(
@@ -211,7 +448,9 @@ impl Club {
             .filter(|p| !moving.contains(&p.id) && !p.player_attributes.is_injured);
         let cover = remaining.clone().filter(|p| p.position() == slot).count();
         if programme == Programme::Inactive {
-            return !matches!(slot, PlayerPositionType::Goalkeeper) || cover > 1;
+            // No match sheet needs a reserve here. The club checks first-team
+            // duties, including its emergency keeper, before releasing anyone.
+            return true;
         }
         cover > 1 && remaining.count() > SquadSize::YOUTH_MATCHDAY
     }
@@ -220,6 +459,23 @@ impl Club {
 impl Club {
     pub(super) fn restore_home_role(&mut self, player: &mut Player, date: NaiveDate) {
         if player.is_on_loan() || self.placement_committed(player) {
+            return;
+        }
+        // A reserve assignment supplies games while an advertised search
+        // runs. Keep the owner's existing permission and expiry. Visitors
+        // still need a new appointment with the receiving squad.
+        if player.pathway_stage() == PathwayStage::LoanOut
+            && player.statuses.has(PlayerStatusType::Loa)
+            && player
+                .release_decision(self.id, date)
+                .is_some_and(ReleaseGround::approved)
+            && self.transfer_plan.loan_out_candidates.iter().any(|c| {
+                c.player_id == player.id
+                    && c.status == LoanOutStatus::Listed
+                    && c.placement.is_some()
+                    && Some(c.reason) == player.loan_purpose()
+            })
+        {
             return;
         }
         if player.statuses.has(PlayerStatusType::Loa)
@@ -235,10 +491,31 @@ impl Club {
                 .loan_out_candidates
                 .retain(|c| c.player_id != player.id);
             self.transfer_plan.loan_broadcasts.remove(&player.id);
+            self.transfer_plan.placement_searches.remove(&player.id);
             if !self.transfer_plan.loan_withdrawals.contains(&player.id) {
                 self.transfer_plan.loan_withdrawals.push(player.id);
             }
             player.on_pathway_advanced(self.id, PathwayStage::Prospect, 28, date);
+        }
+    }
+
+    fn review_development_plan(club_id: u32, p: &mut Player, blocked: bool, date: NaiveDate) {
+        if p.plan.is_none() {
+            let plan = p.default_plan(PlayerPlanRole::Development, PathwayStage::Prospect, date);
+            p.assign_pathway(club_id, plan, date);
+        }
+        if let Some(plan) = &mut p.plan
+            && !plan.stage.is_terminal()
+        {
+            if blocked {
+                let mut next = plan.intention;
+                next.reason = PlanReason::MissedOpportunity;
+                next.milestone = PlanMilestone::CompetitiveMinutes;
+                plan.revise_intention(next, date);
+            }
+            if plan.review_due(date) || plan.review_on > date + Duration::days(28) {
+                plan.defer_review(date, 28);
+            }
         }
     }
 
@@ -260,7 +537,6 @@ impl Club {
                     && !roles.contains(p.id)
                     && roles.emergency != Some(p.id)
                     && !self.placement_committed(p)
-                    && !p.statuses.has(PlayerStatusType::Lst)
             }) {
                 let view = Opportunity::read(t, p, date);
                 let unavailable =
@@ -270,7 +546,7 @@ impl Club {
                     continue;
                 }
                 let seek = blocked
-                    && !p.is_on_loan()
+                    && p.placement_term_available(date)
                     && p.age(date) >= 17
                     && Self::can_spare(t, p.position(), &reserved, programme);
                 if seek {
@@ -280,15 +556,21 @@ impl Club {
             }
         }
         for (i, id, blocked, seek) in decisions {
-            if seek
-                && !self
-                    .transfer_plan
-                    .loan_out_candidates
-                    .iter()
-                    .any(|c| c.player_id == id)
-            {
+            let renew = self.active_loan_search(id);
+            let seek = if blocked {
+                let reason = if seek {
+                    ReleaseGround::Blocked
+                } else {
+                    ReleaseGround::Cover
+                };
+                self.decide_release(i, id, date, reason)
+            } else {
+                false
+            };
+            if seek && !renew {
                 self.on_pathway_loan_staged(id, LoanOutReason::NeedsGameTime, date);
             }
+            let squad = self.teams.teams[i].team_type;
             let Some(p) = self.teams.teams[i].players.find_mut(id) else {
                 continue;
             };
@@ -298,24 +580,39 @@ impl Club {
                 }
                 continue;
             }
-            if p.plan.is_none() {
-                let plan =
-                    p.default_plan(PlayerPlanRole::Development, PathwayStage::Prospect, date);
-                p.assign_pathway(self.id, plan, date);
-            }
-            if let Some(plan) = &mut p.plan
-                && !plan.stage.is_terminal()
+            Self::review_development_plan(self.id, p, blocked, date);
+            let (decision, grounds) = if seek
+                && self
+                    .transfer_plan
+                    .loan_out_candidates
+                    .iter()
+                    .any(|c| c.player_id == id)
             {
-                if blocked {
-                    let mut next = plan.intention;
-                    next.reason = PlanReason::MissedOpportunity;
-                    next.milestone = PlanMilestone::CompetitiveMinutes;
-                    plan.revise_intention(next, date);
-                }
-                if plan.review_due(date) || plan.review_on > date + Duration::days(28) {
-                    plan.defer_review(date, 28);
-                }
-            }
+                (if renew { "renew" } else { "approve" }, "blocked")
+            } else if !blocked {
+                ("defer", "unavailable_or_awaiting_dates")
+            } else if !p.open_to_placement(date) && !p.mind.career.history.home.cover {
+                ("defer", "player_or_home_role")
+            } else if p
+                .contract
+                .as_ref()
+                .is_some_and(|c| c.expiration <= date + Duration::days(90))
+            {
+                ("retain", "contract")
+            } else if p.age(date) < 17 {
+                ("defer", "age")
+            } else {
+                ("retain", "cover")
+            };
+            LoanLook::review(
+                date,
+                self.id,
+                squad,
+                p,
+                decision,
+                grounds,
+                p.plan.as_ref().map(|plan| plan.review_on),
+            );
         }
     }
 }

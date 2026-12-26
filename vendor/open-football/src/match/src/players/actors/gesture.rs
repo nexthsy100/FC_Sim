@@ -107,7 +107,8 @@ impl PlayerActor {
             * if self.is_goalkeeper {
                 1.0 - self.set
             } else {
-                Actors::ease((self.still - Actors::IDLE_ONSET.0) / Actors::IDLE_ONSET.1)
+                let idle = Actors::ease((self.still - Actors::IDLE_ONSET.0) / Actors::IDLE_ONSET.1);
+                idle * (1. - Actors::ease(self.ready / 0.26)) * (1. - self.pivot.abs())
             };
         if spare <= 1e-3 {
             return Idle::default();
@@ -132,12 +133,7 @@ impl PlayerActor {
             1.0
         };
         match (self.is_goalkeeper, self.attitude) {
-            (true, _) => Idle {
-                urging: window(1.2, Actors::GESTURE_HOLD),
-                pointing: window(6.0, Actors::GESTURE_HOLD) * hand,
-                hands_on_hips: window(9.8, Actors::GESTURE_STANCE),
-                doubled_over: 0.0,
-            },
+            (true, _) => Idle::default(),
             (false, Attitude::Resting) => {
                 let winded = Actors::ease((self.effort - Actors::WINDED.0) / Actors::WINDED.1);
                 let rest = window(0.8, Actors::GESTURE_REST);

@@ -1,3 +1,4 @@
+use super::keeper::KeeperTracks;
 use crate::scene::field::Field;
 use glam::Vec3;
 use log::error;
@@ -232,6 +233,8 @@ pub struct ChunkPayload {
     pub events: Vec<MatchEvent>,
     #[serde(default)]
     pub states: HashMap<u32, Vec<StateEntry>>,
+    #[serde(default, rename = "keeperMotion")]
+    pub keeper: Option<Box<RawValue>>,
 }
 
 impl ChunkPayload {
@@ -331,6 +334,17 @@ pub(crate) struct Motion {
 }
 
 impl Track {
+    /// Recorded samples bracketing the interval, including one on each
+    /// side for velocity changes. Keep both playback cursors undisturbed.
+    pub(crate) fn around(&self, from: f64, until: f64) -> &[Sample] {
+        if self.samples.is_empty() || until < from {
+            return &[];
+        }
+        let first = self.locate(from, self.cursor);
+        let last = self.locate(until, first);
+        &self.samples[first.saturating_sub(1)..(last + 2).min(self.samples.len())]
+    }
+
     /// Read the recorder's placement decisions between drawn frames. A high
     /// playback rate can make a cut look slow when averaged over the frame.
     pub(crate) fn placed_between(&self, from_ms: f64, to_ms: f64) -> bool {
@@ -539,12 +553,9 @@ impl Track {
         position
     }
 
-    /// The window this track covers, in milliseconds. Only the measurement
-    /// harnesses ask — playback is driven by the playhead and never needs to
-    /// know — but they have to walk a whole recording rather than a minute of
-    /// one guessed at by hand.
-    #[cfg(test)]
-    pub fn span(&self) -> Option<(f64, f64)> {
+    /// Loaded time range, excluding the presence tolerance used for drawing.
+    /// The next step can anticipate a turn only inside this window.
+    pub(crate) fn span(&self) -> Option<(f64, f64)> {
         let first = self.samples.first()?;
         let last = self.samples.last()?;
         Some((first.t as f64, last.t as f64))
@@ -661,6 +672,7 @@ pub struct ReplayTracks {
     pub ball: Track,
     pub players: HashMap<u32, Track>,
     pub states: HashMap<u32, StateTrack>,
+    pub keepers: KeeperTracks,
     pub events: Vec<MatchEvent>,
     /// Index of the first event not yet written to the console.
     pub next_event: usize,
@@ -676,7 +688,7 @@ impl ReplayTracks {
     /// handed back is the hundred thousand samples that would otherwise stop
     /// the page.
     pub fn absorb(&mut self, chunk: ChunkPayload) -> HashMap<u32, Box<RawValue>> {
-        self.absorb_envelope(chunk.ball, chunk.events, chunk.states);
+        self.absorb_envelope(chunk.ball, chunk.events, chunk.states, chunk.keeper);
         chunk.players
     }
 
@@ -689,7 +701,9 @@ impl ReplayTracks {
         ball: Vec<Sample>,
         events: Vec<MatchEvent>,
         states: HashMap<u32, Vec<StateEntry>>,
+        keeper: Option<Box<RawValue>>,
     ) {
+        self.keepers.absorb(keeper.as_deref());
         self.ball.merge(ball);
         for (player_id, entries) in states {
             self.states.entry(player_id).or_default().merge(entries);
@@ -758,6 +772,7 @@ impl ReplayTracks {
     /// round again.
     pub fn keep_within(&mut self, spans: &[(f64, f64)]) {
         self.ball.keep_within(spans);
+        self.keepers.keep_within(spans);
         for track in self.players.values_mut() {
             track.keep_within(spans);
         }
@@ -783,7 +798,8 @@ impl ReplayTracks {
     /// [`MemoryBill`](crate::app::bill::MemoryBill).
     pub fn resident_bytes(&self) -> usize {
         let sample = size_of::<Sample>();
-        self.ball.capacity() * sample
+        self.keepers.resident_bytes()
+            + self.ball.capacity() * sample
             + self
                 .players
                 .values()

@@ -15,6 +15,7 @@
 //! `foreign_seller_importance` and `foreign_seller_finances` already do.
 //! One builder, two call sites, no second model.
 
+use super::options::PlayerOptions;
 use crate::club::player::calculators::{ContractValuation, ValuationContext};
 use crate::club::player::contract::agent::PlayerAgent;
 use crate::club::player::happiness::processing::PlayingTimeFrustrationConfig;
@@ -194,11 +195,15 @@ impl PlayerStanceBuilder {
             .clamp(0, i64::from(u16::MAX)) as u16;
 
         let mind_ctx = player.mind_context(date, Some(inputs.seller_club.id));
+        let options = PlayerOptions::read(country, inputs.seller_club, player, date, true);
+        let market_resignation =
+            options.pressure(player.market_resignation(date), inputs.buyer_club_id);
 
         let stance = PlayerStance {
+            options,
             current_wage: current_wage as f64,
             fair_wage_at_current: fair_wage_at_current as f64,
-            market_resignation: player.market_resignation(date),
+            market_resignation,
             importance: inputs.importance,
             big_stage_inclination: player.big_stage_inclination,
             nationality_country_id: player.country_id,
@@ -220,13 +225,20 @@ impl PlayerStanceBuilder {
             seller_continent_id: country.continent_id,
             seller_country_id: country.id,
             seller_region: ScoutingRegion::from_country(country.continent_id, &country.code),
-            level_floor: player.level_floor(date, seller_league_rep),
+            level_floor: player.level_floor_at_pressure(
+                date,
+                seller_league_rep,
+                market_resignation,
+            ),
             club_standing: seller_rep_score,
             ..PlayerStance::neutral()
         };
 
+        let mut stance = stance.with_situation(&situation);
+        // The player's feelings about his role stay personal. Compare the
+        // proposed job against the senior football he could actually lose.
+        stance.starter_ratio = options.home;
         stance
-            .with_situation(&situation)
             .with_mind(
                 &player.mind,
                 Self::home_mood_desire(player, &situation),
@@ -275,7 +287,20 @@ impl PlayerStanceBuilder {
         importance: f32,
         seller_region: ScoutingRegion,
     ) -> PlayerStance {
+        Self::for_buyer(summary, importance, seller_region, 0)
+    }
+
+    pub(crate) fn for_buyer(
+        summary: &PlayerSummary,
+        importance: f32,
+        seller_region: ScoutingRegion,
+        buyer: u32,
+    ) -> PlayerStance {
+        let pressure = summary
+            .options
+            .pressure(summary.seller_ctx.market_resignation, buyer);
         PlayerStance {
+            options: summary.options,
             // His own three drives, not a stand-in. `determination` was
             // standing in for ambition and loyalty/adaptability sat at the
             // neutral 0.5, so the same man read differently across a
@@ -287,7 +312,10 @@ impl PlayerStanceBuilder {
             importance,
             own_level: summary.observable_level,
             position_group: summary.position_group,
-            starter_ratio: summary.starter_share,
+            starter_ratio: summary
+                .options
+                .known
+                .map_or(summary.starter_share, |_| summary.options.home),
             // Against what his ROLE implies, the way the live builder's
             // `MindSituation::playing_time_gap` does — not against a flat
             // half, which read every rotation player as a man being
@@ -297,7 +325,7 @@ impl PlayerStanceBuilder {
                     &summary.seller_ctx.squad_status,
                 )))
             .clamp(-1.0, 1.0),
-            market_resignation: summary.seller_ctx.market_resignation,
+            market_resignation: pressure,
             nationality_country_id: summary.nationality_country_id,
             nationality_region: summary.nationality_region,
             days_at_club: summary.tenure_days,
@@ -327,7 +355,11 @@ impl PlayerStanceBuilder {
             seller_continent_id: summary.continent_id,
             seller_country_id: summary.country_id,
             seller_region,
-            level_floor: summary.level_floor,
+            level_floor: summary.options.floor(
+                summary.level_floor,
+                summary.seller_ctx.market_resignation,
+                buyer,
+            ),
             anchors: summary.anchors,
             club_standing: summary.seller_ctx.club_reputation_score,
             ..PlayerStance::on_contract(
@@ -384,12 +416,8 @@ impl OfferViewBuilder {
         stance: &PlayerStance,
         map: &MarketMap,
     ) {
-        if offer.kind.is_loan()
-            && let Some(t) = terms
-            && let Some(role) = &t.playing_time
-        {
-            offer.projected_shares =
-                Some((role.share, t.home_share.unwrap_or(stance.starter_ratio)));
+        if let Some(terms) = terms {
+            Self::football(offer, terms, stance);
         }
         let team = country
             .clubs
@@ -400,44 +428,36 @@ impl OfferViewBuilder {
             offer.settling_support =
                 Self::support_at(country, team, player, stance.language_profile, terms, map);
         }
-        if let Some(terms) = terms
-            && let Some(home) = terms.home_share
-            && !offer.kind.is_loan()
-        {
-            let away = terms.loan_back.as_ref().map(|b| b.role.share).or_else(|| {
-                terms.possible_placement.map(|p| {
-                    let review = terms
-                        .placement_review_on
-                        .is_some_and(|date| date < p.through);
-                    home + (p.projected_share - home).max(0.0) * if review { 0.25 } else { 0.15 }
-                })
-            });
-            offer.projected_shares = Some((away.unwrap_or(home), stance.starter_ratio));
-        }
         offer.contract_years = terms.and_then(|t| t.contract_years);
-        offer.projected_role = terms.and_then(|t| t.playing_time.as_ref().map(|r| r.position));
         offer.pitch = terms.and_then(|t| t.pitch);
-        if offer.pitch.is_some() {
-            offer.alternative_share = country
-                .transfer_market
-                .negotiations
-                .values()
-                .filter(|n| {
-                    n.player_id == player
-                        && n.buying_club_id != offer.buyer_club_id
-                        && n.reserves_arrival()
-                })
-                .filter_map(|n| {
-                    Some(
-                        n.current_offer
-                            .personal_terms
-                            .as_ref()?
-                            .playing_time
-                            .as_ref()?
-                            .share,
-                    )
-                })
-                .max_by(f32::total_cmp);
+        offer.alternative_share = stance
+            .options
+            .other(offer.buyer_club_id)
+            .map(|job| job.expected());
+    }
+
+    /// A loan compares the borrower's offer with the parent coach's plan.
+    /// On a purchase, the new parent may have its own development plan, or
+    /// simply a reserved first-team role with no separate home estimate.
+    fn football(offer: &mut OfferView, terms: &PersonalTermsOffer, stance: &PlayerStance) {
+        let role = terms.playing_time.as_ref();
+        let current = stance.starter_ratio;
+        offer.projected_role = role.map(|r| r.position);
+        if offer.kind.is_loan() {
+            offer.projected_shares = role.map(|r| (r.share, terms.home_share.unwrap_or(current)));
+        } else if let Some(back) = &terms.loan_back {
+            offer.projected_role = Some(back.role.position);
+            offer.projected_shares = Some((back.role.share, current));
+        } else if let Some(home) = terms.home_share {
+            let away = terms.possible_placement.map_or(home, |p| {
+                let review = terms
+                    .placement_review_on
+                    .is_some_and(|date| date < p.through);
+                home + (p.projected_share - home).max(0.0) * if review { 0.25 } else { 0.15 }
+            });
+            offer.projected_shares = Some((away, current));
+        } else {
+            offer.projected_shares = role.map(|r| (r.share, current));
         }
     }
 
@@ -528,6 +548,7 @@ impl OfferViewBuilder {
             promised_status,
             projected_shares: None,
             available_from: None,
+            loan: None,
             contract_years: None,
             projected_role: None,
             continental_entry: buyer_country
@@ -581,6 +602,176 @@ mod tests {
     use crate::transfers::squad::standing::CareerRecordSnapshot;
     use crate::transfers::view::player::PlayerSummaryBuilder;
     use crate::{PlayerFieldPositionGroup, PlayerPositionType, PlayerPreferredFoot, RoleLevels};
+
+    #[test]
+    fn a_fee_agreement_is_not_a_competing_job_for_the_same_buyer() {
+        use crate::club::player::mind::access::{Blockage, CareerAccess};
+        use crate::shared::{Currency, CurrencyValue};
+        use crate::transfers::deal::{TransferNegotiation, TransferOffer};
+        use crate::transfers::tests::kit::{TestClub, TestCountry, TestDate, TestPlayer};
+        use chrono::Duration;
+
+        let date = TestDate::today();
+        let mut p = TestPlayer::new(1)
+            .age(22)
+            .contract_until(120_000, date + Duration::days(730))
+            .build();
+        let access = CareerAccess {
+            club: 9,
+            available: true,
+            settled: true,
+            cause: Some(Blockage::NoProgramme),
+            fixtures: Some(0),
+            senior_fixture: true,
+            ..Default::default()
+        };
+        for week in (0..=52).rev() {
+            p.mind
+                .career
+                .history
+                .observe(9, date - Duration::weeks(week), access);
+        }
+        let mut country = TestCountry::new(1)
+            .league_reputation(8500)
+            .clubs(vec![TestClub::new(9).players(vec![p.clone()]).build()])
+            .build();
+        let read = |country: &Country, p: &Player| {
+            PlayerStanceBuilder::build(&StanceInputs {
+                player: p,
+                seller_country: country,
+                seller_club: &country.clubs[0],
+                buyer_club_id: 3,
+                rep_diff: -0.3,
+                importance: 0.1,
+                listed_by_club: false,
+                available: true,
+                months_to_tournament: u8::MAX,
+                date,
+            })
+        };
+        let proposal = |buyer| {
+            let fee = CurrencyValue {
+                amount: 10_000.0,
+                currency: Currency::Usd,
+            };
+            TransferNegotiation::new(
+                buyer,
+                1,
+                0,
+                9,
+                buyer,
+                TransferOffer::new(fee, buyer, date),
+                date,
+                0.7,
+                0.4,
+                22,
+                0.6,
+            )
+        };
+        let initial = read(&country, &p);
+        assert!(initial.market_resignation > 0.0);
+        assert_eq!(p.happiness.starter_ratio, 0.5);
+        assert_eq!(initial.starter_ratio, 0.0);
+        let mut untested = p.clone();
+        untested.mind.career.history = Default::default();
+        assert_eq!(read(&country, &untested).starter_ratio, 0.5);
+        untested.happiness.appearances_tracked = MindSituation::TRACKED_APPS;
+        untested.happiness.starter_ratio = 0.75;
+        assert_eq!(read(&country, &untested).starter_ratio, 0.75);
+        let other = TestClub::new(10).build();
+        assert_eq!(untested.market_start_share(&other), 0.0);
+        p.on_availability_interest(date);
+        p.statuses.add(date, PlayerStatusType::Bid);
+        let mut first = proposal(3);
+        first.is_loan = true;
+        first.advance_to_personal_terms(date);
+        country.transfer_market.negotiations.insert(3, first);
+        country.transfer_market.negotiations.insert(4, proposal(4));
+        let sole = read(&country, &p);
+        assert_eq!(sole.market_resignation, initial.market_resignation);
+        assert_eq!(sole.level_floor, initial.level_floor);
+        country
+            .transfer_market
+            .negotiations
+            .get_mut(&4)
+            .unwrap()
+            .advance_to_personal_terms(date);
+        assert_eq!(
+            read(&country, &p).market_resignation,
+            sole.market_resignation
+        );
+        let offer = &mut country
+            .transfer_market
+            .negotiations
+            .get_mut(&4)
+            .unwrap()
+            .current_offer;
+        use crate::PlayerSquadStatus;
+        use crate::club::staff::coach::projection::BorrowerPlayingTime;
+        offer.personal_terms = Some(PersonalTermsOffer {
+            playing_time: Some(BorrowerPlayingTime {
+                position: p.position(),
+                position_slot: 0,
+                share: 0.65,
+                status: PlayerSquadStatus::FirstTeamRegular,
+            }),
+            annual_wage: Some(120_000),
+            contract_years: Some(2),
+            ..Default::default()
+        });
+        let rival = read(&country, &p);
+        assert!(rival.market_resignation < sole.market_resignation);
+        assert!(rival.level_floor.floor() > sole.level_floor.floor());
+        country
+            .transfer_market
+            .negotiations
+            .get_mut(&4)
+            .unwrap()
+            .reject();
+        assert_eq!(
+            read(&country, &p).market_resignation,
+            sole.market_resignation
+        );
+    }
+
+    #[test]
+    fn a_reserved_role_survives_the_move_from_an_offer_to_the_players_decision() {
+        use crate::PlayerSquadStatus;
+        use crate::club::staff::coach::projection::BorrowerPlayingTime;
+        let stance = PlayerStance {
+            starter_ratio: 0.1,
+            ..PlayerStance::neutral()
+        };
+        let mut terms = PersonalTermsOffer {
+            playing_time: Some(BorrowerPlayingTime {
+                position: PlayerPositionType::MidfielderLeft,
+                position_slot: 0,
+                share: 0.67,
+                status: PlayerSquadStatus::FirstTeamRegular,
+            }),
+            ..Default::default()
+        };
+        let mut offer = OfferView {
+            kind: OfferKind::Permanent,
+            ..OfferView::neutral()
+        };
+        OfferViewBuilder::football(&mut offer, &terms, &stance);
+        assert_eq!(
+            offer.projected_role,
+            Some(PlayerPositionType::MidfielderLeft)
+        );
+        assert_eq!(offer.projected_shares, Some((0.67, 0.1)));
+        terms.home_share = Some(0.25);
+        OfferViewBuilder::football(&mut offer, &terms, &stance);
+        assert_eq!(offer.projected_shares, Some((0.25, 0.1)));
+        offer.kind = OfferKind::Loan;
+        OfferViewBuilder::football(&mut offer, &terms, &stance);
+        assert_eq!(offer.projected_shares, Some((0.67, 0.25)));
+        terms.playing_time = None;
+        OfferViewBuilder::football(&mut offer, &terms, &stance);
+        assert_eq!(offer.projected_shares, None);
+        assert_eq!(offer.projected_role, None);
+    }
 
     /// A market summary of a homesick loyal Brazilian at an English club:
     /// three starts in a season, a formed want, and the personality the
@@ -640,6 +831,8 @@ mod tests {
 
     fn brazilian_at_arsenal() -> PlayerSummary {
         let mut s = PlayerSummary {
+            loan_access: Default::default(),
+            options: Default::default(),
             loan: None,
             listed_loan_fee: None,
             placement_contacts: None,
@@ -671,6 +864,8 @@ mod tests {
             anchors: AnchorView::default(),
             asks_for_a_bigger_stage: false,
             parent_subsidy: 0.0,
+            loan_support: Default::default(),
+            registration: 0,
             player_name: "Test".to_string(),
             club_name: "Test Club".to_string(),
             position: PlayerPositionType::Striker,

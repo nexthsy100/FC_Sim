@@ -105,8 +105,7 @@ impl GoalkeeperClearingState {
     /// fixes the hang time, and let the horizontal speed follow from the
     /// distance it has to cover.
     fn execute_clearance(&self, ctx: &StateProcessingContext) -> Option<Event> {
-        let prof = GoalkeeperSkillProfile::from_ctx(ctx);
-        let kicking_power = prof.kicking_power;
+        let kicking_power = ctx.player.skills.goalkeeping.kicking / 20.0;
 
         let field_width = ctx.context.field_size.width as f32;
         let field_height = ctx.context.field_size.height as f32;
@@ -117,6 +116,7 @@ impl GoalkeeperClearingState {
 
         // As far as this leg will send it, from the gloves or off the
         // deck. One keeper, one kicking range.
+        let prof = GoalkeeperSkillProfile::from_ctx(ctx);
         let reach = if ctx.tick_context.ball.held_in_hands {
             KeeperPunt::punt_reach(ctx, &prof)
         } else {

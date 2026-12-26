@@ -75,23 +75,10 @@ use crate::mid_run_diag::BoxSlotDiag;
 use nalgebra::Vector3;
 use std::env::var;
 use std::f32::consts::TAU;
-thread_local! {
-    static FC_SIM_LIVE_BOX_APPROACH_BITS: std::cell::Cell<u32> = std::cell::Cell::new(0);
-    static FC_SIM_LIVE_BOX_STRIKE_BITS: std::cell::Cell<u32> = std::cell::Cell::new(0);
-}
 
- pub struct BoxMovement;
+pub struct BoxMovement;
 
 impl BoxMovement {
-    pub fn set_fc_sim_live_box_staging(approach:Option<f32>,strike:Option<f32>) {
-        let a=approach.filter(|v|v.is_finite()&&(0.40..=0.48).contains(v)).map(f32::to_bits).unwrap_or(0);
-        let s=strike.filter(|v|v.is_finite()&&(0.65..=0.85).contains(v)).map(f32::to_bits).unwrap_or(0);
-        FC_SIM_LIVE_BOX_APPROACH_BITS.with(|slot|slot.set(a));
-        FC_SIM_LIVE_BOX_STRIKE_BITS.with(|slot|slot.set(s));
-    }
-    pub fn fc_sim_live_box_approach()->f32 { Self::approach() }
-    pub fn fc_sim_live_box_strike()->f32 { Self::strike() }
-
     /// Attacking progress at which an occupant starts leaving the block
     /// and heading for his patch: the ball is crossing halfway.
     const APPROACH: f32 = 0.48;
@@ -137,10 +124,6 @@ impl BoxMovement {
     /// picked. Read once per process.
     #[inline]
     fn approach() -> f32 {
-        let live_bits = FC_SIM_LIVE_BOX_APPROACH_BITS.with(|slot| slot.get());
-        if live_bits != 0 {
-            return f32::from_bits(live_bits);
-        }
         use std::sync::OnceLock;
         static R: OnceLock<f32> = OnceLock::new();
         *R.get_or_init(|| Self::env_f32("OF_BOX_APPROACH", Self::APPROACH))
@@ -148,10 +131,6 @@ impl BoxMovement {
 
     #[inline]
     fn strike() -> f32 {
-        let live_bits = FC_SIM_LIVE_BOX_STRIKE_BITS.with(|slot| slot.get());
-        if live_bits != 0 {
-            return f32::from_bits(live_bits);
-        }
         use std::sync::OnceLock;
         static R: OnceLock<f32> = OnceLock::new();
         *R.get_or_init(|| Self::env_f32("OF_BOX_STRIKE", Self::STRIKE))
@@ -298,6 +277,11 @@ impl BoxMovement {
     /// on his own private trigger is a box full of men a defender picks
     /// off one at a time.
     pub fn stage(ctx: &StateProcessingContext) -> f32 {
+        let reads = &ctx.tick_context.decision;
+        reads.read(ctx.player.id, &reads.box_stage, || Self::ball_stage(ctx))
+    }
+
+    fn ball_stage(ctx: &StateProcessingContext) -> f32 {
         if Self::staging_off() {
             return 1.0;
         }
@@ -307,7 +291,7 @@ impl BoxMovement {
         let Some(side) = ctx.player.side else {
             return 0.0;
         };
-        Self::stage_at(
+        Self::stage_from_depth(
             side,
             ctx.tick_context.positions.ball.position.x,
             ctx.context.field_size.width as f32,
@@ -321,6 +305,10 @@ impl BoxMovement {
         if Self::staging_off() {
             return 1.0;
         }
+        Self::stage_from_depth(side, ball_x, field_width)
+    }
+
+    fn stage_from_depth(side: PlayerSide, ball_x: f32, field_width: f32) -> f32 {
         let progress = side.attacking_progress_x(ball_x, field_width);
         let (approach, strike) = (Self::approach(), Self::strike());
         // The approach leg — block to holding point. See [`Self::HOLD`].
@@ -398,7 +386,10 @@ impl BoxMovement {
     /// Where this occupant should actually be moving to this tick — the
     /// staged point, plus the habit, plus the contest.
     pub fn target(ctx: &StateProcessingContext, slot: BoxSlot) -> Vector3<f32> {
-        let stage = Self::stage(ctx);
+        Self::target_at_stage(ctx, slot, Self::stage(ctx))
+    }
+
+    fn target_at_stage(ctx: &StateProcessingContext, slot: BoxSlot, stage: f32) -> Vector3<f32> {
         let base =
             Self::byline_point(ctx, slot).unwrap_or_else(|| Self::staged_point(ctx, slot, stage));
         // `MarkerEvasion` is bounded, so it adjusts the angle he attacks
@@ -443,7 +434,7 @@ impl BoxMovement {
     /// is never stationary, "where he wants to be" keeps moving.
     pub fn steer(ctx: &StateProcessingContext, slot: BoxSlot) -> Vector3<f32> {
         let stage = Self::stage(ctx);
-        let target = Self::target(ctx, slot);
+        let target = Self::target_at_stage(ctx, slot, stage);
         let slowing = Self::SETTLE_HOLD + (Self::SETTLE_ATTACK - Self::SETTLE_HOLD) * stage;
         let out = SteeringBehavior::Arrive {
             target,
@@ -565,19 +556,5 @@ impl BoxMovement {
         // Lateral is `y` for both sides — the pitch runs along `x`, so
         // across the goal is across the pitch whichever end he attacks.
         Vector3::new(phase.cos() * amplitude * 0.45, phase.sin() * amplitude, 0.0)
-    }
-}
-
-
-#[cfg(test)]
-mod fc_sim_live_balance_box_tests {
-    use super::BoxMovement;
-
-    #[test]
-    fn fc_sim_live_balance_box_staging_roundtrips() {
-        BoxMovement::set_fc_sim_live_box_staging(Some(0.460), Some(0.720));
-        assert!((BoxMovement::fc_sim_live_box_approach() - 0.460).abs() < 1e-6);
-        assert!((BoxMovement::fc_sim_live_box_strike() - 0.720).abs() < 1e-6);
-        BoxMovement::set_fc_sim_live_box_staging(None, None);
     }
 }

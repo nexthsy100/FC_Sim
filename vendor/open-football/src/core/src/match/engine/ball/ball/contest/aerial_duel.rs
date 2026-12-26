@@ -123,17 +123,11 @@ impl Ball {
 
         let minute = sc::minute_from_ticks(self.current_tick_cached);
         let theirs = sc::aerial_outfield_defender(challenger, minute)
-            * AerialReach::reach_difficulty(
-                self.position.z,
-                PlayerReach::effective_jumping(challenger, minute),
-            );
+            * AerialReach::reach_difficulty(self.position.z, challenger.skills.physical.jumping);
         let ours = if PlayerReach::can_strike(self, receiver, true) {
             self.aerial_challengers = Some([receiver.id, challenger.id]);
             sc::aerial_outfield_attacker(receiver, minute)
-                * AerialReach::reach_difficulty(
-                    self.position.z,
-                    PlayerReach::effective_jumping(receiver, minute),
-                )
+                * AerialReach::reach_difficulty(self.position.z, receiver.skills.physical.jumping)
         } else {
             0.0
         };
@@ -171,10 +165,7 @@ impl Ball {
         }
 
         let leap =
-            AerialReach::header_leap_for(
-                self.position.z,
-                PlayerReach::effective_jumping(challenger, minute),
-            );
+            AerialReach::header_leap_for(self.position.z, challenger.skills.physical.jumping);
         if leap > 0.0 {
             events.add_player_event(PlayerEvent::Leap(challenger.id, leap));
         }
@@ -232,15 +223,9 @@ impl Ball {
 
         let minute = sc::minute_from_ticks(self.current_tick_cached);
         let theirs = sc::aerial_outfield_defender(defender, minute)
-            * AerialReach::reach_difficulty(
-                self.position.z,
-                PlayerReach::effective_jumping(defender, minute),
-            );
+            * AerialReach::reach_difficulty(self.position.z, defender.skills.physical.jumping);
         let ours = sc::aerial_outfield_attacker(attacker, minute)
-            * AerialReach::reach_difficulty(
-                self.position.z,
-                PlayerReach::effective_jumping(attacker, minute),
-            );
+            * AerialReach::reach_difficulty(self.position.z, attacker.skills.physical.jumping);
         let defended = (Self::DUEL_PARITY + (theirs - ours) * Self::DUEL_SPREAD).clamp(0.1, 0.9);
         let (winner, loser) = if context.rng.unit_f32() < defended {
             (defender, attacker)

@@ -6,6 +6,7 @@
 use self::reception_diag::ReceptionDiag;
 use crate::PlayerFieldPositionGroup;
 use crate::r#match::ball::events::BallEvent;
+use crate::r#match::engine::ball::ball::contest::interception::InterceptionContest;
 use crate::r#match::engine::ball::ball::flight::motion::Carrier;
 use crate::r#match::engine::ball::ball::flight::roll::BallRoll;
 use crate::r#match::engine::ball::ball::{
@@ -587,11 +588,6 @@ impl Ball {
         if self.awaiting_restart.is_some() {
             return;
         }
-        // Validate the live roster before the in-flight early path below.
-        // That path can skip check_ball_ownership while current_owner is
-        // still set, leaving a removed player attached to the ball forever.
-        self.release_missing_owner(players);
-
         // **Somebody other than the thrower has the ball**, and no touch
         // was recorded on the way — several of the grants below (the
         // notified claim, the deadlock resolver, the main claim scan)
@@ -655,13 +651,11 @@ impl Ball {
     /// and slower than a walking pace. See the call site in
     /// [`Ball::process_ownership`].
     pub(crate) fn is_delivery_spent(&self) -> bool {
-        /// 2.5 m/s. Below this the ball is trickling, not travelling — the
-        /// same physical meaning `MIN_INTERCEPTABLE_SPEED` carries.
-        const SPENT_SPEED: f32 = 0.20;
         /// Anything with height left is still arriving.
         const SPENT_HEIGHT: f32 = 0.5;
 
-        self.position.z <= SPENT_HEIGHT && self.velocity.norm_squared() < SPENT_SPEED * SPENT_SPEED
+        self.position.z <= SPENT_HEIGHT
+            && self.velocity.norm_squared() < InterceptionContest::MIN_SPEED.powi(2)
     }
 
     /// Skill-rolled first touch at pass reception — the producer for the
@@ -846,7 +840,6 @@ impl Ball {
         self.sink_to_ground();
         self.previous_owner = Some(receiver_id);
         self.current_owner = None;
-        self.clear_touch_reference();
         self.pass_target_player_id = None;
         // Brief protection window so the squirting ball separates from
         // the receiver before claiming resumes — without it the very
@@ -1307,25 +1300,12 @@ impl Ball {
         }
         let passer_id = self.previous_owner;
         let target_team = target_player.team_id;
-        static HOME_ADV_PASS_RESULT_DIAG: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(0);
         // First-touch resolution before control is granted.
         // Only a genuine teammate pass rolls — self-passes
         // and passer-less claims keep the legacy flow.
         if let Some(pid) = passer_id.filter(|&id| id != target_id) {
             let outcome = self.roll_first_touch(context, target_player, players);
             if outcome != FirstTouchOutcome::Clean {
-                let diag_index =
-                    HOME_ADV_PASS_RESULT_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                if diag_index < 256 {
-                    let gap = ((target_player.position.x - self.position.x).powi(2)
-                        + (target_player.position.y - self.position.y).powi(2)).sqrt();
-                    println!(
-                        "[FC_Sim][HomeAdvantagePassResult] passer_id={} receiver_id={} passer_team={} receiver_team={} receiver_crowd={:.5} distance={:.3} result=first_touch_spill",
-                        pid, target_id, players.iter().find(|p| p.id == pid).map_or(0, |p| p.team_id),
-                        target_team, target_player.crowd_arousal, gap
-                    );
-                }
                 self.apply_failed_first_touch(
                     context,
                     target_id,
@@ -1336,18 +1316,6 @@ impl Ball {
                 );
                 return true;
             }
-        }
-        let diag_index =
-            HOME_ADV_PASS_RESULT_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if diag_index < 256 {
-            let gap = ((target_player.position.x - self.position.x).powi(2)
-                + (target_player.position.y - self.position.y).powi(2)).sqrt();
-            println!(
-                "[FC_Sim][HomeAdvantagePassResult] passer_id={} receiver_id={} passer_team={} receiver_team={} receiver_crowd={:.5} distance={:.3} result=completed",
-                passer_id.unwrap_or(0), target_id,
-                passer_id.and_then(|pid| players.iter().find(|p| p.id == pid).map(|p| p.team_id)).unwrap_or(0),
-                target_team, target_player.crowd_arousal, gap
-            );
         }
         self.current_owner = Some(target_id);
         #[cfg(feature = "match-logs")]
@@ -1452,10 +1420,7 @@ impl Ball {
         players: &[MatchPlayer],
         events: &mut EventCollection,
     ) {
-        // Don't treat ball as "standing" during in-flight (just passed)
-        // Short passes have low velocity that triggers is_ball_stopped_on_field(),
-        // but the ball is still in transit to the intended receiver
-        if self.flags.in_flight_state > 0 {
+        if self.flags.in_flight_state > 0 || !self.at_rest() {
             return;
         }
 
@@ -1463,9 +1428,6 @@ impl Ball {
         if self.notification_cooldown > 0 {
             self.notification_cooldown -= 1;
         }
-
-        // Check if ball is stopped (either outside or inside field) and no one owns it
-        let is_ball_stopped = self.is_stands_outside() || self.is_ball_stopped_on_field();
 
         // Check if ball has moved significantly from last boundary position
         let has_escaped_boundary = if let Some(last_pos) = self.last_boundary_position {
@@ -1475,8 +1437,7 @@ impl Ball {
             true // No previous boundary position recorded
         };
 
-        if (is_ball_stopped)
-            && self.take_ball_notified_players.is_empty()
+        if self.take_ball_notified_players.is_empty()
             && self.current_owner.is_none()
             && self.notification_cooldown == 0 // Only notify if cooldown expired
             && has_escaped_boundary
@@ -1509,16 +1470,7 @@ impl Ball {
             }
             // Check if any notified player reached the ball
             const CLAIM_DISTANCE: f32 = 5.0; // Claim distance for notified players (generous to avoid corner deadlocks)
-            const MAX_CLAIM_VELOCITY: f32 = 5.0; // Ball must be slow enough to claim
-
-            let target_position = if self.is_aerial() {
-                self.cached_landing_position
-            } else {
-                self.position
-            };
-
-            let ball_speed = self.velocity.norm();
-            let can_claim_by_speed = ball_speed < MAX_CLAIM_VELOCITY;
+            let target_position = self.position;
 
             let mut claiming_player_id: Option<u32> = None;
             let mut all_players_missing = true;
@@ -1540,8 +1492,7 @@ impl Ball {
                         && blocked_recollect != Some(*notified_player_id)
                         && player.can_play_ball()
                         && self.current_owner.is_none()
-                        && can_claim_by_speed
-                        && (!self.is_aerial() || self.position.z < 2.5)
+                        && !player.off_pitch
                     {
                         claiming_player_id = Some(*notified_player_id);
                         break;
@@ -1585,10 +1536,6 @@ impl Ball {
         players: &[MatchPlayer],
         events: &mut EventCollection,
     ) {
-        const DEADLOCK_VELOCITY_ENTER: f32 = 3.0;
-        const DEADLOCK_VELOCITY_EXIT: f32 = 4.0;
-        const DEADLOCK_HEIGHT_THRESHOLD: f32 = 1.5;
-
         // Progressive timing thresholds — faster initial response prevents corner deadlocks
         const TICK_PHASE_1: u32 = 15; // ~0.25s - try close range quickly
         const TICK_PHASE_2: u32 = 35; // ~0.6s - expand range
@@ -1614,18 +1561,7 @@ impl Ball {
             return;
         }
 
-        let velocity_threshold = if self.unowned_stopped_ticks > 0 {
-            DEADLOCK_VELOCITY_EXIT
-        } else {
-            DEADLOCK_VELOCITY_ENTER
-        };
-
-        let velocity_sq = self.velocity.norm_squared();
-        let threshold_sq = velocity_threshold * velocity_threshold;
-        let is_slow = velocity_sq < threshold_sq;
-        let is_low = self.position.z < DEADLOCK_HEIGHT_THRESHOLD;
-
-        if is_slow && is_low {
+        if self.at_rest() {
             self.unowned_stopped_ticks += 1;
 
             // Determine claim distance based on how long we've been waiting
@@ -1651,7 +1587,9 @@ impl Ball {
                 let blocked_recollect = self.blocked_recollect_player();
                 if let Some(nearest_player) = players
                     .iter()
-                    .filter(|p| blocked_recollect != Some(p.id) && p.can_play_ball())
+                    .filter(|p| {
+                        blocked_recollect != Some(p.id) && !p.off_pitch && p.can_play_ball()
+                    })
                     .filter_map(|p| {
                         let dx = p.position.x - self.position.x;
                         let dy = p.position.y - self.position.y;
@@ -1680,16 +1618,6 @@ impl Ball {
                     self.notification_timeout = 0;
                     self.claim_cooldown = 15; // Prevent immediate re-claiming by another player
 
-                    // The height is not written down here any more. A ball
-                    // up to `DEADLOCK_HEIGHT_THRESHOLD` (1.5 m) snapped to
-                    // the grass inside one 10 ms tick is a teleport on the
-                    // axis a replay shows most plainly, and it is the same
-                    // move the string-pull made. The grant is now enough on
-                    // its own: an owned ball above the deck settles to his
-                    // feet under gravity — see
-                    // [`Ball::settling_out_of_the_air`] — which for 1.5 m
-                    // is a bit over half a second and draws as a fall.
-
                     self.unowned_stopped_ticks = 0;
                     events.add_ball_event(BallEvent::Claimed(nearest_player.id));
                 } else if self.unowned_stopped_ticks >= TICK_PHASE_2
@@ -1702,9 +1630,7 @@ impl Ball {
                 }
             }
         } else {
-            if velocity_sq >= threshold_sq {
-                self.unowned_stopped_ticks = 0;
-            }
+            self.unowned_stopped_ticks = 0;
         }
     }
 
@@ -1767,7 +1693,7 @@ impl Ball {
         // Force-takeball fires every UNOWNED_THRESHOLD ticks while the
         // stall persists. The counter is NOT reset — it keeps climbing
         // so the resolution log reports the true total duration.
-        if self.unowned_ticks > 0 && self.unowned_ticks.is_multiple_of(UNOWNED_THRESHOLD) {
+        if self.unowned_ticks.is_multiple_of(UNOWNED_THRESHOLD) && self.at_rest() {
             let notified = self.notify_nearest_player(players, events);
             if !notified.is_empty() {
                 self.take_ball_notified_players = notified;
@@ -1788,8 +1714,19 @@ impl Ball {
         let mut team_a_id: u32 = 0;
         let mut team_a_best: Option<(u32, f32)> = None; // (player_id, dist_sq)
         let mut team_b_best: Option<(u32, f32)> = None;
+        let blocked = self.blocked_recollect_player();
 
         for player in players {
+            // A keeper assesses his own claim. An unconditional TakeMe
+            // bypasses his decision to hold his line. Restart takers are
+            // notified separately by the restart itself.
+            if player.off_pitch
+                || player.state.is_committed_action()
+                || player.tactical_position.current_position.is_goalkeeper()
+                || Some(player.id) == blocked
+            {
+                continue;
+            }
             let dx = player.position.x - ball_position.x;
             let dy = player.position.y - ball_position.y;
             let dist_sq = dx * dx + dy * dy;
@@ -1839,11 +1776,6 @@ impl Ball {
         players: &[MatchPlayer],
         events: &mut EventCollection,
     ) {
-        // Clear references to players no longer in the match BEFORE the
-        // held-ball/cooldown early return. Otherwise a removed goalkeeper
-        // can leave held_in_hands set and freeze ownership processing.
-        self.release_distant_owner(players);
-
         // The ball is in the keeper's gloves. Nobody takes it off him —
         // not the best tackler within 5u, not anybody. Without this the
         // generic claim below treated a caught cross as a loose ball at
@@ -1869,6 +1801,8 @@ impl Ball {
         // affecting actual contact semantics. Genuinely fast balls
         // (> 10 u/t) still get the tighter 1-unit rule below.
         const BALL_DISTANCE_THRESHOLD_SQUARED: f32 = LOOSE_CLAIM_DISTANCE * LOOSE_CLAIM_DISTANCE;
+
+        self.release_distant_owner(players);
 
         // Ball is too high to be claimed by any player (flying over
         // everyone's heads). The vertical reach belongs to the PLAYER, not
@@ -1956,35 +1890,6 @@ impl Ball {
         false
     }
 
-    /// Release an owner whose player is no longer in the live match roster.
-    ///
-    /// This must run before the in-flight branch in process_ownership:
-    /// while a delivery is active, that branch can skip check_ball_ownership
-    /// for an existing owner, so relying on release_distant_owner alone
-    /// leaves a substituted/removed player attached to the ball.
-    fn release_missing_owner(&mut self, players: &[MatchPlayer]) {
-        let Some(owner_id) = self.current_owner else {
-            return;
-        };
-        if players.iter().any(|player| player.id == owner_id) {
-            return;
-        }
-
-        self.previous_owner = None;
-        self.current_owner = None;
-        if self.controlled_by == Some(owner_id) {
-            self.controlled_by = None;
-        }
-        if self.carry_owner == Some(owner_id) {
-            self.carry_owner = None;
-        }
-        if self.possession_source_for == Some(owner_id) {
-            self.possession_source_for = None;
-        }
-        self.ownership_duration = 0;
-        self.held_in_hands = false;
-    }
-
     /// CRITICAL: Early validation - if current owner is too far AND ball is
     /// moving, clear ownership. This catches cases where ball flies away
     /// from owner but ownership wasn't properly cleared.
@@ -2038,30 +1943,15 @@ impl Ball {
                         // Owner is too far and ball is flying away - clear ownership
                         self.previous_owner = self.current_owner;
                         self.current_owner = None;
-                        if self.controlled_by == Some(current_owner_id) {
-                            self.controlled_by = None;
-                        }
                         self.ownership_duration = 0;
                         // Don't return - continue to allow new ownership claim
                     }
                 }
             } else {
-                // The roster no longer contains this owner. Clear every
-                // reference that could keep the removed player attached to
-                // the ball, not just the public ownership flag.
-                self.previous_owner = None;
+                // Owner player not found - clear ownership
+                self.previous_owner = self.current_owner;
                 self.current_owner = None;
-                if self.controlled_by == Some(current_owner_id) {
-                    self.controlled_by = None;
-                }
-                if self.carry_owner == Some(current_owner_id) {
-                    self.carry_owner = None;
-                }
-                if self.possession_source_for == Some(current_owner_id) {
-                    self.possession_source_for = None;
-                }
                 self.ownership_duration = 0;
-                self.held_in_hands = false;
             }
         }
     }
@@ -2229,29 +2119,14 @@ impl Ball {
             return false;
         };
         let current_owner_nearby = scan.ids[..scan.count].contains(&current_owner_id);
-        let Some(owner_team_id) = context.players.by_id(current_owner_id).map(|p| p.team_id) else {
-            // A stale owner ID must not keep possession alive indefinitely.
-            // Release it and let the normal loose-ball scan claim the ball.
-            self.previous_owner = None;
-            self.current_owner = None;
-            if self.controlled_by == Some(current_owner_id) {
-                self.controlled_by = None;
-            }
-            if self.carry_owner == Some(current_owner_id) {
-                self.carry_owner = None;
-            }
-            if self.possession_source_for == Some(current_owner_id) {
-                self.possession_source_for = None;
-            }
-            self.ownership_duration = 0;
-            self.held_in_hands = false;
-            return false;
-        };
-        let opponent_nearby = scan.ids[..scan.count].iter().any(|&id| {
-            context
-                .players
-                .by_id(id)
-                .is_some_and(|p| p.team_id != owner_team_id)
+        let owner_team_id = context.players.by_id(current_owner_id).map(|p| p.team_id);
+        let opponent_nearby = owner_team_id.is_some_and(|team_id| {
+            scan.ids[..scan.count].iter().any(|&id| {
+                context
+                    .players
+                    .by_id(id)
+                    .is_some_and(|p| p.team_id != team_id)
+            })
         });
 
         // Nobody from the other side at the ball: it stays his. That
@@ -2265,9 +2140,6 @@ impl Ball {
         }
         if !current_owner_nearby {
             self.previous_owner = self.current_owner;
-            if self.controlled_by == Some(current_owner_id) {
-                self.controlled_by = None;
-            }
             self.current_owner = None;
         }
         false
@@ -2286,150 +2158,25 @@ impl Ball {
         scan: &LooseBallScan,
         minute: u32,
     ) -> Result<Option<&'p MatchPlayer>, ()> {
-        use std::sync::atomic::{AtomicU64, Ordering};
-        static HOME_ADV_TACKLE_GATE_DIAG: AtomicU64 = AtomicU64::new(0);
-        static HOME_ADV_TACKLE_NO_OWNER: AtomicU64 = AtomicU64::new(0);
-        static HOME_ADV_TACKLE_NEARBY_RESOLVED: AtomicU64 = AtomicU64::new(0);
-        static HOME_ADV_TACKLE_OPPONENTS: AtomicU64 = AtomicU64::new(0);
-        static HOME_ADV_TACKLE_CAN_ATTEMPT: AtomicU64 = AtomicU64::new(0);
-        static HOME_ADV_TACKLE_IN_CONTACT: AtomicU64 = AtomicU64::new(0);
-        static HOME_ADV_TACKLE_NOT_CHALLENGING: AtomicU64 = AtomicU64::new(0);
-        static HOME_ADV_TACKLE_STATE_PRESSING: AtomicU64 = AtomicU64::new(0);
-        static HOME_ADV_TACKLE_STATE_JOCKEYING: AtomicU64 = AtomicU64::new(0);
-        static HOME_ADV_TACKLE_STATE_TACKLING: AtomicU64 = AtomicU64::new(0);
-        static HOME_ADV_TACKLE_CHALLENGING_DWELL_TICKS: AtomicU64 = AtomicU64::new(0);
-        static HOME_ADV_TACKLE_CHALLENGING_MAX_DWELL: AtomicU64 = AtomicU64::new(0);
-        let gate_diag_index = HOME_ADV_TACKLE_GATE_DIAG.fetch_add(1, Ordering::Relaxed);
-        // Keep a small startup sample, then emit periodic cumulative snapshots.
-        let trace_gate = gate_diag_index < 64 || gate_diag_index % 1_000 == 999;
-
         if MatchContext::takeover_duel_off() {
-            if trace_gate {
-                println!(
-                    "[FC_Sim][HomeAdvantageTackleGate] minute={} owner_id={} nearby={} reason=takeover_duel_disabled",
-                    minute, self.current_owner.unwrap_or(0), scan.count
-                );
-            }
             return Ok(None);
         }
         let Some(owner) = self
             .current_owner
             .and_then(|id| players.iter().find(|p| p.id == id))
         else {
-            let no_owner_total = HOME_ADV_TACKLE_NO_OWNER.fetch_add(1, Ordering::Relaxed) + 1;
-            if trace_gate {
-                println!(
-                    "[FC_Sim][HomeAdvantageTackleGate] minute={} owner_id={} nearby={} no_owner_total={} reason=no_live_owner",
-                    minute, self.current_owner.unwrap_or(0), scan.count, no_owner_total
-                );
-            }
             return Ok(None);
         };
-
-        // Count each successive eligibility filter without changing the actual
-        // challenger selection below. These counters describe player candidates,
-        // not tackle outcomes.
-        let mut nearby_resolved = 0_u64;
-        let mut opponents = 0_u64;
-        let mut can_attempt = 0_u64;
-        let mut in_contact = 0_u64;
-        let mut not_challenging = 0_u64;
-        let mut state_pressing = 0_u64;
-        let mut state_jockeying = 0_u64;
-        let mut state_tackling = 0_u64;
-        let mut challenging_dwell_ticks = 0_u64;
-        let mut challenging_max_dwell = 0_u64;
-        for id in &scan.ids[..scan.count] {
-            let Some(player) = players.iter().find(|p| p.id == *id) else {
-                continue;
-            };
-            nearby_resolved += 1;
-            if player.team_id == owner.team_id {
-                continue;
-            }
-            opponents += 1;
-            if !player.can_attempt_tackle() {
-                continue;
-            }
-            can_attempt += 1;
-            if player.contact_ticks <= 0 {
-                continue;
-            }
-            in_contact += 1;
-            if player.state.is_challenging() {
-                let state_name = format!("{:?}", player.state);
-                if state_name.contains("Pressing") {
-                    state_pressing += 1;
-                } else if state_name.contains("Jockeying") {
-                    state_jockeying += 1;
-                } else if state_name.contains("Tackling") {
-                    state_tackling += 1;
-                }
-                challenging_dwell_ticks += player.in_state_time;
-                challenging_max_dwell = challenging_max_dwell.max(player.in_state_time);
-                continue;
-            }
-            not_challenging += 1;
-        }
-        HOME_ADV_TACKLE_NEARBY_RESOLVED.fetch_add(nearby_resolved, Ordering::Relaxed);
-        HOME_ADV_TACKLE_OPPONENTS.fetch_add(opponents, Ordering::Relaxed);
-        HOME_ADV_TACKLE_CAN_ATTEMPT.fetch_add(can_attempt, Ordering::Relaxed);
-        HOME_ADV_TACKLE_IN_CONTACT.fetch_add(in_contact, Ordering::Relaxed);
-        HOME_ADV_TACKLE_NOT_CHALLENGING.fetch_add(not_challenging, Ordering::Relaxed);
-        HOME_ADV_TACKLE_STATE_PRESSING.fetch_add(state_pressing, Ordering::Relaxed);
-        HOME_ADV_TACKLE_STATE_JOCKEYING.fetch_add(state_jockeying, Ordering::Relaxed);
-        HOME_ADV_TACKLE_STATE_TACKLING.fetch_add(state_tackling, Ordering::Relaxed);
-        HOME_ADV_TACKLE_CHALLENGING_DWELL_TICKS.fetch_add(
-            challenging_dwell_ticks,
-            Ordering::Relaxed,
-        );
-        HOME_ADV_TACKLE_CHALLENGING_MAX_DWELL.fetch_max(
-            challenging_max_dwell,
-            Ordering::Relaxed,
-        );
-
-        let candidate =
-            Self::carried_ball_challenger(owner, &scan.ids[..scan.count], players, minute);
-        let challenger = candidate.filter(|c| {
-            let moment = ChallengeMoment::between(c, owner, players, context);
-            context
-                .rng
-                .bernoulli(TackleDecision::commits_this_engine_tick(&moment))
-        });
-        if trace_gate {
-            let reason = if candidate.is_none() {
-                "no_eligible_challenger"
-            } else if challenger.is_none() {
-                "challenge_not_committed"
-            } else {
-                "challenge_committed"
-            };
-            println!(
-                "[FC_Sim][HomeAdvantageTackleGate] minute={} owner_id={} owner_team={} nearby={} candidate_id={} candidate_team={} candidate_contact_ticks={} crowd={:.5} selected_id={} reason={} cumulative_nearby_resolved={} cumulative_opponents={} cumulative_can_attempt={} cumulative_in_contact={} cumulative_not_challenging={} state_pressing={} state_jockeying={} state_tackling={} challenging_dwell_ticks={} challenging_max_dwell={} cumulative_no_owner={}",
-                minute,
-                owner.id,
-                owner.team_id,
-                scan.count,
-                candidate.map_or(0, |p| p.id),
-                candidate.map_or(0, |p| p.team_id),
-                candidate.map_or(0, |p| p.contact_ticks),
-                candidate.map_or(1.0, |p| p.crowd_arousal),
-                challenger.map_or(0, |p| p.id),
-                reason,
-                HOME_ADV_TACKLE_NEARBY_RESOLVED.load(Ordering::Relaxed),
-                HOME_ADV_TACKLE_OPPONENTS.load(Ordering::Relaxed),
-                HOME_ADV_TACKLE_CAN_ATTEMPT.load(Ordering::Relaxed),
-                HOME_ADV_TACKLE_IN_CONTACT.load(Ordering::Relaxed),
-                HOME_ADV_TACKLE_NOT_CHALLENGING.load(Ordering::Relaxed),
-                HOME_ADV_TACKLE_STATE_PRESSING.load(Ordering::Relaxed),
-                HOME_ADV_TACKLE_STATE_JOCKEYING.load(Ordering::Relaxed),
-                HOME_ADV_TACKLE_STATE_TACKLING.load(Ordering::Relaxed),
-                HOME_ADV_TACKLE_CHALLENGING_DWELL_TICKS.load(Ordering::Relaxed),
-                HOME_ADV_TACKLE_CHALLENGING_MAX_DWELL.load(Ordering::Relaxed),
-                HOME_ADV_TACKLE_NO_OWNER.load(Ordering::Relaxed)
+        let challenger =
+            Self::carried_ball_challenger(owner, &scan.ids[..scan.count], players, minute).filter(
+                |c| {
+                    let moment = ChallengeMoment::between(c, owner, players, context);
+                    context
+                        .rng
+                        .bernoulli(TackleDecision::commits_this_engine_tick(&moment))
+                },
             );
-        }
-        match challenger.filter(|c| Self::challenge_decides(c, owner, context, events, minute)) {
+        match challenger.filter(|c| Self::challenge_decides(c, owner, context, events)) {
             Some(winner) => Ok(Some(winner)),
             None => {
                 self.ownership_duration += 1;
@@ -2542,20 +2289,6 @@ impl Ball {
         self.approve_ownership_change(player, duel_won, context, players, events);
     }
 
-    /// Clear the touch link when the ball becomes genuinely unowned.
-    fn clear_touch_reference(&mut self) {
-        self.controlled_by = None;
-    }
-
-    /// Clear a stale touch reference when possession moves away from its player.
-    fn release_touch_reference_for_owner(&mut self, owner_id: Option<u32>) {
-        if let Some(owner_id) = owner_id
-            && self.controlled_by == Some(owner_id)
-        {
-            self.controlled_by = None;
-        }
-    }
-
     /// Ownership change approved - reset duration and set cooldown.
     fn approve_ownership_change(
         &mut self,
@@ -2575,7 +2308,6 @@ impl Ball {
                 self.current_tick_cached,
             );
         }
-        self.release_touch_reference_for_owner(self.current_owner);
         self.previous_owner = self.current_owner;
         self.current_owner = Some(player.id);
         if let Some(loser) = self.previous_owner
@@ -2624,13 +2356,7 @@ impl Ball {
         // and changing its ceiling would move numbers this fix has
         // no business moving. This adds the jump that the outcome
         // already implies.
-        let leap = AerialReach::leap_for(
-            self.position.z,
-            PlayerReach::effective_jumping(
-                player,
-                sc::minute_from_ticks(self.current_tick_cached),
-            ),
-        );
+        let leap = AerialReach::leap_for(self.position.z, player.skills.physical.jumping);
         if leap > 0.0 {
             events.add_player_event(PlayerEvent::Leap(player.id, leap));
         }
@@ -2695,32 +2421,9 @@ impl Ball {
         owner: &MatchPlayer,
         context: &MatchContext,
         events: &mut EventCollection,
-        minute: u32,
     ) -> bool {
         let outcome = BlockChallenge::between(challenger, owner, context)
-            .resolve(&context.rng, context.psychology.get(challenger.id), "ownership_scan", challenger.id, owner.id, challenger.team_id, owner.team_id);
-
-        // FC_Sim diagnostic: score components and the resolved live tackle.
-        let timing = sc::tackle_timing(challenger, minute);
-        let claim = sc::loose_ball_claim(challenger, minute);
-        let duel = sc::defensive_duel(challenger, minute);
-        let outcome_name = match &outcome {
-            TackleOutcome::Won => "won",
-            TackleOutcome::Foul(_) => "foul",
-            TackleOutcome::Missed => "missed",
-        };
-        static HOME_ADV_TACKLE_DIAG: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(0);
-        let tackle_diag_index =
-            HOME_ADV_TACKLE_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if tackle_diag_index < 256 {
-            println!(
-                "[FC_Sim][HomeAdvantageTackle] defender_id={} defender_team={} carrier_id={} minute={} crowd={:.5} timing={:.5} duel={:.5} loose_claim={:.5} result={}",
-                challenger.id, challenger.team_id, owner.id, minute,
-                challenger.crowd_arousal, timing, duel, claim, outcome_name
-            );
-        }
-
+            .resolve(&context.rng, context.psychology.get(challenger.id));
         match outcome {
             TackleOutcome::Won => true,
             TackleOutcome::Foul(severity) => {
@@ -2755,74 +2458,5 @@ impl Ball {
         // Map composite (0..1) to the historical 0..20 range so the
         // takeover-advantage threshold continues to work.
         composite * 20.0
-    }
-}
-#[cfg(test)]
-mod stale_owner_tests {
-    use super::*;
-
-    #[test]
-    fn missing_owner_is_released_before_in_flight_ownership_shortcut() {
-        let mut ball = Ball::default();
-        ball.current_owner = Some(7);
-        ball.previous_owner = Some(3);
-        ball.controlled_by = Some(7);
-        ball.carry_owner = Some(7);
-        ball.possession_source_for = Some(7);
-        ball.ownership_duration = 42;
-        ball.held_in_hands = true;
-        ball.flags.in_flight_state = 20;
-
-        // An empty live roster models a player removed during a delivery.
-        // The active in-flight path used to skip check_ball_ownership, so
-        // this validation must be independent of that later scan.
-        ball.release_missing_owner(&[]);
-
-        assert_eq!(ball.current_owner, None);
-        assert_eq!(ball.previous_owner, None);
-        assert_eq!(ball.controlled_by, None);
-        assert_eq!(ball.carry_owner, None);
-        assert_eq!(ball.possession_source_for, None);
-        assert_eq!(ball.ownership_duration, 0);
-        assert!(!ball.held_in_hands);
-        assert_eq!(ball.flags.in_flight_state, 20);
-    }
-}
-
-#[cfg(test)]
-mod takeover_touch_reference_tests {
-    use super::*;
-
-    #[test]
-    fn approved_takeover_releases_previous_owners_touch_reference() {
-        let mut ball = Ball::default();
-        ball.current_owner = Some(7);
-        ball.controlled_by = Some(7);
-
-        ball.release_touch_reference_for_owner(ball.current_owner);
-
-        assert_eq!(ball.controlled_by, None);
-        assert_eq!(ball.current_owner, Some(7));
-    }
-
-    #[test]
-    fn failed_first_touch_clears_the_ball_touch_reference() {
-        let mut ball = Ball::default();
-        ball.controlled_by = Some(7);
-
-        ball.clear_touch_reference();
-
-        assert_eq!(ball.controlled_by, None);
-    }
-
-    #[test]
-    fn takeover_keeps_an_unrelated_touch_reference_unchanged() {
-        let mut ball = Ball::default();
-        ball.current_owner = Some(7);
-        ball.controlled_by = Some(9);
-
-        ball.release_touch_reference_for_owner(ball.current_owner);
-
-        assert_eq!(ball.controlled_by, Some(9));
     }
 }

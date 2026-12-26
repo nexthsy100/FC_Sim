@@ -4,10 +4,12 @@ pub use super::intention::{
 use crate::club::board::mandate::{MandateAuthor, MandatePurpose, MinutesCurve, SigningMandate};
 use crate::club::player::happiness::LoanSpellVerdict;
 use crate::club::player::mind::MindSituation;
+use crate::club::player::mind::access::Blockage;
 use crate::club::player::mind::{ActorRef, EpisodeKind, MindClock};
 use crate::club::player::statistics::StuckCareerScan;
 use crate::transfers::deal::offer::PromisedSquadStatus;
 use crate::transfers::loan::agreement::LoanMoney;
+use crate::transfers::loan::release::LoanRelease;
 use crate::transfers::pipeline::{LoanDestinationPreference, LoanOutReason};
 use crate::{Person, Player, PlayerSquadStatus, PlayerStatusType};
 use chrono::{Duration, NaiveDate};
@@ -149,6 +151,8 @@ pub struct PlayerPlan {
     /// (age, fee > 0) is answered from here instead.
     pub mandate: SigningMandate,
     pub owner: Option<u32>,
+    /// Latest senior handover confirmed against the coach's actual allocation.
+    pub(crate) succession: Option<(NaiveDate, u32)>,
     pub(crate) last_context: Option<super::intention::OwnershipContext>,
     pub intention: OwnershipIntention,
     pub revisions: Vec<IntentionRevision>,
@@ -163,6 +167,7 @@ pub struct PlayerPlan {
     /// way to the borrower, never collapsed — the purpose decides the
     /// minutes bar, the reach and the subsidy.
     pub loan_purpose: Option<LoanOutReason>,
+    pub(crate) release: Option<LoanRelease>,
     /// Share of his wage the board agreed to keep paying on the loan it
     /// staged to clear him — its own number, in place of the one the
     /// purpose implies. Gone with the staged loan.
@@ -298,6 +303,7 @@ impl PlayerPlan {
             started: date,
             intention: OwnershipIntention::opening(mandate, stage, date),
             owner: None,
+            succession: None,
             last_context: None,
             revisions: Vec::new(),
             acquisition_known: true,
@@ -311,6 +317,7 @@ impl PlayerPlan {
                 }),
             loan_purpose: None,
             loan_subsidy: None,
+            release: None,
             loans_used: 0,
             last_loan_reviewed_on: None,
             last_verdict: None,
@@ -365,6 +372,7 @@ impl PlayerPlan {
         if stage != PathwayStage::LoanOut {
             self.loan_purpose = None;
             self.loan_subsidy = None;
+            self.release = None;
         }
         from
     }
@@ -457,6 +465,13 @@ impl Player {
             }
             None => false,
         }
+    }
+
+    pub(crate) fn protected_acquisition(&self, date: NaiveDate) -> bool {
+        self.signing_protection_active(date)
+            && self.plan.as_ref().is_some_and(|p| {
+                p.acquisition_known && p.intention.reason != PlanReason::Graduation
+            })
     }
 
     /// A roster commitment to a recent senior signing. Inherited squad plans and
@@ -572,6 +587,26 @@ impl Player {
     pub(crate) fn held_for_campaign(&self, date: NaiveDate) -> bool {
         !self.statuses.has(PlayerStatusType::Req)
             && self.plan().is_some_and(|p| p.intention.holds_through(date))
+    }
+
+    // The board wants to retain the registration of an asset it is developing
+    // for sale. A reserve without a programme can build that value elsewhere.
+    pub(crate) fn held_for_loan(&self, date: NaiveDate) -> bool {
+        let history = &self.mind.career.history;
+        self.held_for_campaign(date)
+            && !(self.needs_loan_minutes()
+                && history.owner != 0
+                && history.home.club == history.owner
+                && matches!(
+                    history.home.cause,
+                    Some(Blockage::NoProgramme | Blockage::DevelopmentOmissions)
+                )
+                && self.plan().is_some_and(|plan| {
+                    plan.owner == Some(history.owner)
+                        && plan.intention.objective == OwnershipObjective::DevelopForSale
+                        && !plan.stage.is_terminal()
+                        && !plan.stage.is_first_team()
+                }))
     }
 
     /// Where the club has him on its pathway. `Prospect` when it has not
@@ -789,6 +824,31 @@ impl Player {
     /// His club has put him up for sale and no move is agreed yet.
     pub fn is_on_the_market(&self) -> bool {
         self.statuses.has(PlayerStatusType::Lst) && !self.move_is_agreed()
+    }
+
+    /// The desk can listen to private offers without ending a placement or
+    /// announcing terms to the market. The ledger still ranks its own shortlist.
+    pub(crate) fn consider_sale(&mut self, date: NaiveDate) {
+        if self.is_on_loan() || self.held_for_campaign(date) || self.contract.is_none() {
+            return;
+        }
+        if self.plan.is_none() {
+            self.plan = Some(self.default_plan(
+                PlayerPlanRole::DepthRotation,
+                PathwayStage::Reassess,
+                date,
+            ));
+        }
+        if let Some(plan) = &mut self.plan
+            && plan.intention.objective != OwnershipObjective::Sell
+        {
+            let mut next = plan.intention;
+            next.objective = OwnershipObjective::Sell;
+            next.horizon = date;
+            next.reason = PlanReason::NoRole;
+            next.milestone = PlanMilestone::SaleWindow;
+            plan.revise_intention(next, date);
+        }
     }
 
     /// The club has put him on the market, and why.

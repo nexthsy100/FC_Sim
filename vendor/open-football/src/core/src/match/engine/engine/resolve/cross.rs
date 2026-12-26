@@ -199,7 +199,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             if MatchContext::cross_head_arrival_off() {
                 PlayerReach::can_strike(&field.ball, &field.players[d], true)
             } else {
-                PlayerReach::can_head(&field.ball, &field.players[d])
+                PlayerReach::can_head(field.ball.position, &field.players[d])
             }
         };
         match best_def {

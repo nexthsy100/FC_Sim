@@ -589,7 +589,7 @@ impl SelectionScoringContext<'_> {
                     .iter()
                     .copied()
                     .filter(|p| !used_ids.contains(&p.id) && !p.positions.is_goalkeeper())
-                    .filter(|p| self.player_intent(p).development == prospects)
+                    .filter(|p| self.bench_intent(p).development == prospects)
                     .map(|p| (p, self.bench_value(p)))
                     .max_by(|a, b| a.1.total_cmp(&b.1))
             };
@@ -944,7 +944,16 @@ impl SelectionScoringContext<'_> {
         b.eligibility_rule = self.eligibility_rule_penalty(player);
         b.medical_risk = self.medical_caution_adjustment(player);
         let mut intent = self.player_intent(player);
-        if slot == player.position()
+        if slot
+            == player
+                .accepted_trial(self.date)
+                .map(|(shirt, _)| shirt)
+                .or_else(|| {
+                    self.engine
+                        .senior_owner
+                        .and_then(|id| player.follow_up_shirt(id, self.date))
+                })
+                .unwrap_or_else(|| player.position())
             && let Some(&trial) = self.engine.trials.get(&player.id)
         {
             // Spend the same rotation allowance only once. A player already
@@ -1114,7 +1123,20 @@ impl SelectionScoringContext<'_> {
             + self.coach_bench_adjustment(player)
             + self.bench_scenario_coverage_score(player)
             + self.eligibility_rule_penalty(player)
-            + self.player_intent(player).bench_adjustment()
+            + self.bench_intent(player).bench_adjustment()
+    }
+
+    fn bench_intent(&self, player: &Player) -> PlayerMatchIntent {
+        let mut intent = self.player_intent(player);
+        if !self.is_friendly {
+            intent = intent.for_bench(player, self.engine.senior_owner, self.date, self.tactics);
+        }
+        if let Some(&priority) = self.engine.trials.get(&player.id)
+            && let Some((shirt, _)) = player.accepted_trial(self.date)
+        {
+            intent = intent.for_trial(shirt, priority);
+        }
+        intent
     }
 
     /// Per-fixture bench scenario coverage bonus. Returns 0 when no
@@ -1127,7 +1149,7 @@ impl SelectionScoringContext<'_> {
             return 0.0;
         };
         let plan = BenchScenarioPlan::build(model.match_type, model.tactical_objective);
-        let intent = self.player_intent(player);
+        let intent = self.bench_intent(player);
         let coverage = plan.cover_score(|scenario| {
             BenchScenarioScorer::coverage(player, scenario, self.engine, intent)
         });

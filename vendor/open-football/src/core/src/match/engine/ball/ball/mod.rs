@@ -26,13 +26,6 @@ pub mod flight;
 pub mod restarts;
 pub mod tick;
 
-// Diagnostic-only safety bound for a shot census that never reaches a
-// terminal state. A logged SetPieceHeader shot remained in flight for 468
-// ticks before its credited goal, so 400 was demonstrably too short. Keep
-// the guard bounded, but allow substantially longer trajectories.
-#[cfg(feature = "match-logs")]
-pub(super) const SHOT_CENSUS_TIMEOUT_TICKS: u64 = 1_200;
-
 // `pub` for `GoalFrame` / `FramePart` — the replay viewer draws the same
 // posts the physics rebounds off, and the two geometries must agree.
 // `pub` for `GoalNet` / `BallInNet` — the celebration choreography in the
@@ -72,6 +65,7 @@ pub use diagnostics::{
     knock_diag, lane_diag, strike_diag, teleport,
 };
 
+use crate::r#match::engine::ball::ball::flight::ballistics::LandingForecast;
 use crate::r#match::engine::ball::ball::frame::GoalFrame;
 use crate::r#match::engine::ball::ball::net::BallInNet;
 use crate::r#match::engine::corner_shape::{CornerShapeHold, CornerStation};
@@ -82,7 +76,7 @@ use crate::r#match::engine::psychology::LapseFamily;
 use crate::r#match::engine::result::{DeadTime, PlayingTime};
 use crate::r#match::engine::set_pieces::CornerRoutine;
 use crate::r#match::player::strategies::passing::CrossType;
-use crate::r#match::{MatchPlayer, PlayerSide};
+use crate::r#match::{MatchContext, MatchPlayer, PlayerSide};
 #[cfg(feature = "match-logs")]
 use crate::mid_run_diag::{CrossDiag, PassWeightCensus};
 use nalgebra::Vector3;
@@ -148,8 +142,35 @@ pub const KICKABLE_DISTANCE: f32 = MAX_OWNER_TRACK_DISTANCE;
 /// work; this is the backstop for a phase that never changes hands.
 pub const ASSIST_WINDOW_TICKS: u64 = 600;
 
+use serde::Serialize;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub enum KeeperResult {
+    Catch,
+    Scoop,
+    Punch,
+    Parry,
+    Tip,
+    Spill,
+    Block,
+    Miss,
+    Throw,
+    Drop,
+    Lost,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct KeeperContact {
+    pub id: u32,
+    pub result: KeeperResult,
+    pub centre: Vector3<f32>,
+}
+
 #[derive(Default)]
 pub struct Ball {
+    /// Resolutions in physics order. Drained by the position recorder and
+    /// cleared each tick, independently of optional human-readable events.
+    pub keeper_contacts: Vec<KeeperContact>,
     pub start_position: Vector3<f32>,
     pub position: Vector3<f32>,
     pub velocity: Vector3<f32>,
@@ -274,6 +295,9 @@ pub struct Ball {
     /// him. Without the latch a man running alongside the ball would
     /// roll every tick. Reset when the ball is next struck.
     pub intercept_rolled: u64,
+    /// Players already in the pass lane on the first flight tick. Uses
+    /// the same on-pitch slots as `intercept_rolled`.
+    pub(crate) intercept_set: Option<u64>,
     /// The same latch for the pass-BLOCK contest — see
     /// [`contest::pass_block`].
     ///
@@ -328,6 +352,7 @@ pub struct Ball {
     pub in_net: Option<BallInNet>,
     pub kickoff_team_side: Option<PlayerSide>,
     pub cached_landing_position: Vector3<f32>,
+    pub(crate) landing_forecast: Option<LandingForecast>,
     /// When a set-piece (corner, goal kick) rewrites ownership to a
     /// specific player, the ball can only mutate itself here — player
     /// teleport requires &mut field.players which lives one layer up.
@@ -519,9 +544,6 @@ pub struct Ball {
     /// (intercept, block, save, claim, throw-in) record_touch without
     /// having to thread the tick through every signature.
     pub current_tick_cached: u64,
-    /// Match-clock timestamp cached alongside the simulation tick for
-    /// minute-based diagnostics that must follow the accelerated match clock.
-    pub current_match_time_ms_cached: u64,
 
     /// Origin of the most recent live pass — set when a PassTo event
     /// fires from a restart (goal kick, throw-in, corner, free kick).
@@ -693,17 +715,6 @@ pub struct Ball {
     pub census_shot_dist: f32,
     #[cfg(feature = "match-logs")]
     pub census_shot_side: Option<PlayerSide>,
-    /// Immutable strike identity and expectations for the diagnostic census.
-    /// Gameplay shot provenance is cleared by goal/dead-ball handlers; this
-    /// snapshot survives until census_shot_fate closes the same flight.
-    #[cfg(feature = "match-logs")]
-    pub census_shot_shooter_id: u32,
-    #[cfg(feature = "match-logs")]
-    pub census_shot_tick: u64,
-    #[cfg(feature = "match-logs")]
-    pub census_shot_xg: f32,
-    #[cfg(feature = "match-logs")]
-    pub census_shot_xgot: f32,
     /// Distance the ball was last STRUCK from, in game units, alongside
     /// [`Self::last_shot_struck_tick`] and cleared with it — so it
     /// survives a parry, a block and a deflection, which
@@ -773,6 +784,10 @@ pub struct Ball {
     /// to credit progressive carries and box entries.
     pub carry_owner: Option<u32>,
     pub carry_start_position: Vector3<f32>,
+    /// First tick in control. A reserved pass can have an owner earlier.
+    pub carry_start_tick: u64,
+    /// Challengers the carrier actually ran at during this spell of control.
+    pub carry_opponents: [Option<(u32, Vector3<f32>)>; 3],
 
     /// Who last put the ball into play out of their own control — a pass,
     /// a goal kick, a clearance — with where and when they did it.
@@ -869,12 +884,14 @@ pub struct ShotTarget {
     /// Goal the ball is heading for — left (x=0) or right (x=field_w).
     /// Used so the correct keeper reads the cache.
     pub defending_side: PlayerSide,
-    /// True once the keeper has definitively adjudicated THIS shot:
-    /// either a save-probability roll was made, or the keeper was outside
-    /// physical reach at the contact plane. A positioning miss is not a
-    /// probability roll, but it is still a final keeper outcome and must
-    /// not be re-counted on every physics tick the ball remains nearby.
-    /// One shot, one adjudication.
+    /// True once the physics save roll has been resolved for THIS
+    /// shot. The roll used to run on every tick the ball sat inside the
+    /// keeper's reach window (~2-3 ticks), compounding to ~88% per shot
+    /// from a 0.55 per-tick cap — which is why `skill_mult` needed five
+    /// successive empirical retunes whenever state-machine timing moved
+    /// the window length. One shot, one roll: the probability below is
+    /// now a genuine per-shot save chance calibrated straight against
+    /// real save% (~67% of shots on target).
     pub save_rolled: bool,
     /// True once the block roll has been resolved for THIS shot — the
     /// same one-shot-one-roll discipline `save_rolled` enforces. Without
@@ -1046,6 +1063,25 @@ impl Ball {
 
     /// Record that `player_id` has just released the ball into open play
     /// from `position`. See [`Ball::last_release_player_id`].
+    pub fn legal_keeper_contact(&self, keeper: &MatchPlayer, context: &MatchContext) -> bool {
+        let area = context.penalty_area(keeper.side == Some(PlayerSide::Left));
+        keeper.can_play_ball()
+            && !keeper.off_pitch
+            && self.goal_kick_taker != Some(keeper.id)
+            && !self.awaiting_touch_after_release_by(keeper.id)
+            && !self.is_backpass_to(keeper.id, keeper.team_id)
+            && (area.min.x..=area.max.x).contains(&self.position.x)
+            && (area.min.y..=area.max.y).contains(&self.position.y)
+    }
+
+    pub fn keeper_contact(&mut self, id: u32, result: KeeperResult) {
+        self.keeper_contacts.push(KeeperContact {
+            id,
+            result,
+            centre: self.position,
+        });
+    }
+
     pub fn note_release(&mut self, player_id: u32, position: Vector3<f32>, tick: u64) {
         self.record_aerial_contact(player_id);
         self.last_release_player_id = Some(player_id);
@@ -1060,6 +1096,14 @@ impl Ball {
         // Any release puts the ball back in open play — it is no longer in
         // anyone's gloves. `from_hands` is stamped separately by the
         // goalkeeper release paths.
+        if self.held_in_hands
+            && !self
+                .keeper_contacts
+                .last()
+                .is_some_and(|c| c.id == player_id && c.result == KeeperResult::Drop)
+        {
+            self.keeper_contact(player_id, KeeperResult::Throw);
+        }
         self.last_release_from_hands = self.held_in_hands;
         self.held_in_hands = false;
         // A new strike is a new set of encounters. Reset here rather than
@@ -1068,6 +1112,7 @@ impl Ball {
         // spent latches of the delivery before it — which for the block
         // channel's single `bool` meant it could never fire at all.
         self.intercept_rolled = 0;
+        self.intercept_set = None;
         self.pass_block_rolled = 0;
         self.pass_blocked_by = None;
         self.aerial_decided = false;
@@ -1190,11 +1235,17 @@ impl Ball {
 
     /// Take the ball into `keeper_id`'s gloves.
     pub fn gather_in_hands(&mut self, keeper_id: u32, team_id: u32, tick: u64) {
-        // The gloves take over ball control; a prior outfield touch must not linger.
-        self.controlled_by = None;
         #[cfg(feature = "match-logs")]
         ownership::reception_diag::GATHERS.fetch_add(1, Ordering::Relaxed);
         self.record_touch(keeper_id, team_id, tick, true);
+        if !self.held_in_hands {
+            let result = if self.position.z < 0.7 {
+                KeeperResult::Scoop
+            } else {
+                KeeperResult::Catch
+            };
+            self.keeper_contact(keeper_id, result);
+        }
         self.held_in_hands = true;
         self.hands_since_tick = tick;
         self.last_release_from_hands = false;
@@ -1720,11 +1771,6 @@ impl Ball {
     /// rather than zeroing individual fields, so a future field added
     /// to the open-play set is reset automatically.
     pub fn clear_open_play_metadata(&mut self) {
-        // A dead ball cannot remain under a player's touch. In particular,
-        // throw-ins use this helper while the ball is still running out and
-        // skip the normal move_to() path until the restart is taken.
-        self.controlled_by = None;
-        self.reception = None;
         self.keeper_claim = None;
         #[cfg(feature = "match-logs")]
         {
@@ -1907,9 +1953,14 @@ impl Ball {
             return self.position;
         }
 
-        let landing = Self::ballistic_landing(self.position, self.velocity, self.spin);
-        let (landing_x, landing_y) = (landing.x, landing.y);
+        self.bounded_landing(Self::ballistic_landing(
+            self.position,
+            self.velocity,
+            self.spin,
+        ))
+    }
 
+    fn bounded_landing(&self, landing: Vector3<f32>) -> Vector3<f32> {
         // Clamped to the RUN-OFF, not to the pitch. Every chaser steers at
         // this point (it is copied into each player's tick view and read by
         // `LooseBallChase::aim`), so a pitch-bounded answer told them a
@@ -1917,8 +1968,8 @@ impl Ball {
         // man fetching it stopped there, a couple of metres short of where
         // it actually came down. See [`RunOff`].
         let (min_x, max_x, min_y, max_y) = RunOff::ball_bounds(self.field_width, self.field_height);
-        let clamped_x = landing_x.clamp(min_x, max_x);
-        let clamped_y = landing_y.clamp(min_y, max_y);
+        let clamped_x = landing.x.clamp(min_x, max_x);
+        let clamped_y = landing.y.clamp(min_y, max_y);
 
         Vector3::new(clamped_x, clamped_y, 0.0)
     }
@@ -1955,16 +2006,18 @@ impl Ball {
         self.position.z > PLAYER_REACH_HEIGHT && self.velocity.z.abs() > MOVING_VERTICALLY
     }
 
+    /// Only a ball resting on the turf needs a fallback fetch. A slow
+    /// roll still has a path and an airborne ball can pause at its apex.
+    pub(crate) fn at_rest(&self) -> bool {
+        self.position.z <= 0.15 && self.velocity.norm_squared() <= BallRoll::STOPPED.powi(2)
+    }
+
     pub fn is_stands_outside(&self) -> bool {
-        self.is_ball_outside()
-            && self.velocity.norm_squared() < 0.25 // 0.5^2, allow tiny velocities from physics
-            && self.current_owner.is_none()
+        self.is_ball_outside() && self.at_rest() && self.current_owner.is_none()
     }
 
     pub fn is_ball_stopped_on_field(&self) -> bool {
-        !self.is_ball_outside()
-            && self.velocity.norm_squared() < 6.25 // 2.5^2, catch slow rolling balls that need claiming
-            && self.current_owner.is_none()
+        !self.is_ball_outside() && self.at_rest() && self.current_owner.is_none()
     }
 
     pub fn is_ball_outside(&self) -> bool {
@@ -1976,29 +2029,6 @@ impl Ball {
 
     /// Lightweight movement: just apply velocity to position (no ownership logic)
     pub fn apply_movement(&mut self) {
-        // This method is also used by ownership and restart paths that may
-        // not have called update_velocity in the same tick. Recover each
-        // corrupted axis here so NaN positions cannot evade boundary checks
-        // and non-finite velocity cannot poison every later position sample.
-        if !self.position.x.is_finite() {
-            self.position.x = self.start_position.x;
-        }
-        if !self.position.y.is_finite() {
-            self.position.y = self.start_position.y;
-        }
-        if !self.position.z.is_finite() {
-            self.position.z = 0.0;
-        }
-        if !self.velocity.x.is_finite() {
-            self.velocity.x = 0.0;
-        }
-        if !self.velocity.y.is_finite() {
-            self.velocity.y = 0.0;
-        }
-        if !self.velocity.z.is_finite() {
-            self.velocity.z = 0.0;
-        }
-
         self.position.x += self.velocity.x;
         self.position.y += self.velocity.y;
         self.position.z += self.velocity.z;
@@ -2041,6 +2071,7 @@ impl Ball {
         self.possession_source = PossessionSource::Unknown;
         self.possession_source_for = None;
         self.intercept_rolled = 0;
+        self.intercept_set = None;
         self.pass_block_rolled = 0;
         self.pass_blocked_by = None;
         self.aerial_decided = false;
@@ -2059,6 +2090,7 @@ impl Ball {
             }
         }
         self.cached_landing_position = self.position;
+        self.landing_forecast = None;
         self.pending_set_piece_teleport = None;
         self.awaiting_restart = None;
         self.phase_origin = None;
@@ -2126,7 +2158,6 @@ impl Ball {
 #[cfg(test)]
 mod gk_handling_tests {
     use super::*;
-    use crate::r#match::ball::motion::Reception;
 
     const KEEPER: u32 = 1;
     const KEEPER_TEAM: u32 = 10;
@@ -2136,24 +2167,6 @@ mod gk_handling_tests {
 
     fn ball() -> Ball {
         Ball::with_coord(840.0, 545.0)
-    }
-
-    #[test]
-    fn apply_movement_recovers_non_finite_ball_state_per_axis() {
-        let mut b = ball();
-        let start = b.start_position;
-        b.position.x = f32::NAN;
-        b.position.z = f32::INFINITY;
-        b.velocity = Vector3::new(0.5, f32::NEG_INFINITY, 0.2);
-
-        b.apply_movement();
-
-        assert_eq!(b.position.x, start.x + 0.5);
-        assert_eq!(b.position.y, start.y);
-        assert_eq!(b.position.z, 0.2);
-        assert_eq!(b.velocity.y, 0.0);
-        assert!(b.position.iter().all(|v| v.is_finite()));
-        assert!(b.velocity.iter().all(|v| v.is_finite()));
     }
 
     #[test]
@@ -2202,17 +2215,6 @@ mod gk_handling_tests {
     }
 
     #[test]
-    fn gathering_into_hands_clears_previous_player_touch_reference() {
-        let mut b = ball();
-        b.controlled_by = Some(DEFENDER);
-
-        b.gather_in_hands(KEEPER, KEEPER_TEAM, 100);
-
-        assert!(b.held_in_hands);
-        assert_eq!(b.controlled_by, None);
-    }
-
-    #[test]
     fn releasing_from_the_hands_bars_a_second_handling() {
         let mut b = ball();
         b.gather_in_hands(KEEPER, KEEPER_TEAM, 100);
@@ -2247,64 +2249,12 @@ mod gk_handling_tests {
         b.note_deliberate_kick(DEFENDER, KEEPER_TEAM, 100);
         b.gather_in_hands(KEEPER, KEEPER_TEAM, 110);
         b.note_release(KEEPER, Vector3::new(20.0, 270.0, 0.0), 400);
-        b.controlled_by = Some(DEFENDER);
-        b.reception = Some(Reception {
-            by: DEFENDER,
-            velocity: Vector3::new(1.0, 0.0, 0.0),
-        });
 
         b.clear_open_play_metadata();
 
-        assert_eq!(b.controlled_by, None);
-        assert!(b.reception.is_none());
         assert!(!b.held_in_hands);
         assert!(!b.is_backpass_to(KEEPER, KEEPER_TEAM));
         assert!(!b.awaiting_touch_after_release_by(KEEPER));
-    }
-
-    #[cfg(feature = "match-logs")]
-    #[test]
-    fn shot_census_identity_survives_gameplay_provenance_reset() {
-        let mut b = ball();
-        b.census_shot_live = true;
-        b.census_shot_dist = 84.0;
-        b.census_shot_shooter_id = 42;
-        b.census_shot_tick = 1234;
-        b.census_shot_xg = 0.27;
-        b.census_shot_xgot = 0.61;
-        b.last_shot_shooter_id = Some(42);
-        b.last_shot_struck_tick = 1234;
-        b.last_shot_xgot = 0.61;
-
-        b.clear_open_play_metadata();
-
-        assert_eq!(b.last_shot_shooter_id, None);
-        assert_eq!(b.last_shot_struck_tick, 0);
-        assert!(b.census_shot_live);
-        assert_eq!(b.census_shot_shooter_id, 42);
-        assert_eq!(b.census_shot_tick, 1234);
-        assert!((b.census_shot_xg - 0.27).abs() < f32::EPSILON);
-        assert!((b.census_shot_xgot - 0.61).abs() < f32::EPSILON);
-    }
-
-    #[cfg(feature = "match-logs")]
-    #[test]
-    fn shot_census_timeout_allows_the_observed_long_flight_goal() {
-        // Regression: match 4's SetPieceHeader shot scored 468 ticks after
-        // launch. The former 400-tick guard closed its census before the goal.
-        assert!(468_u64 <= SHOT_CENSUS_TIMEOUT_TICKS);
-        assert!(1_201_u64 > SHOT_CENSUS_TIMEOUT_TICKS);
-    }
-
-    #[cfg(feature = "match-logs")]
-    #[test]
-    fn restart_origin_does_not_close_an_in_flight_shot_as_out_of_play() {
-        let mut b = ball();
-        b.pass_origin_restart = PassOriginRestart::Penalty;
-
-        // Penalty/free-kick/corner origin persists while the delivery is in
-        // flight. Only an actual boundary restart may close the shot census.
-        assert!(!b.census_restart_is_out_of_play());
     }
 
     #[test]

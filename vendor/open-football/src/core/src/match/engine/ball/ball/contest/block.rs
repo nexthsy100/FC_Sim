@@ -197,21 +197,6 @@ impl Ball {
             t.block_rolled = true;
         }
         let charged_down = context.rng.unit_f32() < best_chance.clamp(0.03, 0.70);
-        static HOME_ADV_SHOT_BLOCK_DIAG: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(0);
-        let block_diag_index =
-            HOME_ADV_SHOT_BLOCK_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if block_diag_index < 256 {
-            let blocker = players.iter().find(|p| p.id == blocker_id);
-            println!(
-                "[FC_Sim][HomeAdvantageShotBlockRoll] blocker_id={} blocker_team={} crowd={:.5} chance={:.5} result={}",
-                blocker_id,
-                blocker.map_or(0, |p| p.team_id),
-                blocker.map_or(1.0, |p| p.crowd_arousal),
-                best_chance,
-                if charged_down { "blocked" } else { "not_blocked" }
-            );
-        }
         if !charged_down {
             return;
         }
@@ -534,30 +519,6 @@ impl Ball {
         #[cfg(feature = "match-logs")]
         let blocker_gap = plan.blocker_gap;
         let tick = plan.tick;
-        static HOME_ADV_SHOT_BLOCK_RESULT_DIAG: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(0);
-        let result_diag_index =
-            HOME_ADV_SHOT_BLOCK_RESULT_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if result_diag_index < 256 {
-            let blocker = players.iter().find(|p| p.id == blocker_id);
-            let outcome_name = if outcome_roll < plan.p_controlled {
-                "controlled"
-            } else if outcome_roll < plan.p_corner {
-                "corner"
-            } else if outcome_roll < plan.p_safe {
-                "safe_deflection"
-            } else if outcome_roll < plan.p_loose {
-                "loose_ball"
-            } else {
-                "goal_line_deflection"
-            };
-            println!(
-                "[FC_Sim][HomeAdvantageShotBlockResult] blocker_id={} blocker_team={} crowd={:.5} outcome_roll={:.5} controlled={:.5} corner={:.5} safe={:.5} loose={:.5} result={}",
-                blocker_id, blocker.map_or(0, |p| p.team_id),
-                blocker.map_or(1.0, |p| p.crowd_arousal), outcome_roll,
-                plan.p_controlled, plan.p_corner, plan.p_safe, plan.p_loose, outcome_name
-            );
-        }
 
         // A block happens where the BALL is, not where the defender is.
         //

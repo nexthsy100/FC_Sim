@@ -29,8 +29,9 @@ use crate::r#match::midfielders::states::shared::MidfielderCondition;
 use crate::r#match::player::diagnostics::defender_census::BackLine;
 #[cfg(feature = "match-logs")]
 use crate::r#match::player::diagnostics::motion_diag::{self, M_PER_UNIT};
+use crate::r#match::player::keeper_motion::KeeperMotion;
 use crate::r#match::player::memory::PlayerMemory;
-use crate::r#match::player::state::{PlayerMatchState, PlayerState, UserActionCommand};
+use crate::r#match::player::state::{PlayerMatchState, PlayerState};
 use crate::r#match::player::statistics::MatchPlayerStatistics;
 use crate::r#match::player::strategies::players::ops::effective_skill::SkillBands;
 use crate::r#match::player::strategies::players::ops::skill_composites as sc;
@@ -128,6 +129,8 @@ pub struct MatchPlayer {
     /// on a split-step as a man already thrown at the ball. See
     /// [`MatchPlayer::hop`] and `KeeperSplitStep`.
     pub hop_apex: f32,
+    /// Present only on the player currently assigned to goal.
+    pub keeper_motion: Option<KeeperMotion>,
     /// The `y`, on the goal line, a goalkeeper has committed his dive to
     /// — `Some` only while he is in `Diving` and only when the dive was a
     /// GUESS rather than a read. See `KeeperPenaltyStance` and
@@ -244,8 +247,6 @@ pub struct MatchPlayer {
     /// per-match shot-reason log shows which code path fired the shot.
     /// Cleared after consumption.
     pub pending_shot_reason: Option<&'static str>,
-    /// One queued user action, consumed by the next full AI decision tick.
-    pub pending_user_action: Option<UserActionCommand>,
 
     /// Where this player has been told to stand for the corner that is
     /// being taken, if one is. Written by the corner set-up teleport
@@ -581,40 +582,15 @@ impl MatchPlayer {
     /// has moved. Called where those inputs move: at the top of every
     /// update (the minute) and on a condition change.
     pub fn refresh_skill_reads(&mut self, minute: u32) {
-        static HOME_SKILL_REFRESH_DIAG: AtomicU64 = AtomicU64::new(0);
-        let refresh_index = HOME_SKILL_REFRESH_DIAG.fetch_add(1, Ordering::Relaxed);
-        if refresh_index < 8 {
-            println!("[FC_Sim][HomeAdvantageSkillRefresh] player_id={} team_id={} minute={} object_ptr={:#x} crowd={:.5} cache_current_before={}",
-                self.id, self.team_id, minute, self as *const MatchPlayer as usize,
-                self.crowd_arousal, self.skill_reads_at(minute).is_some());
-        }
         if self.skill_reads_at(minute).is_some() {
             return;
         }
         let bands = SkillBands::priced(self, minute);
-        // Separate post-refresh pricing from the earlier construction-time
-        // SkillBands::priced diagnostics. Those earlier calls can exhaust
-        // the per-team pricing budget before crowd arousal is stamped.
-        static HOME_SKILL_REFRESH_PRICED_DIAG: AtomicU64 = AtomicU64::new(0);
-        let refresh_priced_index =
-            HOME_SKILL_REFRESH_PRICED_DIAG.fetch_add(1, Ordering::Relaxed);
-        if refresh_priced_index < 8 {
-            println!(
-                "[FC_Sim][HomeAdvantageSkillRefreshPriced] player_id={} team_id={} minute={} live_crowd={:.5} bands_crowd={:.5} condition={} cache_current_before=false",
-                self.id, self.team_id, minute, self.crowd_arousal, bands.crowd_multiplier(),
-                self.player_attributes.condition,
-            );
-        }
         self.skill_reads = Some(SkillReads {
             key: SkillReadsKey::of(self, minute),
             bands,
             decision_quality: sc::decision_quality_with(self, &bands),
         });
-        if refresh_index < 1024 {
-            println!("[FC_Sim][HomeAdvantageSkillRefreshDone] player_id={} team_id={} minute={} object_ptr={:#x} current_crowd={:.5} cache_key_match_after={}",
-                self.id, self.team_id, minute, self as *const MatchPlayer as usize,
-                self.crowd_arousal, self.skill_reads_at(minute).is_some());
-        }
     }
 
     /// His condition has just moved; keep the skill reads priced on it.
@@ -628,13 +604,6 @@ impl MatchPlayer {
     #[inline]
     pub fn current_skill_bands(&self, minute: u32) -> Option<SkillBands> {
         self.skill_reads_at(minute).map(|reads| reads.bands)
-    }
-
-    /// Borrow the memoized bands themselves, preserving the address of the
-    /// cache entry for diagnostics that need to verify object identity.
-    #[inline]
-    pub fn current_skill_bands_ref(&self, minute: u32) -> Option<&SkillBands> {
-        self.skill_reads_at(minute).map(|reads| &reads.bands)
     }
 
     /// The memoized `decision_quality`, if it is current for `minute`.
@@ -796,6 +765,7 @@ impl MatchPlayer {
             vertical_speed: 0.0,
             height: 0.0,
             hop_apex: 0.0,
+            keeper_motion: None,
             dive_aim: None,
             tactical_position: TacticalPositions::new(position, None),
             side: None,
@@ -820,7 +790,6 @@ impl MatchPlayer {
             recovery_ticks: 0,
             stretch_ticks: 0,
             pending_shot_reason: None,
-            pending_user_action: None,
             set_piece_station: None,
             is_force_match_selection: player.is_force_match_selection,
             birth_date: player.birth_date,
@@ -898,6 +867,7 @@ impl MatchPlayer {
             vertical_speed: 0.0,
             height: 0.0,
             hop_apex: 0.0,
+            keeper_motion: None,
             dive_aim: None,
             tactical_position: TacticalPositions::new(tactical_position, side),
             side,
@@ -922,7 +892,6 @@ impl MatchPlayer {
             recovery_ticks: 0,
             stretch_ticks: 0,
             pending_shot_reason: None,
-            pending_user_action: None,
             set_piece_station: None,
             is_force_match_selection,
             birth_date,
@@ -1247,14 +1216,9 @@ impl MatchPlayer {
             // A keeper with it in his gloves cannot be challenged at all
             // (Law 12), so standing next to him is not contact.
             .filter(|_| !tick_context.ball.held_in_hands)
-            .and_then(|id| {
-                let side = tick_context.positions.players.side(id)?;
-                if Some(side) == self.side {
-                    return None;
-                }
-                let holder = tick_context.positions.players.position(id);
-                Some((holder - self.position).magnitude())
-            });
+            .and_then(|id| tick_context.positions.players.get(id))
+            .filter(|holder| Some(holder.side) != self.side)
+            .map(|holder| (holder.position - self.position).magnitude());
         self.contact_ticks = if gap.is_some_and(|g| g <= TackleEngagement::CONTACT) {
             self.contact_ticks.saturating_add(1)
         } else {
@@ -1371,19 +1335,13 @@ impl MatchPlayer {
         // fraction off-field (dumps caught x = -0.2) and was dragged
         // back the next, which is a velocity reversal per tick for as
         // long as his state kept pointing outward.
-        #[cfg(feature = "match-logs")]
-        let pre_move_velocity = self.velocity;
         self.move_to();
-        #[cfg(feature = "match-logs")]
-        let pre_boundary_position = self.position;
         self.check_boundary_collision(context, tick_context.ball.restart_taker);
         #[cfg(feature = "match-logs")]
         self.trace_motion(
             context,
             tick_context.positions.ball.position,
             tick_context.positions.ball.velocity,
-            pre_move_velocity,
-            pre_boundary_position,
         );
     }
 
@@ -1421,15 +1379,6 @@ impl MatchPlayer {
         // processed again.
         self.contact_ticks = 0;
         self.stretch_ticks = 0;
-        #[cfg(feature = "match-logs")]
-        {
-            self.motion_trace.last_velocity_result_present = false;
-            self.motion_trace.last_velocity_update_kind = "LOD_SKIP";
-            self.motion_trace.win_lod_skip_ticks += 1;
-            self.motion_trace.last_velocity_result = Vector3::zeros();
-            self.motion_trace.last_velocity_applied = self.velocity;
-            self.motion_trace.last_velocity_result_state = Some(self.state);
-        }
 
         let half_ms = MATCH_HALF_TIME_MS as f32;
         let full_ms = half_ms * 2.0;
@@ -1472,20 +1421,10 @@ impl MatchPlayer {
         // fraction off-field (dumps caught x = -0.2) and was dragged
         // back the next, which is a velocity reversal per tick for as
         // long as his state kept pointing outward.
-        #[cfg(feature = "match-logs")]
-        let pre_move_velocity = self.velocity;
         self.move_to();
-        #[cfg(feature = "match-logs")]
-        let pre_boundary_position = self.position;
         self.check_boundary_collision(context, restart_taker);
         #[cfg(feature = "match-logs")]
-        self.trace_motion(
-            context,
-            ball_pos,
-            ball_vel,
-            pre_move_velocity,
-            pre_boundary_position,
-        );
+        self.trace_motion(context, ball_pos, ball_vel);
     }
 
     /// Keep the player on the pitch — **unless he is the man fetching a
@@ -1509,6 +1448,16 @@ impl MatchPlayer {
     /// [`RunOff::PLAYER_INSET`]: crate::r#match::engine::ball::ball::RunOff::PLAYER_INSET
     #[inline]
     pub fn check_boundary_collision(&mut self, context: &MatchContext, restart_taker: Option<u32>) {
+        // Only a player at an edge can be clamped or lose velocity.
+        // A restart taker's run-off area also contains the open pitch.
+        #[cfg(not(feature = "match-logs"))]
+        if self.position.x > 0.0
+            && self.position.y > 0.0
+            && self.position.x < context.field_size.width as f32 + 1.0
+            && self.position.y < context.field_size.height as f32 + 1.0
+        {
+            return;
+        }
         let (min_x, max_x, min_y, max_y) = if restart_taker == Some(self.id) {
             RunOff::player_bounds(
                 context.field_size.width as f32,
@@ -1610,13 +1559,6 @@ impl MatchPlayer {
 
         #[cfg(feature = "match-logs")]
         {
-            if _from.compact_id() != state.compact_id() {
-                match (_from.is_take_ball(), state.is_take_ball()) {
-                    (false, true) => self.motion_trace.win_takeball_state_entries += 1,
-                    (true, false) => self.motion_trace.win_takeball_state_exits += 1,
-                    _ => {}
-                }
-            }
             TransitionGraph::record(_from, state, source);
             // Dwell = how long the player actually stayed. The graph
             // dedups edges, so only this number tells a real hand-off
@@ -1643,6 +1585,7 @@ impl MatchPlayer {
     }
 
     pub fn set_default_state(&mut self, source: TransitionSource) {
+        self.reset_keeper_motion();
         let default = Self::default_state(self.tactical_position.current_position);
         // A restart rebuilds the formation: kickoff, goal reset, half or
         // extra-time restart, a substitute walking on. The player is
@@ -1872,6 +1815,10 @@ impl MatchPlayer {
 
     #[inline]
     pub fn move_to(&mut self) {
+        if let Some(mut motion) = self.keeper_motion {
+            motion.integrate(self);
+            self.keeper_motion = Some(motion);
+        }
         #[cfg(debug_assertions)]
         let old_position = self.position;
 
@@ -1902,23 +1849,17 @@ impl MatchPlayer {
             );
         }
 
-        // Sanitize stored velocity before integrating it. Light ticks call
-        // move_to() without passing through integrate_velocity(), so a bad
-        // component written by an external/state path must not survive and
-        // be retried on every light tick. Recover per axis to preserve valid
-        // movement on the other axis.
-        if !self.velocity.x.is_finite() {
-            self.velocity.x = 0.0;
-        }
-        if !self.velocity.y.is_finite() {
-            self.velocity.y = 0.0;
-        }
-        if !self.velocity.z.is_finite() {
-            self.velocity.z = 0.0;
+        // Apply velocity only if finite. `is_finite` rules out both NaN
+        // and ±Infinity — either poisons the position, and a corrupt
+        // position is excluded from the viewer recording so the player
+        // literally disappears mid-match.
+        if self.velocity.x.is_finite() {
+            self.position.x += self.velocity.x;
         }
 
-        self.position.x += self.velocity.x;
-        self.position.y += self.velocity.y;
+        if self.velocity.y.is_finite() {
+            self.position.y += self.velocity.y;
+        }
 
         // The vertical axis, integrated on its own terms. Only a leap ever
         // makes `vertical_speed` non-zero, so for twenty-one players out of
@@ -1939,8 +1880,11 @@ impl MatchPlayer {
         // earlier tick (before the velocity guard was in place, or from
         // external code paths), reset to the player's tactical start
         // position. The player briefly teleports rather than vanishing.
-        let invalid_position = !self.position.x.is_finite() || !self.position.y.is_finite();
-        if invalid_position {
+        if let Some(mut motion) = self.keeper_motion {
+            motion.finish_step(self);
+            self.keeper_motion = Some(motion);
+        }
+        if !self.position.x.is_finite() || !self.position.y.is_finite() {
             // Counted, and it must read ZERO. A salvage is a teleport of
             // arbitrary size, but it only ever fires on a position that is
             // already NaN — so a non-zero row here is not a relocation
@@ -1951,17 +1895,8 @@ impl MatchPlayer {
                 use crate::r#match::engine::ball::ball::teleport as tc;
                 tc::PlayerTeleportCensus::note_firing(tc::PSITE_NAN_SALVAGE);
             }
-            // Recover only the damaged axis. Preserve valid movement and
-            // velocity on the other axis instead of resetting the player's
-            // entire trajectory because one coordinate was corrupted.
-            if !self.position.x.is_finite() {
-                self.position.x = self.start_position.x;
-                self.velocity.x = 0.0;
-            }
-            if !self.position.y.is_finite() {
-                self.position.y = self.start_position.y;
-                self.velocity.y = 0.0;
-            }
+            self.position = self.start_position;
+            self.velocity = Vector3::zeros();
         }
 
         #[cfg(debug_assertions)]
@@ -2004,19 +1939,10 @@ impl MatchPlayer {
         context: &MatchContext,
         ball_pos: Vector3<f32>,
         ball_vel: Vector3<f32>,
-        pre_move_velocity: Vector3<f32>,
-        pre_boundary_position: Vector3<f32>,
     ) {
         let pos = self.position;
         let vel = self.velocity;
         let state = self.state;
-        let in_takeball_state = matches!(
-            state,
-            PlayerState::Goalkeeper(GoalkeeperState::TakeBall)
-                | PlayerState::Defender(DefenderState::TakeBall)
-                | PlayerState::Midfielder(MidfielderState::TakeBall)
-                | PlayerState::Forward(ForwardState::TakeBall)
-        );
         let group = match self.tactical_position.current_position.position_group() {
             PlayerFieldPositionGroup::Goalkeeper => 0u8,
             PlayerFieldPositionGroup::Defender => 1,
@@ -2027,143 +1953,22 @@ impl MatchPlayer {
         let t_ms = context.total_match_time;
         let t = &mut self.motion_trace;
 
-        // Sample the newest stoppage stamp and measure this player's first
-        // observed movement/state response. Baseline delay is reported explicitly.
-        let (event_seq, event_kind, event_t_ms) = motion_diag::MotionDiagnostics::latest_stoppage_event();
-        if event_seq > t.last_stoppage_event_seq {
-            t.last_stoppage_event_seq = event_seq;
-            // Ignore a previous fixture's stamp or a delayed LOD sample;
-            // neither is a valid response window for this event.
-            if event_t_ms <= t_ms {
-                let sample_delay_ms = t_ms.saturating_sub(event_t_ms);
-                if sample_delay_ms <= 1000 {
-                    t.pending_stoppage_event_kind = event_kind;
-                    t.pending_stoppage_event_t_ms = event_t_ms;
-                    t.pending_stoppage_observed_t_ms = t_ms;
-                    t.pending_stoppage_start_pos = pos;
-                    t.pending_stoppage_start_state_id = state.compact_id();
-                } else {
-                    let event_label = match event_kind {
-                        motion_diag::STOPPAGE_THROW_IN => "THROW_IN",
-                        motion_diag::STOPPAGE_GOAL_KICK => "GOAL_KICK",
-                        motion_diag::STOPPAGE_CORNER => "CORNER",
-                        motion_diag::STOPPAGE_FOUL => "FOUL",
-                        motion_diag::STOPPAGE_SUBSTITUTION => "SUBSTITUTION",
-                motion_diag::STOPPAGE_OFFSIDE => "OFFSIDE",
-                        _ => "UNKNOWN",
-                    };
-                    println!(
-                        "[MatchStoppagePlayerResponseDiag] event={} player_id={} event_t_ms={} first_sample_t_ms={} first_sample_delay_ms={} classification=FIRST_SAMPLE_AFTER_1S_NO_INTERMEDIATE_TRACE",
-                        event_label, id, event_t_ms, t_ms, sample_delay_ms
-                    );
-                }
-            }
-        }
-        if t.pending_stoppage_event_kind != 0 {
-            let elapsed_ms = t_ms.saturating_sub(t.pending_stoppage_event_t_ms);
-            let moved_u = (pos.xy() - t.pending_stoppage_start_pos.xy()).norm();
-            let state_changed = state.compact_id() != t.pending_stoppage_start_state_id;
-            let event_label = match t.pending_stoppage_event_kind {
-                motion_diag::STOPPAGE_THROW_IN => "THROW_IN",
-                motion_diag::STOPPAGE_GOAL_KICK => "GOAL_KICK",
-                motion_diag::STOPPAGE_CORNER => "CORNER",
-                motion_diag::STOPPAGE_FOUL => "FOUL",
-                motion_diag::STOPPAGE_SUBSTITUTION => "SUBSTITUTION",
-                motion_diag::STOPPAGE_OFFSIDE => "OFFSIDE",
-                _ => "UNKNOWN",
-            };
-            if moved_u >= motion_diag::STILL_STEP_U || state_changed {
-                println!(
-                    "[MatchStoppagePlayerResponseDiag] event={} player_id={} event_t_ms={} first_sample_t_ms={} first_sample_delay_ms={} response_t_ms={} response_delay_ms={} moved_u={:.3} state_changed={} state_id_before={} state_id_after={} classification=FIRST_OBSERVED_RESPONSE_RAW",
-                    event_label, id, t.pending_stoppage_event_t_ms,
-                    t.pending_stoppage_observed_t_ms,
-                    t.pending_stoppage_observed_t_ms.saturating_sub(t.pending_stoppage_event_t_ms),
-                    t_ms, elapsed_ms, moved_u, state_changed,
-                    t.pending_stoppage_start_state_id, state.compact_id()
-                );
-                t.pending_stoppage_event_kind = 0;
-            } else if elapsed_ms >= 1000 {
-                println!(
-                    "[MatchStoppagePlayerResponseDiag] event={} player_id={} event_t_ms={} first_sample_t_ms={} first_sample_delay_ms={} observed_t_ms={} no_response_ms={} moved_u={:.3} state_id={} classification=NO_RESPONSE_WITHIN_1S_RAW_NOT_VERDICT",
-                    event_label, id, t.pending_stoppage_event_t_ms,
-                    t.pending_stoppage_observed_t_ms,
-                    t.pending_stoppage_observed_t_ms.saturating_sub(t.pending_stoppage_event_t_ms),
-                    t_ms, elapsed_ms, moved_u, state.compact_id()
-                );
-                t.pending_stoppage_event_kind = 0;
-            }
-        }
-
         if !t.seeded {
             t.seeded = true;
             t.win_start = pos;
-            t.win_start_t_ms = t_ms;
             t.prev_pos = pos;
             t.prev_velocity = vel;
             return;
         }
 
-        let boundary_velocity_delta = (pre_move_velocity - vel).norm();
-        let boundary_position_delta = (pos - pre_boundary_position).xy().norm();
-        if boundary_velocity_delta >= motion_diag::STILL_STEP_U {
-            t.win_boundary_velocity_clamp_ticks += 1;
-        }
-        if boundary_position_delta >= motion_diag::STILL_STEP_U {
-            t.win_boundary_position_clamp_ticks += 1;
-        }
-
         let step = (pos - t.prev_pos).norm();
-        let movement_result_present = t.last_velocity_result_present;
-        let movement_result_speed = t.last_velocity_result.xy().norm();
-        let movement_applied_speed = pre_move_velocity.xy().norm();
-        let movement_boundary_changed =
-            boundary_velocity_delta >= motion_diag::STILL_STEP_U
-                || boundary_position_delta >= motion_diag::STILL_STEP_U;
-        t.note_movement_sample(
-            movement_result_present,
-            movement_result_speed,
-            movement_applied_speed,
-            step,
-            movement_boundary_changed,
-        );
         t.prev_pos = pos;
         t.win_path += step;
         t.win_ticks += 1;
         t.total_path_u += step as f64;
         t.total_ticks += 1;
-        if in_takeball_state {
-            t.win_takeball_motion_ticks += 1;
-        }
         if step < motion_diag::STILL_STEP_U {
             t.win_still += 1;
-            if in_takeball_state {
-                t.win_takeball_still_ticks += 1;
-            }
-            if in_takeball_state {
-                match motion_diag::MotionDiagnostics::takeball_stationary_cause(
-                    t.last_velocity_result_present,
-                    t.last_velocity_result.xy().norm(),
-                    pre_move_velocity.xy().norm(),
-                ) {
-                    motion_diag::TakeBallStationaryCause::NoFreshVelocityResult => {
-                        t.win_takeball_still_no_velocity_result_ticks += 1;
-                    }
-                    motion_diag::TakeBallStationaryCause::ExplicitZeroVelocityResult => {
-                        t.win_takeball_still_explicit_zero_result_ticks += 1;
-                    }
-                    motion_diag::TakeBallStationaryCause::NonzeroResultSuppressedBeforeMove => {
-                        t.win_takeball_still_result_suppressed_ticks += 1;
-                    }
-                    motion_diag::TakeBallStationaryCause::AppliedVelocityWithoutDisplacement => {
-                        t.win_takeball_pre_move_velocity_still_ticks += 1;
-                    }
-                }
-            }
-            if pre_move_velocity.xy().norm() >= motion_diag::STILL_STEP_U {
-                t.win_pre_move_velocity_still += 1;
-            } else {
-                t.win_low_pre_move_velocity_still += 1;
-            }
         }
 
         // Direction reversal: this tick's velocity points back against the
@@ -2218,7 +2023,7 @@ impl MatchPlayer {
         }
         t.prev_velocity = vel;
 
-        if motion_diag::MotionDiagnostics::motion_window_elapsed(t.win_start_t_ms, t_ms) {
+        if t.win_ticks >= motion_diag::WINDOW_TICKS {
             let net = (pos - t.win_start).norm();
             motion_diag::MotionDiagnostics::record_window(
                 id,
@@ -2233,137 +2038,21 @@ impl MatchPlayer {
                 t.win_still,
                 t.win_ticks,
             );
-            // Emit the player's actual match-clock interval alongside the
-            // time-based window. Sample counts can vary with Full-AI cadence.
-            println!(
-                "[MatchPlayerMovementWindowTimeDiag] player_id={} t_start_ms={} t_end_ms={} duration_ms={} ticks={} classification=WINDOW_CLOCK_AUDIT",
-                id, t.win_start_t_ms, t_ms, t_ms.saturating_sub(t.win_start_t_ms), t.win_ticks
-            );
-            // Emit one compact raw movement record for every player at every
-            // one-second window. Previously this was gated to stationary windows,
-            // so ordinary players never exposed the four velocity-result counters.
-            {
-                let ball_gap = (pos.xy() - ball_pos.xy()).norm();
-                // Velocity is captured immediately before move_to/boundary
-                // handling. A material change afterwards is evidence that
-                // the boundary resolver altered movement, not proof of a
-                // player-to-player collision or pathfinding blockage.
-                let boundary_velocity_delta = (pre_move_velocity - vel).norm();
-                let boundary_position_delta = (pos - pre_boundary_position).xy().norm();
-                let boundary_velocity_clamped =
-                    boundary_velocity_delta >= motion_diag::STILL_STEP_U;
-                let boundary_position_clamped =
-                    boundary_position_delta >= motion_diag::STILL_STEP_U;
-                let boundary_clamped =
-                    boundary_velocity_clamped || boundary_position_clamped;
-
-                // Route context is deliberately not called the active movement
-                // target: carrier/chaser states may bypass waypoints, and other
-                // state handlers can steer toward independent targets.
-                let route_index = self.waypoint_manager.current_index;
-                let route_count = self.cached_waypoints.len();
-                let route_completed = self.waypoint_manager.path_completed;
-                let route_target = self.cached_waypoints.get(route_index).copied();
-                let route_target_valid = route_target.is_some();
-                let route_target_pos = route_target.unwrap_or_else(Vector3::zeros);
-                let route_delta = (route_target_pos - pos).xy();
-                let route_gap = if route_target_valid { route_delta.norm() } else { -1.0 };
-                let command_speed = pre_move_velocity.xy().norm();
-                let route_speed = route_delta.norm();
-                let route_velocity_alignment = if route_target_valid && command_speed > 0.001 && route_speed > 0.001 {
-                    pre_move_velocity.xy().dot(&route_delta) / (command_speed * route_speed)
-                } else {
-                    0.0
-                };
-                println!(
-                    "[MatchPlayerMovementWindowDiag] player_id={} t_ms={} group={} state={:?} state_ticks={} opponent_carrier_contact_ticks={} opponent_carrier_reach_ticks={} tackle_cooldown_ticks={} pos=({:.2},{:.2}) velocity_update_kind={} velocity_result_present={} velocity_result_state={:?} window_full_ai_ticks={} window_velocity_result_ticks={} window_no_velocity_result_ticks={} window_zero_velocity_result_ticks={} window_zero_applied_velocity_ticks={} window_lod_skip_ticks={} window_takeball_full_ai_ticks={} window_takeball_velocity_result_ticks={} window_takeball_no_velocity_result_ticks={} window_takeball_zero_velocity_result_ticks={} window_takeball_zero_applied_velocity_ticks={} window_takeball_motion_ticks={} window_takeball_still_ticks={} window_takeball_pre_move_velocity_still_ticks={} window_takeball_still_no_velocity_result_ticks={} window_takeball_still_explicit_zero_result_ticks={} window_takeball_still_result_suppressed_ticks={} window_takeball_state_entries={} window_takeball_state_exits={} window_waypoint_queries={} window_waypoint_follow={} window_waypoint_disarmed={} window_waypoint_carrier={} window_waypoint_chaser={} window_waypoint_crowded={} window_waypoint_default={} last_waypoint_exit={} window_boundary_velocity_clamp_ticks={} window_boundary_position_clamp_ticks={} window_move_no_fresh_result_ticks={} window_move_explicit_zero_result_ticks={} window_move_result_suppressed_ticks={} window_move_integrated_ticks={} window_move_integration_stall_ticks={} window_move_boundary_clamp_ticks={} handler_velocity_result=({:.3},{:.3}) applied_velocity=({:.3},{:.3}) pre_move_velocity=({:.3},{:.3}) post_boundary_velocity=({:.3},{:.3}) boundary_velocity_delta={:.3} boundary_velocity_clamped={} pre_boundary_pos=({:.2},{:.2}) boundary_position_delta={:.3} boundary_position_clamped={} boundary_clamped={} route_index={} route_count={} route_completed={} route_target_valid={} route_target=({:.2},{:.2}) route_gap={:.2} route_velocity_alignment={:.3} route_context=NOT_CONFIRMED_ACTIVE_TARGET ball_gap={:.2} still_ticks={} pre_move_velocity_still_ticks={} low_pre_move_velocity_still_ticks={} path_u={:.3} net_u={:.3} classification=PERIODIC_WINDOW_RAW_NOT_VERDICT",
-                    id, t_ms, group, state, self.in_state_time,
-                    self.contact_ticks, self.stretch_ticks, self.tackle_cooldown,
-                    pos.x, pos.y, t.last_velocity_update_kind, t.last_velocity_result_present, t.last_velocity_result_state,
-                    t.win_full_ai_ticks, t.win_velocity_result_ticks, t.win_no_velocity_result_ticks,
-                    t.win_zero_velocity_result_ticks, t.win_zero_applied_velocity_ticks, t.win_lod_skip_ticks,
-                    t.win_takeball_full_ai_ticks, t.win_takeball_velocity_result_ticks,
-                    t.win_takeball_no_velocity_result_ticks, t.win_takeball_zero_velocity_result_ticks,
-                    t.win_takeball_zero_applied_velocity_ticks, t.win_takeball_motion_ticks,
-                    t.win_takeball_still_ticks, t.win_takeball_pre_move_velocity_still_ticks,
-                    t.win_takeball_still_no_velocity_result_ticks,
-                    t.win_takeball_still_explicit_zero_result_ticks,
-                    t.win_takeball_still_result_suppressed_ticks,
-                    t.win_takeball_state_entries, t.win_takeball_state_exits,
-                    t.win_waypoint_queries.get(), t.win_waypoint_follow.get(),
-                    t.win_waypoint_disarmed.get(), t.win_waypoint_carrier.get(),
-                    t.win_waypoint_chaser.get(), t.win_waypoint_crowded.get(),
-                    t.win_waypoint_default.get(), t.last_waypoint_exit.get(),
-                    t.win_boundary_velocity_clamp_ticks, t.win_boundary_position_clamp_ticks,
-                    t.win_move_no_fresh_result_ticks, t.win_move_explicit_zero_result_ticks,
-                    t.win_move_result_suppressed_ticks, t.win_move_integrated_ticks,
-                    t.win_move_integration_stall_ticks, t.win_move_boundary_clamp_ticks,
-                    t.last_velocity_result.x, t.last_velocity_result.y,
-                    t.last_velocity_applied.x, t.last_velocity_applied.y,
-                    pre_move_velocity.x, pre_move_velocity.y,
-                    vel.x, vel.y, boundary_velocity_delta, boundary_velocity_clamped,
-                    pre_boundary_position.x, pre_boundary_position.y,
-                    boundary_position_delta, boundary_position_clamped, boundary_clamped,
-                    route_index, route_count, route_completed, route_target_valid,
-                    route_target_pos.x, route_target_pos.y, route_gap,
-                    route_velocity_alignment,
-                    ball_gap, t.win_still, t.win_pre_move_velocity_still,
-                    t.win_low_pre_move_velocity_still, t.win_path, net
-                );
-            }
             t.win_start = pos;
-            t.win_start_t_ms = t_ms;
             t.win_path = 0.0;
             t.win_ticks = 0;
             t.win_reversals = 0;
             t.win_reversals_in_state = 0;
             t.win_state_changes = 0;
             t.win_still = 0;
-            t.win_pre_move_velocity_still = 0;
-            t.win_low_pre_move_velocity_still = 0;
-            t.win_boundary_velocity_clamp_ticks = 0;
-            t.win_boundary_position_clamp_ticks = 0;
-            t.win_move_no_fresh_result_ticks = 0;
-            t.win_move_explicit_zero_result_ticks = 0;
-            t.win_move_result_suppressed_ticks = 0;
-            t.win_move_integrated_ticks = 0;
-            t.win_move_integration_stall_ticks = 0;
-            t.win_move_boundary_clamp_ticks = 0;
-            t.win_full_ai_ticks = 0;
-            t.win_velocity_result_ticks = 0;
-            t.win_no_velocity_result_ticks = 0;
-            t.win_zero_velocity_result_ticks = 0;
-            t.win_zero_applied_velocity_ticks = 0;
-            t.win_lod_skip_ticks = 0;
-            t.win_takeball_full_ai_ticks = 0;
-            t.win_takeball_velocity_result_ticks = 0;
-            t.win_takeball_no_velocity_result_ticks = 0;
-            t.win_takeball_zero_velocity_result_ticks = 0;
-            t.win_takeball_zero_applied_velocity_ticks = 0;
-            t.win_takeball_motion_ticks = 0;
-            t.win_takeball_still_ticks = 0;
-            t.win_takeball_pre_move_velocity_still_ticks = 0;
-            t.win_takeball_still_no_velocity_result_ticks = 0;
-            t.win_takeball_still_explicit_zero_result_ticks = 0;
-            t.win_takeball_still_result_suppressed_ticks = 0;
-            t.win_takeball_state_entries = 0;
-            t.win_takeball_state_exits = 0;
-            t.win_waypoint_queries.set(0);
-            t.win_waypoint_follow.set(0);
-            t.win_waypoint_disarmed.set(0);
-            t.win_waypoint_carrier.set(0);
-            t.win_waypoint_chaser.set(0);
-            t.win_waypoint_crowded.set(0);
-            t.win_waypoint_default.set(0);
-            t.last_waypoint_exit.set("NOT_QUERIED");
         }
     }
 
-    /// Can he play the ball at all right now? Sent-off players and players
-    /// on the floor from an injury or a missed challenge cannot.
+    /// Can he play the ball at all right now? Not while he is on the floor,
+    /// from an injury or a challenge he missed.
     #[inline]
     pub fn can_play_ball(&self) -> bool {
-        !self.off_pitch && !matches!(self.state, PlayerState::Injured | PlayerState::Recovering)
+        !matches!(self.state, PlayerState::Injured | PlayerState::Recovering)
     }
 
     /// The save model has settled a shot on him. In the air or on the floor
@@ -2560,10 +2249,7 @@ impl MatchPlayer {
     pub fn should_follow_waypoints(&self, ctx: &StateProcessingContext) -> bool {
         let exit = self.waypoint_exit(ctx);
         #[cfg(feature = "match-logs")]
-        {
-            WaypointCensus::note(ctx, exit);
-            self.motion_trace.note_waypoint_exit(exit);
-        }
+        WaypointCensus::note(ctx, exit);
         exit.follows()
     }
 
@@ -2621,10 +2307,9 @@ impl MatchPlayer {
     }
 }
 
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, PartialEq)]
 pub struct MatchPlayerLite {
     pub id: u32,
-    pub team_id: u32,
     pub position: Vector3<f32>,
     pub tactical_positions: PlayerPositionType,
 }
@@ -2647,7 +2332,6 @@ impl From<&MatchPlayer> for MatchPlayerLite {
     fn from(player: &MatchPlayer) -> Self {
         MatchPlayerLite {
             id: player.id,
-            team_id: player.team_id,
             position: player.position,
             tactical_positions: player.tactical_position.current_position,
         }
@@ -2742,36 +2426,6 @@ mod tests {
         );
         assert_eq!(p.state, PlayerState::Forward(ForwardState::Dribbling));
         assert_eq!(p.in_state_time, 0, "transition must reset the state timer");
-    }
-
-    #[cfg(feature = "match-logs")]
-    #[test]
-    fn takeball_transition_window_counters_track_entries_and_exits() {
-        let mut p = build_player(PlayerPositionType::MidfielderCenter);
-        assert_eq!(p.motion_trace.win_takeball_state_entries, 0);
-        assert_eq!(p.motion_trace.win_takeball_state_exits, 0);
-
-        p.transition_to(
-            PlayerState::Midfielder(MidfielderState::TakeBall),
-            TransitionSource::Handler,
-        );
-        assert_eq!(p.motion_trace.win_takeball_state_entries, 1);
-        assert_eq!(p.motion_trace.win_takeball_state_exits, 0);
-
-        p.transition_to(
-            PlayerState::Midfielder(MidfielderState::Standing),
-            TransitionSource::Handler,
-        );
-        assert_eq!(p.motion_trace.win_takeball_state_entries, 1);
-        assert_eq!(p.motion_trace.win_takeball_state_exits, 1);
-
-        // Repeating the same state is not an entry or an exit.
-        p.transition_to(
-            PlayerState::Midfielder(MidfielderState::Standing),
-            TransitionSource::Handler,
-        );
-        assert_eq!(p.motion_trace.win_takeball_state_entries, 1);
-        assert_eq!(p.motion_trace.win_takeball_state_exits, 1);
     }
 
     #[test]
@@ -2937,41 +2591,6 @@ mod tests {
         assert!((15..=25).contains(&ticks), "{ticks} ticks in the air");
         assert!(!keeper.is_hopping(), "still on a hop after landing");
         assert_eq!(keeper.vertical_speed, 0.0);
-    }
-
-    #[test]
-    fn move_to_recovers_non_finite_velocity_per_axis() {
-        let mut player = build_player(PlayerPositionType::MidfielderCenter);
-        let start = player.position;
-        player.velocity.x = 0.5;
-        player.velocity.y = f32::NAN;
-        player.velocity.z = f32::INFINITY;
-
-        player.move_to();
-
-        assert!((player.position.x - (start.x + 0.5)).abs() < 1.0e-6);
-        assert!((player.position.y - start.y).abs() < 1.0e-6);
-        assert_eq!(player.velocity.x, 0.5);
-        assert_eq!(player.velocity.y, 0.0);
-        assert_eq!(player.velocity.z, 0.0);
-        assert!(player.position.x.is_finite() && player.position.y.is_finite());
-    }
-
-    #[test]
-    fn move_to_recovers_non_finite_position_per_axis() {
-        let mut player = build_player(PlayerPositionType::MidfielderCenter);
-        let start = player.position;
-        player.position.x = f32::NAN;
-        player.velocity.x = 0.5;
-        player.velocity.y = 0.25;
-
-        player.move_to();
-
-        assert!((player.position.x - start.x).abs() < 1.0e-6);
-        assert!((player.position.y - (start.y + 0.25)).abs() < 1.0e-6);
-        assert_eq!(player.velocity.x, 0.0);
-        assert_eq!(player.velocity.y, 0.25);
-        assert!(player.position.x.is_finite() && player.position.y.is_finite());
     }
 
     #[test]

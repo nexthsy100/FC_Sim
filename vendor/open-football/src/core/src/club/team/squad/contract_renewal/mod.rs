@@ -1,18 +1,19 @@
 use crate::club::player::OwnershipObjective;
 mod expiry;
+mod football;
 mod ownership;
 use crate::ContractClauseType;
 use crate::club::person::Person;
 use crate::club::player::calculators::{ContractValuation, ValuationContext};
 use crate::club::player::contract::RENEWAL_OFFERED_LABEL;
-use crate::club::player::mailbox::RejectionReason;
 use crate::club::player::mailbox::handlers::contract_proposal::{
     ProcessContractHandler, RENEWAL_REJECTED_LABEL,
 };
+use crate::club::player::mailbox::{RejectionReason, RenewingClub};
 use crate::club::player::player::Player;
 use crate::club::player::statistics::StuckCareerScan;
 use crate::club::staff::coach::PlannedRole;
-use crate::club::staff::perception::PotentialEstimator;
+use crate::club::staff::perception::{AbilityEstimator, PotentialEstimator};
 use crate::utils::DateUtils;
 use crate::utils::FormattingUtils;
 use crate::{
@@ -114,6 +115,10 @@ impl ContractRenewalManager {
         let (coach_name, negotiation_skill, judging_ability) =
             Self::resolve_staff(&teams[main_idx]);
         let team_rep_factor = teams[main_idx].reputation.overall_score();
+        let owner = RenewingClub::of(
+            teams[main_idx].club_id,
+            teams.iter().find(|t| t.team_type == TeamType::Main),
+        );
 
         // Mutable: each accepted offer reserves its salary delta against
         // current_bill so subsequent candidates in this same monthly pass
@@ -146,6 +151,7 @@ impl ContractRenewalManager {
         for candidate in candidates {
             let Some(proposal) = Self::candidate_offer(
                 &teams[main_idx],
+                owner,
                 &candidate,
                 date,
                 negotiation_skill,
@@ -174,6 +180,7 @@ impl ContractRenewalManager {
 
     fn candidate_offer(
         team: &Team,
+        owner: RenewingClub,
         candidate: &RenewalCandidate,
         date: NaiveDate,
         negotiation_skill: u8,
@@ -187,6 +194,7 @@ impl ContractRenewalManager {
         let player = team.players.find(candidate.player_id)?;
         Self::offer_for(
             player,
+            owner,
             candidate,
             date,
             negotiation_skill,
@@ -201,6 +209,7 @@ impl ContractRenewalManager {
 
     fn offer_for(
         player_ref: &Player,
+        owner: RenewingClub,
         candidate: &RenewalCandidate,
         date: NaiveDate,
         negotiation_skill: u8,
@@ -223,7 +232,7 @@ impl ContractRenewalManager {
             return None;
         }
 
-        let proposal = Self::build_offer(
+        let mut proposal = Self::build_offer(
             player_ref,
             negotiation_skill,
             judging_ability,
@@ -236,6 +245,7 @@ impl ContractRenewalManager {
             candidate,
             match_highest_used,
         )?;
+        proposal.renewing_club = Some(owner);
 
         // Beyond the yearly attempts cap the club only comes back when the
         // offer puts something materially new on the table — the Bosman /
@@ -548,7 +558,7 @@ impl ContractRenewalManager {
     fn evaluate_for_expiry(player: &Player, date: NaiveDate) -> Option<RenewalCandidate> {
         // A loaned-in player's permanent contract belongs to the parent
         // club; the borrower gets no expiry-day claim on him.
-        if player.is_on_loan() || player.is_retired() {
+        if player.is_on_loan() || player.is_retired() || !player.extension_supported(date) {
             return None;
         }
 
@@ -657,7 +667,10 @@ impl ContractRenewalManager {
         // prime-age player the club has not picked for years now runs his
         // contract down instead — a free exit, which is how these careers
         // actually resolve.
-        if Self::renewal_has_no_football_case(player, date, squad_tier) {
+        if !player.extension_supported(date)
+            || player.mind.career.history.unresolved.is_none()
+                && Self::renewal_has_no_football_case(player, date, squad_tier)
+        {
             return None;
         }
 
@@ -856,7 +869,7 @@ impl ContractRenewalManager {
         match_highest_already_used: bool,
     ) -> Option<PlayerContractProposal> {
         let contract = player.contract.as_ref()?;
-        let ability = player.player_attributes.current_ability;
+        let ability = AbilityEstimator::level_on(player, date);
         let age = DateUtils::age(player.birth_date, date);
 
         let ctx = ValuationContext {
@@ -868,7 +881,7 @@ impl ContractRenewalManager {
             months_remaining: candidate.months_remaining,
             has_market_interest: candidate.has_market_interest,
         };
-        let valuation = ContractValuation::evaluate(player, &ctx);
+        let valuation = ContractValuation::from_performance(player, &ctx, ability);
 
         let (offered, budget_pressure) = Self::negotiated_salary(
             player,
@@ -1102,6 +1115,13 @@ impl ContractRenewalManager {
             if matches!(ask.rejection_reason, Some(RejectionReason::ShortContract)) {
                 proposal.years = proposal.years.max(ask.desired_years);
             }
+            if matches!(
+                ask.rejection_reason,
+                Some(RejectionReason::WantsFirstTeamFootball)
+            ) && ask.desired_years == 1
+            {
+                proposal.years = 1;
+            }
         }
     }
 
@@ -1134,6 +1154,7 @@ impl ContractRenewalManager {
         let (coach_name, skill, judgement) = Self::resolve_staff(parent_team);
         let proposal = Self::offer_for(
             loanee,
+            RenewingClub::of(parent_team.club_id, Some(parent_team)),
             &candidate,
             date,
             skill,
@@ -1169,6 +1190,7 @@ impl ContractRenewalManager {
         let (coach_name, skill, judgement) = Self::resolve_staff(team);
         let proposal = Self::offer_for(
             player,
+            RenewingClub::of(team.club_id, Some(team)),
             &candidate,
             date,
             skill,
@@ -1190,6 +1212,14 @@ impl ContractRenewalManager {
     /// pointless. Gates both the expiry-day last chance and the
     /// Bosman-window / final-panic monthly overrides.
     fn offer_materially_improves(player: &Player, proposal: &PlayerContractProposal) -> bool {
+        if let Some(ask) = &player.pending_contract_ask
+            && matches!(
+                ask.rejection_reason,
+                Some(RejectionReason::WantsFirstTeamFootball)
+            )
+        {
+            return ask.desired_years == 1 && proposal.years == 1;
+        }
         // Full-package check FIRST, independent of any stated ask. The
         // acceptance handler signs off when the total package (base wage
         // plus amortized bonuses / fees / clauses) is at least a 10% uplift
@@ -2215,6 +2245,53 @@ mod expiry_evaluate_tests {
             p.contract = Some(contract);
             p
         }
+    }
+
+    #[test]
+    fn a_confirmed_blockage_matters_to_the_owner_even_without_a_recorded_season() {
+        use crate::club::player::mind::access::{Blockage, CareerAccess};
+        use chrono::Duration;
+        let date = ExpiryFixtures::d(2026, 6, 10);
+        let mut p = ExpiryFixtures::player_with_expiration(date);
+        p.reconcile_ownership(1, date - Duration::days(300));
+        let access = CareerAccess {
+            club: 1,
+            available: true,
+            settled: true,
+            fixtures: Some(0),
+            cause: Some(Blockage::NoProgramme),
+            ..Default::default()
+        };
+        p.mind
+            .career
+            .history
+            .observe(1, date - Duration::days(170), access);
+        p.mind.career.history.waiting_days = 140;
+        p.mind
+            .career
+            .history
+            .observe(1, date - Duration::days(20), access);
+        assert!(!p.extension_supported(date));
+        assert!(
+            ContractRenewalManager::evaluate(&p, date - Duration::days(1), TeamType::U20).is_none()
+        );
+        assert!(ContractRenewalManager::evaluate_for_expiry(&p, date).is_none());
+        let plan = p.plan.as_mut().unwrap();
+        plan.intention.objective = OwnershipObjective::Succeed;
+        plan.intention.horizon = date + Duration::days(60);
+        plan.succession = Some((date, 4));
+        assert!(p.extension_supported(date));
+        assert!(!p.extension_supported(date + Duration::days(20)));
+        let plan = p.plan.as_mut().unwrap();
+        plan.intention.objective = OwnershipObjective::DevelopForService;
+        p.mind.career.history.home = CareerAccess {
+            fixtures: Some(5),
+            starts: 3,
+            minutes: 270,
+            cause: None,
+            ..access
+        };
+        assert!(p.extension_supported(date));
     }
 
     #[test]
