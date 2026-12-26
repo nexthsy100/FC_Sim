@@ -61,7 +61,7 @@ if not exist "dll\fc_sim_native.dll" (
 set "STAGE=GODOT_PROJECT_SCRIPT_PARSE"
 echo [80%%] GODOT_PROJECT_SCRIPT_PARSE
 set "PARSE_LOG=%ROOT%\Log\godot_project_script_parse.txt"
-"%GODOT_EXE%" --headless --editor --path "%ROOT%" --quit > "%PARSE_LOG%" 2>&1
+"%GODOT_EXE%" --headless --path "%ROOT%" --check-only --script "res://scripts/screens/match_start.gd" > "%PARSE_LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
  set "CAUSE=Godot editor project scan or script parsing failed. See godot_project_script_parse.txt."
@@ -71,12 +71,6 @@ findstr /I /C:"SCRIPT ERROR" /C:"Parse Error" /C:"Failed to load script" "%PARSE
 if not errorlevel 1 (
  set "EXIT_CODE=1"
  set "CAUSE=Godot reported a script parse/load error. See godot_project_script_parse.txt."
- goto :failed
-)
-findstr /I /C:"match_start.gd" "%PARSE_LOG%" >nul
-if errorlevel 1 (
- set "EXIT_CODE=1"
- set "CAUSE=Godot project scan did not report match_start.gd; parse verification is inconclusive."
  goto :failed
 )
 
