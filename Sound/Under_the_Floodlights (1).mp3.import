@@ -3,12 +3,11 @@
 importer="mp3"
 type="AudioStreamMP3"
 uid="uid://dirccdnywu2og"
-path="res://.godot/imported/Under_the_Floodlights (1).mp3-6732b030a8ccdd89d173ade704e0542a.mp3str"
+valid=false
 
 [deps]
 
 source_file="res://Sound/Under_the_Floodlights (1).mp3"
-dest_files=["res://.godot/imported/Under_the_Floodlights (1).mp3-6732b030a8ccdd89d173ade704e0542a.mp3str"]
 
 [params]
 

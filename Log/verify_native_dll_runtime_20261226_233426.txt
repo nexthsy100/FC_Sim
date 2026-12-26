@@ -1,0 +1,138 @@
+WorkerThreadPool: 8 threads, 2 max low-priority.
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+TextServer: Added interface "Dummy"
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
+Using "default" pen tablet driver...
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)".
+CORE API HASH: 2004498165
+EDITOR API HASH: 1696660745
+SceneTreeFTI: traversal method DEFAULT
+Loading resource: res://scripts/systems/test_database.gd remapped: res://scripts/systems/test_database.gd
+Completed load for: 'res://scripts/systems/test_database.gd' remapped 'res://scripts/systems/test_database.gd' at thread -1
+Loading resource: res://scripts/systems/native_load_probe.gd remapped: res://scripts/systems/native_load_probe.gd
+Completed load for: 'res://scripts/systems/native_load_probe.gd' remapped 'res://scripts/systems/native_load_probe.gd' at thread -1
+Loading resource: res://scripts/systems/career_profile.gd remapped: res://scripts/systems/career_profile.gd
+Completed load for: 'res://scripts/systems/career_profile.gd' remapped 'res://scripts/systems/career_profile.gd' at thread -1
+Loading resource: res://scripts/systems/player_career_state.gd remapped: res://scripts/systems/player_career_state.gd
+Completed load for: 'res://scripts/systems/player_career_state.gd' remapped 'res://scripts/systems/player_career_state.gd' at thread -1
+Loading resource: res://scripts/systems/player_career_stats.gd remapped: res://scripts/systems/player_career_stats.gd
+Completed load for: 'res://scripts/systems/player_career_stats.gd' remapped 'res://scripts/systems/player_career_stats.gd' at thread -1
+Loading resource: res://scripts/systems/player_career_growth.gd remapped: res://scripts/systems/player_career_growth.gd
+Completed load for: 'res://scripts/systems/player_career_growth.gd' remapped 'res://scripts/systems/player_career_growth.gd' at thread -1
+Loading resource: res://scripts/systems/fc_training_game_data.gd remapped: res://scripts/systems/fc_training_game_data.gd
+Completed load for: 'res://scripts/systems/fc_training_game_data.gd' remapped 'res://scripts/systems/fc_training_game_data.gd' at thread -1
+Loading resource: res://scripts/systems/fc_training_scene_router.gd remapped: res://scripts/systems/fc_training_scene_router.gd
+Completed load for: 'res://scripts/systems/fc_training_scene_router.gd' remapped 'res://scripts/systems/fc_training_scene_router.gd' at thread -1
+Loading resource: res://scripts/systems/fc_training_audio_settings.gd remapped: res://scripts/systems/fc_training_audio_settings.gd
+Completed load for: 'res://scripts/systems/fc_training_audio_settings.gd' remapped 'res://scripts/systems/fc_training_audio_settings.gd' at thread -1
+Loading resource: res://scripts/systems/match_balance_settings.gd remapped: res://scripts/systems/match_balance_settings.gd
+Completed load for: 'res://scripts/systems/match_balance_settings.gd' remapped 'res://scripts/systems/match_balance_settings.gd' at thread -1
+Loading resource: res://scripts/systems/fc_training_game_state.gd remapped: res://scripts/systems/fc_training_game_state.gd
+Completed load for: 'res://scripts/systems/fc_training_game_state.gd' remapped 'res://scripts/systems/fc_training_game_state.gd' at thread -1
+Loading resource: res://scripts/systems/fixture_match_runner.gd remapped: res://scripts/systems/fixture_match_runner.gd
+Completed load for: 'res://scripts/systems/fixture_match_runner.gd' remapped 'res://scripts/systems/fixture_match_runner.gd' at thread -1
+Loading resource: res://scripts/systems/league_standings.gd remapped: res://scripts/systems/league_standings.gd
+Completed load for: 'res://scripts/systems/league_standings.gd' remapped 'res://scripts/systems/league_standings.gd' at thread -1
+Loading resource: res:// remapped: res://
+Failed loading resource: res://
+ERROR: Resource file not found: res:// (expected type: unknown)
+   at: _load (core/io/resource_loader.cpp:325)
+Completed load for: 'res://' remapped 'res://' at thread -1
+ERROR: Failed to instantiate an autoload, can't load from path: .
+   at: start (main/main.cpp:4533)
+Loaded system CA certificates
+Loading resource: res://scenes/game_start.tscn remapped: res://scenes/game_start.tscn
+Loading resource: res://scripts/screens/game_start.gd remapped: res://scripts/screens/game_start.gd
+Completed load for: 'res://scripts/screens/game_start.gd' remapped 'res://scripts/screens/game_start.gd' at thread -1
+Loading resource: res://themes/mobile_readable_theme.tres remapped: res://themes/mobile_readable_theme.tres
+Completed load for: 'res://themes/mobile_readable_theme.tres' remapped 'res://themes/mobile_readable_theme.tres' at thread -1
+Loading resource: res://assets/ui/GameStart/Gamestart_BG_01.png remapped: res://assets/ui/GameStart/Gamestart_BG_01.png
+Loading resource: res://.godot/imported/Gamestart_BG_01.png-fc062c24c378f44e9d70828b97bc8cf2.ctex remapped: res://.godot/imported/Gamestart_BG_01.png-fc062c24c378f44e9d70828b97bc8cf2.ctex
+ERROR: Unable to open file: res://.godot/imported/Gamestart_BG_01.png-fc062c24c378f44e9d70828b97bc8cf2.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+Failed loading resource: res://.godot/imported/Gamestart_BG_01.png-fc062c24c378f44e9d70828b97bc8cf2.ctex
+ERROR: Failed loading resource: res://.godot/imported/Gamestart_BG_01.png-fc062c24c378f44e9d70828b97bc8cf2.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+Failed loading resource: res://assets/ui/GameStart/Gamestart_BG_01.png
+ERROR: Failed loading resource: res://assets/ui/GameStart/Gamestart_BG_01.png.
+   at: _load (core/io/resource_loader.cpp:317)
+Completed load for: 'res://assets/ui/GameStart/Gamestart_BG_01.png' remapped 'res://assets/ui/GameStart/Gamestart_BG_01.png' at thread -1
+Loading resource: res://scenes/common/buttons/primary_button.tscn remapped: res://scenes/common/buttons/primary_button.tscn
+Loading resource: res://assets/ui/buttons/button_001.png remapped: res://assets/ui/buttons/button_001.png
+Loading resource: res://.godot/imported/button_001.png-91091d5b25e9cf4a560d27c1d0d8d8bb.ctex remapped: res://.godot/imported/button_001.png-91091d5b25e9cf4a560d27c1d0d8d8bb.ctex
+ERROR: Unable to open file: res://.godot/imported/button_001.png-91091d5b25e9cf4a560d27c1d0d8d8bb.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+Failed loading resource: res://.godot/imported/button_001.png-91091d5b25e9cf4a560d27c1d0d8d8bb.ctex
+ERROR: Failed loading resource: res://.godot/imported/button_001.png-91091d5b25e9cf4a560d27c1d0d8d8bb.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+Failed loading resource: res://assets/ui/buttons/button_001.png
+ERROR: Failed loading resource: res://assets/ui/buttons/button_001.png.
+   at: _load (core/io/resource_loader.cpp:317)
+Completed load for: 'res://assets/ui/buttons/button_001.png' remapped 'res://assets/ui/buttons/button_001.png' at thread -1
+ERROR: res://scenes/common/buttons/primary_button.tscn:7 - Parse Error: [ext_resource] referenced non-existent resource at: res://assets/ui/buttons/button_001.png.
+   at: _printerr (scene/resources/resource_format_text.cpp:41)
+ERROR: res://scenes/common/buttons/primary_button.tscn:7 - Parse Error: [ext_resource] referenced non-existent resource at: res://assets/ui/buttons/button_001.png.
+   at: _printerr (scene/resources/resource_format_text.cpp:41)
+Failed loading resource: res://scenes/common/buttons/primary_button.tscn
+ERROR: Failed loading resource: res://scenes/common/buttons/primary_button.tscn.
+   at: _load (core/io/resource_loader.cpp:317)
+Completed load for: 'res://scenes/common/buttons/primary_button.tscn' remapped 'res://scenes/common/buttons/primary_button.tscn' at thread -1
+Loading resource: res://scenes/common/buttons/secondary_button.tscn remapped: res://scenes/common/buttons/secondary_button.tscn
+Completed load for: 'res://scenes/common/buttons/secondary_button.tscn' remapped 'res://scenes/common/buttons/secondary_button.tscn' at thread -1
+Loading resource: res://scenes/common/buttons/danger_button.tscn remapped: res://scenes/common/buttons/danger_button.tscn
+Completed load for: 'res://scenes/common/buttons/danger_button.tscn' remapped 'res://scenes/common/buttons/danger_button.tscn' at thread -1
+Loading resource: res://scenes/common/buttons/icon_button.tscn remapped: res://scenes/common/buttons/icon_button.tscn
+Completed load for: 'res://scenes/common/buttons/icon_button.tscn' remapped 'res://scenes/common/buttons/icon_button.tscn' at thread -1
+Loading resource: res://scenes/common/popups/confirm_popup.tscn remapped: res://scenes/common/popups/confirm_popup.tscn
+Loading resource: res://scripts/ui/common_confirm_popup.gd remapped: res://scripts/ui/common_confirm_popup.gd
+Completed load for: 'res://scripts/ui/common_confirm_popup.gd' remapped 'res://scripts/ui/common_confirm_popup.gd' at thread -1
+ERROR: res://scenes/common/popups/confirm_popup.tscn:89 - Parse Error: [ext_resource] referenced non-existent resource at: res://scenes/common/buttons/primary_button.tscn.
+   at: _printerr (scene/resources/resource_format_text.cpp:41)
+Completed load for: 'res://scenes/common/popups/confirm_popup.tscn' remapped 'res://scenes/common/popups/confirm_popup.tscn' at thread -1
+ERROR: res://scenes/game_start.tscn:27 - Parse Error: [ext_resource] referenced non-existent resource at: res://assets/ui/GameStart/Gamestart_BG_01.png.
+   at: _printerr (scene/resources/resource_format_text.cpp:41)
+ERROR: res://scenes/game_start.tscn:91 - Parse Error: [ext_resource] referenced non-existent resource at: res://scenes/common/buttons/primary_button.tscn.
+   at: _printerr (scene/resources/resource_format_text.cpp:41)
+ERROR: res://scenes/game_start.tscn:99 - Parse Error: [ext_resource] referenced non-existent resource at: res://scenes/common/buttons/primary_button.tscn.
+   at: _printerr (scene/resources/resource_format_text.cpp:41)
+Completed load for: 'res://scenes/game_start.tscn' remapped 'res://scenes/game_start.tscn' at thread -1
+WARNING: Node 'SafeArea/RootLayout/MainLayout/ActionButtons/ContinueButton' was modified from inside an instance, but it has vanished.
+   at: instantiate (scene/resources/packed_scene.cpp:312)
+WARNING: Node 'SafeArea/RootLayout/MainLayout/ActionButtons/NewCareerButton' was modified from inside an instance, but it has vanished.
+   at: instantiate (scene/resources/packed_scene.cpp:312)
+WARNING: Node 'Center/Panel/Content/Actions/ConfirmButton' was modified from inside an instance, but it has vanished.
+   at: instantiate (scene/resources/packed_scene.cpp:312)
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+ERROR: [FC_SIM_NATIVE_LOAD] status=NOT_LOADED class=OpenFootballRuntime
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scripts/systems/native_load_probe.gd:5)
+[CareerProfile] PROFILE_LOADED name=윤홍 club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=38 schema=1
+[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
+[MatchBalanceSettings] READY values={"box_approach":0.479999989271164,"box_strike":0.649999985471368,"evasion_edge":0.849999981001019,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.899999979883432,"shot_settle_ms":900000.0} source=USER_CONFIG
+[SeasonSchedule] SOURCE_LOADED path=user://season_schedule.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+ERROR: Node not found: "Center/Panel/Content/Actions/ConfirmButton" (relative to "/root/GameStart/ConfirmPopup").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/common_confirm_popup.gd:9)
+SCRIPT ERROR: Invalid access to property or key 'pressed' on a base object of type 'null instance'.
+   at: _ready (res://scripts/ui/common_confirm_popup.gd:15)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scripts/ui/common_confirm_popup.gd:15)
+ERROR: Node not found: "SafeArea/RootLayout/MainLayout/ActionButtons/ContinueButton" (relative to "/root/GameStart").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/screens/game_start.gd:3)
+SCRIPT ERROR: Invalid assignment of property or key 'visible' with value of type 'bool' on a base object of type 'null instance'.
+   at: _ready (res://scripts/screens/game_start.gd:11)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scripts/screens/game_start.gd:11)
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"

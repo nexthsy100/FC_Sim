@@ -1,0 +1,3 @@
+STAGE=RUN_1_LIVE_MATCH
+EXIT_CODE=1
+CAUSE=Cargo test failed. See shot_only.txt.
