@@ -70,6 +70,7 @@ pub(crate) use engine::{
     MATCH_EXTRA_TIME_MS,
     MATCH_HALF_TIME_MS,
     MATCH_TIME_MS,
+    MATCH_TIME_INCREMENT_MS,
     MAX_OWNER_TRACK_DISTANCE,
     MatchCoach,
     MatchContext,
