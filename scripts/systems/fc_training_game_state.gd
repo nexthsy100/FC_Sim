@@ -402,6 +402,7 @@ func complete_training_reward(earned_exp: int, stat_key: String, earned_stat_xp:
 	var native_result: Variant = JSON.parse_string(native_json)
 	if not native_result is Dictionary or str(native_result.get("status", "")) != "CAREER_TRAINING_OK":
 		var native_error := str(native_result.get("error", "공식 훈련 실행 결과를 해석할 수 없습니다.")) if native_result is Dictionary else "공식 훈련 결과 JSON이 올바르지 않습니다."
+		push_error("[GameState] OPEN_FOOTBALL_TRAINING_FAILED native_id=%d training=%s reason=%s" % [native_id, native_training_name, native_error])
 		return {"success": false, "reason": native_error, "growth": {}}
 	var native_player_state: Variant = native_result.get("player_state", {})
 	if not native_player_state is Dictionary or not native_player_state.has("of_player_skills"):
