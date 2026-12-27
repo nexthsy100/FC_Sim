@@ -9,7 +9,6 @@ const REQUIRED_LIVE_API := [
 	"queue_live_player_action",
 	"cancel_live_fixture",
 	"finish_live_fixture",
-	"update_live_fixture_balance",
 	"advance_half_time_movement",
 	"start_second_half"
 ]
@@ -113,72 +112,20 @@ func _on_settings_pressed() -> void:
 
 func _build_live_balance_controls() -> void:
 	var dialog := $SettingsDialog as AcceptDialog
-	dialog.dialog_text = "경기 밸런스 · 경기 중 변경하면 다음 엔진 틱부터 적용됩니다."
+	dialog.dialog_text = "경기 중에는 밸런스 설정을 변경할 수 없습니다."
 	var content := VBoxContainer.new()
-	content.name = "LiveBalanceControls"
-	content.add_theme_constant_override("separation", 8)
+	content.name = "MatchSettingsNotice"
+	content.add_theme_constant_override("separation", 12)
 	dialog.add_child(content)
-	for key in MatchBalanceSettings.get_setting_keys():
-		var limits: Vector3 = MatchBalanceSettings.LIMITS[key]
-		var row := VBoxContainer.new()
-		row.add_theme_constant_override("separation", 3)
-		var heading := HBoxContainer.new()
-		var name_label := Label.new()
-		name_label.text = _live_balance_label(key)
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		heading.add_child(name_label)
-		var value_label := Label.new()
-		value_label.text = _live_balance_format(key, MatchBalanceSettings.get_value(key))
-		heading.add_child(value_label)
-		row.add_child(heading)
-		var slider := HSlider.new()
-		slider.min_value = limits.x
-		slider.max_value = limits.y
-		slider.step = limits.z
-		slider.value = MatchBalanceSettings.get_value(key)
-		slider.custom_minimum_size.y = 28
-		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slider.value_changed.connect(_on_live_balance_preview_changed.bind(key, value_label))
-		slider.drag_ended.connect(_on_live_balance_slider_committed.bind(key, slider, value_label))
-		slider.focus_exited.connect(_on_live_balance_slider_focus_exited.bind(key, slider, value_label))
-		row.add_child(slider)
-		content.add_child(row)
-
-
-func _on_live_balance_preview_changed(value: float, key: String, value_label: Label) -> void:
-	value_label.text = _live_balance_format(key, value)
-
-
-func _on_live_balance_slider_committed(_changed: bool, key: String, slider: HSlider, value_label: Label) -> void:
-	_commit_live_balance_value(key, slider, value_label)
-
-
-func _on_live_balance_slider_focus_exited(key: String, slider: HSlider, value_label: Label) -> void:
-	_commit_live_balance_value(key, slider, value_label)
-
-
-func _commit_live_balance_value(key: String, slider: HSlider, value_label: Label) -> void:
-	if is_equal_approx(slider.value, MatchBalanceSettings.get_value(key)):
-		return
-	if not MatchBalanceSettings.set_value(key, slider.value):
-		slider.set_value_no_signal(MatchBalanceSettings.get_value(key))
-		value_label.text = _live_balance_format(key, MatchBalanceSettings.get_value(key))
-		return
-	value_label.text = _live_balance_format(key, MatchBalanceSettings.get_value(key))
-	if _started and _live_session_id > 0:
-		var updated := FixtureMatchRunner.update_live_fixture_balance(_live_session_id)
-		if not bool(updated.get("success", false)):
-			push_error("[MatchStart] LIVE_BALANCE_UPDATE_FAILED key=%s error=%s" % [key, updated.get("error", "unknown")])
-		else:
-			var update_payload: Dictionary = updated.get("payload", {})
-			print("[MatchStart] LIVE_BALANCE_UPDATE_QUEUED fixture_id=", str(update_payload.get("fixture_id", _fixture_id)),
-				" session=", _live_session_id,
-				" revision=", int(update_payload.get("revision", 0)),
-				" changed_key=", key,
-				" changed_value=", _live_balance_format(key, MatchBalanceSettings.get_value(key)),
-				" applies=NEXT_ADVANCE_TICK; WAIT_FOR_MatchBalanceTickApplied")
-	else:
-		print("[MatchStart] LIVE_BALANCE_SAVED_FOR_NEXT_FIXTURE key=", key)
+	var balance_button := Button.new()
+	balance_button.text = "밸런스"
+	balance_button.disabled = true
+	balance_button.custom_minimum_size.y = 54
+	content.add_child(balance_button)
+	var message := Label.new()
+	message.text = "경기 중 변경이 불가능합니다. 밸런스 설정은 커리어 홈의 설정 메뉴에서 경기 시작 전에 변경해 주세요."
+	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(message)
 
 
 func _live_balance_label(key: String) -> String:
