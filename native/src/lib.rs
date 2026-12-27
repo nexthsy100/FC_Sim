@@ -2029,7 +2029,7 @@ fn build_fm_player_for_selection(
     if let Some(saved_training) = player_state.and_then(|value| value.get("of_player_training")) {
         if let Some(performance) = saved_training.get("training_performance").and_then(|value| value.as_f64()) {
             if performance.is_finite() {
-                player.training.training_performance = (performance as f32).clamp(1.0, 20.0);
+                player.training.training_performance = (performance as f32).clamp(0.0, 20.0);
             }
         }
         if let Some(completed) = saved_training.get("sessions_completed").and_then(|value| value.as_u64()) {
