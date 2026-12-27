@@ -1,8 +1,7 @@
 [FC_Sim] Open Football career lifecycle verification
 [INFO] branch=upgrade/open-football-2.0.0
-[INFO] isolated_run_id=career_lifecycle_verify_11109_5628
+[INFO] isolated_run_id=career_lifecycle_verify_16784_13052
 [INFO] No full match simulation or live match ticks.
-   Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
 warning: variable does not need to be mutable
     --> src\lib.rs:2099:13
      |
@@ -14,15 +13,15 @@ warning: variable does not need to be mutable
      = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
 
 warning: `fc_sim_native` (lib test) generated 1 warning (run `cargo fix --lib -p fc_sim_native --tests` to apply 1 suggestion)
-    Finished `test` profile [optimized + debuginfo] target(s) in 1m 05s
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.66s
      Running unittests src\lib.rs (native\target\debug\build\fc_sim_native/a2d991a342aa2855\out\fc_sim_native-a2d991a342aa2855.exe)
 
 running 5 tests
 test fc_sim_physical_state_bridge_tests::player_load_payload_restores_every_open_football_load_field ... ok
-test fc_sim_physical_state_bridge_tests::open_football_development_snapshot_round_trips_after_blueprint_is_drawn ... ok
-test fc_sim_physical_state_bridge_tests::official_daily_recovery_advances_injury_and_rehabilitation_countdowns_once_per_day ... ok
-test fc_sim_physical_state_bridge_tests::official_post_match_exertion_updates_and_exports_player_physical_state ... ok
 test fc_sim_physical_state_bridge_tests::official_daily_recovery_catches_up_each_missed_career_day_once ... ok
+test fc_sim_physical_state_bridge_tests::official_daily_recovery_advances_injury_and_rehabilitation_countdowns_once_per_day ... ok
+test fc_sim_physical_state_bridge_tests::open_football_development_snapshot_round_trips_after_blueprint_is_drawn ... ok
+test fc_sim_physical_state_bridge_tests::official_post_match_exertion_updates_and_exports_player_physical_state ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 0.04s
 
@@ -37,18 +36,18 @@ warning: variable does not need to be mutable
      = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
 
 warning: `fc_sim_native` (lib test) generated 1 warning (run `cargo fix --lib -p fc_sim_native --tests` to apply 1 suggestion)
-    Finished `test` profile [optimized + debuginfo] target(s) in 0.64s
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.72s
      Running unittests src\lib.rs (native\target\debug\build\fc_sim_native/a2d991a342aa2855\out\fc_sim_native-a2d991a342aa2855.exe)
 
 running 6 tests
 test fc_sim_discipline_bridge_tests::legacy_player_attributes_without_discipline_load_with_default_ledger ... ok
-test fc_sim_discipline_bridge_tests::friendly_fixture_does_not_serve_or_add_competitive_suspensions ... ok
 test fc_sim_discipline_bridge_tests::domestic_suspension_does_not_block_continental_fixture ... ok
+test fc_sim_discipline_bridge_tests::friendly_fixture_does_not_serve_or_add_competitive_suspensions ... ok
 test fc_sim_discipline_bridge_tests::suspension_is_served_only_when_player_misses_competitive_fixture ... ok
-test fc_sim_discipline_bridge_tests::legacy_generic_ban_migrates_to_one_domestic_suspension ... ok
 test fc_sim_discipline_bridge_tests::yellow_accumulation_creates_and_persists_domestic_suspension ... ok
+test fc_sim_discipline_bridge_tests::legacy_generic_ban_migrates_to_one_domestic_suspension ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 47 filtered out; finished in 0.05s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 47 filtered out; finished in 0.06s
 
 warning: variable does not need to be mutable
     --> src\lib.rs:2099:13
@@ -61,14 +60,14 @@ warning: variable does not need to be mutable
      = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
 
 warning: `fc_sim_native` (lib test) generated 1 warning (run `cargo fix --lib -p fc_sim_native --tests` to apply 1 suggestion)
-    Finished `test` profile [optimized + debuginfo] target(s) in 0.60s
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.69s
      Running unittests src\lib.rs (native\target\debug\build\fc_sim_native/a2d991a342aa2855\out\fc_sim_native-a2d991a342aa2855.exe)
 
 running 2 tests
 test career_training_skill_mapping_tests::every_fc_sim_field_and_goalkeeper_training_attribute_maps_to_open_football ... ok
 test career_training_skill_mapping_tests::saved_career_skills_are_restored_into_the_match_player ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.03s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.05s
 
 [0%] FC_Sim focused checks and Release DLL build
 [INFO] PROJECT=D:\FC\FC_Sim
@@ -111,17 +110,13 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [TRAINING_REWARD_CHECK_OK] SUCCESS_BASELINE_PLAYER_STATE_SAVED
 [TRAINING_REWARD_CHECK_OK] SUCCESS_BASELINE_GROWTH_SAVED
 [FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
-ERROR: Can't free a RefCounted object.
-   at: callp (core/object/object.cpp:781)
+[GameState] OPEN_FOOTBALL_TRAINING_RESULT native_id=4294110591 payload={"error":"Could not restore Open Football skills for cccc (4294110591): missing field `technical`","status":"CAREER_TRAINING_FAILED"}
+ERROR: [GameState] OPEN_FOOTBALL_TRAINING_FAILED native_id=4294110591 training=골 결정력 reason=Could not restore Open Football skills for cccc (4294110591): missing field `technical`
+   at: push_error (core/variant/variant_utility.cpp:1023)
    GDScript backtrace (most recent call first):
-       [0] complete_training_reward (res://scripts/systems/fc_training_game_state.gd:400)
+       [0] complete_training_reward (res://scripts/systems/fc_training_game_state.gd:405)
        [1] _run (res://tools/verify_fc_training_reward_integration.gd:147)
-SCRIPT ERROR: Attempted to free a RefCounted object.
-   at: complete_training_reward (res://scripts/systems/fc_training_game_state.gd:400)
-   GDScript backtrace (most recent call first):
-       [0] complete_training_reward (res://scripts/systems/fc_training_game_state.gd:400)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:147)
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_REWARD_COMMITTED: 
+ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_REWARD_COMMITTED: Could not restore Open Football skills for cccc (4294110591): missing field `technical`
    at: push_error (core/variant/variant_utility.cpp:1023)
    GDScript backtrace (most recent call first):
        [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
@@ -131,11 +126,11 @@ ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_TRAINING_POINTS_20_TO_15
    GDScript backtrace (most recent call first):
        [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
        [1] _run (res://tools/verify_fc_training_reward_integration.gd:153)
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_FITNESS_9000_TO_7800_WITH_OFFICIAL_SESSION_ADAPTATION
+ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_OFFICIAL_SESSION_UPDATES_FITNESS_FROM_9000
    at: push_error (core/variant/variant_utility.cpp:1023)
    GDScript backtrace (most recent call first):
        [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:155)
+       [1] _run (res://tools/verify_fc_training_reward_integration.gd:156)
 ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_ACTUAL_OPEN_FOOTBALL_SKILLS_PERSISTED
    at: push_error (core/variant/variant_utility.cpp:1023)
    GDScript backtrace (most recent call first):
@@ -191,62 +186,47 @@ ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_TRAINING_FILE_PERSISTED
    GDScript backtrace (most recent call first):
        [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
        [1] _run (res://tools/verify_fc_training_reward_integration.gd:193)
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_PLAYER_STATE_FILE_PERSISTED
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:198)
+[TRAINING_REWARD_CHECK_OK] SUCCESS_PLAYER_STATE_FILE_PERSISTED_WITH_OFFICIAL_FITNESS
 ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_GROWTH_FILE_PERSISTED
    at: push_error (core/variant/variant_utility.cpp:1023)
    GDScript backtrace (most recent call first):
        [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
        [1] _run (res://tools/verify_fc_training_reward_integration.gd:201)
+[TRAINING_REWARD_CHECK_OK] ROLLBACK_BASELINE_TRAINING_FILE_SAVED
 [TRAINING_REWARD_CHECK_OK] ROLLBACK_BASELINE_PLAYER_STATE_SAVED
 [TRAINING_REWARD_CHECK_OK] ROLLBACK_BASELINE_GROWTH_SAVED
 [FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=9000 fitness=8500 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
-ERROR: Can't free a RefCounted object.
-   at: callp (core/object/object.cpp:781)
+[GameState] OPEN_FOOTBALL_TRAINING_RESULT native_id=4294110591 payload={"error":"Could not restore Open Football skills for cccc (4294110591): missing field `technical`","status":"CAREER_TRAINING_FAILED"}
+ERROR: [GameState] OPEN_FOOTBALL_TRAINING_FAILED native_id=4294110591 training=프리킥 reason=Could not restore Open Football skills for cccc (4294110591): missing field `technical`
+   at: push_error (core/variant/variant_utility.cpp:1023)
    GDScript backtrace (most recent call first):
-       [0] complete_training_reward (res://scripts/systems/fc_training_game_state.gd:400)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:228)
-SCRIPT ERROR: Attempted to free a RefCounted object.
-   at: complete_training_reward (res://scripts/systems/fc_training_game_state.gd:400)
-   GDScript backtrace (most recent call first):
-       [0] complete_training_reward (res://scripts/systems/fc_training_game_state.gd:400)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:228)
+       [0] complete_training_reward (res://scripts/systems/fc_training_game_state.gd:405)
+       [1] _run (res://tools/verify_fc_training_reward_integration.gd:229)
 [TRAINING_REWARD_CHECK_OK] FORCED_GROWTH_SAVE_FAILURE_REPORTED
 [TRAINING_REWARD_CHECK_OK] ROLLBACK_TRAINING_POINTS_HISTORY_AND_DATE_RESTORED
 [TRAINING_REWARD_CHECK_OK] ROLLBACK_PLAYER_FITNESS_RESTORED
 [TRAINING_REWARD_CHECK_OK] ROLLBACK_GROWTH_LEDGER_RESTORED_IN_MEMORY
-ERROR: [TRAINING_REWARD_CHECK_FAILED] ROLLBACK_TRAINING_FILE_RESTORED
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:241)
+[TRAINING_REWARD_CHECK_OK] ROLLBACK_TRAINING_FILE_RESTORED
 [TRAINING_REWARD_CHECK_OK] ROLLBACK_PLAYER_STATE_FILE_RESTORED
 [TRAINING_REWARD_CHECK_OK] ROLLBACK_GROWTH_FILE_UNCHANGED
 [TRAINING_REWARD_CHECK_OK] STATE_FAILURE_BASELINE_SAVED
 [FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=9000 fitness=8200 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
-ERROR: Can't free a RefCounted object.
-   at: callp (core/object/object.cpp:781)
+[GameState] OPEN_FOOTBALL_TRAINING_RESULT native_id=4294110591 payload={"error":"Could not restore Open Football skills for cccc (4294110591): missing field `technical`","status":"CAREER_TRAINING_FAILED"}
+ERROR: [GameState] OPEN_FOOTBALL_TRAINING_FAILED native_id=4294110591 training=드리블 reason=Could not restore Open Football skills for cccc (4294110591): missing field `technical`
+   at: push_error (core/variant/variant_utility.cpp:1023)
    GDScript backtrace (most recent call first):
-       [0] complete_training_reward (res://scripts/systems/fc_training_game_state.gd:400)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:275)
-SCRIPT ERROR: Attempted to free a RefCounted object.
-   at: complete_training_reward (res://scripts/systems/fc_training_game_state.gd:400)
-   GDScript backtrace (most recent call first):
-       [0] complete_training_reward (res://scripts/systems/fc_training_game_state.gd:400)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:275)
+       [0] complete_training_reward (res://scripts/systems/fc_training_game_state.gd:405)
+       [1] _run (res://tools/verify_fc_training_reward_integration.gd:276)
 [TRAINING_REWARD_CHECK_OK] PLAYER_STATE_SAVE_FAILURE_REPORTED
 [TRAINING_REWARD_CHECK_OK] PLAYER_STATE_SAVE_FAILURE_ROLLS_BACK_MEMORY
 [TRAINING_REWARD_CHECK_OK] PLAYER_STATE_SAVE_FAILURE_LEAVES_TRAINING_DATA_UNCHANGED
 [TRAINING_REWARD_CHECK_OK] PLAYER_STATE_SAVE_FAILURE_LEAVES_GROWTH_UNCHANGED
 [TRAINING_REWARD_CHECK_OK] FROZEN_SOURCE_ATTRIBUTES_UNCHANGED
 [TRAINING_REWARD_CHECK_OK] ISOLATED_TEST_FILES_REMOVED
-[FC_TRAINING_REWARD_INTEGRATION_VERIFY_FAILED] failures=17
-[FAILURE] SUCCESS_REWARD_COMMITTED: 
+[FC_TRAINING_REWARD_INTEGRATION_VERIFY_FAILED] failures=15
+[FAILURE] SUCCESS_REWARD_COMMITTED: Could not restore Open Football skills for cccc (4294110591): missing field `technical`
 [FAILURE] SUCCESS_TRAINING_POINTS_20_TO_15
-[FAILURE] SUCCESS_FITNESS_9000_TO_7800_WITH_OFFICIAL_SESSION_ADAPTATION
+[FAILURE] SUCCESS_OFFICIAL_SESSION_UPDATES_FITNESS_FROM_9000
 [FAILURE] SUCCESS_ACTUAL_OPEN_FOOTBALL_SKILLS_PERSISTED
 [FAILURE] SUCCESS_OFFICIAL_DEVELOPMENT_BLUEPRINT_PERSISTED
 [FAILURE] SUCCESS_OFFICIAL_TRAINING_SESSION_COUNT_PERSISTED
@@ -258,7 +238,5 @@ SCRIPT ERROR: Attempted to free a RefCounted object.
 [FAILURE] SUCCESS_SECONDARY_ATTRIBUTE_RECEIVES_WEIGHTED_SHARE
 [FAILURE] SUCCESS_RELATED_ATTRIBUTE_ALSO_RECEIVES_GROWTH
 [FAILURE] SUCCESS_TRAINING_FILE_PERSISTED
-[FAILURE] SUCCESS_PLAYER_STATE_FILE_PERSISTED
 [FAILURE] SUCCESS_GROWTH_FILE_PERSISTED
-[FAILURE] ROLLBACK_TRAINING_FILE_RESTORED
 [FAIL] STAGE=TRAINING_REWARD_PERSISTENCE_AND_ROLLBACK EXIT_CODE=1 CAUSE=Training XP, fitness, date, weekly limits, or rollback integration failed.

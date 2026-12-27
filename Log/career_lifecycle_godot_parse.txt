@@ -15,18 +15,10 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [GodotMCPChatGPT] Local Streamable HTTP MCP ready on loopback.
 [GodotMCPChatGPT] Local Streamable HTTP MCP ready on loopback.
 [GodotMCPChatGPT] Starting official OpenAI tunnel-client.
-[GodotMCPChatGPT] Official OpenAI tunnel-client is running.
-[   0% ] [90m[1mupdate_scripts_classes[22m | Started 전역 클래스를 등록하는 중... (10 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started 전역 클래스를 등록하는 중... (3 steps)[39m[0m
 [   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[   9% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[  18% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[  27% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[  36% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[  45% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[  54% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[  63% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[  72% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[  81% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  25% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  50% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
 [92m[ DONE ][39m [1mupdate_scripts_classes[22m
 [0m
 [   0% ] [90m[1mloading_editor_layout[22m | Started 편집기를 불러오는 중 (5 steps)[39m[0m
