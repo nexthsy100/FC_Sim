@@ -38,6 +38,27 @@ if errorlevel 1 (
   goto :failed
 )
 
+echo [8%%] STAGE=VERIFY_GOAL_KICK_DIAGNOSTIC_SOURCE
+set "STAGE=VERIFY_GOAL_KICK_DIAGNOSTIC_SOURCE"
+findstr /L /C:"FC_SIM_SEASON1_NATIVE_20261227_GOAL_KICK_DIAG_01" "%PROJECT%\native\src\lib.rs" >nul
+if errorlevel 1 (
+  set "EXIT_CODE=1"
+  set "CAUSE=Native source build identity does not match the current goal-kick diagnostic revision"
+  goto :failed
+)
+findstr /L /C:"[GoalKickPhaseDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\ball\ball\restarts\restart.rs" >nul
+if errorlevel 1 (
+  set "EXIT_CODE=1"
+  set "CAUSE=GoalKickPhaseDiag source is missing; refusing to build a DLL without phase tracing"
+  goto :failed
+)
+findstr /L /C:"match-logs" "%NATIVE%" >nul
+if errorlevel 1 (
+  set "EXIT_CODE=1"
+  set "CAUSE=Native crate does not enable Open Football match-logs"
+  goto :failed
+)
+
 echo [10%%] STAGE=CORE_LOOSE_BALL_TESTS
 set "STAGE=CORE_LOOSE_BALL_TESTS"
 cargo test --locked --manifest-path "%CORE%" --lib loose_ball_chase_tests >> "%LOG%" 2>&1

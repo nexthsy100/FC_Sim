@@ -11,6 +11,7 @@ set "CAUSE="
 set "GODOT=D:\godot\Godot_v472.exe"
 set "DLL=%ROOT%\dll\fc_sim_native.dll"
 set "GDEXT=%ROOT%\dll\fc_sim_native.gdextension"
+set "EXPECTED_BUILD=${fresh}"
 
 cd /d "%ROOT%" || (
  set "STAGE=ENTER_PROJECT"
@@ -82,7 +83,17 @@ if errorlevel 1 (
  goto :failed
 )
 
-echo [100%%] PASS: Native DLL loaded and runtime probe completed.
+set "STAGE=VERIFY_EXPECTED_BUILD_IDENTITY"
+echo [90%%] VERIFY_EXPECTED_BUILD_IDENTITY
+findstr /L /C:"[FC_SIM_NATIVE_LOAD] status=LOADED build=%EXPECTED_BUILD%" "%LOG%" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=3"
+ set "CAUSE=An older native DLL was loaded. Expected build identity: %EXPECTED_BUILD%. Run native\build_windows.bat, close Godot before copying, then verify again."
+ goto :failed
+)
+
+echo [100%%] PASS: Expected Release DLL loaded and runtime probe completed.
+echo EXPECTED_BUILD=%EXPECTED_BUILD%
 echo STAGE=COMPLETE
 echo EXIT_CODE=0
 echo LOG=%LOG%

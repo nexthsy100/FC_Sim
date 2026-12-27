@@ -876,7 +876,7 @@ struct OpenFootballRuntime {
 impl OpenFootballRuntime {
     #[func]
     fn get_build_identity(&self) -> GString {
-        GString::from("FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01")
+        GString::from("FC_SIM_SEASON1_NATIVE_20261227_GOAL_KICK_DIAG_01")
     }
 
     #[func]
