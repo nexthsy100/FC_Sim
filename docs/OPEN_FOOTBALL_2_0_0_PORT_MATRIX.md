@@ -261,3 +261,13 @@ Reviewed the upgrade-branch versions of `match/mod.rs`, `match/engine/engine/mod
 - The wrapper sets `FC_SIM_SAFE_VERIFY=1`, checks the expected branch and Godot 4.7.2/native DLL prerequisites, collects stage output in `Log/open_football_2_runtime_readiness.txt`, and verifies explicit no-simulation success markers.
 - This gate does not run a full match, advance match time, or authorize a match batch. It does not yet validate live-match diagnostic values; that still requires a separately approved short in-game session/log check.
 - [ ] User-run bounded runtime readiness verification and inspect its integrated/child logs.
+
+
+### Match-screen runtime readiness follow-up — 2026-12-27
+
+- The first bounded readiness run reached the match screen with an isolated in-memory career profile and valid scheduled fixture, but the smoke test failed because it expected `_runtime` to exist while `FC_SIM_SAFE_VERIFY=1` intentionally returned from `match_start.gd` before native runtime setup.
+- The existing safe-verification behavior remains unchanged for general smoke tests: it still skips native lineup preview, disables kickoff, and creates no runtime.
+- Added a narrowly scoped `FC_SIM_MATCH_SCREEN_ENTRY_VERIFY=1` opt-in for the dedicated match-screen entry test. Under this opt-in, the actual screen now creates/configures the native runtime and requests the production lineup preview while the global safe-verification flag remains enabled.
+- The entry-verification mode has an explicit kickoff handler guard. The test checks native API availability, all 11 rendered starters and their position metadata, enabled pre-kickoff UI, zero live session ID, unchanged pre-kickoff clock/score, and no simulation start. It does not call begin/advance and does not save match results.
+- Changes committed to `upgrade/open-football-2.0.0`: screen behavior commit `21400cbf85704ead28ddf2e1dbfca962cc12227b`; test opt-in and guard-lifetime commits `c26e48fafa71e61145bb1e4ac90b36248b3f0066` and `39a12a7e331fda2f1cd142924f37c384a7f906c6`.
+- Local Godot execution of this follow-up is pending. Do not mark the bounded runtime readiness gate complete until the user reruns it and the updated child log contains `MATCH_SCREEN_ENTRY_OK`.
