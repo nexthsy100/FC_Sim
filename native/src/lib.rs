@@ -2099,7 +2099,8 @@ fn run_open_football_career_training(
         if !states.is_object() {
             return Err(String::from("FC_Sim player state payload must be a JSON object"));
         }
-        if states.get(native_id.to_string()).is_none() {
+        let state_key = native_id.to_string();
+        if states.get(&state_key).is_none() {
             return Err(String::from("Career player state is missing from the native payload"));
         }
         let growth_items: Vec<serde_json::Value> = serde_json::from_str(growth_items_json)
@@ -2188,6 +2189,8 @@ fn run_open_football_career_training(
             "growth_xp_applied": applied_xp,
             "training_performance": player.training.training_performance,
             "training_sessions_completed": player.training.sessions_completed,
+            "current_ability": player.player_attributes.current_ability,
+            "potential_ability": player.player_attributes.potential_ability,
             "skills_before": skills_before,
             "skills_after": skills_after,
             "player_state": player_state,
