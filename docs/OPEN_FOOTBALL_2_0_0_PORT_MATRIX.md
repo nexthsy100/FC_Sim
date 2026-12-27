@@ -105,7 +105,7 @@ This document records port status and verification evidence; it does not imply t
 - [x] FC_Sim keeper beyond-reach detail diagnostic restored behind `match-logs`, capped at 128 samples.
 - [x] The 2.0.0 interception lane snapshot, possession control/carry semantics, SkillBands conversion, keeper reaction/reach model, and RestartQuiet movement guard were retained rather than overwritten with older code.
 - [x] Local compile, focused tests, Native Release build, Godot 4.7.2 project scan, and Native DLL runtime-load verification passed on 2026-12-27 (`Log/open_football_2_upgrade_verify.txt`, exit code 0).
-- [ ] Remaining 30 overlapping files still require semantic audit.
+- [x] All 30 overlapping-file semantic audits completed; no unresolved source-level audit items remain (2026-12-27).
 - [ ] Live-match log validation for the restored interception and keeper diagnostics; in particular, confirm numeric `tick` and `shooter_id` values in `[FC_Sim][KeeperBeyondReach]`.
 
 
@@ -166,3 +166,90 @@ Reviewed `match/engine/engine/run/lifecycle.rs` against the stable FC_Sim baseli
 - Added `bounded_advance_preserves_period_state_across_calls`, which verifies two one-iteration advances preserve the same live period runner and advance match-clock/simulation-tick counters exactly once each. Added this focused test to `tools\\verify_open_football_2_upgrade.bat`.
 - No gameplay algorithm or match-balance value was changed. This is a source audit plus a new focused test; the test has not yet been run locally.
 - Semantic audit remaining count reduced from 31 to 30.
+
+
+
+### Public API, engine module, and match clock audit — 2026-12-27
+
+Reviewed the upgrade-branch versions of `match/mod.rs`, `match/engine/engine/mod.rs`, and `match/engine/engine/types/clock.rs` against the exact upstream v2.0.0 source and the stable FC_Sim branch.
+
+- `match/mod.rs`: the only material FC_Sim delta is the public re-export of `LiveMatchSession`, `LiveMatchSnapshot`, `LivePlayerActionError`, and `LivePlayerSnapshot`. These are required by the existing native/live-match integration and are absent from upstream because upstream does not provide the FC_Sim resumable-session API. The upstream public exports are retained.
+- `engine/engine/mod.rs`: the FC_Sim delta is the matching re-export of the four live-session types from `run::lifecycle`; upstream diagnostic and type exports remain present. No missing upstream module or gameplay phase was found.
+- `engine/engine/types/clock.rs`: FC_Sim intentionally fixes both Debug and Release to 45 simulated minutes per half and 15 minutes per extra-time period. Upstream's Debug-only shortened clock is incompatible with FC_Sim's match-clock contract. The FC_Sim implementation also has a focused test asserting the same values; no upstream clock behavior should be copied over.
+- No source changes were required. This is a source/API contract audit, not a new compile or runtime verification.
+- Semantic audit remaining count reduced from 30 to 27.
+
+
+### Player runtime and state-machine audit — 2026-12-27
+
+- Reviewed match/engine/player/player.rs and match/engine/player/state.rs in the stable FC_Sim branch, the upgrade branch, and exact upstream v2.0.0.
+- player.rs: all upstream v2.0.0 function names are present in the upgrade file. The reviewed differences are FC_Sim additions: bounded home-skill refresh diagnostics, initialization of the queued user-action field, pre-move/pre-clamp motion samples, LOD-skip motion counters, and stoppage-response/motion trace detail. The player movement order remains the upstream move-then-boundary-clamp order; the added samples are diagnostic-only.
+- state.rs: all upstream v2.0.0 functions are present. The FC_Sim process path consumes a queued command only when the player owns the ball, is on-pitch, and is not committed to another action; it then continues through the upstream handler, held-state, resolver, shot-reason, pending save/claim cleanup, state application, split-step, velocity, and event flow. The state-cycle and keeper/Passing/Running diagnostics are gated by match-logs.
+- dead_ball_speed_ceiling retains the FC_Sim restart-taker retrieval-speed path using the v2.0.0 current_owner carrying signal. It is separate from live-play movement and avoids the old slow dead-ball shuffle for the taker; upstream goalkeeper hurry handling remains intact.
+- The 2.0.0 state resolver's cycle handling, tackle cooldown, staged challenge, missed-challenge, and transition behavior remain present; the FC delta in resolve is a bounded StateCycleDiag sample.
+- No source change was required. This is a function-level semantic audit; no new compile or runtime verification is claimed.
+- Semantic audit remaining count reduced from 27 to 25.
+
+
+### Cross resolution, tactical refresh, shootout, and clock-context audit — 2026-12-27
+
+- Reviewed engine/resolve/cross.rs, engine/tick/shape.rs, engine/run/shootout.rs, and flow/context/clock.rs against stable FC_Sim and exact upstream v2.0.0.
+- cross.rs: the cross-contest resolution path is retained. The reviewed FC/upstream expression difference adapts PlayerReach::can_head to the v2.0.0 API that accepts the Ball reference rather than a copied position; the eligibility decision remains tied to the same ball/player reach test.
+- shape.rs: upstream coach evaluation, tactical plan refresh, and team-shape refresh functions are present. The only reviewed extra input is the current simulated minute supplied to the attack/defence refresh path; no additional gameplay phase or reordered refresh was found.
+- shootout.rs: upstream's synchronous best-of-five and sudden-death loops are represented as a resumable one-kick-at-a-time state machine. Home/away order, per-kick RNG decision, score recording, early termination, sudden-death pairing, and the 30-round safety cap are preserved while allowing LiveMatchSession to yield between kicks. The upstream batch entry point is intentionally not copied over this resumable contract.
+- flow/context/clock.rs: the FC_Sim 10 ms simulation/physics counters and separate match-clock counter are additive clock telemetry. The existing 180 ms match-clock progression and period/stoppage/goal timestamp APIs remain present; these counters do not replace match time.
+- No source changes were required. This is a source-level semantic audit; no new compile or runtime verification is claimed.
+- Semantic audit remaining count reduced from 25 to 21.
+
+
+### Aerial contests, blocking, reach, and restart subsystem audit — 2026-12-27
+
+- Reviewed ball/ball/contest/aerial_duel.rs, contest/block.rs, contest/reach.rs, flight/aerial.rs, restarts/restart.rs, and restarts/stall.rs against stable FC_Sim and exact upstream v2.0.0. Every upstream function name in these files is present in the upgrade version.
+- Aerial duel and reach paths retain the FC_Sim SkillBands-based effective jumping input, now threaded through the v2.0.0 reach helpers with the current simulated minute. The v2.0.0 Ball-based can_head API is used by aerial delivery and cross resolution; no old position-only call remains in the audited path.
+- Block resolution retains upstream outcome handling; the FC_Sim additions are bounded home-advantage block-roll/result diagnostics.
+- Restart setup, arrival, hold, hand-over, and throw-in logic retain upstream v2.0.0 behavior. FC_Sim additions record stoppage/restart award and goal-kick progress diagnostics; they do not select the awarded restart or advance its state.
+- The position-stall emergency release retains the upstream escape kick and protected-flight behavior. FC_Sim additionally clears controlled_by and reception so the previous player cannot retain stale touch/reception attachment after ownership is released; the focused regression test asserts those fields are cleared.
+- No source changes were required. This is a source-level semantic audit; no new compile or runtime verification is claimed.
+- Semantic audit remaining count reduced from 21 to 15.
+
+
+### Officiating, player transition, and match-state manager audit — 2026-12-27
+
+- Reviewed officiating/injury_stoppage.rs, officiating/management/time_wasting.rs, officiating/referee.rs, player/transition.rs, and state/manager.rs against stable FC_Sim and exact upstream v2.0.0. All upstream function names are present in the upgrade files.
+- Injury stoppage converts treatment duration using the FC 180 ms match-clock increment, rather than the upstream clock constant; this keeps injury deadlines aligned with the compressed match clock.
+- Time-wasting rules intentionally do not add a second hold to direct/indirect free kicks because the restart setup already enforces preparation and opponent distance. Throw-in and goal-kick time-wasting behavior remains covered by the existing FC regression tests.
+- Referee foul-call logic retains upstream decision calculation and adds the FC_Sim home-referee-flat override to suppress crowd/home bias when configured. Existing penalty strictness and foul probability terms remain in place.
+- Player transition adds the UserCommand source tag/color and excludes LiveMatchSession lifecycle state from player-state transition audits; it does not alter state selection or transition timing.
+- State manager retains upstream runtime behavior; the extra helper is test-only. No upstream function is missing.
+- No source changes were required. This is a source-level semantic audit; no new compile or runtime verification is claimed.
+- Semantic audit remaining count reduced from 15 to 10.
+
+
+### Goalkeeper distribution and restart behavior audit — 2026-12-27
+
+- Reviewed goalkeeper states clearing, holding, and kicking, plus shared goal_kick.rs and release.rs against stable FC_Sim and exact upstream v2.0.0. Every upstream function name is present in the upgrade versions.
+- Goalkeeper hold/release waiting calculations use the FC_Sim 180 ms match-clock increment rather than the upstream clock increment constant, so restart and time-wasting delays stay aligned with compressed match time.
+- Goal-kick long/short distribution retains the FC_Sim minute-aware skill-band input while using the v2.0.0 field/grid context and opponent query APIs. The shared goal-kick run-up/release state remains present.
+- Clearing and open-play distribution retain the upstream launch, reach, RNG, field-boundary, and pass-option logic. No upstream goalkeeper decision function was lost; reviewed differences are clock/API adaptations and FC_Sim minute-aware skill evaluation.
+- No source changes were required. This is a source-level semantic audit; no new compile or runtime verification is claimed.
+- Semantic audit remaining count reduced from 10 to 5.
+
+
+### Team tactics, box arrival, and marker-evasion audit — 2026-12-27
+
+- Reviewed teamplay/coach/stance.rs, teamplay/plans/attack.rs, teamplay/tactical/phase.rs, and shared marker_evasion.rs against stable FC_Sim and exact upstream v2.0.0. No upstream function is missing from the upgrade versions.
+- Coach stance retains the upstream fixture selection path; the FC-specific delta is confined to the fixture-aware stance input. Tactical phase scheduling and phase transitions match the upstream v2.0.0 function flow; no gameplay phase was dropped or reordered.
+- Attack-plan refresh and box-slot assignment retain upstream plan construction and target assignment. FC_Sim's additional box-role weights and midfield-arrival appetite are deliberately retained as its role-specific box-arrival balance layer; the forward/defender appetite remains unchanged and is covered by focused tests.
+- Marker evasion retains upstream offset/edge/read-span calculation structure with FC_Sim live balance overrides for those three values. The setters/getters and round-trip test are FC-specific configuration plumbing, not replacements for upstream player decision flow.
+- No source changes were required. This is a source-level semantic audit; no new compile or runtime verification is claimed.
+- Semantic audit remaining count reduced from 5 to 1. The remaining high-risk file is shared forward_shot_decision.rs, which contains the FC live shot-bar/settle settings, shot-decision diagnostics, and a large overlap with upstream 2.0.0.
+
+
+### Forward shot decision and live balance settings audit — 2026-12-27
+
+- Completed the remaining high-risk audit of player/strategies/shared/players/ops/attacking/forward_shot_decision.rs against stable FC_Sim and exact upstream v2.0.0. All 314 upstream function names are present in the upgrade file; the upgrade adds 27 FC_Sim-specific helper/test functions.
+- The upstream shot decision flow remains: team/player shooting permission and distance gates, goal-sight rejection, unified shot profile, range/poise calculation, appetite versus threshold, better-placed outlet pass, pressure-based release outside the penalty area, then hold. The upstream immediate-pressure release gate is retained using a single sampled boolean; it was not removed by the diagnostic additions.
+- FC_Sim additions are the bounded caller/opportunity/hold/target diagnostics and the live shot-bar/settle controls. FC_SIM_SHOT_BAR takes precedence over OF_SHOT_BAR, invalid/out-of-range values fall back to the FC_Sim default, and runtime overrides remain supported. Existing round-trip tests cover the bar override and zero/positive settle windows.
+- The recent-concede windows are expressed in FC_Sim match-clock ticks (333 and 250 ticks at 180 ms each), preserving approximately 60 s and 45 s of match time. The settle window remains in match-clock milliseconds. These are clock-domain adaptations, not changes to the underlying 2.0.0 shot decision ordering.
+- The FC-specific shot decision diagnostics are behind match-logs. No gameplay source change was required in this audit.
+- Semantic source audit remaining count reduced from 1 to 0. This closes the 30-file semantic audit list; it does not by itself certify runtime behavior or replace the pending local verification.
