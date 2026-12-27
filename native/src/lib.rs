@@ -4545,7 +4545,7 @@ mod fc_sim_physical_state_bridge_tests {
             .expect("runtime player with source attributes exists");
         let native_id = row["native_id"].as_u64().expect("native ID");
         let states = json!({
-            native_id.to_string(): {
+            (native_id.to_string()): {
                 "condition": 9000,
                 "fitness": 9000,
                 "of_player_load": {
