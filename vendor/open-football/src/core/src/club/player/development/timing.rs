@@ -4,11 +4,12 @@ use crate::PlayerPositionType;
 use crate::club::player::maturation::SkillMaturation;
 use crate::utils::random::engine::RandomEngine;
 use std::f32::consts::TAU;
+use serde::{Deserialize, Serialize};
 
 /// An offset in years added to a player's age on every curve his
 /// development reads. It fades to nothing between 22 and 26: timing changes
 /// when a player arrives, not where.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 pub struct MaturationTiming {
     years: f32,
 }
