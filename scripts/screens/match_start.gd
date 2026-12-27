@@ -124,6 +124,7 @@ func _build_live_balance_controls() -> void:
 	balance_button.custom_minimum_size.y = 54
 	content.add_child(balance_button)
 	var message := Label.new()
+	message.name = "LockMessage"
 	message.text = "경기 중 변경이 불가능합니다. 밸런스 설정은 커리어 홈의 설정 메뉴에서 경기 시작 전에 변경해 주세요."
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(message)
