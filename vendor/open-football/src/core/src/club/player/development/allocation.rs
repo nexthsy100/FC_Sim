@@ -51,6 +51,7 @@ pub(super) struct Allocation {
     pub prices: Prices,
     pub initial: Amounts,
     pub remaining: Amounts,
+    #[serde(serialize_with = "super::serde_array::DevelopmentArray::serialize", deserialize_with = "super::serde_array::DevelopmentArray::deserialize")]
     pub high: Ratings,
     /// Physical level immediately before a layoff, reduced by subsequent ageing.
     pub recovery: [f32; SK_MATCH_READINESS - SK_ACCELERATION],
