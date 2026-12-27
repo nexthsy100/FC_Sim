@@ -132,6 +132,12 @@ func _run() -> void:
 	career_state.player_states = original_player_states.duplicate(true)
 	var success_state: Dictionary = career_state.get_player_state_by_native_id(native_id)
 	success_state["fitness"] = 9000
+	success_state["condition"] = 9000
+	success_state["of_player_attributes"] = {}
+	success_state["of_player_skills"] = {}
+	success_state["of_player_training"] = {}
+	success_state["of_player_load"] = {}
+	success_state["of_player_development"] = {}
 	career_state.player_states[str(native_id)] = success_state
 	growth.players = original_growth_players.duplicate(true)
 	var success_growth_before: Dictionary = growth.get_growth_state(native_id)
