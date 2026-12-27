@@ -76,6 +76,31 @@ if not "!EXIT_CODE!"=="0" (
  goto :failed
 )
 
+set "STAGE=KEEPER_BEYOND_REACH_DIAG_CONTRACT"
+echo [38%%] KEEPER_BEYOND_REACH_DIAG_CONTRACT
+set "SAVE_DIAG=%ROOT%\vendor\open-football\src\core\src\match\engine\ball\ball\contest\save.rs"
+findstr /C:"tick={} shooter_id={}" "%SAVE_DIAG%" >nul
+if errorlevel 1 (
+ set "CAUSE=KeeperBeyondReach diagnostic does not emit the shot tick and shooter identity fields."
+ goto :failed
+)
+findstr /C:"self.last_shot_struck_tick" "%SAVE_DIAG%" >nul
+if errorlevel 1 (
+ set "CAUSE=KeeperBeyondReach diagnostic is not connected to Ball::last_shot_struck_tick."
+ goto :failed
+)
+findstr /C:".last_shot_shooter_id" "%SAVE_DIAG%" >nul
+if errorlevel 1 (
+ set "CAUSE=KeeperBeyondReach diagnostic is not connected to Ball::last_shot_shooter_id."
+ goto :failed
+)
+findstr /C:"tick=unavailable shooter_id=unavailable" "%SAVE_DIAG%" >nul
+if not errorlevel 1 (
+ set "CAUSE=KeeperBeyondReach diagnostic still contains the lossy unavailable placeholder."
+ goto :failed
+)
+>> "%LOG%" echo [PASS] KeeperBeyondReach logs Ball::last_shot_struck_tick and Ball::last_shot_shooter_id.
+
 set "STAGE=FOCUSED_TESTS_AND_NATIVE_RELEASE_BUILD"
 echo [40%%] FOCUSED_TESTS_AND_NATIVE_RELEASE_BUILD
 call "tools\build_native_release.bat" >> "%LOG%" 2>&1
