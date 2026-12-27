@@ -57,8 +57,8 @@ pub struct Changeover {
     /// outgoing player's formation spot; during a penalty restart it is the
     /// outgoing player's already-formed penalty station.
     slot: Vector3<f32>,
-    /// Penalty restarts already have a referee-approved shape; skip the
-    /// unshown tactical walk after the entrance shot only in that case.
+    /// Once the entrance shot finishes, place the substitute directly on
+    /// the inherited live slot instead of making him walk there off-camera.
     snap_on_land: bool,
 }
 
@@ -483,14 +483,15 @@ impl SubstitutionBreak {
     ///
     /// The entrance itself remains visible for [`Self::RUN_MS`]. For a
     /// penalty restart only, the remaining walk is not part of the picture:
-    /// place the incoming player on the already-formed penalty station so the
-    /// kick does not wait for an unshown journey. Ordinary substitutions keep
-    /// their existing on-pitch run-in and AI positioning. The outgoing player
-    /// is still released to the touchline settlement path below.
+    /// place the incoming player on the inherited formation slot, or on the
+    /// already-formed penalty station when a penalty is live. The entrance
+    /// remains visible; only the unshown tactical walk is removed. The outgoing
+    /// player is still released to the touchline settlement path below.
     fn land(&self, field: &mut MatchField, match_time_ms: u64) {
         for change in &self.changes {
-            // Only a penalty restart skips the remaining tactical walk.
-            // Ordinary substitutions retain the existing run-in behavior.
+            // Every incoming player skips the unshown tactical walk after
+            // the entrance presentation. A penalty uses its live station;
+            // other substitutions use the outgoing player's inherited slot.
             if change.snap_on_land {
                 if let Some(player) = field.players.iter_mut().find(|p| p.id == change.player_in_id) {
                     let from = player.position;
