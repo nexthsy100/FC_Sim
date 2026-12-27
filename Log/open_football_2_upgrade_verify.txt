@@ -3,7 +3,7 @@
 [INFO] Expected branch=upgrade/open-football-2.0.0
 [INFO] GODOT_EXE=D:\godot\Godot_v472.exe
    Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 14s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 01s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
 
 running 1 test
@@ -12,7 +12,7 @@ test r#match::engine::player::state::fc_user_action_tests::user_action_destinati
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7380 filtered out; finished in 0.00s
 
    Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 48s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 29s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
 
 running 1 test
@@ -20,15 +20,16 @@ test r#match::engine::player::strategies::shared::players::player::goal_sight_co
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7423 filtered out; finished in 0.00s
 
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.64s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.71s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
 
 running 1 test
 test r#match::engine::ball::ball::contest::ownership::stale_owner_tests::missing_owner_is_released_before_in_flight_ownership_shortcut ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7380 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7380 filtered out; finished in 0.01s
 
 [PASS] KeeperBeyondReach logs Ball::last_shot_struck_tick and Ball::last_shot_shooter_id.
+[PASS] ShotFate uses the armed AwaitedRestart state; persistent restart-origin metadata is not used as an out-of-play flag.
 [0%] FC_Sim focused checks and Release DLL build
 [INFO] PROJECT=D:\FC\FC_Sim
 [INFO] LOG=D:\FC\FC_Sim\Log\native_release_build.txt
@@ -45,7 +46,7 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7380 filtered out; f
 [INFO] LOG=D:\FC\FC_Sim\Log\native_release_build.txt
 [0%] FC_SIM_NATIVE_DLL_RUNTIME_VERIFICATION
 ROOT=D:\FC\FC_Sim
-LOG=D:\FC\FC_Sim\Log\verify_native_dll_runtime_20261227_094811.txt
+LOG=D:\FC\FC_Sim\Log\verify_native_dll_runtime_20261227_103953.txt
 [10%] CHECK_GODOT
 [20%] CHECK_NATIVE_FILES
 [30%] CHECK_NATIVE_PROBE
@@ -56,7 +57,7 @@ COMMAND="D:\godot\Godot_v472.exe" --headless --path "D:\FC\FC_Sim" --quit-after 
 [100%] PASS: Native DLL loaded and runtime probe completed.
 STAGE=COMPLETE
 EXIT_CODE=0
-LOG=D:\FC\FC_Sim\Log\verify_native_dll_runtime_20261227_094811.txt
+LOG=D:\FC\FC_Sim\Log\verify_native_dll_runtime_20261227_103953.txt
 ----- NATIVE LOAD RESULT -----
 [FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 integration=GDExtension loaded; Open Football core linked
 ----- END RESULT -----
