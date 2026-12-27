@@ -33,6 +33,7 @@ mod session;
 mod settlement;
 mod skills_array;
 mod state;
+mod serde_array;
 mod tick;
 mod timing;
 mod weakness;
