@@ -185,7 +185,7 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 	print("[FixtureMatchRunner] DATE_SIMULATION_BATCH_START target_date=", target_date,
 		" K1_K2=true due=", due_fixtures.size(), " already_completed=", already_completed,
 		" recovered=", recovered, " batch_size=", SIMULATION_BATCH_SIZE,
-		" native_batch_api=", _runtime.has_method("simulate_fixture_batch_match_data"))
+		" native_batch_api=false sequential_state_chain=true")
 
 	var state_payload_json := "{}"
 	var has_native_batch_api := false # Physical state must flow fixture-to-fixture; a shared-state batch is not valid.
