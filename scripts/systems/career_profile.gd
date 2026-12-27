@@ -213,8 +213,12 @@ func _build_initial_ability_ratings(position: String) -> Dictionary:
 	for player in TestDatabase.players:
 		if not bool(player.get("is_real_player", true)) or str(player.get("position", "")) != position:
 			continue
-		var current_value := float(player.get("fm_ca", 50))
-		var potential_value := float(player.get("fm_pa", current_value))
+		var current_raw: Variant = player.get("fm_ca", null)
+		if current_raw == null:
+			continue
+		var current_value := float(current_raw)
+		var potential_raw: Variant = player.get("fm_pa", current_value)
+		var potential_value := float(potential_raw)
 		if not is_finite(current_value) or not is_finite(potential_value):
 			continue
 		current_total += clampf(current_value, 1.0, 99.0)
