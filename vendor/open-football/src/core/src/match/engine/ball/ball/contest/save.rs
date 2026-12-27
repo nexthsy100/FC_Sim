@@ -1717,10 +1717,8 @@ impl Ball {
                 let index = KEEPER_BEYOND_REACH_DIAG.fetch_add(1, Ordering::Relaxed);
                 if index < 128 {
                     println!(
-                        "[FC_Sim][KeeperBeyondReach] shot_key={} tick={} shooter_id={} keeper_id={} keeper_state={:?} keeper_dive_aim={} keeper_grounded={} gap={:.3} reach={:.3} lateral_error={:.3} ball_z={:.3} extended={} late={:.3} keeper_x={:.3} keeper_y={:.3} goal_x={:.3} goal_y={:.3} ball_x={:.3} ball_y={:.3} goal_line_y={:.3} keeper_ball_y_error={:.3} keeper_goal_line_y_error={:.3} keeper_depth={:.3}",
+                        "[FC_Sim][KeeperBeyondReach] shot_key={} tick=unavailable shooter_id=unavailable keeper_id={} keeper_state={:?} keeper_dive_aim={} keeper_grounded={} gap={:.3} reach={:.3} lateral_error={:.3} ball_z={:.3} extended={} late={:.3} keeper_x={:.3} keeper_y={:.3} goal_x={:.3} goal_y={:.3} ball_x={:.3} ball_y={:.3} goal_line_y={:.3} keeper_ball_y_error={:.3} keeper_goal_line_y_error={:.3} keeper_depth={:.3}",
                         format!("{:.3}:{:.3}:{:.3}:{:.3}", save.target.struck_from.x, save.target.struck_from.y, save.target.goal_line_y, save.target.goal_line_z),
-                        self.census_shot_tick,
-                        self.census_shot_shooter_id,
                         save.keeper.id,
                         save.keeper.state,
                         save.keeper.dive_aim.is_some(),
