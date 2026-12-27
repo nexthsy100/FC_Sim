@@ -2211,6 +2211,35 @@ fn run_open_football_career_training(
 }
 
 
+#[cfg(test)]
+mod career_training_skill_mapping_tests {
+    use super::skill_key_from_fc_training_attribute;
+
+    #[test]
+    fn every_fc_sim_field_and_goalkeeper_training_attribute_maps_to_open_football() {
+        const KEYS: &[&str] = &[
+            "corners", "crossing", "dribbling", "finishing", "first_touch",
+            "free_kick_taking", "heading", "long_shots", "long_throws", "marking",
+            "passing", "penalty_taking", "tackling", "technique",
+            "aggression", "anticipation", "bravery", "composure", "concentration",
+            "decisions", "determination", "flair", "leadership", "off_the_ball",
+            "positioning", "teamwork", "vision", "work_rate",
+            "acceleration", "agility", "balance", "jumping_reach",
+            "natural_fitness", "pace", "stamina", "strength",
+            "aerial_reach", "command_of_area", "communication", "eccentricity",
+            "handling", "kicking", "one_on_ones", "reflexes", "rushing_out",
+            "punching", "throwing",
+        ];
+        for key in KEYS {
+            assert!(
+                skill_key_from_fc_training_attribute(key).is_some(),
+                "missing Open Football SkillKey mapping for {key}"
+            );
+        }
+        assert!(skill_key_from_fc_training_attribute("unknown_attribute").is_none());
+    }
+}
+
 pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -> Result<MatchSquad, String> {
     build_kleague_squad_with_states(club_id, team_id, match_date, &serde_json::Value::Null)
 }
