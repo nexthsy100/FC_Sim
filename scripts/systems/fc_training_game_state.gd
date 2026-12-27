@@ -170,7 +170,6 @@ func get_player() -> Dictionary:
 	stats["ball_control"] = int(stats.get("first_touch", 60))
 	stats["sprint_speed"] = int(stats.get("pace", 60))
 	stats["jumping"] = int(stats.get("jumping_reach", 60))
-	var native_id := int(profile.get("native_id", 0))
 	var state := career_state
 	return {
 		"name": str(profile.get("name", "선수")),
