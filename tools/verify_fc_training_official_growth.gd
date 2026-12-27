@@ -112,6 +112,7 @@ func _run() -> void:
 
 	var young_profile := profile.duplicate(true)
 	young_profile["age"] = 18
+	young_profile["position"] = "FW"
 	young_profile["fm_ca"] = 30
 	young_profile["fm_pa"] = 99
 	young_profile["is_career_player"] = true
@@ -136,10 +137,12 @@ func _run() -> void:
 
 	var all_drills_passed := true
 	var is_keeper := str(profile.get("position", "FW")).to_upper() == "GK"
+	var drill_profile := young_profile.duplicate(true)
+	drill_profile["position"] = "GK" if is_keeper else "FW"
 	for drill_name in game_state.PLAYABLE_TRAINING:
 		var drill_items: Array[Dictionary] = game_state._build_weighted_training_growth(
 			str(drill_name), 100, is_keeper)
-		var drill_result := _call_native(runtime, young_profile, native_id, str(drill_name), drill_items)
+		var drill_result := _call_native(runtime, drill_profile, native_id, str(drill_name), drill_items)
 		var drill_ok := str(drill_result.get("status", "")) == "CAREER_TRAINING_OK"
 		all_drills_passed = all_drills_passed and drill_ok
 		_check(drill_ok, "OFFICIAL_TRAINING_DRILL_" + str(drill_name))
