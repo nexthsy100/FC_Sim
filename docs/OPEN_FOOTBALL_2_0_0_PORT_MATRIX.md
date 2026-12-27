@@ -116,3 +116,4 @@ This document records a port plan, not a claim that the code has already been po
 - Updated `[FC_Sim][KeeperBeyondReach]` to log those real fields. The shooter is printed as `unavailable` only if the optional provenance is unexpectedly `None`; the tick is the stamped shot tick.
 - No gameplay logic, keeper calculation, counter, or 128-sample cap was changed.
 - This resolves the source-level identity gap. Local compile/test and a live log check remain required; do not mark verification complete until the user's `tools\\verify_open_football_2_upgrade.bat` run passes and the resulting log contains numeric `tick` and `shooter_id` values.
+- Added a `KEEPER_BEYOND_REACH_DIAG_CONTRACT` stage to `tools/verify_open_football_2_upgrade.bat`; it checks that the diagnostic reads both Ball provenance fields and rejects the old hard-coded unavailable pair before the native build.
