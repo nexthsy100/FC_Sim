@@ -80,9 +80,9 @@ No full match batch is authorized by this plan.
 - [x] Recursive upstream source-tree audit completed; all 22 upstream loan-test TSV fixtures restored in commit `6628a32f`.\n- [x] FC match-engine patch inventory classified: 69 safe restores, 40 overlapping semantic merges, 1 FC-only test.
 - [x] Open Football 2.0.0 source baseline uploaded to the upgrade branch.
 - [ ] FC_Sim custom APIs and diagnostics fully ported (queued player actions and GoalSight corridor census restored; remaining overlapping engine files and broader diagnostic output contracts still require audit).
-- [ ] Rust/native/Godot verification passed.
+- [x] Rust/native/Godot verification passed on 2026-12-27: focused Rust tests, native checks, Release DLL build, Godot 4.7.2 project scan, and DLL runtime load. No full match simulation was run.
 
-This document records a port plan, not a claim that the code has already been ported or compiled.
+This document records port status and verification evidence; it does not imply that the remaining semantic merges or live-match regression checks are complete.
 
 
 ## Implementation checkpoint — 2026-12-27
@@ -104,9 +104,9 @@ This document records a port plan, not a claim that the code has already been po
 - [x] FC_Sim interception home-advantage diagnostic restored behind `match-logs`, capped at 256 samples.
 - [x] FC_Sim keeper beyond-reach detail diagnostic restored behind `match-logs`, capped at 128 samples.
 - [x] The 2.0.0 interception lane snapshot, possession control/carry semantics, SkillBands conversion, keeper reaction/reach model, and RestartQuiet movement guard were retained rather than overwritten with older code.
-- [ ] Local compile and verification after the two diagnostic restorations.
+- [x] Local compile, focused tests, Native Release build, Godot 4.7.2 project scan, and Native DLL runtime-load verification passed on 2026-12-27 (`Log/open_football_2_upgrade_verify.txt`, exit code 0).
 - [ ] Remaining 34 overlapping files still require semantic audit.
-- [ ] Live-match log validation for the restored interception and keeper diagnostics.
+- [ ] Live-match log validation for the restored interception and keeper diagnostics; in particular, confirm numeric `tick` and `shooter_id` values in `[FC_Sim][KeeperBeyondReach]`.
 
 
 ## Keeper diagnostic follow-up — 2026-12-27
