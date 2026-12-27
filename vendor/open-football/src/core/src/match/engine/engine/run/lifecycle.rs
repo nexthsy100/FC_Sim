@@ -2,6 +2,11 @@
 //! they build, plus the resumable per-state loop that advances one `MatchState`.
 
 use crate::FormationFamiliarity;
+use crate::r#match::engine::ball::ball::{AwaitedRestart, PassOriginRestart, RestartQuiet};
+use crate::r#match::engine::officiating::restart_shape::RestartShape;
+use crate::r#match::engine::substitution::substitutions::Substitutions;
+use crate::PlayerPositionType;
+use nalgebra::Vector3;
 use crate::r#match::engine::engine::run::shootout::Shootout;
 use crate::r#match::BallZone;
 use crate::r#match::CompetitionKind;
@@ -964,6 +969,112 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
     /// Advance at most tick_budget period-clock iterations or shootout kicks.
     /// A completed period is finalized before returning. Shootout state is
     /// retained between calls and yields after the requested number of kicks.
+    /// TEMPORARY FC_Sim integration check: force a settled penalty and a
+    /// critical medical substitution in the live session. Remove after the
+    /// in-game PK substitution check has been completed.
+    pub fn force_penalty_substitution_test(&mut self) -> Result<(u32, u32), &'static str> {
+        if self.context.substitution_break.is_some() {
+            return Err("substitution_break_already_active");
+        }
+
+        let home_team_id = self.field.home_team_id;
+        let taker_id = self.field.players.iter()
+            .find(|player| {
+                player.team_id == home_team_id
+                    && !player.off_pitch
+                    && matches!(
+                        player.tactical_position.current_position,
+                        PlayerPositionType::ForwardLeft | PlayerPositionType::ForwardRight
+                    )
+            })
+            .map(|player| player.id)
+            .ok_or("penalty_test_taker_not_found")?;
+
+        let out_id = self.field.players.iter()
+            .find(|player| {
+                player.team_id == home_team_id
+                    && !player.off_pitch
+                    && player.id != taker_id
+                    && player.tactical_position.current_position == PlayerPositionType::MidfielderLeft
+            })
+            .or_else(|| self.field.players.iter().find(|player| {
+                player.team_id == home_team_id
+                    && !player.off_pitch
+                    && player.id != taker_id
+                    && !player.tactical_position.current_position.is_goalkeeper()
+            }))
+            .map(|player| player.id)
+            .ok_or("penalty_test_outgoing_player_not_found")?;
+
+        let field_width = self.field.ball.field_width;
+        let field_height = self.field.ball.field_height;
+        let spot = Vector3::new(field_width - 88.0, field_height * 0.5, 0.0);
+        let injured_start = spot + Vector3::new(-32.0, 0.0, 0.0);
+
+        {
+            let taker = self.field.get_player_mut(taker_id)
+                .ok_or("penalty_test_taker_disappeared")?;
+            taker.position = spot;
+            taker.velocity = Vector3::zeros();
+        }
+        {
+            let outgoing = self.field.get_player_mut(out_id)
+                .ok_or("penalty_test_outgoing_player_disappeared")?;
+            outgoing.player_attributes.condition = 1_200;
+            outgoing.position = injured_start;
+            outgoing.velocity = Vector3::zeros();
+        }
+
+        // Use the engine's own Law 14 station planner so every player other
+        // than the taker and defending goalkeeper is outside the area/arc.
+        let stations = RestartShape::plan(
+            PassOriginRestart::Penalty,
+            &self.field.players,
+            taker_id,
+            spot,
+            field_width,
+            field_height,
+        );
+        if !stations.iter().any(|station| station.player_id == out_id) {
+            return Err("penalty_test_outgoing_player_has_no_live_station");
+        }
+        for station in stations {
+            if let Some(player) = self.field.get_player_mut(station.player_id) {
+                player.position = station.position;
+                player.velocity = Vector3::zeros();
+                player.set_piece_station = Some(station.position);
+            }
+        }
+
+        let tick = self.context.current_tick();
+        self.field.ball.position = spot;
+        self.field.ball.velocity = Vector3::zeros();
+        self.field.ball.current_owner = None;
+        self.field.ball.awaiting_restart = Some(AwaitedRestart {
+            taker_id,
+            spot,
+            take_from: None,
+            settled: true,
+            carrying: false,
+            origin: PassOriginRestart::Penalty,
+            awarded_tick: tick,
+            patience_ticks: 500,
+            settled_tick: Some(tick),
+            hold: None,
+            quiet: RestartQuiet::default(),
+        });
+
+        let today = self.context.today;
+        Substitutions::process(&mut self.field, &mut self.context, 3, today);
+        let incoming_id = self.context.substitution_break.as_ref()
+            .and_then(|window| window.changes().iter()
+                .find(|change| change.player_out_id == out_id))
+            .map(|change| change.player_in_id)
+            .ok_or("penalty_test_medical_substitution_not_created")?;
+
+        Ok((out_id, incoming_id))
+    }
+
     pub fn advance(&mut self, tick_budget: usize) -> bool {
         self.advance_call_count = self.advance_call_count.saturating_add(1);
         let trace_call = (805..=812).contains(&self.advance_call_count);
