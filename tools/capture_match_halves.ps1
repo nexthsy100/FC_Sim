@@ -7,8 +7,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
-foreach ($path in @($EngineLog, $FirstHalfLog, $SecondHalfLog)) { if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force } }
-[System.IO.File]::WriteAllText($FirstHalfLog, "[FC_Sim] FIRST_HALF_CAPTURE`r`n[INFO] Written live; finalized at halftime.`r`n", $utf8)
+foreach ($path in @($EngineLog, $SecondHalfLog)) { if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force } }
+if (-not (Test-Path -LiteralPath $FirstHalfLog)) { [System.IO.File]::WriteAllText($FirstHalfLog, "[FC_Sim] FIRST_HALF_CAPTURE`r`n[INFO] Written live; finalized at halftime.`r`n", $utf8) }
 $arguments = @('--log-file', "`"$EngineLog`"", '--path', "`"$ProjectPath`"")
 $process = Start-Process -FilePath $GodotExe -ArgumentList $arguments -WorkingDirectory $ProjectPath -PassThru
 $phase = 'FIRST_HALF'; $reader = $null
