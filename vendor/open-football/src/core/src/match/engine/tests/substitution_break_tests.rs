@@ -796,7 +796,8 @@ fn penalty_substitution_snaps_incoming_player_after_the_entrance_without_moving_
         .map(|player| (player.id, player.position))
         .collect();
 
-    Substitutions::process(&mut field, &mut context, 3, context.today);
+    let today = context.today;
+    Substitutions::process(&mut field, &mut context, 3, today);
 
     let window = context
         .substitution_break
