@@ -52,6 +52,7 @@ impl ReputationStanding {
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct PlayerAttributes {
     pub is_banned: bool,
     pub is_injured: bool,
