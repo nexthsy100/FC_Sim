@@ -189,8 +189,13 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             if let Some(idx) = field.player_index(station.player_id) {
                 let player = &mut field.players[idx];
                 let from = player.position;
-                Self::snap_to_station(&mut player.position, &mut player.velocity, station.position);
+                let needs_snap = (from - station.position).norm_squared() > 0.01
+                    || player.velocity.norm_squared() > 0.0001;
                 player.set_piece_station = Some(station.position);
+                if !needs_snap {
+                    continue;
+                }
+                Self::snap_to_station(&mut player.position, &mut player.velocity, station.position);
                 #[cfg(feature = "match-logs")]
                 println!(
                     "[FC_Sim][RESTART_POSITION] event=SNAPPED origin={:?} player_id={} from_x={:.2} from_y={:.2} to_x={:.2} to_y={:.2}",
