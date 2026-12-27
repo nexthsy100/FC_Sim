@@ -200,3 +200,14 @@ Reviewed the upgrade-branch versions of `match/mod.rs`, `match/engine/engine/mod
 - flow/context/clock.rs: the FC_Sim 10 ms simulation/physics counters and separate match-clock counter are additive clock telemetry. The existing 180 ms match-clock progression and period/stoppage/goal timestamp APIs remain present; these counters do not replace match time.
 - No source changes were required. This is a source-level semantic audit; no new compile or runtime verification is claimed.
 - Semantic audit remaining count reduced from 25 to 21.
+
+
+### Aerial contests, blocking, reach, and restart subsystem audit — 2026-12-27
+
+- Reviewed ball/ball/contest/aerial_duel.rs, contest/block.rs, contest/reach.rs, flight/aerial.rs, restarts/restart.rs, and restarts/stall.rs against stable FC_Sim and exact upstream v2.0.0. Every upstream function name in these files is present in the upgrade version.
+- Aerial duel and reach paths retain the FC_Sim SkillBands-based effective jumping input, now threaded through the v2.0.0 reach helpers with the current simulated minute. The v2.0.0 Ball-based can_head API is used by aerial delivery and cross resolution; no old position-only call remains in the audited path.
+- Block resolution retains upstream outcome handling; the FC_Sim additions are bounded home-advantage block-roll/result diagnostics.
+- Restart setup, arrival, hold, hand-over, and throw-in logic retain upstream v2.0.0 behavior. FC_Sim additions record stoppage/restart award and goal-kick progress diagnostics; they do not select the awarded restart or advance its state.
+- The position-stall emergency release retains the upstream escape kick and protected-flight behavior. FC_Sim additionally clears controlled_by and reception so the previous player cannot retain stale touch/reception attachment after ownership is released; the focused regression test asserts those fields are cleared.
+- No source changes were required. This is a source-level semantic audit; no new compile or runtime verification is claimed.
+- Semantic audit remaining count reduced from 21 to 15.
