@@ -629,10 +629,10 @@ func _on_training_ended(grade: String, final_score: int, xp: int, stat_key: Stri
 	result_panel.visible = true
 	var growth_lines: Array[String] = []
 	for gain in last_growth_summary.get("gains", []):
-		growth_lines.append("%s +%d (현재 %d)" % [
+		growth_lines.append("%s +%.2f (현재 %.2f)" % [
 			str(gain.get("label", gain.get("key", "능력치"))),
-			int(gain.get("amount", 0)),
-			int(gain.get("value", 0))
+			float(gain.get("amount", 0.0)),
+			float(gain.get("value", 0.0))
 		])
 	var growth_text := "능력치 상승: " + (" / ".join(PackedStringArray(growth_lines)) if not growth_lines.is_empty() else "아직 수치 상승 전")
 	var progress_lines: Array[String] = []
