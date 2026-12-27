@@ -17,15 +17,17 @@ use crate::club::player::player::Player;
 use crate::utils::DateUtils;
 use chrono::NaiveDate;
 use std::mem;
+use serde::{Deserialize, Serialize};
 
 /// Independent of the career opening, which must survive July and moves.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct Comparison {
     since: NaiveDate,
+    #[serde(with = "super::serde_array")]
     skills: [f32; SKILL_COUNT],
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct PlayerDevelopment {
     pub timing: MaturationTiming,
     pub blueprint: SkillBlueprint,
