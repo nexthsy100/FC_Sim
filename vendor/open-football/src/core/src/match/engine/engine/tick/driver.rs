@@ -68,6 +68,10 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         #[cfg(feature = "match-logs")]
         let mut relocation = TeleportProbe::open(field);
 
+        // Stations may have been staged by the preceding event dispatch.
+        // Apply them BEFORE ball.update_light can decide that a penalty is
+        // formed and make the restart takeable.
+        Self::apply_pending_set_piece_teleport(field);
         field.ball.update_light(context, &field.players, events);
         #[cfg(feature = "match-logs")]
         relocation.ball_update(field, tc::STAGE_L_BALL_UPDATE);
@@ -286,6 +290,12 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         // [`teleport`](crate::r#match::engine::ball::ball::teleport).
         #[cfg(feature = "match-logs")]
         let mut relocation = TeleportProbe::open(field);
+
+        // A restart can become takeable inside play_ball. Reassert its
+        // stored dead-ball stations before that check, not only after the
+        // ball update; otherwise the taker can strike while opponents are
+        // still travelling to their penalty stations.
+        Self::apply_pending_set_piece_teleport(field);
 
         // ── AERIAL CONTESTS RESOLVE BEFORE THE BALL IS CLAIMABLE ─────
         // The aerial contest runs BEFORE `play_ball`, because claims
