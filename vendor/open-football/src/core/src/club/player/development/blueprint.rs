@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 /// all-zero blueprint is one not drawn yet.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SkillBlueprint {
-    #[serde(with = "super::serde_array")]
+    #[serde(serialize_with = "super::serde_array::DevelopmentArray::serialize", deserialize_with = "super::serde_array::DevelopmentArray::deserialize")]
     weights: [u8; SKILL_COUNT],
 }
 
