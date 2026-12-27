@@ -118,6 +118,7 @@ func _build_live_balance_controls() -> void:
 	content.add_theme_constant_override("separation", 12)
 	dialog.add_child(content)
 	var balance_button := Button.new()
+	balance_button.name = "BalanceTabButton"
 	balance_button.text = "밸런스"
 	balance_button.disabled = true
 	balance_button.custom_minimum_size.y = 54
