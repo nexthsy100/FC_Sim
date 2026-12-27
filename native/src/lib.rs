@@ -1852,6 +1852,7 @@ fn serialize_fc_physical_state(player: &Player) -> serde_json::Value {
         "is_injured": attributes.is_injured,
         "is_banned": attributes.is_banned,
         "of_player_attributes": serde_json::to_value(attributes).unwrap_or(serde_json::Value::Null),
+        "of_player_development": serde_json::to_value(&player.development).unwrap_or(serde_json::Value::Null),
         "of_player_load": {
             "minutes_last_7": load.minutes_last_7,
             "minutes_last_30": load.minutes_last_30,
@@ -1993,6 +1994,11 @@ fn build_fm_player_for_selection(
     // The saved discipline ledger is authoritative; select the ban for this
     // fixture's competition family before Open Football chooses the XI.
     player.on_next_fixture_family(fixture_family);
+    if let Some(saved_development) = player_state.and_then(|value| value.get("of_player_development")) {
+        player.development = serde_json::from_value::<open_football_core::club::player::development::PlayerDevelopment>(
+            saved_development.clone()
+        ).map_err(|error| format!("Could not restore Open Football development state for {name} ({player_id}): {error}"))?;
+    }
     player.load = player_load_from_json(player_state.and_then(|value| value.get("of_player_load")));
 
     // Open Football's native manager-pin is honored only in competitive
