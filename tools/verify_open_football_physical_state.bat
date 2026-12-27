@@ -42,8 +42,17 @@ if not "!RC!"=="0" (
   goto :failed
 )
 
+set "STAGE=NATIVE_DISCIPLINE_LIFECYCLE_UNIT_TESTS"
+echo [32%%] NATIVE_DISCIPLINE_LIFECYCLE_UNIT_TESTS
+cargo test --locked --manifest-path "native\Cargo.toml" --lib fc_sim_discipline_bridge_tests >> "%LOG%" 2>&1
+set "RC=!ERRORLEVEL!"
+if not "!RC!"=="0" (
+  set "CAUSE=Native competition-family card accumulation, suspension serving, or persistence tests failed."
+  goto :failed
+)
+
 set "STAGE=NATIVE_RELEASE_BUILD"
-echo [45%%] NATIVE_RELEASE_BUILD
+echo [50%%] NATIVE_RELEASE_BUILD
 call "tools\build_native_release.bat" >> "%LOG%" 2>&1
 set "RC=!ERRORLEVEL!"
 if not "!RC!"=="0" (
@@ -92,9 +101,9 @@ if not "!RC!"=="0" (
   goto :failed
 )
 
->> "%LOG%" echo [100%%] PASS: official exertion unit tests, state persistence, Native Release build and Godot DLL load.
+>> "%LOG%" echo [100%%] PASS: official exertion/recovery and competition discipline tests, state persistence, Native Release build and Godot DLL load.
 >> "%LOG%" echo [INFO] No full match simulation or live match ticks were run.
-echo [100%%] PASS: Open Football physical state bridge verification
+echo [100%%] PASS: Open Football physical state and discipline bridge verification
 echo STAGE=COMPLETE
 echo EXIT_CODE=0
 echo LOG=%LOG%
