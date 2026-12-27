@@ -18,6 +18,7 @@ const PLAYER_RING_TEXTURE := "res://assets/match/markers/selected_player_ring.pn
 const PRE_MATCH_MARKER_SCENE := preload("res://scenes/match_player_marker.tscn")
 const LIVE_PLAYER_MARKER_SCENE := preload("res://scenes/match_live_player_marker.tscn")
 const MARKER_LAYOUT = preload("res://scripts/systems/player_marker_layout.gd")
+const GAME_SETTINGS_SCENE = preload("res://scenes/game_settings.tscn")
 
 var _fixture: Dictionary = {}
 var _fixture_id := ""
@@ -85,7 +86,6 @@ func _ready() -> void:
 		_show_error("현재 커리어 구단의 경기가 아닙니다.")
 		return
 	_configure_screen_data()
-	_build_live_balance_controls()
 	var safe_verify := OS.get_environment("FC_SIM_SAFE_VERIFY") == "1"
 	var match_screen_entry_verify := OS.get_environment("FC_SIM_MATCH_SCREEN_ENTRY_VERIFY") == "1"
 	if safe_verify and not match_screen_entry_verify:
@@ -108,46 +108,14 @@ func _go_back_to_preparation() -> void:
 	get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
 
 func _on_settings_pressed() -> void:
-	($SettingsDialog as AcceptDialog).popup_centered(Vector2i(680, 820))
-
-func _build_live_balance_controls() -> void:
-	var dialog := $SettingsDialog as AcceptDialog
-	dialog.dialog_text = "경기 중에는 밸런스 설정을 변경할 수 없습니다."
-	var content := VBoxContainer.new()
-	content.name = "MatchSettingsNotice"
-	content.add_theme_constant_override("separation", 12)
-	dialog.add_child(content)
-	var balance_button := Button.new()
-	balance_button.name = "BalanceTabButton"
-	balance_button.text = "밸런스"
-	balance_button.disabled = true
-	balance_button.custom_minimum_size.y = 54
-	content.add_child(balance_button)
-	var message := Label.new()
-	message.name = "LockMessage"
-	message.text = "경기 중 변경이 불가능합니다. 밸런스 설정은 커리어 홈의 설정 메뉴에서 경기 시작 전에 변경해 주세요."
-	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	content.add_child(message)
-
-
-func _live_balance_label(key: String) -> String:
-	match key:
-		"shot_bar_base": return "슈팅 선택 기준값"
-		"shot_settle_ms": return "초반 슈팅 안정화 시간"
-		"box_approach": return "박스 진입 시작 지점"
-		"box_strike": return "박스 위치 도달 지점"
-		"evasion_offset": return "마킹 회피 최대 이동량"
-		"evasion_edge": return "마커 경합 능력 반영"
-		"marking_read_span": return "수비수 마킹 예측 범위"
-		_: return key
-
-
-func _live_balance_format(key: String, value: float) -> String:
-	if key == "shot_settle_ms":
-		return "%.1f분" % (value / 60000.0)
-	if key in ["evasion_offset", "marking_read_span"]:
-		return "%.1f" % value
-	return "%.3f" % value
+	var popup := GAME_SETTINGS_SCENE.instantiate() as PopupPanel
+	if popup == null:
+		push_error("[MatchStart] GAME_SETTINGS_POPUP_INSTANTIATE_FAILED")
+		return
+	popup.set("balance_editable", false)
+	add_child(popup)
+	popup.popup_centered(Vector2i(920, 1600))
+	print("[MatchStart] SHARED_SETTINGS_POPUP_OPEN balance_editable=false lock_message=true")
 
 
 func _configure_screen_data() -> void:
