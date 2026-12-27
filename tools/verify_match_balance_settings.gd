@@ -155,6 +155,28 @@ func _run() -> void:
 		_finish()
 		return
 
+	var game_start_scene := load("res://scenes/game_start.tscn") as PackedScene
+	_check(game_start_scene != null, "GAME_START_SCENE_RESOURCE_LOADS")
+	if game_start_scene != null:
+		var game_start_screen := game_start_scene.instantiate() as Control
+		_check(game_start_screen != null, "GAME_START_SCENE_INSTANTIATES")
+		if game_start_screen != null:
+			root.add_child(game_start_screen)
+			await process_frame
+			game_start_screen.call("_show_settings")
+			await process_frame
+			var game_start_popup := _find_settings_popup(game_start_screen)
+			_check(game_start_popup != null, "GAME_START_USES_SHARED_SETTINGS_POPUP_IN_PLACE")
+			if game_start_popup != null:
+				_check(bool(game_start_popup.get("balance_editable")), "GAME_START_BALANCE_TAB_ENABLED_LIKE_CAREER")
+				var game_start_tabs := _find_tab_container(game_start_popup)
+				_check(game_start_tabs != null and game_start_tabs.get_tab_count() == 3, "GAME_START_SHARED_THREE_TABS")
+				if game_start_tabs != null:
+					_check(game_start_tabs.get_tab_title(0) == "사운드" and game_start_tabs.get_tab_title(1) == "크레딧" and game_start_tabs.get_tab_title(2) == "밸런스", "GAME_START_TAB_LAYOUT_MATCHES_CAREER")
+					_check(not game_start_tabs.get_tab_bar().is_tab_disabled(2), "GAME_START_BALANCE_TAB_BUTTON_ENABLED")
+			game_start_screen.queue_free()
+			await process_frame
+
 	var preparation_scene := load("res://scenes/match_preparation.tscn") as PackedScene
 	_check(preparation_scene != null, "MATCH_PREPARATION_SCENE_RESOURCE_LOADS")
 	if preparation_scene != null:
@@ -270,7 +292,7 @@ func _run() -> void:
 
 func _finish() -> void:
 	if failures.is_empty():
-		print("[MATCH_BALANCE_SETTINGS_VERIFY_OK] shared_popup=true settings=7 balance_sliders=7 sound_volume=1 tabs=3 career_balance_enabled=true in_match_balance_disabled=true preparation_shared_popup=true preparation_balance_disabled=true sound_credits_available=true live_match_started=false match_ticks=0")
+		print("[MATCH_BALANCE_SETTINGS_VERIFY_OK] shared_popup=true settings=7 balance_sliders=7 sound_volume=1 tabs=3 career_balance_enabled=true in_match_balance_disabled=true preparation_shared_popup=true preparation_balance_disabled=true game_start_shared_popup=true game_start_balance_enabled=true sound_credits_available=true live_match_started=false match_ticks=0")
 		quit(0)
 	else:
 		print("[MATCH_BALANCE_SETTINGS_VERIFY_FAILED] failures=", failures.size())
