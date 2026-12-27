@@ -63,11 +63,15 @@ func _run() -> void:
 	if packed == null:
 		_fail("MATCH_START_SCENE", "match_start.tscn을 불러오지 못했습니다.")
 		return
+	# Opt in to the screen's read-only native runtime setup while retaining
+	# FC_SIM_SAFE_VERIFY=1. The screen has an explicit kickoff guard in this mode.
+	OS.set_environment("FC_SIM_MATCH_SCREEN_ENTRY_VERIFY", "1")
 	var screen := packed.instantiate()
 	root.add_child(screen)
 	await process_frame
 	await process_frame
 	await process_frame
+	OS.set_environment("FC_SIM_MATCH_SCREEN_ENTRY_VERIFY", "")
 
 	var error_label := screen.get_node_or_null("ErrorMessage") as Label
 	if error_label == null:
