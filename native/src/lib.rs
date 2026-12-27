@@ -2310,7 +2310,7 @@ mod career_training_skill_mapping_tests {
         let baseline = build_fm_player_for_selection(&row, &serde_json::json!({}))
             .expect("baseline player builds");
         let empty_state = serde_json::json!({
-            native_id.to_string(): {"of_player_attributes": {}}
+            (native_id.to_string()): {"of_player_attributes": {}}
         });
         let empty_restored = build_fm_player_for_selection(&row, &empty_state)
             .expect("empty saved attributes preserve defaults");
@@ -2320,7 +2320,7 @@ mod career_training_skill_mapping_tests {
             baseline.player_attributes.potential_ability);
 
         let partial_state = serde_json::json!({
-            native_id.to_string(): {"of_player_attributes": {"fitness": 7000}}
+            (native_id.to_string()): {"of_player_attributes": {"fitness": 7000}}
         });
         let partial_restored = build_fm_player_for_selection(&row, &partial_state)
             .expect("partial saved attributes merge with defaults");
