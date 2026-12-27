@@ -71,7 +71,6 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	await process_frame
-	OS.set_environment("FC_SIM_MATCH_SCREEN_ENTRY_VERIFY", "")
 
 	var error_label := screen.get_node_or_null("ErrorMessage") as Label
 	if error_label == null:
