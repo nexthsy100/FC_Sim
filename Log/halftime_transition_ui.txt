@@ -16,7 +16,7 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 ERROR: [MatchStart] 경기 일정 또는 커리어 프로필을 찾을 수 없습니다.
    at: push_error (core/variant/variant_utility.cpp:1023)
    GDScript backtrace (most recent call first):
-       [0] _show_error (res://scripts/screens/match_start.gd:916)
+       [0] _show_error (res://scripts/screens/match_start.gd:925)
        [1] _ready (res://scripts/screens/match_start.gd:80)
        [2] _run (res://tools/verify_halftime_transition_ui.gd:15)
 [MatchMotionDiag] wall_elapsed_s=0.00 match_clock_ms=0 match_clock_ms_per_wall_s=n/a period=unknown status=unknown field_units=?x? player_id=0 player_xy=unavailable player_state=unavailable player_on_pitch=false player_native_units_per_s=-1.00 player_mps=-1.00 player_kmh=-1.00 ball_xy=unavailable ball_owner_id=none ball_native_units_per_s=-1.00 ball_mps=-1.00 ball_kmh=-1.00 advance_batches=0 advance_avg_ms=0.00 advance_max_ms=0.00

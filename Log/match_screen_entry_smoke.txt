@@ -12,8 +12,19 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [SeasonSchedule] SOURCE_LOADED path=res://data/k_league_2027/season_schedule_2027.json
 [SeasonSchedule] loaded fixtures=546 schema=1
 [FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
-ERROR: [MATCH_SCREEN_ENTRY_FAIL] STAGE=CAREER_PROFILE CAUSE=실제 커리어 프로필이 없습니다.
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _fail (res://tools/verify_match_screen_entry.gd:149)
-       [1] _run (res://tools/verify_match_screen_entry.gd:17)
+[CareerProfile] PROFILE_SAVED name=Runtime Smoke Test club=BUCHEON_FC native_id=4294110591
+[MATCH_SCREEN_ENTRY] ISOLATED_TEST_PROFILE_READY club=BUCHEON_FC persisted=false
+[FC_Sim][NativeSquadSelectionSummary] club=울산HD starters=11 substitutes=7 selected=18 selector=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][TeamTacticsSource] club=ULSAN_HD native_club_id=1 formation=4-2-3-1 source=runtime_teams.formation_or_tactic style=Possession press=0.80 counter_press=0.75 defensive_line=0.70 compactness=0.70 plan_width=0.50 plan_tempo=0.50 plan_directness=0.50 commitment=0.44 selector=OpenFootball::SquadSelector bench=7 coach_card=OpenFootball::Tactics-derived
+[FC_Sim][CareerPlayerCandidate] club=BUCHEON_FC native_id=4294110591 name=Runtime Smoke Test position=MF source=CareerProfile
+[FC_Sim][PlayerStateMap] player=Runtime Smoke Test native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=Runtime Smoke Test id=4294110591 fm_position_group=MF source_finishing=48.0 source_long_shots=50.0 source_dribbling=58.0 source_positioning=52.0 source_decisions=57.0 source_composure=55.0 source_pace=60.0 mapped_finishing=10.11 mapped_long_shots=10.50 mapped_technique=12.44 mapped_off_the_ball=12.63 mapped_decisions=11.86 mapped_composure=11.47 mapped_pace=12.44 ca=101 pa=121
+[FC_Sim][CareerPlayerForceSelection] player=Runtime Smoke Test native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
+[FC_Sim][CareerPlayerStartingXI] club=BUCHEON_FC native_id=4294110591 status=STARTING_XI_CONFIRMED selector=OpenFootball::SquadSelector
+[FC_Sim][CareerPlayerPositionSlot] club=BUCHEON_FC native_id=4294110591 profile_position=MF assigned_slot=MidfielderCenterRight assigned_group=MF status=POSITION_GROUP_MATCH
+[FC_Sim][NativeSquadSelectionSummary] club=부천FC1995 starters=11 substitutes=7 selected=18 selector=OpenFootball::Team::get_enhanced_match_squad
+[FC_Sim][TeamTacticsSource] club=BUCHEON_FC native_club_id=26 formation=3-4-3 source=runtime_teams.formation_or_tactic style=Attacking press=1.00 counter_press=0.90 defensive_line=0.80 compactness=0.50 plan_width=0.50 plan_tempo=0.50 plan_directness=0.50 commitment=0.74 selector=OpenFootball::SquadSelector bench=7 coach_card=OpenFootball::Tactics-derived
+[FixtureMatchRunner] CAREER_PLAYER_LINEUP_PREVIEW_CONFIRMED fixture=2027:K1:R01:ULSAN_HD:BUCHEON_FC native_id=4294110591 team_id=2 starters=11 simulation_started=false
+[MatchStart] PRE_MATCH_LINEUP_RENDERED formation=3-4-3 starters=11 simulation_started=false
+[MatchStart] ENTRY_VERIFY_RUNTIME_CONFIGURED fixture_id=2027:K1:R01:ULSAN_HD:BUCHEON_FC live_session_created=false simulation_started=false
+MATCH_SCREEN_ENTRY_OK fixture_id=2027:K1:R01:ULSAN_HD:BUCHEON_FC club=BUCHEON_FC starters=11 positioned=11 live_api=10 start_button_enabled=true initial_clock=pre_kickoff score=0-0 session_created=false simulation_started=false
