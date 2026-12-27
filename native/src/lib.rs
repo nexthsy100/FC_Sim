@@ -2172,9 +2172,10 @@ fn run_open_football_career_training(
             let skill_key = skill_key_from_fc_training_attribute(key_name)
                 .ok_or_else(|| format!("Open Football has no SkillKey mapping for {key_name}"))?;
             // FC_Sim's awarded XP becomes Open Football practice repetitions.
-            // 1 XP = 0.02 reps; the official engine then applies quality,
-            // absorption, age plasticity, positional ceilings and PA limits.
-            work.practise(skill_key, xp as f32 * 0.02);
+            // 1 XP = 0.01 reps, calibrated to the core's 0.01..0.06
+            // per-skill session doses. The official engine then applies
+            // quality, absorption, age plasticity, positional ceilings and PA.
+            work.practise(skill_key, xp as f32 * 0.01);
             applied_xp += xp;
         }
         if applied_xp <= 0 {
