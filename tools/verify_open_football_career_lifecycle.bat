@@ -41,7 +41,7 @@ echo [10%%] NATIVE_PHYSICAL_AND_DEVELOPMENT_STATE_TESTS
 cargo test --locked --manifest-path "native\Cargo.toml" --lib fc_sim_physical_state_bridge_tests >> "%LOG%" 2>&1
 set "RC=!ERRORLEVEL!"
 if not "!RC!"=="0" (
-  set "CAUSE=Official physical-state or multi-day recovery tests failed."
+  set "CAUSE=Open Football physical-state, recovery, or development snapshot round-trip tests failed."
   goto :failed
 )
 
