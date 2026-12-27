@@ -1,5 +1,5 @@
 extends Control
-## CareerProfile의 확정 원본 능력치와 선수 상태를 읽기 전용으로 표시한다.
+## Open Football에서 성장한 현재 능력치를 표시하고 CareerProfile 원본 기준치는 보존한다.
 const GROUP_PATHS = {"technical":"Technical","mental":"Mental","physical":"Physical","goalkeeping":"Goalkeeping"}
 const GROUP_FIELDS = {"technical":["corners","crossing","dribbling","finishing","first_touch","free_kick_taking","heading","long_shots","long_throws","marking","passing","penalty_taking","tackling","technique"],"mental":["aggression","anticipation","bravery","composure","concentration","decisions","determination","flair","leadership","off_the_ball","positioning","teamwork","vision","work_rate"],"physical":["acceleration","agility","balance","jumping_reach","natural_fitness","pace","stamina","strength"],"goalkeeping":["aerial_reach","command_of_area","communication","eccentricity","handling","kicking","one_on_ones","reflexes","rushing_out","punching","throwing"]}
 const FALLBACK_PHOTO = "res://assets/Image/Player/CreatePlayer_001.png"
@@ -27,6 +27,8 @@ func _populate() -> void:
 	_populate_growth()
 	var attrs: Variant=_profile.get("source_attributes",{})
 	if not attrs is Dictionary: attrs={}
+	var live_player: Dictionary = GameState.get_player()
+	var live_stats: Dictionary = live_player.get("stats", {})
 	for group_key in GROUP_FIELDS:
 		var panel_name=str(GROUP_PATHS[group_key])
 		var panel=get_node("SafeArea/RootLayout/ContentScroll/Content/"+panel_name+"Panel")
@@ -39,7 +41,9 @@ func _populate() -> void:
 			continue
 		for field in GROUP_FIELDS[group_key]:
 			var label=get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/%sPanel/%sContent/%sGrid/Row_%s/Value_%s"%[panel_name,panel_name,panel_name,field,field]) as Label
-			if label: label.text=str(int(values[field])) if values.has(field) else "—"
+			if label:
+				var current_value := float(live_stats.get(field, values.get(field, 0.0)))
+				label.text = "%.2f" % current_value if values.has(field) else "—"
 
 func _populate_status() -> void:
 	var state: Dictionary={"condition":9000,"fitness":9000,"is_injured":false,"is_banned":false}
@@ -64,7 +68,7 @@ func _populate_growth() -> void:
 	var growth: Dictionary = PlayerCareerGrowth.get_growth_state(native_id) if PlayerCareerGrowth.loaded else {}
 	var xp: Dictionary = growth.get("attribute_xp", {})
 	var sessions := int(growth.get("training_sessions", 0))
-	$SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthSummary.text = "누적 훈련 %d회 · 능력치별 축적 EXP (확정 능력치는 변경되지 않음)" % sessions
+	$SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthSummary.text = "누적 훈련 %d회 · 실제 능력치 성장 반영 · 능력치별 누적 EXP" % sessions
 	for group in GROUP_FIELDS:
 		for field in GROUP_FIELDS[group]:
 			var label := get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_%s/XP_%s" % [field, field]) as Label
