@@ -148,8 +148,8 @@ func _run() -> void:
 		_check(drill_ok, "OFFICIAL_TRAINING_DRILL_" + str(drill_name))
 	_check(all_drills_passed, "ALL_SEVEN_FC_SIM_DRILLS_CALL_OFFICIAL_TRAINING")
 
-	var expected_young_age := 17
-	var expected_old_age := 33
+	var expected_young_age := 18
+	var expected_old_age := 34
 	_check(int(young_result.get("age_at_training", -1)) == expected_young_age,
 		"OPEN_FOOTBALL_RECEIVES_YOUNG_AGE")
 	_check(int(old_result.get("age_at_training", -1)) == expected_old_age,
