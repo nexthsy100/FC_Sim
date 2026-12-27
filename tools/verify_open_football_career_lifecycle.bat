@@ -87,6 +87,15 @@ if not "!RC!"=="0" (
   goto :failed
 )
 
+set "STAGE=TRAINING_GROWTH_DISTRIBUTION"
+echo [68%%] TRAINING_GROWTH_DISTRIBUTION
+"%GODOT_EXE%" --headless --path "%CD%" --script "res://tools/verify_fc_training_growth_distribution.gd" >> "%LOG%" 2>&1
+set "RC=!ERRORLEVEL!"
+if not "!RC!"=="0" (
+  set "CAUSE=Seven-drill field/GK attribute coverage or XP conservation test failed."
+  goto :failed
+)
+
 set "STAGE=FIXTURE_COMMIT_AND_RETRY_IDEMPOTENCY"
 echo [72%%] FIXTURE_COMMIT_AND_RETRY_IDEMPOTENCY
 "%GODOT_EXE%" --headless --path "%CD%" "res://tools/verify_fixture_persistence.tscn" >> "%LOG%" 2>&1
@@ -116,7 +125,7 @@ if not "!RC!"=="0" (
 )
 
 >> "%LOG%" echo [100%%] PASS: recovery, discipline, training reward ledger, fixture commit, physical/development-state persistence, Native Release and DLL load.
->> "%LOG%" echo [INFO] Open Football development state now round-trips through the native career payload; FC mini-game rewards are still XP-only until official training execution is connected.
+ >> "%LOG%" echo [INFO] Seven drill growth routing is verified; actual attribute changes remain gated on official Open Football PlayerTraining execution.
 >> "%LOG%" echo [INFO] No full match simulation or live match ticks were run.
 echo [100%%] PASS: Open Football career lifecycle bounded verification
 echo STAGE=COMPLETE
