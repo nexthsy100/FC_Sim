@@ -223,3 +223,13 @@ Reviewed the upgrade-branch versions of `match/mod.rs`, `match/engine/engine/mod
 - State manager retains upstream runtime behavior; the extra helper is test-only. No upstream function is missing.
 - No source changes were required. This is a source-level semantic audit; no new compile or runtime verification is claimed.
 - Semantic audit remaining count reduced from 15 to 10.
+
+
+### Goalkeeper distribution and restart behavior audit — 2026-12-27
+
+- Reviewed goalkeeper states clearing, holding, and kicking, plus shared goal_kick.rs and release.rs against stable FC_Sim and exact upstream v2.0.0. Every upstream function name is present in the upgrade versions.
+- Goalkeeper hold/release waiting calculations use the FC_Sim 180 ms match-clock increment rather than the upstream clock increment constant, so restart and time-wasting delays stay aligned with compressed match time.
+- Goal-kick long/short distribution retains the FC_Sim minute-aware skill-band input while using the v2.0.0 field/grid context and opponent query APIs. The shared goal-kick run-up/release state remains present.
+- Clearing and open-play distribution retain the upstream launch, reach, RNG, field-boundary, and pass-option logic. No upstream goalkeeper decision function was lost; reviewed differences are clock/API adaptations and FC_Sim minute-aware skill evaluation.
+- No source changes were required. This is a source-level semantic audit; no new compile or runtime verification is claimed.
+- Semantic audit remaining count reduced from 10 to 5.
