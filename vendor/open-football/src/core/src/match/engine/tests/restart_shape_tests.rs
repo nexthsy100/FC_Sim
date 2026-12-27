@@ -197,7 +197,10 @@ fn penalty_stations_stay_snapped_through_light_tick_movement() {
 
     // The light tick is the path that previously let the already-snapped
     // players resume their open-play velocity between full AI ticks.
-    context.increment_time();
+    for (player_id, _) in &stations {
+        field.get_player_mut(*player_id).unwrap().velocity =
+            Vector3::new(0.8, 0.3, 0.0);
+    }
     let mut events = EventCollection::new();
     FootballEngine::<840, 545>::game_tick_light(
         &mut field,
