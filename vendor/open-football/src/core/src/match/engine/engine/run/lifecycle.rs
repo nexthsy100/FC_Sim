@@ -1419,6 +1419,21 @@ mod halftime_relocation_tests {
     }
 
     #[test]
+    fn bounded_advance_preserves_period_state_across_calls() {
+        let mut session = halftime_session();
+        session.half_time_waiting = false;
+
+        assert!(!session.advance(1), "one tick must not finish the first half");
+        assert_eq!(session.snapshot().period, "FirstHalf");
+        assert_eq!(session.context.total_match_time, 180, "one period iteration advances the compressed match clock by 180 ms");
+        assert_eq!(session.context.current_tick(), 1, "one period iteration advances one 10 ms simulation tick");
+
+        assert!(!session.advance(1), "the retained period runner must continue on the next call");
+        assert_eq!(session.context.total_match_time, 360, "the second bounded call advances exactly one more match-clock step");
+        assert_eq!(session.context.current_tick(), 2, "the simulation tick must not restart between bounded calls");
+    }
+
+    #[test]
     fn first_half_state_transition_enters_halftime_relocation() {
         let mut session = halftime_session();
         session.half_time_waiting = false;
