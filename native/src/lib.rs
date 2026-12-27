@@ -2233,11 +2233,12 @@ mod career_training_skill_mapping_tests {
             .expect("baseline player builds");
         trained.skills.technical.finishing = 17.25;
         let saved_skills = serde_json::to_value(&trained.skills).expect("skills serialize");
-        let states = serde_json::json!({
-            native_id.to_string(): {
-                "of_player_skills": saved_skills
-            }
-        });
+        let mut state_map = serde_json::Map::new();
+        state_map.insert(
+            native_id.to_string(),
+            serde_json::json!({"of_player_skills": saved_skills}),
+        );
+        let states = serde_json::Value::Object(state_map);
         let restored = build_fm_player_for_selection(&row, &states)
             .expect("player with saved career skills builds");
         assert!(
