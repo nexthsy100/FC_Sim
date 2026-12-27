@@ -62,7 +62,7 @@ impl SetPieceKick {
             #[cfg(feature = "match-logs")]
             if reason == "PENALTY_KICK" {
                 eprintln!(
-                    "[FC_Sim][PENALTY_KICK] event=STRIKE taker_id={} tick={} match_time_ms={} ball_x={:.2} ball_y={:.2} reason={}",
+                    "[FC_Sim][PENALTY_KICK] event=STRIKE taker_id={} tick={} match_time_ms={} reason={}",
                     ctx.player.id,
                     ctx.current_tick(),
                     ctx.context.total_match_time,
