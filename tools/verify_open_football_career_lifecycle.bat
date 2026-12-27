@@ -37,7 +37,7 @@ if not exist "%GODOT_EXE%" (
 )
 
 set "STAGE=NATIVE_PHYSICAL_AND_DEVELOPMENT_STATE_TESTS"
-echo [10%%] NATIVE_PHYSICAL_RECOVERY_TESTS
+echo [10%%] NATIVE_PHYSICAL_AND_DEVELOPMENT_STATE_TESTS
 cargo test --locked --manifest-path "native\Cargo.toml" --lib fc_sim_physical_state_bridge_tests >> "%LOG%" 2>&1
 set "RC=!ERRORLEVEL!"
 if not "!RC!"=="0" (
@@ -115,7 +115,7 @@ if not "!RC!"=="0" (
   goto :failed
 )
 
->> "%LOG%" echo [100%%] PASS: recovery, discipline, training reward ledger, fixture commit, physical/development-state persistence, discipline, training reward ledger, fixture commit, Native Release and DLL load.
+>> "%LOG%" echo [100%%] PASS: recovery, discipline, training reward ledger, fixture commit, physical/development-state persistence, Native Release and DLL load.
 >> "%LOG%" echo [INFO] Open Football development state now round-trips through the native career payload; FC mini-game rewards are still XP-only until official training execution is connected.
 >> "%LOG%" echo [INFO] No full match simulation or live match ticks were run.
 echo [100%%] PASS: Open Football career lifecycle bounded verification
