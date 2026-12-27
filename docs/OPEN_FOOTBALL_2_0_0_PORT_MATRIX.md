@@ -166,3 +166,15 @@ Reviewed `match/engine/engine/run/lifecycle.rs` against the stable FC_Sim baseli
 - Added `bounded_advance_preserves_period_state_across_calls`, which verifies two one-iteration advances preserve the same live period runner and advance match-clock/simulation-tick counters exactly once each. Added this focused test to `tools\\verify_open_football_2_upgrade.bat`.
 - No gameplay algorithm or match-balance value was changed. This is a source audit plus a new focused test; the test has not yet been run locally.
 - Semantic audit remaining count reduced from 31 to 30.
+
+
+
+### Public API, engine module, and match clock audit — 2026-12-27
+
+Reviewed the upgrade-branch versions of `match/mod.rs`, `match/engine/engine/mod.rs`, and `match/engine/engine/types/clock.rs` against the exact upstream v2.0.0 source and the stable FC_Sim branch.
+
+- `match/mod.rs`: the only material FC_Sim delta is the public re-export of `LiveMatchSession`, `LiveMatchSnapshot`, `LivePlayerActionError`, and `LivePlayerSnapshot`. These are required by the existing native/live-match integration and are absent from upstream because upstream does not provide the FC_Sim resumable-session API. The upstream public exports are retained.
+- `engine/engine/mod.rs`: the FC_Sim delta is the matching re-export of the four live-session types from `run::lifecycle`; upstream diagnostic and type exports remain present. No missing upstream module or gameplay phase was found.
+- `engine/engine/types/clock.rs`: FC_Sim intentionally fixes both Debug and Release to 45 simulated minutes per half and 15 minutes per extra-time period. Upstream's Debug-only shortened clock is incompatible with FC_Sim's match-clock contract. The FC_Sim implementation also has a focused test asserting the same values; no upstream clock behavior should be copied over.
+- No source changes were required. This is a source/API contract audit, not a new compile or runtime verification.
+- Semantic audit remaining count reduced from 30 to 27.
