@@ -2191,6 +2191,7 @@ fn run_open_football_career_training(
             "training_name": training_name,
             "training_date": training_date,
             "age_at_training": age_at_training,
+            "maturation_age": player.development.age(age_at_training as f32),
             "growth_xp_applied": applied_xp,
             "training_performance": player.training.training_performance,
             "training_sessions_completed": player.training.sessions_completed,
