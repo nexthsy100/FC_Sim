@@ -60,8 +60,12 @@ func record_match(match_id: String, season: int, home_club_id: String,
 		return false
 	var raw_players: Variant = match_data.get("player_match_stats", null)
 	var raw_substitutions: Variant = match_data.get("substitutions", null)
+	var raw_physical_states: Variant = match_data.get("player_physical_states", {})
 	if not raw_players is Array or raw_players.is_empty() or not raw_substitutions is Array:
 		load_error = "선수별 기록 또는 교체 기록이 누락되었습니다."
+		return false
+	if not raw_physical_states is Dictionary:
+		load_error = "경기 후 선수 물리 상태 데이터 형식이 잘못되었습니다."
 		return false
 
 	var player_records: Array = []
@@ -91,7 +95,7 @@ func record_match(match_id: String, season: int, home_club_id: String,
 		"duration_ms": int(match_data.get("duration_ms", 0)),
 		"players": player_records,
 		"substitutions": raw_substitutions.duplicate(true),
-		"player_physical_states": match_data.get("player_physical_states", {}).duplicate(true)
+		"player_physical_states": raw_physical_states.duplicate(true)
 	}
 	matches[normalized_id] = stored_match
 	if persist and not save_stats():
