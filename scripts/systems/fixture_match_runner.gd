@@ -16,7 +16,8 @@ func _ready() -> void:
 
 func _competition_family_for_fixture(fixture: Dictionary) -> String:
 	var competition := str(fixture.get("competition_id", "")).strip_edges().to_upper()
-	if competition in ["ACL", "AFC_CHAMPIONS_LEAGUE", "CONTINENTAL", "CONTINENTAL_CUP"]:
+	if competition.begins_with("AFC") or competition.begins_with("ACL") \
+			or competition.begins_with("UCL") or competition.contains("CONTINENTAL"):
 		return "continental"
 	return "domestic"
 
