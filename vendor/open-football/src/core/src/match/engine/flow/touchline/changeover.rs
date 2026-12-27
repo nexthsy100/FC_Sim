@@ -470,8 +470,23 @@ impl SubstitutionBreak {
     /// rest of the way to his slot, which is what a substitute jogging into
     /// position looks like. The only thing this still does is let go of the
     /// man walking off.
-    fn land(&self, field: &mut MatchField) {
+    fn land(&self, field: &mut MatchField, match_time_ms: u64) {
         for change in &self.changes {
+            // The entrance run is the visible substitution animation. Once it
+            // ends, finish the incoming player's placement in one simulation
+            // step instead of making the match watch the remaining walk to the
+            // tactical slot.
+            if let Some(player) = field.players.iter_mut().find(|p| p.id == change.player_in_id) {
+                let from = player.position;
+                snap_to_slot(&mut player.position, &mut player.velocity, change.slot);
+                #[cfg(feature = "match-logs")]
+                eprintln!(
+                    "[FC_Sim][SUBSTITUTION] event=POSITION_SNAPPED match_time_ms={} player_in_id={} from_x={:.2} from_y={:.2} to_x={:.2} to_y={:.2}",
+                    match_time_ms, change.player_in_id, from.x, from.y, change.slot.x, change.slot.y,
+                );
+                #[cfg(not(feature = "match-logs"))]
+                let _ = (match_time_ms, from);
+            }
             // A man still held here has not reached the touchline —
             // `walk_off` releases everybody else the tick they cross. Let him
             // walk home from wherever he has got to rather than stand there
@@ -523,7 +538,7 @@ impl SubstitutionBreak {
     /// Land the walkers, wave play on, and hand the waiting restart back the
     /// patience the window spent for it.
     fn close(field: &mut MatchField, context: &mut MatchContext, window: SubstitutionBreak) {
-        window.land(field);
+        window.land(field, context.total_match_time);
         // What the change actually cost, which is the figure the replay sizes its
         // shot from. Capped at the window's own length: a half-time whistle can
         // close a window early through `finish_substitution_break`, and a shot
@@ -575,5 +590,31 @@ impl SubstitutionBreak {
                 *settled = settled.saturating_add(spent);
             }
         }
+    }
+}
+
+
+/// Complete the visible entrance at its endpoint. The camera has shown the
+/// substitute run onto the pitch; the remaining tactical walk is not part of
+/// the substitution presentation and must not delay the restart.
+fn snap_to_slot(position: &mut Vector3<f32>, velocity: &mut Vector3<f32>, slot: Vector3<f32>) {
+    *position = slot;
+    *velocity = Vector3::zeros();
+}
+
+#[cfg(test)]
+mod substitution_placement_tests {
+    use super::*;
+
+    #[test]
+    fn entrance_finishes_at_slot_without_a_follow_up_walk() {
+        let mut position = Vector3::new(12.0, 18.0, 0.0);
+        let mut velocity = Vector3::new(0.66, 0.0, 0.0);
+        let slot = Vector3::new(140.0, 92.0, 0.0);
+
+        snap_to_slot(&mut position, &mut velocity, slot);
+
+        assert_eq!(position, slot);
+        assert_eq!(velocity, Vector3::zeros());
     }
 }
