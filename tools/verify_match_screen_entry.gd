@@ -14,8 +14,9 @@ func _run() -> void:
 		_fail("AUTOLOADS", "필수 Autoload를 찾지 못했습니다.")
 		return
 	if not career_profile.has_profile():
-		_fail("CAREER_PROFILE", "실제 커리어 프로필이 없습니다.")
-		return
+		if not _create_isolated_smoke_profile(career_profile, test_database):
+			_fail("CAREER_PROFILE_FIXTURE", "격리된 스모크 테스트용 커리어 프로필을 만들지 못했습니다.")
+			return
 	if not bool(season_schedule.get("loaded")) or (season_schedule.get("fixtures") as Dictionary).is_empty():
 		_fail("SEASON_SCHEDULE", "2027 경기 일정이 로드되지 않았습니다.")
 		return
@@ -143,6 +144,35 @@ func _run() -> void:
 	])
 	screen.queue_free()
 	quit(0)
+
+
+func _create_isolated_smoke_profile(career_profile: Node, test_database: Node) -> bool:
+	# The readiness wrapper sets FC_SIM_SAFE_VERIFY=1. Use a dedicated
+	# temporary path regardless, so no real career_profile.json is read or changed.
+	var original_save_path := str(career_profile.get("save_path"))
+	var temporary_path := "user://fc_sim_match_screen_entry_smoke_profile.json"
+	career_profile.set("save_path", temporary_path)
+	if FileAccess.file_exists(temporary_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
+	var teams: Array[String] = test_database.get_team_ids("K1")
+	if teams.is_empty():
+		career_profile.set("save_path", original_save_path)
+		return false
+	var created := bool(career_profile.create_profile({
+		"name": "Runtime Smoke Test",
+		"club_id": teams[0],
+		"position": "MF",
+		"shirt_number": 99,
+		"age": 18
+	}))
+	# Keep the generated profile in memory for the screen test, but remove
+	# its temporary file immediately. No career data is persisted.
+	if FileAccess.file_exists(temporary_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
+	career_profile.set("save_path", original_save_path)
+	if created:
+		print("[MATCH_SCREEN_ENTRY] ISOLATED_TEST_PROFILE_READY club=", teams[0], " persisted=false")
+	return created
 
 
 func _fail(stage: String, cause: String) -> void:
