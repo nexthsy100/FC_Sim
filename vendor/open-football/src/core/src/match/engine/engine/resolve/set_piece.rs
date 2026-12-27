@@ -14,7 +14,7 @@ use crate::r#match::engine::ball::ball::teleport as tc;
 use crate::r#match::engine::corner_shape::CornerShape;
 use crate::r#match::engine::corner_shape::{CornerDeadline, CornerRole};
 use crate::r#match::engine::engine::*;
-use crate::r#match::engine::officiating::restart_shape::RestartShape;
+use crate::r#match::engine::officiating::restart_shape::{RestartShape, RestartStation};
 use crate::r#match::player::state::PlayerState;
 use crate::r#match::player::transition::TransitionSource;
 #[cfg(feature = "match-logs")]
@@ -150,7 +150,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         let Some((origin, taker_id, spot)) = field.ball.untaken_set_piece() else {
             return;
         };
-        let stations = RestartShape::restraint(
+        let mut stations = RestartShape::restraint(
             origin,
             &field.players,
             taker_id,
@@ -158,6 +158,33 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             field.size.width as f32,
             field.size.height as f32,
         );
+
+        // A penalty station remains authoritative for the whole dead-ball
+        // setup. Once a player has been snapped outside the area/arc, the
+        // live restraint planner no longer returns him; without reusing the
+        // stored station, the next light tick lets his open-play velocity
+        // carry him back toward the penalty area.
+        if origin == PassOriginRestart::Penalty {
+            for player in field.players.iter().filter(|player| {
+                player.id != taker_id && !player.off_pitch
+            }) {
+                let Some(position) = player.set_piece_station else {
+                    continue;
+                };
+                if let Some(existing) = stations
+                    .iter_mut()
+                    .find(|station| station.player_id == player.id)
+                {
+                    existing.position = position;
+                } else {
+                    stations.push(RestartStation {
+                        player_id: player.id,
+                        position,
+                    });
+                }
+            }
+        }
+
         for station in stations {
             if let Some(idx) = field.player_index(station.player_id) {
                 let player = &mut field.players[idx];
