@@ -66,8 +66,6 @@ impl SetPieceKick {
                     ctx.player.id,
                     ctx.current_tick(),
                     ctx.context.total_match_time,
-                    ctx.ball().position.x,
-                    ctx.ball().position.y,
                     reason,
                 );
             }
