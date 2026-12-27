@@ -629,7 +629,7 @@ func _on_training_ended(grade: String, final_score: int, xp: int, stat_key: Stri
 	result_panel.visible = true
 	var growth_lines: Array[String] = []
 	for gain in last_growth_summary.get("gains", []):
-		growth_lines.append("%s +%.2f (현재 %.2f)" % [
+		growth_lines.append("%s +%.3f (현재 %.2f)" % [
 			str(gain.get("label", gain.get("key", "능력치"))),
 			float(gain.get("amount", 0.0)),
 			float(gain.get("value", 0.0))
