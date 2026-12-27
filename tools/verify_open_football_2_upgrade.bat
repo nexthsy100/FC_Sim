@@ -21,7 +21,7 @@ cd /d "%ROOT%" || (
 )
 if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
 > "%LOG%" echo [FC_Sim] Open Football 2.0.0 upgrade verification
->> "%LOG%" echo [INFO] No full match simulation; no match ticks.
+>> "%LOG%" echo [INFO] No full match simulation; bounded lifecycle unit test runs at most two ticks.
 >> "%LOG%" echo [INFO] Expected branch=upgrade/open-football-2.0.0
 
 echo [0%%] OPEN_FOOTBALL_2_UPGRADE_VERIFY
@@ -55,6 +55,15 @@ cargo test --locked --manifest-path "%CORE%" --lib fc_user_action_tests >> "%LOG
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
  set "CAUSE=Open Football 2.0.0 FC user-action tests or core compilation failed."
+ goto :failed
+)
+
+set "STAGE=LIFECYCLE_BOUNDED_ADVANCE_TESTS"
+echo [29%%] LIFECYCLE_BOUNDED_ADVANCE_TESTS
+cargo test --locked --manifest-path "%CORE%" --lib bounded_advance_preserves_period_state_across_calls >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+ set "CAUSE=Bounded LiveMatchSession advance did not preserve period state across calls."
  goto :failed
 )
 
