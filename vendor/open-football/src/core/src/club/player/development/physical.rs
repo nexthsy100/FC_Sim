@@ -4,10 +4,11 @@ use super::blueprint::SkillBlueprint;
 use super::ceilings::PositionalSkillCeilings;
 use super::skills_array::{SK_ACCELERATION, SK_MATCH_READINESS, SKILL_COUNT};
 use crate::club::player::maturation::{MaturationGroup, SkillMaturation};
+use serde::{Deserialize, Serialize};
 
 const COUNT: usize = SK_MATCH_READINESS - SK_ACCELERATION;
 
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
 pub(super) struct PhysicalPotential {
     /// Tenths of a rating. Zero leaves an existing blueprint unchanged.
     peaks: [u8; COUNT],
