@@ -2050,9 +2050,18 @@ fn build_fm_player_for_selection(
     // fixture's competition family before Open Football chooses the XI.
     player.on_next_fixture_family(fixture_family);
     if let Some(saved_development) = player_state.and_then(|value| value.get("of_player_development")) {
-        player.development = serde_json::from_value::<open_football_core::club::player::development::PlayerDevelopment>(
-            saved_development.clone()
-        ).map_err(|error| format!("Could not restore Open Football development state for {name} ({player_id}): {error}"))?;
+        // Empty/partial development snapshots can exist in career saves created
+        // before the first official development blueprint was initialized.
+        // Merge them onto the current Open Football default snapshot so newly
+        // added fields (e.g. timing) retain their official defaults.
+        if !saved_development.is_null() {
+            let mut merged_development = serde_json::to_value(&player.development)
+                .map_err(|error| format!("Could not create baseline Open Football development state for {name} ({player_id}): {error}"))?;
+            merge_json_objects(&mut merged_development, saved_development);
+            player.development = serde_json::from_value::<open_football_core::club::player::development::PlayerDevelopment>(
+                merged_development
+            ).map_err(|error| format!("Could not restore Open Football development state for {name} ({player_id}): {error}"))?;
+        }
     }
     player.load = player_load_from_json(player_state.and_then(|value| value.get("of_player_load")));
     if let Some(saved_training) = player_state.and_then(|value| value.get("of_player_training")) {
@@ -5095,6 +5104,43 @@ mod fc_sim_physical_state_bridge_tests {
         assert!(exported["of_player_attributes"].is_object());
         assert!(exported["of_player_load"]["minutes_last_7"].as_f64().unwrap_or(0.0) > 0.0);
         assert_eq!(exported["condition"].as_i64(), Some(i64::from(player.player_attributes.condition.max(0))));
+    }
+
+    #[test]
+    fn empty_or_partial_saved_development_merges_with_official_defaults() {
+        use super::{build_fm_player_for_selection, KLEAGUE_PLAYERS_JSON};
+        let player_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime player DB parses");
+        let row = player_doc["players"].as_array()
+            .and_then(|players| players.iter().find(|row| row.get("source_attributes").is_some()))
+            .expect("runtime player with source attributes exists")
+            .clone();
+        let native_id = row["native_id"].as_u64().expect("native ID");
+        let baseline = build_fm_player_for_selection(&row, &serde_json::json!({}))
+            .expect("baseline player builds");
+        
+        let empty_state = serde_json::json!({
+            (native_id.to_string()): {"of_player_development": {}}
+        });
+        let empty_restored = build_fm_player_for_selection(&row, &empty_state)
+            .expect("empty development snapshot uses official defaults");
+        assert_eq!(
+            serde_json::to_value(&baseline.development).expect("baseline serializes"),
+            serde_json::to_value(&empty_restored.development).expect("empty snapshot serializes")
+        );
+
+        let baseline_json = serde_json::to_value(&baseline.development).expect("baseline serializes");
+        let first_key = baseline_json.as_object().and_then(|map| map.keys().next())
+            .expect("development snapshot has fields").clone();
+        let partial_state = serde_json::json!({
+            (native_id.to_string()): {"of_player_development": { (first_key.clone()): baseline_json[&first_key].clone() }}
+        });
+        let partial_restored = build_fm_player_for_selection(&row, &partial_state)
+            .expect("partial development snapshot merges with official defaults");
+        assert_eq!(
+            serde_json::to_value(&baseline.development).expect("baseline serializes"),
+            serde_json::to_value(&partial_restored.development).expect("partial snapshot serializes")
+        );
     }
 
     #[test]
