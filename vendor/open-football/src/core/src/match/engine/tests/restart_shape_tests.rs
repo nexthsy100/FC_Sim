@@ -5,6 +5,7 @@
 use super::goal_celebration_tests::squad;
 use crate::r#match::engine::ball::ball::PassOriginRestart;
 use crate::r#match::engine::engine::FootballEngine;
+use crate::r#match::engine::events::EventCollection;
 use crate::r#match::engine::officiating::restart_shape::{RestartShape, RestartStation};
 use crate::r#match::engine::player::events::players::{FoulSeverity, PlayerEventDispatcher};
 use crate::r#match::engine::result::Score;
@@ -143,6 +144,79 @@ fn a_penalty_empties_the_area_and_the_arc() {
             (at - spot).norm() >= RestartShape::RETREAT,
             "{} inside the arc",
             p.id
+        );
+    }
+}
+
+#[test]
+fn penalty_stations_stay_snapped_through_light_tick_movement() {
+    let (mut field, mut context) = pitch();
+    let fouler = field
+        .players
+        .iter()
+        .find(|p| {
+            p.side == Some(PlayerSide::Right)
+                && !p.tactical_position.current_position.is_goalkeeper()
+        })
+        .map(|p| p.id)
+        .unwrap();
+    // The right-hand defending penalty area; the foul awards a penalty
+    // to the Left side.
+    let foul_spot = Vector3::new(W - 60.0, H * 0.5, 0.0);
+    PlayerEventDispatcher::award_restart_for_foul(
+        fouler,
+        FoulSeverity::Normal,
+        foul_spot,
+        &mut field,
+        &mut context,
+    );
+    assert_eq!(
+        field.ball.awaiting_restart.map(|restart| restart.origin),
+        Some(PassOriginRestart::Penalty)
+    );
+
+    let mut match_data = ResultMatchPositionData::empty();
+    let mut tick_context = GameTickContext::new(&field, &context.players);
+    FootballEngine::<840, 545>::game_tick(
+        &mut field,
+        &mut context,
+        &mut match_data,
+        &mut tick_context,
+    );
+
+    let stations: Vec<(u32, Vector3<f32>)> = field
+        .players
+        .iter()
+        .filter_map(|player| {
+            player
+                .set_piece_station
+                .map(|station| (player.id, station))
+        })
+        .collect();
+    assert!(!stations.is_empty(), "penalty stations were not assigned");
+
+    // The light tick is the path that previously let the already-snapped
+    // players resume their open-play velocity between full AI ticks.
+    context.increment_time();
+    let mut events = EventCollection::new();
+    FootballEngine::<840, 545>::game_tick_light(
+        &mut field,
+        &mut context,
+        &mut match_data,
+        &mut tick_context,
+        &mut events,
+    );
+
+    for (player_id, station) in stations {
+        let player = field.get_player(player_id).unwrap();
+        assert_eq!(
+            player.position, station,
+            "player {player_id} drifted from penalty station"
+        );
+        assert_eq!(
+            player.velocity,
+            Vector3::zeros(),
+            "player {player_id} retained velocity at penalty station"
         );
     }
 }
