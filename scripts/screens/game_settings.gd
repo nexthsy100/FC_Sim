@@ -78,6 +78,7 @@ func _build_sound_tab() -> Control:
 	volume.step = 0.01
 	volume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	volume.value = _load_master_volume()
+	_on_master_volume_changed(volume.value)
 	volume.value_changed.connect(_on_master_volume_changed)
 	volume_row.add_child(volume)
 	var value_label := Label.new()
@@ -88,10 +89,9 @@ func _build_sound_tab() -> Control:
 	volume_row.add_child(value_label)
 	var mute := CheckButton.new()
 	mute.text = "전체 음소거"
-	mute.button_pressed = AudioServer.is_bus_mute(0)
-	mute.toggled.connect(func(enabled: bool) -> void:
-		AudioServer.set_bus_mute(0, enabled)
-	)
+	mute.button_pressed = _load_master_mute()
+	AudioServer.set_bus_mute(0, mute.button_pressed)
+	mute.toggled.connect(_on_master_mute_changed)
 	page.add_child(mute)
 	return page
 
@@ -101,6 +101,23 @@ func _load_master_volume() -> float:
 	if config.load("user://game_audio.cfg") == OK:
 		return clampf(float(config.get_value("audio", "master_volume", 1.0)), 0.0, 1.0)
 	return 1.0
+
+
+func _load_master_mute() -> bool:
+	var config := ConfigFile.new()
+	if config.load("user://game_audio.cfg") == OK:
+		return bool(config.get_value("audio", "master_muted", false))
+	return false
+
+
+func _on_master_mute_changed(enabled: bool) -> void:
+	AudioServer.set_bus_mute(0, enabled)
+	var config := ConfigFile.new()
+	config.load("user://game_audio.cfg")
+	config.set_value("audio", "master_muted", enabled)
+	var error := config.save("user://game_audio.cfg")
+	if error != OK:
+		push_warning("[GameSettings] AUDIO_MUTE_SAVE_FAILED error=%s" % error_string(error))
 
 
 func _on_master_volume_changed(value: float) -> void:
