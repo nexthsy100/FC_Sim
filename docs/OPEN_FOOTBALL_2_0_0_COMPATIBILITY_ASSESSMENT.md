@@ -252,3 +252,21 @@ Restored the existing FC_Sim behavior from `balance/match-balance` without chang
 - Existing box-staging regression test remains in place.
 
 Source restoration is committed as `fe216186f0232b54ea6fcec6b1ff500386918398`. Local Rust/native/Godot verification is still pending; do not treat this source commit as a passing build.
+
+
+## First semantic audit batch: ball contests and restart lifecycle — 2026-12-27
+
+Reviewed the six overlapping files in the first audit batch against `balance/match-balance` and the 2.0.0 port:
+
+- `ball/ball/contest/ownership.rs`: found and restored the missing-owner release guard before the in-flight ownership shortcut. The regression test is `stale_owner_tests::missing_owner_is_released_before_in_flight_ownership_shortcut`.
+- `ball/ball/contest/interception.rs`: retained the 2.0.0 lane snapshot (`intercept_set`), reach/height calculation and interception contest model rather than copying the older velocity-back-extrapolation logic. Restored the FC_Sim `HomeAdvantageInterception` record under `match-logs`, capped at 256 samples.
+- `ball/ball/contest/possession.rs`: reviewed the 2.0.0 carry tracker transition against the controlled-owner contract. Carry starts only after the ball is actually controlled by its current owner; take-on opponents are tracked only while they are genuinely contesting the carrier. No stable-branch behavior was blindly copied.
+- `ball/ball/contest/pass_block.rs`: confirmed the 2.0.0 `SkillBands` migration replaces the older `EffectiveSkill` context calls while retaining the same weighted skill inputs. The explicit `MAX_OFFSET` bound remains part of the 2.0.0 block geometry.
+- `ball/ball/contest/save.rs`: retained the 2.0.0 keeper-body reach gate, reaction/seen-time readiness and contact-settle model. Restored the detailed FC_Sim `KeeperBeyondReach` diagnostic under `match-logs`, capped at 128 samples; the existing keeper census/guard counters remain in place.
+- `ball/ball/restarts/awaited.rs`: confirmed restart routine values remain aligned with FC_Sim's compressed match clock (throw-in 56, goal kick 100, corner 1500, direct free kick 80, indirect free kick 60, penalty 4000 physics ticks). Retained 2.0.0's additional `RestartQuiet::WALK` check so one still-running teammate cannot be hidden by a low team-average movement value.
+
+No further gameplay formula changes were made in this audit batch. Two diagnostic-only restorations were committed:
+- Interception diagnostic: `eefcae61c0e4203bee0e415e36fee06f9c476584`.
+- Keeper beyond-reach diagnostic: `f774e98636ab32d1118a38ed38742ddbc3414de2`, with atomic type qualification fix `66813349950aeee5e6e72660adf03a4c71b69115`.
+
+This completes source review of the first six of the 40 overlapping files. The new diagnostic restorations have not yet been locally compiled or exercised; run `tools\\verify_open_football_2_upgrade.bat` before treating them as verified. The remaining 34 files still require semantic review.
