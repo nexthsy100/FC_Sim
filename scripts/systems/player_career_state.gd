@@ -4,12 +4,13 @@ extends Node
 
 const SAVE_PATH := "user://player_career_state.json"
 var save_path: String = SAVE_PATH
-const SCHEMA_VERSION := 1
+const SCHEMA_VERSION := 2
 const DEFAULT_CONDITION := 9000
 const DEFAULT_FITNESS := 9000
 const MAX_VALUE := 10000
 
 var player_states: Dictionary = {}
+var applied_fixture_ids: Dictionary = {}
 var loaded := false
 var load_error := ""
 
@@ -38,9 +39,12 @@ func load_state() -> bool:
 			return false
 		var parsed: Variant = JSON.parse_string(file.get_as_text())
 		file.close()
-		if not parsed is Dictionary or int(parsed.get("schema_version", 0)) != SCHEMA_VERSION:
+		if not parsed is Dictionary or int(parsed.get("schema_version", 0)) not in [1, SCHEMA_VERSION]:
 			load_error = "선수 상태 저장 파일의 스키마가 올바르지 않습니다."
 			return false
+		var saved_applied: Variant = parsed.get("applied_fixture_ids", {})
+		if saved_applied is Dictionary:
+			applied_fixture_ids = saved_applied.duplicate(true)
 		var saved_players: Variant = parsed.get("players", null)
 		if not saved_players is Dictionary:
 			load_error = "선수 상태 저장 파일에 players 데이터가 없습니다."
@@ -79,16 +83,26 @@ func _default_state() -> Dictionary:
 		"condition": DEFAULT_CONDITION,
 		"fitness": DEFAULT_FITNESS,
 		"is_injured": false,
-		"is_banned": false
+		"is_banned": false,
+		"of_player_attributes": {},
+		"of_player_load": {}
 	}
 
 
 func _sanitize_state(value: Dictionary) -> Dictionary:
+	var of_attributes: Variant = value.get("of_player_attributes", {})
+	if not of_attributes is Dictionary:
+		of_attributes = {}
+	var of_load: Variant = value.get("of_player_load", {})
+	if not of_load is Dictionary:
+		of_load = {}
 	return {
 		"condition": clampi(int(value.get("condition", DEFAULT_CONDITION)), 0, MAX_VALUE),
 		"fitness": clampi(int(value.get("fitness", DEFAULT_FITNESS)), 0, MAX_VALUE),
 		"is_injured": bool(value.get("is_injured", false)),
-		"is_banned": bool(value.get("is_banned", false))
+		"is_banned": bool(value.get("is_banned", false)),
+		"of_player_attributes": of_attributes.duplicate(true),
+		"of_player_load": of_load.duplicate(true)
 	}
 
 
@@ -141,6 +155,53 @@ func get_native_state_payload(club_ids: Array) -> String:
 	return JSON.stringify(payload)
 
 
+## Applies Native's official Open Football post-match physical state exactly once.
+## The fixture ledger is stored beside player states so interrupted commits can
+## replay this operation without double-applying fatigue or injury effects.
+func apply_match_physical_states(fixture_id: String, updates: Dictionary) -> bool:
+	if not loaded:
+		load_error = "선수 상태 시스템이 준비되지 않았습니다."
+		return false
+	var normalized_id := fixture_id.strip_edges()
+	if normalized_id.is_empty() or updates.is_empty():
+		load_error = "경기 ID와 선수별 물리 상태가 필요합니다."
+		return false
+	if applied_fixture_ids.has(normalized_id):
+		return true
+
+	var previous_states := player_states.duplicate(true)
+	var previous_ledger := applied_fixture_ids.duplicate(true)
+	for native_id_value in updates:
+		var native_id := int(native_id_value)
+		var raw_state: Variant = updates[native_id_value]
+		if native_id <= 0 or not raw_state is Dictionary:
+			player_states = previous_states
+			load_error = "경기 후 선수 상태 데이터가 잘못되었습니다: " + str(native_id_value)
+			return false
+		var merged := get_player_state_by_native_id(native_id)
+		var sanitized := _sanitize_state(raw_state)
+		merged["condition"] = sanitized["condition"]
+		merged["fitness"] = sanitized["fitness"]
+		merged["is_injured"] = sanitized["is_injured"]
+		merged["is_banned"] = sanitized["is_banned"]
+		merged["of_player_attributes"] = sanitized["of_player_attributes"]
+		merged["of_player_load"] = sanitized["of_player_load"]
+		player_states[str(native_id)] = merged
+
+	applied_fixture_ids[normalized_id] = true
+	if not save_state():
+		player_states = previous_states
+		applied_fixture_ids = previous_ledger
+		return false
+	print("[PlayerCareerState] MATCH_PHYSICAL_STATE_APPLIED fixture=", normalized_id,
+		" players=", updates.size(), " idempotent=true")
+	return true
+
+
+func has_applied_fixture_physical_state(fixture_id: String) -> bool:
+	return applied_fixture_ids.has(fixture_id.strip_edges())
+
+
 func save_state() -> bool:
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
@@ -148,7 +209,8 @@ func save_state() -> bool:
 		return false
 	file.store_string(JSON.stringify({
 		"schema_version": SCHEMA_VERSION,
-		"players": player_states
+		"players": player_states,
+		"applied_fixture_ids": applied_fixture_ids
 	}, "\t"))
 	file.close()
 	return true
