@@ -154,11 +154,15 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 		if status == "completed":
 			if saved_record.is_empty():
 				return _matchday_failure("completed_fixture_has_no_saved_player_stats: " + fixture_id, fixture_id)
+			if not _apply_saved_physical_states(fixture_id, saved_record):
+				return _matchday_failure("completed_fixture_physical_state_recovery_failed: " + PlayerCareerState.load_error, fixture_id)
 			already_completed += 1
 			continue
 		if not saved_record.is_empty():
 			if str(saved_record.get("fixture_id", "")) != fixture_id:
 				return _matchday_failure("saved_match_record_fixture_mismatch: " + fixture_id, fixture_id)
+			if not _apply_saved_physical_states(fixture_id, saved_record):
+				return _matchday_failure("recovered_fixture_physical_state_failed: " + PlayerCareerState.load_error, fixture_id)
 			if not SeasonSchedule.mark_completed(fixture_id, false):
 				return _matchday_failure("schedule_reconcile_failed: " + SeasonSchedule.load_error, fixture_id)
 			recovered += 1
@@ -177,7 +181,7 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 		" native_batch_api=", _runtime.has_method("simulate_fixture_batch_match_data"))
 
 	var state_payload_json := "{}"
-	var has_native_batch_api := _runtime.has_method("simulate_fixture_batch_match_data")
+	var has_native_batch_api := false # Physical state must flow fixture-to-fixture; a shared-state batch is not valid.
 	if not due_fixtures.is_empty() and has_native_batch_api:
 		var club_ids: Array[String] = []
 		var seen_clubs: Dictionary = {}
@@ -247,6 +251,10 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 				_flush_simulation_saves()
 				return _matchday_failure("player_stats_commit_failed id=" + fixture_id
 					+ " reason=" + PlayerCareerStats.load_error, fixture_id)
+			if not _apply_saved_physical_states(fixture_id, match_data):
+				_flush_simulation_saves()
+				return _matchday_failure("physical_state_commit_failed id=" + fixture_id
+					+ " reason=" + PlayerCareerState.load_error, fixture_id)
 			if not SeasonSchedule.mark_completed(fixture_id, false):
 				_flush_simulation_saves()
 				return _matchday_failure("schedule_commit_failed id=" + fixture_id
@@ -293,6 +301,17 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 	if progress_callback.is_valid():
 		progress_callback.call(total, total, "완료")
 	return result
+
+
+func _apply_saved_physical_states(fixture_id: String, match_record: Dictionary) -> bool:
+	if not PlayerCareerState.loaded:
+		PlayerCareerState.load_error = "선수 상태 시스템이 준비되지 않았습니다."
+		return false
+	var updates: Variant = match_record.get("player_physical_states", {})
+	if not updates is Dictionary or updates.is_empty():
+		# Backward compatibility for historical records created before this bridge.
+		return true
+	return PlayerCareerState.apply_match_physical_states(fixture_id, updates)
 
 
 func _flush_simulation_saves() -> bool:
@@ -551,6 +570,8 @@ func finish_live_fixture(fixture_id: String, session_id: int) -> Dictionary:
 	if not saved_record.is_empty():
 		if str(saved_record.get("fixture_id", "")) != fixture_id:
 			return _live_failure("saved_match_record_fixture_mismatch")
+		if not _apply_saved_physical_states(fixture_id, saved_record):
+			return _live_failure("saved_match_physical_state_recovery_failed: " + PlayerCareerState.load_error)
 		if str(fixture.get("status", "")) != "completed":
 			if not SeasonSchedule.mark_completed(fixture_id, true):
 				return _live_failure("schedule_reconcile_failed: " + SeasonSchedule.load_error)
@@ -597,6 +618,8 @@ func play_fixture(fixture_id: String) -> bool:
 	if not saved_record.is_empty():
 		if str(saved_record.get("fixture_id", "")) != fixture_id:
 			return _fail("saved_match_record_fixture_mismatch")
+		if not _apply_saved_physical_states(fixture_id, saved_record):
+			return _fail("saved_match_physical_state_recovery_failed: " + PlayerCareerState.load_error)
 		if str(fixture.get("status", "")) == "completed":
 			return true
 		if not SeasonSchedule.mark_completed(fixture_id, true):
@@ -684,6 +707,8 @@ func commit_fixture_result(fixture_id: String, match_data: Dictionary) -> Dictio
 	if not saved_record.is_empty():
 		if str(saved_record.get("fixture_id", "")) != fixture_id:
 			return _commit_failure("saved_match_record_fixture_mismatch")
+		if not _apply_saved_physical_states(fixture_id, saved_record):
+			return _commit_failure("saved_match_physical_state_recovery_failed: " + PlayerCareerState.load_error)
 		if str(fixture.get("status", "")) != "completed":
 			if not SeasonSchedule.mark_completed(fixture_id, true):
 				return _commit_failure("schedule_reconcile_failed: " + SeasonSchedule.load_error)
@@ -697,6 +722,8 @@ func commit_fixture_result(fixture_id: String, match_data: Dictionary) -> Dictio
 
 	if not PlayerCareerStats.record_completed_fixture(fixture, match_data, true):
 		return _commit_failure("player_stats_save_failed: " + PlayerCareerStats.load_error)
+	if not _apply_saved_physical_states(fixture_id, match_data):
+		return _commit_failure("player_physical_state_save_failed: " + PlayerCareerState.load_error)
 	if not SeasonSchedule.mark_completed(fixture_id, true):
 		return _commit_failure("stats_saved_schedule_pending: " + SeasonSchedule.load_error)
 
