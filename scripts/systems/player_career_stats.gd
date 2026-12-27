@@ -90,7 +90,8 @@ func record_match(match_id: String, season: int, home_club_id: String,
 		"away_score": int(match_data.get("away_score", 0)),
 		"duration_ms": int(match_data.get("duration_ms", 0)),
 		"players": player_records,
-		"substitutions": raw_substitutions.duplicate(true)
+		"substitutions": raw_substitutions.duplicate(true),
+		"player_physical_states": match_data.get("player_physical_states", {}).duplicate(true)
 	}
 	matches[normalized_id] = stored_match
 	if persist and not save_stats():
