@@ -1,7 +1,7 @@
 extends Node
 ## Career-only growth ledger.
-## Frozen source_attributes in CareerProfile are never modified here. Training XP is
-## tracked separately until official Open Football PlayerTraining applies real skill work.
+## Frozen source_attributes in CareerProfile are never modified here. This ledger keeps
+## the FC_Sim XP audit trail; actual skills are owned by Open Football and PlayerCareerState.
 
 const SAVE_PATH := "user://player_career_growth.json"
 var save_path: String = SAVE_PATH
