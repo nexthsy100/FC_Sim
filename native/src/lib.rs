@@ -1816,14 +1816,18 @@ fn player_load_from_json(value: Option<&serde_json::Value>) -> PlayerLoad {
 
 fn apply_fc_sim_disciplinary_result(
     player: &mut Player,
-    yellow_cards: u8,
-    red_cards: u8,
+    yellow_cards: u16,
+    red_cards: u16,
     appeared: bool,
     competitive: bool,
 ) -> u8 {
     if !competitive {
         return 0;
     }
+    // Match statistics are stored as u16; the upstream discipline API uses
+    // u8. Saturate at the API boundary rather than panicking or truncating.
+    let yellow_cards = yellow_cards.min(u16::from(u8::MAX)) as u8;
+    let red_cards = red_cards.min(u16::from(u8::MAX)) as u8;
     let family = player.player_attributes.discipline.awaiting;
     // A previously suspended player serves a fixture only when his team
     // completed a competitive match without him. New cards are applied
