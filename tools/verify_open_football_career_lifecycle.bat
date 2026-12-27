@@ -96,8 +96,17 @@ if not "!RC!"=="0" (
   goto :failed
 )
 
+set "STAGE=OFFICIAL_OPEN_FOOTBALL_TRAINING_GROWTH"
+echo [70%%] OFFICIAL_OPEN_FOOTBALL_TRAINING_GROWTH
+"%GODOT_EXE%" --headless --path "%CD%" --script "res://tools/verify_fc_training_official_growth.gd" >> "%LOG%" 2>&1
+set "RC=!ERRORLEVEL!"
+if not "!RC!"=="0" (
+  set "CAUSE=Official Open Football training, actual skill growth, age/potential limits, or save/reload verification failed."
+  goto :failed
+)
+
 set "STAGE=FIXTURE_COMMIT_AND_RETRY_IDEMPOTENCY"
-echo [72%%] FIXTURE_COMMIT_AND_RETRY_IDEMPOTENCY
+echo [76%%] FIXTURE_COMMIT_AND_RETRY_IDEMPOTENCY
 "%GODOT_EXE%" --headless --path "%CD%" "res://tools/verify_fixture_persistence.tscn" >> "%LOG%" 2>&1
 set "RC=!ERRORLEVEL!"
 if not "!RC!"=="0" (
@@ -106,7 +115,7 @@ if not "!RC!"=="0" (
 )
 
 set "STAGE=PLAYER_PHYSICAL_STATE_SAVE_RELOAD"
-echo [82%%] PLAYER_PHYSICAL_STATE_SAVE_RELOAD
+echo [85%%] PLAYER_PHYSICAL_STATE_SAVE_RELOAD
 set "FC_SIM_SAFE_VERIFY=1"
 "%GODOT_EXE%" --headless --path "%CD%" --script "res://tools/verify_player_physical_state_persistence.gd" >> "%LOG%" 2>&1
 set "RC=!ERRORLEVEL!"
@@ -116,7 +125,7 @@ if not "!RC!"=="0" (
 )
 
 set "STAGE=NATIVE_DLL_RUNTIME_LOAD"
-echo [92%%] NATIVE_DLL_RUNTIME_LOAD
+echo [94%%] NATIVE_DLL_RUNTIME_LOAD
 call "tools\verify_native_dll_runtime.bat" >> "%LOG%" 2>&1
 set "RC=!ERRORLEVEL!"
 if not "!RC!"=="0" (
@@ -124,8 +133,9 @@ if not "!RC!"=="0" (
   goto :failed
 )
 
->> "%LOG%" echo [100%%] PASS: recovery, discipline, training reward ledger, fixture commit, physical/development-state persistence, Native Release and DLL load.
->> "%LOG%" echo [INFO] Seven drill growth routing is verified; actual attribute changes remain gated on official Open Football PlayerTraining execution.
+>> "%LOG%" echo [100%%] PASS: recovery, discipline, official training skill growth, age/potential limits, save/reload, fixture commit, physical/development-state persistence, Native Release and DLL load.
+>> "%LOG%" echo [INFO] Official PlayerTraining::train and PlayerTrainingResult::apply_to_player are connected to all seven FC_Sim drills.
+>> "%LOG%" echo [INFO] No full match simulation or live match ticks were run.
 >> "%LOG%" echo [INFO] No full match simulation or live match ticks were run.
 echo [100%%] PASS: Open Football career lifecycle bounded verification
 echo STAGE=COMPLETE
