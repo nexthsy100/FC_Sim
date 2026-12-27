@@ -1927,6 +1927,13 @@ fn build_fm_player_for_selection(
             player.player_attributes = attributes;
         }
     }
+    // FC_Sim's compact fields remain authoritative for the four values it
+    // directly exposes; the serialized Open Football attributes carry the
+    // additional injury, recovery, discipline, and physical metadata.
+    player.player_attributes.condition = condition;
+    player.player_attributes.fitness = fitness;
+    player.player_attributes.is_injured = is_injured;
+    player.player_attributes.is_banned = is_banned;
     player.load = player_load_from_json(player_state.and_then(|value| value.get("of_player_load")));
 
     // Open Football's native manager-pin is honored only in competitive
