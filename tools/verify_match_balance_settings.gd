@@ -32,6 +32,15 @@ func _find_tab_container(node: Node) -> TabContainer:
 	return null
 
 
+func _find_settings_popup(node: Node) -> PopupPanel:
+	for child in node.get_children():
+		if child is PopupPanel and child.get_script() != null and (child.get_script() as Script).resource_path == "res://scripts/screens/game_settings.gd":
+			return child as PopupPanel
+		var found := _find_settings_popup(child)
+		if found != null:
+			return found
+	return null
+
 func _inject_safe_fixture_context() -> bool:
 	var schedule := root.get_node_or_null("SeasonSchedule")
 	var career := root.get_node_or_null("CareerProfile")
@@ -162,16 +171,22 @@ func _run() -> void:
 			_check(not bool(match_screen.get("_started")) and int(match_screen.get("_live_session_id")) == 0,
 				"SAFE_VERIFY_HAS_NO_LIVE_MATCH_SESSION_OR_TICKS")
 			_check(match_screen.get("_runtime") == null, "SAFE_VERIFY_DOES_NOT_CREATE_NATIVE_MATCH_RUNTIME")
-			var live_dialog := match_screen.get_node_or_null("SettingsDialog") as AcceptDialog
-			_check(live_dialog != null, "IN_MATCH_SETTINGS_DIALOG_EXISTS")
-			if live_dialog != null:
-				var balance_button := live_dialog.get_node_or_null("MatchSettingsNotice/BalanceTabButton") as Button
-				_check(balance_button != null and balance_button.disabled, "IN_MATCH_BALANCE_TAB_DISABLED")
-				var notice := live_dialog.get_node_or_null("MatchSettingsNotice/LockMessage") as Label
+			match_screen.call("_on_settings_pressed")
+			await process_frame
+			var live_popup := _find_settings_popup(match_screen)
+			_check(live_popup != null, "IN_MATCH_USES_SHARED_SETTINGS_POPUP")
+			if live_popup != null:
+				_check(not bool(live_popup.get("balance_editable")), "IN_MATCH_POPUP_BALANCE_EDIT_DISABLED")
+				var live_tabs := _find_tab_container(live_popup)
+				_check(live_tabs != null and live_tabs.get_tab_count() == 3, "IN_MATCH_SHARED_THREE_TABS")
+				if live_tabs != null:
+					_check(live_tabs.get_tab_title(0) == "사운드" and live_tabs.get_tab_title(1) == "크레딧" and live_tabs.get_tab_title(2) == "밸런스", "IN_MATCH_TAB_LAYOUT_MATCHES_CAREER")
+					_check(live_tabs.get_tab_bar().is_tab_disabled(2), "IN_MATCH_BALANCE_TAB_BUTTON_DISABLED")
+				var notice := live_popup.get_node_or_null("BalanceLockMessage") as Label
 				_check(notice != null and notice.text.contains("경기 중 변경이 불가능합니다"), "IN_MATCH_BALANCE_LOCK_MESSAGE")
 				var live_sliders: Array[HSlider] = []
-				_collect_sliders(live_dialog, live_sliders)
-				_check(live_sliders.is_empty(), "NO_IN_MATCH_BALANCE_SLIDERS")
+				_collect_sliders(live_popup, live_sliders)
+				_check(live_sliders.size() == 8, "IN_MATCH_SOUND_CONTROLS_REMAIN_AVAILABLE")
 			match_screen.queue_free()
 			await process_frame
 	var packed := load("res://scenes/game_settings.tscn") as PackedScene
@@ -180,12 +195,14 @@ func _run() -> void:
 		_finish()
 		return
 
-	var screen := packed.instantiate() as Control
+	var screen := packed.instantiate() as PopupPanel
 	_check(screen != null, "GAME_SETTINGS_SCENE_INSTANTIATES")
 	if screen == null:
 		_finish()
 		return
+	screen.set("balance_editable", true)
 	root.add_child(screen)
+	screen.popup_centered(Vector2i(920, 1600))
 	await process_frame
 	await process_frame
 
@@ -197,6 +214,7 @@ func _run() -> void:
 		_check(tabs.get_tab_title(1) == "크레딧", "CREDITS_TAB_TITLE")
 		_check(tabs.get_tab_title(2) == "밸런스", "BALANCE_TAB_TITLE")
 		_check(tabs.current_tab == 2, "BALANCE_TAB_ACTIVE_BY_DEFAULT")
+		_check(not tabs.get_tab_bar().is_tab_disabled(2), "CAREER_BALANCE_TAB_ENABLED")
 
 	var sliders: Array[HSlider] = []
 	_collect_sliders(screen, sliders)
@@ -223,7 +241,7 @@ func _run() -> void:
 
 func _finish() -> void:
 	if failures.is_empty():
-		print("[MATCH_BALANCE_SETTINGS_VERIFY_OK] settings=7 balance_sliders=7 sound_volume=1 tabs=3 in_match_balance_disabled=true live_update_ui=false native_extension=true live_match_started=false match_ticks=0")
+		print("[MATCH_BALANCE_SETTINGS_VERIFY_OK] shared_popup=true settings=7 balance_sliders=7 sound_volume=1 tabs=3 career_balance_enabled=true in_match_balance_disabled=true sound_credits_available=true live_match_started=false match_ticks=0")
 		quit(0)
 	else:
 		print("[MATCH_BALANCE_SETTINGS_VERIFY_FAILED] failures=", failures.size())
