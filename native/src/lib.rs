@@ -2112,6 +2112,10 @@ fn run_open_football_career_training(
             .map_err(|error| format!("Invalid training date '{training_date}': {error}"))?;
         let mut player = build_fm_player_for_selection(&row, &states)?;
         player.begin_development(date);
+        let mut age_at_training = date.year() - player.birth_date.year();
+        if (date.month(), date.day()) < (player.birth_date.month(), player.birth_date.day()) {
+            age_at_training -= 1;
+        }
         let is_goalkeeper = row.get("position").and_then(|value| value.as_str()) == Some("GK");
         let session_type = if is_goalkeeper {
             TrainingType::GoalkeeperTraining
@@ -2186,6 +2190,7 @@ fn run_open_football_career_training(
             "native_id": native_id,
             "training_name": training_name,
             "training_date": training_date,
+            "age_at_training": age_at_training,
             "growth_xp_applied": applied_xp,
             "training_performance": player.training.training_performance,
             "training_sessions_completed": player.training.sessions_completed,
