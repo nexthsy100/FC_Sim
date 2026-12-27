@@ -14,7 +14,11 @@ func _run() -> void:
 		_fail("player_career_state_not_ready")
 		return
 
-	var players: Array = TestDatabase.get_players_for_team("SUWON_BLUEWINGS")
+	var test_database: Node = get_node_or_null("/root/TestDatabase")
+	if test_database == null or not bool(test_database.get("loaded")):
+		_fail("test_database_not_ready")
+		return
+	var players: Array = test_database.call("get_players_for_team", "SUWON_BLUEWINGS")
 	var probe_native_id := 0
 	for player in players:
 		if player is Dictionary and bool(player.get("is_real_player", true)):
