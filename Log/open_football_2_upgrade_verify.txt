@@ -3,7 +3,7 @@
 [INFO] Expected branch=upgrade/open-football-2.0.0
 [INFO] GODOT_EXE=D:\godot\Godot_v472.exe
    Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 23s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 14s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
 
 running 1 test
@@ -12,21 +12,51 @@ test r#match::engine::player::state::fc_user_action_tests::user_action_destinati
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7380 filtered out; finished in 0.00s
 
    Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
-error[E0609]: no field `census_shot_tick` on type `&mut r#match::engine::ball::ball::Ball`
-    --> src\core\src\match\engine\ball\ball\contest\save.rs:1722:30
-     |
-1722 |                         self.census_shot_tick,
-     |                              ^^^^^^^^^^^^^^^^ unknown field
-     |
-     = note: available fields are: `keeper_contacts`, `start_position`, `position`, `velocity`, `spin` ... and 95 others
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 48s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
 
-error[E0609]: no field `census_shot_shooter_id` on type `&mut r#match::engine::ball::ball::Ball`
-    --> src\core\src\match\engine\ball\ball\contest\save.rs:1723:30
-     |
-1723 |                         self.census_shot_shooter_id,
-     |                              ^^^^^^^^^^^^^^^^^^^^^^ unknown field
-     |
-     = note: available fields are: `keeper_contacts`, `start_position`, `position`, `velocity`, `spin` ... and 95 others
+running 1 test
+test r#match::engine::player::strategies::shared::players::player::goal_sight_corridor_diag_tests::diagnostic_fields_have_neutral_sentinels_for_synthetic_sight ... ok
 
-For more information about this error, try `rustc --explain E0609`.
-error: could not compile `core` (lib test) due to 2 previous errors
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7423 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.64s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
+
+running 1 test
+test r#match::engine::ball::ball::contest::ownership::stale_owner_tests::missing_owner_is_released_before_in_flight_ownership_shortcut ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7380 filtered out; finished in 0.00s
+
+[PASS] KeeperBeyondReach logs Ball::last_shot_struck_tick and Ball::last_shot_shooter_id.
+[0%] FC_Sim focused checks and Release DLL build
+[INFO] PROJECT=D:\FC\FC_Sim
+[INFO] LOG=D:\FC\FC_Sim\Log\native_release_build.txt
+[10%] STAGE=CORE_LOOSE_BALL_TESTS
+[25%] STAGE=CORE_INTERCEPTION_TESTS
+[35%] STAGE=CORE_MATCH_BALANCE_TESTS
+[40%] STAGE=NATIVE_MATCH_BALANCE_SCOPE_TESTS
+[50%] STAGE=NATIVE_CHECK
+[65%] STAGE=BUILD_NATIVE_RELEASE
+[80%] STAGE=COPY_RELEASE_DLL
+[90%] STAGE=GENERATE_GDEXTENSION_CONFIG
+[100%] PASS: focused tests, native check, Release build, DLL install and hash verification
+[INFO] DLL=D:\FC\FC_Sim\dll\fc_sim_native.dll SIZE=9956352
+[INFO] LOG=D:\FC\FC_Sim\Log\native_release_build.txt
+[0%] FC_SIM_NATIVE_DLL_RUNTIME_VERIFICATION
+ROOT=D:\FC\FC_Sim
+LOG=D:\FC\FC_Sim\Log\verify_native_dll_runtime_20261227_094811.txt
+[10%] CHECK_GODOT
+[20%] CHECK_NATIVE_FILES
+[30%] CHECK_NATIVE_PROBE
+[45%] RUN_GODOT_HEADLESS
+COMMAND="D:\godot\Godot_v472.exe" --headless --path "D:\FC\FC_Sim" --quit-after 10
+[INFO] Launching main scene for 10 frames only; no match simulation is requested.
+[80%] VERIFY_NATIVE_LOAD_MARKER
+[100%] PASS: Native DLL loaded and runtime probe completed.
+STAGE=COMPLETE
+EXIT_CODE=0
+LOG=D:\FC\FC_Sim\Log\verify_native_dll_runtime_20261227_094811.txt
+----- NATIVE LOAD RESULT -----
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 integration=GDExtension loaded; Open Football core linked
+----- END RESULT -----
