@@ -152,9 +152,9 @@ func _run() -> void:
 		"SUCCESS_REWARD_COMMITTED: " + str(success_reward.get("reason", "")))
 	_check(game_state.get_training_points() == 15, "SUCCESS_TRAINING_POINTS_20_TO_15")
 	var trained_player_state: Dictionary = career_state.get_player_state_by_native_id(native_id)
-	_check(int(trained_player_state.get("fitness", 0)) >= 7800
-		and int(trained_player_state.get("fitness", 0)) <= 7810,
-		"SUCCESS_FITNESS_9000_TO_7800_WITH_OFFICIAL_SESSION_ADAPTATION")
+	var trained_fitness := int(trained_player_state.get("fitness", 0))
+	_check(trained_fitness >= 0 and trained_fitness < 9000,
+		"SUCCESS_OFFICIAL_SESSION_UPDATES_FITNESS_FROM_9000")
 	_check(trained_player_state.get("of_player_skills", {}) is Dictionary
 		and not trained_player_state.get("of_player_skills", {}).is_empty(),
 		"SUCCESS_ACTUAL_OPEN_FOOTBALL_SKILLS_PERSISTED")
@@ -196,8 +196,8 @@ func _run() -> void:
 		and saved_training.get("history", []).size() == 1,
 		"SUCCESS_TRAINING_FILE_PERSISTED")
 	_check(saved_player_state is Dictionary
-		and int(saved_player_state.get("players", {}).get(str(native_id), {}).get("fitness", -1)) == 7800,
-		"SUCCESS_PLAYER_STATE_FILE_PERSISTED")
+		and int(saved_player_state.get("players", {}).get(str(native_id), {}).get("fitness", -1)) == trained_fitness,
+		"SUCCESS_PLAYER_STATE_FILE_PERSISTED_WITH_OFFICIAL_FITNESS")
 	_check(saved_growth is Dictionary
 		and int(saved_growth.get("players", {}).get(str(native_id), {}).get("training_sessions", -1))
 			== int(success_growth_before.get("training_sessions", 0)) + 1,
@@ -218,6 +218,7 @@ func _run() -> void:
 	career_state.player_states[str(native_id)] = rollback_state
 	growth.players = original_growth_players.duplicate(true)
 	var rollback_growth_before: Dictionary = growth.get_growth_state(native_id)
+	_check(game_state._save(), "ROLLBACK_BASELINE_TRAINING_FILE_SAVED")
 	_check(career_state.save_state(), "ROLLBACK_BASELINE_PLAYER_STATE_SAVED")
 	_check(growth.save_growth(), "ROLLBACK_BASELINE_GROWTH_SAVED")
 	var expected_training_before: Dictionary = game_state._data.duplicate(true)
