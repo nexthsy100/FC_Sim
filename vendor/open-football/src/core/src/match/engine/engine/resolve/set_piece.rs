@@ -433,3 +433,21 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         field.ball.corner_shape = None;
     }
 }
+
+#[cfg(test)]
+mod restart_station_snap_tests {
+    use super::snap_to_station;
+    use nalgebra::Vector3;
+
+    #[test]
+    fn dead_ball_station_snap_sets_exact_position_and_clears_velocity() {
+        let mut position = Vector3::new(12.0, 18.0, 0.0);
+        let mut velocity = Vector3::new(0.7, -0.2, 0.0);
+        let station = Vector3::new(420.0, 250.0, 0.0);
+
+        snap_to_station(&mut position, &mut velocity, station);
+
+        assert_eq!(position, station);
+        assert_eq!(velocity, Vector3::zeros());
+    }
+}
