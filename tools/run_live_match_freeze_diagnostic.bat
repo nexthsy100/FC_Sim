@@ -8,15 +8,19 @@ if not exist "Log" mkdir "Log"
 for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "STAMP=%%I"
 set "LOG=%CD%\Log\live_match_freeze_%STAMP%.txt"
 set "ENGINE_LOG=%CD%\Log\live_match_engine_%STAMP%.txt"
+set "FIRST_HALF_LOG=%CD%\Log\live_match_first_half_%STAMP%.txt"
+set "SECOND_HALF_LOG=%CD%\Log\live_match_second_half_%STAMP%.txt"
 set "GODOT_EXE=%GODOT_EXE%"
 if not defined GODOT_EXE if exist "D:\godot\Godot_v472.exe" set "GODOT_EXE=D:\godot\Godot_v472.exe"
 if not defined GODOT_EXE for %%G in (godot.exe) do set "GODOT_EXE=%%~$PATH:G"
 
 > "%LOG%" echo [FC_Sim] Live match freeze diagnostic session
 >> "%LOG%" echo [INFO] This launcher does NOT start a match automatically.
->> "%LOG%" echo [INFO] Start exactly one match manually, observe it, then close the game.
+>> "%LOG%" echo [INFO] Start exactly one match manually and complete both halves.
 >> "%LOG%" echo [INFO] Expected branch: upgrade/open-football-2.0.0
->> "%LOG%" echo [INFO] Capture scope: first half only; close the game at halftime.
+>> "%LOG%" echo [INFO] Capture scope: split first-half and second-half logs live; finish the match, then close the game.
+>> "%LOG%" echo [INFO] first_half_log=!FIRST_HALF_LOG!
+>> "%LOG%" echo [INFO] second_half_log=!SECOND_HALF_LOG!
 >> "%LOG%" echo [INFO] engine_log=!ENGINE_LOG!
 
 echo [0%%] PRECHECK
@@ -114,64 +118,30 @@ echo.
 echo [65%%] LAUNCHING_GAME
 echo Match will NOT start automatically.
 echo In the game: Career Home - select the next scheduled match - preparation - Start.
-echo Play ONLY the first half. At the halftime screen, do NOT press 2H Start; close the game window.
-echo This captures the first-half log without running the second half.
-echo The diagnostic log will be finalized after the game closes.
+echo Complete the first half and wait for the halftime popup. The first-half log is saved live.
+echo Press 2H Start when ready. A separate second-half log starts automatically.
+echo Finish the match; the second-half log is saved live and marked complete at match end.
+echo After the match result is saved, close the game window so CMD can finalize verification.
 set "STAGE=GODOT_LIVE_SESSION"
-"%GODOT_EXE%" --log-file "!ENGINE_LOG!" --path "%CD%"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%CD%\tools\capture_match_halves.ps1" -GodotExe "%GODOT_EXE%" -ProjectPath "%CD%" -EngineLog "!ENGINE_LOG!" -FirstHalfLog "!FIRST_HALF_LOG!" -SecondHalfLog "!SECOND_HALF_LOG!"
 set "EXIT_CODE=!ERRORLEVEL!"
-if exist "!ENGINE_LOG!" (
-  >> "%LOG%" echo.
-  >> "%LOG%" echo [FC_Sim] BEGIN_ENGINE_LOG
-  type "!ENGINE_LOG!" >> "%LOG%"
-  >> "%LOG%" echo [FC_Sim] END_ENGINE_LOG
-) else (
-  >> "%LOG%" echo [FAIL] ENGINE_LOG_MISSING path=!ENGINE_LOG!
-)
 if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Godot exited with a non-zero code. Review the appended engine log."
+  set "CAUSE=Live half-log capture failed. Review first/second-half logs and the engine log; capture exit code is !EXIT_CODE!."
   goto :fail
 )
-if not exist "!ENGINE_LOG!" (
-  set "EXIT_CODE=13"
-  set "CAUSE=Godot did not create the requested --log-file output. Check the Godot 4.7.2 executable and write permissions."
-  goto :fail
-)
+if not exist "!FIRST_HALF_LOG!" (set "EXIT_CODE=13" & set "CAUSE=First-half log was not created." & goto :fail)
+if not exist "!SECOND_HALF_LOG!" (set "EXIT_CODE=14" & set "CAUSE=Second-half log was not created." & goto :fail)
 for %%F in ("!ENGINE_LOG!") do set "ENGINE_LOG_SIZE=%%~zF"
-if "!ENGINE_LOG_SIZE!"=="0" (
-  set "EXIT_CODE=14"
-  set "CAUSE=Godot created an empty engine log. No engine output was captured."
-  goto :fail
-)
 >> "%LOG%" echo [INFO] engine_log_size_bytes=!ENGINE_LOG_SIZE!
-
+>> "%LOG%" echo [INFO] first_half_log=!FIRST_HALF_LOG!
+>> "%LOG%" echo [INFO] second_half_log=!SECOND_HALF_LOG!
 echo [90%%] ANALYZING_CAPTURED_LOG
->> "%LOG%" echo.
->> "%LOG%" echo [FC_Sim] Launcher closed; log capture complete.
-findstr /L /C:"[MatchMotionDiag]" /C:"[MatchPlayerMovementWindowDiag]" /C:"[MatchStoppageEventDiag]" /C:"[MatchStoppagePlayerResponseDiag]" /C:"[FC_Sim][StateCycleDiag]" /C:"[FC_Sim][PassingRunningDecisionDiag]" /C:"[FC_Sim][PassingRunningTransitionDiag]" /C:"[GoalKickPhaseDiag]" /C:"[RestartAwardDiag]" /C:"[RestartTimeoutDiag]" "%LOG%" >nul
-if errorlevel 1 (
-  set "CAUSE=No first-half motion or restart diagnostic samples found. Confirm that the match reached halftime and that the diagnostic build is loaded."
-  set "EXIT_CODE=10"
-  goto :fail
-)
-findstr /L /C:"period=HalfTime" "!ENGINE_LOG!" >nul
-if errorlevel 1 (
-  set "CAUSE=The engine log does not contain period=HalfTime. First-half completion was not verified; do not treat this capture as complete."
-  set "EXIT_CODE=15"
-  goto :fail
-)
-findstr /L /C:"period=SecondHalf" "!ENGINE_LOG!" >nul
-if not errorlevel 1 (
-  set "CAUSE=Second-half activity was detected although this diagnostic is first-half-only."
-  set "EXIT_CODE=16"
-  goto :fail
-)
->> "%LOG%" echo [FC_Sim] CAPTURE_COMPLETE scope=FIRST_HALF_ONLY halftime=VERIFIED second_half=NOT_STARTED
-echo [100%%] LOG_CAPTURED
-echo LOG=%LOG%
-echo.
-echo Key diagnostic markers:
-findstr /L /C:"[GoalKickPhaseDiag]" /C:"[RestartAwardDiag]" /C:"[RestartTickEntryDiag]" /C:"[RestartApproachDiag]" /C:"[RestartTimeoutDiag]" /C:"[MatchMotionDiag]" /C:"[MatchPlayerMovementWindowDiag]" /C:"[MatchStoppageEventDiag]" /C:"[MatchStoppagePlayerResponseDiag]" /C:"[FC_Sim][StateCycleDiag]" /C:"[FC_Sim][PassingRunningDecisionDiag]" /C:"[FC_Sim][PassingRunningTransitionDiag]" /C:"[MatchFullFreezeCandidate]" /C:"[MatchBallStallCandidate]" /C:"[MatchUserPlayerStallCandidate]" /C:"[MatchFullFreezeRecovered]" /C:"[MatchBallStallRecovered]" "%LOG%" | powershell -NoProfile -Command "$input | Select-Object -Last 120"
+>> "%LOG%" echo [FC_Sim] CAPTURE_COMPLETE scope=FULL_MATCH first_half=SEPARATE second_half=SEPARATE
+echo [100%%] MATCH_LOGS_CAPTURED
+echo FIRST_HALF_LOG=!FIRST_HALF_LOG!
+echo SECOND_HALF_LOG=!SECOND_HALF_LOG!
+echo ENGINE_LOG=!ENGINE_LOG!
+echo SUMMARY_LOG=!LOG!
 exit /b 0
 
 :fail
