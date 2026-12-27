@@ -7,13 +7,14 @@ use super::skills_array::{
 };
 use crate::club::player::maturation::MaturationGroup;
 use crate::{Player, PlayerSkills};
+use serde::{Deserialize, Serialize};
 
 const TECHNICAL: usize = SK_TECHNIQUE + 1;
 const MENTAL_START: usize = TECHNICAL + SKILL_COUNT - SK_GK_AERIAL_REACH;
 const COUNT: usize = MENTAL_START + SkillKey::JUDGEMENT.len();
 const _: () = assert!(COUNT <= u64::BITS as usize);
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub(super) enum Opening {
     #[default]
     Pending,
@@ -21,8 +22,9 @@ pub(super) enum Opening {
     Ahead(Box<Strengths>),
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(super) struct Strengths {
+    #[serde(with = "super::serde_array")]
     levels: [f32; COUNT],
     /// Original key judgement skills with a small positive mature gap.
     /// These can already sit below the ordinary ceiling at creation.
