@@ -383,6 +383,7 @@ func complete_training_reward(earned_exp: int, stat_key: String, earned_stat_xp:
 			growth_items.append({"key": str(key), "xp": amount})
 			total_growth_xp += amount
 	var session_date := get_current_date()
+	var native_training_name := _canonical_training_name(training_name)
 	var old_data := _data.duplicate(true)
 	var old_player_state := PlayerCareerState.get_player_state_by_native_id(native_id)
 	var profile_payload := CareerProfile.get_profile()
@@ -394,7 +395,7 @@ func complete_training_reward(earned_exp: int, stat_key: String, earned_stat_xp:
 			runtime.free()
 		return {"success": false, "reason": "Open Football 공식 훈련 API를 사용할 수 없습니다.", "growth": {}}
 	var native_json := str(runtime.call("apply_career_training",
-		JSON.stringify(profile_payload), JSON.stringify(state_payload), training_name,
+		JSON.stringify(profile_payload), JSON.stringify(state_payload), native_training_name,
 		session_date, JSON.stringify(growth_items)))
 	runtime.free()
 	var native_result: Variant = JSON.parse_string(native_json)
@@ -442,7 +443,7 @@ func complete_training_reward(earned_exp: int, stat_key: String, earned_stat_xp:
 		growth_entries.append({"key": item.get("key", ""), "xp": item.get("xp", 0)})
 	var gains := _build_actual_training_gains(
 		native_result.get("skills_before", {}), native_result.get("skills_after", {}), growth_items)
-	print("[GameState] OFFICIAL_TRAINING_APPLIED name=", training_name,
+	print("[GameState] OFFICIAL_TRAINING_APPLIED name=", native_training_name,
 		" native_id=", native_id, " xp=", total_growth_xp,
 		" gains=", gains.size(), " engine=OpenFootball2")
 	return {"success": true, "growth": {"gains": gains, "growth_entries": growth_entries,
