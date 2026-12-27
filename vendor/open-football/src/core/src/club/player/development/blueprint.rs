@@ -6,14 +6,16 @@ use super::skills_array::{SKILL_COUNT, SkillKey};
 use super::weakness::Weakness;
 use crate::club::player::maturation::MaturationGroup;
 use crate::{PlayerPositionType, PlayerSkills, SkillType, TrainingFocus};
+use serde::{Deserialize, Serialize};
 
 /// One weight per attribute: the shape of the player he becomes when he has
 /// grown into everything. Sized to his potential for his current position
 /// on demand, so reaching every target scores exactly his potential.
 /// Stored as weight × 100; zero is an attribute he does not have, and an
 /// all-zero blueprint is one not drawn yet.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SkillBlueprint {
+    #[serde(with = "super::serde_array")]
     weights: [u8; SKILL_COUNT],
 }
 
