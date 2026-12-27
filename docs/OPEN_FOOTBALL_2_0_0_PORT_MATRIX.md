@@ -105,7 +105,7 @@ This document records port status and verification evidence; it does not imply t
 - [x] FC_Sim keeper beyond-reach detail diagnostic restored behind `match-logs`, capped at 128 samples.
 - [x] The 2.0.0 interception lane snapshot, possession control/carry semantics, SkillBands conversion, keeper reaction/reach model, and RestartQuiet movement guard were retained rather than overwritten with older code.
 - [x] Local compile, focused tests, Native Release build, Godot 4.7.2 project scan, and Native DLL runtime-load verification passed on 2026-12-27 (`Log/open_football_2_upgrade_verify.txt`, exit code 0).
-- [ ] Remaining 33 overlapping files still require semantic audit.
+- [ ] Remaining 32 overlapping files still require semantic audit.
 - [ ] Live-match log validation for the restored interception and keeper diagnostics; in particular, confirm numeric `tick` and `shooter_id` values in `[FC_Sim][KeeperBeyondReach]`.
 
 
@@ -128,3 +128,17 @@ Reviewed `match/engine/ball/ball/boundary/goal.rs` in three versions: the stable
 - The FC_Sim additions are diagnostic-only: `[FC_Sim][ShotGoal]`, stoppage-event markers, and `[RestartAwardDiag]` records for goal kicks and corners. They do not feed goal credit, restart selection, or ball/player state.
 - Removed stale FC-only `census_shot_*` reads from the goal-site log and retained available shot/touch provenance (`last_shot_shooter_id`, `last_shot_struck_tick`, `last_touch_player_id`, `last_touch_tick`). This is a logging payload compatibility adjustment only.
 - No gameplay change was necessary, so `goal.rs` was not modified. This is a source audit, not a new compile/runtime verification.
+
+
+### Ball tick and shot-fate restart classification audit — 2026-12-27
+
+Reviewed `match/engine/ball/ball/tick.rs` against the stable FC_Sim implementation and Open Football v2.0.0.
+
+- Found a diagnostic classification regression in `census_shot_fate`: the upgrade branch treated `pass_origin_restart != OpenPlay` as proof that a shot had gone out of play.
+- That field records the origin of the current delivery and can remain set after the restart taker releases the ball. It is not the live out-of-play state. A later open-play shot could therefore be counted as `out_of_play` instead of its actual fate.
+- Corrected the diagnostic gate to `self.awaiting_restart.is_some()`, which checks whether the restart has actually been armed. Removed the now-unused `PassOriginRestart` import from this file.
+- The correction changes only the `match-logs` shot-fate classification. Ball movement, ownership, interception, save, restart progression, and shot resolution are unchanged.
+- Added `SHOT_FATE_RESTART_STATE_CONTRACT` to `tools\\verify_open_football_2_upgrade.bat`. It requires the armed-restart check and rejects the stale `pass_origin_restart` comparison.
+- Source correction commit: `a5712dfe22995090840ea59126a076bfec370586`.
+- Verification-contract commit: `691fced577552472ca2ae1d49e1c32dea604382f`.
+- This new correction has not yet been compiled or runtime-tested. The user should rerun the upgrade verification script on the latest branch head.
