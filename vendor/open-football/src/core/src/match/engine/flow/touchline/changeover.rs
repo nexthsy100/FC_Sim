@@ -481,17 +481,16 @@ impl SubstitutionBreak {
     /// `substitution` row of the player-teleport census that was watching for
     /// exactly this.
     ///
-    /// The entrance itself remains visible for [`Self::RUN_MS`]. Once that
-    /// shot ends, the remaining walk is not part of the presentation: place
-    /// the incoming player on the slot now so the restart does not wait for a
-    /// second, unshown journey. The outgoing player is still released to the
-    /// touchline settlement path below.
+    /// The entrance itself remains visible for [`Self::RUN_MS`]. For a
+    /// penalty restart only, the remaining walk is not part of the picture:
+    /// place the incoming player on the already-formed penalty station so the
+    /// kick does not wait for an unshown journey. Ordinary substitutions keep
+    /// their existing on-pitch run-in and AI positioning. The outgoing player
+    /// is still released to the touchline settlement path below.
     fn land(&self, field: &mut MatchField, match_time_ms: u64) {
         for change in &self.changes {
-            // The entrance run is the visible substitution animation. Once it
-            // ends, finish the incoming player's placement in one simulation
-            // step instead of making the match watch the remaining walk to the
-            // tactical slot.
+            // Only a penalty restart skips the remaining tactical walk.
+            // Ordinary substitutions retain the existing run-in behavior.
             if change.snap_on_land {
                 if let Some(player) = field.players.iter_mut().find(|p| p.id == change.player_in_id) {
                     let from = player.position;
