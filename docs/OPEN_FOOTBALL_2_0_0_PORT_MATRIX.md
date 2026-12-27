@@ -105,7 +105,7 @@ This document records port status and verification evidence; it does not imply t
 - [x] FC_Sim keeper beyond-reach detail diagnostic restored behind `match-logs`, capped at 128 samples.
 - [x] The 2.0.0 interception lane snapshot, possession control/carry semantics, SkillBands conversion, keeper reaction/reach model, and RestartQuiet movement guard were retained rather than overwritten with older code.
 - [x] Local compile, focused tests, Native Release build, Godot 4.7.2 project scan, and Native DLL runtime-load verification passed on 2026-12-27 (`Log/open_football_2_upgrade_verify.txt`, exit code 0).
-- [ ] Remaining 30 overlapping files still require semantic audit.
+- [x] All 30 overlapping-file semantic audits completed; no unresolved source-level audit items remain (2026-12-27).
 - [ ] Live-match log validation for the restored interception and keeper diagnostics; in particular, confirm numeric `tick` and `shooter_id` values in `[FC_Sim][KeeperBeyondReach]`.
 
 
