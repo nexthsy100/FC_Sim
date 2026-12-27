@@ -89,7 +89,7 @@ if not "!RC!"=="0" (
 
 set "STAGE=FIXTURE_COMMIT_AND_RETRY_IDEMPOTENCY"
 echo [72%%] FIXTURE_COMMIT_AND_RETRY_IDEMPOTENCY
-"%GODOT_EXE%" --headless --path "%CD%" --script "res://tools/verify_fixture_persistence.gd" >> "%LOG%" 2>&1
+"%GODOT_EXE%" --headless --path "%CD%" "res://tools/verify_fixture_persistence.tscn" >> "%LOG%" 2>&1
 set "RC=!ERRORLEVEL!"
 if not "!RC!"=="0" (
   set "CAUSE=Fixture result, career stats, schedule commit, or retry recovery test failed."
