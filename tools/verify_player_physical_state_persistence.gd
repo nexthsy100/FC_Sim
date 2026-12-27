@@ -49,6 +49,10 @@ func _run() -> void:
 			"physical_load_7": 93.25,
 			"recovery_debt": 44.0,
 			"last_decay_day_ordinal": 740000
+		},
+		"of_player_development": {
+			"snapshot_version": 1,
+			"test_marker": "open_football_development_round_trip"
 		}
 	}
 
@@ -88,6 +92,9 @@ func _run() -> void:
 	if float(after_retry.get("of_player_load", {}).get("physical_load_7", 0.0)) != 93.25:
 		_fail("open_football_load_not_preserved")
 		return
+	if str(after_retry.get("of_player_development", {}).get("test_marker", "")) != "open_football_development_round_trip":
+		_fail("open_football_development_state_not_preserved")
+		return
 
 	var payload: Variant = JSON.parse_string(str(state_store.call("get_native_state_payload", ["SUWON_BLUEWINGS"])))
 	if not payload is Dictionary or not payload.has(str(probe_native_id)):
@@ -96,8 +103,9 @@ func _run() -> void:
 	var payload_player: Dictionary = payload[str(probe_native_id)]
 	var payload_attributes: Variant = payload_player.get("of_player_attributes", {})
 	var payload_load: Variant = payload_player.get("of_player_load", {})
-	if not payload_attributes is Dictionary or not payload_load is Dictionary:
-		_fail("native_payload_missing_open_football_physical_fields")
+	var payload_development: Variant = payload_player.get("of_player_development", {})
+	if not payload_attributes is Dictionary or not payload_load is Dictionary or not payload_development is Dictionary:
+		_fail("native_payload_missing_open_football_physical_or_development_fields")
 		return
 
 	var reload_store := Node.new()
@@ -114,6 +122,10 @@ func _run() -> void:
 		reload_store.free()
 		_fail("physical_state_save_reload_value_mismatch")
 		return
+	if str(reloaded_player.get("of_player_development", {}).get("test_marker", "")) != "open_football_development_round_trip":
+		reload_store.free()
+		_fail("open_football_development_save_reload_mismatch")
+		return
 	reload_store.free()
 
 	state_store.set("player_states", original_states)
@@ -122,7 +134,7 @@ func _run() -> void:
 		_fail("could_not_restore_original_safe_verify_state")
 		return
 
-	print("[PlayerPhysicalState] PHYSICAL_STATE_PERSISTENCE_OK fixture_idempotency=true open_football_fields=true save_reload=true original_state_restored=true")
+	print("[PlayerPhysicalState] PHYSICAL_STATE_PERSISTENCE_OK fixture_idempotency=true open_football_physical_and_development_fields=true save_reload=true original_state_restored=true")
 	quit(0)
 
 
