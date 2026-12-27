@@ -5,6 +5,7 @@ use super::ceilings::PositionalSkillCeilings;
 use super::skills_array::SKILL_COUNT;
 use crate::club::player::maturation::MaturationGroup;
 use chrono::{Datelike, NaiveDate};
+use serde::{Deserialize, Serialize};
 
 /// Where a change of attributes came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,7 +31,7 @@ impl GrowthSource {
 }
 
 /// One season of a player's development.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 pub struct SeasonGrowth {
     /// Attribute points changed, by source and maturation family.
     change: [[f32; MaturationGroup::COUNT]; GrowthSource::COUNT],
@@ -135,7 +136,7 @@ impl DevelopmentRead {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 pub struct GrowthLedger {
     season: u16,
     /// Whether `last` is a season he was followed through.
