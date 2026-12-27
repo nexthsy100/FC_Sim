@@ -243,3 +243,13 @@ Reviewed the upgrade-branch versions of `match/mod.rs`, `match/engine/engine/mod
 - Marker evasion retains upstream offset/edge/read-span calculation structure with FC_Sim live balance overrides for those three values. The setters/getters and round-trip test are FC-specific configuration plumbing, not replacements for upstream player decision flow.
 - No source changes were required. This is a source-level semantic audit; no new compile or runtime verification is claimed.
 - Semantic audit remaining count reduced from 5 to 1. The remaining high-risk file is shared forward_shot_decision.rs, which contains the FC live shot-bar/settle settings, shot-decision diagnostics, and a large overlap with upstream 2.0.0.
+
+
+### Forward shot decision and live balance settings audit — 2026-12-27
+
+- Completed the remaining high-risk audit of player/strategies/shared/players/ops/attacking/forward_shot_decision.rs against stable FC_Sim and exact upstream v2.0.0. All 314 upstream function names are present in the upgrade file; the upgrade adds 27 FC_Sim-specific helper/test functions.
+- The upstream shot decision flow remains: team/player shooting permission and distance gates, goal-sight rejection, unified shot profile, range/poise calculation, appetite versus threshold, better-placed outlet pass, pressure-based release outside the penalty area, then hold. The upstream immediate-pressure release gate is retained using a single sampled boolean; it was not removed by the diagnostic additions.
+- FC_Sim additions are the bounded caller/opportunity/hold/target diagnostics and the live shot-bar/settle controls. FC_SIM_SHOT_BAR takes precedence over OF_SHOT_BAR, invalid/out-of-range values fall back to the FC_Sim default, and runtime overrides remain supported. Existing round-trip tests cover the bar override and zero/positive settle windows.
+- The recent-concede windows are expressed in FC_Sim match-clock ticks (333 and 250 ticks at 180 ms each), preserving approximately 60 s and 45 s of match time. The settle window remains in match-clock milliseconds. These are clock-domain adaptations, not changes to the underlying 2.0.0 shot decision ordering.
+- The FC-specific shot decision diagnostics are behind match-logs. No gameplay source change was required in this audit.
+- Semantic source audit remaining count reduced from 1 to 0. This closes the 30-file semantic audit list; it does not by itself certify runtime behavior or replace the pending local verification.
