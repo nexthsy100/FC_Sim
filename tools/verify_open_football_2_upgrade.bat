@@ -101,6 +101,21 @@ if not errorlevel 1 (
 )
 >> "%LOG%" echo [PASS] KeeperBeyondReach logs Ball::last_shot_struck_tick and Ball::last_shot_shooter_id.
 
+set "STAGE=SHOT_FATE_RESTART_STATE_CONTRACT"
+echo [39%%] SHOT_FATE_RESTART_STATE_CONTRACT
+set "BALL_TICK=%ROOT%\vendor\open-football\src\core\src\match\engine\ball\ball\tick.rs"
+findstr /C:"self.awaiting_restart.is_some()" "%BALL_TICK%" >nul
+if errorlevel 1 (
+ set "CAUSE=ShotFate does not use the armed AwaitedRestart state to classify out-of-play."
+ goto :failed
+)
+findstr /C:"pass_origin_restart != PassOriginRestart::OpenPlay" "%BALL_TICK%" >nul
+if not errorlevel 1 (
+ set "CAUSE=ShotFate incorrectly treats persistent pass_origin_restart metadata as an out-of-play signal."
+ goto :failed
+)
+>> "%LOG%" echo [PASS] ShotFate uses the armed AwaitedRestart state; persistent restart-origin metadata is not used as an out-of-play flag.
+
 set "STAGE=FOCUSED_TESTS_AND_NATIVE_RELEASE_BUILD"
 echo [40%%] FOCUSED_TESTS_AND_NATIVE_RELEASE_BUILD
 call "tools\build_native_release.bat" >> "%LOG%" 2>&1
