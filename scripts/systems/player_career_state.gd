@@ -86,7 +86,8 @@ func _default_state() -> Dictionary:
 		"is_injured": false,
 		"is_banned": false,
 		"of_player_attributes": {},
-		"of_player_load": {}
+		"of_player_load": {},
+		"of_player_development": {}
 	}
 
 
@@ -97,13 +98,17 @@ func _sanitize_state(value: Dictionary) -> Dictionary:
 	var of_load: Variant = value.get("of_player_load", {})
 	if not of_load is Dictionary:
 		of_load = {}
+	var of_development: Variant = value.get("of_player_development", {})
+	if not of_development is Dictionary:
+		of_development = {}
 	return {
 		"condition": clampi(int(value.get("condition", DEFAULT_CONDITION)), 0, MAX_VALUE),
 		"fitness": clampi(int(value.get("fitness", DEFAULT_FITNESS)), 0, MAX_VALUE),
 		"is_injured": bool(value.get("is_injured", false)),
 		"is_banned": bool(value.get("is_banned", false)),
 		"of_player_attributes": of_attributes.duplicate(true),
-		"of_player_load": of_load.duplicate(true)
+		"of_player_load": of_load.duplicate(true),
+		"of_player_development": of_development.duplicate(true)
 	}
 
 
@@ -187,6 +192,7 @@ func apply_match_physical_states(fixture_id: String, updates: Dictionary) -> boo
 		merged["is_banned"] = sanitized["is_banned"]
 		merged["of_player_attributes"] = sanitized["of_player_attributes"]
 		merged["of_player_load"] = sanitized["of_player_load"]
+		merged["of_player_development"] = sanitized["of_player_development"]
 		player_states[str(native_id)] = merged
 
 	applied_fixture_ids[normalized_id] = true
