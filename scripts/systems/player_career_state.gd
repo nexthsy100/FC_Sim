@@ -31,6 +31,7 @@ func _ready() -> void:
 
 func load_state() -> bool:
 	player_states.clear()
+	applied_fixture_ids.clear()
 	load_error = ""
 	if FileAccess.file_exists(save_path):
 		var file := FileAccess.open(save_path, FileAccess.READ)
