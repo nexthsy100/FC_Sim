@@ -30,21 +30,30 @@ The Native API also retains `simulate_fixture_match_data()`, `simulate_fixture_b
 - **Starting XI:** Open Football's own squad selector chooses the XI. The career player's eligibility and position-group compatibility are validated; injured or banned career players are not force-selected.
 - **Club formations:** the Native adapter reads each club's declared runtime formation/tactic and maps it to Open Football's formation slots. Missing or unsupported formations fail explicitly instead of silently falling back to a generic 4-4-2.
 - **Match tactics:** the career team's selected mentality, build-up, pressing, defensive line, width, and tempo are attached by Godot and mapped into an Open Football `GamePlan`/coach card in Native. Other clubs retain their formation-derived tactical baseline.
-- **Pre-match player state:** `PlayerCareerState` supplies condition, fitness, injury, and ban flags. Native maps these into Open Football player state and selection eligibility.
+- **Pre-match player state:** `PlayerCareerState` supplies condition, fitness, injury/ban flags, the serialized Open Football `PlayerAttributes`, and all public `PlayerLoad` rolling-window fields. Native restores these before squad selection, ages workload windows to the fixture date, and advances persisted injury/recovery day counters before selection.
+- **Official post-match physical processing:** after each completed fixture, Native retains a clone of the hydrated Open Football player objects and calls `Player::on_match_exertion()` with the engine's `PlayerMatchPhysicalSnapshot` values (minutes, starting condition, final match energy, high-intensity hint, and in-match injury grade). This reuses Open Football's condition-drop, load, jadedness, recovery-debt, sharpness, and post-match injury rules instead of duplicating those formulas in Godot.
+- **Physical-state persistence:** Native exports the resulting full `PlayerAttributes` plus the complete public `PlayerLoad` fields for the fixture's registered rosters. `PlayerCareerStats` stores this physical-state delta inside the durable fixture record. `PlayerCareerState` applies it once using a fixture-ID ledger stored alongside the player state, so a saved result can safely replay an interrupted state/schedule commit without applying fatigue or injury twice.
+- **Date simulation ordering:** `simulate_until_date()` now processes one fixture at a time in date/fixture-ID order. It builds a fresh Native payload for each fixture and commits that fixture's physical state before simulating the next one. The shared-state Native batch endpoint remains available for diagnostics/legacy callers, but the career date-advance path deliberately does not use it.
 - **Live balance:** the seven FC_Sim match-balance values are applied through a scoped Native guard and read back from the engine settings.
-- **Match result:** Native exports score, player match statistics, minutes, cards, substitutions, and selected physical/injury fields. `PlayerCareerStats` persists per-fixture player records and aggregates season/career totals. `SeasonSchedule` is marked complete only after the result is saved, with a recovery path for interrupted commits.
+- **Match result:** Native exports score, player match statistics, minutes, cards, substitutions, and post-match physical state. `PlayerCareerStats` persists per-fixture player records and aggregates season/career totals. `SeasonSchedule` is marked complete only after the result and physical state are saved, with a recovery path for interrupted commits.
 
 ## Current integration gaps
 
 The following are real remaining integration tasks; do not describe them as already complete:
 
-1. **Post-match condition and fitness persistence:** pre-match condition/fitness are sent to Open Football, and the final result exports physical fields such as starting condition and final match energy. The current `PlayerCareerState` flow does not yet apply a verified post-match condition/fitness update from those outputs.
-2. **Injury and suspension lifecycle:** the result can report whether an injury was recorded and exports cards, but FC_Sim does not yet have a complete authoritative workflow that turns those events into injury duration, recovery, ban duration, and future fixture eligibility.
-3. **Training/development feedback:** match statistics are persisted, but training growth and player attribute development are not yet reconciled as a complete career progression loop with the Open Football player model.
+1. **Suspension lifecycle:** Open Football's injury state and recovery-day counters are now persisted and advanced before the next fixture. Card accumulation, suspension duration, and competition-specific ban clearing are not yet reconciled into FC_Sim's durable career state.
+2. **Daily recovery outside fixture boundaries:** rolling workload decay and injury/recovery countdowns catch up to the next fixture date. A full day-by-day career tick for condition recovery, fitness recovery, training load, and other non-match progression is still not connected.
+3. **Training/development feedback:** match statistics and physical state are persisted, but training growth and player attribute development are not yet reconciled as a complete career progression loop with the Open Football player model.
 4. **Tactical fidelity:** the current Godot tactical dials are translated into a limited set of Open Football coach-plan values. This is not a one-to-one import of every upstream tactical instruction or every player role instruction.
 5. **Player attribute provenance:** the runtime database contains a mixture of profile-read attributes and estimated/position-group values. Those provenance classes must remain visible and should not be treated as equally verified.
 6. **Full match validation:** builds and bounded runtime checks do not prove full-duration gameplay correctness. Multi-club, multi-seed full-duration tests and gameplay review remain separate gates.
 7. **Upstream web workflows:** the full upstream web/database/WASM viewer feature set has not been ported into Godot; only the required Native Core integration is in scope.
+
+## New physical-state verification (added; execution pending)
+
+- `tools/verify_open_football_physical_state.bat` runs the Native physical-state unit tests, builds the Release DLL, performs a Godot 4.7.2 project parse, checks fixture-state idempotency/save-reload using an isolated safe-verification file, and verifies DLL loading.
+- The Native unit tests cover restoration of every `PlayerLoad` field and the official `on_match_exertion()` result/export path.
+- This workflow deliberately does not run a full match or advance live match ticks. Its PASS status must be established by running it on the user's Windows machine.
 
 ## Validation evidence and limits
 
@@ -69,9 +78,9 @@ Older `Log/player_mapping_cargo_diagnostic.txt` and `Log/db_load_validation.txt`
 
 ## Next engineering gates
 
-1. Implement and test post-match condition/fitness reconciliation from Open Football's physical result fields.
-2. Define injury and card suspension duration/recovery rules and persist future eligibility in FC_Sim career state.
+1. Run the new physical-state verification workflow and resolve any Native compile, Godot parse, or persistence failures.
+2. Connect competition-specific card accumulation and suspension duration to future fixture eligibility.
 3. Connect training and attribute development to the career player model without duplicating match-engine rules.
-4. Add focused integration tests for the above state transitions and interrupted result commits.
-5. After those gates pass, perform controlled full-duration match validation across multiple clubs and seeds.
+4. Add focused tests for condition/fitness recovery and interrupted commits across multiple fixtures.
+5. After those gates pass, perform controlled full-duration match validation across multiple clubs and seeds only when explicitly requested.
 6. Preserve Open Football's Apache-2.0 license and notices, and the license obligations of godot-rust and all other dependencies when distributing the extension.
