@@ -189,3 +189,14 @@ Reviewed the upgrade-branch versions of `match/mod.rs`, `match/engine/engine/mod
 - The 2.0.0 state resolver's cycle handling, tackle cooldown, staged challenge, missed-challenge, and transition behavior remain present; the FC delta in resolve is a bounded StateCycleDiag sample.
 - No source change was required. This is a function-level semantic audit; no new compile or runtime verification is claimed.
 - Semantic audit remaining count reduced from 27 to 25.
+
+
+### Cross resolution, tactical refresh, shootout, and clock-context audit — 2026-12-27
+
+- Reviewed engine/resolve/cross.rs, engine/tick/shape.rs, engine/run/shootout.rs, and flow/context/clock.rs against stable FC_Sim and exact upstream v2.0.0.
+- cross.rs: the cross-contest resolution path is retained. The reviewed FC/upstream expression difference adapts PlayerReach::can_head to the v2.0.0 API that accepts the Ball reference rather than a copied position; the eligibility decision remains tied to the same ball/player reach test.
+- shape.rs: upstream coach evaluation, tactical plan refresh, and team-shape refresh functions are present. The only reviewed extra input is the current simulated minute supplied to the attack/defence refresh path; no additional gameplay phase or reordered refresh was found.
+- shootout.rs: upstream's synchronous best-of-five and sudden-death loops are represented as a resumable one-kick-at-a-time state machine. Home/away order, per-kick RNG decision, score recording, early termination, sudden-death pairing, and the 30-round safety cap are preserved while allowing LiveMatchSession to yield between kicks. The upstream batch entry point is intentionally not copied over this resumable contract.
+- flow/context/clock.rs: the FC_Sim 10 ms simulation/physics counters and separate match-clock counter are additive clock telemetry. The existing 180 ms match-clock progression and period/stoppage/goal timestamp APIs remain present; these counters do not replace match time.
+- No source changes were required. This is a source-level semantic audit; no new compile or runtime verification is claimed.
+- Semantic audit remaining count reduced from 25 to 21.
