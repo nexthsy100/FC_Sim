@@ -4665,6 +4665,51 @@ mod fc_sim_physical_state_bridge_tests {
     }
 
     #[test]
+    fn official_daily_recovery_advances_injury_and_rehabilitation_countdowns_once_per_day() {
+        let player_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime player DB parses");
+        let row = player_doc["players"].as_array()
+            .and_then(|players| players.iter().find(|row| row.get("source_attributes").is_some()))
+            .expect("runtime player with source attributes exists");
+        let mut player = build_fm_player_for_selection(row, &json!({}))
+            .expect("runtime player builds");
+        let start = NaiveDate::from_ymd_opt(2027, 3, 1).expect("start date");
+        player.load.last_decay_day_ordinal = start.num_days_from_ce();
+        player.player_attributes.is_injured = true;
+        player.player_attributes.injury_days_remaining = 2;
+        player.player_attributes.recovery_days_remaining = 2;
+
+        for day_offset in 1..=2 {
+            let day = start + chrono::Duration::days(day_offset);
+            player.process_career_day_recovery(day);
+            if player.player_attributes.is_injured {
+                player.player_attributes.recover_injury_day();
+            } else {
+                player.player_attributes.recover_recovery_day();
+            }
+        }
+        assert!(!player.player_attributes.is_injured,
+            "two elapsed career days must complete a two-day injury countdown");
+        assert_eq!(player.player_attributes.injury_days_remaining, 0);
+        assert_eq!(player.player_attributes.recovery_days_remaining, 2,
+            "rehabilitation begins after the injury countdown, not on the same day");
+
+        for day_offset in 3..=4 {
+            let day = start + chrono::Duration::days(day_offset);
+            player.process_career_day_recovery(day);
+            if player.player_attributes.is_injured {
+                player.player_attributes.recover_injury_day();
+            } else {
+                player.player_attributes.recover_recovery_day();
+            }
+        }
+        assert_eq!(player.player_attributes.recovery_days_remaining, 0,
+            "two additional elapsed days must complete the rehabilitation countdown");
+        assert_eq!(player.load.last_decay_day_ordinal,
+            (start + chrono::Duration::days(4)).num_days_from_ce());
+    }
+
+    #[test]
     fn official_post_match_exertion_updates_and_exports_player_physical_state() {
         let player_doc: serde_json::Value =
             serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime player DB parses");
