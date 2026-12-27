@@ -4500,3 +4500,87 @@ mod fc_sim_halftime_balance_ab {
     }
 
 }
+
+
+#[cfg(test)]
+mod fc_sim_physical_state_bridge_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn player_load_payload_restores_every_open_football_load_field() {
+        let payload = json!({
+            "minutes_last_7": 188.5,
+            "minutes_last_30": 640.25,
+            "friendly_minutes_last_30": 35.0,
+            "matches_last_14_bits": 19,
+            "form_rating": 7.25,
+            "last_decay_day_ordinal": 740_000,
+            "physical_load_7": 172.5,
+            "physical_load_30": 520.0,
+            "high_intensity_load_7": 48.75,
+            "recovery_debt": 210.0,
+            "last_match_load": 92.5
+        });
+        let load = player_load_from_json(Some(&payload));
+        assert_eq!(load.minutes_last_7, 188.5);
+        assert_eq!(load.minutes_last_30, 640.25);
+        assert_eq!(load.friendly_minutes_last_30, 35.0);
+        assert_eq!(load.matches_last_14_bits, 19);
+        assert_eq!(load.form_rating, 7.25);
+        assert_eq!(load.last_decay_day_ordinal, 740_000);
+        assert_eq!(load.physical_load_7, 172.5);
+        assert_eq!(load.physical_load_30, 520.0);
+        assert_eq!(load.high_intensity_load_7, 48.75);
+        assert_eq!(load.recovery_debt, 210.0);
+        assert_eq!(load.last_match_load, 92.5);
+    }
+
+    #[test]
+    fn official_post_match_exertion_updates_and_exports_player_physical_state() {
+        let player_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime player DB parses");
+        let row = player_doc["players"].as_array()
+            .and_then(|players| players.iter().find(|row| row.get("source_attributes").is_some()))
+            .expect("runtime player with source attributes exists");
+        let native_id = row["native_id"].as_u64().expect("native ID");
+        let states = json!({
+            native_id.to_string(): {
+                "condition": 9000,
+                "fitness": 9000,
+                "of_player_load": {
+                    "minutes_last_7": 0.0,
+                    "minutes_last_30": 0.0,
+                    "friendly_minutes_last_30": 0.0,
+                    "matches_last_14_bits": 0,
+                    "form_rating": 0.0,
+                    "last_decay_day_ordinal": 0,
+                    "physical_load_7": 0.0,
+                    "physical_load_30": 0.0,
+                    "high_intensity_load_7": 0.0,
+                    "recovery_debt": 0.0,
+                    "last_match_load": 0.0
+                }
+            }
+        });
+        let mut player = build_fm_player_for_selection(row, &states)
+            .expect("runtime player builds from FC_Sim state");
+        let date = NaiveDate::from_ymd_opt(2027, 3, 1).expect("fixture date");
+        player.load.daily_decay(date);
+        let starting_condition = player.player_attributes.condition;
+        player.on_match_exertion(MatchExertionInputs {
+            minutes: 90.0,
+            starting_condition,
+            final_match_energy: 5200,
+            high_intensity_load_hint: 0.25,
+            injury: None,
+        }, date, false);
+
+        assert!(player.load.minutes_last_7 > 0.0);
+        assert!(player.load.physical_load_7 > 0.0);
+        let exported = serialize_fc_physical_state(&player);
+        assert!(exported["of_player_attributes"].is_object());
+        assert!(exported["of_player_load"]["minutes_last_7"].as_f64().unwrap_or(0.0) > 0.0);
+        assert_eq!(exported["condition"].as_i64(), Some(i64::from(player.player_attributes.condition.max(0))));
+    }
+}
