@@ -735,6 +735,9 @@ fn live_snapshot_json(session_id: u64, snapshot: LiveMatchSnapshot) -> String {
 }
 
 use godot::prelude::*;
+use open_football_core::club::player::development::{SessionWork, SkillKey};
+use open_football_core::club::player::training::training::PlayerTraining;
+use open_football_core::club::staff::StaffStub;
 use open_football_core::club::player::builder::PlayerBuilder;
 use open_football_core::club::player::events::match_exertion::MatchExertionInputs;
 use open_football_core::club::player::events::discipline::{CompetitionFamily, YELLOW_CARD_BAN_THRESHOLD};
@@ -756,7 +759,8 @@ use open_football_core::r#match::engine::player::strategies::players::ops::duels
 use open_football_core::shared::fullname::FullName;
 use open_football_core::{
     MatchRuntime, PersonAttributes, PlayerAttributes, PlayerCollection, PlayerPositionType,
-    PlayerSkills, PlayerStatusType, StaffCollection, Tactics, Team, TeamReputation, TeamType, TrainingSchedule,
+    PlayerSkills, PlayerStatusType, StaffCollection, Tactics, Team, TeamReputation, TeamType,
+    TrainingIntensity, TrainingSchedule, TrainingSession, TrainingType,
 };
 use open_football_core::{forward_census::ForwardCensus, helper_diag, midfielder_census::MidfielderCensus, mid_run_diag::KeeperChaseDiag, time_band_diag};
 
@@ -883,6 +887,19 @@ impl OpenFootballRuntime {
     #[func]
     fn engine_source(&self) -> GString {
         GString::from("Open Football core (Apache-2.0)")
+    }
+
+    #[func]
+    fn apply_career_training(&self, profile_json: GString, player_states_json: GString,
+            training_name: GString, training_date: GString, growth_items_json: GString) -> GString {
+        let response = run_open_football_career_training(
+            profile_json.to_string().as_str(),
+            player_states_json.to_string().as_str(),
+            training_name.to_string().as_str(),
+            training_date.to_string().as_str(),
+            growth_items_json.to_string().as_str(),
+        );
+        GString::from(response.as_str())
     }
 
     #[func]
@@ -1852,6 +1869,11 @@ fn serialize_fc_physical_state(player: &Player) -> serde_json::Value {
         "is_injured": attributes.is_injured,
         "is_banned": attributes.is_banned,
         "of_player_attributes": serde_json::to_value(attributes).unwrap_or(serde_json::Value::Null),
+        "of_player_skills": serde_json::to_value(&player.skills).unwrap_or(serde_json::Value::Null),
+        "of_player_training": serde_json::json!({
+            "training_performance": player.training.training_performance,
+            "sessions_completed": player.training.sessions_completed
+        }),
         "of_player_development": serde_json::to_value(&player.development).unwrap_or(serde_json::Value::Null),
         "of_player_load": {
             "minutes_last_7": load.minutes_last_7,
@@ -1895,13 +1917,17 @@ fn build_fm_player_for_selection(
         .ok_or_else(|| format!("Invalid birth date for {name}"))?;
     let empty_stats = serde_json::Value::Null;
     let stats = row.get("stats").unwrap_or(&empty_stats);
-    let skills = if row.get("source_attributes").is_some() {
+    let mut skills = if row.get("source_attributes").is_some() {
         validate_fm_source_attributes(row)?;
         build_fm_skills(row)
     } else {
         // Transitional fallback for older runtime DB files.
         build_fm_skills_from_legacy_stats(stats)
     };
+    if let Some(saved_skills) = player_state.and_then(|value| value.get("of_player_skills")) {
+        skills = serde_json::from_value::<PlayerSkills>(saved_skills.clone())
+            .map_err(|error| format!("Could not restore Open Football skills for {name} ({player_id}): {error}"))?;
+    }
     let current_ability = fm_ability(row, "fm_ca", 50);
     let potential_ability = fm_ability(row, "fm_pa", current_ability);
     if row.get("is_career_player").and_then(|value| value.as_bool()) == Some(true) {
@@ -2000,6 +2026,16 @@ fn build_fm_player_for_selection(
         ).map_err(|error| format!("Could not restore Open Football development state for {name} ({player_id}): {error}"))?;
     }
     player.load = player_load_from_json(player_state.and_then(|value| value.get("of_player_load")));
+    if let Some(saved_training) = player_state.and_then(|value| value.get("of_player_training")) {
+        if let Some(performance) = saved_training.get("training_performance").and_then(|value| value.as_f64()) {
+            if performance.is_finite() {
+                player.training.training_performance = (performance as f32).clamp(1.0, 20.0);
+            }
+        }
+        if let Some(completed) = saved_training.get("sessions_completed").and_then(|value| value.as_u64()) {
+            player.training.sessions_completed = completed.min(u16::MAX as u64) as u16;
+        }
+    }
 
     // Open Football's native manager-pin is honored only in competitive
     // fixtures and only after the normal availability/eligibility gates.
@@ -2011,6 +2047,161 @@ fn build_fm_player_for_selection(
 
     Ok(player)
 }
+
+
+fn skill_key_from_fc_training_attribute(key: &str) -> Option<SkillKey> {
+    use SkillKey::*;
+    Some(match key {
+        "corners" => Corners, "crossing" => Crossing, "dribbling" => Dribbling,
+        "finishing" => Finishing, "first_touch" => FirstTouch, "free_kick_taking" => FreeKicks,
+        "heading" => Heading, "long_shots" => LongShots, "long_throws" => LongThrows,
+        "marking" => Marking, "passing" => Passing, "penalty_taking" => PenaltyTaking,
+        "tackling" => Tackling, "technique" => Technique,
+        "aggression" => Aggression, "anticipation" => Anticipation, "bravery" => Bravery,
+        "composure" => Composure, "concentration" => Concentration, "decisions" => Decisions,
+        "determination" => Determination, "flair" => Flair, "leadership" => Leadership,
+        "off_the_ball" => OffTheBall, "positioning" => Positioning, "teamwork" => Teamwork,
+        "vision" => Vision, "work_rate" => WorkRate,
+        "acceleration" => Acceleration, "agility" => Agility, "balance" => Balance,
+        "jumping_reach" => Jumping, "natural_fitness" => NaturalFitness, "pace" => Pace,
+        "stamina" => Stamina, "strength" => Strength,
+        "aerial_reach" => GkAerialReach, "command_of_area" => GkCommandOfArea,
+        "communication" => GkCommunication, "eccentricity" => GkEccentricity,
+        "handling" => GkHandling, "kicking" => GkKicking, "one_on_ones" => GkOneOnOnes,
+        "reflexes" => GkReflexes, "rushing_out" => GkRushingOut, "punching" => GkPunching,
+        "throwing" => GkThrowing,
+        _ => return None,
+    })
+}
+
+fn run_open_football_career_training(
+    profile_json: &str,
+    player_states_json: &str,
+    training_name: &str,
+    training_date: &str,
+    growth_items_json: &str,
+) -> String {
+    let result = (|| -> Result<serde_json::Value, String> {
+        let mut row: serde_json::Value = serde_json::from_str(profile_json)
+            .map_err(|error| format!("Invalid career profile JSON: {error}"))?;
+        if !row.is_object() {
+            return Err(String::from("Career profile must be a JSON object"));
+        }
+        row["is_career_player"] = serde_json::Value::Bool(true);
+        let native_id = row.get("native_id").and_then(json_number_to_u64_exact)
+            .filter(|value| *value > 0 && *value <= u32::MAX as u64)
+            .ok_or_else(|| String::from("Career profile has an invalid native_id"))? as u32;
+        if row.get("source_attributes").is_none() {
+            return Err(String::from("Career profile has no frozen source_attributes"));
+        }
+        let mut states: serde_json::Value = serde_json::from_str(player_states_json)
+            .map_err(|error| format!("Invalid FC_Sim player state JSON: {error}"))?;
+        if !states.is_object() {
+            return Err(String::from("FC_Sim player state payload must be a JSON object"));
+        }
+        if states.get(native_id.to_string()).is_none() {
+            return Err(String::from("Career player state is missing from the native payload"));
+        }
+        let growth_items: Vec<serde_json::Value> = serde_json::from_str(growth_items_json)
+            .map_err(|error| format!("Invalid training growth items JSON: {error}"))?;
+        if growth_items.is_empty() {
+            return Err(String::from("Training growth items are empty"));
+        }
+        let date = NaiveDate::parse_from_str(training_date, "%Y-%m-%d")
+            .map_err(|error| format!("Invalid training date '{training_date}': {error}"))?;
+        let mut player = build_fm_player_for_selection(&row, &states)?;
+        player.begin_development(date);
+        let is_goalkeeper = row.get("position").and_then(|value| value.as_str()) == Some("GK");
+        let session_type = if is_goalkeeper {
+            TrainingType::GoalkeeperTraining
+        } else {
+            match training_name {
+                "골 결정력" => TrainingType::Shooting,
+                "프리킥" => TrainingType::SetPieces,
+                "중거리 슈팅" => TrainingType::Shooting,
+                "드리블" => TrainingType::BallControl,
+                "크로스" => TrainingType::Crossing,
+                "스피드" => TrainingType::Speed,
+                "근력(스테미너)" => TrainingType::Strength,
+                _ => return Err(format!("Unsupported FC_Sim training: {training_name}")),
+            }
+        };
+        let session = TrainingSession {
+            session_type,
+            intensity: TrainingIntensity::Moderate,
+            duration_minutes: 60,
+            focus_positions: Vec::new(),
+            participants: vec![player.id],
+        };
+        let mut coach = StaffStub::build();
+        coach.staff_attributes.coaching.attacking = 12;
+        coach.staff_attributes.coaching.defending = 12;
+        coach.staff_attributes.coaching.fitness = 12;
+        coach.staff_attributes.coaching.mental = 12;
+        coach.staff_attributes.coaching.tactical = 12;
+        coach.staff_attributes.coaching.technical = 12;
+        coach.staff_attributes.mental.determination = 12;
+        coach.staff_attributes.goalkeeping.distribution = 12;
+        coach.staff_attributes.goalkeeping.handling = 12;
+        coach.staff_attributes.goalkeeping.shot_stopping = 12;
+
+        let skills_before = serde_json::to_value(&player.skills)
+            .map_err(|error| format!("Could not snapshot pre-training skills: {error}"))?;
+        let mut training_result = PlayerTraining::train(
+            &player,
+            &coach,
+            &session,
+            date.and_hms_opt(10, 0, 0).ok_or_else(|| String::from("Invalid training time"))?,
+            0.60,
+        );
+        let official_quality = training_result.effects.work.quality();
+        let mut work = SessionWork::default();
+        work.scale_quality(official_quality);
+        let mut applied_xp = 0_i64;
+        for item in &growth_items {
+            let key_name = item.get("key").and_then(|value| value.as_str())
+                .ok_or_else(|| String::from("Training growth item has no attribute key"))?;
+            let xp = item.get("xp").and_then(|value| value.as_i64())
+                .filter(|value| *value > 0)
+                .ok_or_else(|| format!("Training growth XP must be positive for {key_name}"))?;
+            let skill_key = skill_key_from_fc_training_attribute(key_name)
+                .ok_or_else(|| format!("Open Football has no SkillKey mapping for {key_name}"))?;
+            // FC_Sim's awarded XP becomes Open Football practice repetitions.
+            // 1 XP = 0.02 reps; the official engine then applies quality,
+            // absorption, age plasticity, positional ceilings and PA limits.
+            work.practise(skill_key, xp as f32 * 0.02);
+            applied_xp += xp;
+        }
+        if applied_xp <= 0 {
+            return Err(String::from("Training XP total must be positive"));
+        }
+        training_result.effects.work = work;
+        training_result.apply_to_player(&mut player, date);
+        let skills_after = serde_json::to_value(&player.skills)
+            .map_err(|error| format!("Could not serialize post-training skills: {error}"))?;
+        let player_state = serialize_fc_physical_state(&player);
+        Ok(serde_json::json!({
+            "status": "CAREER_TRAINING_OK",
+            "native_id": native_id,
+            "training_name": training_name,
+            "training_date": training_date,
+            "growth_xp_applied": applied_xp,
+            "training_performance": player.training.training_performance,
+            "training_sessions_completed": player.training.sessions_completed,
+            "skills_before": skills_before,
+            "skills_after": skills_after,
+            "player_state": player_state,
+            "official_engine": "PlayerTraining::train + PlayerTrainingResult::apply_to_player",
+            "growth_limits": "Open Football blueprint, age maturation, positional ceilings and potential ability"
+        }))
+    })();
+    match result {
+        Ok(value) => serde_json::to_string(&value)
+            .unwrap_or_else(|error| format!("{{\"status\":\"CAREER_TRAINING_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error.to_string()))),
+        Err(error) => serde_json::json!({"status":"CAREER_TRAINING_FAILED","error":error}).to_string(),
+    }
+}
+
 
 pub fn build_kleague_squad(club_id: &str, team_id: u32, match_date: NaiveDate) -> Result<MatchSquad, String> {
     build_kleague_squad_with_states(club_id, team_id, match_date, &serde_json::Value::Null)
