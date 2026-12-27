@@ -11,6 +11,15 @@ set "ENGINE_LOG=%CD%\Log\live_match_engine_%STAMP%.txt"
 set "FIRST_HALF_LOG=%CD%\Log\live_match_first_half_%STAMP%.txt"
 set "SECOND_HALF_LOG=%CD%\Log\live_match_second_half_%STAMP%.txt"
 set "GODOT_EXE=%GODOT_EXE%"
+
+rem Create the first-half file in CMD before any editor/game launch.
+> "!FIRST_HALF_LOG!" echo [FC_Sim] FIRST_HALF_CAPTURE
+>> "!FIRST_HALF_LOG!" echo [INFO] Created by launcher before Godot starts; live lines append below.
+if not exist "!FIRST_HALF_LOG!" (
+  set "EXIT_CODE=15"
+  set "CAUSE=Could not create the first-half log in the Log directory."
+  goto :fail
+)
 if not defined GODOT_EXE if exist "D:\godot\Godot_v472.exe" set "GODOT_EXE=D:\godot\Godot_v472.exe"
 if not defined GODOT_EXE for %%G in (godot.exe) do set "GODOT_EXE=%%~$PATH:G"
 
