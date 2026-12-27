@@ -165,11 +165,13 @@ func _run() -> void:
 			var live_dialog := match_screen.get_node_or_null("SettingsDialog") as AcceptDialog
 			_check(live_dialog != null, "IN_MATCH_SETTINGS_DIALOG_EXISTS")
 			if live_dialog != null:
-				if live_dialog.get_node_or_null("LiveBalanceControls") == null and match_screen.has_method("_build_live_balance_controls"):
-					match_screen.call("_build_live_balance_controls")
+				var balance_button := live_dialog.get_node_or_null("MatchSettingsNotice/BalanceTabButton") as Button
+				_check(balance_button != null and balance_button.disabled, "IN_MATCH_BALANCE_TAB_DISABLED")
+				var notice := live_dialog.get_node_or_null("MatchSettingsNotice/Label") as Label
+				_check(notice != null and notice.text.contains("경기 중 변경이 불가능합니다"), "IN_MATCH_BALANCE_LOCK_MESSAGE")
 				var live_sliders: Array[HSlider] = []
 				_collect_sliders(live_dialog, live_sliders)
-				_check(live_sliders.size() == 7, "SEVEN_IN_MATCH_LIVE_BALANCE_SLIDERS")
+				_check(live_sliders.is_empty(), "NO_IN_MATCH_BALANCE_SLIDERS")
 			match_screen.queue_free()
 			await process_frame
 	var packed := load("res://scenes/game_settings.tscn") as PackedScene
@@ -190,12 +192,15 @@ func _run() -> void:
 	var tabs := _find_tab_container(screen)
 	_check(tabs != null, "SETTINGS_TAB_CONTAINER_EXISTS")
 	if tabs != null:
-		_check(tabs.get_tab_count() == 2, "GENERAL_AND_MATCH_BALANCE_TABS")
-		_check(tabs.get_tab_title(1) == "경기 밸런스", "MATCH_BALANCE_TAB_TITLE")
+		_check(tabs.get_tab_count() == 3, "SOUND_CREDITS_BALANCE_TABS")
+		_check(tabs.get_tab_title(0) == "사운드", "SOUND_TAB_TITLE")
+		_check(tabs.get_tab_title(1) == "크레딧", "CREDITS_TAB_TITLE")
+		_check(tabs.get_tab_title(2) == "밸런스", "BALANCE_TAB_TITLE")
+		_check(tabs.current_tab == 2, "BALANCE_TAB_ACTIVE_BY_DEFAULT")
 
 	var sliders: Array[HSlider] = []
 	_collect_sliders(screen, sliders)
-	_check(sliders.size() == 7, "SEVEN_BALANCE_SLIDERS")
+	_check(sliders.size() == 8, "SEVEN_BALANCE_SLIDERS_PLUS_MASTER_VOLUME")
 
 	var controls_value: Variant = screen.get("_setting_controls")
 	_check(controls_value is Dictionary, "NAMED_BALANCE_CONTROLS_DICTIONARY")
@@ -218,7 +223,7 @@ func _run() -> void:
 
 func _finish() -> void:
 	if failures.is_empty():
-		print("[MATCH_BALANCE_SETTINGS_VERIFY_OK] settings=7 sliders=7 tabs=2 live_sliders=7 live_update_api=true native_extension=true live_match_started=false match_ticks=0")
+		print("[MATCH_BALANCE_SETTINGS_VERIFY_OK] settings=7 balance_sliders=7 sound_volume=1 tabs=3 in_match_balance_disabled=true live_update_ui=false native_extension=true native_extension=true live_match_started=false match_ticks=0")
 		quit(0)
 	else:
 		print("[MATCH_BALANCE_SETTINGS_VERIFY_FAILED] failures=", failures.size())
