@@ -2111,7 +2111,7 @@ fn run_open_football_career_training(
         let date = NaiveDate::parse_from_str(training_date, "%Y-%m-%d")
             .map_err(|error| format!("Invalid training date '{training_date}': {error}"))?;
         let mut player = build_fm_player_for_selection(&row, &states)?;
-        player.begin_development(date);
+        player.seed_development(date);
         let mut age_at_training = date.year() - player.birth_date.year();
         if (date.month(), date.day()) < (player.birth_date.month(), player.birth_date.day()) {
             age_at_training -= 1;
