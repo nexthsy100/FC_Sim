@@ -1,6 +1,7 @@
 extends Control
 
 const VISUAL_THEME = preload("res://scripts/ui/fc_visual_theme.gd")
+const GAME_SETTINGS_SCENE = preload("res://scenes/game_settings.tscn")
 const CAREER_MENUS := [
 	{"id":"training","title":"훈련"},{"id":"skills","title":"스킬 상점"},
 	{"id":"records","title":"리그 / 개인 순위"},{"id":"transfer","title":"이적 / 계약"},
@@ -105,8 +106,14 @@ func _populate_screen() -> void:
 			prepare_match_button.visible = false
 
 func _show_settings() -> void:
-	MatchBalanceSettings.return_scene_path = "res://scenes/career_lobby.tscn"
-	get_tree().change_scene_to_file("res://scenes/game_settings.tscn")
+	var popup := GAME_SETTINGS_SCENE.instantiate() as PopupPanel
+	if popup == null:
+		push_error("[CareerUI] GAME_SETTINGS_POPUP_INSTANTIATE_FAILED")
+		return
+	popup.set("balance_editable", true)
+	add_child(popup)
+	popup.popup_centered(Vector2i(920, 1600))
+	print("[CareerUI] SHARED_SETTINGS_POPUP_OPEN balance_editable=true")
 
 func _refresh_career_date_label() -> void:
 	var current_date := GameState.get_current_date()
