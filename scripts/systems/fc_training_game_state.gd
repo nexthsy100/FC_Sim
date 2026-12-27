@@ -386,7 +386,7 @@ func complete_training_reward(earned_exp: int, stat_key: String, earned_stat_xp:
 	var native_training_name := _canonical_training_name(training_name)
 	var old_data := _data.duplicate(true)
 	var old_player_state := PlayerCareerState.get_player_state_by_native_id(native_id)
-	var profile_payload := CareerProfile.get_profile()
+	var profile_payload: Dictionary = CareerProfile.get_profile().duplicate(true)
 	profile_payload["is_career_player"] = true
 	var state_payload := {str(native_id): old_player_state}
 	var runtime: Object = ClassDB.instantiate("OpenFootballRuntime")
