@@ -253,3 +253,11 @@ Reviewed the upgrade-branch versions of `match/mod.rs`, `match/engine/engine/mod
 - The recent-concede windows are expressed in FC_Sim match-clock ticks (333 and 250 ticks at 180 ms each), preserving approximately 60 s and 45 s of match time. The settle window remains in match-clock milliseconds. These are clock-domain adaptations, not changes to the underlying 2.0.0 shot decision ordering.
 - The FC-specific shot decision diagnostics are behind match-logs. No gameplay source change was required in this audit.
 - Semantic source audit remaining count reduced from 1 to 0. This closes the 30-file semantic audit list; it does not by itself certify runtime behavior or replace the pending local verification.
+
+## Bounded runtime readiness gate — 2026-12-27
+
+- Added `tools/verify_open_football_2_runtime_readiness.bat` on `upgrade/open-football-2.0.0`.
+- The wrapper runs three existing isolated checks in sequence: native live-session creation/initial snapshot/cancel with zero ticks; engine and UI half-time transition tests using a synthetic half-time snapshot; and match-screen entry smoke verification without creating a live session.
+- The wrapper sets `FC_SIM_SAFE_VERIFY=1`, checks the expected branch and Godot 4.7.2/native DLL prerequisites, collects stage output in `Log/open_football_2_runtime_readiness.txt`, and verifies explicit no-simulation success markers.
+- This gate does not run a full match, advance match time, or authorize a match batch. It does not yet validate live-match diagnostic values; that still requires a separately approved short in-game session/log check.
+- [ ] User-run bounded runtime readiness verification and inspect its integrated/child logs.
