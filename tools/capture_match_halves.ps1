@@ -24,13 +24,13 @@ try {
                     $phase = 'SECOND_HALF'
                     if (-not (Test-Path -LiteralPath $SecondHalfLog)) { [System.IO.File]::WriteAllText($SecondHalfLog, "[FC_Sim] SECOND_HALF_CAPTURE`r`n[INFO] Written live; finalized at match end.`r`n", $utf8) }
                 }
-                if ($line -match '\[FC_SIM_LOG_PHASE\] HALF_TIME') { Add-Content -LiteralPath $FirstHalfLog -Value $line; $phase = 'HALF_TIME'; continue }
-                if ($phase -eq 'SECOND_HALF') { Add-Content -LiteralPath $SecondHalfLog -Value $line } else { Add-Content -LiteralPath $FirstHalfLog -Value $line }
-                if ($line -match '\[FC_SIM_LOG_PHASE\] MATCH_FINISHED') { Add-Content -LiteralPath $SecondHalfLog -Value '[FC_Sim] SECOND_HALF_CAPTURE_COMPLETE' }
+                if ($line -match '\[FC_SIM_LOG_PHASE\] HALF_TIME') { Add-Content -Encoding UTF8 -LiteralPath $FirstHalfLog -Value $line; $phase = 'HALF_TIME'; continue }
+                if ($phase -eq 'SECOND_HALF') { Add-Content -Encoding UTF8 -LiteralPath $SecondHalfLog -Value $line } else { Add-Content -Encoding UTF8 -LiteralPath $FirstHalfLog -Value $line }
+                if ($line -match '\[FC_SIM_LOG_PHASE\] MATCH_FINISHED') { Add-Content -Encoding UTF8 -LiteralPath $SecondHalfLog -Value '[FC_Sim] SECOND_HALF_CAPTURE_COMPLETE' }
             }
         }
         if ($process.HasExited) {
-            if ($null -ne $reader) { while ($null -ne ($line = $reader.ReadLine())) { if ($line -match '\[FC_SIM_LOG_PHASE\] SECOND_HALF') { $phase='SECOND_HALF'; if (-not (Test-Path -LiteralPath $SecondHalfLog)) { [System.IO.File]::WriteAllText($SecondHalfLog, '[FC_Sim] SECOND_HALF_CAPTURE', $utf8) } }; if ($line -match '\[FC_SIM_LOG_PHASE\] HALF_TIME') { Add-Content -LiteralPath $FirstHalfLog -Value $line; $phase='HALF_TIME' } elseif ($phase -eq 'SECOND_HALF') { Add-Content -LiteralPath $SecondHalfLog -Value $line } else { Add-Content -LiteralPath $FirstHalfLog -Value $line } } }
+            if ($null -ne $reader) { while ($null -ne ($line = $reader.ReadLine())) { if ($line -match '\[FC_SIM_LOG_PHASE\] SECOND_HALF') { $phase='SECOND_HALF'; if (-not (Test-Path -LiteralPath $SecondHalfLog)) { [System.IO.File]::WriteAllText($SecondHalfLog, '[FC_Sim] SECOND_HALF_CAPTURE', $utf8) } }; if ($line -match '\[FC_SIM_LOG_PHASE\] HALF_TIME') { Add-Content -Encoding UTF8 -LiteralPath $FirstHalfLog -Value $line; $phase='HALF_TIME' } elseif ($phase -eq 'SECOND_HALF') { Add-Content -Encoding UTF8 -LiteralPath $SecondHalfLog -Value $line } else { Add-Content -Encoding UTF8 -LiteralPath $FirstHalfLog -Value $line } } }
             break
         }
         Start-Sleep -Milliseconds 200
