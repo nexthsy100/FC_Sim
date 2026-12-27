@@ -102,7 +102,8 @@ impl PassOriginRestart {
             // Short placing beats; RestartShape still enforces retreat/wall rules.
             PassOriginRestart::DirectFreeKick => 80,
             PassOriginRestart::IndirectFreeKick => 60,
-            PassOriginRestart::Penalty => 4_000,
+            // 1.8 s of setup; Law 14 positioning is enforced separately.
+            PassOriginRestart::Penalty => 180,
             PassOriginRestart::OpenPlay | PassOriginRestart::DropBall => 0,
         }
     }
@@ -686,6 +687,13 @@ impl AwaitedRestart {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn penalty_routine_uses_a_short_compressed_setup_window() {
+        assert_eq!(PassOriginRestart::Penalty.set_routine_ticks(), 180);
+        assert_eq!(PassOriginRestart::DirectFreeKick.set_routine_ticks(), 80);
+        assert_eq!(PassOriginRestart::Corner.set_routine_ticks(), 1_500);
+    }
 
     const ATTACK: u32 = 1;
     const DEFENCE: u32 = 2;
