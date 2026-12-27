@@ -1,5 +1,5 @@
 extends Node
-## FC training compatibility adapter. Career attributes remain frozen; rewards go to PlayerCareerGrowth.
+## FC training adapter. Frozen source attributes stay immutable; live Open Football skills and development state are saved in PlayerCareerState.
 
 const SAVE_PATH := "user://player_career_training.json"
 var save_path: String = SAVE_PATH
