@@ -42,9 +42,8 @@ The Native API also retains `simulate_fixture_match_data()`, `simulate_fixture_b
 
 The following are real remaining integration tasks; do not describe them as already complete:
 
-1. **Suspension lifecycle:** Open Football's injury state and recovery-day counters are now persisted and advanced before the next fixture. Card accumulation, suspension duration, and competition-specific ban clearing are not yet reconciled into FC_Sim's durable career state.
+1. **Suspension lifecycle:** card accumulation, suspension duration, and competition-specific ban clearing are not yet reconciled into FC_Sim's durable career state.
 2. **Training/development feedback:** match statistics and physical state are persisted, but training growth and player attribute development are not yet reconciled as a complete career progression loop with the Open Football player model.
-3. **Suspension lifecycle:** card accumulation, suspension duration, and competition-specific ban clearing are not yet reconciled into FC_Sim's durable career state.
 4. **Tactical fidelity:** the current Godot tactical dials are translated into a limited set of Open Football coach-plan values. This is not a one-to-one import of every upstream tactical instruction or every player role instruction.
 5. **Player attribute provenance:** the runtime database contains a mixture of profile-read attributes and estimated/position-group values. Those provenance classes must remain visible and should not be treated as equally verified.
 6. **Full match validation:** builds and bounded runtime checks do not prove full-duration gameplay correctness. Multi-club, multi-seed full-duration tests and gameplay review remain separate gates.
