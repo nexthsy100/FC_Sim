@@ -966,9 +966,6 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
         }
     }
 
-    /// Advance at most tick_budget period-clock iterations or shootout kicks.
-    /// A completed period is finalized before returning. Shootout state is
-    /// retained between calls and yields after the requested number of kicks.
     /// TEMPORARY FC_Sim integration check: force a settled penalty and a
     /// critical medical substitution in the live session. Remove after the
     /// in-game PK substitution check has been completed.
@@ -1075,6 +1072,9 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
         Ok((out_id, incoming_id))
     }
 
+    /// Advance at most tick_budget period-clock iterations or shootout kicks.
+    /// A completed period is finalized before returning. Shootout state is
+    /// retained between calls and yields after the requested number of kicks.
     pub fn advance(&mut self, tick_budget: usize) -> bool {
         self.advance_call_count = self.advance_call_count.saturating_add(1);
         let trace_call = (805..=812).contains(&self.advance_call_count);
