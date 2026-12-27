@@ -312,7 +312,7 @@ func _finish_round() -> void:
 	if not progress_lines.is_empty():
 		growth_text = "\n성장 EXP: " + " / ".join(PackedStringArray(progress_lines))
 	for gain in growth.get("gains", []):
-		growth_text += "\n%s +%.2f (현재 %.2f)" % [str(gain.get("label", STAT_LABEL)), float(gain.get("amount", 0.0)), float(gain.get("value", 0.0))]
+		growth_text += "\n%s +%.3f (현재 %.2f)" % [str(gain.get("label", STAT_LABEL)), float(gain.get("amount", 0.0)), float(gain.get("value", 0.0))]
 	if growth_text.is_empty():
 		growth_text = "\n능력치 성장 EXP가 누적되었습니다."
 	result_label.text = "스피드 훈련 결과\n등급 %s   총점 %d\n최고 속도 유지 %.1f초\n버튼 입력 %d회\nEXP +%d%s" % [_get_grade(), roundi(score), full_gauge_time, presses, xp, growth_text]
