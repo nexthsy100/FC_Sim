@@ -54,8 +54,17 @@ if not "!RC!"=="0" (
   goto :failed
 )
 
+set "STAGE=NATIVE_TRAINING_SKILL_MAPPING_TESTS"
+echo [28%%] NATIVE_TRAINING_SKILL_MAPPING_TESTS
+cargo test --locked --manifest-path "native\Cargo.toml" --lib career_training_skill_mapping_tests >> "%LOG%" 2>&1
+set "RC=!ERRORLEVEL!"
+if not "!RC!"=="0" (
+  set "CAUSE=FC_Sim field/GK training attributes do not all map to Open Football SkillKey."
+  goto :failed
+)
+
 set "STAGE=NATIVE_RELEASE_BUILD"
-echo [35%%] NATIVE_RELEASE_BUILD
+echo [38%%] NATIVE_RELEASE_BUILD
 call "tools\build_native_release.bat" >> "%LOG%" 2>&1
 set "RC=!ERRORLEVEL!"
 if not "!RC!"=="0" (
