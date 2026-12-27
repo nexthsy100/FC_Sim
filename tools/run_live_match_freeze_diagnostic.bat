@@ -14,8 +14,8 @@ if not defined GODOT_EXE for %%G in (godot.exe) do set "GODOT_EXE=%%~$PATH:G"
 > "%LOG%" echo [FC_Sim] Live match freeze diagnostic session
 >> "%LOG%" echo [INFO] This launcher does NOT start a match automatically.
 >> "%LOG%" echo [INFO] Start exactly one match manually, observe it, then close the game.
->> "%LOG%" echo [INFO] Expected branch: balance/match-balance
->> "%LOG%" echo [INFO] Expected base commit: 8624577ae9a9d8bde6e5013bed3011b1ee4b75f8
+>> "%LOG%" echo [INFO] Expected branch: upgrade/open-football-2.0.0
+>> "%LOG%" echo [INFO] Capture scope: first half only; close the game at halftime.
 
 echo [0%%] PRECHECK
 set "STAGE=CHECK_REPOSITORY"
@@ -26,15 +26,9 @@ if errorlevel 1 (
   goto :fail
 )
 for /f %%B in ('git branch --show-current') do set "CURRENT_BRANCH=%%B"
-if not "!CURRENT_BRANCH!"=="balance/match-balance" (
+if not "!CURRENT_BRANCH!"=="upgrade/open-football-2.0.0" (
   set "EXIT_CODE=3"
-  set "CAUSE=Wrong branch. Checkout balance/match-balance before running this diagnostic."
-  goto :fail
-)
-git merge-base --is-ancestor 8624577ae9a9d8bde6e5013bed3011b1ee4b75f8 HEAD
-if errorlevel 1 (
-  set "EXIT_CODE=4"
-  set "CAUSE=Local branch does not contain the verified run-out clock fix. Pull the latest balance/match-balance first."
+  set "CAUSE=Wrong branch. Checkout upgrade/open-football-2.0.0 before running this diagnostic."
   goto :fail
 )
 if not defined GODOT_EXE (
@@ -118,7 +112,8 @@ echo.
 echo [65%%] LAUNCHING_GAME
 echo Match will NOT start automatically.
 echo In the game: Career Home - select the next scheduled match - preparation - Start.
-echo Play one match only. When finished or if it freezes, close the game window.
+echo Play ONLY the first half. At the halftime screen, do NOT press 2H Start; close the game window.
+echo This captures the first-half log without running the second half.
 echo The diagnostic log will be finalized after the game closes.
 set "STAGE=GODOT_LIVE_SESSION"
 "%GODOT_EXE%" --path "%CD%" >> "%LOG%" 2>&1
@@ -133,7 +128,7 @@ echo [90%%] ANALYZING_CAPTURED_LOG
 >> "%LOG%" echo [FC_Sim] Launcher closed; log capture complete.
 findstr /L /C:"[MatchMotionDiag]" /C:"[MatchPlayerMovementWindowDiag]" /C:"[MatchStoppageEventDiag]" /C:"[MatchStoppagePlayerResponseDiag]" /C:"[FC_Sim][StateCycleDiag]" /C:"[FC_Sim][PassingRunningDecisionDiag]" /C:"[FC_Sim][PassingRunningTransitionDiag]" /C:"[GoalKickPhaseDiag]" /C:"[RestartAwardDiag]" /C:"[RestartTimeoutDiag]" "%LOG%" >nul
 if errorlevel 1 (
-  set "CAUSE=No freeze, player-109, or goal-kick diagnostic samples found. Confirm that one match was started and that the diagnostic build is loaded."
+  set "CAUSE=No first-half motion or restart diagnostic samples found. Confirm that the match reached halftime and that the diagnostic build is loaded."
   set "EXIT_CODE=10"
   goto :fail
 )
