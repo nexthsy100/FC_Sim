@@ -24,7 +24,7 @@ pub(super) enum Opening {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(super) struct Strengths {
-    #[serde(with = "super::serde_array")]
+    #[serde(serialize_with = "super::serde_array::DevelopmentArray::serialize", deserialize_with = "super::serde_array::DevelopmentArray::deserialize")]
     levels: [f32; COUNT],
     /// Original key judgement skills with a small positive mature gap.
     /// These can already sit below the ordinary ceiling at creation.
