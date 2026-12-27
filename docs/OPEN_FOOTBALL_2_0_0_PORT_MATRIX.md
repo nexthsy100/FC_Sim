@@ -107,3 +107,12 @@ This document records a port plan, not a claim that the code has already been po
 - [ ] Local compile and verification after the two diagnostic restorations.
 - [ ] Remaining 34 overlapping files still require semantic audit.
 - [ ] Live-match log validation for the restored interception and keeper diagnostics.
+
+
+## Keeper diagnostic follow-up — 2026-12-27
+
+- The first compile repair replaced missing FC-only `census_shot_tick` / `census_shot_shooter_id` reads with `unavailable`. Review against the 2.0.0 shot-release path showed that this discarded information unnecessarily.
+- 2.0.0 retains `Ball::last_shot_struck_tick` and `Ball::last_shot_shooter_id`. `PlayerEventDispatcher::apply_shot_release` writes them together from the actual `ShootingEventContext` at shot release.
+- Updated `[FC_Sim][KeeperBeyondReach]` to log those real fields. The shooter is printed as `unavailable` only if the optional provenance is unexpectedly `None`; the tick is the stamped shot tick.
+- No gameplay logic, keeper calculation, counter, or 128-sample cap was changed.
+- This resolves the source-level identity gap. Local compile/test and a live log check remain required; do not mark verification complete until the user's `tools\\verify_open_football_2_upgrade.bat` run passes and the resulting log contains numeric `tick` and `shooter_id` values.
