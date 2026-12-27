@@ -1087,7 +1087,14 @@ impl Substitutions {
                 context.substitution_break = Some(SubstitutionBreak::open(now));
             }
             if let Some(window) = context.substitution_break.as_mut() {
-                window.stage(is_home, player_out_id, player_in_id, gate, slot);
+                window.stage(
+                    is_home,
+                    player_out_id,
+                    player_in_id,
+                    gate,
+                    slot,
+                    restart_origin == Some(PassOriginRestart::Penalty),
+                );
                 // Play stops until the window closes, which is when the last
                 // man is on — the pause is armed for the ceiling and pulled
                 // back by `close`. Same field the post-goal pause uses, and
