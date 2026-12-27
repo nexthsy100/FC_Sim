@@ -53,10 +53,9 @@ pub struct Changeover {
     /// in one place. He runs to the halfway line and they cross there, which
     /// is the older Law and the only version of it that is a picture.
     meet: Vector3<f32>,
-    /// And the slot the man coming on is taking over — the outgoing player's
-    /// formation spot, which is where an instant swap would have written him.
-    /// He runs there in one leg from the fourth official's shoulder, where
-    /// `MatchField::substitute_player` stood him.
+    /// And the slot the man coming on is taking over. Usually this is the
+    /// outgoing player's formation spot; during a penalty restart it is the
+    /// outgoing player's already-formed penalty station.
     slot: Vector3<f32>,
 }
 
@@ -248,8 +247,8 @@ impl SubstitutionBreak {
     /// s of match clock, a triple 7.2 — and where either walker has got to
     /// when it expires is the match's business rather than the window's:
     ///
-    /// - the man coming ON is one of the eleven and keeps running to his slot
-    ///   under his own AI once play resumes, which is what a substitute does;
+    /// - the man coming ON is shown running onto the pitch for the entrance
+    ///   shot, then is placed on his inherited slot when that shot ends;
     /// - the man coming OFF is handed to
     ///   `MatchField::settle_touchline`, which walks him the rest of the way
     ///   while the football goes on around him.
@@ -465,11 +464,11 @@ impl SubstitutionBreak {
     /// `substitution` row of the player-teleport census that was watching for
     /// exactly this.
     ///
-    /// So nothing is landed. He is one of the eleven with a real position and
-    /// a real velocity, and the moment play resumes his own AI carries him the
-    /// rest of the way to his slot, which is what a substitute jogging into
-    /// position looks like. The only thing this still does is let go of the
-    /// man walking off.
+    /// The entrance itself remains visible for [`Self::RUN_MS`]. Once that
+    /// shot ends, the remaining walk is not part of the presentation: place
+    /// the incoming player on the slot now so the restart does not wait for a
+    /// second, unshown journey. The outgoing player is still released to the
+    /// touchline settlement path below.
     fn land(&self, field: &mut MatchField, match_time_ms: u64) {
         for change in &self.changes {
             // The entrance run is the visible substitution animation. Once it
