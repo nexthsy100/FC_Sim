@@ -4777,6 +4777,34 @@ mod fc_sim_physical_state_bridge_tests {
         assert!(exported["of_player_load"]["minutes_last_7"].as_f64().unwrap_or(0.0) > 0.0);
         assert_eq!(exported["condition"].as_i64(), Some(i64::from(player.player_attributes.condition.max(0))));
     }
+
+    #[test]
+    fn open_football_development_snapshot_round_trips_after_blueprint_is_drawn() {
+        let player_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime player DB parses");
+        let row = player_doc["players"].as_array()
+            .and_then(|players| players.iter().find(|row| row.get("source_attributes").is_some()))
+            .expect("runtime player with source attributes exists")
+            .clone();
+        let native_id = row["native_id"].as_u64().expect("native ID");
+        let mut player = build_fm_player_for_selection(&row, &json!({}))
+            .expect("runtime player builds");
+        let date = NaiveDate::from_ymd_opt(2027, 3, 1).expect("career date");
+        player.begin_development(date);
+
+        let exported = serialize_fc_physical_state(&player);
+        assert!(exported["of_player_development"].is_object(),
+            "native state must include the complete Open Football development snapshot");
+        let states = json!({ (native_id.to_string()): exported });
+        let restored = build_fm_player_for_selection(&row, &states)
+            .expect("player restores from persisted development snapshot");
+        assert_eq!(
+            serde_json::to_value(&player.development).expect("serialize original development"),
+            serde_json::to_value(&restored.development).expect("serialize restored development"),
+            "blueprint, opening allocation, growth ledger, football and pace must survive save/reload"
+        );
+    }
+
 }
 
 
