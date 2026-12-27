@@ -392,12 +392,13 @@ func complete_training_reward(earned_exp: int, stat_key: String, earned_stat_xp:
 	var runtime: Object = ClassDB.instantiate("OpenFootballRuntime")
 	if runtime == null or not runtime.has_method("apply_career_training"):
 		if is_instance_valid(runtime):
-			runtime.free()
+			runtime = null
 		return {"success": false, "reason": "Open Football 공식 훈련 API를 사용할 수 없습니다.", "growth": {}}
 	var native_json := str(runtime.call("apply_career_training",
 		JSON.stringify(profile_payload), JSON.stringify(state_payload), native_training_name,
 		session_date, JSON.stringify(growth_items)))
-	runtime.free()
+	print("[GameState] OPEN_FOOTBALL_TRAINING_RESULT native_id=", native_id, " payload=", native_json)
+	runtime = null
 	var native_result: Variant = JSON.parse_string(native_json)
 	if not native_result is Dictionary or str(native_result.get("status", "")) != "CAREER_TRAINING_OK":
 		var native_error := str(native_result.get("error", "공식 훈련 실행 결과를 해석할 수 없습니다.")) if native_result is Dictionary else "공식 훈련 결과 JSON이 올바르지 않습니다."
