@@ -2127,21 +2127,31 @@ fn build_kleague_squad_with_states_and_players(club_id: &str, team_id: u32, matc
         .collect::<Result<Vec<_>, _>>()?;
     for player in players.iter_mut() {
         let previous_day = player.load.last_decay_day_ordinal;
-        let elapsed_days = if previous_day > 0 {
-            (match_date.num_days_from_ce() - previous_day).clamp(0, 3650)
-        } else {
-            0
-        };
-        for _ in 0..elapsed_days {
-            if player.player_attributes.is_injured {
-                player.player_attributes.recover_injury_day();
-            } else {
-                player.player_attributes.recover_recovery_day();
+        if previous_day > 0 {
+            let elapsed_days = (match_date.num_days_from_ce() - previous_day).clamp(0, 3650);
+            for offset in 1..=elapsed_days {
+                let day = match_date - chrono::Duration::days((elapsed_days - offset) as i64);
+                // Age rolling workload before applying that day's official
+                // recovery model so recent load/debt are the inputs for today.
+                player.load.daily_decay(day);
+                player.process_career_day_recovery(day);
+                // Injury duration counts down after the injured day's decay;
+                // the post-injury recovery window starts on the following day.
+                if player.player_attributes.is_injured {
+                    player.player_attributes.recover_injury_day();
+                } else {
+                    player.player_attributes.recover_recovery_day();
+                }
             }
+        } else {
+            // Legacy/new saves have no trustworthy recovery start date. Seed
+            // the workload clock without inventing historical recovery.
+            player.load.daily_decay(match_date);
         }
-        player.load.daily_decay(match_date);
         if player.player_attributes.is_injured {
             player.statuses.add(match_date, PlayerStatusType::Inj);
+        } else {
+            player.statuses.remove(PlayerStatusType::Inj);
         }
     }
     let physical_players: HashMap<u32, Player> = players.iter().cloned()
@@ -4541,6 +4551,64 @@ mod fc_sim_physical_state_bridge_tests {
         assert_eq!(load.high_intensity_load_7, 48.75);
         assert_eq!(load.recovery_debt, 210.0);
         assert_eq!(load.last_match_load, 92.5);
+    }
+
+    #[test]
+    fn official_daily_recovery_catches_up_each_missed_career_day_once() {
+        let player_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime player DB parses");
+        let row = player_doc["players"].as_array()
+            .and_then(|players| players.iter().find(|row| row.get("source_attributes").is_some()))
+            .expect("runtime player with source attributes exists");
+        let native_id = row["native_id"].as_u64().expect("native ID");
+        let fixture_date = NaiveDate::from_ymd_opt(2027, 3, 10).expect("fixture date");
+        let first_recovery_day = fixture_date - chrono::Duration::days(3);
+        let states = json!({
+            (native_id.to_string()): {
+                "condition": 5000,
+                "fitness": 8000,
+                "of_player_load": {
+                    "minutes_last_7": 90.0,
+                    "minutes_last_30": 180.0,
+                    "friendly_minutes_last_30": 0.0,
+                    "matches_last_14_bits": 1,
+                    "form_rating": 6.5,
+                    "last_decay_day_ordinal": first_recovery_day.num_days_from_ce(),
+                    "physical_load_7": 90.0,
+                    "physical_load_30": 180.0,
+                    "high_intensity_load_7": 20.0,
+                    "recovery_debt": 300.0,
+                    "last_match_load": 90.0
+                }
+            }
+        });
+        let mut player = build_fm_player_for_selection(row, &states)
+            .expect("runtime player builds from FC_Sim state");
+        player.player_attributes.condition = 5000;
+        let initial_condition = player.player_attributes.condition;
+        let initial_day = player.load.last_decay_day_ordinal;
+
+        let elapsed_days = fixture_date.num_days_from_ce() - initial_day;
+        for offset in 1..=elapsed_days {
+            let day = fixture_date - chrono::Duration::days((elapsed_days - offset) as i64);
+            player.load.daily_decay(day);
+            player.process_career_day_recovery(day);
+            if player.player_attributes.is_injured {
+                player.player_attributes.recover_injury_day();
+            } else {
+                player.player_attributes.recover_recovery_day();
+            }
+        }
+
+        assert_eq!(player.load.last_decay_day_ordinal, fixture_date.num_days_from_ce());
+        assert!(player.player_attributes.condition > initial_condition,
+            "official daily recovery must restore condition over a multi-day gap");
+        assert!(player.load.physical_load_7 < 90.0,
+            "rolling physical load must decay while career days are processed");
+        let recovered_condition = player.player_attributes.condition;
+        player.process_career_day_recovery(fixture_date);
+        assert_eq!(player.player_attributes.condition, recovered_condition,
+            "replaying the same calendar day must not apply a second recovery pass");
     }
 
     #[test]
