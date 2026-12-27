@@ -2,8 +2,6 @@
 use crate::r#match::PlayerSide;
 use crate::r#match::engine::ball::ball::Ball;
 #[cfg(feature = "match-logs")]
-use crate::r#match::engine::ball::ball::PassOriginRestart;
-#[cfg(feature = "match-logs")]
 use crate::r#match::engine::ball::ball::flight_diag;
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::ball::ball::flight_diag::FlightDiag;
@@ -878,9 +876,11 @@ impl Ball {
         let end = if self.goal_scored {
             resolve(&d::FATE_GOAL, true);
             ShotEnd::Goal
-        } else if self.pass_origin_restart != PassOriginRestart::OpenPlay {
-            // A restart was staged this tick — corner, goal kick or
-            // throw. The shot went out of play.
+        } else if self.awaiting_restart.is_some() {
+            // The restart has actually been armed because the ball left
+            // play. pass_origin_restart is only the origin of the current
+            // delivery and can persist after the taker releases the ball;
+            // it must not classify a later open-play shot as out of play.
             resolve(&d::FATE_OUT, false);
             ShotEnd::OutOfPlay
         } else if let Some(owner) = self.current_owner {
