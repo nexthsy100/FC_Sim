@@ -745,3 +745,122 @@ fn an_interval_change_is_walked_on_and_costs_no_window() {
     Substitutions::process(&mut field, &mut context, 3, today);
     assert_eq!(context.substitution_windows.spent(true), 1);
 }
+
+/// Exercise the real substitution path during a formed penalty restart.
+/// The outgoing player is deliberately nowhere near his ordinary formation
+/// slot: the incoming player must inherit the live penalty station, wait for
+/// the entrance shot, and be snapped there when the window closes. Everybody
+/// else in the already-formed shape must remain where they were.
+#[test]
+fn penalty_substitution_snaps_incoming_player_after_the_entrance_without_moving_the_shape() {
+    let (mut field, mut context) = kickoff();
+    let out_id = injure(&mut field, PlayerPositionType::MidfielderLeft, 120.0);
+    let live_station = Vector3::new(420.0, 250.0, 0.0);
+
+    // Represent a penalty shape already formed on the pitch. These positions
+    // intentionally differ from the players' ordinary formation starts.
+    for (index, player) in field.players.iter_mut().enumerate() {
+        player.position = Vector3::new(
+            55.0 + index as f32 * 23.0,
+            85.0 + index as f32 * 11.0,
+            0.0,
+        );
+    }
+    field.get_player_mut(out_id).unwrap().position = live_station;
+    assert_ne!(
+        field.get_player(out_id).unwrap().start_position,
+        live_station,
+        "fixture must distinguish the live penalty station from formation"
+    );
+
+    // A settled penalty restart is a real dead-ball state, so the ordinary
+    // substitution decision path is allowed to run.
+    field.ball.awaiting_restart = Some(AwaitedRestart {
+        taker_id: field.players[0].id,
+        spot: live_station,
+        take_from: None,
+        settled: true,
+        carrying: false,
+        origin: PassOriginRestart::Penalty,
+        awarded_tick: 0,
+        patience_ticks: 500,
+        settled_tick: Some(0),
+        hold: None,
+        quiet: RestartQuiet::default(),
+    });
+
+    let before: HashMap<u32, Vector3<f32>> = field
+        .players
+        .iter()
+        .filter(|player| player.id != out_id)
+        .map(|player| (player.id, player.position))
+        .collect();
+
+    Substitutions::process(&mut field, &mut context, 3, context.today);
+
+    let window = context
+        .substitution_break
+        .as_ref()
+        .expect("a settled penalty substitution must open an entrance window");
+    let change = *window
+        .changes()
+        .iter()
+        .find(|change| change.player_out_id == out_id)
+        .expect("the injured player must be the outgoing player");
+    let in_id = change.player_in_id;
+    let waiting_at = field
+        .get_player(in_id)
+        .expect("incoming player must already be in the XI")
+        .position;
+    let incoming_formation_slot = field.get_player(in_id).unwrap().start_position;
+
+    assert!(Bench::is_over_the_line(waiting_at));
+    assert_ne!(
+        incoming_formation_slot, live_station,
+        "fixture must distinguish the substitute's ordinary formation slot"
+    );
+
+    // The incoming player remains at the gate during the close-up; only the
+    // run-in begins when the portrait/pan beat has completed.
+    let release_at = context.total_match_time + SubstitutionBreak::portrait_ms(1);
+    while context.total_match_time + TICK_MS < release_at {
+        context.total_match_time += TICK_MS;
+        SubstitutionBreak::advance_window(&mut field, &mut context);
+        assert_eq!(
+            field.get_player(in_id).unwrap().position,
+            waiting_at,
+            "incoming player moved before the entrance shot finished"
+        );
+    }
+
+    play_out_the_window(&mut field, &mut context);
+
+    let incoming = field.get_player(in_id).expect("incoming player remains on pitch");
+    assert_eq!(
+        incoming.position, live_station,
+        "incoming player did not inherit the live penalty station"
+    );
+    assert_eq!(
+        incoming.velocity,
+        Vector3::zeros(),
+        "snapped player retained movement velocity"
+    );
+
+    // The other ten players were already arranged for the penalty and must
+    // not be repositioned as a side effect of the substitution.
+    assert_eq!(before.len(), 10);
+    for player in field.players.iter().filter(|player| player.id != in_id) {
+        assert_eq!(
+            player.position,
+            before[&player.id],
+            "player {} moved while the penalty substitution was completed",
+            player.id
+        );
+    }
+
+    assert_eq!(
+        field.ball.awaiting_restart.unwrap().origin,
+        PassOriginRestart::Penalty,
+        "substitution must not replace the pending penalty restart"
+    );
+}
