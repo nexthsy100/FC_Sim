@@ -7,21 +7,23 @@ use super::settlement::Valuation;
 use super::skills_array::{SK_ACCELERATION, SK_MATCH_READINESS, SKILL_COUNT, SkillKey};
 use super::work::DevelopmentPace;
 use crate::{Player, PlayerPositionType, PlayerSkills};
+use serde::{Deserialize, Serialize};
 
 pub(super) type Ratings = [f32; SKILL_COUNT];
 pub(super) type Amounts = [f64; Group::COUNT];
 
 /// Use the same price table as the CA read, with extra precision for
 /// accumulating many small differences over an entire career.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub(super) struct Prices {
-    weights: &'static Ratings,
+    #[serde(with = "super::serde_array")]
+    weights: Ratings,
     scale: f64,
 }
 
 impl Prices {
     pub fn new(position: PlayerPositionType) -> Self {
-        let weights = PlayerSkills::ability_weights(position);
+        let weights = *PlayerSkills::ability_weights(position);
         let total: f64 = weights.iter().copied().map(f64::from).sum();
         Self {
             weights,
@@ -43,7 +45,7 @@ impl Prices {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub(super) struct Allocation {
     pub position: PlayerPositionType,
     pub prices: Prices,
