@@ -23,7 +23,6 @@ use serde::{Deserialize, Serialize};
 /// executed the session, the squad's chemistry and his bond with the coach).
 #[derive(Debug, Clone, Copy)]
 pub struct SessionWork {
-    #[serde(serialize_with = "super::serde_array::DevelopmentArray::serialize", deserialize_with = "super::serde_array::DevelopmentArray::deserialize")]
     reps: [f32; SKILL_COUNT],
     quality: f32,
 }
