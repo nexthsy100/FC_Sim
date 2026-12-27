@@ -1891,6 +1891,24 @@ fn serialize_fc_physical_state(player: &Player) -> serde_json::Value {
     })
 }
 
+fn merge_json_objects(base: &mut serde_json::Value, overlay: &serde_json::Value) {
+    let (Some(base_map), Some(overlay_map)) = (base.as_object_mut(), overlay.as_object()) else {
+        *base = overlay.clone();
+        return;
+    };
+    for (key, overlay_value) in overlay_map {
+        if let Some(base_value) = base_map.get_mut(key) {
+            if base_value.is_object() && overlay_value.is_object() {
+                merge_json_objects(base_value, overlay_value);
+            } else {
+                *base_value = overlay_value.clone();
+            }
+        } else {
+            base_map.insert(key.clone(), overlay_value.clone());
+        }
+    }
+}
+
 fn build_fm_player_for_selection(
     row: &serde_json::Value,
     player_states: &serde_json::Value,
@@ -1927,8 +1945,17 @@ fn build_fm_player_for_selection(
         build_fm_skills_from_legacy_stats(stats)
     };
     if let Some(saved_skills) = player_state.and_then(|value| value.get("of_player_skills")) {
-        skills = serde_json::from_value::<PlayerSkills>(saved_skills.clone())
-            .map_err(|error| format!("Could not restore Open Football skills for {name} ({player_id}): {error}"))?;
+        // New career saves may contain an empty skills object before the first
+        // official training session. Treat it as an uninitialized legacy value.
+        // For partial saves, merge onto the source-derived baseline so missing
+        // skill groups/fields do not make the entire career player unloadable.
+        if !saved_skills.is_null() {
+            let mut merged_skills = serde_json::to_value(&skills)
+                .map_err(|error| format!("Could not create baseline Open Football skills for {name} ({player_id}): {error}"))?;
+            merge_json_objects(&mut merged_skills, saved_skills);
+            skills = serde_json::from_value::<PlayerSkills>(merged_skills)
+                .map_err(|error| format!("Could not restore Open Football skills for {name} ({player_id}): {error}"))?;
+        }
     }
     let current_ability = fm_ability(row, "fm_ca", 50);
     let potential_ability = fm_ability(row, "fm_pa", current_ability);
@@ -2218,6 +2245,36 @@ fn run_open_football_career_training(
 #[cfg(test)]
 mod career_training_skill_mapping_tests {
     use super::skill_key_from_fc_training_attribute;
+
+    #[test]
+    fn empty_or_partial_saved_career_skills_merge_with_source_baseline() {
+        use super::{build_fm_player_for_selection, KLEAGUE_PLAYERS_JSON};
+        let player_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime player DB parses");
+        let row = player_doc["players"].as_array()
+            .and_then(|players| players.iter().find(|row| row.get("source_attributes").is_some()))
+            .expect("a source-attribute player exists")
+            .clone();
+        let native_id = row.get("native_id").and_then(super::json_number_to_u64_exact)
+            .expect("runtime player native id");
+
+        let mut empty_state = serde_json::Map::new();
+        empty_state.insert(native_id.to_string(), serde_json::json!({"of_player_skills": {}}));
+        let empty_restored = build_fm_player_for_selection(&row, &serde_json::Value::Object(empty_state))
+            .expect("empty legacy skill object falls back to source baseline");
+        let baseline = build_fm_player_for_selection(&row, &serde_json::json!({}))
+            .expect("baseline player builds");
+        assert!((empty_restored.skills.technical.finishing - baseline.skills.technical.finishing).abs() < 0.0001);
+
+        let mut partial_state = serde_json::Map::new();
+        partial_state.insert(native_id.to_string(), serde_json::json!({
+            "of_player_skills": {"technical": {"finishing": 17.25}}
+        }));
+        let partial_restored = build_fm_player_for_selection(&row, &serde_json::Value::Object(partial_state))
+            .expect("partial saved skill group merges with source baseline");
+        assert!((partial_restored.skills.technical.finishing - 17.25).abs() < 0.0001);
+        assert!((partial_restored.skills.technical.dribbling - baseline.skills.technical.dribbling).abs() < 0.0001);
+    }
 
     #[test]
     fn saved_career_skills_are_restored_into_the_match_player() {
