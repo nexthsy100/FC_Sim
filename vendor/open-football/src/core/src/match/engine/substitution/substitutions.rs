@@ -960,6 +960,22 @@ impl Substitutions {
             context.total_match_time,
             reason,
         );
+
+        // Keep an event-level timestamp in the native match log. The ledger
+        // stores the same match clock, but it is not included in the live
+        // diagnostic text unless this marker is emitted here.
+        #[cfg(feature = "match-logs")]
+        eprintln!(
+            "[FC_Sim][SUBSTITUTION] event=CONFIRMED match_time_ms={} match_minute={} team_id={} is_home={} player_out_id={} player_in_id={} forced={} restart_pending={}",
+            context.total_match_time,
+            context.total_match_time / 60_000 + 1,
+            team_id,
+            is_home,
+            player_out_id,
+            player_in_id,
+            reason.is_forced(),
+            field.ball.awaiting_restart.is_some(),
+        );
         if reason.is_forced() {
             context.coach_for_team_mut(team_id).on_forced_change();
         }
