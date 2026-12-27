@@ -19,7 +19,7 @@ if errorlevel 1 (
     call :fail HALFTIME_ENGINE_UNIT_TESTS !RC!
     exit /b !RC!
 )
-findstr /c:"4 passed" "%LOG%" >nul
+findstr /R /C:"[0-9][0-9]* passed; 0 failed" "%LOG%" >nul
 if errorlevel 1 (
     call :fail TEST_RESULT_MARKER 2
     exit /b 2
