@@ -2140,7 +2140,7 @@ fn run_open_football_career_training(
         if row.get("source_attributes").is_none() {
             return Err(String::from("Career profile has no frozen source_attributes"));
         }
-        let mut states: serde_json::Value = serde_json::from_str(player_states_json)
+        let states: serde_json::Value = serde_json::from_str(player_states_json)
             .map_err(|error| format!("Invalid FC_Sim player state JSON: {error}"))?;
         if !states.is_object() {
             return Err(String::from("FC_Sim player state payload must be a JSON object"));
