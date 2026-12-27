@@ -2098,6 +2098,10 @@ fn build_fm_player_for_selection(
             let mut merged_development = serde_json::to_value(&player.development)
                 .map_err(|error| format!("Could not create baseline Open Football development state for {name} ({player_id}): {error}"))?;
             merge_json_objects(&mut merged_development, saved_development);
+            // Godot's JSON bridge can encode integral development counters
+            // (including u8 fields) as floating-point JSON numbers. Normalize
+            // whole-valued numbers before restoring the official snapshot.
+            normalize_integral_json_numbers(&mut merged_development);
             player.development = serde_json::from_value::<open_football_core::club::player::development::PlayerDevelopment>(
                 merged_development
             ).map_err(|error| format!("Could not restore Open Football development state for {name} ({player_id}): {error}"))?;
@@ -5249,9 +5253,36 @@ mod fc_sim_physical_state_bridge_tests {
         let date = NaiveDate::from_ymd_opt(2027, 3, 1).expect("career date");
         player.begin_development(date);
 
-        let exported = serialize_fc_physical_state(&player);
+        let mut exported = serialize_fc_physical_state(&player);
         assert!(exported["of_player_development"].is_object(),
             "native state must include the complete Open Football development snapshot");
+        // Simulate Godot's Dictionary -> JSON bridge, which may represent
+        // integral values as floats even when the source field is u8/u16.
+        fn floatify_integral_numbers(value: &mut serde_json::Value) {
+            match value {
+                serde_json::Value::Object(map) => {
+                    for child in map.values_mut() {
+                        floatify_integral_numbers(child);
+                    }
+                }
+                serde_json::Value::Array(items) => {
+                    for child in items {
+                        floatify_integral_numbers(child);
+                    }
+                }
+                serde_json::Value::Number(number) if number.is_i64() || number.is_u64() => {
+                    if let Some(integer) = number.as_i64() {
+                        *number = serde_json::Number::from_f64(integer as f64)
+                            .expect("integer converts to finite float");
+                    } else if let Some(integer) = number.as_u64() {
+                        *number = serde_json::Number::from_f64(integer as f64)
+                            .expect("unsigned integer converts to finite float");
+                    }
+                }
+                _ => {}
+            }
+        }
+        floatify_integral_numbers(&mut exported["of_player_development"]);
         let states = json!({ (native_id.to_string()): exported });
         let restored = build_fm_player_for_selection(&row, &states)
             .expect("player restores from persisted development snapshot");
