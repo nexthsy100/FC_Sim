@@ -202,7 +202,7 @@ func _run() -> void:
 	career_state.save_path = TEST_STATE_FILE
 	career_state.player_states = original_states.duplicate(true)
 	career_state.applied_fixture_ids = original_applied.duplicate(true)
-	var saved_state := career_state.get_player_state_by_native_id(native_id)
+	var saved_state: Dictionary = career_state.get_player_state_by_native_id(native_id)
 	for key in ["condition", "fitness", "is_injured", "is_banned",
 			"of_player_attributes", "of_player_skills", "of_player_training",
 			"of_player_load", "of_player_development"]:
@@ -214,7 +214,7 @@ func _run() -> void:
 	var expected_development: String = JSON.stringify(saved_state.get("of_player_development", {}))
 	career_state.player_states.clear()
 	_check(career_state.load_state(), "OFFICIAL_TRAINING_STATE_RELOADED")
-	var reloaded := career_state.get_player_state_by_native_id(native_id)
+	var reloaded: Dictionary = career_state.get_player_state_by_native_id(native_id)
 	_check(JSON.stringify(reloaded.get("of_player_skills", {})) == expected_skills,
 		"ACTUAL_SKILLS_SURVIVE_SAVE_RELOAD")
 	_check(JSON.stringify(reloaded.get("of_player_development", {})) == expected_development,
