@@ -94,35 +94,46 @@ echo [20%%] PRECHECK_OK branch=!CURRENT_BRANCH! godot=!GODOT_EXE!
 git rev-parse HEAD >> "%LOG%" 2>&1
 
 rem Headless --import stalls during this project's first GDExtension/editor scan.
-rem Open the GUI editor for its normal first-scan/import; closing the editor continues to runtime.
-echo.
-echo [35%%] OPENING_GODOT_EDITOR_FOR_FIRST_IMPORT
-echo Godot Editor will open first. Wait until the filesystem scan/import finishes,
-echo then close the EDITOR window. The game window will open automatically afterward.
-set "STAGE=GODOT_EDITOR_IMPORT"
-"%GODOT_EXE%" --editor --path "%CD%" >> "%LOG%" 2>&1
-set "EXIT_CODE=!ERRORLEVEL!"
-if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Godot Editor exited with a non-zero code during asset import."
-  goto :fail
-)
-rem Godot cache filenames include content hashes; never pin a hash from a previous import.
+rem Reuse completed imports so normal diagnostic runs launch only the game once.
+set "NEED_EDITOR_IMPORT=0"
 dir /b ".godot\imported\Gamestart_BG_01.png-*.ctex" >nul 2>&1
-if errorlevel 1 (
-  set "EXIT_CODE=11"
-  set "CAUSE=Godot Editor closed before the GameStart background texture was imported. Check the source asset and Godot import errors."
-  goto :fail
-)
+if errorlevel 1 set "NEED_EDITOR_IMPORT=1"
 dir /b ".godot\imported\button_001.png-*.ctex" >nul 2>&1
-if errorlevel 1 (
-  set "EXIT_CODE=12"
-  set "CAUSE=Godot Editor closed before the primary button texture was imported. Check the source asset and Godot import errors."
-  goto :fail
-)
->> "%LOG%" echo [INFO] GODOT_ASSET_IMPORT=OK
->> "%LOG%" echo [INFO] imported_background=Gamestart_BG_01.png-*.ctex
->> "%LOG%" echo [INFO] imported_button=button_001.png-*.ctex
+if errorlevel 1 set "NEED_EDITOR_IMPORT=1"
 
+if "!NEED_EDITOR_IMPORT!"=="1" (
+  echo.
+  echo [35%%] OPENING_GODOT_EDITOR_FOR_FIRST_IMPORT
+  echo Wait for the filesystem scan/import to finish.
+  echo Do NOT press F5 or F6. Close the EDITOR window when import is complete.
+  echo The diagnostic game session will then start once.
+  set "STAGE=GODOT_EDITOR_IMPORT"
+  "%GODOT_EXE%" --editor --path "%CD%" >> "%LOG%" 2>&1
+  set "EXIT_CODE=!ERRORLEVEL!"
+  if not "!EXIT_CODE!"=="0" (
+    set "CAUSE=Godot Editor exited with a non-zero code during asset import."
+    goto :fail
+  )
+  dir /b ".godot\imported\Gamestart_BG_01.png-*.ctex" >nul 2>&1
+  if errorlevel 1 (
+    set "EXIT_CODE=11"
+    set "CAUSE=Godot Editor closed before the GameStart background texture was imported. Check the source asset and Godot import errors."
+    goto :fail
+  )
+  dir /b ".godot\imported\button_001.png-*.ctex" >nul 2>&1
+  if errorlevel 1 (
+    set "EXIT_CODE=12"
+    set "CAUSE=Godot Editor closed before the primary button texture was imported. Check the source asset and Godot import errors."
+    goto :fail
+  )
+  >> "%LOG%" echo [INFO] GODOT_ASSET_IMPORT=OK
+  >> "%LOG%" echo [INFO] imported_background=Gamestart_BG_01.png-*.ctex
+  >> "%LOG%" echo [INFO] imported_button=button_001.png-*.ctex
+) else (
+  echo.
+  echo [35%%] GODOT_IMPORT_CACHE_READY - EDITOR LAUNCH SKIPPED
+  >> "%LOG%" echo [INFO] GODOT_ASSET_IMPORT=CACHE_READY_EDITOR_SKIPPED
+)
 echo.
 echo [65%%] LAUNCHING_GAME
 echo Match will NOT start automatically.
