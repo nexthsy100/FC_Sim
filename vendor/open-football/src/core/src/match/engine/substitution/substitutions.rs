@@ -18,6 +18,47 @@ use crate::r#match::squad::selection::TacticalDuty;
 use crate::r#match::{Bench, MatchContext, MatchPlayer, PassOriginRestart};
 use crate::{PlayerFieldPositionGroup, PlayerPositionType};
 
+/// Choose the position a substitute inherits. A penalty is already formed
+/// before the substitution animation starts, so preserve the outgoing
+/// player's live station rather than sending the replacement back to the
+/// ordinary formation start.
+fn substitution_slot(
+    current_position: Vector3<f32>,
+    formation_position: Vector3<f32>,
+    restart_origin: Option<PassOriginRestart>,
+) -> Vector3<f32> {
+    if restart_origin == Some(PassOriginRestart::Penalty) {
+        current_position
+    } else {
+        formation_position
+    }
+}
+
+#[cfg(test)]
+mod substitution_slot_tests {
+    use super::*;
+
+    #[test]
+    fn penalty_substitute_inherits_the_live_penalty_station() {
+        let live_station = Vector3::new(300.0, 180.0, 0.0);
+        let formation = Vector3::new(120.0, 90.0, 0.0);
+        assert_eq!(
+            substitution_slot(live_station, formation, Some(PassOriginRestart::Penalty)),
+            live_station
+        );
+    }
+
+    #[test]
+    fn ordinary_substitute_inherits_the_formation_slot() {
+        let live_position = Vector3::new(300.0, 180.0, 0.0);
+        let formation = Vector3::new(120.0, 90.0, 0.0);
+        assert_eq!(
+            substitution_slot(live_position, formation, Some(PassOriginRestart::OpenPlay)),
+            formation
+        );
+    }
+}
+
 /// In-match youth-protection thresholds and the candidate predicate.
 /// Encapsulates the "should this kid be hooked even though the manager
 /// pinned him in?" decision so the substitution loop reads as one branch
@@ -874,11 +915,7 @@ impl Substitutions {
         // start_position (which can be far away and cause a long walk).
         let restart_origin = field.ball.awaiting_restart.as_ref().map(|restart| restart.origin);
         let departure = field.get_player(player_out_id).map(|p| {
-            if restart_origin == Some(PassOriginRestart::Penalty) {
-                p.position
-            } else {
-                p.start_position
-            }
+            substitution_slot(p.position, p.start_position, restart_origin)
         });
         let dawdle = field.get_player(player_out_id).map_or(0, |p| {
             context.time_wasting_delay_ms(
