@@ -602,6 +602,41 @@ impl PlayerMatchState {
 
         let state_change_result =
             Self::run_handler(player, player_position_group, context, tick_context);
+
+        // Capture the raw state-handler velocity decision before transition
+        // resolution and movement limiting. The player movement-window
+        // diagnostics consume this sample on the subsequent move_to() call.
+        #[cfg(feature = "match-logs")]
+        {
+            let decision_state = player.state;
+            let result_present = state_change_result.velocity.is_some();
+            let result_velocity = state_change_result.velocity.unwrap_or_default();
+            let trace = &mut player.motion_trace;
+            trace.last_velocity_result_present = result_present;
+            trace.last_velocity_update_kind = "FULL_AI";
+            trace.last_velocity_result = result_velocity;
+            trace.last_velocity_result_state = Some(decision_state);
+            trace.win_full_ai_ticks += 1;
+            if result_present {
+                trace.win_velocity_result_ticks += 1;
+                if result_velocity.norm() <= 0.001 {
+                    trace.win_zero_velocity_result_ticks += 1;
+                }
+            } else {
+                trace.win_no_velocity_result_ticks += 1;
+            }
+            if decision_state.is_take_ball() {
+                trace.win_takeball_full_ai_ticks += 1;
+                if result_present {
+                    trace.win_takeball_velocity_result_ticks += 1;
+                    if result_velocity.norm() <= 0.001 {
+                        trace.win_takeball_zero_velocity_result_ticks += 1;
+                    }
+                } else {
+                    trace.win_takeball_no_velocity_result_ticks += 1;
+                }
+            }
+        }
         #[cfg(feature = "match-logs")]
         if player_position_group == PlayerFieldPositionGroup::Goalkeeper
             && (state_before_overrides.compact_id() != player.state.compact_id()
@@ -828,6 +863,19 @@ impl PlayerMatchState {
                 &state_change_result,
                 velocity,
             );
+        }
+
+        #[cfg(feature = "match-logs")]
+        {
+            let applied_speed = player.velocity.norm();
+            let trace = &mut player.motion_trace;
+            trace.last_velocity_applied = player.velocity;
+            if applied_speed <= 0.001 {
+                trace.win_zero_applied_velocity_ticks += 1;
+                if player.state.is_take_ball() {
+                    trace.win_takeball_zero_applied_velocity_ticks += 1;
+                }
+            }
         }
 
         Self::note_tick(player, tick_context, player_position_group);
