@@ -91,7 +91,7 @@ func _run() -> void:
 	var match_records: Variant = result.get("player_match_stats", null)
 	var substitutions: Variant = result.get("substitutions", null)
 	var metadata_players: Variant = result.get("players", null)
-	if int(result.get("schema_version", 0)) != 9 or not match_records is Array or not metadata_players is Array or match_records.size() != metadata_players.size() or not substitutions is Array:
+	if int(result.get("schema_version", 0)) != 10 or not result.get("player_physical_states", {}) is Dictionary or not match_records is Array or not metadata_players is Array or match_records.size() != metadata_players.size() or not substitutions is Array:
 		push_error("[PlayerStateBridgeTest] Per-player career data export is incomplete: schema=%s players=%s" % [str(result.get("schema_version", 0)), str(match_records.size() if match_records is Array else -1)])
 		get_tree().quit(1)
 		return
@@ -109,7 +109,17 @@ func _run() -> void:
 		push_error("[PlayerStateBridgeTest] Probe player missing from per-player match stats")
 		get_tree().quit(1)
 		return
-	print("[PlayerStateBridgeTest] CAREER_EXPORT_OK players=", match_records.size(), " substitutions=", substitutions.size(), " schema=9")
+	var physical_states: Dictionary = result.get("player_physical_states", {})
+	if not physical_states.has(str(probe_native_id)):
+		push_error("[PlayerStateBridgeTest] Probe player missing from post-match physical state export")
+		get_tree().quit(1)
+		return
+	var physical_probe: Dictionary = physical_states[str(probe_native_id)]
+	if not physical_probe.get("of_player_attributes", {}) is Dictionary or not physical_probe.get("of_player_load", {}) is Dictionary:
+		push_error("[PlayerStateBridgeTest] Open Football attributes/load missing from physical state export")
+		get_tree().quit(1)
+		return
+	print("[PlayerStateBridgeTest] CAREER_EXPORT_OK players=", match_records.size(), " substitutions=", substitutions.size(), " schema=10 physical_state=true")
 	print("[FC_Sim][PlayerStateBridgeTest] PLAYER_STATE_BRIDGE_MATCH_OK",
 		" home_score=", result.get("home_score", -1),
 		" away_score=", result.get("away_score", -1),
