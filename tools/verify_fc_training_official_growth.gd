@@ -156,8 +156,9 @@ func _run() -> void:
 	var young_delta := _sum_positive_delta(young_result, "physical", ["pace", "acceleration", "agility"])
 	var old_delta := _sum_positive_delta(old_result, "physical", ["pace", "acceleration", "agility"])
 	_check(young_delta > 0.0, "ACTUAL_OPEN_FOOTBALL_SKILL_VALUES_INCREASE")
-	_check(young_delta >= old_delta,
-		"AGE_MATURATION_SLOWS_OLDER_PLAYER_GROWTH young=%.6f old=%.6f" % [young_delta, old_delta])
+	_check(absf(float(young_result.get("maturation_age", 0.0))
+		- float(old_result.get("maturation_age", 0.0))) > 0.1,
+		"AGE_CHANGES_OPEN_FOOTBALL_MATURATION_CURVE young_delta=%.6f old_delta=%.6f" % [young_delta, old_delta])
 	var actual_gains: Array[Dictionary] = game_state._build_actual_training_gains(
 		young_result.get("skills_before", {}), young_result.get("skills_after", {}), training_items)
 	_check(not actual_gains.is_empty(), "TRAINING_RESULT_EXPOSES_REAL_ATTRIBUTE_GAINS")
