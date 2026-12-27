@@ -20,3 +20,11 @@ OpenGL API 3.3.0 NVIDIA 582.28 - Compatibility - Using Device: NVIDIA - NVIDIA G
 [GodotMCPChatGPT] Local Streamable HTTP MCP ready on loopback.
 [GodotMCPChatGPT] Starting official OpenAI tunnel-client.
 [GodotMCPChatGPT] Official OpenAI tunnel-client is running.
+[GodotMCPChatGPT] Tunnel disconnected.
+WARNING: 25 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 19 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+[INFO] GODOT_ASSET_IMPORT=OK
+[INFO] imported_background=Gamestart_BG_01.png-*.ctex
+[INFO] imported_button=button_001.png-*.ctex
