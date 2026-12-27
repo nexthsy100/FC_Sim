@@ -1,20 +1,20 @@
-extends Node
+extends SceneTree
 
 const TEST_FIXTURE_ID := "__open_football_physical_state_idempotency__"
 
 
-func _ready() -> void:
+func _initialize() -> void:
 	call_deferred("_run")
 
 
 func _run() -> void:
-	await get_tree().process_frame
-	var state_store: Node = get_node_or_null("/root/PlayerCareerState")
+	await process_frame
+	var state_store: Node = root.get_node_or_null("PlayerCareerState")
 	if state_store == null or not bool(state_store.get("loaded")):
 		_fail("player_career_state_not_ready")
 		return
 
-	var test_database: Node = get_node_or_null("/root/TestDatabase")
+	var test_database: Node = root.get_node_or_null("TestDatabase")
 	if test_database == null or not bool(test_database.get("loaded")):
 		_fail("test_database_not_ready")
 		return
@@ -123,9 +123,9 @@ func _run() -> void:
 		return
 
 	print("[PlayerPhysicalState] PHYSICAL_STATE_PERSISTENCE_OK fixture_idempotency=true open_football_fields=true save_reload=true original_state_restored=true")
-	get_tree().quit(0)
+	quit(0)
 
 
 func _fail(reason: String) -> void:
 	push_error("[PlayerPhysicalState] FAILED reason=" + reason)
-	get_tree().quit(1)
+	quit(1)
