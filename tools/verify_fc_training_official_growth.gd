@@ -210,14 +210,14 @@ func _run() -> void:
 			saved_state[key] = result_state[key].duplicate(true) if result_state[key] is Dictionary else result_state[key]
 	career_state.player_states[str(native_id)] = saved_state
 	_check(career_state.save_state(), "OFFICIAL_TRAINING_STATE_SAVED")
-	var expected_skills: String = JSON.stringify(saved_state.get("of_player_skills", {}))
-	var expected_development: String = JSON.stringify(saved_state.get("of_player_development", {}))
+	var expected_skills: Dictionary = saved_state.get("of_player_skills", {}).duplicate(true)
+	var expected_development: Dictionary = saved_state.get("of_player_development", {}).duplicate(true)
 	career_state.player_states.clear()
 	_check(career_state.load_state(), "OFFICIAL_TRAINING_STATE_RELOADED")
 	var reloaded: Dictionary = career_state.get_player_state_by_native_id(native_id)
-	_check(JSON.stringify(reloaded.get("of_player_skills", {})) == expected_skills,
+	_check(reloaded.get("of_player_skills", {}) == expected_skills,
 		"ACTUAL_SKILLS_SURVIVE_SAVE_RELOAD")
-	_check(JSON.stringify(reloaded.get("of_player_development", {})) == expected_development,
+	_check(reloaded.get("of_player_development", {}) == expected_development,
 		"DEVELOPMENT_LIMITS_AND_LEDGER_SURVIVE_SAVE_RELOAD")
 	var live_player: Dictionary = game_state.get_player()
 	var live_stats: Dictionary = live_player.get("stats", {})
