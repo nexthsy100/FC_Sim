@@ -185,6 +185,14 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             #[cfg(feature = "match-logs")]
             relocation.at(field, tc::STAGE_L_SET_PIECE2);
         }
+
+        // Unlike the full tick, the light tick has no later player-AI pass
+        // followed by a final restart drain. Its velocity integration above
+        // can therefore move a penalty player off his station after the
+        // earlier drain. Reapply the live dead-ball shape after movement so
+        // the taker cannot strike while the field players are still walking.
+        Self::apply_pending_set_piece_teleport(field);
+
         match_data.capture_keepers(field, context.total_match_time);
         #[cfg(feature = "match-logs")]
         Self::sample_censuses(field, context);
