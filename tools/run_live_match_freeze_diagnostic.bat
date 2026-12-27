@@ -154,6 +154,19 @@ if errorlevel 1 (
   set "EXIT_CODE=10"
   goto :fail
 )
+findstr /L /C:"period=HalfTime" "!ENGINE_LOG!" >nul
+if errorlevel 1 (
+  set "CAUSE=The engine log does not contain period=HalfTime. First-half completion was not verified; do not treat this capture as complete."
+  set "EXIT_CODE=15"
+  goto :fail
+)
+findstr /L /C:"period=SecondHalf" "!ENGINE_LOG!" >nul
+if not errorlevel 1 (
+  set "CAUSE=Second-half activity was detected although this diagnostic is first-half-only."
+  set "EXIT_CODE=16"
+  goto :fail
+)
+>> "%LOG%" echo [FC_Sim] CAPTURE_COMPLETE scope=FIRST_HALF_ONLY halftime=VERIFIED second_half=NOT_STARTED
 echo [100%%] LOG_CAPTURED
 echo LOG=%LOG%
 echo.
