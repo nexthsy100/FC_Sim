@@ -233,3 +233,13 @@ Reviewed the upgrade-branch versions of `match/mod.rs`, `match/engine/engine/mod
 - Clearing and open-play distribution retain the upstream launch, reach, RNG, field-boundary, and pass-option logic. No upstream goalkeeper decision function was lost; reviewed differences are clock/API adaptations and FC_Sim minute-aware skill evaluation.
 - No source changes were required. This is a source-level semantic audit; no new compile or runtime verification is claimed.
 - Semantic audit remaining count reduced from 10 to 5.
+
+
+### Team tactics, box arrival, and marker-evasion audit — 2026-12-27
+
+- Reviewed teamplay/coach/stance.rs, teamplay/plans/attack.rs, teamplay/tactical/phase.rs, and shared marker_evasion.rs against stable FC_Sim and exact upstream v2.0.0. No upstream function is missing from the upgrade versions.
+- Coach stance retains the upstream fixture selection path; the FC-specific delta is confined to the fixture-aware stance input. Tactical phase scheduling and phase transitions match the upstream v2.0.0 function flow; no gameplay phase was dropped or reordered.
+- Attack-plan refresh and box-slot assignment retain upstream plan construction and target assignment. FC_Sim's additional box-role weights and midfield-arrival appetite are deliberately retained as its role-specific box-arrival balance layer; the forward/defender appetite remains unchanged and is covered by focused tests.
+- Marker evasion retains upstream offset/edge/read-span calculation structure with FC_Sim live balance overrides for those three values. The setters/getters and round-trip test are FC-specific configuration plumbing, not replacements for upstream player decision flow.
+- No source changes were required. This is a source-level semantic audit; no new compile or runtime verification is claimed.
+- Semantic audit remaining count reduced from 5 to 1. The remaining high-risk file is shared forward_shot_decision.rs, which contains the FC live shot-bar/settle settings, shot-decision diagnostics, and a large overlap with upstream 2.0.0.
