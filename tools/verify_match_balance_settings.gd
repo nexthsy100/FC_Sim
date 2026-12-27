@@ -176,6 +176,8 @@ func _run() -> void:
 			var live_popup := _find_settings_popup(match_screen)
 			_check(live_popup != null, "IN_MATCH_USES_SHARED_SETTINGS_POPUP")
 			if live_popup != null:
+				_check((live_popup.get_script() as Script).resource_path == "res://scripts/screens/game_settings.gd", "CAREER_AND_MATCH_SHARE_IDENTICAL_POPUP_SCRIPT")
+			if live_popup != null:
 				_check(not bool(live_popup.get("balance_editable")), "IN_MATCH_POPUP_BALANCE_EDIT_DISABLED")
 				var live_tabs := _find_tab_container(live_popup)
 				_check(live_tabs != null and live_tabs.get_tab_count() == 3, "IN_MATCH_SHARED_THREE_TABS")
@@ -197,6 +199,8 @@ func _run() -> void:
 
 	var screen := packed.instantiate() as PopupPanel
 	_check(screen != null, "GAME_SETTINGS_SCENE_INSTANTIATES")
+	if screen != null:
+		_check((screen.get_script() as Script).resource_path == "res://scripts/screens/game_settings.gd", "CAREER_USES_SHARED_SETTINGS_SCRIPT")
 	if screen == null:
 		_finish()
 		return
