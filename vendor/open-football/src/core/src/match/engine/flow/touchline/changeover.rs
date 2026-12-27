@@ -454,6 +454,18 @@ impl SubstitutionBreak {
         position.y += uy * step;
     }
 
+    /// Complete the visible entrance at its endpoint. The camera has shown
+    /// the substitute run onto the pitch; the remaining tactical walk is not
+    /// part of the substitution presentation and must not delay the restart.
+    fn snap_to_slot(
+        position: &mut Vector3<f32>,
+        velocity: &mut Vector3<f32>,
+        slot: Vector3<f32>,
+    ) {
+        *position = slot;
+        *velocity = Vector3::zeros();
+    }
+
     /// Hand both walkers back to the match.
     ///
     /// ⚠ **This used to PUT the man coming on exactly where an instant swap
@@ -477,7 +489,7 @@ impl SubstitutionBreak {
             // tactical slot.
             if let Some(player) = field.players.iter_mut().find(|p| p.id == change.player_in_id) {
                 let from = player.position;
-                snap_to_slot(&mut player.position, &mut player.velocity, change.slot);
+                Self::snap_to_slot(&mut player.position, &mut player.velocity, change.slot);
                 #[cfg(feature = "match-logs")]
                 eprintln!(
                     "[FC_Sim][SUBSTITUTION] event=POSITION_SNAPPED match_time_ms={} player_in_id={} from_x={:.2} from_y={:.2} to_x={:.2} to_y={:.2}",
@@ -593,14 +605,6 @@ impl SubstitutionBreak {
 }
 
 
-/// Complete the visible entrance at its endpoint. The camera has shown the
-/// substitute run onto the pitch; the remaining tactical walk is not part of
-/// the substitution presentation and must not delay the restart.
-fn snap_to_slot(position: &mut Vector3<f32>, velocity: &mut Vector3<f32>, slot: Vector3<f32>) {
-    *position = slot;
-    *velocity = Vector3::zeros();
-}
-
 #[cfg(test)]
 mod substitution_placement_tests {
     use super::*;
@@ -611,7 +615,7 @@ mod substitution_placement_tests {
         let mut velocity = Vector3::new(0.66, 0.0, 0.0);
         let slot = Vector3::new(140.0, 92.0, 0.0);
 
-        snap_to_slot(&mut position, &mut velocity, slot);
+        SubstitutionBreak::snap_to_slot(&mut position, &mut velocity, slot);
 
         assert_eq!(position, slot);
         assert_eq!(velocity, Vector3::zeros());
