@@ -8,7 +8,7 @@ for %%I in ("%ROOT%") do set "ROOT=%%~fI"
 set "STAGE=INITIALIZE"
 set "EXIT_CODE=1"
 set "CAUSE="
-set "GODOT=D:\godot\Godot_v472.exe"
+set "GODOT="
 set "DLL=%ROOT%\dll\fc_sim_native.dll"
 set "GDEXT=%ROOT%\dll\fc_sim_native.gdextension"
 set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20261227_GOAL_KICK_DIAG_01"
@@ -31,10 +31,16 @@ echo LOG=%LOG%
 
 set "STAGE=CHECK_GODOT"
 echo [10%%] CHECK_GODOT
-if not exist "%GODOT%" (
- set "CAUSE=Godot 4.7.2 executable not found at %GODOT%."
+rem Optional override: set GODOT_EXE to the full Godot 4.7.2 executable path.
+if defined GODOT_EXE if exist "%GODOT_EXE%" set "GODOT=%GODOT_EXE%"
+rem Known install paths used by FC_Sim development PCs.
+if not defined GODOT if exist "D:\Godot_v472.exe" set "GODOT=D:\Godot_v472.exe"
+if not defined GODOT if exist "D:\godot\Godot_v472.exe" set "GODOT=D:\godot\Godot_v472.exe"
+if not defined GODOT (
+ set "CAUSE=Godot 4.7.2 executable not found. Set GODOT_EXE to its full path, or install it at D:\Godot_v472.exe or D:\godot\Godot_v472.exe."
  goto :failed
 )
+echo GODOT=%GODOT%
 
 set "STAGE=CHECK_NATIVE_FILES"
 echo [20%%] CHECK_NATIVE_FILES
