@@ -88,16 +88,23 @@ func load_profile() -> bool:
 	# Keep the canonical profile and every native payload integer-typed.
 	profile["native_id"] = stored_native_id
 	profile["age"] = clampi(int(profile.get("age", 18)), 16, 45)
-	if profile_needs_save and not save_profile():
-		return false
 	if not _has_valid_source_attributes(profile):
 		profile["source_attributes"] = _build_initial_source_attributes(str(profile.get("position", "FW")), int(profile.get("age", 18)))
 		if profile["source_attributes"].is_empty():
 			load_error = "커리어 선수의 초기 능력치를 생성할 수 없습니다."
 			profile.clear()
 			return false
-		if not save_profile():
-			return false
+		profile_needs_save = true
+	if not profile.has("fm_ca") or not profile.has("fm_pa"):
+		var ability_ratings := _build_initial_ability_ratings(str(profile.get("position", "FW")))
+		profile["fm_ca"] = int(ability_ratings.get("fm_ca", 50))
+		profile["fm_pa"] = int(ability_ratings.get("fm_pa", profile["fm_ca"]))
+		profile_needs_save = true
+	if int(profile.get("fm_pa", 1)) < int(profile.get("fm_ca", 1)):
+		profile["fm_pa"] = int(profile.get("fm_ca", 50))
+		profile_needs_save = true
+	if profile_needs_save and not save_profile():
+		return false
 	print("[CareerProfile] PROFILE_LOADED name=", player_name, " club=", club_id,
 		" native_id=", stored_native_id, " attributes_frozen=", _has_valid_source_attributes(profile))
 	return true
@@ -130,6 +137,9 @@ func create_profile(data: Dictionary) -> bool:
 		"created_season": 2027
 	}
 	profile["source_attributes"] = _build_initial_source_attributes(position, int(profile["age"]))
+	var ability_ratings := _build_initial_ability_ratings(position)
+	profile["fm_ca"] = int(ability_ratings.get("fm_ca", 50))
+	profile["fm_pa"] = int(ability_ratings.get("fm_pa", profile["fm_ca"]))
 	if profile["source_attributes"].is_empty():
 		profile.clear()
 		load_error = "포지션 평균 기반 초기 능력치 생성에 실패했습니다."
@@ -195,6 +205,27 @@ func _average_attribute(samples: Array[Dictionary], group_name: String, key: Str
 	if count == 0:
 		return 0
 	return clampi(roundi(total / float(count) + age_adjustment), 1, 99)
+
+func _build_initial_ability_ratings(position: String) -> Dictionary:
+	var current_total := 0.0
+	var potential_total := 0.0
+	var count := 0
+	for player in TestDatabase.players:
+		if not bool(player.get("is_real_player", true)) or str(player.get("position", "")) != position:
+			continue
+		var current_value := float(player.get("fm_ca", 50))
+		var potential_value := float(player.get("fm_pa", current_value))
+		if not is_finite(current_value) or not is_finite(potential_value):
+			continue
+		current_total += clampf(current_value, 1.0, 99.0)
+		potential_total += clampf(potential_value, 1.0, 99.0)
+		count += 1
+	if count <= 0:
+		return {"fm_ca": 50, "fm_pa": 65}
+	var current_ability := clampi(roundi(current_total / float(count)), 1, 99)
+	var potential_ability := clampi(roundi(potential_total / float(count)), current_ability, 99)
+	return {"fm_ca": current_ability, "fm_pa": potential_ability}
+
 
 func save_profile() -> bool:
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
