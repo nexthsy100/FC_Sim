@@ -689,6 +689,8 @@ mod live_match_balance_scope_tests {
 
 struct LiveMatchEntry {
     session: LiveMatchSession<840, 545>,
+    physical_players: HashMap<u32, Player>,
+    match_date: NaiveDate,
     home_player_ids: Vec<u32>,
     away_player_ids: Vec<u32>,
     career_player_metadata: Option<serde_json::Value>,
@@ -734,6 +736,9 @@ fn live_snapshot_json(session_id: u64, snapshot: LiveMatchSnapshot) -> String {
 
 use godot::prelude::*;
 use open_football_core::club::player::builder::PlayerBuilder;
+use open_football_core::club::player::events::match_exertion::MatchExertionInputs;
+use open_football_core::club::player::load::PlayerLoad;
+use open_football_core::club::player::player::Player;
 use open_football_core::club::player::{PlayerPosition, PlayerPositions};
 use open_football_core::club::team::tactics::MatchTacticType;
 use open_football_core::r#match::{
@@ -992,8 +997,9 @@ impl OpenFootballRuntime {
                     "Invalid match balance values shot_bar_base={shot_bar_base} shot_settle_ms={shot_settle_ms_value} box_approach={box_approach} box_strike={box_strike} evasion_offset={evasion_offset} evasion_edge={evasion_edge} marking_read_span={marking_read_span}"
                 ));
             }
-            let home = build_kleague_squad_with_states(&home_club_id, 1, date, &player_states)?;
-            let away = build_kleague_squad_with_states(&away_club_id, 2, date, &player_states)?;
+            let (home, mut physical_players) = build_kleague_squad_with_states_and_players(&home_club_id, 1, date, &player_states)?;
+            let (away, away_physical_players) = build_kleague_squad_with_states_and_players(&away_club_id, 2, date, &player_states)?;
+            physical_players.extend(away_physical_players);
             let home_player_ids: Vec<u32> = home.main_squad.iter().chain(home.substitutes.iter()).map(|player| player.id).collect();
             let away_player_ids: Vec<u32> = away.main_squad.iter().chain(away.substitutes.iter()).map(|player| player.id).collect();
             let fixture = FixtureContext::new(&fixture_id, date, CompetitionKind::League, false);
@@ -1043,7 +1049,7 @@ impl OpenFootballRuntime {
             let snapshot = session.snapshot();
             let career_player_metadata = player_states.get("__career_player").cloned();
             let entry = LiveMatchEntry {
-                session, home_player_ids, away_player_ids, career_player_metadata,
+                session, physical_players, match_date: date, home_player_ids, away_player_ids, career_player_metadata,
                 fixture_id: fixture_id.clone(), finish_logged: false, balance,
                 balance_update_pending: false, balance_revision: 0,
             };
@@ -1320,6 +1326,21 @@ impl OpenFootballRuntime {
             let home_set: std::collections::HashSet<u32> = home_ids.iter().copied().collect();
             let all_ids: Vec<u32> = home_ids.iter().chain(away_ids.iter()).copied().collect();
             let result = entry.session.into_result();
+            let mut physical_players = entry.physical_players;
+            let mut physical_state_updates = serde_json::Map::new();
+            for (player_id, player) in physical_players.iter_mut() {
+                player.load.daily_decay(entry.match_date);
+                if let Some(snapshot) = result.physical_snapshots.get(player_id) {
+                    player.on_match_exertion(MatchExertionInputs {
+                        minutes: snapshot.minutes_played,
+                        starting_condition: snapshot.starting_condition,
+                        final_match_energy: snapshot.final_match_energy,
+                        high_intensity_load_hint: snapshot.high_intensity_load_hint,
+                        injury: snapshot.injury,
+                    }, entry.match_date, false);
+                }
+                physical_state_updates.insert(player_id.to_string(), serialize_fc_physical_state(player));
+            }
             let score = result.score.as_ref()
                 .ok_or_else(|| String::from("Open Football returned no final score"))?;
             let metadata: serde_json::Value = serde_json::from_str(&build_player_metadata_json_with_extra(&all_ids, career_player_metadata.as_ref())?)
@@ -1372,7 +1393,8 @@ impl OpenFootballRuntime {
             }).collect();
             let payload = serde_json::json!({
                 "status": "MATCH_DATA_OK",
-                "schema_version": 9,
+                "schema_version": 10,
+                "player_physical_states": serde_json::Value::Object(physical_state_updates),
                 "field_width": 840,
                 "field_height": 545,
                 "home_score": score.home_team.get(),
@@ -1901,6 +1923,10 @@ fn json_number_to_u64_exact(value: &serde_json::Value) -> Option<u64> {
 }
 
 fn build_kleague_squad_with_states(club_id: &str, team_id: u32, match_date: NaiveDate, player_states: &serde_json::Value) -> Result<MatchSquad, String> {
+    Ok(build_kleague_squad_with_states_and_players(club_id, team_id, match_date, player_states)?.0)
+}
+
+fn build_kleague_squad_with_states_and_players(club_id: &str, team_id: u32, match_date: NaiveDate, player_states: &serde_json::Value) -> Result<(MatchSquad, HashMap<u32, Player>), String> {
     let player_doc: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON)
         .map_err(|error| format!("Could not parse K League player database: {error}"))?;
     let team_doc: serde_json::Value = serde_json::from_str(KLEAGUE_TEAMS_JSON)
@@ -2036,6 +2062,8 @@ fn build_kleague_squad_with_states(club_id: &str, team_id: u32, match_date: Naiv
     let players = roster.iter()
         .map(|row| build_fm_player_for_selection(row, player_states))
         .collect::<Result<Vec<_>, _>>()?;
+    let physical_players: HashMap<u32, Player> = players.iter().cloned()
+        .map(|player| (player.id, player)).collect();
     let native_team = Team::builder()
         .id(team_id)
         .league_id(None)
@@ -2130,7 +2158,7 @@ fn build_kleague_squad_with_states(club_id: &str, team_id: u32, match_date: Naiv
         native_coach_card.preference.commitment,
         squad.substitutes.len()
     );
-    Ok(squad)
+    Ok((squad, physical_players))
 }
 
 fn lineup_team_preview(
@@ -2187,9 +2215,10 @@ fn run_kleague_match_data(home_club_id: &str, away_club_id: &str, player_states_
     if !player_states.is_object() {
         return Err(String::from("FC_Sim player state payload must be a JSON object"));
     }
-    let home = build_kleague_squad_with_states(home_club_id, 1, date, &player_states)?;
-    let away = build_kleague_squad_with_states(away_club_id, 2, date, &player_states)?;
-    run_match_data(home, away, date, "fc-sim-kleague-2027", CompetitionKind::League, player_states.get("__career_player"), true)
+    let (home, mut physical_players) = build_kleague_squad_with_states_and_players(home_club_id, 1, date, &player_states)?;
+    let (away, away_physical_players) = build_kleague_squad_with_states_and_players(away_club_id, 2, date, &player_states)?;
+    physical_players.extend(away_physical_players);
+    run_match_data(home, away, date, "fc-sim-kleague-2027", CompetitionKind::League, player_states.get("__career_player"), true, physical_players)
 }
 
 fn run_fixture_match_data_with_states(
@@ -2208,9 +2237,10 @@ fn run_fixture_match_data_with_states(
     }
     let date = NaiveDate::parse_from_str(match_date, "%Y-%m-%d")
         .map_err(|error| format!("Invalid fixture date '{match_date}': {error}"))?;
-    let home = build_kleague_squad_with_states(home_club_id, 1, date, player_states)?;
-    let away = build_kleague_squad_with_states(away_club_id, 2, date, player_states)?;
-    run_match_data(home, away, date, fixture_id, CompetitionKind::League, player_states.get("__career_player"), include_recording)
+    let (home, mut physical_players) = build_kleague_squad_with_states_and_players(home_club_id, 1, date, player_states)?;
+    let (away, away_physical_players) = build_kleague_squad_with_states_and_players(away_club_id, 2, date, player_states)?;
+    physical_players.extend(away_physical_players);
+    run_match_data(home, away, date, fixture_id, CompetitionKind::League, player_states.get("__career_player"), include_recording, physical_players)
 }
 
 fn run_fixture_match_data(fixture_id: &str, match_date: &str, home_club_id: &str, away_club_id: &str, player_states_json: &str) -> Result<String, String> {
@@ -2268,9 +2298,10 @@ fn run_fixture_batch_match_data(fixtures_json: &str, player_states_json: &str) -
 fn run_demo_match_data() -> Result<String, String> {
     let date = NaiveDate::from_ymd_opt(2027, 3, 1)
         .ok_or_else(|| String::from("Invalid K League fixture date"))?;
-    let home = build_kleague_squad("SUWON_BLUEWINGS", 1, date)?;
-    let away = build_kleague_squad("FC_SEOUL", 2, date)?;
-    run_match_data(home, away, date, "fc-sim-kleague-2027-data", CompetitionKind::Friendly, None, true)
+    let (home, mut physical_players) = build_kleague_squad_with_states_and_players("SUWON_BLUEWINGS", 1, date, &serde_json::Value::Null)?;
+    let (away, away_physical_players) = build_kleague_squad_with_states_and_players("FC_SEOUL", 2, date, &serde_json::Value::Null)?;
+    physical_players.extend(away_physical_players);
+    run_match_data(home, away, date, "fc-sim-kleague-2027-data", CompetitionKind::Friendly, None, true, physical_players)
 }
 
 fn build_player_metadata_json_with_extra(
@@ -2392,7 +2423,7 @@ fn build_player_metadata_json_with_extra(
 }
 
 
-fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_id: &str, competition_kind: CompetitionKind, extra_player_metadata: Option<&serde_json::Value>, include_recording: bool) -> Result<String, String> {
+fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_id: &str, competition_kind: CompetitionKind, extra_player_metadata: Option<&serde_json::Value>, include_recording: bool, mut physical_players: HashMap<u32, Player>) -> Result<String, String> {
     let home_player_ids: Vec<u32> = home.main_squad.iter().chain(home.substitutes.iter()).map(|player| player.id).collect();
     let away_player_ids: Vec<u32> = away.main_squad.iter().chain(away.substitutes.iter()).map(|player| player.id).collect();
     let home_player_set: std::collections::HashSet<u32> = home_player_ids.iter().copied().collect();
@@ -2497,6 +2528,20 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         }
     }
     let result = session.into_result();
+    let mut physical_state_updates = serde_json::Map::new();
+    for (player_id, player) in physical_players.iter_mut() {
+        player.load.daily_decay(date);
+        if let Some(snapshot) = result.physical_snapshots.get(player_id) {
+            player.on_match_exertion(MatchExertionInputs {
+                minutes: snapshot.minutes_played,
+                starting_condition: snapshot.starting_condition,
+                final_match_energy: snapshot.final_match_energy,
+                high_intensity_load_hint: snapshot.high_intensity_load_hint,
+                injury: snapshot.injury,
+            }, date, competition_kind == CompetitionKind::Friendly);
+        }
+        physical_state_updates.insert(player_id.to_string(), serialize_fc_physical_state(player));
+    }
     godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_RETURN fixture_id={} elapsed_ms={} match_time_ms={} player_stats={} events={}",
         fixture_id, engine_started.elapsed().as_millis(), result.match_time_ms,
         result.player_stats.len(), result.position_data.match_events().len());
@@ -2751,7 +2796,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     ];
 
     let mut output = format!(
-        "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":9,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"goal_count\":{},\"players\":{},\"goal_timeline_debug\":\"{}\",\"home_shots_total\":{},\"home_shots_on_target\":{},\"away_shots_total\":{},\"away_shots_on_target\":{},\"home_goals_from_stats\":{},\"away_goals_from_stats\":{},\"home_xg\":{:.3},\"away_xg\":{:.3},\"home_passes_into_box\":{},\"away_passes_into_box\":{},\"shot_event_count\":{},\"shot_events\":[{}],\"attack_census\":{{\"forward_job_ticks\":\"{}\",\"forward_runs\":\"{}\",\"forward_run_doors\":\"{}\",\"forward_run_ends\":\"{}\",\"forward_requests\":\"{}\",\"forward_approved\":\"{}\",\"forward_taken\":\"{}\",\"forward_refused\":\"{}\",\"midfielder_attack_jobs\":\"{}\",\"midfielder_attack_ahead\":\"{}\",\"midfielder_strikes\":\"{}\",\"midfielder_strikes_ahead\":\"{}\",\"midfielder_strikes_in_area\":\"{}\"}},\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"event_count\":{},\"events\":[{}],\"player_states\":{},\"frames\":[{}]}}",
+        "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":10,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"goal_count\":{},\"players\":{},\"goal_timeline_debug\":\"{}\",\"home_shots_total\":{},\"home_shots_on_target\":{},\"away_shots_total\":{},\"away_shots_on_target\":{},\"home_goals_from_stats\":{},\"away_goals_from_stats\":{},\"home_xg\":{:.3},\"away_xg\":{:.3},\"home_passes_into_box\":{},\"away_passes_into_box\":{},\"shot_event_count\":{},\"shot_events\":[{}],\"attack_census\":{{\"forward_job_ticks\":\"{}\",\"forward_runs\":\"{}\",\"forward_run_doors\":\"{}\",\"forward_run_ends\":\"{}\",\"forward_requests\":\"{}\",\"forward_approved\":\"{}\",\"forward_taken\":\"{}\",\"forward_refused\":\"{}\",\"midfielder_attack_jobs\":\"{}\",\"midfielder_attack_ahead\":\"{}\",\"midfielder_strikes\":\"{}\",\"midfielder_strikes_ahead\":\"{}\",\"midfielder_strikes_in_area\":\"{}\"}},\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"event_count\":{},\"events\":[{}],\"player_states\":{},\"player_physical_states\":{},\"frames\":[{}]}}",
         score.home_team.get(),
         score.away_team.get(),
         result.goal_timeline().len(),
@@ -2790,6 +2835,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         event_count,
         events_json,
         player_states_json,
+        serde_json::Value::Object(physical_state_updates),
         frames
     );
     let _ = output.pop();
