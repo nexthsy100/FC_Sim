@@ -145,7 +145,6 @@ if not "!RC!"=="0" (
 >> "%LOG%" echo [100%%] PASS: recovery, discipline, official training skill growth, age/potential limits, save/reload, fixture commit, physical/development-state persistence, Native Release and DLL load.
 >> "%LOG%" echo [INFO] Official PlayerTraining::train and PlayerTrainingResult::apply_to_player are connected to all seven FC_Sim drills.
 >> "%LOG%" echo [INFO] No full match simulation or live match ticks were run.
->> "%LOG%" echo [INFO] No full match simulation or live match ticks were run.
 echo [100%%] PASS: Open Football career lifecycle bounded verification
 echo STAGE=COMPLETE
 echo EXIT_CODE=0
