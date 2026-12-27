@@ -58,6 +58,7 @@ func _build_screen() -> void:
 	tabs.current_tab = 2
 	tabs.get_tab_bar().set_tab_disabled(2, not balance_editable)
 	if not balance_editable:
+		tabs.current_tab = 0
 		var lock_note := Label.new()
 		lock_note.name = "BalanceLockMessage"
 		lock_note.text = "경기 중 변경이 불가능합니다. 밸런스 설정은 커리어 홈에서 변경해 주세요."
