@@ -494,6 +494,31 @@ impl Ball {
             set,
         ) * height_factor;
         let fires = context.rng.unit_f32() < chance;
+        // FC_Sim diagnostic retained across the 2.0.0 port. Keep it behind
+        // match-logs and bounded so ordinary matches do not flood stdout.
+        #[cfg(feature = "match-logs")]
+        {
+            static HOME_ADV_INTERCEPTION_DIAG: std::sync::atomic::AtomicU64 =
+                std::sync::atomic::AtomicU64::new(0);
+            let index =
+                HOME_ADV_INTERCEPTION_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if index < 256 {
+                println!(
+                    "[FC_Sim][HomeAdvantageInterception] defender_id={} defender_team={} passer_id={} receiver_id={} minute={} crowd={:.5} skill={:.5} chance={:.5} miss_distance={:.3} height_factor={:.5} result={}",
+                    player.id,
+                    player.team_id,
+                    window.passer.id,
+                    self.pass_target_player_id.unwrap_or(0),
+                    window.minute,
+                    player.crowd_arousal,
+                    sc::interception(player, window.minute),
+                    chance,
+                    miss,
+                    height_factor,
+                    if fires { "won" } else { "missed" }
+                );
+            }
+        }
         #[cfg(feature = "match-logs")]
         {
             let flat = |a: Vector3<f32>, b: Vector3<f32>| (a.x - b.x).hypot(a.y - b.y);
