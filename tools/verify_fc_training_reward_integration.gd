@@ -155,12 +155,21 @@ func _run() -> void:
 	_check(growth.get_growth_state(native_id).get("training_sessions", 0)
 		== int(success_growth_before.get("training_sessions", 0)) + 1,
 		"SUCCESS_GROWTH_SESSION_COUNT_INCREMENTED")
+	var growth_after_success: Dictionary = growth.get_growth_state(native_id).get("attribute_xp", {})
+	var growth_before_success: Dictionary = success_growth_before.get("attribute_xp", {})
+	var growth_xp_delta := 0
+	for attribute_key in growth_after_success:
+		growth_xp_delta += int(growth_after_success[attribute_key]) - int(growth_before_success.get(attribute_key, 0))
+	_check(growth_xp_delta == 18, "SUCCESS_WEIGHTED_TRAINING_XP_TOTAL_PRESERVED")
 	_check(growth.get_attribute_xp(native_id, "finishing")
-		== int(success_growth_before.get("attribute_xp", {}).get("finishing", 0)) + 12,
-		"SUCCESS_PRIMARY_ATTRIBUTE_XP_RECORDED")
+		== int(growth_before_success.get("finishing", 0)) + 3,
+		"SUCCESS_PRIMARY_ATTRIBUTE_RECEIVES_WEIGHTED_SHARE")
 	_check(growth.get_attribute_xp(native_id, "composure")
-		== int(success_growth_before.get("attribute_xp", {}).get("composure", 0)) + 6,
-		"SUCCESS_SECONDARY_ATTRIBUTE_XP_RECORDED")
+		== int(growth_before_success.get("composure", 0)) + 1,
+		"SUCCESS_SECONDARY_ATTRIBUTE_RECEIVES_WEIGHTED_SHARE")
+	_check(growth.get_attribute_xp(native_id, "penalty_taking")
+		== int(growth_before_success.get("penalty_taking", 0)) + 3,
+		"SUCCESS_RELATED_ATTRIBUTE_ALSO_RECEIVES_GROWTH")
 
 	var saved_training: Variant = _read_json(TRAINING_FILE)
 	var saved_player_state: Variant = _read_json(PLAYER_STATE_FILE)
