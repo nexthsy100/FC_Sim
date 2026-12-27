@@ -24,18 +24,18 @@ use nalgebra::Vector3;
 use std::env::var;
 use std::mem::take;
 
-/// Move a player directly onto a restart station without advancing the match.
-/// This is deliberately separate from live movement: only dead-ball setup calls it.
-fn snap_to_station(
-    position: &mut Vector3<f32>,
-    velocity: &mut Vector3<f32>,
-    station: Vector3<f32>,
-) {
-    *position = station;
-    *velocity = Vector3::zeros();
-}
-
 impl<const W: usize, const H: usize> FootballEngine<W, H> {
+    /// Move a player directly onto a restart station without advancing the match.
+    /// Only dead-ball setup calls this; live-play movement is unchanged.
+    fn snap_to_station(
+        position: &mut Vector3<f32>,
+        velocity: &mut Vector3<f32>,
+        station: Vector3<f32>,
+    ) {
+        *position = station;
+        *velocity = Vector3::zeros();
+    }
+
     /// Corner kicks and goal kicks rewrite ball ownership inside `ball.update`,
     /// but ball.rs only has `&[MatchPlayer]` — it can't teleport the designated
     /// taker to the ball. Instead it stashes the teleport intent on the Ball;
@@ -89,7 +89,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             if let Some(idx) = field.player_index(station.player_id) {
                 let p = &mut field.players[idx];
                 let from = p.position;
-                snap_to_station(&mut p.position, &mut p.velocity, station.position);
+                Self::snap_to_station(&mut p.position, &mut p.velocity, station.position);
                 p.set_piece_station = Some(station.position);
                 #[cfg(feature = "match-logs")]
                 println!(
@@ -113,7 +113,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
                 if let Some(idx) = field.player_index(station.player_id) {
                     let p = &mut field.players[idx];
                     let from = p.position;
-                    snap_to_station(&mut p.position, &mut p.velocity, station.position);
+                    Self::snap_to_station(&mut p.position, &mut p.velocity, station.position);
                     #[cfg(feature = "match-logs")]
                     {
                         tc::PlayerTeleportCensus::note(
@@ -162,7 +162,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             if let Some(idx) = field.player_index(station.player_id) {
                 let player = &mut field.players[idx];
                 let from = player.position;
-                snap_to_station(&mut player.position, &mut player.velocity, station.position);
+                Self::snap_to_station(&mut player.position, &mut player.velocity, station.position);
                 player.set_piece_station = Some(station.position);
                 #[cfg(feature = "match-logs")]
                 println!(
@@ -436,7 +436,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
 
 #[cfg(test)]
 mod restart_station_snap_tests {
-    use super::snap_to_station;
+    use super::FootballEngine;
     use nalgebra::Vector3;
 
     #[test]
@@ -445,7 +445,7 @@ mod restart_station_snap_tests {
         let mut velocity = Vector3::new(0.7, -0.2, 0.0);
         let station = Vector3::new(420.0, 250.0, 0.0);
 
-        snap_to_station(&mut position, &mut velocity, station);
+        FootballEngine::<0, 0>::snap_to_station(&mut position, &mut velocity, station);
 
         assert_eq!(position, station);
         assert_eq!(velocity, Vector3::zeros());
