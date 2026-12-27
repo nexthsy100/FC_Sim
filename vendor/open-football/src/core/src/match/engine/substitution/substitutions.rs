@@ -15,7 +15,7 @@ use crate::r#match::engine::sub_scoring::{LiveSubstitutionStats, SubScoring};
 use crate::r#match::engine::urgency::{BenchPressure, ChangeOpportunity, SubstitutionUrgency};
 use crate::r#match::field::MatchField;
 use crate::r#match::squad::selection::TacticalDuty;
-use crate::r#match::{Bench, MatchContext, MatchPlayer};
+use crate::r#match::{Bench, MatchContext, MatchPlayer, PassOriginRestart};
 use crate::{PlayerFieldPositionGroup, PlayerPositionType};
 
 /// In-match youth-protection thresholds and the candidate predicate.
@@ -868,7 +868,18 @@ impl Substitutions {
     ) -> bool {
         // The slot the man replacing him is inheriting, read before the swap
         // consumes him and needed only to draw the change.
-        let departure = field.get_player(player_out_id).map(|p| p.start_position);
+        // During a penalty restart, the outgoing player is already standing
+        // in the referee-approved penalty shape. The incoming player must
+        // inherit that live station, not the player's ordinary formation
+        // start_position (which can be far away and cause a long walk).
+        let restart_origin = field.ball.awaiting_restart.as_ref().map(|restart| restart.origin);
+        let departure = field.get_player(player_out_id).map(|p| {
+            if restart_origin == Some(PassOriginRestart::Penalty) {
+                p.position
+            } else {
+                p.start_position
+            }
+        });
         let dawdle = field.get_player(player_out_id).map_or(0, |p| {
             context.time_wasting_delay_ms(
                 team_id,
@@ -966,7 +977,7 @@ impl Substitutions {
         // diagnostic text unless this marker is emitted here.
         #[cfg(feature = "match-logs")]
         eprintln!(
-            "[FC_Sim][SUBSTITUTION] event=CONFIRMED match_time_ms={} match_minute={} team_id={} is_home={} player_out_id={} player_in_id={} forced={} restart_pending={}",
+            "[FC_Sim][SUBSTITUTION] event=CONFIRMED match_time_ms={} match_minute={} team_id={} is_home={} player_out_id={} player_in_id={} forced={} restart_origin={:?}",
             context.total_match_time,
             context.total_match_time / 60_000 + 1,
             team_id,
@@ -974,7 +985,7 @@ impl Substitutions {
             player_out_id,
             player_in_id,
             reason.is_forced(),
-            field.ball.awaiting_restart.is_some(),
+            restart_origin,
         );
         if reason.is_forced() {
             context.coach_for_team_mut(team_id).on_forced_change();
