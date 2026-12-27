@@ -125,7 +125,7 @@ if not "!RC!"=="0" (
 )
 
 >> "%LOG%" echo [100%%] PASS: recovery, discipline, training reward ledger, fixture commit, physical/development-state persistence, Native Release and DLL load.
- >> "%LOG%" echo [INFO] Seven drill growth routing is verified; actual attribute changes remain gated on official Open Football PlayerTraining execution.
+>> "%LOG%" echo [INFO] Seven drill growth routing is verified; actual attribute changes remain gated on official Open Football PlayerTraining execution.
 >> "%LOG%" echo [INFO] No full match simulation or live match ticks were run.
 echo [100%%] PASS: Open Football career lifecycle bounded verification
 echo STAGE=COMPLETE
