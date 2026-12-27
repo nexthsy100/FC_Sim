@@ -4776,6 +4776,23 @@ mod fc_sim_discipline_bridge_tests {
     }
 
     #[test]
+    fn legacy_player_attributes_without_discipline_load_with_default_ledger() {
+        let legacy = json!({
+            "condition": 7100,
+            "fitness": 8200,
+            "is_injured": false,
+            "is_banned": false
+        });
+        let restored: PlayerAttributes =
+            serde_json::from_value(legacy).expect("legacy PlayerAttributes remain readable");
+        assert_eq!(restored.condition, 7100);
+        assert_eq!(restored.fitness, 8200);
+        assert_eq!(restored.discipline.domestic.suspension_matches, 0);
+        assert_eq!(restored.discipline.domestic.yellow_card_running, 0);
+        assert_eq!(restored.discipline.continental.suspension_matches, 0);
+    }
+
+    #[test]
     fn yellow_accumulation_creates_and_persists_domestic_suspension() {
         let (row, native_id) = sample_roster_player();
         let mut states = json!({"__fixture_competition_family": "domestic"});
