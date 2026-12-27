@@ -69,6 +69,7 @@ if not errorlevel 1 (
 set "STAGE=IDEMPOTENT_PHYSICAL_STATE_PERSISTENCE"
 echo [85%%] IDEMPOTENT_PHYSICAL_STATE_PERSISTENCE
 set "FC_SIM_SAFE_VERIFY=1"
+set "FC_SIM_SEASON1_RUN_ID=physical_state_verify_%RANDOM%_%RANDOM%"
 "%GODOT_EXE%" --headless --path "%CD%" --script "tools\verify_player_physical_state_persistence.gd" > "Log\physical_state_persistence_test.txt" 2>&1
 set "RC=!ERRORLEVEL!"
 if not "!RC!"=="0" (
