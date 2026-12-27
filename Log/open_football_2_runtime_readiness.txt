@@ -21,35 +21,48 @@ LOG=D:\FC\FC_Sim\Log\live_native_api_verify_fresh.txt
 [0%] 하프타임 엔진 독립 테스트 시작
 [INFO] 전체 경기 시뮬레이션은 실행하지 않습니다.
 [25%] STAGE=HALFTIME_ENGINE_UNIT_TESTS
+[100%] HALFTIME_ENGINE_UNIT_TESTS_OK
+[INFO] 경기 진행 없이 전반 종료 상태 진입, 진영 교대, 선수 순간 재배치, 경기 정지 및 후반 시작 가드를 검증했습니다.
+LOG=D:\FC\FC_Sim\Log\halftime_engine_tests.txt
+[70%] STAGE=GODOT_HALFTIME_POPUP
+[0%] 하프타임 UI 연결 검증 시작
+[25%] STAGE=GODOT_HALFTIME_UI_TRANSITION
+[INFO] GODOT_EXE=D:\godot\Godot_v472.exe
+[100%] HALFTIME_UI_TRANSITION_OK
+[INFO] 팝업 표시, 선수 이동 중 시작 버튼 비활성, 중복 팝업 방지를 확인했습니다.
+LOG=D:\FC\FC_Sim\Log\halftime_transition_ui.txt
+[100%] HALFTIME_TRANSITION_VERIFICATION_OK
+[INFO] 엔진 테스트와 UI 테스트는 독립 검증이며, 실제 경기 플레이는 실행하지 않았습니다.
+
+===== MATCH_SCREEN_ENTRY_NO_SESSION =====
+[0%] 경기 화면 진입 초기화/렌더링 스모크 테스트
+[INFO] 실제 경기 세션을 생성하지 않으며 경기 시뮬레이션/시계 진행/결과 저장을 실행하지 않습니다.
+[15%] STAGE=MATCH_SCREEN_ENTRY
 
 ========================================
-FAILED STAGE: TEST_RESULT_MARKER
-EXIT_CODE: 2
-CAUSE: Isolated halftime unit test failed or expected pass marker missing.
------ LOG TAIL (last 50 lines) -----
-[FC_Sim] Isolated halftime instant-relocation unit tests
-[INFO] No full match simulation or match clock progression is run.
-   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 59s
-     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
+FAILED STAGE: MATCH_SCREEN_ENTRY
+EXIT_CODE: 1
+CAUSE: 경기 화면 초기화/선발 렌더링/초기 상태 검증이 실패했습니다.
+----- LOG TAIL (last 70 lines) -----
+[FC_Sim] Match screen entry initialization and rendering smoke test
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards balanced)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-running 5 tests
-test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::halftime_relocation_snaps_all_players_without_advancing_match_or_ball ... ok
-test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::halftime_side_swap_updates_targets_without_teleporting_players ... ok
-test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::second_half_is_blocked_until_all_players_arrive_and_only_starts_once ... ok
-test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::first_half_state_transition_enters_halftime_relocation ... ok
-test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::bounded_advance_preserves_period_state_across_calls ... ok
-
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 7377 filtered out; finished in 7.45s
-
-     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/d69f03aeaee1e87d\out\function_structure-d69f03aeaee1e87d.exe)
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
-
-[FAIL] STAGE=TEST_RESULT_MARKER EXIT_CODE=2
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 integration=GDExtension loaded; Open Football core linked
+[PlayerCareerState] loaded players=661 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[PlayerCareerGrowth] loaded career_players=0 frozen_source_attributes=true
+[MatchBalanceSettings] READY values={"box_approach":0.479999989271164,"box_strike":0.649999985471368,"evasion_edge":0.849999981001019,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.899999979883432,"shot_settle_ms":900000.0} source=USER_CONFIG
+[SeasonSchedule] SOURCE_LOADED path=res://data/k_league_2027/season_schedule_2027.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+ERROR: [MATCH_SCREEN_ENTRY_FAIL] STAGE=CAREER_PROFILE CAUSE=실제 커리어 프로필이 없습니다.
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _fail (res://tools/verify_match_screen_entry.gd:149)
+       [1] _run (res://tools/verify_match_screen_entry.gd:17)
 ========================================
-[FAIL] STAGE=ENGINE_FIRST_HALF_TO_HALFTIME EXIT_CODE=2 CAUSE=엔진 전반 종료 상태 전환 테스트 실패
 
-[FAIL] STAGE=HALFTIME_ENGINE_AND_UI EXIT_CODE=2 CAUSE=Halftime engine/UI transition verification failed; see halftime_engine_tests.txt and halftime_transition_ui.txt.
+[FAIL] STAGE=MATCH_SCREEN_ENTRY_NO_SESSION EXIT_CODE=1 CAUSE=Match screen entry smoke test failed; see match_screen_entry_smoke.txt.

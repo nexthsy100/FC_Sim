@@ -1,17 +1,16 @@
 [FC_Sim] Isolated halftime instant-relocation unit tests
 [INFO] No full match simulation or match clock progression is run.
-   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 59s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.61s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
 
 running 5 tests
-test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::halftime_relocation_snaps_all_players_without_advancing_match_or_ball ... ok
 test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::halftime_side_swap_updates_targets_without_teleporting_players ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::halftime_relocation_snaps_all_players_without_advancing_match_or_ball ... ok
 test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::second_half_is_blocked_until_all_players_arrive_and_only_starts_once ... ok
-test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::first_half_state_transition_enters_halftime_relocation ... ok
 test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::bounded_advance_preserves_period_state_across_calls ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::first_half_state_transition_enters_halftime_relocation ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 7377 filtered out; finished in 7.45s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 7377 filtered out; finished in 0.01s
 
      Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/d69f03aeaee1e87d\out\function_structure-d69f03aeaee1e87d.exe)
 
@@ -19,4 +18,4 @@ running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
 
-[FAIL] STAGE=TEST_RESULT_MARKER EXIT_CODE=2
+HALFTIME_ENGINE_UNIT_TESTS_OK
