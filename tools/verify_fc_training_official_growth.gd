@@ -147,6 +147,9 @@ func _run() -> void:
 	_check(young_delta > 0.0, "ACTUAL_OPEN_FOOTBALL_SKILL_VALUES_INCREASE")
 	_check(young_delta >= old_delta,
 		"AGE_MATURATION_SLOWS_OLDER_PLAYER_GROWTH young=%.6f old=%.6f" % [young_delta, old_delta])
+	var actual_gains: Array[Dictionary] = game_state._build_actual_training_gains(
+		young_result.get("skills_before", {}), young_result.get("skills_after", {}), training_items)
+	_check(not actual_gains.is_empty(), "TRAINING_RESULT_EXPOSES_REAL_ATTRIBUTE_GAINS")
 
 	var cap_profile := young_profile.duplicate(true)
 	cap_profile["fm_ca"] = 1
@@ -201,6 +204,12 @@ func _run() -> void:
 		"ACTUAL_SKILLS_SURVIVE_SAVE_RELOAD")
 	_check(JSON.stringify(reloaded.get("of_player_development", {})) == expected_development,
 		"DEVELOPMENT_LIMITS_AND_LEDGER_SURVIVE_SAVE_RELOAD")
+	var live_player: Dictionary = game_state.get_player()
+	var live_stats: Dictionary = live_player.get("stats", {})
+	var live_pace := float(live_stats.get("pace", 0.0))
+	var expected_pace := 1.0 + (float(reloaded.get("of_player_skills", {}).get("physical", {}).get("pace", 1.0)) - 1.0) * (98.0 / 19.0)
+	_check(absf(live_pace - expected_pace) < 0.02,
+		"PLAYER_UI_READS_PERSISTED_OPEN_FOOTBALL_SKILLS")
 
 	career_state.save_path = original_path
 	career_state.player_states = original_states
