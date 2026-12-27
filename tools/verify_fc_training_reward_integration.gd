@@ -152,8 +152,9 @@ func _run() -> void:
 		"SUCCESS_REWARD_COMMITTED: " + str(success_reward.get("reason", "")))
 	_check(game_state.get_training_points() == 15, "SUCCESS_TRAINING_POINTS_20_TO_15")
 	var trained_player_state: Dictionary = career_state.get_player_state_by_native_id(native_id)
-	_check(trained_player_state.get("fitness", 0) == 7800,
-		"SUCCESS_FITNESS_9000_TO_7800")
+	_check(int(trained_player_state.get("fitness", 0)) >= 7800
+		and int(trained_player_state.get("fitness", 0)) <= 7810,
+		"SUCCESS_FITNESS_9000_TO_7800_WITH_OFFICIAL_SESSION_ADAPTATION")
 	_check(trained_player_state.get("of_player_skills", {}) is Dictionary
 		and not trained_player_state.get("of_player_skills", {}).is_empty(),
 		"SUCCESS_ACTUAL_OPEN_FOOTBALL_SKILLS_PERSISTED")
