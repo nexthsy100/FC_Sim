@@ -4712,3 +4712,91 @@ mod fc_sim_physical_state_bridge_tests {
         assert_eq!(exported["condition"].as_i64(), Some(i64::from(player.player_attributes.condition.max(0))));
     }
 }
+
+
+#[cfg(test)]
+mod fc_sim_discipline_bridge_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn sample_roster_player() -> (serde_json::Value, u32) {
+        let document: serde_json::Value =
+            serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime player DB parses");
+        let row = document["players"].as_array()
+            .and_then(|players| players.iter().find(|row| row.get("source_attributes").is_some()))
+            .expect("runtime player with source attributes exists")
+            .clone();
+        let native_id = row["native_id"].as_u64().expect("native ID") as u32;
+        (row, native_id)
+    }
+
+    #[test]
+    fn yellow_accumulation_creates_and_persists_domestic_suspension() {
+        let (row, native_id) = sample_roster_player();
+        let mut states = json!({"__fixture_competition_family": "domestic"});
+        let mut player = build_fm_player_for_selection(&row, &states)
+            .expect("runtime player builds");
+        for _ in 0..4 {
+            apply_fc_sim_disciplinary_result(&mut player, 1, 0, true, true);
+        }
+        assert!(!player.is_suspended_in(CompetitionFamily::Domestic));
+        apply_fc_sim_disciplinary_result(&mut player, 1, 0, true, true);
+        assert!(player.is_suspended_in(CompetitionFamily::Domestic));
+        assert!(player.player_attributes.is_banned);
+
+        let saved = serialize_fc_physical_state(&player);
+        states[native_id.to_string()] = saved;
+        let restored = build_fm_player_for_selection(&row, &states)
+            .expect("discipline state restores from career attributes");
+        assert!(restored.is_suspended_in(CompetitionFamily::Domestic));
+        assert!(restored.player_attributes.is_banned);
+        assert_eq!(restored.player_attributes.discipline.domestic.yellow_card_running, 0);
+    }
+
+    #[test]
+    fn suspension_is_served_only_when_player_misses_competitive_fixture() {
+        let (row, _) = sample_roster_player();
+        let mut player = build_fm_player_for_selection(
+            &row,
+            &json!({"__fixture_competition_family": "domestic"}),
+        ).expect("runtime player builds");
+        apply_fc_sim_disciplinary_result(&mut player, 0, 1, true, true);
+        assert!(player.is_suspended_in(CompetitionFamily::Domestic));
+        assert_eq!(
+            apply_fc_sim_disciplinary_result(&mut player, 0, 0, false, true),
+            0
+        );
+        assert!(!player.is_suspended_in(CompetitionFamily::Domestic));
+        assert!(!player.player_attributes.is_banned);
+    }
+
+    #[test]
+    fn domestic_suspension_does_not_block_continental_fixture() {
+        let (row, _) = sample_roster_player();
+        let mut player = build_fm_player_for_selection(
+            &row,
+            &json!({"__fixture_competition_family": "domestic"}),
+        ).expect("runtime player builds");
+        apply_fc_sim_disciplinary_result(&mut player, 0, 1, true, true);
+        player.on_next_fixture_family(CompetitionFamily::Continental);
+        assert!(!player.player_attributes.is_banned);
+        assert!(player.is_suspended_in(CompetitionFamily::Domestic));
+        assert!(!player.is_suspended_in(CompetitionFamily::Continental));
+        player.on_next_fixture_family(CompetitionFamily::Domestic);
+        assert!(player.player_attributes.is_banned);
+    }
+
+    #[test]
+    fn friendly_fixture_does_not_serve_or_add_competitive_suspensions() {
+        let (row, _) = sample_roster_player();
+        let mut player = build_fm_player_for_selection(
+            &row,
+            &json!({"__fixture_competition_family": "domestic"}),
+        ).expect("runtime player builds");
+        apply_fc_sim_disciplinary_result(&mut player, 0, 1, true, true);
+        let before = player.player_attributes.discipline.domestic.suspension_matches;
+        apply_fc_sim_disciplinary_result(&mut player, 0, 0, false, false);
+        assert_eq!(player.player_attributes.discipline.domestic.suspension_matches, before);
+        assert!(player.player_attributes.is_banned);
+    }
+}
