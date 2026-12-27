@@ -178,3 +178,14 @@ Reviewed the upgrade-branch versions of `match/mod.rs`, `match/engine/engine/mod
 - `engine/engine/types/clock.rs`: FC_Sim intentionally fixes both Debug and Release to 45 simulated minutes per half and 15 minutes per extra-time period. Upstream's Debug-only shortened clock is incompatible with FC_Sim's match-clock contract. The FC_Sim implementation also has a focused test asserting the same values; no upstream clock behavior should be copied over.
 - No source changes were required. This is a source/API contract audit, not a new compile or runtime verification.
 - Semantic audit remaining count reduced from 30 to 27.
+
+
+### Player runtime and state-machine audit — 2026-12-27
+
+- Reviewed match/engine/player/player.rs and match/engine/player/state.rs in the stable FC_Sim branch, the upgrade branch, and exact upstream v2.0.0.
+- player.rs: all upstream v2.0.0 function names are present in the upgrade file. The reviewed differences are FC_Sim additions: bounded home-skill refresh diagnostics, initialization of the queued user-action field, pre-move/pre-clamp motion samples, LOD-skip motion counters, and stoppage-response/motion trace detail. The player movement order remains the upstream move-then-boundary-clamp order; the added samples are diagnostic-only.
+- state.rs: all upstream v2.0.0 functions are present. The FC_Sim process path consumes a queued command only when the player owns the ball, is on-pitch, and is not committed to another action; it then continues through the upstream handler, held-state, resolver, shot-reason, pending save/claim cleanup, state application, split-step, velocity, and event flow. The state-cycle and keeper/Passing/Running diagnostics are gated by match-logs.
+- dead_ball_speed_ceiling retains the FC_Sim restart-taker retrieval-speed path using the v2.0.0 current_owner carrying signal. It is separate from live-play movement and avoids the old slow dead-ball shuffle for the taker; upstream goalkeeper hurry handling remains intact.
+- The 2.0.0 state resolver's cycle handling, tackle cooldown, staged challenge, missed-challenge, and transition behavior remain present; the FC delta in resolve is a bounded StateCycleDiag sample.
+- No source change was required. This is a function-level semantic audit; no new compile or runtime verification is claimed.
+- Semantic audit remaining count reduced from 27 to 25.
