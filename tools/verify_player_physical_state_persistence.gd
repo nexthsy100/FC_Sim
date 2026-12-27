@@ -27,25 +27,24 @@ func _run() -> void:
 
 	var original_states: Dictionary = state_store.get("player_states").duplicate(true)
 	var original_ledger: Dictionary = state_store.get("applied_fixture_ids").duplicate(true)
-	var updates := {
-		str(probe_native_id): {
+	var updates: Dictionary = {}
+	updates[str(probe_native_id)] = {
+		"condition": 7654,
+		"fitness": 8123,
+		"is_injured": true,
+		"is_banned": false,
+		"of_player_attributes": {
 			"condition": 7654,
 			"fitness": 8123,
 			"is_injured": true,
-			"is_banned": false,
-			"of_player_attributes": {
-				"condition": 7654,
-				"fitness": 8123,
-				"is_injured": true,
-				"injury_days_remaining": 12,
-				"recovery_days_remaining": 5
-			},
-			"of_player_load": {
-				"minutes_last_7": 88.5,
-				"physical_load_7": 93.25,
-				"recovery_debt": 44.0,
-				"last_decay_day_ordinal": 740000
-			}
+			"injury_days_remaining": 12,
+			"recovery_days_remaining": 5
+		},
+		"of_player_load": {
+			"minutes_last_7": 88.5,
+			"physical_load_7": 93.25,
+			"recovery_debt": 44.0,
+			"last_decay_day_ordinal": 740000
 		}
 	}
 
@@ -57,15 +56,14 @@ func _run() -> void:
 		return
 	var after_first: Dictionary = state_store.call("get_player_state_by_native_id", probe_native_id)
 
-	var conflicting_retry := {
-		str(probe_native_id): {
-			"condition": 1000,
-			"fitness": 1000,
-			"is_injured": false,
-			"is_banned": true,
-			"of_player_attributes": {},
-			"of_player_load": {}
-		}
+	var conflicting_retry: Dictionary = {}
+	conflicting_retry[str(probe_native_id)] = {
+		"condition": 1000,
+		"fitness": 1000,
+		"is_injured": false,
+		"is_banned": true,
+		"of_player_attributes": {},
+		"of_player_load": {}
 	}
 	if not bool(state_store.call("apply_match_physical_states", TEST_FIXTURE_ID, conflicting_retry)):
 		_fail("idempotent_retry_rejected")
@@ -86,7 +84,9 @@ func _run() -> void:
 		_fail("native_state_payload_missing_probe_player")
 		return
 	var payload_player: Dictionary = payload[str(probe_native_id)]
-	if not payload_player.get("of_player_attributes", {}) is Dictionary or not payload_player.get("of_player_load", {}) is Dictionary:
+	var payload_attributes: Variant = payload_player.get("of_player_attributes", {})
+	var payload_load: Variant = payload_player.get("of_player_load", {})
+	if not payload_attributes is Dictionary or not payload_load is Dictionary:
 		_fail("native_payload_missing_open_football_physical_fields")
 		return
 
