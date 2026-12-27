@@ -23,7 +23,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct Comparison {
     since: NaiveDate,
-    #[serde(with = "super::serde_array")]
+    #[serde(serialize_with = "super::serde_array::DevelopmentArray::serialize", deserialize_with = "super::serde_array::DevelopmentArray::deserialize")]
     skills: [f32; SKILL_COUNT],
 }
 
