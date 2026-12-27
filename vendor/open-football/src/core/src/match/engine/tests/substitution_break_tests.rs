@@ -789,10 +789,11 @@ fn penalty_substitution_snaps_incoming_player_after_the_entrance_without_moving_
         quiet: RestartQuiet::default(),
     });
 
+    let out_team_id = field.get_player(out_id).unwrap().team_id;
     let before: HashMap<u32, Vector3<f32>> = field
         .players
         .iter()
-        .filter(|player| player.id != out_id)
+        .filter(|player| player.team_id == out_team_id && player.id != out_id)
         .map(|player| (player.id, player.position))
         .collect();
 
@@ -850,7 +851,11 @@ fn penalty_substitution_snaps_incoming_player_after_the_entrance_without_moving_
     // The other ten players were already arranged for the penalty and must
     // not be repositioned as a side effect of the substitution.
     assert_eq!(before.len(), 10);
-    for player in field.players.iter().filter(|player| player.id != in_id) {
+    for player in field
+        .players
+        .iter()
+        .filter(|player| player.team_id == out_team_id && player.id != in_id)
+    {
         assert_eq!(
             player.position,
             before[&player.id],
