@@ -106,7 +106,7 @@ func _run() -> void:
 		"OFFICIAL_OPEN_FOOTBALL_TRAINING_API_AVAILABLE")
 	if runtime == null or not runtime.has_method("apply_career_training"):
 		if is_instance_valid(runtime):
-			runtime.free()
+			runtime = null
 		_finish()
 		return
 
@@ -131,7 +131,7 @@ func _run() -> void:
 	_check(str(old_result.get("status", "")) == "CAREER_TRAINING_OK",
 		"OLDER_PLAYER_OFFICIAL_TRAINING_APPLIED: " + str(old_result.get("error", "")))
 	if str(young_result.get("status", "")) != "CAREER_TRAINING_OK" or str(old_result.get("status", "")) != "CAREER_TRAINING_OK":
-		runtime.free()
+		runtime = null
 		_finish()
 		return
 
@@ -230,7 +230,7 @@ func _run() -> void:
 	career_state.player_states = original_states
 	career_state.applied_fixture_ids = original_applied
 	_remove_test_files()
-	runtime.free()
+	runtime = null
 	_finish()
 
 func _finish() -> void:
