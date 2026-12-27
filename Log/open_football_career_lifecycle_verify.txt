@@ -1,11 +1,11 @@
 [FC_Sim] Open Football career lifecycle verification
 [INFO] branch=upgrade/open-football-2.0.0
-[INFO] isolated_run_id=career_lifecycle_verify_16784_13052
+[INFO] isolated_run_id=career_lifecycle_verify_1614_25634
 [INFO] No full match simulation or live match ticks.
 warning: variable does not need to be mutable
-    --> src\lib.rs:2099:13
+    --> src\lib.rs:2143:13
      |
-2099 |         let mut states: serde_json::Value = serde_json::from_str(player_states_json)
+2143 |         let mut states: serde_json::Value = serde_json::from_str(player_states_json)
      |             ----^^^^^^
      |             |
      |             help: remove this `mut`
@@ -13,22 +13,23 @@ warning: variable does not need to be mutable
      = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
 
 warning: `fc_sim_native` (lib test) generated 1 warning (run `cargo fix --lib -p fc_sim_native --tests` to apply 1 suggestion)
-    Finished `test` profile [optimized + debuginfo] target(s) in 0.66s
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.62s
      Running unittests src\lib.rs (native\target\debug\build\fc_sim_native/a2d991a342aa2855\out\fc_sim_native-a2d991a342aa2855.exe)
 
-running 5 tests
+running 6 tests
 test fc_sim_physical_state_bridge_tests::player_load_payload_restores_every_open_football_load_field ... ok
-test fc_sim_physical_state_bridge_tests::official_daily_recovery_catches_up_each_missed_career_day_once ... ok
 test fc_sim_physical_state_bridge_tests::official_daily_recovery_advances_injury_and_rehabilitation_countdowns_once_per_day ... ok
-test fc_sim_physical_state_bridge_tests::open_football_development_snapshot_round_trips_after_blueprint_is_drawn ... ok
 test fc_sim_physical_state_bridge_tests::official_post_match_exertion_updates_and_exports_player_physical_state ... ok
+test fc_sim_physical_state_bridge_tests::empty_or_partial_saved_development_merges_with_official_defaults ... ok
+test fc_sim_physical_state_bridge_tests::official_daily_recovery_catches_up_each_missed_career_day_once ... ok
+test fc_sim_physical_state_bridge_tests::open_football_development_snapshot_round_trips_after_blueprint_is_drawn ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 0.04s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 50 filtered out; finished in 0.05s
 
 warning: variable does not need to be mutable
-    --> src\lib.rs:2099:13
+    --> src\lib.rs:2143:13
      |
-2099 |         let mut states: serde_json::Value = serde_json::from_str(player_states_json)
+2143 |         let mut states: serde_json::Value = serde_json::from_str(player_states_json)
      |             ----^^^^^^
      |             |
      |             help: remove this `mut`
@@ -36,23 +37,23 @@ warning: variable does not need to be mutable
      = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
 
 warning: `fc_sim_native` (lib test) generated 1 warning (run `cargo fix --lib -p fc_sim_native --tests` to apply 1 suggestion)
-    Finished `test` profile [optimized + debuginfo] target(s) in 0.72s
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.65s
      Running unittests src\lib.rs (native\target\debug\build\fc_sim_native/a2d991a342aa2855\out\fc_sim_native-a2d991a342aa2855.exe)
 
 running 6 tests
 test fc_sim_discipline_bridge_tests::legacy_player_attributes_without_discipline_load_with_default_ledger ... ok
+test fc_sim_discipline_bridge_tests::suspension_is_served_only_when_player_misses_competitive_fixture ... ok
 test fc_sim_discipline_bridge_tests::domestic_suspension_does_not_block_continental_fixture ... ok
 test fc_sim_discipline_bridge_tests::friendly_fixture_does_not_serve_or_add_competitive_suspensions ... ok
-test fc_sim_discipline_bridge_tests::suspension_is_served_only_when_player_misses_competitive_fixture ... ok
 test fc_sim_discipline_bridge_tests::yellow_accumulation_creates_and_persists_domestic_suspension ... ok
 test fc_sim_discipline_bridge_tests::legacy_generic_ban_migrates_to_one_domestic_suspension ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 47 filtered out; finished in 0.06s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 50 filtered out; finished in 0.05s
 
 warning: variable does not need to be mutable
-    --> src\lib.rs:2099:13
+    --> src\lib.rs:2143:13
      |
-2099 |         let mut states: serde_json::Value = serde_json::from_str(player_states_json)
+2143 |         let mut states: serde_json::Value = serde_json::from_str(player_states_json)
      |             ----^^^^^^
      |             |
      |             help: remove this `mut`
@@ -60,14 +61,16 @@ warning: variable does not need to be mutable
      = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
 
 warning: `fc_sim_native` (lib test) generated 1 warning (run `cargo fix --lib -p fc_sim_native --tests` to apply 1 suggestion)
-    Finished `test` profile [optimized + debuginfo] target(s) in 0.69s
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.61s
      Running unittests src\lib.rs (native\target\debug\build\fc_sim_native/a2d991a342aa2855\out\fc_sim_native-a2d991a342aa2855.exe)
 
-running 2 tests
+running 4 tests
 test career_training_skill_mapping_tests::every_fc_sim_field_and_goalkeeper_training_attribute_maps_to_open_football ... ok
+test career_training_skill_mapping_tests::empty_or_partial_saved_career_skills_merge_with_source_baseline ... ok
+test career_training_skill_mapping_tests::empty_or_partial_saved_attributes_preserve_profile_ability_baseline ... ok
 test career_training_skill_mapping_tests::saved_career_skills_are_restored_into_the_match_player ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.05s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.04s
 
 [0%] FC_Sim focused checks and Release DLL build
 [INFO] PROJECT=D:\FC\FC_Sim
@@ -81,7 +84,7 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; fin
 [80%] STAGE=COPY_RELEASE_DLL
 [90%] STAGE=GENERATE_GDEXTENSION_CONFIG
 [100%] PASS: focused tests, native check, Release build, DLL install and hash verification
-[INFO] DLL=D:\FC\FC_Sim\dll\fc_sim_native.dll SIZE=10598912
+[INFO] DLL=D:\FC\FC_Sim\dll\fc_sim_native.dll SIZE=10601984
 [INFO] LOG=D:\FC\FC_Sim\Log\native_release_build.txt
 Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards balanced)
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
@@ -110,94 +113,34 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [TRAINING_REWARD_CHECK_OK] SUCCESS_BASELINE_PLAYER_STATE_SAVED
 [TRAINING_REWARD_CHECK_OK] SUCCESS_BASELINE_GROWTH_SAVED
 [FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
-[GameState] OPEN_FOOTBALL_TRAINING_RESULT native_id=4294110591 payload={"error":"Could not restore Open Football skills for cccc (4294110591): missing field `technical`","status":"CAREER_TRAINING_FAILED"}
-ERROR: [GameState] OPEN_FOOTBALL_TRAINING_FAILED native_id=4294110591 training=골 결정력 reason=Could not restore Open Football skills for cccc (4294110591): missing field `technical`
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] complete_training_reward (res://scripts/systems/fc_training_game_state.gd:405)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:147)
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_REWARD_COMMITTED: Could not restore Open Football skills for cccc (4294110591): missing field `technical`
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:151)
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_TRAINING_POINTS_20_TO_15
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:153)
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_OFFICIAL_SESSION_UPDATES_FITNESS_FROM_9000
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:156)
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_ACTUAL_OPEN_FOOTBALL_SKILLS_PERSISTED
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:158)
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_OFFICIAL_DEVELOPMENT_BLUEPRINT_PERSISTED
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:161)
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_OFFICIAL_TRAINING_SESSION_COUNT_PERSISTED
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:164)
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_CAREER_DATE_ADVANCED_ONE_DAY
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:166)
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_SESSION_HISTORY_STORES_ORIGINAL_SESSION_DATE
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:168)
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_GROWTH_SESSION_COUNT_INCREMENTED
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:171)
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_WEIGHTED_TRAINING_XP_TOTAL_PRESERVED
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:179)
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_PRIMARY_ATTRIBUTE_RECEIVES_WEIGHTED_SHARE
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:180)
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_SECONDARY_ATTRIBUTE_RECEIVES_WEIGHTED_SHARE
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:183)
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_RELATED_ATTRIBUTE_ALSO_RECEIVES_GROWTH
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:186)
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_TRAINING_FILE_PERSISTED
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:193)
+[FC_Sim][PlayerSkillMap] player=cccc id=4294110591 fm_position_group=FW source_finishing=58.0 source_long_shots=44.0 source_dribbling=56.0 source_positioning=45.0 source_decisions=54.0 source_composure=55.0 source_pace=61.0 mapped_finishing=12.05 mapped_long_shots=9.34 mapped_technique=12.05 mapped_off_the_ball=12.44 mapped_decisions=11.28 mapped_composure=11.47 mapped_pace=12.63 ca=103 pa=117
+[FC_Sim][CareerPlayerForceSelection] player=cccc native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
+[GameState] OPEN_FOOTBALL_TRAINING_RESULT native_id=4294110591 payload={"age_at_training":17,"current_ability":110,"growth_limits":"Open Football blueprint, age maturation, positional ceilings and potential ability","growth_xp_applied":18,"maturation_age":18.5,"native_id":4294110591,"official_engine":"PlayerTraining::train + PlayerTrainingResult::apply_to_player","player_state":{"condition":8946,"fitness":9005,"is_banned":false,"is_injured":false,"of_player_attributes":{"ability_marked_on_day":0,"ability_marker":0,"condition":8946,"current_ability":110,"current_reputation":0,"days_since_last_match":0,"discipline":{"awaiting":"Domestic","continental":{"suspension_matches":0,"yellow_card_running":0},"domestic":{"suspension_matches":0,"yellow_card_running":0}},"fitness":9005,"height":180,"home_reputation":0,"injury_count":0,"injury_days_remaining":0,"injury_proneness":0,"injury_type":null,"international_apps":0,"international_goals":0,"is_banned":false,"is_injured":false,"jadedness":16,"last_injury_body_part":0,"potential_ability":117,"recovery_days_remaining":0,"under_21_international_apps":0,"under_21_international_goals":0,"value":0,"weight":75,"world_reputation":0},"of_player_development":{"allocation":{"high":[7.010203838348389,8.755102157592773,11.663265228271484,12.051020622253418,11.663265228271484,8.173469543457031,11.857142448425293,9.336734771728516,6.040816307067871,7.2040815353393555,10.693877220153809,10.693877220153809,6.81632661819458,12.051020622253418,11.857142448425293,12.051020622253418,11.857142448425293,11.469388008117676,10.887755393981934,11.27550983428955,11.663265228271484,11.857142448425293,9.14285659790039,12.438775062561035,9.530611991882324,11.857142448425293,10.693877220153809,12.438775062561035,12.244897842407227,12.244897842407227,12.244897842407227,12.63265323638916,12.826530456542969,12.63265323638916,12.244897842407227,12.63265323638916,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"initial":[0.45601962136687263,0.0,4.6129461418401805,1.6054551571011553,0.08195807118780266,0.029311394052509515],"pace":[{"available":0.0,"last":null,"saturated":false},{"available":0.0,"last":null,"saturated":false},{"available":0.0,"last":null,"saturated":false},{"available":0.0,"last":null,"saturated":false},{"available":0.0,"last":null,"saturated":false},{"available":0.0,"last":null,"saturated":false}],"position":"Striker","prices":{"scale":18.99620080167674,"weights":[0.012199999764561653,0.020999999716877937,0.03590000048279762,0.09040000289678574,0.0608999989926815,0.011300000362098217,0.04560000076889992,0.01850000023841858,0.010400000028312206,0.020800000056624413,0.0024999999441206455,0.007799999788403511,0.005499999970197678,0.03359999880194664,0.0,0.04899999871850014,0.0,0.04439999908208847,0.012600000016391277,0.030899999663233757,0.008100000210106373,0.009600000455975533,0.01080000028014183,0.04690000042319298,0.007300000172108412,0.01119999960064888,0.015799999237060547,0.013299999758601189,0.08919999748468399,0.03350000083446503,0.021299999207258224,0.042500000447034836,0.0,0.06989999860525131,0.051500000059604645,0.0560000017285347,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},"recovery":[12.244897842407227,12.244897842407227,12.244897842407227,12.63265323638916,12.826530456542969,12.63265323638916,12.244897842407227,12.63265323638916],"remaining":[0.45601962136687263,0.0,4.6129461418401805,1.6054551571011553,0.08195807118780266,0.029311394052509515]},"blueprint":{"weights":[60,75,100,104,100,70,102,80,55,61,91,91,59,104,114,114,114,107,101,105,111,114,86,118,86,111,99,139,105,105,105,108,110,108,105,108,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"comparison":{"since":"2026-01-01","skills":[7.010203838348389,8.755102157592773,11.663265228271484,12.051020622253418,11.663265228271484,8.173469543457031,11.857142448425293,9.336734771728516,6.040816307067871,7.2040815353393555,10.693877220153809,10.693877220153809,6.81632661819458,12.051020622253418,11.857142448425293,12.051020622253418,11.857142448425293,11.469388008117676,10.887755393981934,11.27550983428955,11.663265228271484,11.857142448425293,9.14285659790039,12.438775062561035,9.530611991882324,11.857142448425293,10.693877220153809,12.438775062561035,12.244897842407227,12.244897842407227,12.244897842407227,12.63265323638916,12.826530456542969,12.63265323638916,12.244897842407227,12.63265323638916,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},"football":{"banked":[0.0,0.0,0.0,0.0,0.0]},"layoff":{"given_back":[0.0,0.0],"idle_weeks":0,"worked":true},"ledger":{"followed":false,"last":{"banked":0.0,"change":[[0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0]],"fitting_minutes":0.0,"minutes":0.0,"outgrown_minutes":0.0},"season":2025,"this":{"banked":0.0,"change":[[0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0]],"fitting_minutes":0.0,"minutes":0.0,"outgrown_minutes":0.0}},"opening":{"Ahead":{"judgement":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"keeper_pressure":0.0,"keeping":0.40922215580940247,"levels":[7.010203838348389,8.755102157592773,11.663265228271484,12.051020622253418,11.663265228271484,8.173469543457031,11.857142448425293,9.336734771728516,6.040816307067871,0.0,0.0,0.0,6.81632661819458,12.051020622253418,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,12.051020622253418,11.469388008117676,10.887755393981934,11.27550983428955,12.438775062561035,9.530611991882324,11.857142448425293,10.693877220153809],"mental":0.44766777753829956,"secondary":30601646499,"technical":0.6543225646018982}},"pace":{"available":0.0,"last":null,"saturated":false},"physical":{"developing":0.245658278465271,"peaks":[165,165,165,170,172,170,186,191]},"preparation":{"experience":0.0,"last":null,"recent":0.0},"timing":{"years":1.5}},"of_player_load":{"form_rating":0.0,"friendly_minutes_last_30":0.0,"high_intensity_load_7":3.200000047683716,"last_decay_day_ordinal":0,"last_match_load":0.0,"matches_last_14_bits":0,"minutes_last_30":0.0,"minutes_last_7":0.0,"physical_load_30":16.0,"physical_load_7":16.0,"recovery_debt":2.496000051498413},"of_player_skills":{"goalkeeping":{"aerial_reach":0.0,"command_of_area":0.0,"communication":0.0,"eccentricity":0.0,"first_touch":0.0,"handling":0.0,"kicking":0.0,"one_on_ones":0.0,"passing":0.0,"punching":0.0,"reflexes":0.0,"rushing_out":0.0,"throwing":0.0},"mental":{"aggression":11.857142448425293,"anticipation":12.051020622253418,"bravery":11.857142448425293,"composure":11.469388008117676,"concentration":10.887755393981934,"decisions":11.27550983428955,"determination":11.663265228271484,"flair":11.857142448425293,"leadership":9.14285659790039,"off_the_ball":12.438775062561035,"positioning":9.530611991882324,"teamwork":11.857142448425293,"vision":10.693877220153809,"work_rate":12.438775062561035},"physical":{"acceleration":12.244897842407227,"agility":12.244897842407227,"balance":12.244897842407227,"jumping":12.63265323638916,"match_readiness":0.5,"natural_fitness":12.826530456542969,"pace":12.63265323638916,"stamina":12.244897842407227,"strength":12.63265323638916},"technical":{"corners":7.010203838348389,"crossing":8.755102157592773,"dribbling":11.663265228271484,"finishing":12.051020622253418,"first_touch":11.663265228271484,"free_kicks":8.173469543457031,"heading":11.857142448425293,"long_shots":9.336734771728516,"long_throws":6.040816307067871,"marking":7.2040815353393555,"passing":10.693877220153809,"penalty_taking":10.693877220153809,"tackling":6.81632661819458,"technique":12.051020622253418}},"of_player_training":{"sessions_completed":1,"training_performance":9.647720336914062}},"potential_ability":117,"skills_after":{"goalkeeping":{"aerial_reach":0.0,"command_of_area":0.0,"communication":0.0,"eccentricity":0.0,"first_touch":0.0,"handling":0.0,"kicking":0.0,"one_on_ones":0.0,"passing":0.0,"punching":0.0,"reflexes":0.0,"rushing_out":0.0,"throwing":0.0},"mental":{"aggression":11.857142448425293,"anticipation":12.051020622253418,"bravery":11.857142448425293,"composure":11.469388008117676,"concentration":10.887755393981934,"decisions":11.27550983428955,"determination":11.663265228271484,"flair":11.857142448425293,"leadership":9.14285659790039,"off_the_ball":12.438775062561035,"positioning":9.530611991882324,"teamwork":11.857142448425293,"vision":10.693877220153809,"work_rate":12.438775062561035},"physical":{"acceleration":12.244897842407227,"agility":12.244897842407227,"balance":12.244897842407227,"jumping":12.63265323638916,"match_readiness":0.5,"natural_fitness":12.826530456542969,"pace":12.63265323638916,"stamina":12.244897842407227,"strength":12.63265323638916},"technical":{"corners":7.010203838348389,"crossing":8.755102157592773,"dribbling":11.663265228271484,"finishing":12.051020622253418,"first_touch":11.663265228271484,"free_kicks":8.173469543457031,"heading":11.857142448425293,"long_shots":9.336734771728516,"long_throws":6.040816307067871,"marking":7.2040815353393555,"passing":10.693877220153809,"penalty_taking":10.693877220153809,"tackling":6.81632661819458,"technique":12.051020622253418}},"skills_before":{"goalkeeping":{"aerial_reach":0.0,"command_of_area":0.0,"communication":0.0,"eccentricity":0.0,"first_touch":0.0,"handling":0.0,"kicking":0.0,"one_on_ones":0.0,"passing":0.0,"punching":0.0,"reflexes":0.0,"rushing_out":0.0,"throwing":0.0},"mental":{"aggression":11.857142448425293,"anticipation":12.051020622253418,"bravery":11.857142448425293,"composure":11.469388008117676,"concentration":10.887755393981934,"decisions":11.27550983428955,"determination":11.663265228271484,"flair":11.857142448425293,"leadership":9.14285659790039,"off_the_ball":12.438775062561035,"positioning":9.530611991882324,"teamwork":11.857142448425293,"vision":10.693877220153809,"work_rate":12.438775062561035},"physical":{"acceleration":12.244897842407227,"agility":12.244897842407227,"balance":12.244897842407227,"jumping":12.63265323638916,"match_readiness":0.0,"natural_fitness":12.826530456542969,"pace":12.63265323638916,"stamina":12.244897842407227,"strength":12.63265323638916},"technical":{"corners":7.010203838348389,"crossing":8.755102157592773,"dribbling":11.663265228271484,"finishing":12.051020622253418,"first_touch":11.663265228271484,"free_kicks":8.173469543457031,"heading":11.857142448425293,"long_shots":9.336734771728516,"long_throws":6.040816307067871,"marking":7.2040815353393555,"passing":10.693877220153809,"penalty_taking":10.693877220153809,"tackling":6.81632661819458,"technique":12.051020622253418}},"status":"CAREER_TRAINING_OK","training_date":"2026-01-01","training_name":"골 결정력","training_performance":9.647720336914062,"training_sessions_completed":1}
+[PlayerCareerGrowth] TRAINING_PROGRESS_RECORDED native_id=4294110591 session=training_4294110591_1168115 attributes=11
+[GameState] OFFICIAL_TRAINING_APPLIED name=골 결정력 native_id=4294110591 xp=18 gains=0 engine=OpenFootball2
+[TRAINING_REWARD_CHECK_OK] SUCCESS_REWARD_COMMITTED: 
+[TRAINING_REWARD_CHECK_OK] SUCCESS_TRAINING_POINTS_20_TO_15
+[TRAINING_REWARD_CHECK_OK] SUCCESS_OFFICIAL_SESSION_UPDATES_FITNESS_FROM_9000
+[TRAINING_REWARD_CHECK_OK] SUCCESS_ACTUAL_OPEN_FOOTBALL_SKILLS_PERSISTED
+[TRAINING_REWARD_CHECK_OK] SUCCESS_OFFICIAL_DEVELOPMENT_BLUEPRINT_PERSISTED
+[TRAINING_REWARD_CHECK_OK] SUCCESS_OFFICIAL_TRAINING_SESSION_COUNT_PERSISTED
+[TRAINING_REWARD_CHECK_OK] SUCCESS_CAREER_DATE_ADVANCED_ONE_DAY
+[TRAINING_REWARD_CHECK_OK] SUCCESS_SESSION_HISTORY_STORES_ORIGINAL_SESSION_DATE
+[TRAINING_REWARD_CHECK_OK] SUCCESS_GROWTH_SESSION_COUNT_INCREMENTED
+[TRAINING_REWARD_CHECK_OK] SUCCESS_WEIGHTED_TRAINING_XP_TOTAL_PRESERVED
+[TRAINING_REWARD_CHECK_OK] SUCCESS_PRIMARY_ATTRIBUTE_RECEIVES_WEIGHTED_SHARE
+[TRAINING_REWARD_CHECK_OK] SUCCESS_SECONDARY_ATTRIBUTE_RECEIVES_WEIGHTED_SHARE
+[TRAINING_REWARD_CHECK_OK] SUCCESS_RELATED_ATTRIBUTE_ALSO_RECEIVES_GROWTH
+[TRAINING_REWARD_CHECK_OK] SUCCESS_TRAINING_FILE_PERSISTED
 [TRAINING_REWARD_CHECK_OK] SUCCESS_PLAYER_STATE_FILE_PERSISTED_WITH_OFFICIAL_FITNESS
-ERROR: [TRAINING_REWARD_CHECK_FAILED] SUCCESS_GROWTH_FILE_PERSISTED
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _check (res://tools/verify_fc_training_reward_integration.gd:22)
-       [1] _run (res://tools/verify_fc_training_reward_integration.gd:201)
+[TRAINING_REWARD_CHECK_OK] SUCCESS_GROWTH_FILE_PERSISTED
 [TRAINING_REWARD_CHECK_OK] ROLLBACK_BASELINE_TRAINING_FILE_SAVED
 [TRAINING_REWARD_CHECK_OK] ROLLBACK_BASELINE_PLAYER_STATE_SAVED
 [TRAINING_REWARD_CHECK_OK] ROLLBACK_BASELINE_GROWTH_SAVED
-[FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=9000 fitness=8500 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
-[GameState] OPEN_FOOTBALL_TRAINING_RESULT native_id=4294110591 payload={"error":"Could not restore Open Football skills for cccc (4294110591): missing field `technical`","status":"CAREER_TRAINING_FAILED"}
-ERROR: [GameState] OPEN_FOOTBALL_TRAINING_FAILED native_id=4294110591 training=프리킥 reason=Could not restore Open Football skills for cccc (4294110591): missing field `technical`
+[FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=8946 fitness=8500 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=cccc id=4294110591 fm_position_group=FW source_finishing=58.0 source_long_shots=44.0 source_dribbling=56.0 source_positioning=45.0 source_decisions=54.0 source_composure=55.0 source_pace=61.0 mapped_finishing=12.05 mapped_long_shots=9.34 mapped_technique=12.05 mapped_off_the_ball=12.44 mapped_decisions=11.28 mapped_composure=11.47 mapped_pace=12.63 ca=103 pa=117
+[GameState] OPEN_FOOTBALL_TRAINING_RESULT native_id=4294110591 payload={"error":"Could not restore Open Football attributes for cccc (4294110591): invalid type: floating point `0.0`, expected i32","status":"CAREER_TRAINING_FAILED"}
+ERROR: [GameState] OPEN_FOOTBALL_TRAINING_FAILED native_id=4294110591 training=프리킥 reason=Could not restore Open Football attributes for cccc (4294110591): invalid type: floating point `0.0`, expected i32
    at: push_error (core/variant/variant_utility.cpp:1023)
    GDScript backtrace (most recent call first):
        [0] complete_training_reward (res://scripts/systems/fc_training_game_state.gd:405)
@@ -210,9 +153,10 @@ ERROR: [GameState] OPEN_FOOTBALL_TRAINING_FAILED native_id=4294110591 training=�
 [TRAINING_REWARD_CHECK_OK] ROLLBACK_PLAYER_STATE_FILE_RESTORED
 [TRAINING_REWARD_CHECK_OK] ROLLBACK_GROWTH_FILE_UNCHANGED
 [TRAINING_REWARD_CHECK_OK] STATE_FAILURE_BASELINE_SAVED
-[FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=9000 fitness=8200 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
-[GameState] OPEN_FOOTBALL_TRAINING_RESULT native_id=4294110591 payload={"error":"Could not restore Open Football skills for cccc (4294110591): missing field `technical`","status":"CAREER_TRAINING_FAILED"}
-ERROR: [GameState] OPEN_FOOTBALL_TRAINING_FAILED native_id=4294110591 training=드리블 reason=Could not restore Open Football skills for cccc (4294110591): missing field `technical`
+[FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=8946 fitness=8200 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=cccc id=4294110591 fm_position_group=FW source_finishing=58.0 source_long_shots=44.0 source_dribbling=56.0 source_positioning=45.0 source_decisions=54.0 source_composure=55.0 source_pace=61.0 mapped_finishing=12.05 mapped_long_shots=9.34 mapped_technique=12.05 mapped_off_the_ball=12.44 mapped_decisions=11.28 mapped_composure=11.47 mapped_pace=12.63 ca=103 pa=117
+[GameState] OPEN_FOOTBALL_TRAINING_RESULT native_id=4294110591 payload={"error":"Could not restore Open Football attributes for cccc (4294110591): invalid type: floating point `0.0`, expected i32","status":"CAREER_TRAINING_FAILED"}
+ERROR: [GameState] OPEN_FOOTBALL_TRAINING_FAILED native_id=4294110591 training=드리블 reason=Could not restore Open Football attributes for cccc (4294110591): invalid type: floating point `0.0`, expected i32
    at: push_error (core/variant/variant_utility.cpp:1023)
    GDScript backtrace (most recent call first):
        [0] complete_training_reward (res://scripts/systems/fc_training_game_state.gd:405)
@@ -223,20 +167,296 @@ ERROR: [GameState] OPEN_FOOTBALL_TRAINING_FAILED native_id=4294110591 training=�
 [TRAINING_REWARD_CHECK_OK] PLAYER_STATE_SAVE_FAILURE_LEAVES_GROWTH_UNCHANGED
 [TRAINING_REWARD_CHECK_OK] FROZEN_SOURCE_ATTRIBUTES_UNCHANGED
 [TRAINING_REWARD_CHECK_OK] ISOLATED_TEST_FILES_REMOVED
-[FC_TRAINING_REWARD_INTEGRATION_VERIFY_FAILED] failures=15
-[FAILURE] SUCCESS_REWARD_COMMITTED: Could not restore Open Football skills for cccc (4294110591): missing field `technical`
-[FAILURE] SUCCESS_TRAINING_POINTS_20_TO_15
-[FAILURE] SUCCESS_OFFICIAL_SESSION_UPDATES_FITNESS_FROM_9000
-[FAILURE] SUCCESS_ACTUAL_OPEN_FOOTBALL_SKILLS_PERSISTED
-[FAILURE] SUCCESS_OFFICIAL_DEVELOPMENT_BLUEPRINT_PERSISTED
-[FAILURE] SUCCESS_OFFICIAL_TRAINING_SESSION_COUNT_PERSISTED
-[FAILURE] SUCCESS_CAREER_DATE_ADVANCED_ONE_DAY
-[FAILURE] SUCCESS_SESSION_HISTORY_STORES_ORIGINAL_SESSION_DATE
-[FAILURE] SUCCESS_GROWTH_SESSION_COUNT_INCREMENTED
-[FAILURE] SUCCESS_WEIGHTED_TRAINING_XP_TOTAL_PRESERVED
-[FAILURE] SUCCESS_PRIMARY_ATTRIBUTE_RECEIVES_WEIGHTED_SHARE
-[FAILURE] SUCCESS_SECONDARY_ATTRIBUTE_RECEIVES_WEIGHTED_SHARE
-[FAILURE] SUCCESS_RELATED_ATTRIBUTE_ALSO_RECEIVES_GROWTH
-[FAILURE] SUCCESS_TRAINING_FILE_PERSISTED
-[FAILURE] SUCCESS_GROWTH_FILE_PERSISTED
-[FAIL] STAGE=TRAINING_REWARD_PERSISTENCE_AND_ROLLBACK EXIT_CODE=1 CAUSE=Training XP, fitness, date, weekly limits, or rollback integration failed.
+[FC_TRAINING_REWARD_INTEGRATION_VERIFY_OK] success_path=true rollback_path=true official_training=true actual_skills_persisted=true real_saves_touched=false source_attributes_changed=false match_simulation=false
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards balanced)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 integration=GDExtension loaded; Open Football core linked
+[CareerProfile] PROFILE_LOADED name=cccc club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
+[AudioSettings] AUDIO_PREFERENCES_APPLIED volume=1.00 muted=false
+[MatchBalanceSettings] READY values={"box_approach":0.479999989271164,"box_strike":0.649999985471368,"evasion_edge":0.849999981001019,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.819999981671572,"shot_settle_ms":900000.0} source=USER_CONFIG
+[SeasonSchedule] SOURCE_LOADED path=res://data/k_league_2027/season_schedule_2027.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+[TRAINING_GROWTH_CHECK_OK] TRAINING_GROWTH_AUTOLOADS_AVAILABLE
+[TRAINING_GROWTH_CHECK_OK] FIELD_PROFILE_EXISTS_골 결정력
+[TRAINING_GROWTH_CHECK_OK] GK_PROFILE_EXISTS_골 결정력
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_골 결정력_1
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_골 결정력_1
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_골 결정력_2
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_골 결정력_2
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_골 결정력_7
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_골 결정력_7
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_골 결정력_13
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_골 결정력_13
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_골 결정력_100
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_골 결정력_100
+[TRAINING_GROWTH_CHECK_OK] FIELD_PROFILE_EXISTS_프리킥
+[TRAINING_GROWTH_CHECK_OK] GK_PROFILE_EXISTS_프리킥
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_프리킥_1
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_프리킥_1
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_프리킥_2
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_프리킥_2
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_프리킥_7
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_프리킥_7
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_프리킥_13
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_프리킥_13
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_프리킥_100
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_프리킥_100
+[TRAINING_GROWTH_CHECK_OK] FIELD_PROFILE_EXISTS_중거리 슈팅
+[TRAINING_GROWTH_CHECK_OK] GK_PROFILE_EXISTS_중거리 슈팅
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_중거리 슈팅_1
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_중거리 슈팅_1
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_중거리 슈팅_2
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_중거리 슈팅_2
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_중거리 슈팅_7
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_중거리 슈팅_7
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_중거리 슈팅_13
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_중거리 슈팅_13
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_중거리 슈팅_100
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_중거리 슈팅_100
+[TRAINING_GROWTH_CHECK_OK] FIELD_PROFILE_EXISTS_드리블
+[TRAINING_GROWTH_CHECK_OK] GK_PROFILE_EXISTS_드리블
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_드리블_1
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_드리블_1
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_드리블_2
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_드리블_2
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_드리블_7
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_드리블_7
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_드리블_13
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_드리블_13
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_드리블_100
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_드리블_100
+[TRAINING_GROWTH_CHECK_OK] FIELD_PROFILE_EXISTS_크로스
+[TRAINING_GROWTH_CHECK_OK] GK_PROFILE_EXISTS_크로스
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_크로스_1
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_크로스_1
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_크로스_2
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_크로스_2
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_크로스_7
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_크로스_7
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_크로스_13
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_크로스_13
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_크로스_100
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_크로스_100
+[TRAINING_GROWTH_CHECK_OK] FIELD_PROFILE_EXISTS_스피드
+[TRAINING_GROWTH_CHECK_OK] GK_PROFILE_EXISTS_스피드
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_스피드_1
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_스피드_1
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_스피드_2
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_스피드_2
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_스피드_7
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_스피드_7
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_스피드_13
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_스피드_13
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_스피드_100
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_스피드_100
+[TRAINING_GROWTH_CHECK_OK] FIELD_PROFILE_EXISTS_근력(스테미너)
+[TRAINING_GROWTH_CHECK_OK] GK_PROFILE_EXISTS_근력(스테미너)
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_근력(스테미너)_1
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_근력(스테미너)_1
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_근력(스테미너)_2
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_근력(스테미너)_2
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_근력(스테미너)_7
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_근력(스테미너)_7
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_근력(스테미너)_13
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_근력(스테미너)_13
+[TRAINING_GROWTH_CHECK_OK] FIELD_XP_CONSERVED_근력(스테미너)_100
+[TRAINING_GROWTH_CHECK_OK] GK_XP_CONSERVED_근력(스테미너)_100
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_corners
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_crossing
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_dribbling
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_finishing
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_first_touch
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_free_kick_taking
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_heading
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_long_shots
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_long_throws
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_marking
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_passing
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_penalty_taking
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_tackling
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_technique
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_aggression
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_anticipation
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_bravery
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_composure
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_concentration
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_decisions
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_determination
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_flair
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_leadership
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_off_the_ball
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_positioning
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_teamwork
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_vision
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_work_rate
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_acceleration
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_agility
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_balance
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_jumping_reach
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_natural_fitness
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_pace
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_stamina
+[TRAINING_GROWTH_CHECK_OK] FIELD_ATTRIBUTE_HAS_TRAINING_PATH_strength
+[TRAINING_GROWTH_CHECK_OK] GK_ATTRIBUTE_HAS_TRAINING_PATH_aerial_reach
+[TRAINING_GROWTH_CHECK_OK] GK_ATTRIBUTE_HAS_TRAINING_PATH_command_of_area
+[TRAINING_GROWTH_CHECK_OK] GK_ATTRIBUTE_HAS_TRAINING_PATH_communication
+[TRAINING_GROWTH_CHECK_OK] GK_ATTRIBUTE_HAS_TRAINING_PATH_eccentricity
+[TRAINING_GROWTH_CHECK_OK] GK_ATTRIBUTE_HAS_TRAINING_PATH_handling
+[TRAINING_GROWTH_CHECK_OK] GK_ATTRIBUTE_HAS_TRAINING_PATH_kicking
+[TRAINING_GROWTH_CHECK_OK] GK_ATTRIBUTE_HAS_TRAINING_PATH_one_on_ones
+[TRAINING_GROWTH_CHECK_OK] GK_ATTRIBUTE_HAS_TRAINING_PATH_reflexes
+[TRAINING_GROWTH_CHECK_OK] GK_ATTRIBUTE_HAS_TRAINING_PATH_rushing_out
+[TRAINING_GROWTH_CHECK_OK] GK_ATTRIBUTE_HAS_TRAINING_PATH_punching
+[TRAINING_GROWTH_CHECK_OK] GK_ATTRIBUTE_HAS_TRAINING_PATH_throwing
+[FC_TRAINING_GROWTH_DISTRIBUTION_VERIFY_OK] seven_drills=true field_attributes_covered=true goalkeeper_attributes_covered=true xp_conserved=true source_attributes_changed=false match_simulation=false
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards balanced)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 integration=GDExtension loaded; Open Football core linked
+[CareerProfile] PROFILE_LOADED name=cccc club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
+[AudioSettings] AUDIO_PREFERENCES_APPLIED volume=1.00 muted=false
+[MatchBalanceSettings] READY values={"box_approach":0.479999989271164,"box_strike":0.649999985471368,"evasion_edge":0.849999981001019,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.819999981671572,"shot_settle_ms":900000.0} source=USER_CONFIG
+[SeasonSchedule] SOURCE_LOADED path=res://data/k_league_2027/season_schedule_2027.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+[OFFICIAL_TRAINING_CHECK_OK] AUTOLOADS_AVAILABLE
+[OFFICIAL_TRAINING_CHECK_OK] CAREER_ID_AND_FROZEN_SOURCE_ATTRIBUTES_VALID
+[OFFICIAL_TRAINING_CHECK_OK] OFFICIAL_OPEN_FOOTBALL_TRAINING_API_AVAILABLE
+[FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=cccc id=4294110591 fm_position_group=FW source_finishing=58.0 source_long_shots=44.0 source_dribbling=56.0 source_positioning=45.0 source_decisions=54.0 source_composure=55.0 source_pace=61.0 mapped_finishing=12.05 mapped_long_shots=9.34 mapped_technique=12.05 mapped_off_the_ball=12.44 mapped_decisions=11.28 mapped_composure=11.47 mapped_pace=12.63 ca=60 pa=200
+[FC_Sim][CareerPlayerForceSelection] player=cccc native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
+[FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=cccc id=4294110591 fm_position_group=FW source_finishing=58.0 source_long_shots=44.0 source_dribbling=56.0 source_positioning=45.0 source_decisions=54.0 source_composure=55.0 source_pace=61.0 mapped_finishing=12.05 mapped_long_shots=9.34 mapped_technique=12.05 mapped_off_the_ball=12.44 mapped_decisions=11.28 mapped_composure=11.47 mapped_pace=12.63 ca=60 pa=200
+[FC_Sim][CareerPlayerForceSelection] player=cccc native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
+[OFFICIAL_TRAINING_CHECK_OK] YOUNG_PLAYER_OFFICIAL_TRAINING_APPLIED: 
+[OFFICIAL_TRAINING_CHECK_OK] OLDER_PLAYER_OFFICIAL_TRAINING_APPLIED: 
+[FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=cccc id=4294110591 fm_position_group=FW source_finishing=58.0 source_long_shots=44.0 source_dribbling=56.0 source_positioning=45.0 source_decisions=54.0 source_composure=55.0 source_pace=61.0 mapped_finishing=12.05 mapped_long_shots=9.34 mapped_technique=12.05 mapped_off_the_ball=12.44 mapped_decisions=11.28 mapped_composure=11.47 mapped_pace=12.63 ca=60 pa=200
+[FC_Sim][CareerPlayerForceSelection] player=cccc native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
+[OFFICIAL_TRAINING_CHECK_OK] OFFICIAL_TRAINING_DRILL_골 결정력
+[FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=cccc id=4294110591 fm_position_group=FW source_finishing=58.0 source_long_shots=44.0 source_dribbling=56.0 source_positioning=45.0 source_decisions=54.0 source_composure=55.0 source_pace=61.0 mapped_finishing=12.05 mapped_long_shots=9.34 mapped_technique=12.05 mapped_off_the_ball=12.44 mapped_decisions=11.28 mapped_composure=11.47 mapped_pace=12.63 ca=60 pa=200
+[FC_Sim][CareerPlayerForceSelection] player=cccc native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
+[OFFICIAL_TRAINING_CHECK_OK] OFFICIAL_TRAINING_DRILL_프리킥
+[FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=cccc id=4294110591 fm_position_group=FW source_finishing=58.0 source_long_shots=44.0 source_dribbling=56.0 source_positioning=45.0 source_decisions=54.0 source_composure=55.0 source_pace=61.0 mapped_finishing=12.05 mapped_long_shots=9.34 mapped_technique=12.05 mapped_off_the_ball=12.44 mapped_decisions=11.28 mapped_composure=11.47 mapped_pace=12.63 ca=60 pa=200
+[FC_Sim][CareerPlayerForceSelection] player=cccc native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
+[OFFICIAL_TRAINING_CHECK_OK] OFFICIAL_TRAINING_DRILL_중거리 슈팅
+[FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=cccc id=4294110591 fm_position_group=FW source_finishing=58.0 source_long_shots=44.0 source_dribbling=56.0 source_positioning=45.0 source_decisions=54.0 source_composure=55.0 source_pace=61.0 mapped_finishing=12.05 mapped_long_shots=9.34 mapped_technique=12.05 mapped_off_the_ball=12.44 mapped_decisions=11.28 mapped_composure=11.47 mapped_pace=12.63 ca=60 pa=200
+[FC_Sim][CareerPlayerForceSelection] player=cccc native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
+[OFFICIAL_TRAINING_CHECK_OK] OFFICIAL_TRAINING_DRILL_드리블
+[FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=cccc id=4294110591 fm_position_group=FW source_finishing=58.0 source_long_shots=44.0 source_dribbling=56.0 source_positioning=45.0 source_decisions=54.0 source_composure=55.0 source_pace=61.0 mapped_finishing=12.05 mapped_long_shots=9.34 mapped_technique=12.05 mapped_off_the_ball=12.44 mapped_decisions=11.28 mapped_composure=11.47 mapped_pace=12.63 ca=60 pa=200
+[FC_Sim][CareerPlayerForceSelection] player=cccc native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
+[OFFICIAL_TRAINING_CHECK_OK] OFFICIAL_TRAINING_DRILL_크로스
+[FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=cccc id=4294110591 fm_position_group=FW source_finishing=58.0 source_long_shots=44.0 source_dribbling=56.0 source_positioning=45.0 source_decisions=54.0 source_composure=55.0 source_pace=61.0 mapped_finishing=12.05 mapped_long_shots=9.34 mapped_technique=12.05 mapped_off_the_ball=12.44 mapped_decisions=11.28 mapped_composure=11.47 mapped_pace=12.63 ca=60 pa=200
+[FC_Sim][CareerPlayerForceSelection] player=cccc native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
+[OFFICIAL_TRAINING_CHECK_OK] OFFICIAL_TRAINING_DRILL_스피드
+[FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=cccc id=4294110591 fm_position_group=FW source_finishing=58.0 source_long_shots=44.0 source_dribbling=56.0 source_positioning=45.0 source_decisions=54.0 source_composure=55.0 source_pace=61.0 mapped_finishing=12.05 mapped_long_shots=9.34 mapped_technique=12.05 mapped_off_the_ball=12.44 mapped_decisions=11.28 mapped_composure=11.47 mapped_pace=12.63 ca=60 pa=200
+[FC_Sim][CareerPlayerForceSelection] player=cccc native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
+[OFFICIAL_TRAINING_CHECK_OK] OFFICIAL_TRAINING_DRILL_근력(스테미너)
+[OFFICIAL_TRAINING_CHECK_OK] ALL_SEVEN_FC_SIM_DRILLS_CALL_OFFICIAL_TRAINING
+[OFFICIAL_TRAINING_CHECK_OK] OPEN_FOOTBALL_RECEIVES_YOUNG_AGE
+[OFFICIAL_TRAINING_CHECK_OK] OPEN_FOOTBALL_RECEIVES_OLDER_AGE
+[OFFICIAL_TRAINING_CHECK_OK] CURRENT_AND_POTENTIAL_ABILITY_PASSED_TO_ENGINE
+[OFFICIAL_TRAINING_CHECK_OK] ACTUAL_OPEN_FOOTBALL_SKILL_VALUES_INCREASE
+[OFFICIAL_TRAINING_CHECK_OK] AGE_CHANGES_OPEN_FOOTBALL_MATURATION_CURVE young_delta=0.165688 old_delta=0.000000
+[OFFICIAL_TRAINING_CHECK_OK] TRAINING_RESULT_EXPOSES_REAL_ATTRIBUTE_GAINS
+[FC_Sim][PlayerStateMap] player=cccc native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
+[FC_Sim][PlayerSkillMap] player=cccc id=4294110591 fm_position_group=FW source_finishing=99.0 source_long_shots=99.0 source_dribbling=99.0 source_positioning=99.0 source_decisions=99.0 source_composure=99.0 source_pace=99.0 mapped_finishing=20.00 mapped_long_shots=20.00 mapped_technique=20.00 mapped_off_the_ball=20.00 mapped_decisions=20.00 mapped_composure=20.00 mapped_pace=20.00 ca=1 pa=1
+[FC_Sim][CareerPlayerForceSelection] player=cccc native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
+[OFFICIAL_TRAINING_CHECK_OK] POTENTIAL_CAP_TRAINING_EXECUTED
+[OFFICIAL_TRAINING_CHECK_OK] OPEN_FOOTBALL_POTENTIAL_ABILITY_CAP_PREVENTS_GROWTH
+[OFFICIAL_TRAINING_CHECK_OK] ACTUAL_SKILL_VALUES_EXPORTED_FOR_CAREER_SAVE
+[OFFICIAL_TRAINING_CHECK_OK] OFFICIAL_DEVELOPMENT_BLUEPRINT_AND_LEDGER_EXPORTED
+[OFFICIAL_TRAINING_CHECK_OK] OFFICIAL_TRAINING_SESSION_COUNT_EXPORTED
+[OFFICIAL_TRAINING_CHECK_OK] ISOLATED_TRAINING_SAVE_DIRECTORY_CREATED
+[OFFICIAL_TRAINING_CHECK_OK] OFFICIAL_TRAINING_STATE_SAVED
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[OFFICIAL_TRAINING_CHECK_OK] OFFICIAL_TRAINING_STATE_RELOADED
+[OFFICIAL_TRAINING_CHECK_OK] ACTUAL_SKILLS_SURVIVE_SAVE_RELOAD
+[OFFICIAL_TRAINING_CHECK_OK] DEVELOPMENT_LIMITS_AND_LEDGER_SURVIVE_SAVE_RELOAD
+[OFFICIAL_TRAINING_CHECK_OK] PLAYER_UI_READS_PERSISTED_OPEN_FOOTBALL_SKILLS
+[FC_TRAINING_OFFICIAL_GROWTH_VERIFY_OK] official_api=true actual_skills=true age_maturation=true potential_cap=true save_reload=true match_simulation=false
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards balanced)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 integration=GDExtension loaded; Open Football core linked
+[CareerProfile] PROFILE_LOADED name=cccc club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
+[AudioSettings] AUDIO_PREFERENCES_APPLIED volume=1.00 muted=false
+[MatchBalanceSettings] READY values={"box_approach":0.479999989271164,"box_strike":0.649999985471368,"evasion_edge":0.849999981001019,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.819999981671572,"shot_settle_ms":900000.0} source=USER_CONFIG
+[SeasonSchedule] SOURCE_LOADED path=res://data/k_league_2027/season_schedule_2027.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+[FixturePersistence] [10%] ISOLATED_PATHS_OK run_id=career_lifecycle_verify_1614_25634
+[FixturePersistence] [20%] FIXTURE_CONTEXT_OK fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA career_native_id=4294110591
+[FixtureMatchRunner] NATIVE_RESULT_DIAGNOSTICS fixture=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA duration_ms=5400000 metadata_players=0 stat_players=22 frames=0 events=0 player_states_present=false career_metadata_found=false career_stats_found=true
+[PlayerCareerStats] MATCH_RECORDED id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA season=2027 players=22 substitutions=0
+[SeasonSchedule] FIXTURE_COMPLETED id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA
+[FixtureMatchRunner] FIXTURE_RESULT_COMMITTED id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA score=1.0-0.0 players=22
+[FixturePersistence] [35%] PRODUCTION_RUNNER_PATH_OK api=simulate_fixture_match_data calls=1 career_player_payload=true
+[FixturePersistence] [50%] IN_MEMORY_COMMIT_OK players=22 career_matches=1 source=FixtureMatchRunner.play_fixture
+[PlayerCareerStats] loaded matches=1 schema=1
+[SeasonSchedule] SOURCE_LOADED path=user://fc_sim_season1_career_lifecycle_verify_1614_25634_season_schedule.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixturePersistence] [75%] SAVE_RELOAD_OK player_stats=true schedule=true
+[FixturePersistence] [90%] IDEMPOTENT_RECOVERY_OK duplicate_record_prevented=true native_calls=1
+[FixturePersistence] [100%] FIXTURE_PERSISTENCE_VERIFY_COMPLETE fixture_id=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards balanced)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 integration=GDExtension loaded; Open Football core linked
+[CareerProfile] PROFILE_LOADED name=cccc club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=1 schema=1
+[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
+[AudioSettings] AUDIO_PREFERENCES_APPLIED volume=1.00 muted=false
+[MatchBalanceSettings] READY values={"box_approach":0.479999989271164,"box_strike":0.649999985471368,"evasion_edge":0.849999981001019,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.819999981671572,"shot_settle_ms":900000.0} source=USER_CONFIG
+[SeasonSchedule] SOURCE_LOADED path=user://fc_sim_season1_career_lifecycle_verify_1614_25634_season_schedule.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+[PlayerCareerState] MATCH_PHYSICAL_STATE_APPLIED fixture=__open_football_physical_state_idempotency__ players=1 idempotent=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerPhysicalState] PHYSICAL_STATE_PERSISTENCE_OK fixture_idempotency=true open_football_physical_and_development_fields=true save_reload=true original_state_restored=true
+[0%] FC_SIM_NATIVE_DLL_RUNTIME_VERIFICATION
+ROOT=D:\FC\FC_Sim
+LOG=D:\FC\FC_Sim\Log\verify_native_dll_runtime_20261227_153612.txt
+[10%] CHECK_GODOT
+[20%] CHECK_NATIVE_FILES
+[30%] CHECK_NATIVE_PROBE
+[45%] RUN_GODOT_HEADLESS
+COMMAND="D:\godot\Godot_v472.exe" --headless --path "D:\FC\FC_Sim" --quit-after 10
+[INFO] Launching main scene for 10 frames only; no match simulation is requested.
+[80%] VERIFY_NATIVE_LOAD_MARKER
+[100%] PASS: Native DLL loaded and runtime probe completed.
+STAGE=COMPLETE
+EXIT_CODE=0
+LOG=D:\FC\FC_Sim\Log\verify_native_dll_runtime_20261227_153612.txt
+----- NATIVE LOAD RESULT -----
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 integration=GDExtension loaded; Open Football core linked
+----- END RESULT -----
+[100%] PASS: recovery, discipline, official training skill growth, age/potential limits, save/reload, fixture commit, physical/development-state persistence, Native Release and DLL load.
+[INFO] Official PlayerTraining::train and PlayerTrainingResult::apply_to_player are connected to all seven FC_Sim drills.
+[INFO] No full match simulation or live match ticks were run.
