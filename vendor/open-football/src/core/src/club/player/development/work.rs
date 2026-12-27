@@ -16,6 +16,7 @@ use crate::club::player::training::observation::{GrowthObservation, TrainingObse
 use crate::utils::DateUtils;
 use crate::{PlayerPositionType, PlayerSkills};
 use chrono::NaiveDate;
+use serde::{Deserialize, Serialize};
 
 /// What one session gave one player: repetitions of each attribute, and
 /// their quality (the coach who took him, the facility, how well he
@@ -70,7 +71,7 @@ impl SessionWork {
 /// How much recent practice a player can bring into his next game, and
 /// how far sustained, well-prepared football has advanced his development.
 /// Only the preparation fades. Neither figure grants a skill or a minute.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
 pub(super) struct MatchPreparation {
     last: Option<NaiveDate>,
     recent: f32,
@@ -160,7 +161,7 @@ impl Absorption {
 /// Effective training and match work can arrive in bursts. Limit how
 /// quickly it can become lasting ability, using the remaining skill-derived
 /// gap. Unused room expires, so a long break cannot fund a breakout week.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 pub(super) struct DevelopmentPace {
     pub(super) last: Option<NaiveDate>,
     pub(super) available: f64,
