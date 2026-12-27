@@ -1,6 +1,7 @@
 extends PopupPanel
 
 @export var balance_editable := true
+@export_multiline var balance_lock_message := "경기 중 변경이 불가능합니다. 밸런스 설정은 커리어 홈에서 변경해 주세요."
 
 var _setting_controls: Dictionary = {}
 var _status: Label
@@ -61,7 +62,7 @@ func _build_screen() -> void:
 		tabs.current_tab = 0
 		var lock_note := Label.new()
 		lock_note.name = "BalanceLockMessage"
-		lock_note.text = "경기 중 변경이 불가능합니다. 밸런스 설정은 커리어 홈에서 변경해 주세요."
+		lock_note.text = balance_lock_message
 		lock_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lock_note.add_theme_color_override("font_color", Color("#f2c879"))
 		layout.add_child(lock_note)
