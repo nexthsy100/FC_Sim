@@ -384,6 +384,7 @@ func _begin_half_time_ui() -> void:
 	if _half_time_waiting_ui:
 		return
 	_half_time_waiting_ui = true
+	print("[FC_SIM_LOG_PHASE] HALF_TIME first_half_complete=true second_half_started=false")
 	_start_button.text = "선수 이동 중..."
 	_start_button.disabled = true
 	_status_label.text = "하프타임 · 선수들이 후반 진형으로 이동합니다."
@@ -436,6 +437,7 @@ func _start_second_half_from_ui() -> void:
 		push_error("[MatchStart] SECOND_HALF_START_FAILED " + reason)
 		return
 	_half_time_waiting_ui = false
+	print("[FC_SIM_LOG_PHASE] SECOND_HALF started=true")
 	_start_button.text = "후반 진행 중..."
 	_start_button.disabled = true
 	_live_accumulator = 0.0
@@ -508,6 +510,7 @@ func _process(delta: float) -> void:
 			var finished := FixtureMatchRunner.finish_live_fixture(_fixture_id, _live_session_id)
 			_started = false
 			if bool(finished.get("success", false)):
+				print("[FC_SIM_LOG_PHASE] MATCH_FINISHED result_saved=true")
 				_live_session_id = 0
 				_status_label.text = "경기 종료 · 결과와 선수 기록 저장 완료"
 				_clock_label.text = "경기 종료"
