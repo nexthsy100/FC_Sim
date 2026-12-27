@@ -481,8 +481,8 @@ impl SubstitutionBreak {
     /// `substitution` row of the player-teleport census that was watching for
     /// exactly this.
     ///
-    /// The entrance itself remains visible for [`Self::RUN_MS`]. For a
-    /// penalty restart only, the remaining walk is not part of the picture:
+    /// The entrance itself remains visible for [`Self::RUN_MS`]. The
+    /// remaining walk to the inherited slot is not part of the picture:
     /// place the incoming player on the inherited formation slot, or on the
     /// already-formed penalty station when a penalty is live. The entrance
     /// remains visible; only the unshown tactical walk is removed. The outgoing
