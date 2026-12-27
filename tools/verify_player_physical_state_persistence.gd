@@ -14,7 +14,7 @@ func _run() -> void:
 		_fail("player_career_state_not_ready")
 		return
 
-	var players: Array = TestDatabase.players
+	var players: Array = TestDatabase.get_players_for_team("SUWON_BLUEWINGS")
 	var probe_native_id := 0
 	for player in players:
 		if player is Dictionary and bool(player.get("is_real_player", true)):
@@ -103,7 +103,6 @@ func _run() -> void:
 	if int(reloaded_player.get("condition", 0)) != 7654 or float(reloaded_player.get("of_player_load", {}).get("physical_load_7", 0.0)) != 93.25:
 		reload_store.free()
 		_fail("physical_state_save_reload_value_mismatch")
-		reload_store.free()
 		return
 	reload_store.free()
 
