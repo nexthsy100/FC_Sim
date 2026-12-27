@@ -105,7 +105,7 @@ This document records port status and verification evidence; it does not imply t
 - [x] FC_Sim keeper beyond-reach detail diagnostic restored behind `match-logs`, capped at 128 samples.
 - [x] The 2.0.0 interception lane snapshot, possession control/carry semantics, SkillBands conversion, keeper reaction/reach model, and RestartQuiet movement guard were retained rather than overwritten with older code.
 - [x] Local compile, focused tests, Native Release build, Godot 4.7.2 project scan, and Native DLL runtime-load verification passed on 2026-12-27 (`Log/open_football_2_upgrade_verify.txt`, exit code 0).
-- [ ] Remaining 32 overlapping files still require semantic audit.
+- [ ] Remaining 31 overlapping files still require semantic audit.
 - [ ] Live-match log validation for the restored interception and keeper diagnostics; in particular, confirm numeric `tick` and `shooter_id` values in `[FC_Sim][KeeperBeyondReach]`.
 
 
@@ -142,3 +142,14 @@ Reviewed `match/engine/ball/ball/tick.rs` against the stable FC_Sim implementati
 - Source correction commit: `a5712dfe22995090840ea59126a076bfec370586`.
 - Verification-contract commit: `691fced577552472ca2ae1d49e1c32dea604382f`.
 - Follow-up verification passed on 2026-12-27: `SHOT_FATE_RESTART_STATE_CONTRACT`, focused Rust tests, native checks, Release DLL build/install/hash verification, Godot 4.7.2 project scan, and Native DLL runtime load (`status=LOADED`). No full match simulation was run. The actual in-match ShotFate outcome distribution still requires a match log.
+
+
+### Tick driver audit — 2026-12-27
+
+Reviewed `match/engine/engine/tick/driver.rs` against the stable FC_Sim branch and the exact Open Football v2.0.0 source commit.
+
+- The upgrade branch preserves the upstream v2.0.0 gameplay phase order in both `game_tick_light` and `game_tick_inner`: ball update, pending set-piece/save-credit work, player processing, event dispatch, smother resolution, goal reset, and keeper capture remain in their upstream positions.
+- The FC_Sim delta in this file is diagnostic instrumentation only: the motion diagnostic now receives ball position and match time, and player motion tracing receives pre-move velocity plus the pre-boundary-clamp position. These values are sampled under `match-logs` and do not feed movement, ownership, event, or restart decisions.
+- The full-tick smother resolution and the upstream light-tick handling are retained; no FC gameplay block needed to be transplanted from the stable file.
+- No source change was made. This is a source-level semantic audit only; no new compile/test/runtime verification is claimed.
+- Semantic audit remaining count reduced from 32 to 31.
