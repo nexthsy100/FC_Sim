@@ -176,7 +176,7 @@ func _run() -> void:
 					_check(preparation_tabs.get_tab_title(0) == "사운드" and preparation_tabs.get_tab_title(1) == "크레딧" and preparation_tabs.get_tab_title(2) == "밸런스", "PREPARATION_TAB_LAYOUT_MATCHES_CAREER")
 					_check(preparation_tabs.get_tab_bar().is_tab_disabled(2), "PREPARATION_BALANCE_TAB_BUTTON_DISABLED")
 				var preparation_notice := preparation_popup.get_node_or_null("BalanceLockMessage") as Label
-				_check(preparation_notice != null and preparation_notice.text.contains("경기 중 변경이 불가능합니다"), "PREPARATION_BALANCE_LOCK_MESSAGE")
+				_check(preparation_notice != null and preparation_notice.text.contains("경기 준비 단계에서는 밸런스 설정을 변경할 수 없습니다"), "PREPARATION_BALANCE_LOCK_MESSAGE")
 			preparation_screen.queue_free()
 			await process_frame
 
