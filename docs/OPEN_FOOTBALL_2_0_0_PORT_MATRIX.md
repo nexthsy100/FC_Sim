@@ -260,7 +260,8 @@ Reviewed the upgrade-branch versions of `match/mod.rs`, `match/engine/engine/mod
 - The wrapper runs three existing isolated checks in sequence: native live-session creation/initial snapshot/cancel with zero ticks; engine and UI half-time transition tests using a synthetic half-time snapshot; and match-screen entry smoke verification without creating a live session.
 - The wrapper sets `FC_SIM_SAFE_VERIFY=1`, checks the expected branch and Godot 4.7.2/native DLL prerequisites, collects stage output in `Log/open_football_2_runtime_readiness.txt`, and verifies explicit no-simulation success markers.
 - This gate does not run a full match, advance match time, or authorize a match batch. It does not yet validate live-match diagnostic values; that still requires a separately approved short in-game session/log check.
-- [ ] User-run bounded runtime readiness verification and inspect its integrated/child logs.
+- [x] User-run bounded runtime readiness verification and integrated/child-log inspection passed on 2026-12-27 (`Log/open_football_2_runtime_readiness.txt`, exit code 0). Verified zero-tick native session create/cancel, halftime engine/UI transition, and actual match-screen initialization with 11 positioned starters, live API availability, pre-kickoff clock/score, and no live session or simulation start (`Log/match_screen_entry_smoke.txt`, `MATCH_SCREEN_ENTRY_OK`). No full match simulation or match-clock progression was run.
+- [ ] Short real in-game runtime regression check: validate live player/ball movement, possession/action command consumption, stoppage/restart progression, and halftime pause/reposition/resume using a user-started short session. Capture bounded `match-logs` diagnostics and verify no career/result persistence side effects.
 
 
 ### Match-screen runtime readiness follow-up — 2026-12-27
