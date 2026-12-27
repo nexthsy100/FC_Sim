@@ -16,7 +16,7 @@ pub(super) type Amounts = [f64; Group::COUNT];
 /// accumulating many small differences over an entire career.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub(super) struct Prices {
-    #[serde(with = "super::serde_array")]
+    #[serde(serialize_with = "super::serde_array::DevelopmentArray::serialize", deserialize_with = "super::serde_array::DevelopmentArray::deserialize")]
     weights: Ratings,
     scale: f64,
 }
