@@ -15,8 +15,8 @@ func _check(condition: bool, label: String) -> void:
 		push_error("[TRAINING_GROWTH_CHECK_FAILED] " + label)
 
 func _run() -> void:
-	var game_state := root.get_node_or_null("GameState")
-	var profile := root.get_node_or_null("CareerProfile")
+	var game_state: Variant = root.get_node_or_null("GameState")
+	var profile: Variant = root.get_node_or_null("CareerProfile")
 	_check(game_state != null and profile != null, "TRAINING_GROWTH_AUTOLOADS_AVAILABLE")
 	if game_state == null or profile == null:
 		_finish()
