@@ -4804,6 +4804,29 @@ mod fc_sim_discipline_bridge_tests {
     }
 
     #[test]
+    fn legacy_generic_ban_migrates_to_one_domestic_suspension() {
+        let (row, native_id) = sample_roster_player();
+        let states = json!({
+            "__fixture_competition_family": "domestic",
+            (native_id.to_string()): {
+                "condition": 7000,
+                "fitness": 8000,
+                "is_injured": false,
+                "is_banned": true,
+                "of_player_attributes": {
+                    "condition": 7000,
+                    "fitness": 8000,
+                    "is_banned": true
+                }
+            }
+        });
+        let player = build_fm_player_for_selection(&row, &states)
+            .expect("legacy banned player state builds");
+        assert!(player.player_attributes.is_banned);
+        assert_eq!(player.player_attributes.discipline.domestic.suspension_matches, 1);
+    }
+
+    #[test]
     fn yellow_accumulation_creates_and_persists_domestic_suspension() {
         let (row, native_id) = sample_roster_player();
         let mut states = json!({"__fixture_competition_family": "domestic"});
