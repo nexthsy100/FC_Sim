@@ -4,7 +4,7 @@ extends Node
 
 const SAVE_PATH := "user://player_career_state.json"
 var save_path: String = SAVE_PATH
-const SCHEMA_VERSION := 2
+const SCHEMA_VERSION := 3
 const DEFAULT_CONDITION := 9000
 const DEFAULT_FITNESS := 9000
 const MAX_VALUE := 10000
@@ -40,7 +40,7 @@ func load_state() -> bool:
 			return false
 		var parsed: Variant = JSON.parse_string(file.get_as_text())
 		file.close()
-		if not parsed is Dictionary or int(parsed.get("schema_version", 0)) not in [1, SCHEMA_VERSION]:
+		if not parsed is Dictionary or int(parsed.get("schema_version", 0)) not in [1, 2, SCHEMA_VERSION]:
 			load_error = "선수 상태 저장 파일의 스키마가 올바르지 않습니다."
 			return false
 		var saved_applied: Variant = parsed.get("applied_fixture_ids", {})
@@ -86,6 +86,8 @@ func _default_state() -> Dictionary:
 		"is_injured": false,
 		"is_banned": false,
 		"of_player_attributes": {},
+		"of_player_skills": {},
+		"of_player_training": {},
 		"of_player_load": {},
 		"of_player_development": {}
 	}
@@ -95,6 +97,12 @@ func _sanitize_state(value: Dictionary) -> Dictionary:
 	var of_attributes: Variant = value.get("of_player_attributes", {})
 	if not of_attributes is Dictionary:
 		of_attributes = {}
+	var of_skills: Variant = value.get("of_player_skills", {})
+	if not of_skills is Dictionary:
+		of_skills = {}
+	var of_training: Variant = value.get("of_player_training", {})
+	if not of_training is Dictionary:
+		of_training = {}
 	var of_load: Variant = value.get("of_player_load", {})
 	if not of_load is Dictionary:
 		of_load = {}
@@ -107,6 +115,8 @@ func _sanitize_state(value: Dictionary) -> Dictionary:
 		"is_injured": bool(value.get("is_injured", false)),
 		"is_banned": bool(value.get("is_banned", false)),
 		"of_player_attributes": of_attributes.duplicate(true),
+		"of_player_skills": of_skills.duplicate(true),
+		"of_player_training": of_training.duplicate(true),
 		"of_player_load": of_load.duplicate(true),
 		"of_player_development": of_development.duplicate(true)
 	}
@@ -191,6 +201,8 @@ func apply_match_physical_states(fixture_id: String, updates: Dictionary) -> boo
 		merged["is_injured"] = sanitized["is_injured"]
 		merged["is_banned"] = sanitized["is_banned"]
 		merged["of_player_attributes"] = sanitized["of_player_attributes"]
+		merged["of_player_skills"] = sanitized["of_player_skills"]
+		merged["of_player_training"] = sanitized["of_player_training"]
 		merged["of_player_load"] = sanitized["of_player_load"]
 		merged["of_player_development"] = sanitized["of_player_development"]
 		player_states[str(native_id)] = merged
