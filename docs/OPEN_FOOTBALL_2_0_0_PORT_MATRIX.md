@@ -105,7 +105,7 @@ This document records port status and verification evidence; it does not imply t
 - [x] FC_Sim keeper beyond-reach detail diagnostic restored behind `match-logs`, capped at 128 samples.
 - [x] The 2.0.0 interception lane snapshot, possession control/carry semantics, SkillBands conversion, keeper reaction/reach model, and RestartQuiet movement guard were retained rather than overwritten with older code.
 - [x] Local compile, focused tests, Native Release build, Godot 4.7.2 project scan, and Native DLL runtime-load verification passed on 2026-12-27 (`Log/open_football_2_upgrade_verify.txt`, exit code 0).
-- [ ] Remaining 31 overlapping files still require semantic audit.
+- [ ] Remaining 30 overlapping files still require semantic audit.
 - [ ] Live-match log validation for the restored interception and keeper diagnostics; in particular, confirm numeric `tick` and `shooter_id` values in `[FC_Sim][KeeperBeyondReach]`.
 
 
@@ -153,3 +153,16 @@ Reviewed `match/engine/engine/tick/driver.rs` against the stable FC_Sim branch a
 - The full-tick smother resolution and the upstream light-tick handling are retained; no FC gameplay block needed to be transplanted from the stable file.
 - No source change was made. This is a source-level semantic audit only; no new compile/test/runtime verification is claimed.
 - Semantic audit remaining count reduced from 32 to 31.
+
+
+### Match lifecycle audit — 2026-12-27
+
+Reviewed `match/engine/engine/run/lifecycle.rs` against the stable FC_Sim baseline and the exact Open Football v2.0.0 implementation.
+
+- The upstream period-loop work is retained in `PeriodRunner`: dead-time handling, goal/substitution window advancement, coach evaluation, tactical refresh, live ticks, medical substitutions, substitution review/look, and period finalization remain in the same order.
+- The FC_Sim `LiveMatchSession` wraps the period runner and state manager to support bounded advances, snapshots, queued user actions, and explicit half-time pause/reposition/resume. The existing `play_with_config` compatibility entry point still drains a session to completion.
+- The half-time path deliberately performs the interval hook once, swaps ends once, pauses simulation while the presentation layer relocates players, then resets the period clock/ball and assigns the second-half kickoff only after the relocation gate passes. Extra-time interval handling continues through the normal state-manager finish path.
+- The FC clock separates the compressed match clock (180 ms per period iteration) from the 10 ms simulation tick. The period runner checks penalty continuation against the next simulation tick after the period clock has reached its boundary; this preserves the FC clock contract rather than copying the upstream 10 ms clock expression verbatim.
+- Added `bounded_advance_preserves_period_state_across_calls`, which verifies two one-iteration advances preserve the same live period runner and advance match-clock/simulation-tick counters exactly once each. Added this focused test to `tools\\verify_open_football_2_upgrade.bat`.
+- No gameplay algorithm or match-balance value was changed. This is a source audit plus a new focused test; the test has not yet been run locally.
+- Semantic audit remaining count reduced from 31 to 30.
