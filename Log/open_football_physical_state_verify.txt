@@ -1,15 +1,14 @@
 [FC_Sim] Open Football post-match physical state verification
 [INFO] No full match simulation. Native unit tests, Godot persistence test, DLL load only.
 [INFO] Expected branch=upgrade/open-football-2.0.0
-   Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
-    Finished `test` profile [optimized + debuginfo] target(s) in 1m 14s
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.69s
      Running unittests src\lib.rs (native\target\debug\build\fc_sim_native/a2d991a342aa2855\out\fc_sim_native-a2d991a342aa2855.exe)
 
 running 2 tests
 test fc_sim_physical_state_bridge_tests::player_load_payload_restores_every_open_football_load_field ... ok
 test fc_sim_physical_state_bridge_tests::official_post_match_exertion_updates_and_exports_player_physical_state ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.05s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.03s
 
 [0%] FC_Sim focused checks and Release DLL build
 [INFO] PROJECT=D:\FC\FC_Sim
