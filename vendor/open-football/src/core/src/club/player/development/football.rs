@@ -9,11 +9,12 @@ use crate::club::player::player::Player;
 use crate::utils::DateUtils;
 use crate::{PlayerPositionType, PlayerSkills};
 use chrono::NaiveDate;
+use serde::{Deserialize, Serialize};
 
 /// Football banked per maturation family, each in 0..1: a share of what a
 /// career needs to open the part of a family that only matches build. It
 /// never fades and a change of club does not touch it.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 pub struct BankedFootball {
     banked: [f32; MaturationGroup::COUNT],
 }
