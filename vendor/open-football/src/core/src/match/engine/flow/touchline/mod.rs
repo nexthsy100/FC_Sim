@@ -19,11 +19,10 @@
 //! * The bench is a real row of men standing in the run-off in front of their
 //!   dugout ([`Bench`]), drawn by the recorder for the whole match.
 //! * A substitution opens a [`SubstitutionBreak`]: play stops for the entrance
-//!   shot. The incoming player is shown running onto the pitch; when the shot
-//!   ends, the engine completes his placement at the inherited tactical slot
-//!   immediately. The outgoing player continues toward the dugout in the
-//!   background. Nobody waits for the incoming player to walk the remaining
-//!   distance before play can resume.
+//!   shot. The incoming player is shown running onto the pitch. For a penalty
+//!   restart only, the engine completes his placement at the inherited penalty
+//!   station when the shot ends; ordinary substitutions keep their existing
+//!   run-in. The outgoing player continues toward the dugout in the background.
 //! * The ROSTER, meanwhile, changes on the tick the decision is made, exactly
 //!   as it always did — see the note on [`changeover`] for why that half
 //!   cannot be deferred with the other. When the window closes the man who
