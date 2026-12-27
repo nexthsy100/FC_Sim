@@ -1,10 +1,13 @@
-extends Control
+extends PopupPanel
+
+@export var balance_editable := true
 
 var _setting_controls: Dictionary = {}
 var _status: Label
 
 
 func _ready() -> void:
+	size = Vector2i(920, 1600)
 	_build_screen()
 
 
@@ -29,7 +32,7 @@ func _build_screen() -> void:
 	var header := HBoxContainer.new()
 	layout.add_child(header)
 	var back := Button.new()
-	back.text = "뒤로"
+	back.text = "닫기"
 	back.custom_minimum_size = Vector2(104, 56)
 	back.pressed.connect(_go_back)
 	header.add_child(back)
@@ -53,6 +56,14 @@ func _build_screen() -> void:
 	tabs.set_tab_title(1, "크레딧")
 	tabs.set_tab_title(2, "밸런스")
 	tabs.current_tab = 2
+	tabs.get_tab_bar().set_tab_disabled(2, not balance_editable)
+	if not balance_editable:
+		var lock_note := Label.new()
+		lock_note.name = "BalanceLockMessage"
+		lock_note.text = "경기 중 변경이 불가능합니다. 밸런스 설정은 커리어 홈에서 변경해 주세요."
+		lock_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lock_note.add_theme_color_override("font_color", Color("#f2c879"))
+		layout.add_child(lock_note)
 
 
 func _build_sound_tab() -> Control:
@@ -407,7 +418,5 @@ func _reset_all_settings() -> void:
 
 
 func _go_back() -> void:
-	var target := MatchBalanceSettings.return_scene_path
-	if target.is_empty():
-		target = "res://scenes/game_start.tscn"
-	get_tree().change_scene_to_file(target)
+	hide()
+	queue_free()
