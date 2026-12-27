@@ -10,6 +10,27 @@ const TRAINING_POINTS_COST := 5
 const TRAINING_CYCLE_MAX_SESSIONS := 3
 const PLAYABLE_TRAINING := ["골 결정력", "프리킥", "중거리 슈팅", "드리블", "크로스", "스피드", "근력(스테미너)"]
 
+# Training growth pathways. Weights are relative relevance, not direct attribute points.
+# Every outfield attribute is reachable through at least one of the seven existing drills.
+const FIELD_TRAINING_GROWTH := {
+	"골 결정력": {"primary": ["finishing", "penalty_taking", "heading"], "secondary": ["first_touch", "composure", "decisions", "anticipation"], "support": ["off_the_ball", "concentration", "positioning", "balance"]},
+	"프리킥": {"primary": ["free_kick_taking", "technique", "corners"], "secondary": ["crossing", "passing", "vision", "composure"], "support": ["decisions", "concentration", "long_throws", "balance"]},
+	"중거리 슈팅": {"primary": ["long_shots", "technique", "finishing"], "secondary": ["composure", "decisions", "concentration", "anticipation"], "support": ["heading", "first_touch", "balance", "positioning"]},
+	"드리블": {"primary": ["dribbling", "first_touch", "technique"], "secondary": ["agility", "flair", "acceleration", "balance"], "support": ["vision", "decisions", "composure", "off_the_ball"]},
+	"크로스": {"primary": ["crossing", "passing", "vision"], "secondary": ["corners", "first_touch", "technique", "off_the_ball"], "support": ["teamwork", "decisions", "positioning", "long_throws", "heading"]},
+	"스피드": {"primary": ["pace", "acceleration", "agility"], "secondary": ["stamina", "natural_fitness", "work_rate", "balance"], "support": ["jumping_reach", "anticipation", "concentration", "marking", "tackling", "bravery"]},
+	"근력(스테미너)": {"primary": ["strength", "stamina", "natural_fitness"], "secondary": ["jumping_reach", "balance", "heading", "aggression"], "support": ["bravery", "determination", "work_rate", "leadership", "teamwork", "marking", "tackling"]}
+}
+const GOALKEEPER_TRAINING_GROWTH := {
+	"골 결정력": {"primary": ["reflexes", "handling", "one_on_ones"], "secondary": ["command_of_area", "aerial_reach"], "support": ["communication", "eccentricity"]},
+	"프리킥": {"primary": ["kicking", "throwing"], "secondary": ["communication", "decisions"], "support": ["eccentricity", "composure"]},
+	"중거리 슈팅": {"primary": ["reflexes", "handling"], "secondary": ["one_on_ones", "positioning"], "support": ["command_of_area", "concentration"]},
+	"드리블": {"primary": ["rushing_out", "one_on_ones"], "secondary": ["kicking", "agility"], "support": ["reflexes", "decisions", "composure"]},
+	"크로스": {"primary": ["aerial_reach", "command_of_area", "handling"], "secondary": ["communication", "punching"], "support": ["throwing", "positioning", "eccentricity"]},
+	"스피드": {"primary": ["rushing_out", "one_on_ones", "reflexes"], "secondary": ["agility", "acceleration"], "support": ["handling", "concentration", "anticipation"]},
+	"근력(스테미너)": {"primary": ["aerial_reach", "punching", "strength"], "secondary": ["command_of_area", "jumping_reach"], "support": ["communication", "bravery", "natural_fitness"]}
+}
+
 var _data: Dictionary = {}
 var loaded := false
 var load_error := ""
@@ -261,6 +282,48 @@ func _map_attribute_key(key: String) -> String:
 		_:
 			return ""
 
+
+func _build_weighted_training_growth(training_name: String, total_xp: int, is_goalkeeper: bool) -> Array[Dictionary]:
+	var profiles: Dictionary = GOALKEEPER_TRAINING_GROWTH if is_goalkeeper else FIELD_TRAINING_GROWTH
+	var profile: Dictionary = profiles.get(_canonical_training_name(training_name), {})
+	if profile.is_empty() or total_xp <= 0:
+		return []
+	var groups: Array = [
+		{"keys": profile.get("primary", []), "share": 0.50},
+		{"keys": profile.get("secondary", []), "share": 0.30},
+		{"keys": profile.get("support", []), "share": 0.20}
+	]
+	var result: Array[Dictionary] = []
+	var remaining := total_xp
+	for group_index in range(groups.size()):
+		var group: Dictionary = groups[group_index]
+		var keys: Array = group.get("keys", [])
+		if keys.is_empty():
+			continue
+		var group_xp := remaining if group_index == groups.size() - 1 else mini(remaining, roundi(float(total_xp) * float(group.get("share", 0.0))))
+		if group_xp <= 0:
+			continue
+		var base_each := int(group_xp / keys.size())
+		var remainder := group_xp % keys.size()
+		for key_index in range(keys.size()):
+			var amount := base_each + (1 if key_index < remainder else 0)
+			if amount > 0:
+				result.append({"key": str(keys[key_index]), "xp": amount})
+		remaining -= group_xp
+	if remaining > 0 and not result.is_empty():
+		result[0]["xp"] = int(result[0]["xp"]) + remaining
+	return result
+
+
+func get_training_growth_preview(training_name: String, position: String = "FW") -> Dictionary:
+	var normalized := _canonical_training_name(training_name)
+	if not FIELD_TRAINING_GROWTH.has(normalized):
+		return {}
+	var is_goalkeeper := position.strip_edges().to_upper() == "GK"
+	var profiles: Dictionary = GOALKEEPER_TRAINING_GROWTH if is_goalkeeper else FIELD_TRAINING_GROWTH
+	return profiles.get(normalized, {}).duplicate(true)
+
+
 func complete_training_reward(earned_exp: int, stat_key: String, earned_stat_xp: int,
 		secondary_stat_key: String, secondary_stat_xp: int, fitness_cost: int,
 		history_entry: Dictionary, additional_growths: Array = []) -> Dictionary:
@@ -277,22 +340,17 @@ func complete_training_reward(earned_exp: int, stat_key: String, earned_stat_xp:
 	if get_training_points() < fitness_cost:
 		return {"success": false, "reason": "훈련 포인트가 부족합니다.", "growth": {}}
 	var native_id := int(CareerProfile.get_profile().get("native_id", 0))
-	var growth_items: Array[Dictionary] = []
-	var primary_key := _map_attribute_key(stat_key)
-	if primary_key.is_empty() or earned_stat_xp <= 0:
-		return {"success": false, "reason": "성장 능력치 키를 FC_Sim 능력치에 연결할 수 없습니다: " + stat_key, "growth": {}}
-	growth_items.append({"key": primary_key, "xp": earned_stat_xp})
-	if secondary_stat_xp > 0:
-		var secondary_key := _map_attribute_key(secondary_stat_key)
-		if not secondary_key.is_empty():
-			growth_items.append({"key": secondary_key, "xp": secondary_stat_xp})
+	var requested_growth_xp := earned_stat_xp + secondary_stat_xp
 	for item in additional_growths:
-		if not item is Dictionary:
-			continue
-		var mapped_key := _map_attribute_key(str(item.get("key", "")))
-		var amount := int(item.get("xp", 0))
-		if not mapped_key.is_empty() and amount > 0:
-			growth_items.append({"key": mapped_key, "xp": amount})
+		if item is Dictionary:
+			requested_growth_xp += maxi(0, int(item.get("xp", 0)))
+	if requested_growth_xp <= 0:
+		return {"success": false, "reason": "훈련 성장 EXP가 0 이하입니다.", "growth": {}}
+	var profile_position := str(CareerProfile.get_profile().get("position", "FW"))
+	var growth_items := _build_weighted_training_growth(training_name, requested_growth_xp,
+		profile_position.strip_edges().to_upper() == "GK")
+	if growth_items.is_empty():
+		return {"success": false, "reason": "훈련별 능력치 성장 경로를 찾을 수 없습니다: " + training_name, "growth": {}}
 	var combined: Dictionary = {}
 	for item in growth_items:
 		var key := str(item.get("key", ""))
