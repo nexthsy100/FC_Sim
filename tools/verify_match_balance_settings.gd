@@ -167,7 +167,7 @@ func _run() -> void:
 			if live_dialog != null:
 				var balance_button := live_dialog.get_node_or_null("MatchSettingsNotice/BalanceTabButton") as Button
 				_check(balance_button != null and balance_button.disabled, "IN_MATCH_BALANCE_TAB_DISABLED")
-				var notice := live_dialog.get_node_or_null("MatchSettingsNotice/Label") as Label
+				var notice := live_dialog.get_node_or_null("MatchSettingsNotice/LockMessage") as Label
 				_check(notice != null and notice.text.contains("경기 중 변경이 불가능합니다"), "IN_MATCH_BALANCE_LOCK_MESSAGE")
 				var live_sliders: Array[HSlider] = []
 				_collect_sliders(live_dialog, live_sliders)
@@ -223,7 +223,7 @@ func _run() -> void:
 
 func _finish() -> void:
 	if failures.is_empty():
-		print("[MATCH_BALANCE_SETTINGS_VERIFY_OK] settings=7 balance_sliders=7 sound_volume=1 tabs=3 in_match_balance_disabled=true live_update_ui=false native_extension=true native_extension=true live_match_started=false match_ticks=0")
+		print("[MATCH_BALANCE_SETTINGS_VERIFY_OK] settings=7 balance_sliders=7 sound_volume=1 tabs=3 in_match_balance_disabled=true live_update_ui=false native_extension=true live_match_started=false match_ticks=0")
 		quit(0)
 	else:
 		print("[MATCH_BALANCE_SETTINGS_VERIFY_FAILED] failures=", failures.size())
