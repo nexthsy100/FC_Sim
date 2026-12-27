@@ -2320,7 +2320,7 @@ mod career_training_skill_mapping_tests {
             baseline.player_attributes.potential_ability);
 
         let partial_state = serde_json::json!({
-            (native_id.to_string()): {"of_player_attributes": {"fitness": 7000}}
+            (native_id.to_string()): {"of_player_attributes": {"height": 190}}
         });
         let partial_restored = build_fm_player_for_selection(&row, &partial_state)
             .expect("partial saved attributes merge with defaults");
@@ -2328,7 +2328,9 @@ mod career_training_skill_mapping_tests {
             baseline.player_attributes.current_ability);
         assert_eq!(partial_restored.player_attributes.potential_ability,
             baseline.player_attributes.potential_ability);
-        assert_eq!(partial_restored.player_attributes.fitness, 7000);
+        assert_eq!(partial_restored.player_attributes.height, 190);
+        // FC_Sim's compact condition/fitness fields intentionally remain
+        // authoritative over the corresponding Open Football snapshot fields.
     }
 
     #[test]
