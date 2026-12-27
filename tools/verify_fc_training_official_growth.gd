@@ -134,6 +134,17 @@ func _run() -> void:
 		_finish()
 		return
 
+	var all_drills_passed := true
+	var is_keeper := str(profile.get("position", "FW")).to_upper() == "GK"
+	for drill_name in game_state.PLAYABLE_TRAINING:
+		var drill_items: Array[Dictionary] = game_state._build_weighted_training_growth(
+			str(drill_name), 100, is_keeper)
+		var drill_result := _call_native(runtime, young_profile, native_id, str(drill_name), drill_items)
+		var drill_ok := str(drill_result.get("status", "")) == "CAREER_TRAINING_OK"
+		all_drills_passed = all_drills_passed and drill_ok
+		_check(drill_ok, "OFFICIAL_TRAINING_DRILL_" + str(drill_name))
+	_check(all_drills_passed, "ALL_SEVEN_FC_SIM_DRILLS_CALL_OFFICIAL_TRAINING")
+
 	var expected_young_age := 17
 	var expected_old_age := 33
 	_check(int(young_result.get("age_at_training", -1)) == expected_young_age,
