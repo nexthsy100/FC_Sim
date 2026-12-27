@@ -27,7 +27,11 @@ mod substitution_slot_tests {
         let live_station = Vector3::new(300.0, 180.0, 0.0);
         let formation = Vector3::new(120.0, 90.0, 0.0);
         assert_eq!(
-            Substitutions::substitution_slot(live_station, formation, Some(PassOriginRestart::Penalty)),
+            Substitutions::substitution_slot(
+                live_station,
+                formation,
+                Some(PassOriginRestart::Penalty),
+            ),
             live_station
         );
     }
@@ -37,7 +41,11 @@ mod substitution_slot_tests {
         let live_position = Vector3::new(300.0, 180.0, 0.0);
         let formation = Vector3::new(120.0, 90.0, 0.0);
         assert_eq!(
-            Substitutions::substitution_slot(live_position, formation, Some(PassOriginRestart::OpenPlay)),
+            Substitutions::substitution_slot(
+                live_position,
+                formation,
+                Some(PassOriginRestart::OpenPlay),
+            ),
             formation
         );
     }
@@ -873,16 +881,6 @@ impl Substitutions {
         )
     }
 
-    /// Execute a single substitution: save stats, swap players, update
-    /// context, and open the window the change is PLAYED OUT in.
-    ///
-    /// The roster half is unchanged and still happens here, on the tick the
-    /// decision is made — see the module note on
-    /// [`changeover`](super::super::flow::touchline::changeover) for
-    /// why the two halves cannot be reordered. What is new is the last block:
-    /// the two men are left standing at either end of a walk, play is stopped
-    /// for the beats the camera spends on them, and nothing else on the pitch
-    /// moves while it does.
     /// Choose the position a substitute inherits. A penalty is already
     /// formed before the substitution animation starts, so preserve the
     /// outgoing player's live station rather than sending the replacement
@@ -899,6 +897,16 @@ impl Substitutions {
         }
     }
 
+    /// Execute a single substitution: save stats, swap players, update
+    /// context, and open the window the change is PLAYED OUT in.
+    ///
+    /// The roster half is unchanged and still happens here, on the tick the
+    /// decision is made — see the module note on
+    /// [`changeover`](super::super::flow::touchline::changeover) for
+    /// why the two halves cannot be reordered. What is new is the last block:
+    /// the two men are left standing at either end of a walk, play is stopped
+    /// for the beats the camera spends on them, and nothing else on the pitch
+    /// moves while it does.
     fn execute_substitution(
         field: &mut MatchField,
         context: &mut MatchContext,
