@@ -1909,6 +1909,37 @@ fn merge_json_objects(base: &mut serde_json::Value, overlay: &serde_json::Value)
     }
 }
 
+// Godot's JSON bridge can round-trip integral values from a Dictionary as
+// floating-point JSON numbers (for example 0.0). Open Football's persisted
+// PlayerAttributes schema uses integer fields, so normalize only finite,
+// whole-valued numbers before deserializing the snapshot.
+fn normalize_integral_json_numbers(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Object(map) => {
+            for child in map.values_mut() {
+                normalize_integral_json_numbers(child);
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for child in items {
+                normalize_integral_json_numbers(child);
+            }
+        }
+        serde_json::Value::Number(number) if number.is_f64() => {
+            if let Some(value) = number.as_f64() {
+                if value.is_finite()
+                    && value.fract() == 0.0
+                    && value >= i64::MIN as f64
+                    && value <= i64::MAX as f64
+                {
+                    *number = serde_json::Number::from(value as i64);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
 fn build_fm_player_for_selection(
     row: &serde_json::Value,
     player_states: &serde_json::Value,
@@ -2032,6 +2063,7 @@ fn build_fm_player_for_selection(
             let mut merged_attributes = serde_json::to_value(&player.player_attributes)
                 .map_err(|error| format!("Could not create baseline Open Football attributes for {name} ({player_id}): {error}"))?;
             merge_json_objects(&mut merged_attributes, saved_attributes);
+            normalize_integral_json_numbers(&mut merged_attributes);
             player.player_attributes = serde_json::from_value::<PlayerAttributes>(merged_attributes)
                 .map_err(|error| format!("Could not restore Open Football attributes for {name} ({player_id}): {error}"))?;
         }
@@ -2320,15 +2352,27 @@ mod career_training_skill_mapping_tests {
             baseline.player_attributes.potential_ability);
 
         let partial_state = serde_json::json!({
-            (native_id.to_string()): {"of_player_attributes": {"height": 190}}
+            (native_id.to_string()): {"of_player_attributes": {
+                "height": 190,
+                "ability_marked_on_day": 0.0,
+                "discipline": {
+                    "domestic": {
+                        "suspension_matches": 0.0,
+                        "yellow_card_running": 0.0
+                    }
+                }
+            }}
         });
         let partial_restored = build_fm_player_for_selection(&row, &partial_state)
-            .expect("partial saved attributes merge with defaults");
+            .expect("partial saved attributes with integral float values merge with defaults");
         assert_eq!(partial_restored.player_attributes.current_ability,
             baseline.player_attributes.current_ability);
         assert_eq!(partial_restored.player_attributes.potential_ability,
             baseline.player_attributes.potential_ability);
         assert_eq!(partial_restored.player_attributes.height, 190);
+        assert_eq!(partial_restored.player_attributes.ability_marked_on_day, 0);
+        assert_eq!(partial_restored.player_attributes.discipline.domestic.suspension_matches, 0);
+        assert_eq!(partial_restored.player_attributes.discipline.domestic.yellow_card_running, 0);
         // FC_Sim's compact condition/fitness fields intentionally remain
         // authoritative over the corresponding Open Football snapshot fields.
     }
