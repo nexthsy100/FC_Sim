@@ -155,6 +155,31 @@ func _run() -> void:
 		_finish()
 		return
 
+	var preparation_scene := load("res://scenes/match_preparation.tscn") as PackedScene
+	_check(preparation_scene != null, "MATCH_PREPARATION_SCENE_RESOURCE_LOADS")
+	if preparation_scene != null:
+		var preparation_screen := preparation_scene.instantiate() as Control
+		_check(preparation_screen != null, "MATCH_PREPARATION_SCENE_INSTANTIATES")
+		if preparation_screen != null:
+			root.add_child(preparation_screen)
+			await process_frame
+			preparation_screen.call("_show_settings")
+			await process_frame
+			var preparation_popup := _find_settings_popup(preparation_screen)
+			_check(preparation_popup != null, "MATCH_PREPARATION_USES_SHARED_SETTINGS_POPUP")
+			if preparation_popup != null:
+				_check((preparation_popup.get_script() as Script).resource_path == "res://scripts/screens/game_settings.gd", "PREPARATION_POPUP_USES_COMMON_SCRIPT")
+				_check(not bool(preparation_popup.get("balance_editable")), "PREPARATION_BALANCE_TAB_EDIT_DISABLED")
+				var preparation_tabs := _find_tab_container(preparation_popup)
+				_check(preparation_tabs != null and preparation_tabs.get_tab_count() == 3, "PREPARATION_SHARED_THREE_TABS")
+				if preparation_tabs != null:
+					_check(preparation_tabs.get_tab_title(0) == "사운드" and preparation_tabs.get_tab_title(1) == "크레딧" and preparation_tabs.get_tab_title(2) == "밸런스", "PREPARATION_TAB_LAYOUT_MATCHES_CAREER")
+					_check(preparation_tabs.get_tab_bar().is_tab_disabled(2), "PREPARATION_BALANCE_TAB_BUTTON_DISABLED")
+				var preparation_notice := preparation_popup.get_node_or_null("BalanceLockMessage") as Label
+				_check(preparation_notice != null and preparation_notice.text.contains("경기 중 변경이 불가능합니다"), "PREPARATION_BALANCE_LOCK_MESSAGE")
+			preparation_screen.queue_free()
+			await process_frame
+
 	var match_scene := load("res://scenes/match_start.tscn") as PackedScene
 	_check(match_scene != null, "MATCH_START_SCENE_RESOURCE_LOADS")
 	if match_scene != null:
@@ -245,7 +270,7 @@ func _run() -> void:
 
 func _finish() -> void:
 	if failures.is_empty():
-		print("[MATCH_BALANCE_SETTINGS_VERIFY_OK] shared_popup=true settings=7 balance_sliders=7 sound_volume=1 tabs=3 career_balance_enabled=true in_match_balance_disabled=true sound_credits_available=true live_match_started=false match_ticks=0")
+		print("[MATCH_BALANCE_SETTINGS_VERIFY_OK] shared_popup=true settings=7 balance_sliders=7 sound_volume=1 tabs=3 career_balance_enabled=true in_match_balance_disabled=true preparation_shared_popup=true preparation_balance_disabled=true sound_credits_available=true live_match_started=false match_ticks=0")
 		quit(0)
 	else:
 		print("[MATCH_BALANCE_SETTINGS_VERIFY_FAILED] failures=", failures.size())
