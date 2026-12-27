@@ -14,6 +14,13 @@ func _ready() -> void:
 	print("[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY")
 
 
+func _competition_family_for_fixture(fixture: Dictionary) -> String:
+	var competition := str(fixture.get("competition_id", "")).strip_edges().to_upper()
+	if competition in ["ACL", "AFC_CHAMPIONS_LEAGUE", "CONTINENTAL", "CONTINENTAL_CUP"]:
+		return "continental"
+	return "domestic"
+
+
 func configure(runtime: Object) -> bool:
 	if runtime == null:
 		push_error("[FixtureMatchRunner] Native runtime is unavailable.")
@@ -355,6 +362,8 @@ func preview_fixture_lineup(fixture_id: String) -> Dictionary:
 	var state_payload: Variant = JSON.parse_string(state_payload_json)
 	if not state_payload is Dictionary or state_payload.is_empty():
 		return _live_failure("invalid_or_empty_player_state_payload")
+	state_payload["__fixture_competition_family"] = _competition_family_for_fixture(fixture)
+	state_payload_json = JSON.stringify(state_payload)
 	var raw := str(_runtime.call("preview_fixture_lineup", match_date, home_id, away_id, state_payload_json))
 	var parsed: Variant = JSON.parse_string(raw)
 	if not parsed is Dictionary or str(parsed.get("status", "")) != "LINEUP_PREVIEW_OK":
@@ -427,6 +436,7 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 	var state_payload: Variant = JSON.parse_string(state_payload_json)
 	if not state_payload is Dictionary or state_payload.is_empty():
 		return _live_failure("invalid_or_empty_player_state_payload")
+	state_payload["__fixture_competition_family"] = _competition_family_for_fixture(fixture)
 	var selected_tactics := MatchPreparationTactics.load_settings()
 	var career_profile := CareerProfile.get_profile()
 	var tactics_club_id := str(career_profile.get("club_id", ""))
@@ -643,6 +653,8 @@ func play_fixture(fixture_id: String) -> bool:
 		return _fail("invalid_player_state_payload: expected JSON object")
 	if state_payload.is_empty():
 		return _fail("empty_player_state_payload: no eligible players for fixture")
+	state_payload["__fixture_competition_family"] = _competition_family_for_fixture(fixture)
+	state_payload_json = JSON.stringify(state_payload)
 
 	var payload := str(_runtime.call(
 		"simulate_fixture_match_data",
