@@ -8,7 +8,6 @@
 
 use crate::r#match::PassOriginRestart;
 use crate::r#match::defenders::states::DefenderState;
-use crate::r#match::engine::ball::ball::CornerWalk;
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::ball::ball::teleport as tc;
 #[cfg(feature = "match-logs")]
@@ -24,6 +23,17 @@ use nalgebra::Vector3;
 #[cfg(feature = "match-logs")]
 use std::env::var;
 use std::mem::take;
+
+/// Move a player directly onto a restart station without advancing the match.
+/// This is deliberately separate from live movement: only dead-ball setup calls it.
+fn snap_to_station(
+    position: &mut Vector3<f32>,
+    velocity: &mut Vector3<f32>,
+    station: Vector3<f32>,
+) {
+    *position = station;
+    *velocity = Vector3::zeros();
+}
 
 impl<const W: usize, const H: usize> FootballEngine<W, H> {
     /// Corner kicks and goal kicks rewrite ball ownership inside `ball.update`,
@@ -65,78 +75,65 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             }
         }
 
-        // The corner taker's own station: where he has to stand to take the
-        // kick, while he walks the ball there. See `Ball::pending_restart_station`.
+        // The carrier station is intentionally not snapped: while a taker is
+        // bringing the ball from the run-off, the ball must travel with him.
         if let Some((player_id, station)) = field.ball.pending_restart_station.take()
             && let Some(idx) = field.player_index(player_id)
         {
             field.players[idx].set_piece_station = Some(station);
         }
 
-        // Corner dead-ball set-up: put both sides into the shape a corner
-        // is actually played in (see `Ball::pending_corner_teleports` and
-        // `CornerShape`).
-        //
-        // ⚠ **The positions are NOT written any more.** The comment this
-        // replaces said there was no stoppage in the sim to walk into the
-        // shape during, and nobody could cover the ground inside the 50 ms
-        // between the award and the cross. Both were true when the corner
-        // was awarded, the ball placed on the arc and the taker teleported
-        // onto it, all on one tick. The corner now waits for its taker to
-        // go and fetch the ball and carry it to the flag — several seconds
-        // — so the stoppage exists, and the twenty walk into the shape
-        // under `SetPieceHold` exactly as they do in the thirty seconds
-        // before a real one. Writing the positions on top of that is the
-        // last of the corner's three teleports.
+        // Queued restart stations are a dead-ball presentation layout. Snap
+        // them immediately without consuming live-play movement or stamina.
         for station in take(&mut field.ball.pending_restart_stations) {
             if let Some(idx) = field.player_index(station.player_id) {
-                field.players[idx].set_piece_station = Some(station.position);
+                let p = &mut field.players[idx];
+                let from = p.position;
+                snap_to_station(&mut p.position, &mut p.velocity, station.position);
+                p.set_piece_station = Some(station.position);
+                #[cfg(feature = "match-logs")]
+                println!(
+                    "[FC_Sim][RESTART_POSITION] event=SNAPPED origin={:?} player_id={} from_x={:.2} from_y={:.2} to_x={:.2} to_y={:.2}",
+                    field.ball.awaiting_restart.map(|restart| restart.origin).unwrap_or_default(),
+                    p.id, from.x, from.y, station.position.x, station.position.y,
+                );
+                #[cfg(not(feature = "match-logs"))]
+                let _ = from;
             }
         }
 
+        // Corner stations are a dead-ball presentation layout. Snap the full
+        // shape immediately; the BoxAttacker state still owns his later run
+        // toward the delivery and is deliberately not pinned by a station.
         if !field.ball.pending_corner_teleports.is_empty() {
             #[cfg(feature = "match-logs")]
-            if !CornerWalk::armed() {
-                tc::PlayerTeleportCensus::note_firing(tc::PSITE_CORNER_STATION);
-            }
+            tc::PlayerTeleportCensus::note_firing(tc::PSITE_CORNER_STATION);
             let stations = take(&mut field.ball.pending_corner_teleports);
             for station in stations {
                 if let Some(idx) = field.player_index(station.player_id) {
                     let p = &mut field.players[idx];
-                    if !CornerWalk::armed() {
-                        #[cfg(feature = "match-logs")]
+                    let from = p.position;
+                    snap_to_station(&mut p.position, &mut p.velocity, station.position);
+                    #[cfg(feature = "match-logs")]
+                    {
                         tc::PlayerTeleportCensus::note(
                             tc::PSITE_CORNER_STATION,
-                            p.position,
+                            from,
                             station.position,
                         );
-                        // `OF_CORNER_WALK=off`: written, not walked.
-                        p.position = station.position;
-                        p.velocity = Vector3::zeros();
+                        println!(
+                            "[FC_Sim][RESTART_POSITION] event=SNAPPED origin=Corner player_id={} from_x={:.2} from_y={:.2} to_x={:.2} to_y={:.2} role={:?}",
+                            p.id, from.x, from.y, station.position.x, station.position.y, station.role,
+                        );
                     }
+                    #[cfg(not(feature = "match-logs"))]
+                    let _ = from;
                     if station.role == CornerRole::BoxAttacker {
-                        // The pushed-up centre-back is the one station that
-                        // forces a state instead of pinning a position: he
-                        // may have been in any defensive state when the
-                        // corner was won, and not all of them carry the
-                        // entry hook, so this is what guarantees he attacks
-                        // the delivery. `transition_to` resets in_state_time
-                        // so the run starts at entry.
-                        //
-                        // Deliberately NO station for him — `AttackingCorner`
-                        // already owns where he stands AND when he leaves it
-                        // to attack the ball, and pinning him too would fight
-                        // that state's own attack/hold blend.
                         p.transition_to(
                             PlayerState::Defender(DefenderState::AttackingCorner),
                             TransitionSource::SetPiece,
                         );
                     } else {
-                        // Everyone else walks to his station and stays on
-                        // it for the life of the corner. Without the pin
-                        // the shape unravels inside a second: a midfielder
-                        // heading for his own six-yard box reads the next
-                        // tick as ordinary open play and turns round.
                         p.set_piece_station = Some(station.position);
                     }
                 }
@@ -163,9 +160,17 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         );
         for station in stations {
             if let Some(idx) = field.player_index(station.player_id) {
-                field.players[idx]
-                    .set_piece_station
-                    .get_or_insert(station.position);
+                let player = &mut field.players[idx];
+                let from = player.position;
+                snap_to_station(&mut player.position, &mut player.velocity, station.position);
+                player.set_piece_station = Some(station.position);
+                #[cfg(feature = "match-logs")]
+                println!(
+                    "[FC_Sim][RESTART_POSITION] event=SNAPPED origin={:?} player_id={} from_x={:.2} from_y={:.2} to_x={:.2} to_y={:.2}",
+                    origin, player.id, from.x, from.y, station.position.x, station.position.y,
+                );
+                #[cfg(not(feature = "match-logs"))]
+                let _ = from;
             }
         }
     }
