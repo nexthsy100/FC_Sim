@@ -2,6 +2,7 @@ extends Control
 
 const TACTICS_STORE = preload("res://scripts/systems/match_preparation_tactics.gd")
 const MARKER_LAYOUT = preload("res://scripts/systems/player_marker_layout.gd")
+const GAME_SETTINGS_SCENE = preload("res://scenes/game_settings.tscn")
 
 var _fixture: Dictionary = {}
 var _fixture_id := ""
@@ -17,7 +18,6 @@ var _tactic_controls: Dictionary = {}
 @onready var error_back_button: Button = $ErrorPanel/ErrorColumn/ErrorBackButton
 @onready var back_button: Button = $FixedBackButton
 @onready var settings_button: Button = $FixedSettingsButton
-@onready var settings_dialog: AcceptDialog = $SettingsDialog
 
 
 func _ready() -> void:
@@ -47,9 +47,14 @@ func _go_back_to_career() -> void:
 	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
 
 func _show_settings() -> void:
-	settings_dialog.dialog_text = "경기 준비 단계에서는 밸런스 설정을 변경할 수 없습니다. 커리어 홈으로 돌아가 설정 메뉴에서 경기 밸런스를 변경해 주세요."
-	settings_dialog.title = "설정 변경 안내"
-	settings_dialog.popup_centered(Vector2i(620, 260))
+	var popup := GAME_SETTINGS_SCENE.instantiate() as PopupPanel
+	if popup == null:
+		push_error("[MatchPreparation] GAME_SETTINGS_POPUP_INSTANTIATE_FAILED")
+		return
+	popup.set("balance_editable", false)
+	add_child(popup)
+	popup.popup_centered(Vector2i(920, 1600))
+	print("[MatchPreparation] SHARED_SETTINGS_POPUP_OPEN balance_editable=false lock_message=true")
 
 func _load_open_football_lineup_preview() -> void:
 	if not ClassDB.class_exists("OpenFootballRuntime"):
