@@ -39,6 +39,26 @@ func _call_native(runtime: Object, profile: Dictionary, native_id: int,
 	var parsed: Variant = JSON.parse_string(raw)
 	return parsed if parsed is Dictionary else {}
 
+func _deep_save_equal(expected: Variant, actual: Variant) -> bool:
+	if expected is Dictionary and actual is Dictionary:
+		if expected.size() != actual.size():
+			return false
+		for key in expected:
+			if not actual.has(key) or not _deep_save_equal(expected[key], actual[key]):
+				return false
+		return true
+	if expected is Array and actual is Array:
+		if expected.size() != actual.size():
+			return false
+		for index in range(expected.size()):
+			if not _deep_save_equal(expected[index], actual[index]):
+				return false
+		return true
+	if (expected is int or expected is float) and (actual is int or actual is float):
+		return is_equal_approx(float(expected), float(actual))
+	return expected == actual
+
+
 func _sum_positive_delta(result: Dictionary, group_name: String, keys: Array) -> float:
 	var before: Dictionary = result.get("skills_before", {}).get(group_name, {})
 	var after: Dictionary = result.get("skills_after", {}).get(group_name, {})
@@ -215,9 +235,9 @@ func _run() -> void:
 	career_state.player_states.clear()
 	_check(career_state.load_state(), "OFFICIAL_TRAINING_STATE_RELOADED")
 	var reloaded: Dictionary = career_state.get_player_state_by_native_id(native_id)
-	_check(reloaded.get("of_player_skills", {}) == expected_skills,
+	_check(_deep_save_equal(expected_skills, reloaded.get("of_player_skills", {})),
 		"ACTUAL_SKILLS_SURVIVE_SAVE_RELOAD")
-	_check(reloaded.get("of_player_development", {}) == expected_development,
+	_check(_deep_save_equal(expected_development, reloaded.get("of_player_development", {})),
 		"DEVELOPMENT_LIMITS_AND_LEDGER_SURVIVE_SAVE_RELOAD")
 	var live_player: Dictionary = game_state.get_player()
 	var live_stats: Dictionary = live_player.get("stats", {})
