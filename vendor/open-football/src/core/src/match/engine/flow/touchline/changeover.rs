@@ -57,6 +57,9 @@ pub struct Changeover {
     /// outgoing player's formation spot; during a penalty restart it is the
     /// outgoing player's already-formed penalty station.
     slot: Vector3<f32>,
+    /// Penalty restarts already have a referee-approved shape; skip the
+    /// unshown tactical walk after the entrance shot only in that case.
+    snap_on_land: bool,
 }
 
 /// **Play has stopped and two men are crossing the line.**
@@ -300,6 +303,7 @@ impl SubstitutionBreak {
         player_in_id: u32,
         meet: Vector3<f32>,
         slot: Vector3<f32>,
+        snap_on_land: bool,
     ) {
         self.changes.push(Changeover {
             player_out_id,
@@ -307,6 +311,7 @@ impl SubstitutionBreak {
             is_home,
             meet,
             slot,
+            snap_on_land,
         });
         // Every man added to the window buys another [`Self::PAN_MS`] of the
         // camera's time — the ground the pan has to cover to reach him — and
@@ -487,16 +492,18 @@ impl SubstitutionBreak {
             // ends, finish the incoming player's placement in one simulation
             // step instead of making the match watch the remaining walk to the
             // tactical slot.
-            if let Some(player) = field.players.iter_mut().find(|p| p.id == change.player_in_id) {
-                let from = player.position;
-                Self::snap_to_slot(&mut player.position, &mut player.velocity, change.slot);
-                #[cfg(feature = "match-logs")]
-                eprintln!(
-                    "[FC_Sim][SUBSTITUTION] event=POSITION_SNAPPED match_time_ms={} player_in_id={} from_x={:.2} from_y={:.2} to_x={:.2} to_y={:.2}",
-                    match_time_ms, change.player_in_id, from.x, from.y, change.slot.x, change.slot.y,
-                );
-                #[cfg(not(feature = "match-logs"))]
-                let _ = (match_time_ms, from);
+            if change.snap_on_land {
+                if let Some(player) = field.players.iter_mut().find(|p| p.id == change.player_in_id) {
+                    let from = player.position;
+                    Self::snap_to_slot(&mut player.position, &mut player.velocity, change.slot);
+                    #[cfg(feature = "match-logs")]
+                    eprintln!(
+                        "[FC_Sim][SUBSTITUTION] event=POSITION_SNAPPED match_time_ms={} player_in_id={} from_x={:.2} from_y={:.2} to_x={:.2} to_y={:.2}",
+                        match_time_ms, change.player_in_id, from.x, from.y, change.slot.x, change.slot.y,
+                    );
+                    #[cfg(not(feature = "match-logs"))]
+                    let _ = (match_time_ms, from);
+                }
             }
             // A man still held here has not reached the touchline —
             // `walk_off` releases everybody else the tick they cross. Let him
