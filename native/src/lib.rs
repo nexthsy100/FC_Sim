@@ -1913,7 +1913,9 @@ fn build_fm_player_for_selection(
         fc_print!("[FC_Sim][PlayerStateMap] player={} native_id={} condition={} fitness={} is_injured={} is_banned={} source=FC_Sim_PlayerCareerState", name, player_id, condition, fitness, is_injured, is_banned);
     }
     let age = row.get("age").and_then(|v| v.as_u64()).unwrap_or(25).clamp(16, 45) as i32;
-    let birth_date = NaiveDate::from_ymd_opt(2027 - age, 6, 1)
+    let is_career_player = row.get("is_career_player").and_then(|value| value.as_bool()) == Some(true);
+    let birth_month = if is_career_player { 1 } else { 6 };
+    let birth_date = NaiveDate::from_ymd_opt(2027 - age, birth_month, 1)
         .ok_or_else(|| format!("Invalid birth date for {name}"))?;
     let empty_stats = serde_json::Value::Null;
     let stats = row.get("stats").unwrap_or(&empty_stats);
