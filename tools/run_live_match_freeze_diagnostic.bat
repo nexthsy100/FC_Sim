@@ -7,6 +7,7 @@ set "EXIT_CODE=0"
 if not exist "Log" mkdir "Log"
 for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "STAMP=%%I"
 set "LOG=%CD%\Log\live_match_freeze_%STAMP%.txt"
+set "ENGINE_LOG=%CD%\Log\live_match_engine_%STAMP%.txt"
 set "GODOT_EXE=%GODOT_EXE%"
 if not defined GODOT_EXE if exist "D:\godot\Godot_v472.exe" set "GODOT_EXE=D:\godot\Godot_v472.exe"
 if not defined GODOT_EXE for %%G in (godot.exe) do set "GODOT_EXE=%%~$PATH:G"
@@ -16,6 +17,7 @@ if not defined GODOT_EXE for %%G in (godot.exe) do set "GODOT_EXE=%%~$PATH:G"
 >> "%LOG%" echo [INFO] Start exactly one match manually, observe it, then close the game.
 >> "%LOG%" echo [INFO] Expected branch: upgrade/open-football-2.0.0
 >> "%LOG%" echo [INFO] Capture scope: first half only; close the game at halftime.
+>> "%LOG%" echo [INFO] engine_log=!ENGINE_LOG!
 
 echo [0%%] PRECHECK
 set "STAGE=CHECK_REPOSITORY"
@@ -116,12 +118,32 @@ echo Play ONLY the first half. At the halftime screen, do NOT press 2H Start; cl
 echo This captures the first-half log without running the second half.
 echo The diagnostic log will be finalized after the game closes.
 set "STAGE=GODOT_LIVE_SESSION"
-"%GODOT_EXE%" --path "%CD%" >> "%LOG%" 2>&1
+"%GODOT_EXE%" --log-file "!ENGINE_LOG!" --path "%CD%"
 set "EXIT_CODE=!ERRORLEVEL!"
+if exist "!ENGINE_LOG!" (
+  >> "%LOG%" echo.
+  >> "%LOG%" echo [FC_Sim] BEGIN_ENGINE_LOG
+  type "!ENGINE_LOG!" >> "%LOG%"
+  >> "%LOG%" echo [FC_Sim] END_ENGINE_LOG
+) else (
+  >> "%LOG%" echo [FAIL] ENGINE_LOG_MISSING path=!ENGINE_LOG!
+)
 if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Godot exited with a non-zero code. Review the captured engine log."
+  set "CAUSE=Godot exited with a non-zero code. Review the appended engine log."
   goto :fail
 )
+if not exist "!ENGINE_LOG!" (
+  set "EXIT_CODE=13"
+  set "CAUSE=Godot did not create the requested --log-file output. Check the Godot 4.7.2 executable and write permissions."
+  goto :fail
+)
+for %%F in ("!ENGINE_LOG!") do set "ENGINE_LOG_SIZE=%%~zF"
+if "!ENGINE_LOG_SIZE!"=="0" (
+  set "EXIT_CODE=14"
+  set "CAUSE=Godot created an empty engine log. No engine output was captured."
+  goto :fail
+)
+>> "%LOG%" echo [INFO] engine_log_size_bytes=!ENGINE_LOG_SIZE!
 
 echo [90%%] ANALYZING_CAPTURED_LOG
 >> "%LOG%" echo.
