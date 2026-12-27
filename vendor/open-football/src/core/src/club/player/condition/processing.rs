@@ -367,7 +367,7 @@ impl Player {
     /// asymptotic — a player near their target gains little, a deeply
     /// depleted player gains the most — so ordinary rest never washes
     /// the squad into a flat distribution.
-    pub(crate) fn process_condition_recovery(&mut self, now: NaiveDate) {
+    pub fn process_condition_recovery(&mut self, now: NaiveDate) {
         let natural_fitness = self.skills.physical.natural_fitness;
 
         if self.player_attributes.is_injured {
@@ -497,6 +497,16 @@ impl Player {
 
         // Increment days since last match
         self.player_attributes.days_since_last_match += 1;
+    }
+
+    /// Run Open Football's complete no-training career-day recovery pass.
+    ///
+    /// This public bridge intentionally keeps the implementation in the
+    /// upstream condition module: callers must not duplicate its recovery
+    /// coefficients or season-phase rules.
+    pub fn process_career_day_recovery(&mut self, now: NaiveDate) {
+        self.process_condition_recovery(now);
+        self.process_match_readiness_decay(now);
     }
 
     /// Injured players lose condition, fitness, and match readiness daily.
