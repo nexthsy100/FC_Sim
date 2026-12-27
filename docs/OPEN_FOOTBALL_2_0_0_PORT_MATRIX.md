@@ -105,7 +105,7 @@ This document records port status and verification evidence; it does not imply t
 - [x] FC_Sim keeper beyond-reach detail diagnostic restored behind `match-logs`, capped at 128 samples.
 - [x] The 2.0.0 interception lane snapshot, possession control/carry semantics, SkillBands conversion, keeper reaction/reach model, and RestartQuiet movement guard were retained rather than overwritten with older code.
 - [x] Local compile, focused tests, Native Release build, Godot 4.7.2 project scan, and Native DLL runtime-load verification passed on 2026-12-27 (`Log/open_football_2_upgrade_verify.txt`, exit code 0).
-- [ ] Remaining 34 overlapping files still require semantic audit.
+- [ ] Remaining 33 overlapping files still require semantic audit.
 - [ ] Live-match log validation for the restored interception and keeper diagnostics; in particular, confirm numeric `tick` and `shooter_id` values in `[FC_Sim][KeeperBeyondReach]`.
 
 
@@ -117,3 +117,14 @@ This document records port status and verification evidence; it does not imply t
 - No gameplay logic, keeper calculation, counter, or 128-sample cap was changed.
 - This resolves the source-level identity gap. Local compile/test and a live log check remain required; do not mark verification complete until the user's `tools\\verify_open_football_2_upgrade.bat` run passes and the resulting log contains numeric `tick` and `shooter_id` values.
 - Added a `KEEPER_BEYOND_REACH_DIAG_CONTRACT` stage to `tools/verify_open_football_2_upgrade.bat`; it checks that the diagnostic reads both Ball provenance fields and rejects the old hard-coded unavailable pair before the native build.
+
+
+### Goal-line and restart resolution audit — 2026-12-27
+
+Reviewed `match/engine/ball/ball/boundary/goal.rs` in three versions: the stable FC_Sim baseline, the upgrade branch, and the exact upstream Open Football v2.0.0 source.
+
+- The upgrade file retains the upstream v2.0.0 goal/restart gameplay implementation. The line-based comparison found no upstream gameplay lines removed or rewritten in the upgrade version; the differences are FC_Sim diagnostic additions.
+- Preserved upstream goal-credit decisions, own-goal/indirect-free-kick handling, in-net lifecycle, goal-kick placement, run-off handling, and corner-versus-goal-kick last-touch decision.
+- The FC_Sim additions are diagnostic-only: `[FC_Sim][ShotGoal]`, stoppage-event markers, and `[RestartAwardDiag]` records for goal kicks and corners. They do not feed goal credit, restart selection, or ball/player state.
+- Removed stale FC-only `census_shot_*` reads from the goal-site log and retained available shot/touch provenance (`last_shot_shooter_id`, `last_shot_struck_tick`, `last_touch_player_id`, `last_touch_tick`). This is a logging payload compatibility adjustment only.
+- No gameplay change was necessary, so `goal.rs` was not modified. This is a source audit, not a new compile/runtime verification.
