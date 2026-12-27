@@ -15,7 +15,16 @@ func configure(item: Dictionary, cycle: Dictionary) -> void:
 	_training_name = str(item.get("name", ""))
 	_scene_path = str(item.get("scene", ""))
 	name_label.text = _training_name
-	description_label.text = str(item.get("description", ""))
+	var base_description := str(item.get("description", ""))
+	var player_position := str(GameState.get_player().get("position", "FW"))
+	var growth_profile: Dictionary = GameState.get_training_growth_preview(_training_name, player_position)
+	var primary_names := _format_growth_labels(growth_profile.get("primary", []))
+	var secondary_names := _format_growth_labels(growth_profile.get("secondary", []))
+	description_label.text = base_description
+	if not primary_names.is_empty():
+		description_label.text += "\n주요 성장: " + primary_names
+	if not secondary_names.is_empty():
+		description_label.text += "\n보조 성장: " + secondary_names
 	var used_names: Array = cycle.get("used_names", [])
 	completed_label.visible = used_names.has(_training_name)
 	var availability: Dictionary = GameState.can_train(_training_name)
@@ -27,3 +36,10 @@ func configure(item: Dictionary, cycle: Dictionary) -> void:
 
 func _on_action_pressed() -> void:
 	training_requested.emit(_training_name, _scene_path)
+
+func _format_growth_labels(keys: Array) -> String:
+	var labels: Array[String] = []
+	for key in keys:
+		var attribute_key := str(key)
+		labels.append(str(GameData.STAT_LABELS.get(attribute_key, attribute_key)))
+	return ", ".join(PackedStringArray(labels))
