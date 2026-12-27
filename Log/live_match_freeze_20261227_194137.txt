@@ -1,0 +1,19 @@
+[FC_Sim] Live match freeze diagnostic session
+[INFO] This launcher does NOT start a match automatically.
+[INFO] Start exactly one match manually and complete both halves.
+[INFO] Expected branch: upgrade/open-football-2.0.0
+[INFO] Capture scope: split first-half and second-half logs live; finish the match, then close the game.
+[INFO] first_half_log=D:\FC\FC_Sim\Log\live_match_first_half_20261227_194137.txt
+[INFO] second_half_log=D:\FC\FC_Sim\Log\live_match_second_half_20261227_194137.txt
+[INFO] engine_log=D:\FC\FC_Sim\Log\live_match_engine_20261227_194137.txt
+[INFO] branch=upgrade/open-football-2.0.0
+[INFO] godot=D:\godot\Godot_v472.exe
+[INFO] gdextension_manifest=D:\FC\FC_Sim\dll\fc_sim_native.gdextension
+[INFO] native_library=D:\FC\FC_Sim\dll\fc_sim_native.dll size_bytes=10603008
+[INFO] commit=
+cda28771826ddb6649495d34020091bf9e8e7a92
+[INFO] GODOT_ASSET_IMPORT=CACHE_READY_EDITOR_SKIPPED
+[INFO] engine_log_size_bytes=193479
+[INFO] first_half_log=D:\FC\FC_Sim\Log\live_match_first_half_20261227_194137.txt
+[INFO] second_half_log=D:\FC\FC_Sim\Log\live_match_second_half_20261227_194137.txt
+[FC_Sim] CAPTURE_COMPLETE scope=FULL_MATCH first_half=SEPARATE second_half=SEPARATE
