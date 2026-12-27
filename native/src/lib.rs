@@ -1959,7 +1959,11 @@ fn build_fm_player_for_selection(
     // Restore the full Open Football physical attribute and rolling-load state
     // from FC_Sim's durable career payload. Legacy saves retain the old
     // condition/fitness mapping above and start with a clean PlayerLoad.
-    if let Some(saved_attributes) = player_state.and_then(|value| value.get("of_player_attributes")) {
+    let saved_attributes = player_state.and_then(|value| value.get("of_player_attributes"));
+    let has_saved_discipline_ledger = saved_attributes
+        .and_then(|value| value.get("discipline"))
+        .is_some();
+    if let Some(saved_attributes) = saved_attributes {
         if let Ok(attributes) = serde_json::from_value::<PlayerAttributes>(saved_attributes.clone()) {
             player.player_attributes = attributes;
         }
@@ -1971,6 +1975,13 @@ fn build_fm_player_for_selection(
     player.player_attributes.fitness = fitness;
     player.player_attributes.is_injured = is_injured;
     player.player_attributes.is_banned = is_banned;
+    // Migrate a pre-discipline generic ban into one domestic suspension.
+    // Older saves cannot identify a competition family or duration, so use
+    // the narrowest safe legacy representation instead of silently clearing it.
+    if is_banned && !has_saved_discipline_ledger {
+        player.player_attributes.discipline.domestic.suspension_matches =
+            player.player_attributes.discipline.domestic.suspension_matches.max(1);
+    }
     let fixture_family = match player_states.get("__fixture_competition_family").and_then(|value| value.as_str()).unwrap_or("domestic").to_ascii_lowercase().as_str() {
         "continental" => CompetitionFamily::Continental,
         _ => CompetitionFamily::Domestic,
