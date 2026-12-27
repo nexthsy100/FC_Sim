@@ -49,10 +49,10 @@ The following are real remaining integration tasks; do not describe them as alre
 6. **Full match validation:** builds and bounded runtime checks do not prove full-duration gameplay correctness. Multi-club, multi-seed full-duration tests and gameplay review remain separate gates.
 7. **Upstream web workflows:** the full upstream web/database/WASM viewer feature set has not been ported into Godot; only the required Native Core integration is in scope.
 
-## New physical-state verification (added; execution pending)
+## Physical-state and daily-recovery verification (rerun required after latest changes)
 
 - `tools/verify_open_football_physical_state.bat` runs the Native physical-state unit tests, builds the Release DLL, performs a Godot 4.7.2 project parse, checks fixture-state idempotency/save-reload using an isolated safe-verification file, and verifies DLL loading.
-- The Native unit tests cover restoration of every `PlayerLoad` field and the official `on_match_exertion()` result/export path.
+- The Native unit tests cover restoration of every `PlayerLoad` field, the official `on_match_exertion()` result/export path, and multi-day official recovery catch-up with same-day idempotency.
 - This workflow deliberately does not run a full match or advance live match ticks. Its PASS status must be established by running it on the user's Windows machine.
 
 ## Validation evidence and limits
