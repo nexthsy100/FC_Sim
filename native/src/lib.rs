@@ -1781,6 +1781,52 @@ fn build_fm_skills_from_legacy_stats(stats: &serde_json::Value) -> PlayerSkills 
 }
 
 
+fn player_load_from_json(value: Option<&serde_json::Value>) -> PlayerLoad {
+    let Some(value) = value.filter(|value| value.is_object()) else {
+        return PlayerLoad::new();
+    };
+    let f = |key: &str| value.get(key).and_then(|v| v.as_f64())
+        .filter(|v| v.is_finite()).unwrap_or(0.0).clamp(0.0, 1_000_000.0) as f32;
+    PlayerLoad {
+        minutes_last_7: f("minutes_last_7"),
+        minutes_last_30: f("minutes_last_30"),
+        friendly_minutes_last_30: f("friendly_minutes_last_30"),
+        matches_last_14_bits: value.get("matches_last_14_bits").and_then(|v| v.as_u64()).unwrap_or(0).min(u16::MAX as u64) as u16,
+        form_rating: f("form_rating").clamp(0.0, 10.0),
+        last_decay_day_ordinal: value.get("last_decay_day_ordinal").and_then(|v| v.as_i64()).unwrap_or(0).clamp(0, i32::MAX as i64) as i32,
+        physical_load_7: f("physical_load_7"),
+        physical_load_30: f("physical_load_30"),
+        high_intensity_load_7: f("high_intensity_load_7"),
+        recovery_debt: f("recovery_debt"),
+        last_match_load: f("last_match_load"),
+    }
+}
+
+fn serialize_fc_physical_state(player: &Player) -> serde_json::Value {
+    let attributes = &player.player_attributes;
+    let load = &player.load;
+    serde_json::json!({
+        "condition": attributes.condition.max(0),
+        "fitness": attributes.fitness.max(0),
+        "is_injured": attributes.is_injured,
+        "is_banned": attributes.is_banned,
+        "of_player_attributes": serde_json::to_value(attributes).unwrap_or(serde_json::Value::Null),
+        "of_player_load": {
+            "minutes_last_7": load.minutes_last_7,
+            "minutes_last_30": load.minutes_last_30,
+            "friendly_minutes_last_30": load.friendly_minutes_last_30,
+            "matches_last_14_bits": load.matches_last_14_bits,
+            "form_rating": load.form_rating,
+            "last_decay_day_ordinal": load.last_decay_day_ordinal,
+            "physical_load_7": load.physical_load_7,
+            "physical_load_30": load.physical_load_30,
+            "high_intensity_load_7": load.high_intensity_load_7,
+            "recovery_debt": load.recovery_debt,
+            "last_match_load": load.last_match_load
+        }
+    })
+}
+
 fn build_fm_player_for_selection(
     row: &serde_json::Value,
     player_states: &serde_json::Value,
@@ -1872,6 +1918,16 @@ fn build_fm_player_for_selection(
         })
         .build()
         .map_err(|error| format!("Could not build FM player {name} ({player_id}): {error}"))?;
+
+    // Restore the full Open Football physical attribute and rolling-load state
+    // from FC_Sim's durable career payload. Legacy saves retain the old
+    // condition/fitness mapping above and start with a clean PlayerLoad.
+    if let Some(saved_attributes) = player_state.and_then(|value| value.get("of_player_attributes")) {
+        if let Ok(attributes) = serde_json::from_value::<PlayerAttributes>(saved_attributes.clone()) {
+            player.player_attributes = attributes;
+        }
+    }
+    player.load = player_load_from_json(player_state.and_then(|value| value.get("of_player_load")));
 
     // Open Football's native manager-pin is honored only in competitive
     // fixtures and only after the normal availability/eligibility gates.
