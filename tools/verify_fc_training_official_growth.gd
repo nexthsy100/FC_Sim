@@ -117,7 +117,6 @@ func _run() -> void:
 	young_profile["is_career_player"] = true
 	var old_profile := young_profile.duplicate(true)
 	old_profile["age"] = 34
-	var is_goalkeeper := str(profile.get("position", "FW")).to_upper() == "GK"
 	var training_items: Array = [
 		{"key": "pace", "xp": 300},
 		{"key": "acceleration", "xp": 300},
