@@ -505,6 +505,11 @@ impl Player {
     /// upstream condition module: callers must not duplicate its recovery
     /// coefficients or season-phase rules.
     pub fn process_career_day_recovery(&mut self, now: NaiveDate) {
+        let today_ordinal = now.num_days_from_ce();
+        if self.load.last_decay_day_ordinal >= today_ordinal {
+            return;
+        }
+        self.load.daily_decay(now);
         self.process_condition_recovery(now);
         self.process_match_readiness_decay(now);
     }
