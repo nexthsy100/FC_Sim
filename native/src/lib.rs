@@ -2131,9 +2131,8 @@ fn build_kleague_squad_with_states_and_players(club_id: &str, team_id: u32, matc
             let elapsed_days = (match_date.num_days_from_ce() - previous_day).clamp(0, 3650);
             for offset in 1..=elapsed_days {
                 let day = match_date - chrono::Duration::days((elapsed_days - offset) as i64);
-                // Age rolling workload before applying that day's official
-                // recovery model so recent load/debt are the inputs for today.
-                player.load.daily_decay(day);
+                // The official bridge ages workload and applies recovery
+                // atomically, and is idempotent for an already-processed date.
                 player.process_career_day_recovery(day);
                 // Injury duration counts down after the injured day's decay;
                 // the post-injury recovery window starts on the following day.
@@ -4591,7 +4590,6 @@ mod fc_sim_physical_state_bridge_tests {
         let elapsed_days = fixture_date.num_days_from_ce() - initial_day;
         for offset in 1..=elapsed_days {
             let day = fixture_date - chrono::Duration::days((elapsed_days - offset) as i64);
-            player.load.daily_decay(day);
             player.process_career_day_recovery(day);
             if player.player_attributes.is_injured {
                 player.player_attributes.recover_injury_day();
