@@ -463,7 +463,7 @@ mod fm_position_mapping_tests {
 }
 
 
-use chrono::{NaiveDate, NaiveTime};
+use chrono::{Datelike, NaiveDate, NaiveTime};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -755,7 +755,7 @@ use open_football_core::r#match::engine::player::strategies::players::ops::duels
 use open_football_core::shared::fullname::FullName;
 use open_football_core::{
     MatchRuntime, PersonAttributes, PlayerAttributes, PlayerCollection, PlayerPositionType,
-    PlayerSkills, StaffCollection, Tactics, Team, TeamReputation, TeamType, TrainingSchedule,
+    PlayerSkills, PlayerStatusType, StaffCollection, Tactics, Team, TeamReputation, TeamType, TrainingSchedule,
 };
 use open_football_core::{forward_census::ForwardCensus, helper_diag, midfielder_census::MidfielderCensus, mid_run_diag::KeeperChaseDiag, time_band_diag};
 
@@ -2115,9 +2115,28 @@ fn build_kleague_squad_with_states_and_players(club_id: &str, team_id: u32, matc
 
     // Hydrate the complete registered roster as Open Football Player objects.
     // The native selector, not FC_Sim's former CA-per-slot picker, decides the XI.
-    let players = roster.iter()
+    let mut players = roster.iter()
         .map(|row| build_fm_player_for_selection(row, player_states))
         .collect::<Result<Vec<_>, _>>()?;
+    for player in players.iter_mut() {
+        let previous_day = player.load.last_decay_day_ordinal;
+        let elapsed_days = if previous_day > 0 {
+            (match_date.num_days_from_ce() - previous_day).clamp(0, 3650)
+        } else {
+            0
+        };
+        for _ in 0..elapsed_days {
+            if player.player_attributes.is_injured {
+                player.player_attributes.recover_injury_day();
+            } else {
+                player.player_attributes.recover_recovery_day();
+            }
+        }
+        player.load.daily_decay(match_date);
+        if player.player_attributes.is_injured {
+            player.statuses.add(match_date, PlayerStatusType::Inj);
+        }
+    }
     let physical_players: HashMap<u32, Player> = players.iter().cloned()
         .map(|player| (player.id, player)).collect();
     let native_team = Team::builder()
