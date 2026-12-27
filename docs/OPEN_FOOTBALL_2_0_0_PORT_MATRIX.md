@@ -95,3 +95,15 @@ This document records a port plan, not a claim that the code has already been po
 - GoalSight corridor diagnostics were restored on 2026-12-27 as `match-logs`-gated fields and `[FC_Sim][GoalSightCorridorDiag]` samples; focused regression coverage was added to the upgrade verification script.
 - The ownership audit found and restored the FC_Sim stale-owner release guard before the 2.0.0 in-flight ownership shortcut. A focused regression test now runs in the upgrade verification script; local verification is pending.
 - Local verification of this latest change is still pending.
+
+
+## Semantic audit progress — 2026-12-27
+
+- [x] First six overlapping files reviewed against the stable FC_Sim branch: ownership, interception, possession, pass block, save, and awaited restart.
+- [x] Missing-owner release guard restored with a focused regression test.
+- [x] FC_Sim interception home-advantage diagnostic restored behind `match-logs`, capped at 256 samples.
+- [x] FC_Sim keeper beyond-reach detail diagnostic restored behind `match-logs`, capped at 128 samples.
+- [x] The 2.0.0 interception lane snapshot, possession control/carry semantics, SkillBands conversion, keeper reaction/reach model, and RestartQuiet movement guard were retained rather than overwritten with older code.
+- [ ] Local compile and verification after the two diagnostic restorations.
+- [ ] Remaining 34 overlapping files still require semantic audit.
+- [ ] Live-match log validation for the restored interception and keeper diagnostics.
