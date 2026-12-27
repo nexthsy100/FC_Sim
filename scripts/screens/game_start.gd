@@ -1,5 +1,7 @@
 extends Control
 
+const GAME_SETTINGS_SCENE = preload("res://scenes/game_settings.tscn")
+
 @onready var continue_button: Button = $SafeArea/RootLayout/MainLayout/ActionButtons/ContinueButton
 @onready var delete_button: Button = $SafeArea/RootLayout/MainLayout/ActionButtons/DeleteButton
 @onready var settings_button: Button = $SafeArea/RootLayout/Header/SettingsButton
@@ -44,8 +46,14 @@ func _show_delete_confirmation() -> void:
 	)
 
 func _show_settings() -> void:
-	MatchBalanceSettings.return_scene_path = "res://scenes/game_start.tscn"
-	get_tree().change_scene_to_file("res://scenes/game_settings.tscn")
+	var popup := GAME_SETTINGS_SCENE.instantiate() as PopupPanel
+	if popup == null:
+		push_error("[CareerUI] GAME_SETTINGS_POPUP_INSTANTIATE_FAILED")
+		return
+	popup.set("balance_editable", true)
+	add_child(popup)
+	popup.popup_centered(Vector2i(920, 1600))
+	print("[CareerUI] SHARED_SETTINGS_POPUP_OPEN balance_editable=true")
 
 func _on_popup_confirmed() -> void:
 	if _pending_popup_action != "delete_career":
