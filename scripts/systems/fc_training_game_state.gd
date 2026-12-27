@@ -129,16 +129,37 @@ func set_current_date(date_value: String) -> bool:
 	print("[GameState] CAREER_DATE_ADVANCED from=", previous, " to=", date_value)
 	return true
 
+func _training_skill_binding(attribute_key: String, group_name: String) -> String:
+	if group_name == "technical" and attribute_key == "free_kick_taking":
+		return "free_kicks"
+	if group_name == "physical" and attribute_key == "jumping_reach":
+		return "jumping"
+	return attribute_key
+
+
+func _open_football_skill_to_source(value: float) -> float:
+	return clampf(1.0 + (value - 1.0) * (98.0 / 19.0), 1.0, 99.0)
+
+
 func get_player() -> Dictionary:
 	_ensure_profile_binding()
 	var profile := CareerProfile.get_profile()
 	var attributes: Dictionary = profile.get("source_attributes", {})
+	var native_id := int(profile.get("native_id", 0))
+	var career_state := PlayerCareerState.get_player_state_by_native_id(native_id) if native_id > 0 else {}
+	var live_skills: Dictionary = career_state.get("of_player_skills", {})
 	var stats: Dictionary = {}
 	for group_name in ["technical", "mental", "physical", "goalkeeping"]:
 		var group: Variant = attributes.get(group_name, {})
+		var live_group: Variant = live_skills.get(group_name, {})
 		if group is Dictionary:
 			for key in group:
-				stats[str(key)] = int(group[key])
+				var value := float(group[key])
+				if live_group is Dictionary:
+					var skill_key := _training_skill_binding(str(key), group_name)
+					if live_group.has(skill_key):
+						value = _open_football_skill_to_source(float(live_group[skill_key]))
+				stats[str(key)] = value
 	# Legacy training physics inputs are derived only for this training session.
 	stats["shooting"] = int(stats.get("finishing", 60))
 	stats["long_shooting"] = int(stats.get("long_shots", 60))
@@ -150,7 +171,7 @@ func get_player() -> Dictionary:
 	stats["sprint_speed"] = int(stats.get("pace", 60))
 	stats["jumping"] = int(stats.get("jumping_reach", 60))
 	var native_id := int(profile.get("native_id", 0))
-	var state := PlayerCareerState.get_player_state_by_native_id(native_id) if native_id > 0 else {}
+	var state := career_state
 	return {
 		"name": str(profile.get("name", "선수")),
 		"native_id": native_id,
@@ -365,10 +386,34 @@ func complete_training_reward(earned_exp: int, stat_key: String, earned_stat_xp:
 	var session_date := get_current_date()
 	var old_data := _data.duplicate(true)
 	var old_player_state := PlayerCareerState.get_player_state_by_native_id(native_id)
+	var profile_payload := CareerProfile.get_profile()
+	profile_payload["is_career_player"] = true
+	var state_payload := {str(native_id): old_player_state}
+	var runtime: Object = ClassDB.instantiate("OpenFootballRuntime")
+	if runtime == null or not runtime.has_method("apply_career_training"):
+		if is_instance_valid(runtime):
+			runtime.free()
+		return {"success": false, "reason": "Open Football 공식 훈련 API를 사용할 수 없습니다.", "growth": {}}
+	var native_json := str(runtime.call("apply_career_training",
+		JSON.stringify(profile_payload), JSON.stringify(state_payload), training_name,
+		session_date, JSON.stringify(growth_items)))
+	runtime.free()
+	var native_result: Variant = JSON.parse_string(native_json)
+	if not native_result is Dictionary or str(native_result.get("status", "")) != "CAREER_TRAINING_OK":
+		var native_error := str(native_result.get("error", "공식 훈련 실행 결과를 해석할 수 없습니다.")) if native_result is Dictionary else "공식 훈련 결과 JSON이 올바르지 않습니다."
+		return {"success": false, "reason": native_error, "growth": {}}
+	var native_player_state: Variant = native_result.get("player_state", {})
+	if not native_player_state is Dictionary or not native_player_state.has("of_player_skills"):
+		return {"success": false, "reason": "Open Football 훈련 결과에 실제 능력치 데이터가 없습니다.", "growth": {}}
 	var next_player_state := old_player_state.duplicate(true)
+	for state_key in ["condition", "fitness", "is_injured", "is_banned",
+			"of_player_attributes", "of_player_skills", "of_player_training",
+			"of_player_load", "of_player_development"]:
+		if native_player_state.has(state_key):
+			next_player_state[state_key] = native_player_state[state_key].duplicate(true) if native_player_state[state_key] is Dictionary else native_player_state[state_key]
 	next_player_state["fitness"] = maxi(0, int(next_player_state.get("fitness", 9000)) - 1200)
 	if not PlayerCareerState.set_player_state_by_native_id(native_id, next_player_state):
-		return {"success": false, "reason": "훈련 후 체력 저장에 실패했습니다.", "growth": {}}
+		return {"success": false, "reason": "Open Football 훈련 능력치 저장에 실패했습니다.", "growth": {}}
 	_data["training_points"] = maxi(0, get_training_points() - fitness_cost)
 	var history := history_entry.duplicate(true)
 	history["date"] = session_date
@@ -396,8 +441,52 @@ func complete_training_reward(earned_exp: int, stat_key: String, earned_stat_xp:
 	var growth_entries: Array = []
 	for item in growth_items:
 		growth_entries.append({"key": item.get("key", ""), "xp": item.get("xp", 0)})
-	return {"success": true, "growth": {"gains": [], "growth_entries": growth_entries,
-		"stat_xp_earned": total_growth_xp}, "current_date": get_current_date()}
+	var gains := _build_actual_training_gains(
+		native_result.get("skills_before", {}), native_result.get("skills_after", {}), growth_items)
+	print("[GameState] OFFICIAL_TRAINING_APPLIED name=", training_name,
+		" native_id=", native_id, " xp=", total_growth_xp,
+		" gains=", gains.size(), " engine=OpenFootball2")
+	return {"success": true, "growth": {"gains": gains, "growth_entries": growth_entries,
+		"stat_xp_earned": total_growth_xp,
+		"training_performance": native_result.get("training_performance", 0.0),
+		"training_sessions_completed": native_result.get("training_sessions_completed", 0)},
+		"current_date": get_current_date()}
+
+func _build_actual_training_gains(skills_before: Variant, skills_after: Variant,
+		growth_items: Array) -> Array[Dictionary]:
+	var gains: Array[Dictionary] = []
+	if not skills_before is Dictionary or not skills_after is Dictionary:
+		return gains
+	for item in growth_items:
+		if not item is Dictionary:
+			continue
+		var attribute_key := str(item.get("key", ""))
+		var group_name := "technical"
+		if attribute_key in CareerProfile.MENTAL_KEYS:
+			group_name = "mental"
+		elif attribute_key in CareerProfile.PHYSICAL_KEYS:
+			group_name = "physical"
+		elif attribute_key in CareerProfile.GOALKEEPING_KEYS:
+			group_name = "goalkeeping"
+		var skill_key := _training_skill_binding(attribute_key, group_name)
+		var before_group: Dictionary = skills_before.get(group_name, {})
+		var after_group: Dictionary = skills_after.get(group_name, {})
+		if not before_group.has(skill_key) or not after_group.has(skill_key):
+			continue
+		var before_value := _open_football_skill_to_source(float(before_group[skill_key]))
+		var after_value := _open_football_skill_to_source(float(after_group[skill_key]))
+		var delta := after_value - before_value
+		if delta > 0.0001:
+			gains.append({
+				"key": attribute_key,
+				"label": str(GameData.STAT_LABELS.get(attribute_key, attribute_key)),
+				"before": before_value,
+				"after": after_value,
+				"amount": delta,
+				"value": after_value
+			})
+	return gains
+
 
 func consume_training_points(cost: int) -> Dictionary:
 	if not loaded or not CareerProfile.has_profile():
