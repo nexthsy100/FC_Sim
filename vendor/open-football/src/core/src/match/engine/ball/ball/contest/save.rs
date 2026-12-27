@@ -1712,7 +1712,8 @@ impl Ball {
                 // the 1.9 integration. One bounded sample per process keeps
                 // match logs useful without allowing repeated shot ticks to
                 // overwhelm the log.
-                static KEEPER_BEYOND_REACH_DIAG: AtomicU64 = AtomicU64::new(0);
+                static KEEPER_BEYOND_REACH_DIAG: std::sync::atomic::AtomicU64 =
+                    std::sync::atomic::AtomicU64::new(0);
                 let index = KEEPER_BEYOND_REACH_DIAG.fetch_add(1, Ordering::Relaxed);
                 if index < 128 {
                     println!(
