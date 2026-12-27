@@ -2218,6 +2218,35 @@ mod career_training_skill_mapping_tests {
     use super::skill_key_from_fc_training_attribute;
 
     #[test]
+    fn saved_career_skills_are_restored_into_the_match_player() {
+        use super::{build_fm_player_for_selection, KLEAGUE_PLAYERS_JSON};
+
+        let player_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime player DB parses");
+        let row = player_doc["players"].as_array()
+            .and_then(|players| players.iter().find(|row| row.get("source_attributes").is_some()))
+            .expect("a source-attribute player exists")
+            .clone();
+        let native_id = row.get("native_id").and_then(super::json_number_to_u64_exact)
+            .expect("runtime player native id");
+        let mut trained = build_fm_player_for_selection(&row, &serde_json::json!({}))
+            .expect("baseline player builds");
+        trained.skills.technical.finishing = 17.25;
+        let saved_skills = serde_json::to_value(&trained.skills).expect("skills serialize");
+        let states = serde_json::json!({
+            native_id.to_string(): {
+                "of_player_skills": saved_skills
+            }
+        });
+        let restored = build_fm_player_for_selection(&row, &states)
+            .expect("player with saved career skills builds");
+        assert!(
+            (restored.skills.technical.finishing - 17.25).abs() < 0.0001,
+            "match player must use the trained career skill rather than frozen source attributes"
+        );
+    }
+
+    #[test]
     fn every_fc_sim_field_and_goalkeeper_training_attribute_maps_to_open_football() {
         const KEYS: &[&str] = &[
             "corners", "crossing", "dribbling", "finishing", "first_touch",
