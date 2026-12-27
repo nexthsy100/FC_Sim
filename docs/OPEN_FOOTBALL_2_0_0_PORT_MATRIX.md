@@ -141,4 +141,4 @@ Reviewed `match/engine/ball/ball/tick.rs` against the stable FC_Sim implementati
 - Added `SHOT_FATE_RESTART_STATE_CONTRACT` to `tools\\verify_open_football_2_upgrade.bat`. It requires the armed-restart check and rejects the stale `pass_origin_restart` comparison.
 - Source correction commit: `a5712dfe22995090840ea59126a076bfec370586`.
 - Verification-contract commit: `691fced577552472ca2ae1d49e1c32dea604382f`.
-- This new correction has not yet been compiled or runtime-tested. The user should rerun the upgrade verification script on the latest branch head.
+- Follow-up verification passed on 2026-12-27: `SHOT_FATE_RESTART_STATE_CONTRACT`, focused Rust tests, native checks, Release DLL build/install/hash verification, Godot 4.7.2 project scan, and Native DLL runtime load (`status=LOADED`). No full match simulation was run. The actual in-match ShotFate outcome distribution still requires a match log.
