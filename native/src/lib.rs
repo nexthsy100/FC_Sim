@@ -2024,8 +2024,16 @@ fn build_fm_player_for_selection(
         .and_then(|value| value.get("discipline"))
         .is_some();
     if let Some(saved_attributes) = saved_attributes {
-        if let Ok(attributes) = serde_json::from_value::<PlayerAttributes>(saved_attributes.clone()) {
-            player.player_attributes = attributes;
+        // Career saves may contain empty or partial Open Football attribute
+        // snapshots. Deserialize them over the freshly built player defaults,
+        // not over a zero/default PlayerAttributes value: otherwise an empty
+        // object silently resets the profile's CA/PA and physical baselines.
+        if !saved_attributes.is_null() {
+            let mut merged_attributes = serde_json::to_value(&player.player_attributes)
+                .map_err(|error| format!("Could not create baseline Open Football attributes for {name} ({player_id}): {error}"))?;
+            merge_json_objects(&mut merged_attributes, saved_attributes);
+            player.player_attributes = serde_json::from_value::<PlayerAttributes>(merged_attributes)
+                .map_err(|error| format!("Could not restore Open Football attributes for {name} ({player_id}): {error}"))?;
         }
     }
     // FC_Sim's compact fields remain authoritative for the four values it
@@ -2283,6 +2291,44 @@ mod career_training_skill_mapping_tests {
             .expect("partial saved skill group merges with source baseline");
         assert!((partial_restored.skills.technical.finishing - 17.25).abs() < 0.0001);
         assert!((partial_restored.skills.technical.dribbling - baseline.skills.technical.dribbling).abs() < 0.0001);
+    }
+
+    #[test]
+    fn empty_or_partial_saved_attributes_preserve_profile_ability_baseline() {
+        use super::{build_fm_player_for_selection, KLEAGUE_PLAYERS_JSON};
+        let player_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime player DB parses");
+        let mut row = player_doc["players"].as_array()
+            .and_then(|players| players.iter().find(|row| row.get("source_attributes").is_some()))
+            .expect("source-attribute player exists").clone();
+        row["is_career_player"] = serde_json::Value::Bool(true);
+        row["fm_ca"] = serde_json::json!(30);
+        row["fm_pa"] = serde_json::json!(99);
+        let native_id = row.get("native_id").and_then(super::json_number_to_u64_exact)
+            .expect("runtime player native id");
+
+        let baseline = build_fm_player_for_selection(&row, &serde_json::json!({}))
+            .expect("baseline player builds");
+        let empty_state = serde_json::json!({
+            native_id.to_string(): {"of_player_attributes": {}}
+        });
+        let empty_restored = build_fm_player_for_selection(&row, &empty_state)
+            .expect("empty saved attributes preserve defaults");
+        assert_eq!(empty_restored.player_attributes.current_ability,
+            baseline.player_attributes.current_ability);
+        assert_eq!(empty_restored.player_attributes.potential_ability,
+            baseline.player_attributes.potential_ability);
+
+        let partial_state = serde_json::json!({
+            native_id.to_string(): {"of_player_attributes": {"fitness": 7000}}
+        });
+        let partial_restored = build_fm_player_for_selection(&row, &partial_state)
+            .expect("partial saved attributes merge with defaults");
+        assert_eq!(partial_restored.player_attributes.current_ability,
+            baseline.player_attributes.current_ability);
+        assert_eq!(partial_restored.player_attributes.potential_ability,
+            baseline.player_attributes.potential_ability);
+        assert_eq!(partial_restored.player_attributes.fitness, 7000);
     }
 
     #[test]
