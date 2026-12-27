@@ -211,3 +211,15 @@ Reviewed the upgrade-branch versions of `match/mod.rs`, `match/engine/engine/mod
 - The position-stall emergency release retains the upstream escape kick and protected-flight behavior. FC_Sim additionally clears controlled_by and reception so the previous player cannot retain stale touch/reception attachment after ownership is released; the focused regression test asserts those fields are cleared.
 - No source changes were required. This is a source-level semantic audit; no new compile or runtime verification is claimed.
 - Semantic audit remaining count reduced from 21 to 15.
+
+
+### Officiating, player transition, and match-state manager audit — 2026-12-27
+
+- Reviewed officiating/injury_stoppage.rs, officiating/management/time_wasting.rs, officiating/referee.rs, player/transition.rs, and state/manager.rs against stable FC_Sim and exact upstream v2.0.0. All upstream function names are present in the upgrade files.
+- Injury stoppage converts treatment duration using the FC 180 ms match-clock increment, rather than the upstream clock constant; this keeps injury deadlines aligned with the compressed match clock.
+- Time-wasting rules intentionally do not add a second hold to direct/indirect free kicks because the restart setup already enforces preparation and opponent distance. Throw-in and goal-kick time-wasting behavior remains covered by the existing FC regression tests.
+- Referee foul-call logic retains upstream decision calculation and adds the FC_Sim home-referee-flat override to suppress crowd/home bias when configured. Existing penalty strictness and foul probability terms remain in place.
+- Player transition adds the UserCommand source tag/color and excludes LiveMatchSession lifecycle state from player-state transition audits; it does not alter state selection or transition timing.
+- State manager retains upstream runtime behavior; the extra helper is test-only. No upstream function is missing.
+- No source changes were required. This is a source-level semantic audit; no new compile or runtime verification is claimed.
+- Semantic audit remaining count reduced from 15 to 10.
