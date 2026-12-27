@@ -52,6 +52,7 @@ func _show_settings() -> void:
 		push_error("[MatchPreparation] GAME_SETTINGS_POPUP_INSTANTIATE_FAILED")
 		return
 	popup.set("balance_editable", false)
+	popup.set("balance_lock_message", "경기 준비 단계에서는 밸런스 설정을 변경할 수 없습니다. 커리어 홈에서 변경해 주세요.")
 	add_child(popup)
 	popup.popup_centered(Vector2i(920, 1600))
 	print("[MatchPreparation] SHARED_SETTINGS_POPUP_OPEN balance_editable=false lock_message=true")
