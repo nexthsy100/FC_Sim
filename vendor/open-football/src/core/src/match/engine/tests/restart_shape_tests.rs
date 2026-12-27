@@ -161,8 +161,10 @@ fn penalty_stations_stay_snapped_through_light_tick_movement() {
         .map(|p| p.id)
         .unwrap();
     // The right-hand defending penalty area; the foul awards a penalty
-    // to the Left side.
+    // to the Left side. Crowd the defending outfielders around the spot so
+    // the restart planner has players who genuinely need to retreat.
     let foul_spot = Vector3::new(W - 60.0, H * 0.5, 0.0);
+    crowd_round(&mut field, foul_spot);
     PlayerEventDispatcher::award_restart_for_foul(
         fouler,
         FoulSeverity::Normal,
