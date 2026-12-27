@@ -46,24 +46,83 @@ func _build_screen() -> void:
 	var tabs := TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(tabs)
-	tabs.add_child(_build_general_tab())
+	tabs.add_child(_build_sound_tab())
+	tabs.add_child(_build_credits_tab())
 	tabs.add_child(_build_match_balance_tab())
-	tabs.set_tab_title(0, "일반")
-	tabs.set_tab_title(1, "경기 밸런스")
-	tabs.current_tab = 1
+	tabs.set_tab_title(0, "사운드")
+	tabs.set_tab_title(1, "크레딧")
+	tabs.set_tab_title(2, "밸런스")
+	tabs.current_tab = 2
 
 
-func _build_general_tab() -> Control:
+func _build_sound_tab() -> Control:
 	var page := VBoxContainer.new()
-	page.add_theme_constant_override("separation", 12)
+	page.add_theme_constant_override("separation", 14)
 	var title := Label.new()
-	title.text = "화면 및 기본 설정"
+	title.text = "사운드 설정"
 	title.add_theme_font_size_override("font_size", 22)
 	page.add_child(title)
 	var note := Label.new()
-	note.text = "화면 방향: 세로\n기준 해상도: 1080 × 2340\n\n경기 밸런스는 별도 탭에서 조절합니다."
+	note.text = "전체 게임 음량을 조절합니다. 변경 즉시 적용되며 저장됩니다."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(note)
+	var volume_row := HBoxContainer.new()
+	page.add_child(volume_row)
+	var volume_title := Label.new()
+	volume_title.text = "전체 음량"
+	volume_title.custom_minimum_size.x = 150
+	volume_row.add_child(volume_title)
+	var volume := HSlider.new()
+	volume.min_value = 0.0
+	volume.max_value = 1.0
+	volume.step = 0.01
+	volume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	volume.value = _load_master_volume()
+	volume.value_changed.connect(_on_master_volume_changed)
+	volume_row.add_child(volume)
+	var value_label := Label.new()
+	value_label.text = "%d%%" % roundi(volume.value * 100.0)
+	volume.value_changed.connect(func(value: float) -> void:
+		value_label.text = "%d%%" % roundi(value * 100.0)
+	)
+	volume_row.add_child(value_label)
+	var mute := CheckButton.new()
+	mute.text = "전체 음소거"
+	mute.button_pressed = AudioServer.is_bus_mute(0)
+	mute.toggled.connect(func(enabled: bool) -> void:
+		AudioServer.set_bus_mute(0, enabled)
+	)
+	page.add_child(mute)
+	return page
+
+
+func _load_master_volume() -> float:
+	var config := ConfigFile.new()
+	if config.load("user://game_audio.cfg") == OK:
+		return clampf(float(config.get_value("audio", "master_volume", 1.0)), 0.0, 1.0)
+	return 1.0
+
+
+func _on_master_volume_changed(value: float) -> void:
+	AudioServer.set_bus_volume_linear(0, value)
+	var config := ConfigFile.new()
+	config.set_value("audio", "master_volume", value)
+	var error := config.save("user://game_audio.cfg")
+	if error != OK:
+		push_warning("[GameSettings] AUDIO_SAVE_FAILED error=%s" % error_string(error))
+
+
+func _build_credits_tab() -> Control:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 12)
+	var title := Label.new()
+	title.text = "크레딧"
+	title.add_theme_font_size_override("font_size", 22)
+	page.add_child(title)
+	var credits := Label.new()
+	credits.text = "FC_Sim\n\n개발 및 기획: FC_Sim 프로젝트\n경기 엔진: Open Football 2.0.0\n엔진 및 리소스 라이선스는 각 원본 프로젝트의 고지 사항을 따릅니다."
+	credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(credits)
 	return page
 
 
