@@ -6,7 +6,7 @@ const MatchPreparationTactics = preload("res://scripts/systems/match_preparation
 var _runtime: Object
 var _prepared_lineups: Dictionary = {}
 var _last_match_diagnostics: Dictionary = {}
-const SIMULATION_BATCH_SIZE := 3
+const SIMULATION_BATCH_SIZE := 1
 const SIMULATION_SAVE_INTERVAL := 12
 
 
@@ -175,6 +175,13 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 	var started_ms := Time.get_ticks_msec()
 	if progress_callback.is_valid():
 		progress_callback.call(completed, total, "준비 중")
+	due_fixtures.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_date := str(a.get("date", ""))
+		var b_date := str(b.get("date", ""))
+		if a_date != b_date:
+			return a_date < b_date
+		return str(a.get("fixture_id", "")) < str(b.get("fixture_id", ""))
+	)
 	print("[FixtureMatchRunner] DATE_SIMULATION_BATCH_START target_date=", target_date,
 		" K1_K2=true due=", due_fixtures.size(), " already_completed=", already_completed,
 		" recovered=", recovered, " batch_size=", SIMULATION_BATCH_SIZE,
@@ -209,7 +216,7 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 			})
 
 		var result_by_id: Dictionary = {}
-		if _runtime.has_method("simulate_fixture_batch_match_data"):
+		if has_native_batch_api:
 			var raw := str(_runtime.call("simulate_fixture_batch_match_data",
 				JSON.stringify(batch), state_payload_json))
 			var parsed: Variant = JSON.parse_string(raw)
@@ -247,7 +254,7 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 				_flush_simulation_saves()
 				return _matchday_failure("fixture_match_data_invalid id=" + fixture_id, fixture_id)
 			var match_data: Dictionary = match_data_value
-			if not PlayerCareerStats.record_completed_fixture(fixture, match_data, false):
+			if not PlayerCareerStats.record_completed_fixture(fixture, match_data, true):
 				_flush_simulation_saves()
 				return _matchday_failure("player_stats_commit_failed id=" + fixture_id
 					+ " reason=" + PlayerCareerStats.load_error, fixture_id)
