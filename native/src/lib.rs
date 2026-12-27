@@ -737,6 +737,7 @@ fn live_snapshot_json(session_id: u64, snapshot: LiveMatchSnapshot) -> String {
 use godot::prelude::*;
 use open_football_core::club::player::builder::PlayerBuilder;
 use open_football_core::club::player::events::match_exertion::MatchExertionInputs;
+use open_football_core::club::player::events::discipline::{CompetitionFamily, YELLOW_CARD_BAN_THRESHOLD};
 use open_football_core::club::player::load::PlayerLoad;
 use open_football_core::club::player::player::Player;
 use open_football_core::club::player::{PlayerPosition, PlayerPositions};
@@ -1329,6 +1330,17 @@ impl OpenFootballRuntime {
             let mut physical_players = entry.physical_players;
             let mut physical_state_updates = serde_json::Map::new();
             for (player_id, player) in physical_players.iter_mut() {
+                let stats = result.player_stats.get(player_id);
+                let appeared = result.physical_snapshots.get(player_id)
+                    .map(|snapshot| snapshot.minutes_played > 0.0)
+                    .unwrap_or_else(|| stats.map(|line| line.minutes_played > 0).unwrap_or(false));
+                apply_fc_sim_disciplinary_result(
+                    player,
+                    stats.map(|line| line.yellow_cards).unwrap_or(0),
+                    stats.map(|line| line.red_cards).unwrap_or(0),
+                    appeared,
+                    true,
+                );
                 player.load.daily_decay(entry.match_date);
                 if let Some(snapshot) = result.physical_snapshots.get(player_id) {
                     player.on_match_exertion(MatchExertionInputs {
@@ -1802,6 +1814,31 @@ fn player_load_from_json(value: Option<&serde_json::Value>) -> PlayerLoad {
     }
 }
 
+fn apply_fc_sim_disciplinary_result(
+    player: &mut Player,
+    yellow_cards: u8,
+    red_cards: u8,
+    appeared: bool,
+    competitive: bool,
+) -> u8 {
+    if !competitive {
+        return 0;
+    }
+    let family = player.player_attributes.discipline.awaiting;
+    // A previously suspended player serves a fixture only when his team
+    // completed a competitive match without him. New cards are applied
+    // afterward, so a red card cannot be served on the match that caused it.
+    if !appeared && player.is_suspended_in(family) {
+        player.serve_suspension_match(family);
+    }
+    player.on_match_disciplinary_result(
+        yellow_cards,
+        red_cards,
+        YELLOW_CARD_BAN_THRESHOLD,
+        family,
+    )
+}
+
 fn serialize_fc_physical_state(player: &Player) -> serde_json::Value {
     let attributes = &player.player_attributes;
     let load = &player.load;
@@ -1934,6 +1971,13 @@ fn build_fm_player_for_selection(
     player.player_attributes.fitness = fitness;
     player.player_attributes.is_injured = is_injured;
     player.player_attributes.is_banned = is_banned;
+    let fixture_family = match player_states.get("__fixture_competition_family").and_then(|value| value.as_str()).unwrap_or("domestic").to_ascii_lowercase().as_str() {
+        "continental" => CompetitionFamily::Continental,
+        _ => CompetitionFamily::Domestic,
+    };
+    // The saved discipline ledger is authoritative; select the ban for this
+    // fixture's competition family before Open Football chooses the XI.
+    player.on_next_fixture_family(fixture_family);
     player.load = player_load_from_json(player_state.and_then(|value| value.get("of_player_load")));
 
     // Open Football's native manager-pin is honored only in competitive
@@ -2621,6 +2665,17 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let result = session.into_result();
     let mut physical_state_updates = serde_json::Map::new();
     for (player_id, player) in physical_players.iter_mut() {
+        let stats = result.player_stats.get(player_id);
+        let appeared = result.physical_snapshots.get(player_id)
+            .map(|snapshot| snapshot.minutes_played > 0.0)
+            .unwrap_or_else(|| stats.map(|line| line.minutes_played > 0).unwrap_or(false));
+        apply_fc_sim_disciplinary_result(
+            player,
+            stats.map(|line| line.yellow_cards).unwrap_or(0),
+            stats.map(|line| line.red_cards).unwrap_or(0),
+            appeared,
+            competition_kind != CompetitionKind::Friendly,
+        );
         player.load.daily_decay(date);
         if let Some(snapshot) = result.physical_snapshots.get(player_id) {
             player.on_match_exertion(MatchExertionInputs {
