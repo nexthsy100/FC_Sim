@@ -55,6 +55,9 @@ func _run() -> void:
 		_fail("first_physical_state_commit_failed: " + str(state_store.get("load_error")))
 		return
 	var after_first: Dictionary = state_store.call("get_player_state_by_native_id", probe_native_id)
+	if int(after_first.get("condition", 0)) != 7654 or int(after_first.get("fitness", 0)) != 8123:
+		_fail("first_physical_state_values_not_applied")
+		return
 
 	var conflicting_retry: Dictionary = {}
 	conflicting_retry[str(probe_native_id)] = {
@@ -74,6 +77,9 @@ func _run() -> void:
 		return
 	if not bool(after_retry.get("is_injured", false)):
 		_fail("injury_state_not_preserved")
+		return
+	if int(after_retry.get("of_player_attributes", {}).get("injury_days_remaining", 0)) != 12:
+		_fail("injury_duration_not_preserved")
 		return
 	if float(after_retry.get("of_player_load", {}).get("physical_load_7", 0.0)) != 93.25:
 		_fail("open_football_load_not_preserved")
