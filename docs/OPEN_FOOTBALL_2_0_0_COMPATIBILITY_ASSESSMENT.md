@@ -145,7 +145,7 @@ Compared the stable baseline vendor tree with upstream v1.9.330 and v2.0.0:
 
 ### FC_Sim diagnostic restoration (follow-up)
 - Restored bounded `StateCycleDiag`, `PassingRunningDecisionDiag`, and `PassingRunningTransitionDiag` instrumentation in the v2.0.0 player-state resolver, retaining the v2.0.0 decision/commitment flow and user-action queue.
-- Restored `KeeperShotStateTrack` using the shot-target fields still available in v2.0.0. The old tick/shooter identifiers were removed from the v2.0.0 tick context, so they are intentionally not fabricated in this log.
+- Restored `KeeperShotStateTrack` using the shot-target fields available at that player-state logging site. That specific state context does not carry the old diagnostic tick/shooter pair; this does not mean the Ball-level shot provenance was removed. The Ball still exposes `last_shot_struck_tick` and `last_shot_shooter_id`, which are used by shot-resolution and keeper diagnostics.
 - Restored `ShotFate` at the v2.0.0 centralized shot-fate close point. The new line reports current tick, outcome, and distance; removed legacy xG/xGOT/shooter fields are not fabricated.
 - Restored bounded `HomeAdvantageSkillRefresh`, `HomeAdvantageSkillRefreshPriced`, and `HomeAdvantageSkillRefreshDone` diagnostics around the v2.0.0 skill-read refresh path.
 - Source-level tag checks confirm these diagnostic families are present in the upgrade branch. `PassingPathDiag`, `RunningPathDiag`, and the player movement-window output contract still require a dedicated audit. No Rust compile/test result is claimed.
@@ -270,3 +270,17 @@ No further gameplay formula changes were made in this audit batch. Two diagnosti
 - Keeper beyond-reach diagnostic: `f774e98636ab32d1118a38ed38742ddbc3414de2`, with atomic type qualification fix `66813349950aeee5e6e72660adf03a4c71b69115`.
 
 This completes source review of the first six of the 40 overlapping files. The new diagnostic restorations have not yet been locally compiled or exercised; run `tools\\verify_open_football_2_upgrade.bat` before treating them as verified. The remaining 34 files still require semantic review.
+
+
+### KeeperBeyondReach shot-identity correction — 2026-12-27
+
+A follow-up review of the compile workaround found that the earlier `tick=unavailable shooter_id=unavailable` substitution was unnecessarily lossy.
+
+- The FC_Sim-only census fields `census_shot_tick` and `census_shot_shooter_id` are absent from the 2.0.0 `Ball` structure. They were diagnostic snapshot fields, not the only source of shot identity.
+- Open Football 2.0.0 retains the authoritative gameplay provenance fields `last_shot_struck_tick` and `last_shot_shooter_id` on `Ball`.
+- `PlayerEventDispatcher::apply_shot_release` stamps both fields together from `ShootingEventContext` at the actual shot release. The tick comes from `context.current_tick()`; the shooter comes from `shoot_event_model.from_player_id`.
+- The 2.0.0 comments state that this provenance survives touches during the shot flight and is cleared when the shot/dead-ball lifecycle ends. `save.rs` evaluates the cached shot target for that same in-flight ball.
+- Corrected `[FC_Sim][KeeperBeyondReach]` to print `self.last_shot_struck_tick` and `self.last_shot_shooter_id` instead of hard-coded unavailable values. If the optional shooter provenance is unexpectedly absent, the log explicitly prints `unavailable`; it does not invent an ID.
+- The 128-record process cap, remaining diagnostic fields, `KeeperGuardDiag` / `KeeperCensus` counters, and all keeper reach/save calculations are unchanged.
+
+This is a diagnostic-only source correction. It does not restore the old four-field census snapshot or alter shot/save gameplay. Source inspection is complete; Rust compilation and runtime log validation are still pending.
