@@ -1,7 +1,7 @@
 extends Node
 ## Career-only growth ledger.
-## Frozen source_attributes in CareerProfile are never modified here and no native
-## match-engine payload is changed until a separately verified attribute mapping exists.
+## Frozen source_attributes in CareerProfile are never modified here. Training XP is
+## tracked separately until official Open Football PlayerTraining applies real skill work.
 
 const SAVE_PATH := "user://player_career_growth.json"
 var save_path: String = SAVE_PATH
