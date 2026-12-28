@@ -187,7 +187,7 @@ func _update_simulation_controls() -> void:
 	var current_date := GameState.get_current_date()
 	var is_past := _selected_date < current_date
 	var is_today := _selected_date == current_date
-	var has_fixtures := not _fixtures_by_date.get(_selected_date, []).is_empty()
+	var has_fixtures: bool = not (_fixtures_by_date.get(_selected_date, []) as Array).is_empty()
 	var is_complete := _is_selected_date_simulation_complete()
 	# Only historical dates and a fully completed current date are disabled.
 	# Today without fixtures and every future date remain selectable.
