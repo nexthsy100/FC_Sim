@@ -176,11 +176,14 @@ func _update_simulation_controls() -> void:
 		return
 	var current_date := GameState.get_current_date()
 	var is_past := _selected_date < current_date
-	simulate_button.disabled = is_past or not _runner_configured or _simulation_busy
+	var is_not_today := _selected_date != current_date
+	simulate_button.disabled = is_past or is_not_today or not _runner_configured or _simulation_busy
 	if is_past:
 		simulation_status.text = "이미 진행한 날짜입니다. 현재 날짜: " + current_date
+	elif is_not_today:
+		simulation_status.text = "날짜 진행은 커리어 홈에서 하루씩 처리합니다. 현재 날짜: " + current_date
 	elif _runner_configured:
-		simulation_status.text = "선택한 날짜의 미완료 경기만 진행합니다. 우리 구단 경기는 제외됩니다."
+		simulation_status.text = "현재 날짜의 미완료 경기만 진행합니다. 우리 구단 경기는 제외됩니다."
 	else:
 		simulation_status.text = "경기 엔진 연결 필요: " + _runtime_configuration_error
 
