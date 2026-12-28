@@ -396,6 +396,7 @@ func reset_progress_for_new_career() -> bool:
 		load_error = "새 커리어의 시즌 일정을 초기화할 수 없습니다: 일정 시스템이 준비되지 않았습니다."
 		return false
 	var previous := fixtures.duplicate(true)
+	var previous_selected_fixture_id := selected_fixture_id
 	var reset_count := 0
 	for fixture_id in fixtures.keys():
 		var value: Variant = fixtures[fixture_id]
@@ -415,11 +416,20 @@ func reset_progress_for_new_career() -> bool:
 		if changed:
 			fixtures[fixture_id] = fixture
 			reset_count += 1
+	selected_fixture_id = ""
+	if FileAccess.file_exists(SELECTED_FIXTURE_PATH):
+		var remove_error := DirAccess.remove_absolute(ProjectSettings.globalize_path(SELECTED_FIXTURE_PATH))
+		if remove_error != OK:
+			fixtures = previous
+			selected_fixture_id = previous_selected_fixture_id
+			load_error = "이전 커리어 선택 경기 정보를 초기화할 수 없습니다: " + error_string(remove_error)
+			return false
 	if not save_schedule():
 		fixtures = previous
+		selected_fixture_id = previous_selected_fixture_id
 		return false
 	print("[SeasonSchedule] NEW_CAREER_PROGRESS_RESET fixtures=", fixtures.size(),
-		" statuses_reset=", reset_count, " fixture_dates_preserved=true")
+		" statuses_reset=", reset_count, " selected_fixture_cleared=true fixture_dates_preserved=true")
 	return true
 
 func mark_completed(fixture_id: String, persist: bool = true) -> bool:
