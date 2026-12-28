@@ -1323,6 +1323,9 @@ func _log_live_motion_diagnostics(snapshot: Dictionary) -> void:
 
 
 func _on_start_pressed() -> void:
+	if FixtureMatchRunner.has_pending_live_recovery() and _live_session_id <= 0:
+		_status_label.text = "미완료 경기의 복구 선택을 먼저 완료해야 합니다."
+		return
 	if OS.get_environment("FC_SIM_MATCH_SCREEN_ENTRY_VERIFY") == "1":
 		push_warning("[MatchStart] ENTRY_VERIFY_KICKOFF_BLOCKED fixture_id=" + _fixture_id)
 		return
