@@ -642,7 +642,7 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 		clear_live_recovery(fixture_id)
 		return _live_failure("native_begin_missing_session_id")
 	_live_recovery["session_id"] = session_id
-	_live_recovery["seed"] = str(parsed.get("seed", live_seed))
+	_live_recovery["seed"] = str(int(parsed.get("seed", live_seed)))
 	if not _record_live_recovery_snapshot(parsed):
 		_cancel_live_session(session_id)
 		clear_live_recovery(fixture_id)
@@ -703,7 +703,7 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 	print("[FixtureMatchRunner] CAREER_PLAYER_LIVE_SNAPSHOT_CONFIRMED fixture=", fixture_id,
 		" native_id=", career_native_id, " team_id=", expected_team_id, " on_pitch=true")
 	print("[FixtureMatchRunner] LIVE_FIXTURE_BEGAN id=", fixture_id,
-		" session=", session_id, " seed=", str(parsed.get("seed", live_seed)))
+		" session=", session_id, " seed=", str(int(parsed.get("seed", live_seed))))
 	return {"success": true, "fixture": fixture.duplicate(true), "snapshot": parsed,
 		"seed": str(parsed.get("seed", live_seed))}
 
@@ -812,8 +812,10 @@ func restore_pending_live_fixture() -> Dictionary:
 	var home_id := str(recovery.get("home_club_id", ""))
 	var away_id := str(recovery.get("away_club_id", ""))
 	var payload_json := str(recovery.get("player_states_json", ""))
-	var seed := str(recovery.get("seed", ""))
-	if fixture_id.is_empty() or match_date.is_empty() or home_id.is_empty() or away_id.is_empty() 			or payload_json.is_empty() or seed.is_empty():
+	var seed_value: Variant = recovery.get("seed", 0)
+	var seed_number := int(seed_value)
+	var seed := str(seed_number)
+	if fixture_id.is_empty() or match_date.is_empty() or home_id.is_empty() or away_id.is_empty() 			or payload_json.is_empty() or seed_number <= 0:
 		return _live_failure("pending_live_recovery_header_invalid")
 	_replaying_live_recovery = true
 	var raw := str(_runtime.call("begin_live_fixture", fixture_id, match_date, home_id, away_id, payload_json, seed))
@@ -822,7 +824,7 @@ func restore_pending_live_fixture() -> Dictionary:
 		_replaying_live_recovery = false
 		return _live_failure("pending_live_recovery_begin_failed: " + raw.left(1000))
 	var session_id := int(snapshot.get("session_id", 0))
-	if session_id <= 0 or str(snapshot.get("seed", "")) != seed:
+	if session_id <= 0 or int(snapshot.get("seed", 0)) != seed_number:
 		_replaying_live_recovery = false
 		if session_id > 0:
 			_cancel_live_session(session_id)
