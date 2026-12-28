@@ -595,6 +595,95 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 	return result
 
 
+## Advances the schedule calendar through the selected date, processing every intervening day.
+## Every fixture on each day, including the career club fixture, is simulated and committed before the clock moves.
+func advance_schedule_to_date(target_date: String, progress_callback: Callable = Callable()) -> Dictionary:
+	if _runtime == null:
+		return _matchday_failure("native_runtime_not_configured", "")
+	if not SeasonSchedule.loaded or not PlayerCareerStats.loaded or not PlayerCareerState.loaded or not GameState.loaded:
+		return _matchday_failure("required_autoload_not_ready", "")
+	if target_date.length() != 10:
+		return _matchday_failure("invalid_target_date: " + target_date, "")
+	if target_date < GameState.get_current_date():
+		return _matchday_failure("target_date_before_current_career_date", "")
+	if not CareerProfile.has_profile() or str(CareerProfile.get_profile().get("club_id", "")).strip_edges().is_empty():
+		return _matchday_failure("career_profile_or_club_missing", "")
+
+	var processed_days := 0
+	var total_simulated := 0
+	var total_skipped := 0
+	var process_date := _next_calendar_date(GameState.get_progressed_through_date())
+	for _day_index in range(400):
+		if process_date > target_date:
+			break
+		if process_date > GameState.get_current_date():
+			return _matchday_failure("schedule_progress_cursor_ahead_of_current_date: " + process_date, "")
+
+		var day_fixtures: Array[Dictionary] = []
+		for fixture in SeasonSchedule.get_fixtures(2027):
+			if str(fixture.get("date", "")) == process_date:
+				day_fixtures.append(fixture)
+
+		var day_result: Dictionary = {"success": true, "processed": 0, "skipped": 0}
+		if day_fixtures.is_empty():
+			if progress_callback.is_valid():
+				progress_callback.call(total_simulated, maxi(1, total_simulated),
+					process_date + " · 경기 일정 없음 · 날짜 진행")
+			print("[FixtureMatchRunner] SCHEDULE_EMPTY_DAY date=", process_date)
+		else:
+			print("[FixtureMatchRunner] SCHEDULE_DAY_SIMULATION_START date=", process_date,
+				" fixtures=", day_fixtures.size(), " career_fixture_included=true")
+			day_result = await simulate_until_date(process_date, progress_callback, "", 0, true)
+			if not bool(day_result.get("success", false)):
+				return day_result
+
+			for fixture in day_fixtures:
+				var fixture_id := str(fixture.get("fixture_id", ""))
+				var saved_record := PlayerCareerStats.get_match_record(fixture_id)
+				var refreshed := SeasonSchedule.get_fixture(fixture_id)
+				if saved_record.is_empty() or str(refreshed.get("status", "")) != "completed":
+					return _matchday_failure("schedule_day_fixture_commit_verification_failed: " + fixture_id, fixture_id)
+				if not _apply_saved_physical_states(fixture_id, saved_record) \
+						or not _verify_saved_physical_state_commit(fixture_id, saved_record):
+					return _matchday_failure("schedule_day_player_state_verification_failed: " + PlayerCareerState.load_error, fixture_id)
+			if not _flush_simulation_saves():
+				return _matchday_failure("schedule_day_final_save_failed: " + PlayerCareerStats.load_error + " " + PlayerCareerState.load_error + " " + SeasonSchedule.load_error, "")
+
+		if not GameState.set_progressed_through_date(process_date):
+			return _matchday_failure("schedule_progress_cursor_save_failed: " + GameState.load_error, "")
+		var next_date := _next_calendar_date(process_date)
+		if GameState.get_current_date() <= process_date and not GameState.set_current_date(next_date):
+			return _matchday_failure("schedule_next_date_save_failed: " + GameState.load_error, "")
+
+		processed_days += 1
+		total_simulated += int(day_result.get("processed", 0))
+		total_skipped += int(day_result.get("skipped", 0))
+		print("[FixtureMatchRunner] SCHEDULE_DAY_COMMITTED date=", process_date,
+			" next_date=", GameState.get_current_date(),
+			" processed=", int(day_result.get("processed", 0)),
+			" skipped=", int(day_result.get("skipped", 0)),
+			" day_index=", processed_days)
+		if process_date >= target_date:
+			break
+		for cooldown_step in range(10):
+			if progress_callback.is_valid():
+				progress_callback.call(total_simulated, maxi(1, total_simulated),
+					"다음 날짜까지 대기 중 · %.1f초" % (DAILY_PROGRESS_DAY_COOLDOWN_SECONDS - float(cooldown_step) * 0.1))
+			await get_tree().create_timer(DAILY_PROGRESS_DAY_COOLDOWN_SECONDS / 10.0).timeout
+		process_date = next_date
+
+	if GameState.get_progressed_through_date() < target_date:
+		return _matchday_failure("schedule_progress_target_not_reached target=" + target_date
+			+ " progressed_through=" + GameState.get_progressed_through_date(), "")
+	print("[FixtureMatchRunner] SCHEDULE_PROGRESS_COMPLETE target_date=", target_date,
+		" processed_days=", processed_days, " simulated=", total_simulated,
+		" skipped=", total_skipped, " current_date=", GameState.get_current_date())
+	return {"success": true, "target_date": target_date,
+		"processed_days": processed_days, "processed": total_simulated,
+		"skipped": total_skipped, "current_date": GameState.get_current_date(),
+		"progressed_through_date": GameState.get_progressed_through_date()}
+
+
 ## Progresses every unprocessed calendar day until the career club has a scheduled match.
 ## All K1/K2 fixtures on a date are committed before the cursor/date can move forward.
 func advance_career_until_match(progress_callback: Callable = Callable()) -> Dictionary:
