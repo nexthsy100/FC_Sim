@@ -118,6 +118,11 @@ func _on_prepare_match_pressed() -> void:
 
 
 func _on_daily_progress_pressed() -> void:
+	if _daily_progress_busy:
+		FixtureMatchRunner.cancel_daily_progression()
+		daily_progress_button.disabled = true
+		daily_progress_status.text = "현재 날짜 처리를 마치고 정지합니다. 잠시만 기다려 주세요."
+		return
 	await _run_daily_progression()
 
 
@@ -137,7 +142,8 @@ func _run_daily_progression() -> void:
 			daily_progress_status.text = "경기 엔진 연결에 실패했습니다. Release DLL을 확인해 주세요."
 			return
 	_daily_progress_busy = true
-	daily_progress_button.disabled = true
+	daily_progress_button.disabled = false
+	daily_progress_button.text = "정지"
 	prepare_match_button.disabled = true
 	daily_progress_status.text = "현재 날짜의 미완료 K1·K2 경기를 확인하고 있습니다."
 	await get_tree().process_frame
@@ -153,6 +159,13 @@ func _run_daily_progression() -> void:
 		get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
 		return
 	daily_progress_button.disabled = false
+	if bool(result.get("cancelled", false)):
+		prepare_match_button.disabled = false
+		_populate_screen()
+		daily_progress_status.text = "진행을 정지했습니다. 현재 날짜 %s · 훈련이나 다른 커리어 메뉴를 이용할 수 있습니다." % str(result.get("current_date", GameState.get_current_date()))
+		print("[CareerUI] DAILY_PROGRESS_CANCELLED current_date=", result.get("current_date", ""),
+			" progressed_through=", result.get("progressed_through_date", ""))
+		return
 	prepare_match_button.disabled = false
 	_populate_screen()
 	if not bool(result.get("success", false)):
@@ -163,7 +176,8 @@ func _run_daily_progression() -> void:
 
 
 func _on_daily_progress_update(completed: float, total: int, fixture_label: String) -> void:
-	daily_progress_button.text = "경기 시뮬레이션 %.1f / %d" % [completed, maxi(1, total)]
+	if _daily_progress_busy:
+		daily_progress_button.text = "정지"
 	daily_progress_status.text = fixture_label
 
 
