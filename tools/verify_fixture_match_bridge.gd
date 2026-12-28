@@ -118,6 +118,12 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 			failures.append("schedule simulation button can be enabled without a configured runner")
 		if not schedule_ui_source.contains("FixtureMatchRunner.configure(_runtime)"):
 			failures.append("schedule simulation does not rebind the native runtime before execution")
+		if not schedule_ui_source.contains('"0".repeat(filled) + "-".repeat(40 - filled)'):
+			failures.append("schedule UI match progress gauge is missing")
+		if not runner_source.contains("VS %s · 경기 계산 중"):
+			failures.append("schedule runner does not identify the current home-vs-away fixture")
+		if not runner_source.contains("VS %s · 경기 완료"):
+			failures.append("schedule runner does not report each completed fixture")
 	if not native_source.contains("fn run_scheduled_fixture_match_data"):
 		failures.append("native schedule-only fixture entry point is missing")
 	if not native_source.contains("&player_states, false)"):
