@@ -663,13 +663,13 @@ func advance_schedule_to_date(target_date: String, progress_callback: Callable =
 			" processed=", int(day_result.get("processed", 0)),
 			" skipped=", int(day_result.get("skipped", 0)),
 			" day_index=", processed_days)
-		if process_date >= target_date:
-			break
 		for cooldown_step in range(10):
 			if progress_callback.is_valid():
 				progress_callback.call(total_simulated, maxi(1, total_simulated),
 					"다음 날짜까지 대기 중 · %.1f초" % (DAILY_PROGRESS_DAY_COOLDOWN_SECONDS - float(cooldown_step) * 0.1))
 			await get_tree().create_timer(DAILY_PROGRESS_DAY_COOLDOWN_SECONDS / 10.0).timeout
+		if process_date >= target_date:
+			break
 		process_date = next_date
 
 	if GameState.get_progressed_through_date() < target_date:
