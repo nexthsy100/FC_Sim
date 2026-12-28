@@ -186,17 +186,18 @@ func _update_simulation_controls() -> void:
 		return
 	var current_date := GameState.get_current_date()
 	var is_past := _selected_date < current_date
+	var is_today := _selected_date == current_date
 	var has_fixtures := not _fixtures_by_date.get(_selected_date, []).is_empty()
 	var is_complete := _is_selected_date_simulation_complete()
-	# Past dates are historical records and are never simulated from the calendar.
-	# Today and future dates can be simulated when fixtures exist and are not complete.
-	simulate_button.disabled = is_past or not has_fixtures or is_complete or not _runner_configured
+	# Only historical dates and a fully completed current date are disabled.
+	# Today without fixtures and every future date remain selectable.
+	simulate_button.disabled = is_past or (is_today and is_complete)
 	if is_past:
 		simulation_status.text = "과거 날짜는 시뮬레이션할 수 없습니다."
+	elif is_today and is_complete:
+		simulation_status.text = "오늘 날짜의 모든 경기가 완료되었습니다."
 	elif not has_fixtures:
-		simulation_status.text = "선택한 날짜에 예정된 경기가 없습니다."
-	elif is_complete:
-		simulation_status.text = "선택 날짜의 모든 경기가 완료되었습니다."
+		simulation_status.text = "선택한 날짜에 진행할 경기가 없습니다. 버튼은 활성화되어 있습니다."
 	elif _runner_configured:
 		simulation_status.text = "선택 날짜의 K1/K2 예정 경기를 진행합니다. 우리 구단 경기도 포함됩니다."
 	else:
@@ -221,6 +222,15 @@ func _on_simulation_progress(completed: float, total: int, fixture_label: String
 func _on_simulate_pressed() -> void:
 	if _simulation_busy:
 		return
+	if _selected_date < GameState.get_current_date():
+		_update_simulation_controls()
+		return
+	if _selected_date == GameState.get_current_date() and _is_selected_date_simulation_complete():
+		_update_simulation_controls()
+		return
+	if _fixtures_by_date.get(_selected_date, []).is_empty():
+		simulation_status.text = "선택한 날짜에 진행할 경기가 없습니다."
+		return
 	if _runtime == null or not is_instance_valid(_runtime) or not FixtureMatchRunner.configure(_runtime):
 		_runner_configured = false
 		_runtime_configuration_error = "FixtureMatchRunner_runtime_rebind_failed_check_native_api_and_release_dll"
@@ -231,15 +241,6 @@ func _on_simulate_pressed() -> void:
 		return
 	_runner_configured = true
 	_runtime_configuration_error = ""
-	if _selected_date < GameState.get_current_date():
-		_update_simulation_controls()
-		return
-	if _fixtures_by_date.get(_selected_date, []).is_empty():
-		_update_simulation_controls()
-		return
-	if _is_selected_date_simulation_complete():
-		_update_simulation_controls()
-		return
 	_simulation_busy = true
 	simulate_button.disabled = true
 	simulation_progress.value = 0
@@ -247,12 +248,12 @@ func _on_simulate_pressed() -> void:
 	_show_simulation_popup()
 	# Render the popup before starting the frame-sliced native match session.
 	await get_tree().process_frame
-	var is_historical_date := _selected_date < GameState.get_current_date()
+	var is_historical_date := false
 	print("[ScheduleUI] DATE_SIMULATION_REQUEST date=", _selected_date,
 		" current_date=", GameState.get_current_date(),
-		" historical=", is_historical_date, " allow_past_date=true")
+		" historical=", is_historical_date, " allow_past_date=false")
 	var result: Dictionary = await FixtureMatchRunner.simulate_until_date(
-		_selected_date, Callable(self, "_on_simulation_progress"), "", 0, true)
+		_selected_date, Callable(self, "_on_simulation_progress"), "", 0, false)
 	_simulation_busy = false
 	if bool(result.get("success", false)):
 		if not _commit_selected_date_to_career_clock():
