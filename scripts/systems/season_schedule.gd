@@ -402,8 +402,17 @@ func reset_progress_for_new_career() -> bool:
 		if not value is Dictionary:
 			continue
 		var fixture: Dictionary = value.duplicate(true)
+		var changed := false
 		if str(fixture.get("status", "scheduled")) != "scheduled":
 			fixture["status"] = "scheduled"
+			changed = true
+		# Remove only match-result payload fields; keep authoritative pairing/date metadata.
+		for result_key in ["home_score", "away_score", "score", "result",
+			"match_result", "match_data", "winner_club_id", "completed_at"]:
+			if fixture.has(result_key):
+				fixture.erase(result_key)
+				changed = true
+		if changed:
 			fixtures[fixture_id] = fixture
 			reset_count += 1
 	if not save_schedule():
