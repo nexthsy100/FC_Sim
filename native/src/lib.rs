@@ -118,7 +118,7 @@ mod fm_position_mapping_tests {
     }
 
     #[test]
-    fn career_player_float_body_values_survive_native_roster_injection() {
+    fn career_player_body_attribute_float_values_survive_native_roster_injection() {
         use super::{build_kleague_squad_with_states_and_players, KLEAGUE_PLAYERS_JSON};
         use chrono::NaiveDate;
 
