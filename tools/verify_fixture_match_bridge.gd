@@ -219,6 +219,10 @@ func _verify_daily_progression_source(failures: Array[String]) -> void:
 		failures.append("career home daily progression controls missing from scene")
 	if not preparation_source.contains('str(_fixture.get("date", "")) != GameState.get_current_date()'):
 		failures.append("match preparation can be entered before the current career date")
+	if not schedule_source.contains('var is_match_day := fixture_date == GameState.get_current_date()') \
+			or not schedule_source.contains('prepare.disabled = not is_match_day') \
+			or not schedule_source.contains('MATCH_PREPARATION_OPEN fixture_id='):
+		failures.append("schedule preparation button is not gated by the current career match day")
 	if not schedule_source.contains("var is_not_today := _selected_date != current_date"):
 		failures.append("schedule screen can simulate a future date out of daily order")
 	if not schedule_source.contains("func _commit_selected_date_to_career_clock() -> bool:") \
