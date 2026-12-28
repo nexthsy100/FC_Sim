@@ -33,7 +33,6 @@ func _ready() -> void:
 
 	var profile: Dictionary = CareerProfile.get_profile()
 	_club_id = str(profile.get("club_id", ""))
-	$BackButton.pressed.connect(_go_back)
 	$SettingsButton.pressed.connect(_show_settings)
 	_team = TestDatabase.get_team(_club_id)
 	if _team.is_empty():
