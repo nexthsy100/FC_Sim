@@ -14,7 +14,9 @@ const REQUIRED_LIVE_API := [
 ]
 
 const PITCH_TEXTURE := "res://assets/ui/GamePlay/Match_Pitch_Turf_Portrait.svg"
-const PLAYER_RING_TEXTURE := "res://assets/match/markers/selected_player_ring.png"
+const HOME_PLAYER_ICON_TEXTURE := "res://assets/match/markers/home_player_icon.svg"
+const AWAY_PLAYER_ICON_TEXTURE := "res://assets/match/markers/away_player_icon.svg"
+const USER_PLAYER_ICON_TEXTURE := "res://assets/match/markers/user_player_icon.svg"
 const PRE_MATCH_MARKER_SCENE := preload("res://scenes/match_player_marker.tscn")
 const LIVE_PLAYER_MARKER_SCENE := preload("res://scenes/match_live_player_marker.tscn")
 const MARKER_LAYOUT = preload("res://scripts/systems/player_marker_layout.gd")
@@ -273,10 +275,13 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 				_live_markers[player_id] = marker
 			var team_id := int(player.get("team_id", 0))
 			var is_user := player_id == user_native_id
-			marker.texture = load(PLAYER_RING_TEXTURE) as Texture2D if is_user and ResourceLoader.exists(PLAYER_RING_TEXTURE) else null
-			var glyph := marker.get_node("Glyph") as Label
-			glyph.text = "◆" if is_user else "●"
-			glyph.add_theme_color_override("font_color", Color("#f5f5f5") if team_id == 1 else Color("#74c0fc"))
+			# Player markers use replaceable image assets instead of code-drawn glyphs.
+			var icon_path := USER_PLAYER_ICON_TEXTURE if is_user else (HOME_PLAYER_ICON_TEXTURE if team_id == 1 else AWAY_PLAYER_ICON_TEXTURE)
+			if ResourceLoader.exists(icon_path):
+				marker.texture = load(icon_path) as Texture2D
+			else:
+				marker.texture = null
+				push_warning("[MatchStart] PLAYER_MARKER_TEXTURE_MISSING path=" + icon_path)
 			var jersey_label := marker.get_node_or_null("JerseyNumber") as Label
 			if jersey_label != null:
 				var shirt_number := int(_player_shirt_numbers.get(player_id, 0))
