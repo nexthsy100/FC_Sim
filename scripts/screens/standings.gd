@@ -40,7 +40,6 @@ func _ready() -> void:
 		subtitle.text = "소속 구단 데이터를 찾을 수 없습니다."
 		return
 	_league = str(_team.get("league", "K1")).to_upper()
-	$BackButton.pressed.connect(_go_back)
 	$SettingsButton.pressed.connect(_show_settings)
 	$SafeArea/RootLayout/TabBar/TeamTab.pressed.connect(_show_team_tab)
 	$SafeArea/RootLayout/TabBar/PlayerTab.pressed.connect(_show_player_tab)
