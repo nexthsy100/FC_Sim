@@ -37,7 +37,6 @@ var _simulation_busy := false
 var _simulation_popup: CanvasLayer
 var _simulation_popup_progress: ProgressBar
 var _simulation_popup_count: Label
-var _simulation_popup_gauge: Label
 var _simulation_popup_fixture: Label
 var _simulation_popup_status: Label
 
@@ -79,11 +78,6 @@ func _create_simulation_popup() -> void:
 	_simulation_popup_progress.value = 0
 	_simulation_popup_progress.show_percentage = true
 	layout.add_child(_simulation_popup_progress)
-	_simulation_popup_gauge = Label.new()
-	_simulation_popup_gauge.text = "-".repeat(40)
-	_simulation_popup_gauge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_simulation_popup_gauge.add_theme_font_size_override("font_size", 17)
-	layout.add_child(_simulation_popup_gauge)
 	_simulation_popup_fixture = Label.new()
 	_simulation_popup_fixture.text = "경기 목록 확인 중"
 	_simulation_popup_fixture.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -101,7 +95,6 @@ func _show_simulation_popup() -> void:
 	_simulation_popup_count.text = "경기 준비 중"
 	_simulation_popup_progress.max_value = 1
 	_simulation_popup_progress.value = 0
-	_simulation_popup_gauge.text = "-".repeat(40)
 	_simulation_popup_fixture.text = "선택 날짜의 다른 구단 경기"
 	_simulation_popup_status.text = "시뮬레이션을 준비하고 있습니다."
 
@@ -196,16 +189,13 @@ func _on_simulation_progress(completed: int, total: int, fixture_label: String) 
 	simulation_progress.max_value = maxi(1, total)
 	simulation_progress.value = completed
 	var safe_total := maxi(1, total)
-	var filled := clampi(int(floor(float(completed) / float(safe_total) * 40.0)), 0, 40)
-	var gauge := "0".repeat(filled) + "-".repeat(40 - filled)
 	var current_label := fixture_label if not fixture_label.is_empty() else "경기 준비 중"
-	simulation_status.text = "경기 진행률 %d / %d\\n%s\\n%s" % [
-		completed, total, gauge, current_label]
+	simulation_status.text = "경기 진행률 %d / %d\\n%s" % [
+		completed, total, current_label]
 	if is_instance_valid(_simulation_popup):
 		_simulation_popup_count.text = "전체 경기 %d / %d" % [completed, total]
 		_simulation_popup_progress.max_value = safe_total
 		_simulation_popup_progress.value = completed
-		_simulation_popup_gauge.text = gauge
 		_simulation_popup_fixture.text = current_label
 		_simulation_popup_status.text = "경기 계산 중" if completed < total else "모든 경기 완료"
 
@@ -256,7 +246,6 @@ func _on_simulate_pressed() -> void:
 				int(result.get("total", 0)), int(result.get("total", 0))]
 			_simulation_popup_progress.max_value = maxi(1, int(result.get("total", 0)))
 			_simulation_popup_progress.value = int(result.get("total", 0))
-			_simulation_popup_gauge.text = "0".repeat(40)
 			_simulation_popup_fixture.text = "선택 날짜의 시뮬레이션이 완료되었습니다."
 			_simulation_popup_status.text = "결과 저장 및 일정 갱신 완료"
 			await get_tree().create_timer(1.2).timeout
