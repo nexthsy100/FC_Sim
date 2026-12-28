@@ -70,7 +70,6 @@ var _ball_shadow: Panel
 @onready var _event_list: VBoxContainer = $SafeArea/Content/Event/EventColumn/EventScroll/EventList
 @onready var _error_label: Label = $ErrorMessage
 var _action_buttons: Dictionary = {}
-var _seen_match_event_keys: Dictionary = {}
 const MAX_VISIBLE_MATCH_EVENTS := 80
 var _user_native_id := 0
 var _pre_match_markers: Array[Control] = []
@@ -318,10 +317,6 @@ func _append_live_events(snapshot: Dictionary) -> void:
 		var description := str(event.get("description", "")).strip_edges()
 		if description.is_empty():
 			continue
-		var event_key := "%d|%s|%s" % [timestamp_ms, category, description]
-		if _seen_match_event_keys.has(event_key):
-			continue
-		_seen_match_event_keys[event_key] = true
 		var empty_message := _event_list.get_node_or_null("EmptyEventMessage")
 		if empty_message != null:
 			_event_list.remove_child(empty_message)
