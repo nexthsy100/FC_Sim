@@ -535,9 +535,17 @@ func _translate_match_event(category: String, raw_description: String) -> String
 		"Assist":
 			return "%s의 도움으로 기록됩니다." % player_name if not player_name.is_empty() else ""
 		"PassCompleted":
-			# Routine passes are not part of the reference relay. Assists remain
-			# visible as part of the shot/goal event where the engine records them.
-			return ""
+			# Keep the real passer/receiver link, but never show an anonymous pass.
+			# The event parser accepts both tuple-style and struct-style Debug output.
+			if arguments.size() < 2:
+				return ""
+			var passer_id := arguments[0]
+			var receiver_id := arguments[1]
+			var passer_name := str(_player_names.get(passer_id, ""))
+			var receiver_name := str(_player_names.get(receiver_id, ""))
+			if passer_name.is_empty() or receiver_name.is_empty() or passer_id == receiver_id:
+				return ""
+			return "%s의 패스를 %s가 받습니다." % [passer_name, receiver_name]
 		"Intercepted":
 			return "%s, 패스를 차단합니다." % player_name if not player_name.is_empty() else ""
 		"Blocked":
