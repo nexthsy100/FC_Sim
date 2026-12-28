@@ -107,9 +107,13 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 		failures.append("schedule lightweight source files unavailable")
 		return
 	if not runner_source.contains('_runtime.call("begin_live_fixture"') \
-			or not runner_source.contains('_runtime.call("advance_live_fixture", session_id, 100)') \
+			or not runner_source.contains('_runtime.call("advance_live_fixture", session_id, tick_budget)') \
 			or not runner_source.contains('_runtime.call("finish_live_fixture", session_id)'):
 		failures.append("schedule runner does not use frame-sliced native live-session simulation")
+	if not runner_source.contains("SCHEDULE_MOBILE_TICK_BUDGET := 200") \
+			or not runner_source.contains("SCHEDULE_DESKTOP_TICK_BUDGET := 600") \
+			or not runner_source.contains('OS.has_feature("mobile")'):
+		failures.append("mobile-safe adaptive platform tick budgets are missing")
 	var schedule_ui_source := FileAccess.get_file_as_string("res://scripts/screens/schedule.gd")
 	if schedule_ui_source.is_empty():
 		failures.append("schedule.gd source unavailable for runtime readiness check")
