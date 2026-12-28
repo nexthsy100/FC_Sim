@@ -61,7 +61,7 @@ func _run() -> void:
 			var stats_label := first_row.get_node_or_null("Content/StatsLine") as Label
 			_check(rank_label != null and club_label != null and points_label != null and stats_label != null, "standings row labels are initialized")
 			_check(rank_label != null and rank_label.text == "—" and club_label != null and not club_label.text.is_empty() and points_label != null and points_label.text == "0점", "unplayed-season row values render correctly")
-		_check(screen.get_node_or_null("BackButton") != null and screen.get_node_or_null("SettingsButton") != null, "fixed back/settings controls exist")
+		_check(screen.get_node_or_null("FixedBackButton") != null and screen.get_node_or_null("SettingsButton") != null, "fixed back/settings controls exist")
 		_check(screen.get_node_or_null("SafeArea/RootLayout/TabBar/TeamTab") != null and screen.get_node_or_null("SafeArea/RootLayout/TabBar/PlayerTab") != null, "team and personal ranking tabs are scene controls")
 		_check(screen.get_node_or_null("SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/CategoryScroll/CategoryBar/GoalsButton") != null, "personal ranking categories are scene-editable")
 		_check(screen.get_node_or_null("SafeArea/RootLayout/PlayerRankingPanel/PlayerRankingContent/PlayerRowsScroll/PlayerRows") != null, "personal ranking list is scene-editable")
