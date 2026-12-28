@@ -187,8 +187,22 @@ func _recovery_signature_for_comparison(signature_json: String) -> Variant:
 	var parsed: Variant = JSON.parse_string(signature_json)
 	if parsed is Dictionary:
 		# Ball position/owner are reconciled separately after replay.
-		# Keep player orientation, but compare it with an angular tolerance.
 		parsed.erase("ball")
+		# Pending saves created before whole-degree persistence contain
+		# facing_radians. Normalize both schema versions to facing_degrees
+		# before comparing, without weakening the angular tolerance.
+		var players: Variant = parsed.get("players", [])
+		if players is Array:
+			for player_value in players:
+				if not player_value is Dictionary:
+					continue
+				var player: Dictionary = player_value
+				if player.has("facing_degrees"):
+					player["facing_degrees"] = int(player["facing_degrees"])
+					player.erase("facing_radians")
+				elif player.has("facing_radians"):
+					player["facing_degrees"] = int(round(rad_to_deg(float(player["facing_radians"]))))
+					player.erase("facing_radians")
 	return parsed
 
 
