@@ -11,6 +11,7 @@ func _verify() -> void:
 	await get_tree().process_frame
 	var failures: Array[String] = []
 	_verify_compact_live_recovery_source(failures)
+	_verify_schedule_lightweight_source(failures)
 	_check_autoload("TestDatabase", TestDatabase.loaded, failures)
 	_check_autoload("PlayerCareerState", PlayerCareerState.loaded, failures)
 	_check_autoload("PlayerCareerStats", PlayerCareerStats.loaded, failures)
@@ -29,6 +30,8 @@ func _verify() -> void:
 				failures.append("simulate_fixture_match_data method missing")
 			if not runtime.has_method("simulate_fixture_batch_match_data"):
 				failures.append("simulate_fixture_batch_match_data method missing; rebuild native extension")
+			if not runtime.has_method("simulate_scheduled_fixture_match_data"):
+				failures.append("simulate_scheduled_fixture_match_data method missing; rebuild native extension")
 			if not runtime.has_method("integration_status"):
 				failures.append("integration_status method missing")
 			if not FixtureMatchRunner.configure(runtime):
@@ -63,7 +66,7 @@ func _verify() -> void:
 		print("[FixtureBridgeTest] FIXTURE_MATCH_BRIDGE_FAILED count=", failures.size())
 		get_tree().quit(1)
 		return
-	print("[FixtureBridgeTest] FIXTURE_MATCH_BRIDGE_OK autoloads=4 native_api=true runner_configured=true matchday_api=true match_executed=false")
+	print("[FixtureBridgeTest] FIXTURE_MATCH_BRIDGE_OK autoloads=4 native_api=true schedule_lightweight_api=true runner_configured=true matchday_api=true match_executed=false")
 	get_tree().quit(0)
 
 
@@ -95,6 +98,24 @@ func _verify_compact_live_recovery_source(failures: Array[String]) -> void:
 			failures.append("legacy live recovery state still present: " + token)
 	if failures.is_empty():
 		print("[FixtureBridgeTest] COMPACT_LIVE_RECOVERY_SOURCE_OK setup_only=true player_action_state=false command_replay=false")
+
+
+func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
+	var runner_source := FileAccess.get_file_as_string("res://scripts/systems/fixture_match_runner.gd")
+	var native_source := FileAccess.get_file_as_string("res://native/src/lib.rs")
+	if runner_source.is_empty() or native_source.is_empty():
+		failures.append("schedule lightweight source files unavailable")
+		return
+	if not runner_source.contains('_runtime.call("simulate_scheduled_fixture_match_data"'):
+		failures.append("schedule runner does not use the lightweight native fixture API")
+	if not native_source.contains("fn run_scheduled_fixture_match_data"):
+		failures.append("native schedule-only fixture entry point is missing")
+	if not native_source.contains("&player_states, false)"):
+		failures.append("scheduled fixture path does not disable positional recording")
+	if not native_source.contains("fn cached_kleague_players()") or not native_source.contains("fn cached_kleague_teams()"):
+		failures.append("parsed K-League roster/team caches are missing")
+	if failures.is_empty():
+		print("[FixtureBridgeTest] SCHEDULE_LIGHTWEIGHT_SOURCE_OK positional_recording=false roster_cache=true team_cache=true")
 
 
 func _check_autoload(label: String, is_loaded: bool, failures: Array[String]) -> void:
