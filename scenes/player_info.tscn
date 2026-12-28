@@ -1,10 +1,12 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 [ext_resource type="Script" path="res://scripts/screens/player_info.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://scenes/common/buttons/secondary_button.tscn" id="3_back"]
 [ext_resource type="PackedScene" path="res://scenes/common/buttons/icon_button.tscn" id="4_settings"]
 [ext_resource type="PackedScene" path="res://scenes/common/popups/confirm_popup.tscn" id="5_popup"]
 [ext_resource type="Texture2D" path="res://assets/ui/Sample/Sample_BG.png" id="6_bg"]
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/fixed_back_button.tscn" id="fixed_back_3"]
+
 [node name="PlayerInfo" type="Control"]
 theme=ExtResource("2_theme")
 anchors_preset=15
@@ -20,15 +22,7 @@ texture=ExtResource("6_bg")
 expand_mode=1
 stretch_mode=6
 mouse_filter=2
-[node name="BackButton" parent="." instance=ExtResource("3_back")]
-z_index = 100
-layout_mode=1
-anchors_preset=1
-offset_left=16.0
-offset_top=14.0
-offset_right = 218.0
-offset_bottom=68.0
-text = "⌂ 커리어 홈"
+
 [node name="SettingsButton" parent="." instance=ExtResource("4_settings")]
 z_index = 100
 layout_mode=1
@@ -1442,3 +1436,12 @@ size = Vector2i(900, 650)
 access = 2
 file_mode = 0
 filters = PackedStringArray("*.png ; PNG Images", "*.jpg, *.jpeg ; JPEG Images", "*.webp ; WebP Images")
+
+[node name="FixedBackButton" parent="." instance=ExtResource("fixed_back_3")]
+z_index = 100
+layout_mode = 1
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 128.0
+offset_bottom = 62.0
