@@ -66,7 +66,7 @@ func _verify() -> void:
 		print("[FixtureBridgeTest] FIXTURE_MATCH_BRIDGE_FAILED count=", failures.size())
 		get_tree().quit(1)
 		return
-	print("[FixtureBridgeTest] FIXTURE_MATCH_BRIDGE_OK autoloads=4 native_api=true schedule_lightweight_api=true runner_configured=true matchday_api=true match_executed=false")
+	print("[FixtureBridgeTest] FIXTURE_MATCH_BRIDGE_OK autoloads=4 native_api=true schedule_incremental_api=true runner_configured=true matchday_api=true match_executed=false")
 	get_tree().quit(0)
 
 
@@ -106,8 +106,10 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 	if runner_source.is_empty() or native_source.is_empty():
 		failures.append("schedule lightweight source files unavailable")
 		return
-	if not runner_source.contains('_runtime.call("simulate_scheduled_fixture_match_data"'):
-		failures.append("schedule runner does not use the lightweight native fixture API")
+	if not runner_source.contains('_runtime.call("begin_live_fixture"') \
+			or not runner_source.contains('_runtime.call("advance_live_fixture", session_id, 100)') \
+			or not runner_source.contains('_runtime.call("finish_live_fixture", session_id)'):
+		failures.append("schedule runner does not use frame-sliced native live-session simulation")
 	var schedule_ui_source := FileAccess.get_file_as_string("res://scripts/screens/schedule.gd")
 	if schedule_ui_source.is_empty():
 		failures.append("schedule.gd source unavailable for runtime readiness check")
@@ -118,20 +120,19 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 			failures.append("schedule simulation button can be enabled without a configured runner")
 		if not schedule_ui_source.contains("FixtureMatchRunner.configure(_runtime)"):
 			failures.append("schedule simulation does not rebind the native runtime before execution")
-		if not schedule_ui_source.contains('"0".repeat(filled) + "-".repeat(40 - filled)'):
-			failures.append("schedule UI match progress gauge is missing")
-		if not runner_source.contains("VS %s · 경기 계산 중"):
-			failures.append("schedule runner does not identify the current home-vs-away fixture")
+		if not schedule_ui_source.contains("func _on_simulation_progress(completed: float"):
+			failures.append("schedule UI does not accept fractional match progress")
+		if not runner_source.contains("경기 진행 %d분"):
+			failures.append("schedule runner does not report in-match clock progress")
 		if not runner_source.contains("VS %s · 경기 완료"):
 			failures.append("schedule runner does not report each completed fixture")
-	if not native_source.contains("fn run_scheduled_fixture_match_data"):
-		failures.append("native schedule-only fixture entry point is missing")
-	if not native_source.contains("&player_states, false)"):
-		failures.append("scheduled fixture path does not disable positional recording")
+	if not native_source.contains("fn advance_live_fixture") or not native_source.contains("fn advance_half_time_movement") \
+			or not native_source.contains("fn start_second_half") or not native_source.contains("fn finish_live_fixture"):
+		failures.append("native incremental live-session APIs are missing")
 	if not native_source.contains("fn cached_kleague_players()") or not native_source.contains("fn cached_kleague_teams()"):
 		failures.append("parsed K-League roster/team caches are missing")
 	if failures.is_empty():
-		print("[FixtureBridgeTest] SCHEDULE_LIGHTWEIGHT_SOURCE_OK positional_recording=false roster_cache=true team_cache=true")
+		print("[FixtureBridgeTest] SCHEDULE_INCREMENTAL_SOURCE_OK frame_sliced=true halftime_transition=true roster_cache=true team_cache=true")
 
 
 func _check_autoload(label: String, is_loaded: bool, failures: Array[String]) -> void:
