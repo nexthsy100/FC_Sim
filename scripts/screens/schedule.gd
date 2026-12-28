@@ -83,7 +83,7 @@ func _configure_simulation_runtime() -> void:
 		simulation_status.text = "경기 엔진 연결에 실패했습니다."
 		simulate_button.disabled = true
 		return
-	simulation_status.text = "선택한 날짜까지 K1·K2 전체 경기를 진행합니다."
+	simulation_status.text = "선택한 날짜의 다른 구단 경기만 진행합니다. 우리 구단 경기는 직접 플레이합니다."
 
 
 func _update_simulation_controls() -> void:
@@ -96,7 +96,7 @@ func _update_simulation_controls() -> void:
 	if is_past:
 		simulation_status.text = "이미 진행한 날짜입니다. 현재 날짜: " + current_date
 	elif _runtime != null:
-		simulation_status.text = "선택 날짜까지 K1·K2 리그의 미완료 경기를 진행합니다."
+		simulation_status.text = "선택한 날짜의 미완료 경기만 진행합니다. 우리 구단 경기는 제외됩니다."
 
 
 func _on_simulation_progress(completed: int, total: int, fixture_label: String) -> void:
@@ -115,7 +115,7 @@ func _on_simulate_pressed() -> void:
 	_simulation_busy = true
 	simulate_button.disabled = true
 	simulation_progress.value = 0
-	simulation_status.text = "시뮬레이션을 준비하고 있습니다."
+	simulation_status.text = "선택 날짜의 다른 구단 경기를 준비하고 있습니다."
 	var result: Dictionary = await FixtureMatchRunner.simulate_until_date(
 		_selected_date, Callable(self, "_on_simulation_progress"))
 	_simulation_busy = false
@@ -123,7 +123,7 @@ func _on_simulate_pressed() -> void:
 		_load_fixtures()
 		_render_calendar()
 		_render_selected_date()
-		simulation_status.text = "완료 · %d경기 진행 · %d경기 기존 완료 · %.1f초" % [
+		simulation_status.text = "당일 경기 완료 · %d경기 진행 · %d경기 기존 완료 · %.1f초" % [
 			int(result.get("processed", 0)), int(result.get("skipped", 0)),
 			float(result.get("elapsed_ms", 0)) / 1000.0]
 		simulation_progress.max_value = maxi(1, int(result.get("total", 0)))
