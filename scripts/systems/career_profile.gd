@@ -2,11 +2,15 @@ extends Node
 ## 사용자 생성 커리어 주인공을 선수 DB와 분리해 저장한다.
 
 var save_path: String = "user://career_profile.json"
-const SCHEMA_VERSION := 1
+const SCHEMA_VERSION := 2
 const TECHNICAL_KEYS := ["corners","crossing","dribbling","finishing","first_touch","free_kick_taking","heading","long_shots","long_throws","marking","passing","penalty_taking","tackling","technique"]
 const MENTAL_KEYS := ["aggression","anticipation","bravery","composure","concentration","decisions","determination","flair","leadership","off_the_ball","positioning","teamwork","vision","work_rate"]
 const PHYSICAL_KEYS := ["acceleration","agility","balance","jumping_reach","natural_fitness","pace","stamina","strength"]
 const GOALKEEPING_KEYS := ["aerial_reach","command_of_area","communication","eccentricity","handling","kicking","one_on_ones","reflexes","rushing_out","punching","throwing"]
+const POSITION_CODES := ["GK","SW","DL","DCL","DC","DCR","DR","DM","ML","MCL","MC","MCR","MR","AML","AMC","AMR","WL","WR","ST","FL","FC","FR"]
+const TECHNICAL_POSITION_KEYS := ["corners","crossing","dribbling","finishing","first_touch","free_kick_taking","heading","long_shots","long_throws","marking","passing","penalty_taking","tackling","technique"]
+const MENTAL_POSITION_KEYS := ["aggression","anticipation","bravery","composure","concentration","decisions","determination","flair","leadership","off_the_ball","positioning","teamwork","vision","work_rate"]
+const PHYSICAL_POSITION_KEYS := ["acceleration","agility","balance","jumping_reach","natural_fitness","pace","stamina","strength"]
 
 var profile: Dictionary = {}
 var loaded := false
@@ -59,7 +63,7 @@ func load_profile() -> bool:
 		return false
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
-	if not parsed is Dictionary or int(parsed.get("schema_version", 0)) != SCHEMA_VERSION:
+	if not parsed is Dictionary or int(parsed.get("schema_version", 0)) not in [1, SCHEMA_VERSION]:
 		load_error = "커리어 프로필 스키마가 올바르지 않습니다."
 		return false
 	var value: Variant = parsed.get("profile", null)
@@ -76,7 +80,25 @@ func load_profile() -> bool:
 		return false
 	profile = value.duplicate(true)
 	var stored_native_id := int(profile.get("native_id", 0))
-	var profile_needs_save := false
+	var profile_needs_save := int(parsed.get("schema_version", 0)) != SCHEMA_VERSION
+	if not profile.has("position_code"):
+		profile["position_code"] = _legacy_position_code(str(profile.get("position", "FW")), str(profile.get("role", "")))
+		profile_needs_save = true
+	var position_code := str(profile.get("position_code", "ST"))
+	if position_code not in POSITION_CODES:
+		position_code = _legacy_position_code(str(profile.get("position", "FW")), str(profile.get("role", "")))
+		profile["position_code"] = position_code
+		profile_needs_save = true
+	profile["position"] = _position_group_for_code(position_code)
+	profile["height_cm"] = clampi(int(profile.get("height_cm", 180)), 160, 200)
+	profile["weight_kg"] = clampi(int(profile.get("weight_kg", 75)), 50, 100)
+	if not profile.has("height_cm") or not profile.has("weight_kg"):
+		profile_needs_save = true
+	if not profile.has("fm_positions") or not profile.has("fm_position_levels"):
+		var migrated_positions := _build_position_familiarity(position_code, int(profile.get("fm_pa", 65)))
+		profile["fm_positions"] = migrated_positions.keys()
+		profile["fm_position_levels"] = migrated_positions
+		profile_needs_save = true
 	if stored_native_id <= 0 or TestDatabase.is_native_id_registered(stored_native_id):
 		stored_native_id = TestDatabase.get_next_native_id()
 		if stored_native_id <= 0:
@@ -89,14 +111,14 @@ func load_profile() -> bool:
 	profile["native_id"] = stored_native_id
 	profile["age"] = clampi(int(profile.get("age", 18)), 16, 45)
 	if not _has_valid_source_attributes(profile):
-		profile["source_attributes"] = _build_initial_source_attributes(str(profile.get("position", "FW")), int(profile.get("age", 18)))
+		profile["source_attributes"] = _build_initial_source_attributes(position_code, int(profile.get("age", 18)), int(profile.get("height_cm", 180)), int(profile.get("weight_kg", 75)))
 		if profile["source_attributes"].is_empty():
 			load_error = "커리어 선수의 초기 능력치를 생성할 수 없습니다."
 			profile.clear()
 			return false
 		profile_needs_save = true
 	if not profile.has("fm_ca") or not profile.has("fm_pa"):
-		var ability_ratings := _build_initial_ability_ratings(str(profile.get("position", "FW")))
+		var ability_ratings := _build_initial_ability_ratings(position_code)
 		profile["fm_ca"] = int(ability_ratings.get("fm_ca", 50))
 		profile["fm_pa"] = int(ability_ratings.get("fm_pa", profile["fm_ca"]))
 		profile_needs_save = true
@@ -112,12 +134,15 @@ func load_profile() -> bool:
 func create_profile(data: Dictionary) -> bool:
 	var player_name := str(data.get("name", "")).strip_edges()
 	var club_id := str(data.get("club_id", "")).strip_edges()
-	var position := str(data.get("position", "FW"))
+	var position_code := str(data.get("position_code", "ST"))
+	var position := _position_group_for_code(position_code)
+	var height_cm := clampi(int(data.get("height_cm", 180)), 160, 200)
+	var weight_kg := clampi(int(data.get("weight_kg", 75)), 50, 100)
 	var number := int(data.get("shirt_number", 10))
 	if player_name.is_empty() or TestDatabase.get_team(club_id).is_empty():
 		load_error = "선수 이름 또는 소속 구단이 올바르지 않습니다."
 		return false
-	if position not in ["GK", "DF", "MF", "FW"] or number < 1 or number > 99:
+	if position_code not in POSITION_CODES or number < 1 or number > 99:
 		load_error = "포지션 또는 등번호가 올바르지 않습니다."
 		return false
 	var native_id := TestDatabase.get_next_native_id()
@@ -130,14 +155,22 @@ func create_profile(data: Dictionary) -> bool:
 		"age": clampi(int(data.get("age", 18)), 16, 45),
 		"club_id": club_id,
 		"position": position,
-		"role": str(data.get("role", "")),
+		"position_code": position_code,
+		"fm_positions": [],
+		"fm_position_levels": {},
+		"height_cm": height_cm,
+		"weight_kg": weight_kg,
 		"shirt_number": number,
 		"preferred_foot": str(data.get("preferred_foot", "오른발")),
 		"photo_path": str(data.get("photo_path", "")),
 		"created_season": 2027
 	}
-	profile["source_attributes"] = _build_initial_source_attributes(position, int(profile["age"]))
-	var ability_ratings := _build_initial_ability_ratings(position)
+	profile["fm_position_levels"] = _build_position_familiarity(position_code, int(profile.get("fm_pa", 65)))
+	profile["fm_positions"] = profile["fm_position_levels"].keys()
+	profile["source_attributes"] = _build_initial_source_attributes(position_code, int(profile["age"]), height_cm, weight_kg)
+	var ability_ratings := _build_initial_ability_ratings(position_code)
+	profile["fm_position_levels"] = _build_position_familiarity(position_code, int(ability_ratings.get("fm_pa", 65)))
+	profile["fm_positions"] = profile["fm_position_levels"].keys()
 	profile["fm_ca"] = int(ability_ratings.get("fm_ca", 50))
 	profile["fm_pa"] = int(ability_ratings.get("fm_pa", profile["fm_ca"]))
 	if profile["source_attributes"].is_empty():
@@ -233,31 +266,190 @@ func _has_valid_source_attributes(value: Dictionary) -> bool:
 		return false
 	return true
 
-func _build_initial_source_attributes(position: String, age: int) -> Dictionary:
+func _position_group_for_code(position_code: String) -> String:
+	if position_code == "GK":
+		return "GK"
+	if position_code in ["SW", "DL", "DCL", "DC", "DCR", "DR"]:
+		return "DF"
+	if position_code in ["DM", "ML", "MCL", "MC", "MCR", "MR", "AML", "AMC", "AMR", "WL", "WR"]:
+		return "MF"
+	return "FW"
+
+
+func _legacy_position_code(position: String, legacy_role: String) -> String:
+	match position:
+		"GK":
+			return "GK"
+		"DF":
+			if legacy_role == "풀백":
+				return "DL"
+			if legacy_role == "윙백":
+				return "WL"
+			return "DC"
+		"MF":
+			match legacy_role:
+				"수비형 미드필더":
+					return "DM"
+				"공격형 미드필더":
+					return "AMC"
+				"측면 미드필더":
+					return "ML"
+				_:
+					return "MC"
+		"FW":
+			if legacy_role == "윙어":
+				return "FL"
+			if legacy_role == "세컨드 스트라이커":
+				return "FC"
+			return "ST"
+	return "ST"
+
+
+func _build_position_familiarity(primary_code: String, potential_ability: int) -> Dictionary:
+	var levels := {primary_code: 20}
+	match primary_code:
+		"DC":
+			levels["DCL"] = randi_range(17, 20)
+			levels["DCR"] = randi_range(17, 20)
+		"M C":
+			levels["MCL"] = randi_range(17, 20)
+			levels["MCR"] = randi_range(17, 20)
+		"MC":
+			levels["MCL"] = randi_range(17, 20)
+			levels["MCR"] = randi_range(17, 20)
+	var adjacent := {
+		"DC": ["DM"], "DCL": ["DC", "DL"], "DCR": ["DC", "DR"],
+		"DL": ["WL"], "DR": ["WR"], "DM": ["DC", "MC"],
+		"ML": ["AML", "WL"], "MR": ["AMR", "WR"],
+		"MC": ["DM", "AMC"], "MCL": ["MC", "ML"], "MCR": ["MC", "MR"],
+		"AML": ["FL", "ML"], "AMR": ["FR", "MR"], "AMC": ["ST", "MC"],
+		"WL": ["DL", "ML"], "WR": ["DR", "MR"],
+		"ST": ["FC", "AMC"], "FC": ["ST", "AMC"], "FL": ["AML", "ST"], "FR": ["AMR", "ST"],
+		"SW": ["DC"], "GK": []
+	}
+	var candidates: Array = adjacent.get(primary_code, [])
+	if not candidates.is_empty() and randf() < 0.40:
+		var picked := str(candidates[randi_range(0, candidates.size() - 1)])
+		if not levels.has(picked):
+			levels[picked] = randi_range(14, 18)
+	var opposite := {"DL":"DR","DR":"DL","WL":"WR","WR":"WL","ML":"MR","MR":"ML","AML":"AMR","AMR":"AML","FL":"FR","FR":"FL"}
+	if opposite.has(primary_code) and randf() < 0.15:
+		levels[str(opposite[primary_code])] = randi_range(12, 16)
+	var versatility_chance := mini(int(potential_ability) * int(potential_ability) / 800, 35)
+	if randf() * 100.0 < float(versatility_chance):
+		var extras: Array = POSITION_CODES.filter(func(code: String) -> bool: return not levels.has(code) and code != "GK")
+		if not extras.is_empty():
+			var extra := str(extras[randi_range(0, extras.size() - 1)])
+			levels[extra] = randi_range(10 + mini(potential_ability / 30, 6), 14 + mini(potential_ability / 50, 4))
+	return levels
+
+
+func _position_sample_codes(position_code: String) -> Array[String]:
+	var aliases := {
+		"DCL": ["DCL", "DC"], "DCR": ["DCR", "DC"],
+		"MCL": ["MCL", "MC"], "MCR": ["MCR", "MC"],
+		"WL": ["WL", "WBL", "DL"], "WR": ["WR", "WBR", "DR"],
+		"SW": ["SW", "DC"], "FC": ["FC", "ST"]
+	}
+	if aliases.has(position_code):
+		var values: Array[String] = []
+		for value in aliases[position_code]:
+			values.append(str(value))
+		return values
+	return [position_code]
+
+
+func _position_samples(position_code: String) -> Array[Dictionary]:
+	var samples: Array[Dictionary] = []
+	var sample_codes := _position_sample_codes(position_code)
+	for player in TestDatabase.players:
+		if not bool(player.get("is_real_player", true)):
+			continue
+		var listed: Variant = player.get("fm_positions", [])
+		var matched := false
+		if listed is Array:
+			for code in sample_codes:
+				if code in listed:
+					matched = true
+					break
+		if not matched and str(player.get("position", "")) == _position_group_for_code(position_code):
+			matched = true
+		var attributes: Variant = player.get("source_attributes", null)
+		if matched and attributes is Dictionary:
+			samples.append(attributes)
+	return samples
+
+
+func _position_weights(position_code: String) -> Array:
+	if not ClassDB.class_exists("OpenFootballRuntime"):
+		return []
+	var runtime := ClassDB.instantiate("OpenFootballRuntime")
+	if runtime == null or not runtime.has_method("get_position_attribute_weights"):
+		return []
+	var raw := str(runtime.call("get_position_attribute_weights", position_code))
+	runtime.free()
+	var parsed: Variant = JSON.parse_string(raw)
+	return parsed if parsed is Array and parsed.size() >= 36 else []
+
+
+func _attribute_with_position_profile(samples: Array[Dictionary], group_name: String, key: String,
+		weight_index: int, weights: Array, age_adjustment: float, height_cm: int, weight_kg: int) -> int:
+	var baseline := _average_attribute(samples, group_name, key, 0.0)
+	if baseline <= 0:
+		return 0
+	var position_weight := float(weights[weight_index]) if weight_index < weights.size() else 1.0
+	var position_adjustment := (position_weight - 1.0) * 7.0
+	var noise := randf_range(-4.5, 4.5)
+	var height_delta := (float(height_cm) - 180.0) / 10.0
+	var expected_weight := pow(float(height_cm) / 100.0, 2.0) * 22.0
+	var build_delta := (float(weight_kg) - expected_weight) / 5.0
+	var body_adjustment := 0.0
+	match key:
+		"jumping_reach":
+			body_adjustment += height_delta * 2.0
+		"heading":
+			body_adjustment += height_delta * 0.8
+		"strength":
+			body_adjustment += height_delta * 0.35 + build_delta * 0.8
+		"acceleration":
+			body_adjustment -= height_delta * 0.55 + build_delta * 0.35
+		"agility":
+			body_adjustment -= height_delta * 0.45 + build_delta * 0.35
+		"balance":
+			body_adjustment -= height_delta * 0.25 + build_delta * 0.25
+	return clampi(roundi(float(baseline) + position_adjustment + noise + age_adjustment + body_adjustment), 1, 99)
+
+
+func _build_initial_source_attributes(position_code: String, age: int, height_cm: int, weight_kg: int) -> Dictionary:
 	if not TestDatabase.loaded:
 		return {}
-	var samples: Array[Dictionary] = []
-	for player in TestDatabase.players:
-		if not bool(player.get("is_real_player", true)) or str(player.get("position", "")) != position:
-			continue
-		var attributes: Variant = player.get("source_attributes", null)
-		if attributes is Dictionary:
-			samples.append(attributes)
+	var samples := _position_samples(position_code)
 	if samples.is_empty():
+		return {}
+	var weights := _position_weights(position_code)
+	if weights.is_empty():
+		push_error("[CareerProfile] OPEN_FOOTBALL_POSITION_WEIGHTS_UNAVAILABLE code=" + position_code)
 		return {}
 	var result := {"technical": {}, "mental": {}, "physical": {}, "goalkeeping": {}}
 	var physical_adjustment := clampf((24.0 - float(age)) * 0.45, -8.0, 3.6)
 	var mental_adjustment := clampf((27.0 - float(age)) * 0.25, -4.5, 2.75)
-	for key in TECHNICAL_KEYS:
-		result["technical"][key] = _average_attribute(samples, "technical", key, 0.0)
-	for key in MENTAL_KEYS:
-		result["mental"][key] = _average_attribute(samples, "mental", key, mental_adjustment)
-	for key in PHYSICAL_KEYS:
-		result["physical"][key] = _average_attribute(samples, "physical", key, physical_adjustment)
-	if position == "GK":
+	for i in range(TECHNICAL_KEYS.size()):
+		var key := str(TECHNICAL_KEYS[i])
+		result["technical"][key] = _attribute_with_position_profile(samples, "technical", key, i, weights, 0.0, height_cm, weight_kg)
+	for i in range(MENTAL_KEYS.size()):
+		var key := str(MENTAL_KEYS[i])
+		result["mental"][key] = _attribute_with_position_profile(samples, "mental", key, 14 + i, weights, mental_adjustment, height_cm, weight_kg)
+	for i in range(PHYSICAL_KEYS.size()):
+		var key := str(PHYSICAL_KEYS[i])
+		result["physical"][key] = _attribute_with_position_profile(samples, "physical", key, 28 + i, weights, physical_adjustment, height_cm, weight_kg)
+	if position_code == "GK":
 		for key in GOALKEEPING_KEYS:
-			result["goalkeeping"][key] = _average_attribute(samples, "goalkeeping", key, mental_adjustment)
+			var base := _average_attribute(samples, "goalkeeping", key, mental_adjustment)
+			if key == "aerial_reach":
+				base = clampi(base + roundi((float(height_cm) - 180.0) / 10.0 * 1.4), 1, 99)
+			result["goalkeeping"][key] = clampi(base + randi_range(-3, 3), 1, 99)
 	return result
+
 
 func _average_attribute(samples: Array[Dictionary], group_name: String, key: String, age_adjustment: float) -> int:
 	var total := 0.0
@@ -271,12 +463,17 @@ func _average_attribute(samples: Array[Dictionary], group_name: String, key: Str
 		return 0
 	return clampi(roundi(total / float(count) + age_adjustment), 1, 99)
 
-func _build_initial_ability_ratings(position: String) -> Dictionary:
+
+func _build_initial_ability_ratings(position_code: String) -> Dictionary:
 	var current_total := 0.0
 	var potential_total := 0.0
 	var count := 0
 	for player in TestDatabase.players:
-		if not bool(player.get("is_real_player", true)) or str(player.get("position", "")) != position:
+		if not bool(player.get("is_real_player", true)):
+			continue
+		var listed: Variant = player.get("fm_positions", [])
+		var matched := listed is Array and position_code in listed
+		if not matched and str(player.get("position", "")) != _position_group_for_code(position_code):
 			continue
 		var current_raw: Variant = player.get("fm_ca", null)
 		if current_raw == null:
