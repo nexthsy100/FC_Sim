@@ -16,13 +16,23 @@ mod fm_position_mapping_tests {
                 "native_id": career_id,
                 "name": "Season Test Career Player",
                 "club_id": "SUWON_BLUEWINGS",
-                "position": "MF"
+                "position": "MF",
+                "position_code": "AMC",
+                "fm_positions": ["AMC", "AMR"],
+                "fm_position_levels": {"AMC": 20, "AMR": 16},
+                "height_cm": 188,
+                "weight_kg": 78
             })),
         ).expect("career-created player metadata must be included in fixture results");
         let rows: serde_json::Value = serde_json::from_str(&metadata).expect("metadata JSON parses");
         assert_eq!(rows.as_array().expect("metadata array").len(), 1);
         assert_eq!(rows[0]["native_id"].as_u64(), Some(u64::from(career_id)));
         assert_eq!(rows[0]["club_id"].as_str(), Some("SUWON_BLUEWINGS"));
+        assert_eq!(rows[0]["position_code"].as_str(), Some("AMC"));
+        assert_eq!(rows[0]["fm_positions"][0].as_str(), Some("AMC"));
+        assert_eq!(rows[0]["fm_position_levels"]["AMR"].as_u64(), Some(16));
+        assert_eq!(rows[0]["height_cm"].as_u64(), Some(188));
+        assert_eq!(rows[0]["weight_kg"].as_u64(), Some(78));
     }
 
     #[test]
