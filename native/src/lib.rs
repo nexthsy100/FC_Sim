@@ -1610,6 +1610,24 @@ impl OpenFootballRuntime {
 const KLEAGUE_PLAYERS_JSON: &str = include_str!("../../data/k_league_2027/runtime_players.json");
 const KLEAGUE_TEAMS_JSON: &str = include_str!("../../data/k_league_2027/runtime_teams.json");
 
+// Immutable season databases are shared by every scheduled fixture. Cache their
+// parsed JSON once so a matchday does not repeatedly parse the full 679-player roster.
+fn cached_kleague_players() -> Result<&'static serde_json::Value, String> {
+    static CACHE: std::sync::OnceLock<Result<serde_json::Value, String>> = std::sync::OnceLock::new();
+    CACHE.get_or_init(|| serde_json::from_str(KLEAGUE_PLAYERS_JSON)
+        .map_err(|error| format!("Could not parse K League player database: {error}")))
+        .as_ref()
+        .map_err(|error| error.clone())
+}
+
+fn cached_kleague_teams() -> Result<&'static serde_json::Value, String> {
+    static CACHE: std::sync::OnceLock<Result<serde_json::Value, String>> = std::sync::OnceLock::new();
+    CACHE.get_or_init(|| serde_json::from_str(KLEAGUE_TEAMS_JSON)
+        .map_err(|error| format!("Could not parse K League team database: {error}")))
+        .as_ref()
+        .map_err(|error| error.clone())
+}
+
 fn fm_value(stats: &serde_json::Value, key: &str, fallback: &str) -> f32 {
     stats.get(key).and_then(|v| v.as_f64()).map(|v| v as f32)
         .or_else(|| stats.get(fallback).and_then(|v| v.as_f64()).map(|v| v as f32))
@@ -2585,10 +2603,8 @@ fn build_kleague_squad_with_states(club_id: &str, team_id: u32, match_date: Naiv
 }
 
 fn build_kleague_squad_with_states_and_players(club_id: &str, team_id: u32, match_date: NaiveDate, player_states: &serde_json::Value) -> Result<(MatchSquad, HashMap<u32, Player>), String> {
-    let player_doc: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON)
-        .map_err(|error| format!("Could not parse K League player database: {error}"))?;
-    let team_doc: serde_json::Value = serde_json::from_str(KLEAGUE_TEAMS_JSON)
-        .map_err(|error| format!("Could not parse K League team database: {error}"))?;
+    let player_doc = cached_kleague_players()?;
+    let team_doc = cached_kleague_teams()?;
     let team_row = team_doc.get("teams").and_then(|v| v.as_array())
         .and_then(|teams| teams.iter().find(|team| team.get("club_id").and_then(|v| v.as_str()) == Some(club_id)))
         .ok_or_else(|| format!("Unknown K League club id: {club_id}"))?;
@@ -3013,15 +3029,7 @@ fn build_player_metadata_json_with_extra(
     player_ids: &[u32],
     extra_player: Option<&serde_json::Value>,
 ) -> Result<String, String> {
-    // The bundled K-League master roster is immutable during a running session.
-    // Parse it once instead of reparsing the full player database for every fixture.
-    static PLAYER_METADATA_CACHE: std::sync::OnceLock<Result<serde_json::Value, String>> =
-        std::sync::OnceLock::new();
-    let player_doc = PLAYER_METADATA_CACHE
-        .get_or_init(|| serde_json::from_str(KLEAGUE_PLAYERS_JSON)
-            .map_err(|error| format!("Could not parse player metadata: {error}")))
-        .as_ref()
-        .map_err(|error| error.clone())?;
+    let player_doc = cached_kleague_players()?;
     let wanted: std::collections::HashSet<u32> = player_ids.iter().copied().collect();
     let rows = player_doc.get("players").and_then(|value| value.as_array())
         .ok_or_else(|| String::from("K League player metadata list is missing"))?;
