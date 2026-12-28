@@ -295,8 +295,8 @@ func simulate_remaining_matchday_fixtures(selected_fixture_id: String,
 	return await simulate_until_date(selected_date, progress_callback, "", 0, true)
 
 
-## Simulates only the selected calendar date's K1/K2 fixtures.
-## The user's career-club fixture is reserved for live match preparation and is never auto-simulated.
+## Simulates every K1/K2 fixture on the selected calendar date, including the career club.
+## Career-player physical state is loaded into the native fixture payload and committed with the result.
 ## Each fixture is processed separately so the UI can yield between native match calculations.
 func simulate_until_date(target_date: String, progress_callback: Callable = Callable(),
 		competition_filter: String = "", round_filter: int = 0,
@@ -344,9 +344,8 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 			continue
 		var fixture_home_id := str(fixture.get("home_club_id", ""))
 		var fixture_away_id := str(fixture.get("away_club_id", ""))
-		if not career_club_id.is_empty() and (fixture_home_id == career_club_id or fixture_away_id == career_club_id):
-			reserved_career_fixtures += 1
-			continue
+		# Career-club fixtures are simulated through the same scheduled-match
+		# pipeline as every other fixture when the user chooses date simulation.
 		var fixture_id := str(fixture.get("fixture_id", ""))
 		var saved_record := PlayerCareerStats.get_match_record(fixture_id)
 		var status := str(fixture.get("status", "scheduled"))
@@ -384,7 +383,7 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 	print("[FixtureMatchRunner] DATE_SIMULATION_BATCH_START target_date=", target_date,
 		" scope=EXACT_DATE K1_K2=true competition_filter=", competition_filter,
 		" round_filter=", round_filter, " due=", due_fixtures.size(), " already_completed=", already_completed,
-		" recovered=", recovered, " career_fixture_reserved=", reserved_career_fixtures,
+		" recovered=", recovered, " career_fixture_included=true career_club_id=", career_club_id,
 		" career_club_id=", career_club_id, " batch_size=", SIMULATION_BATCH_SIZE,
 		" native_batch_api=false sequential_state_chain=true")
 
@@ -575,14 +574,14 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 		"processed": newly_simulated,
 		"skipped": already_completed,
 		"recovered": recovered,
-		"career_fixtures_reserved": reserved_career_fixtures,
+		"career_fixtures_reserved": 0,
 		"elapsed_ms": elapsed_ms,
 		"matches_per_second": float(newly_simulated) * 1000.0 / float(elapsed_ms)
 	}
 	print("[FixtureMatchRunner] DATE_SIMULATION_COMMITTED date=", target_date,
 		" scope=EXACT_DATE total=", total, " simulated=", newly_simulated,
 		" skipped=", already_completed, " recovered=", recovered,
-		" career_fixtures_reserved=", reserved_career_fixtures,
+		" career_fixtures_reserved=0 career_fixture_included=true",
 		" elapsed_ms=", elapsed_ms,
 		" matches_per_second=", result["matches_per_second"])
 	if progress_callback.is_valid():
