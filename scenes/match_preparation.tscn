@@ -52,11 +52,6 @@ theme_override_constants/margin_right = 10
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="SafeArea/RootLayout" unique_id=1465676186]
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "경기 준비"
-
 [node name="FixturePanel" type="PanelContainer" parent="SafeArea/RootLayout" unique_id=381996154]
 layout_mode = 2
 theme_override_styles/panel = SubResource("PanelStyle")
@@ -64,16 +59,6 @@ theme_override_styles/panel = SubResource("PanelStyle")
 [node name="FixtureColumn" type="VBoxContainer" parent="SafeArea/RootLayout/FixturePanel" unique_id=1931487716]
 layout_mode = 2
 theme_override_constants/separation = 3
-
-[node name="Competition" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn" unique_id=2001220899]
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "K1 · 2027 시즌"
-
-[node name="Date" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn" unique_id=594459754]
-layout_mode = 2
-theme_override_font_sizes/font_size = 17
-text = "2027-02-23"
 
 [node name="Matchup" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn" unique_id=110227771]
 layout_mode = 2
