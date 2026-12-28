@@ -14,9 +14,9 @@ const LIVE_RECOVERY_TEMP_PATH := "user://live_match_recovery.tmp"
 const LIVE_RECOVERY_BACKUP_PATH := "user://live_match_recovery.bak"
 const SIMULATION_BATCH_SIZE := 1
 const SIMULATION_SAVE_INTERVAL := 12
-# Replayed player orientation can drift slightly across native replay boundaries.
-# Keep checking it, but allow a small shortest-arc angular difference.
-const LIVE_RECOVERY_FACING_TOLERANCE_RADIANS: float = 0.12
+# Recovery stores player facing as whole degrees; runtime radians are rounded
+# at the serialization boundary. Compare using the shortest arc in degrees.
+const LIVE_RECOVERY_FACING_TOLERANCE_DEGREES: float = 7.0
 # Position tolerance is expressed in the native pitch coordinate units. The
 # observed replay drift was about 2.80 units on one axis; keep the allowance
 # narrow and independent per axis so larger displacement still fails.
@@ -161,7 +161,7 @@ func _recovery_snapshot_signature(snapshot: Dictionary) -> String:
 				"x": float(player.get("x", 0.0)),
 				"y": float(player.get("y", 0.0)),
 				"z": float(player.get("z", 0.0)),
-				"facing_radians": float(player.get("facing_radians", 0.0)),
+				"facing_degrees": int(round(rad_to_deg(float(player.get("facing_radians", 0.0))))),
 				"state": str(player.get("state", "")),
 				"on_pitch": bool(player.get("on_pitch", false))
 			})
@@ -218,9 +218,9 @@ func _log_recovery_position_diagnostics(expected_json: String, actual_json: Stri
 		var actual_player: Dictionary = actual_by_id[player_id]
 		var dx := absf(float(expected_player.get("x", 0.0)) - float(actual_player.get("x", 0.0)))
 		var dy := absf(float(expected_player.get("y", 0.0)) - float(actual_player.get("y", 0.0)))
-		var expected_facing := float(expected_player.get("facing_radians", 0.0))
-		var actual_facing := float(actual_player.get("facing_radians", 0.0))
-		var facing_delta := absf(wrapf(expected_facing - actual_facing, -PI, PI))
+		var expected_facing := float(expected_player.get("facing_degrees", 0))
+		var actual_facing := float(actual_player.get("facing_degrees", 0))
+		var facing_delta := absf(wrapf(expected_facing - actual_facing, -180.0, 180.0))
 		max_dx = maxf(max_dx, dx)
 		max_dy = maxf(max_dy, dy)
 		max_facing_delta = maxf(max_facing_delta, facing_delta)
@@ -236,9 +236,9 @@ func _log_recovery_position_diagnostics(expected_json: String, actual_json: Stri
 		if facing_delta > 0.00001:
 			print("[FixtureMatchRunner] LIVE_RECOVERY_FACING_DIFF fixture_id=", fixture_id,
 				" command_count=", command_count, " player_id=", player_id,
-				" delta_radians=", facing_delta,
-				" expected_facing=", expected_facing,
-				" actual_facing=", actual_facing)
+				" delta_degrees=", facing_delta,
+				" expected_facing_degrees=", expected_facing,
+				" actual_facing_degrees=", actual_facing)
 	print("[FixtureMatchRunner] LIVE_RECOVERY_POSITION_RANGE fixture_id=", fixture_id,
 		" command_count=", command_count, " measured_players=", measured_players,
 		" max_dx=", max_dx, " max_dy=", max_dy,
@@ -247,7 +247,7 @@ func _log_recovery_position_diagnostics(expected_json: String, actual_json: Stri
 	print("[FixtureMatchRunner] LIVE_RECOVERY_FACING_RANGE fixture_id=", fixture_id,
 		" command_count=", command_count, " measured_players=", measured_players,
 		" max_delta_radians=", max_facing_delta,
-		" tolerance_radians=", LIVE_RECOVERY_FACING_TOLERANCE_RADIANS)
+		" tolerance_degrees=", LIVE_RECOVERY_FACING_TOLERANCE_DEGREES)
 
 
 func _recovery_signatures_match(expected_json: String, actual_json: String) -> bool:
@@ -289,11 +289,11 @@ func _find_recovery_signature_difference(expected: Variant, actual: Variant, pat
 		if actual is float or actual is int:
 			var numeric_difference: float = absf(float(expected) - float(actual))
 			var numeric_tolerance: float = 0.00001
-			if path.ends_with(".facing_radians"):
-				# Compare the shortest angular distance so values around -PI/PI
-				# do not appear far apart merely because of angle wrapping.
-				numeric_difference = absf(wrapf(float(expected) - float(actual), -PI, PI))
-				numeric_tolerance = LIVE_RECOVERY_FACING_TOLERANCE_RADIANS
+			if path.ends_with(".facing_degrees"):
+				# Values are persisted as whole degrees; compare shortest arc
+				# across the -180/180 degree boundary.
+				numeric_difference = absf(wrapf(float(expected) - float(actual), -180.0, 180.0))
+				numeric_tolerance = LIVE_RECOVERY_FACING_TOLERANCE_DEGREES
 			elif path.ends_with(".x") or path.ends_with(".y"):
 				# Player coordinates may accumulate small native replay drift.
 				# X and Y are checked independently; all other state stays exact.
