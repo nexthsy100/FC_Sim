@@ -164,15 +164,35 @@ func _build_player_rankings() -> void:
 		if int(row.get("matches", 0)) <= 0:
 			continue
 		row["average_rating"] = float(row.get("rating_total", 0.0)) / float(row.get("rating_count", 1)) if int(row.get("rating_count", 0)) > 0 else 0.0
+		var native_id := int(row.get("native_id", 0))
 		var player_data: Dictionary = {}
 		for db_player in TestDatabase.players:
-			if int(db_player.get("native_id", 0)) == int(row.get("native_id", 0)):
+			if int(db_player.get("native_id", 0)) == native_id:
 				player_data = db_player
 				break
+		# The career-created player is intentionally not inserted into the immutable
+		# TestDatabase roster. Resolve that native ID from the canonical career profile.
+		var player_name := ""
+		var player_position := ""
+		if native_id > 0 and native_id == int(_profile.get("native_id", 0)):
+			player_name = str(_profile.get("name", "")).strip_edges()
+			player_position = str(_profile.get("position", ""))
+			if not player_name.is_empty():
+				print("[StandingsUI] CAREER_PLAYER_NAME_RESOLVED native_id=", native_id,
+					" name=", player_name, " club_id=", row.get("club_id", ""))
+		if player_name.is_empty():
+			player_name = str(player_data.get("display_name_ko",
+				player_data.get("official_name_ko", player_data.get("name", "")))).strip_edges()
+		if player_position.is_empty():
+			player_position = str(player_data.get("position", ""))
+		if player_name.is_empty():
+			player_name = "선수"
+			push_warning("[StandingsUI] PLAYER_NAME_UNRESOLVED native_id=" + str(native_id)
+				+ " club_id=" + str(row.get("club_id", "")))
 		var club_data := TestDatabase.get_team(str(row.get("club_id", "")))
-		row["player_name"] = str(player_data.get("display_name_ko", player_data.get("official_name_ko", player_data.get("name", "선수"))))
+		row["player_name"] = player_name
 		row["club_name"] = str(club_data.get("name", row.get("club_id", "")))
-		row["position"] = str(player_data.get("position", ""))
+		row["position"] = player_position
 		_player_rankings.append(row)
 	player_empty.visible = _player_rankings.is_empty()
 
