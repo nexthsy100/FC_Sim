@@ -93,7 +93,7 @@ func load_profile() -> bool:
 	var had_height := profile.has("height_cm")
 	var had_weight := profile.has("weight_kg")
 	profile["height_cm"] = clampi(int(profile.get("height_cm", 180)), 160, 200)
-	profile["weight_kg"] = clampi(int(profile.get("weight_kg", 75)), 55, 85)
+	profile["weight_kg"] = clampi(int(profile.get("weight_kg", 75)), 55, 110)
 	if not had_height or not had_weight:
 		profile_needs_save = true
 	if not profile.has("fm_positions") or not profile.has("fm_position_levels"):
@@ -139,7 +139,7 @@ func create_profile(data: Dictionary) -> bool:
 	var position_code := str(data.get("position_code", "ST"))
 	var position := _position_group_for_code(position_code)
 	var height_cm := clampi(int(data.get("height_cm", 180)), 160, 200)
-	var weight_kg := clampi(int(data.get("weight_kg", 75)), 55, 85)
+	var weight_kg := clampi(int(data.get("weight_kg", 75)), 55, 110)
 	var number := int(data.get("shirt_number", 10))
 	if player_name.is_empty() or TestDatabase.get_team(club_id).is_empty():
 		load_error = "선수 이름 또는 소속 구단이 올바르지 않습니다."
