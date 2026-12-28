@@ -6,6 +6,11 @@ const MatchPreparationTactics = preload("res://scripts/systems/match_preparation
 var _runtime: Object
 var _prepared_lineups: Dictionary = {}
 var _last_match_diagnostics: Dictionary = {}
+var _live_recovery: Dictionary = {}
+var _replaying_live_recovery := false
+const LIVE_RECOVERY_PATH := "user://live_match_recovery.json"
+const LIVE_RECOVERY_TEMP_PATH := "user://live_match_recovery.tmp"
+const LIVE_RECOVERY_BACKUP_PATH := "user://live_match_recovery.bak"
 const SIMULATION_BATCH_SIZE := 1
 const SIMULATION_SAVE_INTERVAL := 12
 
@@ -50,6 +55,98 @@ func clear_runtime() -> void:
 
 func get_last_match_diagnostics() -> Dictionary:
 	return _last_match_diagnostics.duplicate(true)
+
+
+func has_pending_live_recovery() -> bool:
+	var recovery := _read_live_recovery()
+	return not recovery.is_empty() and str(recovery.get("status", "")) == "active"
+
+
+func get_pending_live_recovery() -> Dictionary:
+	return _read_live_recovery()
+
+
+func _read_live_recovery() -> Dictionary:
+	for candidate in [LIVE_RECOVERY_PATH, LIVE_RECOVERY_BACKUP_PATH]:
+		if not FileAccess.file_exists(candidate):
+			continue
+		var file := FileAccess.open(candidate, FileAccess.READ)
+		if file == null:
+			continue
+		var parsed: Variant = JSON.parse_string(file.get_as_text())
+		file.close()
+		if parsed is Dictionary and int(parsed.get("schema_version", 0)) == 1 				and str(parsed.get("status", "")) == "active":
+			return parsed
+	return {}
+
+
+func _save_live_recovery() -> bool:
+	if _live_recovery.is_empty():
+		return false
+	var file := FileAccess.open(LIVE_RECOVERY_TEMP_PATH, FileAccess.WRITE)
+	if file == null:
+		push_error("[FixtureMatchRunner] LIVE_RECOVERY_TEMP_OPEN_FAILED error=" + str(FileAccess.get_open_error()))
+		return false
+	file.store_string(JSON.stringify(_live_recovery))
+	file.flush()
+	file.close()
+	var target := ProjectSettings.globalize_path(LIVE_RECOVERY_PATH)
+	var temporary := ProjectSettings.globalize_path(LIVE_RECOVERY_TEMP_PATH)
+	var backup := ProjectSettings.globalize_path(LIVE_RECOVERY_BACKUP_PATH)
+	if FileAccess.file_exists(LIVE_RECOVERY_BACKUP_PATH):
+		DirAccess.remove_absolute(backup)
+	if FileAccess.file_exists(LIVE_RECOVERY_PATH):
+		var backup_error := DirAccess.rename_absolute(target, backup)
+		if backup_error != OK:
+			push_error("[FixtureMatchRunner] LIVE_RECOVERY_BACKUP_RENAME_FAILED code=" + str(backup_error))
+			return false
+	var rename_error := DirAccess.rename_absolute(temporary, target)
+	if rename_error != OK:
+		if FileAccess.file_exists(LIVE_RECOVERY_BACKUP_PATH):
+			DirAccess.rename_absolute(backup, target)
+		push_error("[FixtureMatchRunner] LIVE_RECOVERY_COMMIT_RENAME_FAILED code=" + str(rename_error))
+		return false
+	print("[FixtureMatchRunner] LIVE_RECOVERY_SAVED fixture_id=", str(_live_recovery.get("fixture_id", "")),
+		" commands=", (_live_recovery.get("commands", []) as Array).size(),
+		" seed=", str(_live_recovery.get("seed", "")))
+	return true
+
+
+func _append_live_recovery_command(command: Dictionary) -> bool:
+	if _replaying_live_recovery or _live_recovery.is_empty():
+		return true
+	var commands: Array = _live_recovery.get("commands", [])
+	commands.append(command.duplicate(true))
+	_live_recovery["commands"] = commands
+	return _save_live_recovery()
+
+
+func _remove_last_live_recovery_command() -> void:
+	if _replaying_live_recovery or _live_recovery.is_empty():
+		return
+	var commands: Array = _live_recovery.get("commands", [])
+	if not commands.is_empty():
+		commands.pop_back()
+	_live_recovery["commands"] = commands
+	_save_live_recovery()
+
+
+func clear_live_recovery(fixture_id: String = "") -> bool:
+	var existing := _read_live_recovery()
+	if existing.is_empty():
+		_live_recovery.clear()
+		return true
+	if not fixture_id.is_empty() and str(existing.get("fixture_id", "")) != fixture_id:
+		return false
+	for candidate in [LIVE_RECOVERY_PATH, LIVE_RECOVERY_TEMP_PATH, LIVE_RECOVERY_BACKUP_PATH]:
+		if FileAccess.file_exists(candidate):
+			var error := DirAccess.remove_absolute(ProjectSettings.globalize_path(candidate))
+			if error != OK:
+				push_error("[FixtureMatchRunner] LIVE_RECOVERY_DELETE_FAILED path=" + candidate + " code=" + str(error))
+				return false
+	_live_recovery.clear()
+	print("[FixtureMatchRunner] LIVE_RECOVERY_CLEARED fixture_id=", fixture_id)
+	return true
 
 
 ## Returns the selected fixture's complete league round without running a match.
@@ -463,6 +560,22 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 		" pressing=", selected_tactics.get("pressing", "normal"),
 		" defensive_line=", selected_tactics.get("defensive_line", "normal"),
 		" simulation_started=false")
+	_live_recovery = {
+		"schema_version": 1,
+		"status": "active",
+		"fixture_id": fixture_id,
+		"match_date": match_date,
+		"home_club_id": home_id,
+		"away_club_id": away_id,
+		"seed": str(live_seed),
+		"player_states_json": state_payload_json,
+		"commands": [],
+		"session_id": 0,
+		"created_unix": int(Time.get_unix_time_from_system())
+	}
+	if not _save_live_recovery():
+		_live_recovery.clear()
+		return _live_failure("live_recovery_initial_save_failed")
 	var raw := str(_runtime.call("begin_live_fixture", fixture_id, match_date, home_id, away_id, state_payload_json, str(live_seed)))
 	var parsed: Variant = JSON.parse_string(raw)
 	var live_status := str(parsed.get("status", "")) if parsed is Dictionary else ""
@@ -470,7 +583,14 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 		return _live_failure("native_begin_failed: " + raw.left(1200))
 	var session_id := int(parsed.get("session_id", 0))
 	if session_id <= 0:
+		clear_live_recovery(fixture_id)
 		return _live_failure("native_begin_missing_session_id")
+	_live_recovery["session_id"] = session_id
+	_live_recovery["seed"] = str(parsed.get("seed", live_seed))
+	if not _save_live_recovery():
+		_cancel_live_session(session_id)
+		clear_live_recovery(fixture_id)
+		return _live_failure("live_recovery_session_save_failed")
 	var career := CareerProfile.get_profile()
 	if career.is_empty():
 		_cancel_live_session(session_id)
@@ -539,9 +659,12 @@ func advance_live_fixture(session_id: int, tick_budget: int = 120) -> Dictionary
 		return _live_failure("native_advance_live_fixture_api_missing")
 	if session_id <= 0 or tick_budget <= 0:
 		return _live_failure("invalid_live_advance_arguments")
+	if not _append_live_recovery_command({"type": "advance", "tick_budget": tick_budget}):
+		return _live_failure("live_recovery_advance_journal_failed")
 	var raw := str(_runtime.call("advance_live_fixture", session_id, tick_budget))
 	var parsed: Variant = JSON.parse_string(raw)
 	if not parsed is Dictionary or str(parsed.get("status", "")) == "LIVE_MATCH_FAILED":
+		_remove_last_live_recovery_command()
 		return _live_failure("native_advance_failed: " + raw.left(1200))
 	return {"success": true, "snapshot": parsed}
 
@@ -607,6 +730,8 @@ func finish_live_fixture(fixture_id: String, session_id: int) -> Dictionary:
 	if not bool(commit_result.get("success", false)):
 		return commit_result
 	_prepared_lineups.erase(fixture_id)
+	if not clear_live_recovery(fixture_id):
+		push_error("[FixtureMatchRunner] RESULT_COMMITTED_BUT_RECOVERY_FILE_REMAINS fixture_id=" + fixture_id)
 	print("[FixtureMatchRunner] LIVE_FIXTURE_RESULT_COMMITTED id=", fixture_id,
 		" score=", parsed.get("home_score", 0), "-", parsed.get("away_score", 0),
 		" players=", parsed.get("player_match_stats", []).size())
@@ -685,6 +810,8 @@ func forfeit_live_fixture(fixture_id: String, session_id: int) -> Dictionary:
 		return committed
 	_cancel_live_session(session_id)
 	_prepared_lineups.erase(fixture_id)
+	if not clear_live_recovery(fixture_id):
+		push_error("[FixtureMatchRunner] FORFEIT_COMMITTED_BUT_RECOVERY_FILE_REMAINS fixture_id=" + fixture_id)
 	print("[FixtureMatchRunner] LIVE_FIXTURE_FORFEIT_COMMITTED fixture_id=", fixture_id,
 		" career_club_id=", career_club_id, " score=", home_score, "-", away_score,
 		" players=", player_records.size(), " match_clock_ms=", forfeit_data["duration_ms"])
