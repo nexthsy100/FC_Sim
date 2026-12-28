@@ -90,6 +90,7 @@ var _pre_match_markers: Array[Control] = []
 
 
 func _ready() -> void:
+	$FixedBackButton.back_requested.connect(_go_back_to_career_home)
 	_fixture_id = SeasonSchedule.get_selected_fixture_id()
 	_fixture = SeasonSchedule.get_fixture(_fixture_id)
 	if _fixture.is_empty() or not CareerProfile.has_profile():
@@ -172,7 +173,7 @@ func _return_to_pending_recovery_prompt() -> void:
 	get_tree().change_scene_to_file("res://scenes/game_start.tscn")
 
 
-func _go_back_to_preparation() -> void:
+func _go_back_to_career_home() -> void:
 	if _started and _live_session_id > 0:
 		var choice := ConfirmationDialog.new()
 		choice.title = "경기 종료"
@@ -187,7 +188,7 @@ func _go_back_to_preparation() -> void:
 		add_child(choice)
 		choice.popup_centered(Vector2i(620, 260))
 		return
-	get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
+	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
 
 
 func _on_forfeit_match_confirmed(choice: ConfirmationDialog) -> void:
