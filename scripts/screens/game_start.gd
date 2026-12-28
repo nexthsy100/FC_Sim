@@ -46,7 +46,7 @@ func _show_pending_live_recovery() -> void:
 	$SafeArea/RootLayout/MainLayout/ActionButtons/NewCareerButton.disabled = true
 	var dialog := ConfirmationDialog.new()
 	dialog.title = "미완료 경기 발견"
-	dialog.dialog_text = "이전에 진행하던 경기가 완료되지 않았습니다.\n같은 경기 상태로 이어서 진행하거나, 경기를 포기할 수 있습니다."
+	dialog.dialog_text = "이전에 진행하던 경기가 완료되지 않았습니다.\n먼저 저장된 상태로 복원을 시도합니다. 복원에 실패하면 기존 선수 구성과 설정을 유지하고 새 시드로 경기를 다시 시작합니다.\n경기를 포기하면 내 소속팀 기준 1:3 패배로 기록됩니다."
 	dialog.get_ok_button().text = "경기 계속 진행"
 	dialog.get_cancel_button().text = "나중에"
 	dialog.add_button("경기 포기하기", true, "forfeit")
