@@ -811,9 +811,8 @@ func _on_user_action_pressed(action: String) -> void:
 	if not _runtime.has_method("queue_live_player_action"):
 		push_warning("[MatchStart] USER_ACTION_API_MISSING")
 		return
-	var raw := str(_runtime.call("queue_live_player_action", _live_session_id, _user_native_id, action))
-	var response: Variant = JSON.parse_string(raw)
-	if response is Dictionary and str(response.get("status", "")) == "LIVE_ACTION_QUEUED":
+	var action_result := FixtureMatchRunner.queue_live_player_action(_live_session_id, _user_native_id, action)
+	if bool(action_result.get("success", false)):
 		for button in _action_buttons.values():
 			(button as Button).disabled = true
 		var labels := {"pass": "패스", "shoot": "슛", "dribble": "드리블"}
@@ -885,15 +884,14 @@ func _advance_half_time_relocation() -> void:
 		_status_label.text = "하프타임 선수 이동 API를 찾을 수 없습니다."
 		_start_button.disabled = true
 		return
-	var raw := str(_runtime.call("advance_half_time_movement", _live_session_id, 10))
-	var response: Variant = JSON.parse_string(raw)
-	if not response is Dictionary or str(response.get("status", "")) != "LIVE_MATCH_TICK":
-		var reason := str(response.get("error", raw)) if response is Dictionary else raw
+	var movement_result := FixtureMatchRunner.advance_half_time_movement(_live_session_id, 10)
+	if not bool(movement_result.get("success", false)):
+		var reason := str(movement_result.get("error", "unknown"))
 		_status_label.text = "하프타임 선수 이동 실패: " + reason
 		_start_button.disabled = true
 		push_error("[MatchStart] HALF_TIME_MOVEMENT_FAILED " + reason)
 		return
-	var snapshot: Dictionary = response
+	var snapshot: Dictionary = movement_result.get("snapshot", {})
 	_render_live_snapshot(snapshot)
 	if bool(snapshot.get("half_time_movement_complete", false)):
 		_start_button.text = "후반 시작"
@@ -908,10 +906,9 @@ func _advance_half_time_relocation() -> void:
 func _start_second_half_from_ui() -> void:
 	if not _half_time_waiting_ui or _start_button.disabled or _runtime == null:
 		return
-	var raw := str(_runtime.call("start_second_half", _live_session_id))
-	var response: Variant = JSON.parse_string(raw)
-	if not response is Dictionary or str(response.get("status", "")) != "LIVE_MATCH_TICK":
-		var reason := str(response.get("error", raw)) if response is Dictionary else raw
+	var second_half_result := FixtureMatchRunner.start_live_second_half(_live_session_id)
+	if not bool(second_half_result.get("success", false)):
+		var reason := str(second_half_result.get("error", "unknown"))
 		_status_label.text = "후반 시작 실패: " + reason
 		push_error("[MatchStart] SECOND_HALF_START_FAILED " + reason)
 		return
@@ -920,7 +917,7 @@ func _start_second_half_from_ui() -> void:
 	_start_button.text = "후반 진행 중..."
 	_start_button.disabled = true
 	_live_accumulator = 0.0
-	_render_live_snapshot(response)
+	_render_live_snapshot(second_half_result.get("snapshot", {}))
 	_status_label.text = "후반전이 시작되었습니다."
 
 
