@@ -144,6 +144,50 @@ func _remove_last_live_recovery_command() -> void:
 	_live_recovery["commands"] = commands
 	_save_live_recovery()
 
+func _recovery_snapshot_signature(snapshot: Dictionary) -> String:
+	var players: Array = []
+	var raw_players: Variant = snapshot.get("players", [])
+	if raw_players is Array:
+		for player in raw_players:
+			if not player is Dictionary:
+				continue
+			players.append({
+				"player_id": int(player.get("player_id", 0)),
+				"team_id": int(player.get("team_id", 0)),
+				"x": float(player.get("x", 0.0)),
+				"y": float(player.get("y", 0.0)),
+				"z": float(player.get("z", 0.0)),
+				"facing_radians": float(player.get("facing_radians", 0.0)),
+				"state": str(player.get("state", "")),
+				"on_pitch": bool(player.get("on_pitch", false))
+			})
+	players.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("player_id", 0)) < int(b.get("player_id", 0))
+	)
+	var ball: Variant = snapshot.get("ball", {})
+	return JSON.stringify({
+		"match_clock_ms": int(snapshot.get("match_clock_ms", 0)),
+		"period": str(snapshot.get("period", "")),
+		"status": str(snapshot.get("status", "")),
+		"home_score": int(snapshot.get("home_score", 0)),
+		"away_score": int(snapshot.get("away_score", 0)),
+		"playing_phase": str(snapshot.get("playing_phase", "")),
+		"restart_origin": str(snapshot.get("restart_origin", "")),
+		"dead_time_reason": str(snapshot.get("dead_time_reason", "")),
+		"half_time_waiting": bool(snapshot.get("half_time_waiting", false)),
+		"half_time_movement_complete": bool(snapshot.get("half_time_movement_complete", false)),
+		"ball": ball,
+		"players": players
+	})
+
+
+func _record_live_recovery_snapshot(snapshot: Dictionary) -> bool:
+	if _replaying_live_recovery or _live_recovery.is_empty():
+		return true
+	_live_recovery["last_snapshot_signature"] = _recovery_snapshot_signature(snapshot)
+	_live_recovery["checkpoint_command_count"] = (_live_recovery.get("commands", []) as Array).size()
+	return _save_live_recovery()
+
 
 func clear_live_recovery(fixture_id: String = "") -> bool:
 	var existing := _read_live_recovery()
@@ -602,7 +646,7 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 		return _live_failure("native_begin_missing_session_id")
 	_live_recovery["session_id"] = session_id
 	_live_recovery["seed"] = str(parsed.get("seed", live_seed))
-	if not _save_live_recovery():
+	if not _record_live_recovery_snapshot(parsed):
 		_cancel_live_session(session_id)
 		clear_live_recovery(fixture_id)
 		return _live_failure("live_recovery_session_save_failed")
@@ -684,6 +728,8 @@ func advance_live_fixture(session_id: int, tick_budget: int = 120) -> Dictionary
 	if not parsed is Dictionary or str(parsed.get("status", "")) == "LIVE_MATCH_FAILED":
 		_remove_last_live_recovery_command()
 		return _live_failure("native_advance_failed: " + raw.left(1200))
+	if not _record_live_recovery_snapshot(parsed):
+		push_error("[FixtureMatchRunner] LIVE_RECOVERY_ADVANCE_CHECKPOINT_FAILED fixture_id=" + str(_live_recovery.get("fixture_id", "")))
 	return {"success": true, "snapshot": parsed}
 
 
@@ -734,6 +780,8 @@ func advance_half_time_movement(session_id: int, tick_budget: int = 10) -> Dicti
 	if not parsed is Dictionary or str(parsed.get("status", "")) == "LIVE_MATCH_FAILED":
 		_remove_last_live_recovery_command()
 		return _live_failure("native_half_time_movement_failed: " + raw.left(800))
+	if not _record_live_recovery_snapshot(parsed):
+		push_error("[FixtureMatchRunner] LIVE_RECOVERY_HALFTIME_CHECKPOINT_FAILED")
 	return {"success": true, "snapshot": parsed}
 
 
@@ -747,6 +795,8 @@ func start_live_second_half(session_id: int) -> Dictionary:
 	if not parsed is Dictionary or str(parsed.get("status", "")) == "LIVE_MATCH_FAILED":
 		_remove_last_live_recovery_command()
 		return _live_failure("native_second_half_start_failed: " + raw.left(800))
+	if not _record_live_recovery_snapshot(parsed):
+		push_error("[FixtureMatchRunner] LIVE_RECOVERY_SECOND_HALF_CHECKPOINT_FAILED")
 	return {"success": true, "snapshot": parsed}
 
 
@@ -829,6 +879,11 @@ func restore_pending_live_fixture() -> Dictionary:
 	if trailing_events is Array:
 		replay_events.append_array(trailing_events)
 	final_snapshot["events"] = replay_events
+	var expected_signature := str(recovery.get("last_snapshot_signature", ""))
+	var actual_signature := _recovery_snapshot_signature(final_snapshot)
+	if not expected_signature.is_empty() and expected_signature != actual_signature:
+		_cancel_live_session(session_id)
+		return _live_failure("pending_live_recovery_state_mismatch_after_replay")
 	_live_recovery["session_id"] = session_id
 	if not _save_live_recovery():
 		_cancel_live_session(session_id)
