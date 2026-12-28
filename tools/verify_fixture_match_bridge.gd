@@ -97,6 +97,8 @@ func _verify_career_player_position_source(failures: Array[String]) -> void:
 		"get_position_attribute_weights",
 		"position_adjustment := (position_weight - 1.0) * 7.0",
 		"height_delta",
+		"_apply_individual_attribute_variation",
+		"_build_position_familiarity",
 		"fm_position_levels",
 		"SCHEMA_VERSION := 2"
 	]:
