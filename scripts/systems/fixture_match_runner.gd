@@ -161,7 +161,6 @@ func _recovery_snapshot_signature(snapshot: Dictionary) -> String:
 	players.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a.get("player_id", 0)) < int(b.get("player_id", 0))
 	)
-	var ball: Variant = snapshot.get("ball", {})
 	return JSON.stringify({
 		"match_clock_ms": int(snapshot.get("match_clock_ms", 0)),
 		"period": str(snapshot.get("period", "")),
@@ -173,7 +172,6 @@ func _recovery_snapshot_signature(snapshot: Dictionary) -> String:
 		"dead_time_reason": str(snapshot.get("dead_time_reason", "")),
 		"half_time_waiting": bool(snapshot.get("half_time_waiting", false)),
 		"half_time_movement_complete": bool(snapshot.get("half_time_movement_complete", false)),
-		"ball": ball,
 		"players": players
 	})
 
@@ -972,7 +970,7 @@ func restore_pending_live_fixture() -> Dictionary:
 	var replay_events: Array = []
 	var expected_signature := str(recovery.get("last_snapshot_signature", ""))
 	var checkpoint_command_count := int(recovery.get("checkpoint_command_count", 0))
-	if checkpoint_command_count == 0 and not expected_signature.is_empty() 			and expected_signature != _recovery_snapshot_signature(snapshot):
+	if checkpoint_command_count == 0 and not expected_signature.is_empty() 			and not _recovery_signatures_match(expected_signature, _recovery_snapshot_signature(snapshot)):
 		_replaying_live_recovery = false
 		_cancel_live_session(session_id)
 		return _live_failure("pending_live_recovery_initial_state_mismatch")
