@@ -892,9 +892,12 @@ func restart_pending_live_fixture(fixture_id: String) -> Dictionary:
 			+ fixture_id + " reason=" + str(restarted.get("error", "unknown")))
 		return restarted
 	var snapshot: Dictionary = restarted.get("snapshot", {})
+	restarted["session_id"] = int(snapshot.get("session_id", 0))
+	if int(restarted.get("session_id", 0)) <= 0:
+		return _live_failure("pending_restart_native_session_id_missing")
 	print("[FixtureMatchRunner] LIVE_RECOVERY_NEW_SEED_RESTARTED fixture_id=", fixture_id,
 		" new_seed=", str(snapshot.get("seed", restarted.get("seed", "unknown"))),
-		" session_id=", str(snapshot.get("session_id", 0)))
+		" session_id=", str(restarted.get("session_id", 0)))
 	return restarted
 
 
