@@ -31,6 +31,8 @@ var _selected_date := ""
 var _displayed_year := SEASON
 var _displayed_month := 1
 var _runtime: Object
+var _runner_configured := false
+var _runtime_configuration_error := "native_runtime_not_configured"
 var _simulation_busy := false
 
 func _ready() -> void:
@@ -72,18 +74,32 @@ func _show_settings() -> void:
 
 
 func _configure_simulation_runtime() -> void:
+	_runner_configured = false
+	_runtime_configuration_error = "native_runtime_not_configured"
 	if not ClassDB.class_exists("OpenFootballRuntime"):
-		GDExtensionManager.load_extension("res://fc_sim_native.gdextension")
+		var load_status := GDExtensionManager.load_extension("res://fc_sim_native.gdextension")
+		print("[ScheduleUI] NATIVE_EXTENSION_LOAD status=", load_status)
 	if not ClassDB.class_exists("OpenFootballRuntime"):
-		simulation_status.text = "네이티브 경기 엔진을 사용할 수 없습니다."
-		simulate_button.disabled = true
+		_runtime_configuration_error = "OpenFootballRuntime_class_not_registered"
+		simulation_status.text = "네이티브 경기 엔진을 불러오지 못했습니다. Release DLL을 다시 빌드해 주세요."
+		push_error("[ScheduleUI] " + _runtime_configuration_error)
 		return
 	_runtime = ClassDB.instantiate("OpenFootballRuntime")
-	if _runtime == null or not FixtureMatchRunner.configure(_runtime):
-		simulation_status.text = "경기 엔진 연결에 실패했습니다."
-		simulate_button.disabled = true
+	if _runtime == null:
+		_runtime_configuration_error = "OpenFootballRuntime_instantiation_failed"
+		simulation_status.text = "경기 엔진 객체 생성에 실패했습니다."
+		push_error("[ScheduleUI] " + _runtime_configuration_error)
 		return
+	if not FixtureMatchRunner.configure(_runtime):
+		_runtime_configuration_error = "FixtureMatchRunner_configure_failed_check_native_api_methods"
+		_runtime = null
+		simulation_status.text = "경기 엔진 API 연결에 실패했습니다. 네이티브 DLL 빌드와 검증을 확인해 주세요."
+		push_error("[ScheduleUI] " + _runtime_configuration_error)
+		return
+	_runner_configured = true
+	_runtime_configuration_error = ""
 	simulation_status.text = "선택한 날짜의 다른 구단 경기만 진행합니다. 우리 구단 경기는 직접 플레이합니다."
+	print("[ScheduleUI] NATIVE_RUNTIME_CONFIGURED schedule_api=true")
 
 
 func _update_simulation_controls() -> void:
@@ -92,11 +108,13 @@ func _update_simulation_controls() -> void:
 		return
 	var current_date := GameState.get_current_date()
 	var is_past := _selected_date < current_date
-	simulate_button.disabled = is_past or _runtime == null
+	simulate_button.disabled = is_past or not _runner_configured or _simulation_busy
 	if is_past:
 		simulation_status.text = "이미 진행한 날짜입니다. 현재 날짜: " + current_date
-	elif _runtime != null:
+	elif _runner_configured:
 		simulation_status.text = "선택한 날짜의 미완료 경기만 진행합니다. 우리 구단 경기는 제외됩니다."
+	else:
+		simulation_status.text = "경기 엔진 연결 필요: " + _runtime_configuration_error
 
 
 func _on_simulation_progress(completed: int, total: int, fixture_label: String) -> void:
@@ -107,8 +125,18 @@ func _on_simulation_progress(completed: int, total: int, fixture_label: String) 
 
 
 func _on_simulate_pressed() -> void:
-	if _simulation_busy or _runtime == null:
+	if _simulation_busy:
 		return
+	if _runtime == null or not is_instance_valid(_runtime) or not FixtureMatchRunner.configure(_runtime):
+		_runner_configured = false
+		_runtime_configuration_error = "FixtureMatchRunner_runtime_rebind_failed_check_native_api_and_release_dll"
+		_runtime = null
+		simulation_status.text = "경기 엔진 연결이 끊겼습니다. 네이티브 DLL 빌드와 API 검증을 확인해 주세요."
+		push_error("[ScheduleUI] SIMULATION_BLOCKED " + _runtime_configuration_error)
+		_update_simulation_controls()
+		return
+	_runner_configured = true
+	_runtime_configuration_error = ""
 	if _selected_date < GameState.get_current_date():
 		_update_simulation_controls()
 		return
