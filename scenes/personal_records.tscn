@@ -1,10 +1,12 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/screens/personal_records.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://scenes/common/buttons/secondary_button.tscn" id="3_secondary"]
 [ext_resource type="PackedScene" path="res://scenes/common/buttons/icon_button.tscn" id="4_icon"]
 [ext_resource type="PackedScene" path="res://scenes/common/popups/confirm_popup.tscn" id="5_popup"]
+
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/fixed_back_button.tscn" id="fixed_back_7"]
 
 [node name="PersonalRecords" type="Control"]
 theme = ExtResource("2_theme")
@@ -13,15 +15,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_script")
 
-[node name="BackButton" parent="." instance=ExtResource("3_secondary")]
-z_index = 100
-layout_mode = 1
-anchors_preset = 1
-offset_left = 16.0
-offset_top = 14.0
-offset_right = 218.0
-offset_bottom = 68.0
-text = "⌂ 커리어 홈"
 
 [node name="SettingsButton" parent="." instance=ExtResource("4_icon")]
 z_index = 100
@@ -167,3 +160,12 @@ text = "아직 저장된 훈련 기록이 없습니다."
 
 [node name="InfoPopup" parent="." instance=ExtResource("5_popup")]
 layout_mode = 1
+
+[node name="FixedBackButton" parent="." instance=ExtResource("fixed_back_7")]
+z_index = 100
+layout_mode = 1
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 128.0
+offset_bottom = 62.0
