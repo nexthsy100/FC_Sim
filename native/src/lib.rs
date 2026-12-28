@@ -432,6 +432,7 @@ mod fm_position_mapping_tests {
         let career_row = starters.iter().find(|row| row["native_id"].as_u64() == Some(career_id))
             .expect("career player must appear in preview");
         assert_eq!(career_row["is_career_player"], true);
+        assert_eq!(career_row["shirt_number"], 99);
         assert_eq!(career_row["position_group"], "MF");
         assert!(!career_row["position_slot"].as_str().unwrap_or("").is_empty());
     }
@@ -2820,11 +2821,19 @@ fn lineup_team_preview(
             source.and_then(|row| row.get("display_name_ko").or_else(|| row.get("name")))
                 .and_then(|value| value.as_str()).unwrap_or("이름 미확인")
         };
+        let shirt_number = if is_career_player {
+            career_player.and_then(|row| row.get("shirt_number"))
+                .and_then(json_number_to_u64_exact).unwrap_or(0)
+        } else {
+            source.and_then(|row| row.get("shirt_number"))
+                .and_then(json_number_to_u64_exact).unwrap_or(0)
+        };
         let position = player.tactical_position.current_position;
         serde_json::json!({
             "native_id": native_id,
             "team_id": team_id,
             "name": name,
+            "shirt_number": shirt_number,
             "position_group": native_group_for_position(position),
             "position_slot": format!("{:?}", position),
             "is_career_player": is_career_player
