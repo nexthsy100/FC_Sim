@@ -124,11 +124,6 @@ func _configure_screen_data() -> void:
 	var home := TestDatabase.get_team(home_id)
 	var away := TestDatabase.get_team(away_id)
 	$SafeArea/Content/MatchTitle.text = "%s  vs  %s" % [str(home.get("name", home_id)), str(away.get("name", away_id))]
-	$SafeArea/Content/MatchMeta.text = "%s  ·  %d라운드  ·  %s" % [
-		str(_fixture.get("competition_id", "")),
-		int(_fixture.get("round_number", 0)),
-		str(_fixture.get("date", "날짜 미정"))
-	]
 	_action_buttons = {
 		"pass": $SafeArea/Content/ActionRow/PassButton,
 		"shoot": $SafeArea/Content/ActionRow/ShootButton,
