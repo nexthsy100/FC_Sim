@@ -81,7 +81,7 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 23
 theme_override_colors/font_color = Color(0.66, 0.74, 0.81, 1)
 autowrap_mode = 3
-text = "커리어 주인공의 사진과 정보를 설정합니다. 실제 선수 DB와 선수 능력치는 변경되지 않습니다."
+text = "Open Football 세부 포지션과 신체 조건에 따라 커리어 선수의 능력치가 생성됩니다."
 
 [node name="FormScroll" type="ScrollContainer" parent="SafeArea/RootLayout"]
 layout_mode = 2
@@ -190,28 +190,7 @@ text = "포지션"
 [node name="PositionSelect" type="OptionButton" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/PositionField"]
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
-item_count = 4
-popup/item_0/text = "골키퍼 (GK)"
-popup/item_0/id = 0
-popup/item_1/text = "수비수 (DF)"
-popup/item_1/id = 1
-popup/item_2/text = "미드필더 (MF)"
-popup/item_2/id = 2
-popup/item_3/text = "공격수 (FW)"
-popup/item_3/id = 3
-selected = 3
-
-[node name="RoleField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
-layout_mode = 2
-theme_override_constants/separation = 5
-
-[node name="RoleLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/RoleField"]
-layout_mode = 2
-text = "선수 역할"
-
-[node name="RoleSelect" type="OptionButton" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/RoleField"]
-custom_minimum_size = Vector2(0, 54)
-layout_mode = 2
+item_count = 0
 
 [node name="AgeField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
 layout_mode = 2
@@ -227,6 +206,38 @@ layout_mode = 2
 min_value = 16.0
 max_value = 45.0
 value = 18.0
+step = 1.0
+
+[node name="HeightField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="HeightLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/HeightField"]
+layout_mode = 2
+text = "키 (cm)"
+
+[node name="HeightInput" type="SpinBox" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/HeightField"]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+min_value = 160.0
+max_value = 200.0
+value = 180.0
+step = 1.0
+
+[node name="WeightField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="WeightLabel" type="Label" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/WeightField"]
+layout_mode = 2
+text = "몸무게 (kg)"
+
+[node name="WeightInput" type="SpinBox" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form/WeightField"]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+min_value = 50.0
+max_value = 100.0
+value = 75.0
 step = 1.0
 
 [node name="NumberField" type="VBoxContainer" parent="SafeArea/RootLayout/FormScroll/FormPanel/Form"]
