@@ -1233,8 +1233,8 @@ impl OpenFootballRuntime {
             }
             if snapshot.is_finished && !session.finish_logged {
                 session.finish_logged = true;
-                fc_print!("[FC_Sim][LIVE_MATCH_FINISHED] fixture_id={} session_id={} home_score={} away_score={} match_clock_ms={} period={} status={} finish_source=ADVANCE_SNAPSHOT",
-                    session.fixture_id, session_id, snapshot.home_score, snapshot.away_score,
+                fc_print!("[FC_Sim][LIVE_MATCH_FINISHED] fixture_id={} session_id={} seed={} home_score={} away_score={} match_clock_ms={} period={} status={} finish_source=ADVANCE_SNAPSHOT",
+                    session.fixture_id, session_id, session.seed, snapshot.home_score, snapshot.away_score,
                     snapshot.match_clock_ms, snapshot.period, snapshot.status);
                 log_live_shot_diagnostics(&session.fixture_id, session_id as u64, "FINAL_WHISTLE");
             }
@@ -1345,7 +1345,7 @@ impl OpenFootballRuntime {
             let snapshot = session.session.snapshot();
             let (events, next_event_count) = session.session.match_events_since(session.last_event_count);
             session.last_event_count = next_event_count;
-            Ok(live_snapshot_json(session_id as u64, snapshot, events))
+            Ok(live_snapshot_json(session_id as u64, &session.fixture_id, session.seed, snapshot, events))
         });
         GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))).as_str())
     }
@@ -1382,8 +1382,8 @@ impl OpenFootballRuntime {
                 .ok_or_else(|| String::from("Live match session disappeared during finish"))?;
             let final_snapshot = entry.session.snapshot();
             if !entry.finish_logged {
-                fc_print!("[FC_Sim][LIVE_MATCH_FINISHED] fixture_id={} session_id={} home_score={} away_score={} match_clock_ms={} period={} status={} finish_source=FINISH_CALL",
-                    entry.fixture_id, session_id, final_snapshot.home_score, final_snapshot.away_score,
+                fc_print!("[FC_Sim][LIVE_MATCH_FINISHED] fixture_id={} session_id={} seed={} home_score={} away_score={} match_clock_ms={} period={} status={} finish_source=FINISH_CALL",
+                    entry.fixture_id, session_id, entry.seed, final_snapshot.home_score, final_snapshot.away_score,
                     final_snapshot.match_clock_ms, final_snapshot.period, final_snapshot.status);
                 log_live_shot_diagnostics(&entry.fixture_id, session_id as u64, "FINISH_CALL");
             }
