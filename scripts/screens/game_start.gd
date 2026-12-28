@@ -29,6 +29,9 @@ func _continue_career() -> void:
 		return
 	if CareerProfile.has_profile():
 		get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
+	else:
+		continue_button.visible = false
+		delete_button.visible = false
 
 
 func _show_pending_live_recovery() -> void:
@@ -74,9 +77,7 @@ func _on_pending_recovery_custom_action(action: String, dialog: ConfirmationDial
 	var pending := FixtureMatchRunner.get_pending_live_recovery()
 	SeasonSchedule.set_selected_fixture_id(str(pending.get("fixture_id", "")))
 	get_tree().change_scene_to_file("res://scenes/match_start.tscn")
-	else:
-		continue_button.visible = false
-		delete_button.visible = false
+
 
 func _start_new_career() -> void:
 	get_tree().change_scene_to_file("res://scenes/player_creation.tscn")
