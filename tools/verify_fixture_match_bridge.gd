@@ -108,6 +108,16 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 		return
 	if not runner_source.contains('_runtime.call("simulate_scheduled_fixture_match_data"'):
 		failures.append("schedule runner does not use the lightweight native fixture API")
+	var schedule_ui_source := FileAccess.get_file_as_string("res://scripts/screens/schedule.gd")
+	if schedule_ui_source.is_empty():
+		failures.append("schedule.gd source unavailable for runtime readiness check")
+	else:
+		if not schedule_ui_source.contains("var _runner_configured := false"):
+			failures.append("schedule UI does not track FixtureMatchRunner configuration state")
+		if not schedule_ui_source.contains("is_past or not _runner_configured or _simulation_busy"):
+			failures.append("schedule simulation button can be enabled without a configured runner")
+		if not schedule_ui_source.contains("FixtureMatchRunner.configure(_runtime)"):
+			failures.append("schedule simulation does not rebind the native runtime before execution")
 	if not native_source.contains("fn run_scheduled_fixture_match_data"):
 		failures.append("native schedule-only fixture entry point is missing")
 	if not native_source.contains("&player_states, false)"):
