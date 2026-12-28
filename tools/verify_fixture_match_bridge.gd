@@ -123,23 +123,12 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 	else:
 		if not schedule_ui_source.contains("var _runner_configured := false"):
 			failures.append("schedule UI does not track FixtureMatchRunner configuration state")
-		if not schedule_ui_source.contains("is_past or (is_today and is_complete)") \
-				or not schedule_ui_source.contains("과거 날짜는 시뮬레이션할 수 없습니다.") \
-				or not schedule_ui_source.contains("오늘 날짜의 모든 경기가 완료되었습니다.") \
-				or not schedule_ui_source.contains("버튼은 활성화되어 있습니다.") :
-			failures.append("schedule simulation must disable only past dates and a completed current date")
-		var schedule_commit_start := schedule_ui_source.find("func _commit_selected_date_to_career_clock() -> bool:")
-		var schedule_commit_end := schedule_ui_source.find("\n\nfunc ", schedule_commit_start + 1)
-		var schedule_commit_source := schedule_ui_source.substr(schedule_commit_start,
-			schedule_commit_end - schedule_commit_start if schedule_commit_end >= 0 else -1)
-		if not schedule_commit_source.contains("SCHEDULE_FIXTURES_COMMITTED date=") \
-				or schedule_commit_source.contains("GameState.set_current_date(") \
-				or schedule_commit_source.contains("GameState.set_progressed_through_date("):
-			failures.append("schedule fixture simulation must not advance or rewrite the career calendar")
-		if not schedule_ui_source.contains('Callable(self, "_on_simulation_progress"), "", 0, false)'):
-			failures.append("schedule simulation must explicitly reject past dates in the runner")
-		if not schedule_ui_source.contains("func _is_selected_date_simulation_complete() -> bool:"):
-			failures.append("schedule UI does not block repeat simulation for completed dates")
+		if not schedule_ui_source.contains('simulate_button.text = "시뮬레이션/일정 진행"') \
+				or not schedule_ui_source.contains("simulate_button.disabled = is_past") \
+				or not schedule_ui_source.contains("advance_schedule_to_date("):
+			failures.append("schedule UI must use the combined progression button and reject only historical dates")
+		if schedule_ui_source.contains("func _commit_selected_date_to_career_clock()"):
+			failures.append("schedule UI must delegate calendar progression to FixtureMatchRunner")
  		# Schedule simulation records fixtures only; date persistence is owned by Career Home.
 		if not schedule_ui_source.contains("FixtureMatchRunner.configure(_runtime)"):
 			failures.append("schedule simulation does not rebind the native runtime before execution")
@@ -239,14 +228,22 @@ func _verify_daily_progression_source(failures: Array[String]) -> void:
 			or not schedule_source.contains("var is_today := _selected_date == current_date") \
 			or not schedule_source.contains("simulate_button.disabled = is_past or (is_today and is_complete)"):
 		failures.append("schedule screen date-based simulation button rules are missing")
-	var schedule_commit_start := schedule_source.find("func _commit_selected_date_to_career_clock() -> bool:")
-	var schedule_commit_end := schedule_source.find("\n\nfunc ", schedule_commit_start + 1)
-	var schedule_commit_source := schedule_source.substr(schedule_commit_start,
-		schedule_commit_end - schedule_commit_start if schedule_commit_end >= 0 else -1)
-	if not schedule_commit_source.contains("SCHEDULE_FIXTURES_COMMITTED date=") \
-			or schedule_commit_source.contains("GameState.set_progressed_through_date(") \
-			or schedule_commit_source.contains("GameState.set_current_date("):
-		failures.append("schedule simulation must leave career date progression to Career Home")
+	if not schedule_source.contains('simulate_button.disabled = is_past') \
+			or not schedule_source.contains('FixtureMatchRunner.advance_schedule_to_date(') \
+			or schedule_source.contains('FixtureMatchRunner.simulate_until_date('):
+		failures.append("schedule UI must advance sequentially through the selected date via the runner")
+	for token in [
+		"func advance_schedule_to_date(",
+		"var process_date := _next_calendar_date(GameState.get_progressed_through_date())",
+		"simulate_until_date(process_date, progress_callback, \"\", 0, true)",
+		"GameState.set_progressed_through_date(process_date)",
+		"GameState.set_current_date(next_date)",
+		"SCHEDULE_EMPTY_DAY",
+		"DAILY_PROGRESS_DAY_COOLDOWN_SECONDS / 10.0",
+		"SCHEDULE_PROGRESS_COMPLETE"
+	]:
+		if not runner_source.contains(token):
+			failures.append("selected-date schedule progression rule missing: " + token)
 	if not runner_source.contains("career_fixture_included=true") \
 			or not runner_source.contains("PlayerCareerState.get_native_state_payload([fixture_home, fixture_away])"):
 		failures.append("date simulation does not include the career club fixture with its saved player state")
