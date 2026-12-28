@@ -184,7 +184,11 @@ func _verify_daily_progression_source(failures: Array[String]) -> void:
 			return
 	for token in [
 		"func advance_career_until_match(",
-		"simulate_until_date(",
+		"func simulate_until_date(",
+		"func _simulate_until_date_impl(",
+		"_date_simulation_in_progress",
+		"date_simulation_already_in_progress",
+		"NATIVE_SESSION_CONFLICT",
 		"GameState.set_progressed_through_date(process_date)",
 		"daily_fixture_commit_verification_failed",
 		"daily_fixture_player_state_verification_failed",
