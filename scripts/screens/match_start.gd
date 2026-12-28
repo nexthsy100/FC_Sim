@@ -32,6 +32,7 @@ var _live_session_id := 0
 var _live_accumulator := 0.0
 var _live_markers: Dictionary = {}
 var _player_shirt_numbers: Dictionary = {}
+var _player_names: Dictionary = {}
 var _motion_diag_last_wall_ms := 0
 var _motion_diag_last_match_clock_ms := -1
 var _motion_diag_last_player_position := Vector2.ZERO
@@ -166,6 +167,7 @@ func _on_dribble_pressed() -> void:
 
 func _cache_preview_shirt_numbers(preview: Dictionary) -> void:
 	_player_shirt_numbers.clear()
+	_player_names.clear()
 	for team_key in ["home", "away"]:
 		var team: Variant = preview.get(team_key, {})
 		if not team is Dictionary:
@@ -178,9 +180,14 @@ func _cache_preview_shirt_numbers(preview: Dictionary) -> void:
 				continue
 			var player_id := int(player.get("native_id", 0))
 			var shirt_number := int(player.get("shirt_number", 0))
-			if player_id > 0 and shirt_number > 0:
-				_player_shirt_numbers[player_id] = shirt_number
-	print("[MatchStart] LIVE_PLAYER_SHIRT_NUMBERS_CACHED players=", _player_shirt_numbers.size())
+			var player_name := str(player.get("name", "")).strip_edges()
+			if player_id > 0:
+				if shirt_number > 0:
+					_player_shirt_numbers[player_id] = shirt_number
+				if not player_name.is_empty():
+					_player_names[player_id] = player_name
+	print("[MatchStart] LIVE_PLAYER_METADATA_CACHED shirt_numbers=", _player_shirt_numbers.size(),
+		" names=", _player_names.size())
 
 
 func _render_pre_match_lineup(preview: Dictionary, career_team_id: int) -> void:
@@ -362,9 +369,7 @@ func _append_live_events(snapshot: Dictionary) -> void:
 		detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var category_text := "공" if category == "ball" else ("선수" if category == "player" else "경기")
-		var readable_description := description.replace("_", " ")
-		if readable_description.length() > 180:
-			readable_description = readable_description.substr(0, 177) + "..."
+		var readable_description := _translate_match_event(category, description)
 		detail_label.text = "%s · %s" % [category_text, readable_description]
 		row.add_child(time_label)
 		row.add_child(detail_label)
@@ -376,6 +381,81 @@ func _append_live_events(snapshot: Dictionary) -> void:
 		oldest.queue_free()
 	if added > 0:
 		call_deferred("_scroll_event_feed_to_bottom")
+
+
+func _translate_match_event(category: String, raw_description: String) -> String:
+	# Open Football records Rust Debug event names (for example Goal(...),
+	# PassCompleted(...)). Keep the native event stream untouched and translate
+	# only this presentation layer.
+	var event_name := raw_description
+	if raw_description.contains("("):
+		event_name = raw_description.substr(0, raw_description.find("(")).strip_edges()
+	var player_id := 0
+	if event_name == "Goal" and raw_description.contains("goalscorer_player_id: "):
+		var goal_id_text := raw_description.split("goalscorer_player_id: ", false, 1)[1].split(",", false, 1)[0].strip_edges()
+		if goal_id_text.is_valid_int():
+			player_id = int(goal_id_text)
+	elif raw_description.contains("("):
+		var first_argument := raw_description.substr(raw_description.find("(") + 1).split(",", false, 1)[0].strip_edges()
+		if first_argument.is_valid_int():
+			player_id = int(first_argument)
+	var player_name := str(_player_names.get(player_id, "")) if player_id > 0 else ""
+	var named_player := player_name if not player_name.is_empty() else "선수"
+	match event_name:
+		"Goal":
+			if raw_description.contains("auto_goal: true"):
+				return "%s의 자책골입니다!" % named_player
+			return "%s의 득점! 골입니다!" % named_player
+		"Assist":
+			return "%s의 정확한 패스가 득점으로 이어졌습니다." % named_player
+		"PassCompleted":
+			return "%s에게 패스가 연결됩니다." % named_player
+		"Intercepted":
+			return "%s가 상대 패스를 가로챕니다." % named_player
+		"Blocked":
+			return "%s가 슈팅을 몸으로 막아냅니다." % named_player
+		"HeadedClear":
+			return "%s가 머리로 공을 걷어냅니다." % named_player
+		"Offside":
+			return "%s, 오프사이드 판정입니다." % named_player
+		"FirstTouchFailed":
+			return "%s의 첫 터치가 길어 공을 놓칩니다." % named_player
+		"HitFrame":
+			return "슈팅이 골대를 강타합니다!"
+		"Handball":
+			return "%s의 핸드볼 반칙입니다." % named_player
+		"Caution":
+			return "%s가 경기 지연으로 경고를 받습니다." % named_player
+		"ClaimBall", "GainBall", "TakeBall":
+			return "%s가 공을 소유합니다." % named_player
+		"Foul":
+			return "%s의 반칙입니다." % named_player
+		"Tackle":
+			return "%s의 태클!" % named_player
+		"Save", "Saved":
+			return "골키퍼의 선방입니다!"
+		"Shot", "Shoot", "ShotOnTarget":
+			return "%s의 슈팅!" % named_player
+		"ShotOffTarget":
+			return "%s의 슈팅이 골문을 벗어납니다." % named_player
+		"Corner":
+			return "코너킥을 얻어냅니다."
+		"FreeKick":
+			return "프리킥이 선언됩니다."
+		"Penalty":
+			return "페널티킥입니다!"
+		"YellowCard":
+			return "%s에게 옐로카드가 주어집니다." % named_player
+		"RedCard":
+			return "%s가 퇴장당합니다!" % named_player
+		"Substitution":
+			return "선수 교체가 진행됩니다."
+		_:
+			if category == "ball":
+				return "공의 움직임에 변화가 있습니다."
+			if category == "player":
+				return "선수 간 경합이 발생합니다."
+			return "경기 상황이 업데이트되었습니다."
 
 
 func _scroll_event_feed_to_bottom() -> void:
