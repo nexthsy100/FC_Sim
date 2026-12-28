@@ -404,7 +404,6 @@ func _append_live_events(snapshot: Dictionary) -> void:
 			# deliberately omitted; the engine event cursor preserves chronology.
 			if readable_description.is_empty():
 				continue
-			var event_name := _match_event_name(raw_description)
 			_append_commentary_row(
 				timestamp_ms,
 				readable_description,
@@ -416,14 +415,23 @@ func _append_live_events(snapshot: Dictionary) -> void:
 func _append_restart_commentary(snapshot: Dictionary) -> void:
 	# Restart origin changes only when play enters a new dead-ball restart.
 	var origin := str(snapshot.get("restart_origin", "")).strip_edges()
+	var normalized := origin.to_lower().replace("_", "").replace(" ", "")
 	if not _commentary_restart_initialized:
 		_commentary_last_restart_origin = origin
 		_commentary_restart_initialized = true
+		if not normalized.contains("penalty"):
+			return
+		_commentary_penalty_pending = true
+		var initial_penalty_message := _restart_team_message(snapshot, "페널티킥")
+		_append_commentary_row(
+			maxi(0, int(snapshot.get("match_clock_ms", 0))),
+			initial_penalty_message,
+			{"featured": true, "kind": "goal", "title": "PENALTY"}
+		)
 		return
 	if origin == _commentary_last_restart_origin:
 		return
 	_commentary_last_restart_origin = origin
-	var normalized := origin.to_lower().replace("_", "").replace(" ", "")
 	var message := ""
 	if normalized.contains("throwin"):
 		message = _restart_team_message(snapshot, "쓰로인")
