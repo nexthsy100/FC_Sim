@@ -145,7 +145,7 @@ func create_profile(data: Dictionary) -> bool:
 		load_error = "선수 이름 또는 소속 구단이 올바르지 않습니다."
 		return false
 	if position_code not in POSITION_CODES or number < 1 or number > 99:
-		load_error = "포지션 또는 등번호가 올바르지 않습니다."
+		load_error = "세부 포지션 또는 등번호가 올바르지 않습니다."
 		return false
 	var native_id := TestDatabase.get_next_native_id()
 	if native_id <= 0 or TestDatabase.is_native_id_registered(native_id):
@@ -334,7 +334,16 @@ func _build_position_familiarity(primary_code: String, potential_ability: int) -
 		levels[str(opposite[primary_code])] = randi_range(12, 16)
 	var versatility_chance := mini(int(potential_ability) * int(potential_ability) / 800, 35)
 	if randf() * 100.0 < float(versatility_chance):
-		var extras: Array = POSITION_CODES.filter(func(code: String) -> bool: return not levels.has(code) and code != "GK")
+		var group := _position_group_for_code(primary_code)
+		var extras: Array = []
+		match group:
+			"DF":
+				extras = ["SW", "DL", "DCL", "DC", "DCR", "DR", "DM", "WL", "WR"]
+			"MF":
+				extras = ["DM", "ML", "MCL", "MC", "MCR", "MR", "AML", "AMC", "AMR", "WL", "WR"]
+			"FW":
+				extras = ["AML", "AMC", "AMR", "ST", "FL", "FC", "FR"]
+		extras = extras.filter(func(code: String) -> bool: return not levels.has(code) and code != primary_code)
 		if not extras.is_empty():
 			var extra := str(extras[randi_range(0, extras.size() - 1)])
 			levels[extra] = randi_range(10 + mini(floori(float(potential_ability) / 30.0), 6), 14 + mini(floori(float(potential_ability) / 50.0), 4))
@@ -388,11 +397,17 @@ func _position_samples(position_code: String) -> Array[Dictionary]:
 			samples.append(attributes)
 	return samples
 
+
 func _position_weights(position_code: String) -> Array:
+	if not ClassDB.class_exists("OpenFootballRuntime"):
+		GDExtensionManager.load_extension("res://fc_sim_native.gdextension")
 	if not ClassDB.class_exists("OpenFootballRuntime"):
 		return []
 	var runtime := ClassDB.instantiate("OpenFootballRuntime")
-	if runtime == null or not runtime.has_method("get_position_attribute_weights"):
+	if runtime == null:
+		return []
+	if not runtime.has_method("get_position_attribute_weights"):
+		runtime.free()
 		return []
 	var raw := str(runtime.call("get_position_attribute_weights", position_code))
 	runtime.free()
