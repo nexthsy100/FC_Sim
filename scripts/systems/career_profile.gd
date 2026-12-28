@@ -642,6 +642,11 @@ func preview_body_attributes(height_cm: int, weight_kg: int) -> Dictionary:
 		result["physical"][key] = clampi(roundi(old_value + float(delta[key])), 1, 99)
 	var heading_delta := (new_height_delta - old_height_delta) * 0.8
 	result["technical"]["heading"] = clampi(roundi(float(result["technical"].get("heading", 0.0)) + heading_delta), 1, 99)
+	var goalkeeping: Dictionary = result.get("goalkeeping", {})
+	if not goalkeeping.is_empty() and goalkeeping.has("aerial_reach"):
+		var aerial_reach_delta := (new_height_delta - old_height_delta) * 1.4
+		goalkeeping["aerial_reach"] = clampi(roundi(float(goalkeeping["aerial_reach"]) + aerial_reach_delta), 1, 99)
+		result["goalkeeping"] = goalkeeping
 	return result
 
 
