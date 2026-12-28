@@ -128,46 +128,27 @@ func _restore_pending_live_match() -> void:
 	var action := FixtureMatchRunner.consume_pending_recovery_action()
 	if action.is_empty():
 		action = "continue"
-	_status_label.text = "저장된 경기 상태를 복원하고 있습니다..."
+	_status_label.text = "저장된 경기 구성으로 새 경기를 준비하고 있습니다..."
 	_start_button.disabled = true
-	var restored: Dictionary = await FixtureMatchRunner.restore_pending_live_fixture()
-	if not bool(restored.get("success", false)):
-		var reason := str(restored.get("error", "unknown"))
-		push_error("[MatchStart] LIVE_RECOVERY_RESTORE_FAILED " + reason)
-		_status_label.text = "기존 경기 복원에 실패했습니다. 새 시드로 경기를 다시 시작합니다..."
-		print("[MatchStart] LIVE_RECOVERY_FALLBACK_NEW_SEED fixture_id=", _fixture_id,
-			" restore_error=", reason)
-		var restarted: Dictionary = FixtureMatchRunner.restart_pending_live_fixture(_fixture_id)
-		if not bool(restarted.get("success", false)):
-			var restart_error := str(restarted.get("error", "unknown"))
-			_status_label.text = "새 시드 경기 시작도 실패했습니다: " + restart_error + " · 기존 복구 데이터는 보존됩니다."
-			push_error("[MatchStart] LIVE_RECOVERY_NEW_SEED_RESTART_FAILED " + restart_error)
-			call_deferred("_return_to_pending_recovery_prompt")
-			return
-		restored = restarted
-		print("[MatchStart] LIVE_RECOVERY_FALLBACK_NEW_SEED_SUCCEEDED fixture_id=", _fixture_id,
-			" seed=", str(restored.get("snapshot", {}).get("seed", "unknown")))
-	_live_session_id = int(restored.get("session_id", 0))
-	var snapshot: Dictionary = restored.get("snapshot", {})
+	var restarted: Dictionary = await FixtureMatchRunner.restore_pending_live_fixture()
+	if not bool(restarted.get("success", false)):
+		var reason := str(restarted.get("error", "unknown"))
+		_status_label.text = "새 경기 시작 실패: " + reason + " · 저장된 경기 구성은 유지됩니다."
+		push_error("[MatchStart] LIVE_RECOVERY_FRESH_RESTART_FAILED " + reason)
+		call_deferred("_return_to_pending_recovery_prompt")
+		return
+	_live_session_id = int(restarted.get("session_id", 0))
+	var snapshot: Dictionary = restarted.get("snapshot", {})
 	if _live_session_id <= 0:
-		_status_label.text = "복구된 경기 세션 ID가 올바르지 않습니다."
+		_status_label.text = "새 경기 세션 ID가 올바르지 않습니다."
+		push_error("[MatchStart] LIVE_RECOVERY_FRESH_SESSION_ID_INVALID")
 		return
 	if action == "forfeit":
 		_status_label.text = "경기 포기 결과를 저장하고 있습니다..."
 		var forfeited := FixtureMatchRunner.forfeit_live_fixture(_fixture_id, _live_session_id)
 		if not bool(forfeited.get("success", false)):
-			_status_label.text = "경기 포기 저장 실패: " + str(forfeited.get("error", "unknown")) + " · 복구 데이터는 보존됩니다."
+			_status_label.text = "경기 포기 저장 실패: " + str(forfeited.get("error", "unknown"))
 			push_error("[MatchStart] PENDING_RECOVERY_FORFEIT_FAILED " + str(forfeited.get("error", "unknown")))
-			return
-		_live_session_id = 0
-		_started = false
-		get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
-		return
-	if bool(snapshot.get("is_finished", false)):
-		var finished := FixtureMatchRunner.finish_live_fixture(_fixture_id, _live_session_id)
-		if not bool(finished.get("success", false)):
-			_status_label.text = "종료된 경기 결과 저장 실패: " + str(finished.get("error", "unknown"))
-			push_error("[MatchStart] RECOVERED_FINISHED_RESULT_COMMIT_FAILED " + str(finished.get("error", "unknown")))
 			return
 		_live_session_id = 0
 		_started = false
@@ -175,24 +156,15 @@ func _restore_pending_live_match() -> void:
 		return
 	_started = true
 	_live_accumulator = 0.0
-	_half_time_waiting_ui = bool(snapshot.get("half_time_waiting", false))
+	_half_time_waiting_ui = false
 	_start_button.disabled = true
 	_start_button.text = "경기 진행 중..."
-	_status_label.text = "이전 경기 상태를 복원했습니다. 이어서 진행합니다."
+	_status_label.text = "새 시드로 경기를 처음부터 시작했습니다."
 	_render_live_snapshot(snapshot)
-	if _half_time_waiting_ui:
-		if bool(snapshot.get("half_time_movement_complete", false)):
-			_start_button.text = "후반 시작"
-			_start_button.disabled = false
-			_status_label.text = "하프타임 진형 배치가 복원되었습니다. 후반 시작을 누르세요."
-		else:
-			_start_button.text = "선수 이동 중..."
-			_start_button.disabled = true
-			_status_label.text = "하프타임 선수 이동 상태를 복원했습니다."
-	print("[MatchStart] LIVE_RECOVERY_CONTINUED fixture_id=", _fixture_id,
+	print("[MatchStart] LIVE_RECOVERY_FRESH_MATCH_STARTED fixture_id=", _fixture_id,
 		" session_id=", _live_session_id, " seed=", str(snapshot.get("seed", "")),
-		" match_clock_ms=", int(snapshot.get("match_clock_ms", 0)))
-
+		" match_clock_ms=", int(snapshot.get("match_clock_ms", 0)),
+		" previous_player_actions_restored=false command_replay=false")
 
 func _return_to_pending_recovery_prompt() -> void:
 	await get_tree().create_timer(0.8).timeout
