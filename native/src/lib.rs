@@ -1047,6 +1047,7 @@ impl OpenFootballRuntime {
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap_or_default()
                 .as_nanos() as u64;
+            use std::hash::BuildHasher;
             let live_seed = std::collections::hash_map::RandomState::new()
                 .hash_one((seed_clock, fixture_id.as_str(), session_id));
             config.seed = Some(live_seed);
