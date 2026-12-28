@@ -23,7 +23,6 @@ const TRAINING_CATALOG: Array[Dictionary] = [
 @onready var settings_dialog: AcceptDialog = $SettingsDialog
 
 func _ready() -> void:
-	back_button.pressed.connect(_go_back)
 	settings_button.pressed.connect(_show_settings)
 	_build_screen()
 	print("[TrainingUI] SCENE_DRIVEN_LAYOUT_READY cards=", TRAINING_CATALOG.size(),
