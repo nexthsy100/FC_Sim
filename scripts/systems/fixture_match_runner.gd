@@ -1045,6 +1045,10 @@ func restore_pending_live_fixture() -> Dictionary:
 	var saved_owner_team_id := int(saved_possession.get("team_id", 0))
 	if saved_owner_id > 0 and not bool(replay_final_state.get("half_time_waiting", false)) \
 			and not bool(replay_final_state.get("is_finished", false)):
+		if not _runtime.has_method("restore_live_ball_possession"):
+			_replaying_live_recovery = false
+			_cancel_live_session(session_id)
+			return _live_failure("native_restore_ball_possession_api_missing")
 		var possession_raw := str(_runtime.call("restore_live_ball_possession",
 			session_id, saved_owner_id, saved_owner_team_id))
 		var possession_result: Variant = JSON.parse_string(possession_raw)
