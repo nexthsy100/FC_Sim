@@ -3172,8 +3172,10 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let mut config = MatchEngineConfig::for_fixture(&fixture, include_recording);
     config.seed = Some(fixture.seed);
     config.match_recordings = include_recording;
-    godot_print!("[FC_Sim][MatchSetup] fixture_id={} seed={:?} date={} competition={:?} recording={} field=840x545 build_profile={} half_duration_ms={}",
-        fixture_id, config.seed, date, competition_kind, include_recording,
+    godot_print!("[FC_Sim][MatchSetup] fixture_id={} seed={:?} date={} competition={:?} mode={} recording={} field=840x545 build_profile={} half_duration_ms={}",
+        fixture_id, config.seed, date, competition_kind,
+        if include_recording { "FULL_RECORDING" } else { "SCHEDULE_LIGHTWEIGHT" },
+        include_recording,
         if cfg!(debug_assertions) { "debug" } else { "release" },
         open_football_core::r#match::engine::MATCH_HALF_TIME_MS);
     godot_print!("[FC_Sim][NativeEngineStage] stage=PREPARE_COMPLETE fixture_id={} recording={}", fixture_id, include_recording);
@@ -3215,7 +3217,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         fixture_id, finished, engine_chunks + 1);
     while !finished {
         let next_chunk = engine_chunks + 1;
-        if next_chunk <= 3 || (801..=900).contains(&next_chunk) || next_chunk % 100 == 0 {
+        if include_recording && (next_chunk <= 3 || (801..=900).contains(&next_chunk) || next_chunk % 100 == 0) {
             godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_BEGIN fixture_id={} chunk={} tick_budget=1",
                 fixture_id, next_chunk);
         }
@@ -3232,7 +3234,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
             }
         };
         engine_chunks = next_chunk;
-        if engine_chunks <= 3 || (801..=900).contains(&engine_chunks) || engine_chunks % 100 == 0 {
+        if include_recording && (engine_chunks <= 3 || (801..=900).contains(&engine_chunks) || engine_chunks % 100 == 0) {
             godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_RETURN fixture_id={} chunk={} tick_budget=1 finished={} elapsed_ms={}",
                 fixture_id, engine_chunks, finished, engine_started.elapsed().as_millis());
             godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_PROGRESS fixture_id={} chunk={} tick_budget=1 elapsed_ms={}",
