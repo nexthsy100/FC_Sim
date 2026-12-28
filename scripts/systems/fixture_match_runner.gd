@@ -825,6 +825,9 @@ func restore_pending_live_fixture() -> Dictionary:
 	if not final_snapshot is Dictionary or str(final_snapshot.get("status", "")) == "LIVE_MATCH_FAILED":
 		_cancel_live_session(session_id)
 		return _live_failure("pending_live_recovery_final_snapshot_failed")
+	var trailing_events: Variant = final_snapshot.get("events", [])
+	if trailing_events is Array:
+		replay_events.append_array(trailing_events)
 	final_snapshot["events"] = replay_events
 	_live_recovery["session_id"] = session_id
 	if not _save_live_recovery():
@@ -895,8 +898,20 @@ func forfeit_live_fixture(fixture_id: String, session_id: int) -> Dictionary:
 	var fixture := SeasonSchedule.get_fixture(fixture_id)
 	if fixture.is_empty():
 		return _live_failure("forfeit_unknown_fixture: " + fixture_id)
-	if not PlayerCareerStats.get_match_record(fixture_id).is_empty():
-		return _live_failure("forfeit_fixture_already_has_result")
+	var existing_record := PlayerCareerStats.get_match_record(fixture_id)
+	if not existing_record.is_empty():
+		if str(existing_record.get("fixture_id", "")) != fixture_id:
+			return _live_failure("forfeit_saved_record_fixture_mismatch")
+		if not _apply_saved_physical_states(fixture_id, existing_record):
+			return _live_failure("forfeit_saved_physical_state_recovery_failed: " + PlayerCareerState.load_error)
+		if str(fixture.get("status", "")) != "completed":
+			if not SeasonSchedule.mark_completed(fixture_id, true):
+				return _live_failure("forfeit_schedule_reconcile_failed: " + SeasonSchedule.load_error)
+		_cancel_live_session(session_id)
+		_prepared_lineups.erase(fixture_id)
+		if not clear_live_recovery(fixture_id):
+			return _live_failure("forfeit_recovery_cleanup_failed_after_saved_result")
+		return {"success": true, "result": existing_record, "forfeit": true, "recovered": true}
 	var career := CareerProfile.get_profile()
 	var career_club_id := str(career.get("club_id", ""))
 	var home_id := str(fixture.get("home_club_id", ""))
