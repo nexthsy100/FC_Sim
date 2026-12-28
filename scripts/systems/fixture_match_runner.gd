@@ -8,6 +8,8 @@ var _prepared_lineups: Dictionary = {}
 var _last_match_diagnostics: Dictionary = {}
 var _live_recovery: Dictionary = {}
 var _pending_recovery_action := ""
+var _daily_progress_cancel_requested := false
+const DAILY_PROGRESS_DAY_COOLDOWN_SECONDS := 1.0
 const LIVE_RECOVERY_PATH := "user://live_match_recovery.json"
 const LIVE_RECOVERY_TEMP_PATH := "user://live_match_recovery.tmp"
 const LIVE_RECOVERY_BACKUP_PATH := "user://live_match_recovery.bak"
@@ -75,6 +77,11 @@ func clear_runtime() -> void:
 
 func get_last_match_diagnostics() -> Dictionary:
 	return _last_match_diagnostics.duplicate(true)
+
+
+func cancel_daily_progression() -> void:
+	_daily_progress_cancel_requested = true
+	print("[FixtureMatchRunner] DAILY_PROGRESS_CANCEL_REQUESTED")
 
 
 func has_pending_live_recovery() -> bool:
@@ -569,6 +576,7 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 ## Progresses every unprocessed calendar day until the career club has a scheduled match.
 ## All K1/K2 fixtures on a date are committed before the cursor/date can move forward.
 func advance_career_until_match(progress_callback: Callable = Callable()) -> Dictionary:
+	_daily_progress_cancel_requested = false
 	if _runtime == null:
 		return _matchday_failure("native_runtime_not_configured", "")
 	if not SeasonSchedule.loaded or not PlayerCareerStats.loaded or not PlayerCareerState.loaded or not GameState.loaded:
@@ -657,7 +665,24 @@ func advance_career_until_match(progress_callback: Callable = Callable()) -> Dic
 			" next_date=", GameState.get_current_date(),
 			" simulated=", int(day_result.get("processed", 0)),
 			" skipped=", int(day_result.get("skipped", 0)))
-		await get_tree().process_frame
+		# Keep even event-free calendar days visible and cancellable before the next day.
+		for cooldown_step in range(10):
+			if _daily_progress_cancel_requested:
+				print("[FixtureMatchRunner] DAILY_PROGRESS_STOPPED date=", GameState.get_current_date(),
+					" progressed_through=", GameState.get_progressed_through_date())
+				return {"success": true, "cancelled": true, "current_date": GameState.get_current_date(),
+					"progressed_through_date": GameState.get_progressed_through_date(),
+					"processed_days": processed_days, "processed": total_simulated, "skipped": total_skipped}
+			if progress_callback.is_valid():
+				progress_callback.call(total_simulated, maxi(1, total_simulated),
+					"다음 날짜까지 대기 중 · %.1f초" % (DAILY_PROGRESS_DAY_COOLDOWN_SECONDS - float(cooldown_step) * 0.1))
+			await get_tree().create_timer(DAILY_PROGRESS_DAY_COOLDOWN_SECONDS / 10.0).timeout
+		if _daily_progress_cancel_requested:
+			print("[FixtureMatchRunner] DAILY_PROGRESS_STOPPED date=", GameState.get_current_date(),
+				" progressed_through=", GameState.get_progressed_through_date())
+			return {"success": true, "cancelled": true, "current_date": GameState.get_current_date(),
+				"progressed_through_date": GameState.get_progressed_through_date(),
+				"processed_days": processed_days, "processed": total_simulated, "skipped": total_skipped}
 	if progress_callback.is_valid():
 		progress_callback.call(total_simulated, total_simulated, "다음 경기 일정을 찾지 못했습니다.")
 	return _matchday_failure("career_fixture_not_found_within_400_days", "")
