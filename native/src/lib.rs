@@ -1285,6 +1285,7 @@ impl OpenFootballRuntime {
             if !entry.session.start_second_half() {
                 return Err(String::from("Second half cannot start until halftime movement is complete"));
             }
+            entry.session.capture_last_ball_owner();
             let snapshot = entry.session.snapshot();
             let (events, next_event_count) = entry.session.match_events_since(entry.last_event_count);
             entry.last_event_count = next_event_count;
