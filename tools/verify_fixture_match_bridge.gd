@@ -123,10 +123,11 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 	else:
 		if not schedule_ui_source.contains("var _runner_configured := false"):
 			failures.append("schedule UI does not track FixtureMatchRunner configuration state")
-		if not schedule_ui_source.contains("is_past or not has_fixtures or is_complete or not _runner_configured") \
+		if not schedule_ui_source.contains("is_past or (is_today and is_complete)") \
 				or not schedule_ui_source.contains("과거 날짜는 시뮬레이션할 수 없습니다.") \
-				or not schedule_ui_source.contains("선택 날짜의 K1/K2 예정 경기를 진행합니다.") :
-			failures.append("schedule simulation must block past dates and allow today/future dates with fixtures")
+				or not schedule_ui_source.contains("오늘 날짜의 모든 경기가 완료되었습니다.") \
+				or not schedule_ui_source.contains("버튼은 활성화되어 있습니다.") :
+			failures.append("schedule simulation must disable only past dates and a completed current date")
 		var schedule_commit_start := schedule_ui_source.find("func _commit_selected_date_to_career_clock() -> bool:")
 		var schedule_commit_end := schedule_ui_source.find("\n\nfunc ", schedule_commit_start + 1)
 		var schedule_commit_source := schedule_ui_source.substr(schedule_commit_start,
@@ -135,7 +136,7 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 				or schedule_commit_source.contains("GameState.set_current_date(") \
 				or schedule_commit_source.contains("GameState.set_progressed_through_date("):
 			failures.append("schedule fixture simulation must not advance or rewrite the career calendar")
-		if not schedule_ui_source.contains('Callable(self, "_on_simulation_progress"), "", 0, true)'):
+		if not schedule_ui_source.contains('Callable(self, "_on_simulation_progress"), "", 0, false)'):
 			failures.append("schedule historical simulation does not enable allow_past_date")
 		if not schedule_ui_source.contains("func _is_selected_date_simulation_complete() -> bool:"):
 			failures.append("schedule UI does not block repeat simulation for completed dates")
@@ -234,8 +235,10 @@ func _verify_daily_progression_source(failures: Array[String]) -> void:
 			or not schedule_source.contains('prepare.disabled = not is_match_day') \
 			or not schedule_source.contains('MATCH_PREPARATION_OPEN fixture_id='):
 		failures.append("schedule preparation button is not gated by the current career match day")
-	if not schedule_source.contains("var is_future := _selected_date > current_date"):
-		failures.append("schedule screen does not block future dates while permitting historical catch-up")
+	if not schedule_source.contains("var is_past := _selected_date < current_date") \
+			or not schedule_source.contains("var is_today := _selected_date == current_date") \
+			or not schedule_source.contains("simulate_button.disabled = is_past or (is_today and is_complete)"):
+		failures.append("schedule screen date-based simulation button rules are missing")
 	var schedule_commit_start := schedule_source.find("func _commit_selected_date_to_career_clock() -> bool:")
 	var schedule_commit_end := schedule_source.find("\n\nfunc ", schedule_commit_start + 1)
 	var schedule_commit_source := schedule_source.substr(schedule_commit_start,
