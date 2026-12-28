@@ -466,7 +466,7 @@ func _position_weights(position_code: String) -> Array:
 		GDExtensionManager.load_extension("res://fc_sim_native.gdextension")
 	if not ClassDB.class_exists("OpenFootballRuntime"):
 		return []
-	var runtime := ClassDB.instantiate("OpenFootballRuntime")
+	var runtime: Object = ClassDB.instantiate("OpenFootballRuntime")
 	if runtime == null:
 		return []
 	if not runtime.has_method("get_position_attribute_weights"):
