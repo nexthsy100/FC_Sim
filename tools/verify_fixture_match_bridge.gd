@@ -15,6 +15,7 @@ func _verify() -> void:
 	_verify_post_matchday_source(failures)
 	_verify_new_career_reset_source(failures)
 	_verify_daily_progression_source(failures)
+	_verify_standings_career_player_name_source(failures)
 	_check_autoload("TestDatabase", TestDatabase.loaded, failures)
 	_check_autoload("PlayerCareerState", PlayerCareerState.loaded, failures)
 	_check_autoload("PlayerCareerStats", PlayerCareerStats.loaded, failures)
@@ -71,6 +72,23 @@ func _verify() -> void:
 		return
 	print("[FixtureBridgeTest] FIXTURE_MATCH_BRIDGE_OK autoloads=4 native_api=true schedule_incremental_api=true daily_progression=true all_leagues=true saves_verified=true match_executed=false")
 	get_tree().quit(0)
+
+
+func _verify_standings_career_player_name_source(failures: Array[String]) -> void:
+	var source := FileAccess.get_file_as_string("res://scripts/screens/standings.gd")
+	if source.is_empty():
+		failures.append("standings.gd source unavailable for career player name check")
+		return
+	for token in [
+		"native_id == int(_profile.get(\"native_id\", 0))",
+		"player_name = str(_profile.get(\"name\", \"\")).strip_edges()",
+		"CAREER_PLAYER_NAME_RESOLVED",
+		"PLAYER_NAME_UNRESOLVED"
+	]:
+		if not source.contains(token):
+			failures.append("standings career player name resolution missing: " + token)
+	if failures.is_empty():
+		print("[FixtureBridgeTest] STANDINGS_CAREER_PLAYER_NAME_SOURCE_OK native_id_profile_lookup=true")
 
 
 func _verify_compact_live_recovery_source(failures: Array[String]) -> void:
