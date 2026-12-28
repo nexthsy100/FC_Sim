@@ -585,10 +585,8 @@ func advance_career_until_match(progress_callback: Callable = Callable()) -> Dic
 		var cursor_date := GameState.get_progressed_through_date()
 		var current_date := GameState.get_current_date()
 		var process_date := _next_calendar_date(cursor_date)
-		if process_date > current_date:
-			process_date = current_date
-		if process_date <= cursor_date:
-			return _matchday_failure("daily_progress_cursor_did_not_advance", "")
+		if process_date > current_date and not GameState.set_current_date(process_date):
+			return _matchday_failure("daily_progress_date_alignment_failed: " + GameState.load_error, "")
 		var own_fixture: Dictionary = {}
 		for fixture in SeasonSchedule.get_fixtures(2027):
 			if str(fixture.get("date", "")) != process_date:
