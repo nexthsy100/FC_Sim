@@ -441,12 +441,30 @@ func _add_fixture_card(fixture: Dictionary) -> void:
 		result.text = "경기 예정"
 	if _is_user_fixture(fixture) and str(fixture.get("status", "scheduled")) == "scheduled" and record.is_empty():
 		prepare.visible = true
+		var fixture_date := str(fixture.get("date", ""))
+		var is_match_day := fixture_date == GameState.get_current_date()
+		prepare.disabled = not is_match_day
+		prepare.text = "경기 준비" if is_match_day else "경기일에 준비 가능"
 		prepare.pressed.connect(_open_match_preparation.bind(fixture_id))
+		if not is_match_day:
+			prepare.tooltip_text = "현재 커리어 날짜 %s · 경기 날짜 %s" % [
+				GameState.get_current_date(), fixture_date]
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fixture_cards.add_child(card)
 
 func _open_match_preparation(fixture_id: String) -> void:
-	SeasonSchedule.set_selected_fixture_id(fixture_id)
+	var fixture := SeasonSchedule.get_fixture(fixture_id)
+	var fixture_date := str(fixture.get("date", ""))
+	var current_date := GameState.get_current_date()
+	if fixture.is_empty() or fixture_date != current_date:
+		push_warning("[ScheduleUI] MATCH_PREPARATION_BLOCKED fixture_id=%s fixture_date=%s current_date=%s" % [
+			fixture_id, fixture_date, current_date])
+		return
+	if not SeasonSchedule.set_selected_fixture_id(fixture_id):
+		push_error("[ScheduleUI] MATCH_PREPARATION_SELECTION_SAVE_FAILED fixture_id=" + fixture_id)
+		return
+	print("[ScheduleUI] MATCH_PREPARATION_OPEN fixture_id=", fixture_id,
+		" date=", fixture_date)
 	get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
 
 func _is_user_fixture(fixture: Dictionary) -> bool:
