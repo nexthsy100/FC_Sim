@@ -20,7 +20,7 @@ func _ready() -> void:
 	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/WeightInput.value = int(_profile.get("weight_kg", 75))
 	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/HeightInput.value_changed.connect(_on_body_input_changed)
 	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/WeightInput.value_changed.connect(_on_body_input_changed)
-	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/PhotoButton.pressed.connect(_choose_photo)
+	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/PhotoRow/PhotoButton.pressed.connect(_choose_photo)
 	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/SaveBodyButton.pressed.connect(_save_body_edits)
 	$PhotoDialog.file_selected.connect(_on_photo_selected)
 	_refresh_body_preview()
@@ -88,7 +88,7 @@ func _choose_photo() -> void:
 
 func _on_photo_selected(path: String) -> void:
 	_selected_photo_path = path
-	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/PhotoStatus.text = path.get_file()
+	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/PhotoRow/PhotoStatus.text = path.get_file()
 	$SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent/Portrait.texture = _load_photo(path)
 
 
