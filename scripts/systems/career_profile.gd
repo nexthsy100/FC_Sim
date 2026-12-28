@@ -144,7 +144,17 @@ func create_profile(data: Dictionary) -> bool:
 		profile.clear()
 		load_error = "포지션 평균 기반 초기 능력치 생성에 실패했습니다."
 		return false
-	return save_profile()
+	if not save_profile():
+		return false
+	if not SeasonSchedule.reset_progress_for_new_career():
+		var schedule_error := SeasonSchedule.load_error
+		delete_profile()
+		load_error = "새 커리어 일정 초기화 실패: " + schedule_error
+		push_error("[CareerProfile] NEW_CAREER_SCHEDULE_RESET_FAILED " + schedule_error)
+		return false
+	print("[CareerProfile] NEW_CAREER_SEASON_READY club=", club_id,
+		" current_date=", GameState.get_current_date())
+	return true
 
 func _has_valid_source_attributes(value: Dictionary) -> bool:
 	var attributes: Variant = value.get("source_attributes", null)
