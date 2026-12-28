@@ -892,6 +892,10 @@ func restore_pending_live_fixture() -> Dictionary:
 		_cancel_live_session(session_id)
 		return _live_failure("pending_live_recovery_initial_state_mismatch")
 	var commands: Variant = recovery.get("commands", [])
+	if not commands is Array or checkpoint_command_count < 0 or checkpoint_command_count > commands.size():
+		_replaying_live_recovery = false
+		_cancel_live_session(session_id)
+		return _live_failure("pending_live_recovery_commands_or_checkpoint_invalid")
 	var checkpoint_history: Dictionary = {}
 	var raw_checkpoint_history: Variant = recovery.get("checkpoint_history", [])
 	if raw_checkpoint_history is Array:
@@ -901,10 +905,6 @@ func restore_pending_live_fixture() -> Dictionary:
 				var history_signature := str(checkpoint.get("signature", ""))
 				if history_count > 0 and history_count <= commands.size() and not history_signature.is_empty():
 					checkpoint_history[history_count] = history_signature
-	if not commands is Array or checkpoint_command_count < 0 or checkpoint_command_count > commands.size():
-		_replaying_live_recovery = false
-		_cancel_live_session(session_id)
-		return _live_failure("pending_live_recovery_commands_or_checkpoint_invalid")
 	for index in range(commands.size()):
 		var command: Variant = commands[index]
 		if not command is Dictionary:
