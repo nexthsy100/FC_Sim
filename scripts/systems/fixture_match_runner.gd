@@ -1089,8 +1089,11 @@ func restore_pending_live_fixture() -> Dictionary:
 				for replay_player in replay_players:
 					if replay_player is Dictionary:
 						var replay_player_id: Variant = replay_player.get("player_id", 0)
-						var replay_player_id_value: int = replay_player_id if replay_player_id is int else (
-							floori(replay_player_id) if replay_player_id is float else 0)
+						var replay_player_id_value: int = 0
+						if replay_player_id is int:
+							replay_player_id_value = replay_player_id
+						elif replay_player_id is float:
+							replay_player_id_value = floori(replay_player_id)
 						if replay_player_id_value == saved_owner_id:
 							var replay_player_team: Variant = replay_player.get("team_id", 0)
 							if replay_player_team is int:
