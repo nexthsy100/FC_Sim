@@ -779,7 +779,7 @@ use open_football_core::r#match::engine::player::strategies::players::ops::duels
 use open_football_core::shared::fullname::FullName;
 use open_football_core::{
     MatchRuntime, PersonAttributes, PlayerAttributes, PlayerCollection, PlayerPositionType,
-    PlayerSkills, PlayerStatusType, StaffCollection, Tactics, Team, TeamReputation, TeamType,
+    PlayerSkills, PlayerPositionType, PositionWeights, PlayerStatusType, StaffCollection, Tactics, Team, TeamReputation, TeamType,
     TrainingIntensity, TrainingSchedule, TrainingSession, TrainingType,
 };
 use open_football_core::{forward_census::ForwardCensus, helper_diag, midfielder_census::MidfielderCensus, mid_run_diag::KeeperChaseDiag, time_band_diag};
@@ -907,6 +907,16 @@ impl OpenFootballRuntime {
     #[func]
     fn engine_source(&self) -> GString {
         GString::from("Open Football core (Apache-2.0)")
+    }
+
+    #[func]
+    fn get_position_attribute_weights(&self, position_code: GString) -> GString {
+        let code = position_code.to_string();
+        let Some(position) = native_position_from_fm_code(&code) else {
+            return GString::from("[]");
+        };
+        let weights = PositionWeights::for_position(position);
+        GString::from(serde_json::to_string(&weights).unwrap_or_else(|_| String::from("[]")))
     }
 
     #[func]
@@ -1651,17 +1661,21 @@ fn native_position_from_fm_code(code: &str) -> Option<PlayerPositionType> {
         "GK" => Goalkeeper,
         "SW" => Sweeper,
         "DL" => DefenderLeft,
+        "DCL" => DefenderCenterLeft,
         "DC" => DefenderCenter,
+        "DCR" => DefenderCenterRight,
         "DR" => DefenderRight,
         "DM" => DefensiveMidfielder,
         "ML" => MidfielderLeft,
+        "MCL" => MidfielderCenterLeft,
         "MC" => MidfielderCenter,
+        "MCR" => MidfielderCenterRight,
         "MR" => MidfielderRight,
         "AML" => AttackingMidfielderLeft,
         "AMC" => AttackingMidfielderCenter,
         "AMR" => AttackingMidfielderRight,
-        "WBL" => WingbackLeft,
-        "WBR" => WingbackRight,
+        "WL" | "WBL" => WingbackLeft,
+        "WR" | "WBR" => WingbackRight,
         "ST" => Striker,
         "FL" => ForwardLeft,
         "FC" => ForwardCenter,
@@ -1676,9 +1690,12 @@ fn native_positions_from_fm_row(row: &serde_json::Value) -> Vec<PlayerPosition> 
         for code in codes.iter().filter_map(|value| value.as_str()) {
             if let Some(position) = native_position_from_fm_code(code) {
                 if !positions.iter().any(|entry: &PlayerPosition| entry.position == position) {
-                    // FM27 supplies listed position codes but no familiarity levels.
-                    // Preserve the listed roles without fabricating graded familiarity.
-                    positions.push(PlayerPosition { position, level: 10 });
+                    let level = row.get("fm_position_levels")
+                        .and_then(|levels| levels.get(code))
+                        .and_then(|value| value.as_u64())
+                        .unwrap_or(10)
+                        .clamp(0, 20) as u8;
+                    positions.push(PlayerPosition { position, level });
                 }
             }
         }
@@ -2648,13 +2665,18 @@ fn build_kleague_squad_with_states_and_players(club_id: &str, team_id: u32, matc
         let attributes = career.get("source_attributes")
             .ok_or_else(|| format!("Career player {career_id} has no frozen source_attributes"))?;
         let position = career.get("position").and_then(|v| v.as_str()).unwrap_or("FW");
-        let fm_positions: Vec<&str> = match position {
-            "GK" => vec!["GK"],
-            "DF" => vec!["DC", "DL", "DR"],
-            "MF" => vec!["DM", "MC", "AMC", "ML", "MR"],
-            "FW" => vec!["ST", "FL", "FC", "FR"],
-            _ => return Err(format!("Career player {career_id} has unsupported position {position}")),
-        };
+        let fallback_position = career.get("position_code").and_then(|v| v.as_str()).unwrap_or("ST");
+        let fm_positions: Vec<String> = career.get("fm_positions")
+            .and_then(|v| v.as_array())
+            .map(|values| values.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+            .filter(|values: &Vec<String>| !values.is_empty())
+            .unwrap_or_else(|| vec![String::from(fallback_position)]);
+        if fm_positions.iter().any(|code| native_position_from_fm_code(code).is_none()) {
+            return Err(format!("Career player {career_id} has unsupported detailed position list"));
+        }
+        let fm_position_levels = career.get("fm_position_levels").cloned().unwrap_or_else(|| {
+            serde_json::json!({ (fallback_position): 20 })
+        });
         roster.push(serde_json::json!({
             "player_id": format!("CAREER_{career_id}"),
             "native_id": career_id,
@@ -2662,7 +2684,11 @@ fn build_kleague_squad_with_states_and_players(club_id: &str, team_id: u32, matc
             "name": career.get("name").and_then(|v| v.as_str()).unwrap_or("Career Player"),
             "display_name_ko": career.get("name").and_then(|v| v.as_str()).unwrap_or("Career Player"),
             "position": position,
+            "position_code": fallback_position,
             "fm_positions": fm_positions,
+            "fm_position_levels": fm_position_levels,
+            "height_cm": career.get("height_cm").and_then(|v| v.as_u64()).unwrap_or(180),
+            "weight_kg": career.get("weight_kg").and_then(|v| v.as_u64()).unwrap_or(75),
             "age": career.get("age").and_then(|v| v.as_u64()).unwrap_or(18),
             "shirt_number": career.get("shirt_number").and_then(|v| v.as_u64()).unwrap_or(99),
             "is_real_player": true,
