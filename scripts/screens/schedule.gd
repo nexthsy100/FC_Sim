@@ -34,6 +34,81 @@ var _runtime: Object
 var _runner_configured := false
 var _runtime_configuration_error := "native_runtime_not_configured"
 var _simulation_busy := false
+var _simulation_popup: CanvasLayer
+var _simulation_popup_progress: ProgressBar
+var _simulation_popup_count: Label
+var _simulation_popup_gauge: Label
+var _simulation_popup_fixture: Label
+var _simulation_popup_status: Label
+
+
+func _create_simulation_popup() -> void:
+	if is_instance_valid(_simulation_popup):
+		return
+	_simulation_popup = CanvasLayer.new()
+	_simulation_popup.layer = 100
+	add_child(_simulation_popup)
+	var overlay := ColorRect.new()
+	overlay.color = Color(0.015, 0.025, 0.045, 0.78)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_simulation_popup.add_child(overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_simulation_popup.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(520, 270)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	center.add_child(panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 16)
+	panel.add_child(layout)
+	var title := Label.new()
+	title.text = "일정 경기 시뮬레이션"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 24)
+	layout.add_child(title)
+	_simulation_popup_count = Label.new()
+	_simulation_popup_count.text = "경기 준비 중"
+	_simulation_popup_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(_simulation_popup_count)
+	_simulation_popup_progress = ProgressBar.new()
+	_simulation_popup_progress.custom_minimum_size = Vector2(0, 22)
+	_simulation_popup_progress.max_value = 1
+	_simulation_popup_progress.value = 0
+	_simulation_popup_progress.show_percentage = true
+	layout.add_child(_simulation_popup_progress)
+	_simulation_popup_gauge = Label.new()
+	_simulation_popup_gauge.text = "-".repeat(40)
+	_simulation_popup_gauge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_simulation_popup_gauge.add_theme_font_size_override("font_size", 17)
+	layout.add_child(_simulation_popup_gauge)
+	_simulation_popup_fixture = Label.new()
+	_simulation_popup_fixture.text = "경기 목록 확인 중"
+	_simulation_popup_fixture.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_simulation_popup_fixture.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layout.add_child(_simulation_popup_fixture)
+	_simulation_popup_status = Label.new()
+	_simulation_popup_status.text = "시뮬레이션을 준비하고 있습니다."
+	_simulation_popup_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(_simulation_popup_status)
+
+
+func _show_simulation_popup() -> void:
+	_create_simulation_popup()
+	_simulation_popup.visible = true
+	_simulation_popup_count.text = "경기 준비 중"
+	_simulation_popup_progress.max_value = 1
+	_simulation_popup_progress.value = 0
+	_simulation_popup_gauge.text = "-".repeat(40)
+	_simulation_popup_fixture.text = "선택 날짜의 다른 구단 경기"
+	_simulation_popup_status.text = "시뮬레이션을 준비하고 있습니다."
+
+
+func _hide_simulation_popup() -> void:
+	if is_instance_valid(_simulation_popup):
+		_simulation_popup.visible = false
 
 func _ready() -> void:
 	if not CareerProfile.has_profile():
@@ -123,9 +198,16 @@ func _on_simulation_progress(completed: int, total: int, fixture_label: String) 
 	var safe_total := maxi(1, total)
 	var filled := clampi(int(floor(float(completed) / float(safe_total) * 40.0)), 0, 40)
 	var gauge := "0".repeat(filled) + "-".repeat(40 - filled)
-	simulation_status.text = "경기 진행률 %d / %d\n%s\n%s" % [
-		completed, total, gauge,
-		fixture_label if not fixture_label.is_empty() else "경기 준비 중"]
+	var current_label := fixture_label if not fixture_label.is_empty() else "경기 준비 중"
+	simulation_status.text = "경기 진행률 %d / %d\\n%s\\n%s" % [
+		completed, total, gauge, current_label]
+	if is_instance_valid(_simulation_popup):
+		_simulation_popup_count.text = "전체 경기 %d / %d" % [completed, total]
+		_simulation_popup_progress.max_value = safe_total
+		_simulation_popup_progress.value = completed
+		_simulation_popup_gauge.text = gauge
+		_simulation_popup_fixture.text = current_label
+		_simulation_popup_status.text = "경기 계산 중" if completed < total else "모든 경기 완료"
 
 
 func _on_simulate_pressed() -> void:
@@ -148,6 +230,9 @@ func _on_simulate_pressed() -> void:
 	simulate_button.disabled = true
 	simulation_progress.value = 0
 	simulation_status.text = "선택 날짜의 다른 구단 경기를 준비하고 있습니다."
+	_show_simulation_popup()
+	# Render the popup before entering the first synchronous native match calculation.
+	await get_tree().process_frame
 	var result: Dictionary = await FixtureMatchRunner.simulate_until_date(
 		_selected_date, Callable(self, "_on_simulation_progress"))
 	_simulation_busy = false
@@ -165,6 +250,17 @@ func _on_simulate_pressed() -> void:
 		simulation_status.text = "진행 실패: " + str(result.get("error", "원인을 확인할 수 없습니다."))
 		push_error("[ScheduleUI] DATE_SIMULATION_UI_FAILED " + str(result))
 	_update_simulation_controls()
+	if bool(result.get("success", false)):
+		if is_instance_valid(_simulation_popup):
+			_simulation_popup_count.text = "전체 경기 %d / %d" % [
+				int(result.get("total", 0)), int(result.get("total", 0))]
+			_simulation_popup_progress.max_value = maxi(1, int(result.get("total", 0)))
+			_simulation_popup_progress.value = int(result.get("total", 0))
+			_simulation_popup_gauge.text = "0".repeat(40)
+			_simulation_popup_fixture.text = "선택 날짜의 시뮬레이션이 완료되었습니다."
+			_simulation_popup_status.text = "결과 저장 및 일정 갱신 완료"
+			await get_tree().create_timer(1.2).timeout
+	_hide_simulation_popup()
 	if bool(result.get("success", false)):
 		simulation_status.text = "완료 · %d경기 진행 · %d경기 기존 완료 · %.1f초" % [
 			int(result.get("processed", 0)), int(result.get("skipped", 0)),
