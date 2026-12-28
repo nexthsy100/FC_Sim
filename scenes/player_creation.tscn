@@ -236,7 +236,7 @@ text = "몸무게 (kg)"
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 min_value = 55.0
-max_value = 85.0
+max_value = 110.0
 value = 75.0
 step = 1.0
 
