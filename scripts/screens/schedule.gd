@@ -285,43 +285,11 @@ func _on_simulate_pressed() -> void:
 
 
 func _commit_selected_date_to_career_clock() -> bool:
+	# Schedule-screen simulation commits fixture results only. Calendar progression
+	# belongs exclusively to the Career Home daily progression workflow.
 	var current_date := GameState.get_current_date()
-	if _selected_date < current_date:
-		# Historical catch-up simulation must never rewind or otherwise alter the
-		# active career calendar. Fixture results and player state are committed
-		# by the match runner independently of the calendar cursor.
-		print("[ScheduleUI] HISTORICAL_DATE_SIMULATION_COMMITTED date=", _selected_date,
-			" current_date_unchanged=", current_date)
-		return true
-	if _selected_date > current_date:
-		push_error("[ScheduleUI] DATE_SIMULATION_FUTURE_DATE_BLOCKED selected=" + _selected_date + " current=" + current_date)
-		return false
-
-	# A career day cannot advance while the user's own fixture is still waiting
-	# to be played. Other K1/K2 fixtures for this date have already been committed.
-	for fixture in SeasonSchedule.get_fixtures(SEASON):
-		if str(fixture.get("date", "")) != _selected_date or not _is_user_fixture(fixture):
-			continue
-		var fixture_id := str(fixture.get("fixture_id", ""))
-		var record := PlayerCareerStats.get_match_record(fixture_id)
-		if str(fixture.get("status", "scheduled")) != "completed" or record.is_empty():
-			print("[ScheduleUI] CAREER_DATE_HELD_FOR_USER_FIXTURE date=", _selected_date,
-				" fixture_id=", fixture_id)
-			return true
-
-	if not GameState.set_progressed_through_date(_selected_date):
-		push_error("[ScheduleUI] DATE_SIMULATION_CURSOR_SAVE_FAILED date=" + _selected_date
-			+ " error=" + str(GameState.load_error))
-		return false
-	var selected_unix := Time.get_unix_time_from_datetime_string(_selected_date + "T00:00:00")
-	var next_datetime := Time.get_datetime_string_from_unix_time(selected_unix + 86400, false)
-	var next_date := next_datetime.substr(0, 10)
-	if not GameState.set_current_date(next_date):
-		push_error("[ScheduleUI] DATE_SIMULATION_NEXT_DATE_SAVE_FAILED date=" + next_date
-			+ " error=" + str(GameState.load_error))
-		return false
-	print("[ScheduleUI] CAREER_DATE_ADVANCED_BY_SCHEDULE previous_date=", _selected_date,
-		" current_date=", next_date, " progressed_through=", GameState.get_progressed_through_date())
+	print("[ScheduleUI] SCHEDULE_FIXTURES_COMMITTED date=", _selected_date,
+		" career_date_unchanged=", current_date)
 	return true
 
 
