@@ -79,6 +79,35 @@ func load_state() -> bool:
 	return true
 
 
+## Restore every real player to the season-start condition and clear the
+## idempotency ledger so no previous-career fixture can affect this career.
+func reset_for_new_career() -> bool:
+	if not loaded:
+		load_error = "새 커리어 선수 상태를 초기화할 수 없습니다: 시스템이 준비되지 않았습니다."
+		return false
+	var previous_states := player_states.duplicate(true)
+	var previous_ledger := applied_fixture_ids.duplicate(true)
+	player_states.clear()
+	applied_fixture_ids.clear()
+	for player in TestDatabase.players:
+		if not bool(player.get("is_real_player", true)):
+			continue
+		var native_id := int(player.get("native_id", 0))
+		if native_id > 0:
+			player_states[str(native_id)] = _default_state()
+	var career_profile := CareerProfile.get_profile()
+	var career_native_id := int(career_profile.get("native_id", 0))
+	if career_native_id > 0:
+		player_states[str(career_native_id)] = _default_state()
+	if not save_state():
+		player_states = previous_states
+		applied_fixture_ids = previous_ledger
+		return false
+	print("[PlayerCareerState] NEW_CAREER_RESET players=", player_states.size(),
+		" applied_fixture_ids=0 condition=9000 fitness=9000")
+	return true
+
+
 func _default_state() -> Dictionary:
 	return {
 		"condition": DEFAULT_CONDITION,
