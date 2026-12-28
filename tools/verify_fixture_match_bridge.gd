@@ -243,6 +243,7 @@ func _verify_daily_progression_source(failures: Array[String]) -> void:
 		"var process_date := current_date",
 		"simulate_until_date(process_date, progress_callback, \"\", 0, true)",
 		"GameState.set_progressed_through_date(process_date)",
+		"if process_date >= target_date:",
 		"GameState.set_current_date(next_date)",
 		"SCHEDULE_EMPTY_DAY",
 		"DAILY_PROGRESS_DAY_COOLDOWN_SECONDS / 10.0",
