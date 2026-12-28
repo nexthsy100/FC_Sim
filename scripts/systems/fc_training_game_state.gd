@@ -64,7 +64,10 @@ func load_training_state() -> bool:
 		loaded = true
 		return true
 	if int(_data.get("native_id", 0)) != native_id:
-		_data = {"schema_version": SCHEMA_VERSION, "native_id": native_id, "training_points": TRAINING_POINTS_START, "current_date": str(profile.get("current_date", "2027-01-01")), "progressed_through_date": str(profile.get("current_date", "2027-01-01")), "history": []}
+		var profile_date := str(profile.get("current_date", "2027-01-01"))
+		_data = {"schema_version": SCHEMA_VERSION, "native_id": native_id,
+			"training_points": TRAINING_POINTS_START, "current_date": profile_date,
+			"progressed_through_date": _previous_calendar_date(profile_date), "history": []}
 	else:
 		_data["training_points"] = clampi(int(_data.get("training_points", TRAINING_POINTS_START)), 0, TRAINING_POINTS_MAX)
 		_data["current_date"] = str(_data.get("current_date", "2027-01-01"))
