@@ -248,10 +248,9 @@ func _on_simulate_pressed() -> void:
 	_show_simulation_popup()
 	# Render the popup before starting the frame-sliced native match session.
 	await get_tree().process_frame
-	var is_historical_date := false
 	print("[ScheduleUI] DATE_SIMULATION_REQUEST date=", _selected_date,
 		" current_date=", GameState.get_current_date(),
-		" historical=", is_historical_date, " allow_past_date=false")
+		" historical=false allow_past_date=false")
 	var result: Dictionary = await FixtureMatchRunner.simulate_until_date(
 		_selected_date, Callable(self, "_on_simulation_progress"), "", 0, false)
 	_simulation_busy = false
