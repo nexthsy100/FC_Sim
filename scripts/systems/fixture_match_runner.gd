@@ -598,8 +598,6 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 ## Advances the schedule calendar through the selected date, processing every intervening day.
 ## Every fixture on each day, including the career club fixture, is simulated and committed before the clock moves.
 func advance_schedule_to_date(target_date: String, progress_callback: Callable = Callable()) -> Dictionary:
-	if _runtime == null:
-		return _matchday_failure("native_runtime_not_configured", "")
 	if not SeasonSchedule.loaded or not PlayerCareerStats.loaded or not PlayerCareerState.loaded or not GameState.loaded:
 		return _matchday_failure("required_autoload_not_ready", "")
 	if target_date.length() != 10:
@@ -631,6 +629,8 @@ func advance_schedule_to_date(target_date: String, progress_callback: Callable =
 					process_date + " · 경기 일정 없음 · 날짜 진행")
 			print("[FixtureMatchRunner] SCHEDULE_EMPTY_DAY date=", process_date)
 		else:
+			if _runtime == null:
+				return _matchday_failure("native_runtime_not_configured_for_fixture_date: " + process_date, "")
 			print("[FixtureMatchRunner] SCHEDULE_DAY_SIMULATION_START date=", process_date,
 				" fixtures=", day_fixtures.size(), " career_fixture_included=true")
 			day_result = await simulate_until_date(process_date, progress_callback, "", 0, true)
