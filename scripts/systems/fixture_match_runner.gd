@@ -968,6 +968,7 @@ func restore_pending_live_fixture() -> Dictionary:
 			_cancel_live_session(session_id)
 		return _live_failure("pending_live_recovery_seed_or_session_mismatch")
 	var replay_events: Array = []
+	var replay_final_state: Dictionary = snapshot
 	var expected_signature := str(recovery.get("last_snapshot_signature", ""))
 	var checkpoint_command_count := int(recovery.get("checkpoint_command_count", 0))
 	if checkpoint_command_count == 0 and not expected_signature.is_empty() 			and not _recovery_signatures_match(expected_signature, _recovery_snapshot_signature(snapshot)):
@@ -1019,6 +1020,7 @@ func restore_pending_live_fixture() -> Dictionary:
 			_replaying_live_recovery = false
 			_cancel_live_session(session_id)
 			return _live_failure("pending_live_recovery_replay_failed index=" + str(index) + " response=" + command_raw.left(500))
+		replay_final_state = command_result
 		var emitted: Variant = command_result.get("events", [])
 		if emitted is Array:
 			replay_events.append_array(emitted)
@@ -1041,7 +1043,8 @@ func restore_pending_live_fixture() -> Dictionary:
 			await get_tree().process_frame
 	var saved_owner_id := int(saved_possession.get("owner_id", 0))
 	var saved_owner_team_id := int(saved_possession.get("team_id", 0))
-	if saved_owner_id > 0:
+	if saved_owner_id > 0 and not bool(replay_final_state.get("half_time_waiting", false)) \
+			and not bool(replay_final_state.get("is_finished", false)):
 		var possession_raw := str(_runtime.call("restore_live_ball_possession",
 			session_id, saved_owner_id, saved_owner_team_id))
 		var possession_result: Variant = JSON.parse_string(possession_raw)
@@ -1054,8 +1057,10 @@ func restore_pending_live_fixture() -> Dictionary:
 			" assigned_owner_id=", int(possession_result.get("restored_owner_id", 0)),
 			" saved_ball_coordinates_used=false")
 	else:
+		var skip_reason := "no_saved_last_owner" if saved_owner_id <= 0 else (
+			"half_time_waiting" if bool(replay_final_state.get("half_time_waiting", false)) else "match_finished")
 		print("[FixtureMatchRunner] LIVE_RECOVERY_POSSESSION_RESTORE_SKIPPED fixture_id=", fixture_id,
-			" reason=no_saved_last_owner")
+			" reason=", skip_reason)
 	var final_raw := str(_runtime.call("get_live_fixture_snapshot", session_id))
 	var final_snapshot: Variant = JSON.parse_string(final_raw)
 	_replaying_live_recovery = false
