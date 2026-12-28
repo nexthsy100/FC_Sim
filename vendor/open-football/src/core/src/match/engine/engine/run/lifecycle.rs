@@ -971,7 +971,7 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
     /// Remember the last observed carrier so a loose ball can still resume
     /// with the same side after a recovery replay.
     pub fn capture_last_ball_owner(&mut self) {
-        if let Some(owner_id) = self.field.ball.current_owner {
+        if let Some(owner_id) = self.field.ball.current_owner.or(self.field.ball.previous_owner) {
             self.last_ball_owner_id = Some(owner_id);
         }
     }
@@ -1620,5 +1620,41 @@ mod halftime_relocation_tests {
         assert!(!session.start_second_half(), "a duplicate request must be rejected");
         assert_eq!(session.context.total_match_time, after_start_clock);
         assert_eq!(session.field.ball.position, after_start_ball);
+    }
+
+    #[test]
+    fn recovery_possession_uses_saved_owner_without_saved_ball_coordinates() {
+        let mut session = LiveMatchSession::new(
+            test_squad(1, 100),
+            test_squad(2, 200),
+            MatchEngineConfig::seeded(0x504F_5353_4553_53),
+        );
+        let saved_ball_position = nalgebra::Vector3::new(799.0, 500.0, 0.0);
+        session.field.ball.position = saved_ball_position;
+
+        let assigned = session.restore_ball_possession(100, 1).expect("saved owner remains on pitch");
+        assert_eq!(assigned, 100);
+        assert_eq!(session.field.ball.current_owner, Some(100));
+        let owner = session.field.players.iter().find(|player| player.id == assigned).unwrap();
+        assert_eq!(session.field.ball.position, owner.position, "ball must snap to the current owner, not the saved ball coordinates");
+        assert_ne!(session.field.ball.position, saved_ball_position);
+    }
+
+    #[test]
+    fn recovery_possession_falls_back_to_an_active_teammate_when_last_owner_is_off_pitch() {
+        let mut session = LiveMatchSession::new(
+            test_squad(1, 100),
+            test_squad(2, 200),
+            MatchEngineConfig::seeded(0x5445_414D_4F57_4E52),
+        );
+        session.field.players.iter_mut().find(|player| player.id == 100).unwrap().off_pitch = true;
+
+        let assigned = session.restore_ball_possession(100, 1).expect("an active teammate can receive possession");
+        let owner = session.field.players.iter().find(|player| player.id == assigned).unwrap();
+        assert_ne!(assigned, 100);
+        assert_eq!(owner.team_id, 1);
+        assert!(!owner.off_pitch);
+        assert_eq!(session.field.ball.current_owner, Some(assigned));
+        assert_eq!(session.field.ball.position, owner.position);
     }
 }
