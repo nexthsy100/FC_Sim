@@ -742,6 +742,8 @@ fn live_snapshot_json(
         "home_score": snapshot.home_score, "away_score": snapshot.away_score,
         "field_width": snapshot.field_width, "field_height": snapshot.field_height,
         "ball": {"x": snapshot.ball_x, "y": snapshot.ball_y, "z": snapshot.ball_z, "owner_id": snapshot.ball_owner_id},
+        "last_ball_owner_id": snapshot.last_ball_owner_id,
+        "last_ball_owner_team_id": snapshot.last_ball_owner_team_id,
         "playing_phase": snapshot.playing_phase,
         "restart_origin": snapshot.restart_origin,
         "dead_time_reason": snapshot.dead_time_reason,
@@ -1102,7 +1104,8 @@ impl OpenFootballRuntime {
                 fixture_id, session_id, home_club_id, away_club_id, date, fixture.seed, live_seed);
             let previous_events_mode = MatchRuntime::events_mode();
             MatchRuntime::set_events_mode(true);
-            let session = LiveMatchSession::<840, 545>::new(home, away, config);
+            let mut session = LiveMatchSession::<840, 545>::new(home, away, config);
+            session.capture_last_ball_owner();
             MatchRuntime::set_events_mode(previous_events_mode);
             drop(balance_guard);
             let snapshot = session.snapshot();
@@ -1204,6 +1207,7 @@ impl OpenFootballRuntime {
             let match_clock_before = session.session.snapshot().match_clock_ms;
             let advance_started = std::time::Instant::now();
             session.session.advance(tick_budget as usize);
+            session.session.capture_last_ball_owner();
             let advance_elapsed_ms = advance_started.elapsed().as_millis();
             let snapshot = session.session.snapshot();
             if session.balance_update_pending {
@@ -1337,6 +1341,36 @@ impl OpenFootballRuntime {
             }).to_string(),
         };
         GString::from(response.as_str())
+    }
+
+    #[func]
+    fn restore_live_ball_possession(&self, session_id: i64, last_owner_id: i64, team_id: i64) -> GString {
+        if session_id <= 0 || last_owner_id <= 0 || last_owner_id > u32::MAX as i64
+            || team_id < 0 || team_id > u32::MAX as i64 {
+            return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"invalid possession restore IDs\"}");
+        }
+        let result = LIVE_MATCH_SESSIONS.with(|sessions| {
+            let mut sessions = sessions.borrow_mut();
+            let entry = sessions.get_mut(&(session_id as u64))
+                .ok_or_else(|| String::from("Unknown live match session ID"))?;
+            let assigned_owner_id = entry.session.restore_ball_possession(last_owner_id as u32, team_id as u32)
+                .ok_or_else(|| format!("Could not assign saved possession owner={} team={}", last_owner_id, team_id))?;
+            let snapshot = entry.session.snapshot();
+            let (events, next_event_count) = entry.session.match_events_since(entry.last_event_count);
+            entry.last_event_count = next_event_count;
+            let raw = live_snapshot_json(session_id as u64, &entry.fixture_id, entry.seed, snapshot, events);
+            let mut value: serde_json::Value = serde_json::from_str(&raw)
+                .map_err(|error| format!("Could not serialize possession-restored snapshot: {error}"))?;
+            value["possession_restored"] = serde_json::json!(true);
+            value["restored_owner_id"] = serde_json::json!(assigned_owner_id);
+            value["saved_owner_id"] = serde_json::json!(last_owner_id);
+            value["saved_owner_team_id"] = serde_json::json!(team_id);
+            Ok::<String, String>(value.to_string())
+        });
+        GString::from(result.unwrap_or_else(|error| serde_json::json!({
+            "status": "LIVE_MATCH_FAILED",
+            "error": error
+        }).to_string()).as_str())
     }
 
     #[func]
