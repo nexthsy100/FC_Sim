@@ -2,23 +2,66 @@
 setlocal EnableExtensions
 cd /d "%~dp0.."
 if not exist "Log" mkdir "Log"
-set "LOG=%CD%\Log\player_body_attribute_pipeline_verify.txt"
+
 set "GODOT_EXE=D:\godot\Godot_v472.exe"
-echo [0%%] Player body attribute pipeline verification
+set "LOG=%CD%\Log\player_body_attribute_pipeline_verify.txt"
+set "GAME_LOG=%CD%\Log\player_body_attribute_pipeline_game.txt"
+set "VERIFY_LOG=%CD%\Log\player_body_attribute_pipeline_headless.txt"
+
+echo [0%%] Player body attribute pipeline interactive verification
 if not exist "%GODOT_EXE%" goto godot_missing
-echo [15%%] STAGE=GODOT_HEADLESS_PIPELINE_VERIFY
+
 echo [INFO] GODOT_EXE=%GODOT_EXE%
+echo [INFO] PROJECT=%CD%
 echo [INFO] BRANCH=upgrade/open-football-2.0.0
-echo [INFO] MATCH_SIMULATION=NOT_EXECUTED
-echo [INFO] TRAINING_SESSION=NOT_EXECUTED
-echo [INFO] PERSISTENT_PLAYER_STATE_MUTATION=NOT_INTENDED
-"%GODOT_EXE%" --headless --path "%CD%" --script "res://tools/verify_player_body_attribute_pipeline.gd" > "%LOG%" 2>&1
-set "RC=%ERRORLEVEL%"
-if not "%RC%"=="0" goto godot_failed
-findstr /C:"RESULT=PASS" "%LOG%" >nul
+echo.
+echo ============================================================
+echo [15%%] STAGE=INTERACTIVE_GAME
+echo [INFO] 게임을 실행합니다.
+echo [INFO] 선수 커리어에 진입해 선수 정보 화면에서 키/몸무게를 수정하고 저장하세요.
+echo [INFO] 사진 변경도 확인할 수 있습니다.
+echo [INFO] 수정 및 저장을 마친 뒤 게임을 정상 종료하면 자동 검증을 시작합니다.
+echo [INFO] MATCH_SIMULATION=NOT_REQUIRED
+echo ============================================================
+
+"%GODOT_EXE%" --path "%CD%" > "%GAME_LOG%" 2>&1
+set "GAME_RC=%ERRORLEVEL%"
+echo [INFO] GAME_EXIT_CODE=%GAME_RC%
+
+echo.
+echo ============================================================
+echo [65%%] STAGE=POST_EXIT_PIPELINE_VERIFY
+echo [INFO] 게임 종료 후 저장된 커리어 데이터를 검증합니다.
+echo ============================================================
+"%GODOT_EXE%" --headless --path "%CD%" --script "res://tools/verify_player_body_attribute_pipeline.gd" > "%VERIFY_LOG%" 2>&1
+set "VERIFY_RC=%ERRORLEVEL%"
+echo [INFO] VERIFY_EXIT_CODE=%VERIFY_RC%
+
+(
+  echo FC_SIM PLAYER BODY ATTRIBUTE PIPELINE
+  echo DATE=%DATE% TIME=%TIME%
+  echo BRANCH=upgrade/open-football-2.0.0
+  echo GAME_EXIT_CODE=%GAME_RC%
+  echo VERIFY_EXIT_CODE=%VERIFY_RC%
+  echo.
+  echo ==================== GAME RUNTIME LOG ====================
+  type "%GAME_LOG%"
+  echo.
+  echo ==================== POST-EXIT VERIFICATION LOG ====================
+  type "%VERIFY_LOG%"
+) > "%LOG%"
+
+if not "%GAME_RC%"=="0" goto game_failed
+if not "%VERIFY_RC%"=="0" goto verify_failed
+findstr /C:"RESULT=PASS" "%VERIFY_LOG%" >nul
 if errorlevel 1 goto marker_failed
+
+echo.
 echo [100%%] PLAYER_BODY_ATTRIBUTE_PIPELINE_VERIFY_OK
+echo [PASS] 게임 종료 후 저장 데이터 검증 완료
 echo LOG=%LOG%
+echo GAME_LOG=%GAME_LOG%
+echo VERIFY_LOG=%VERIFY_LOG%
 exit /b 0
 
 :godot_missing
@@ -27,13 +70,21 @@ echo EXIT_CODE: 2
 echo CAUSE: Godot 4.7.2 executable not found: %GODOT_EXE%
 exit /b 2
 
-:godot_failed
-echo FAILED STAGE: GODOT_HEADLESS_PIPELINE_VERIFY
-echo EXIT_CODE: %RC%
-echo CAUSE: Player body attribute pipeline verification failed.
+:game_failed
+echo FAILED STAGE: INTERACTIVE_GAME
+echo EXIT_CODE: %GAME_RC%
+echo CAUSE: 게임이 정상 종료 코드로 끝나지 않았습니다.
 echo LOG: %LOG%
 call :show_tail
-exit /b %RC%
+exit /b %GAME_RC%
+
+:verify_failed
+echo FAILED STAGE: POST_EXIT_PIPELINE_VERIFY
+echo EXIT_CODE: %VERIFY_RC%
+echo CAUSE: 게임 종료 후 저장된 선수 데이터 검증에 실패했습니다.
+echo LOG: %LOG%
+call :show_tail
+exit /b %VERIFY_RC%
 
 :marker_failed
 echo FAILED STAGE: VERIFY_RESULT
@@ -44,5 +95,5 @@ call :show_tail
 exit /b 1
 
 :show_tail
-if exist "%LOG%" powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 80"
+if exist "%LOG%" powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 100"
 exit /b 0
