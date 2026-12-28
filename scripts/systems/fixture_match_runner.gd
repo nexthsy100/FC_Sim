@@ -116,9 +116,6 @@ func _save_live_recovery() -> bool:
 			DirAccess.rename_absolute(backup, target)
 		push_error("[FixtureMatchRunner] LIVE_RECOVERY_COMMIT_RENAME_FAILED code=" + str(rename_error))
 		return false
-	print("[FixtureMatchRunner] LIVE_RECOVERY_SAVED fixture_id=", str(_live_recovery.get("fixture_id", "")),
-		" commands=", (_live_recovery.get("commands", []) as Array).size(),
-		" seed=", str(_live_recovery.get("seed", "")))
 	return true
 
 
