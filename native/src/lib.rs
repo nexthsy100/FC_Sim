@@ -50,6 +50,39 @@ mod fm_position_mapping_tests {
     }
 
     #[test]
+    fn maps_all_twenty_two_open_football_detailed_positions() {
+        use PlayerPositionType::*;
+        let cases = [
+            ("GK", Goalkeeper), ("SW", Sweeper), ("DL", DefenderLeft),
+            ("DCL", DefenderCenterLeft), ("DC", DefenderCenter),
+            ("DCR", DefenderCenterRight), ("DR", DefenderRight),
+            ("DM", DefensiveMidfielder), ("ML", MidfielderLeft),
+            ("MCL", MidfielderCenterLeft), ("MC", MidfielderCenter),
+            ("MCR", MidfielderCenterRight), ("MR", MidfielderRight),
+            ("AML", AttackingMidfielderLeft), ("AMC", AttackingMidfielderCenter),
+            ("AMR", AttackingMidfielderRight), ("WL", WingbackLeft),
+            ("WR", WingbackRight), ("ST", Striker), ("FL", ForwardLeft),
+            ("FC", ForwardCenter), ("FR", ForwardRight),
+        ];
+        for (code, expected) in cases {
+            assert_eq!(native_position_from_fm_code(code), Some(expected), "{code}");
+        }
+        assert_eq!(native_position_from_fm_code("WBL"), Some(WingbackLeft));
+        assert_eq!(native_position_from_fm_code("WBR"), Some(WingbackRight));
+        assert_eq!(native_position_from_fm_code("OLD_ROLE"), None);
+    }
+
+    #[test]
+    fn open_football_position_weights_return_the_full_skill_vector() {
+        use open_football_core::PositionWeights;
+        let weights = PositionWeights::for_position(PlayerPositionType::DefenderCenter);
+        assert_eq!(weights.len(), 37);
+        assert!(weights[6] > 1.0, "central defenders prioritize heading");
+        assert!(weights[31] > 1.0, "central defenders prioritize jumping");
+        assert_eq!(weights[36], 0.0, "match readiness is not an ability skill");
+    }
+
+    #[test]
     fn maps_only_explicit_runtime_team_formations() {
         let cases = [
             ("4-4-2", MatchTacticType::T442),
@@ -779,7 +812,7 @@ use open_football_core::r#match::engine::player::strategies::players::ops::duels
 use open_football_core::shared::fullname::FullName;
 use open_football_core::{
     MatchRuntime, PersonAttributes, PlayerAttributes, PlayerCollection, PlayerPositionType,
-    PlayerSkills, PlayerPositionType, PositionWeights, PlayerStatusType, StaffCollection, Tactics, Team, TeamReputation, TeamType,
+    PlayerSkills, PositionWeights, PlayerStatusType, StaffCollection, Tactics, Team, TeamReputation, TeamType,
     TrainingIntensity, TrainingSchedule, TrainingSession, TrainingType,
 };
 use open_football_core::{forward_census::ForwardCensus, helper_diag, midfielder_census::MidfielderCensus, mid_run_diag::KeeperChaseDiag, time_band_diag};
