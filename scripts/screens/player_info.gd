@@ -5,6 +5,8 @@ const GROUP_FIELDS = {"technical":["corners","crossing","dribbling","finishing",
 const FALLBACK_PHOTO = "res://assets/Image/Player/CreatePlayer_001.png"
 var _profile: Dictionary = {}
 var _team: Dictionary = {}
+var _preview_attributes: Dictionary = {}
+var _selected_photo_path := ""
 
 func _ready() -> void:
 	if not CareerProfile.has_profile():
@@ -15,6 +17,14 @@ func _ready() -> void:
 	_team = TestDatabase.get_team(str(_profile.get("club_id","")))
 	_populate()
 	$BackButton.pressed.connect(_go_back)
+	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/HeightInput.value = int(_profile.get("height_cm", 180))
+	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/WeightInput.value = int(_profile.get("weight_kg", 75))
+	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/HeightInput.value_changed.connect(_on_body_input_changed)
+	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/WeightInput.value_changed.connect(_on_body_input_changed)
+	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/PhotoButton.pressed.connect(_choose_photo)
+	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/SaveBodyButton.pressed.connect(_save_body_edits)
+	$PhotoDialog.file_selected.connect(_on_photo_selected)
+	_refresh_body_preview()
 	$SettingsButton.pressed.connect(_show_settings)
 	print("[PlayerInfo] PLAYER_INFO_READY scene_editable=true attribute_groups=4")
 
@@ -44,6 +54,57 @@ func _populate() -> void:
 			if label:
 				var current_value := float(live_stats.get(field, values.get(field, 0.0)))
 				label.text = "%.2f" % current_value if values.has(field) else "—"
+
+
+func _refresh_body_preview() -> void:
+	var height := int($SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/HeightInput.value)
+	var weight := int($SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/WeightInput.value)
+	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/HeightValue.text = "%d cm" % height
+	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/WeightValue.text = "%d kg" % weight
+	_preview_attributes = CareerProfile.preview_body_attributes(height, weight)
+	var rows := ["acceleration", "agility", "balance", "jumping_reach", "strength"]
+	var labels := {"acceleration":"가속도", "agility":"민첩성", "balance":"균형감각", "jumping_reach":"점프 도달력", "strength":"몸싸움"}
+	var before: Dictionary = _profile.get("source_attributes", {}).get("physical", {})
+	var after: Dictionary = _preview_attributes.get("physical", {})
+	var lines: Array[String] = []
+	for key in rows:
+		var old_value := int(before.get(key, 0))
+		var new_value := int(after.get(key, old_value))
+		var delta := new_value - old_value
+		var suffix := "변화 없음" if delta == 0 else ("%+d" % delta)
+		lines.append("%s  %d → %d  (%s)" % [labels[key], old_value, new_value, suffix])
+	var old_heading := int(_profile.get("source_attributes", {}).get("technical", {}).get("heading", 0))
+	var new_heading := int(_preview_attributes.get("technical", {}).get("heading", old_heading))
+	lines.append("헤딩  %d → %d  (%+d)" % [old_heading, new_heading, new_heading - old_heading])
+	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/PreviewValues.text = "\n".join(lines)
+
+
+func _on_body_input_changed(_value: float) -> void:
+	_refresh_body_preview()
+
+
+func _choose_photo() -> void:
+	$PhotoDialog.popup_centered(Vector2i(900, 650))
+
+
+func _on_photo_selected(path: String) -> void:
+	_selected_photo_path = path
+	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/PhotoStatus.text = path.get_file()
+	$SafeArea/RootLayout/ContentScroll/Content/ProfilePanel/ProfileContent/Portrait.texture = _load_photo(path)
+
+
+func _save_body_edits() -> void:
+	var height := int($SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/HeightInput.value)
+	var weight := int($SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/WeightInput.value)
+	if not CareerProfile.update_body_measurements(height, weight, _selected_photo_path):
+		$InfoPopup.call("show_popup", "저장 실패", CareerProfile.load_error, "확인", "", false, false)
+		return
+	_profile = CareerProfile.get_profile()
+	_selected_photo_path = ""
+	_populate()
+	_refresh_body_preview()
+	$InfoPopup.call("show_popup", "저장 완료", "신체 조건과 능력치를 저장했어. 기존 훈련 성장 및 경기 기록은 유지돼.", "확인", "", false, false)
+
 
 func _populate_status() -> void:
 	var state: Dictionary={"condition":9000,"fitness":9000,"is_injured":false,"is_banned":false}
