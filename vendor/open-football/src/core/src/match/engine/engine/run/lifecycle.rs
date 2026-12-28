@@ -897,6 +897,9 @@ pub struct LiveMatchSnapshot {
     pub ball_y: f32,
     pub ball_z: f32,
     pub ball_owner_id: Option<u32>,
+    /// Most recent player to own the ball, retained while the ball is loose.
+    pub last_ball_owner_id: Option<u32>,
+    pub last_ball_owner_team_id: Option<u32>,
     /// Engine-side classification of live play versus a legitimate dead-ball restart.
     pub playing_phase: String,
     pub restart_origin: Option<String>,
@@ -933,6 +936,7 @@ pub struct LiveMatchSession<const W: usize, const H: usize> {
     finished: bool,
     half_time_waiting: bool,
     advance_call_count: u64,
+    last_ball_owner_id: Option<u32>,
 }
 
 impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
@@ -959,7 +963,52 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             finished: false,
             half_time_waiting: false,
             advance_call_count: 0,
+            last_ball_owner_id: field.ball.current_owner.or(field.ball.previous_owner),
         }
+    }
+
+    /// Remember the last observed carrier so a loose ball can still resume
+    /// with the same side after a recovery replay.
+    pub fn capture_last_ball_owner(&mut self) {
+        if let Some(owner_id) = self.field.ball.current_owner {
+            self.last_ball_owner_id = Some(owner_id);
+        }
+    }
+
+    /// Reassign possession without importing any saved ball coordinates.
+    /// The saved owner is preferred; if he is no longer on the pitch, an
+    /// active teammate receives the ball at his current replayed position.
+    pub fn restore_ball_possession(&mut self, last_owner_id: u32, team_id: u32) -> Option<u32> {
+        if self.finished || self.half_time_waiting {
+            return None;
+        }
+
+        let owner = self.field.players.iter()
+            .find(|player| player.id == last_owner_id && !player.off_pitch && player.touchline.is_none())
+            .or_else(|| {
+                self.field.players.iter()
+                    .filter(|player| !player.off_pitch && player.touchline.is_none()
+                        && team_id > 0 && player.team_id == team_id)
+                    .min_by(|a, b| {
+                        let da = (a.position - self.field.ball.position).norm_squared();
+                        let db = (b.position - self.field.ball.position).norm_squared();
+                        da.total_cmp(&db)
+                    })
+            })?;
+
+        let assigned_id = owner.id;
+        let owner_position = owner.position;
+        let owner_velocity = owner.velocity;
+        self.field.ball.previous_owner = self.field.ball.current_owner;
+        self.field.ball.current_owner = Some(assigned_id);
+        self.field.ball.controlled_by = Some(assigned_id);
+        self.field.ball.position = owner_position;
+        self.field.ball.velocity = owner_velocity;
+        self.field.ball.spin = nalgebra::Vector3::zeros();
+        self.field.ball.pass_target_player_id = None;
+        self.field.ball.pending_pass_passer = None;
+        self.last_ball_owner_id = Some(assigned_id);
+        Some(assigned_id)
     }
 
     /// Advance at most tick_budget period-clock iterations or shootout kicks.
@@ -1225,6 +1274,14 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             ball_y: self.field.ball.position.y,
             ball_z: self.field.ball.position.z,
             ball_owner_id: self.field.ball.current_owner,
+            last_ball_owner_id: self.last_ball_owner_id.or(self.field.ball.current_owner),
+            last_ball_owner_team_id: self.last_ball_owner_id
+                .or(self.field.ball.current_owner)
+                .and_then(|owner_id| self.field.players.iter()
+                    .chain(self.field.substitutes.iter())
+                    .chain(self.field.departed.iter())
+                    .find(|player| player.id == owner_id)
+                    .map(|player| player.team_id)),
             playing_phase: format!("{:?}", self.field.ball.playing_time(self.context.current_tick())),
             restart_origin: self.field.ball.restart_in_progress().map(|(origin, _)| format!("{:?}", origin)),
             dead_time_reason: if self.context.total_match_time < self.context.dead_ball_until_ms {
