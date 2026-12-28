@@ -58,8 +58,8 @@ func _populate() -> void:
 func _refresh_body_preview() -> void:
 	var height := int($SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/HeightInput.value)
 	var weight := int($SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/WeightInput.value)
-	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/HeightValue.text = "%d cm" % height
-	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/WeightValue.text = "%d kg" % weight
+	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/HeightRow/HeightValue.text = "%d cm" % height
+	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/WeightRow/WeightValue.text = "%d kg" % weight
 	_preview_attributes = CareerProfile.preview_body_attributes(height, weight)
 	var rows := ["acceleration", "agility", "balance", "jumping_reach", "strength"]
 	var labels := {"acceleration":"가속도", "agility":"민첩성", "balance":"균형감각", "jumping_reach":"점프 도달력", "strength":"몸싸움"}
