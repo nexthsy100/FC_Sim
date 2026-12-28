@@ -70,9 +70,10 @@ func load_training_state() -> bool:
 		_data["current_date"] = str(_data.get("current_date", "2027-01-01"))
 		var history: Variant = _data.get("history", [])
 		_data["history"] = history if history is Array else []
-		# Older saves have no daily progression cursor. Treat their current date
-		# as already settled so migration never replays an unknown historical day.
-		_data["progressed_through_date"] = str(_data.get("progressed_through_date", _data["current_date"]))
+		# Older saves have no daily progression cursor. Start at the day before
+		# their current date so today's fixtures are not silently skipped.
+		_data["progressed_through_date"] = str(_data.get("progressed_through_date",
+			_previous_calendar_date(str(_data["current_date"]))))
 	loaded = true
 	return _save()
 
@@ -113,9 +114,11 @@ func _ensure_profile_binding() -> void:
 	var native_id := int(CareerProfile.get_profile().get("native_id", 0))
 	if native_id <= 0 or int(_data.get("native_id", 0)) == native_id:
 		return
+	var bound_date := str(CareerProfile.get_profile().get("current_date", "2027-01-01"))
 	_data = {"schema_version": SCHEMA_VERSION, "native_id": native_id,
 		"training_points": TRAINING_POINTS_START,
-		"current_date": str(CareerProfile.get_profile().get("current_date", "2027-01-01")),
+		"current_date": bound_date,
+		"progressed_through_date": _previous_calendar_date(bound_date),
 		"history": []}
 	_save()
 
@@ -552,6 +555,13 @@ func consume_training_points(cost: int) -> Dictionary:
 		_data = old_data
 		return {"success": false, "reason": load_error}
 	return {"success": true, "training_points": get_training_points()}
+
+func _previous_calendar_date(date_value: String) -> String:
+	if date_value.length() != 10:
+		return date_value
+	var date_unix := Time.get_unix_time_from_datetime_string(date_value + "T00:00:00") - 86400
+	var date_info := Time.get_datetime_dict_from_unix_time(date_unix)
+	return "%04d-%02d-%02d" % [date_info.year, date_info.month, date_info.day]
 
 func _next_calendar_date(date_value: String) -> String:
 	if date_value.length() != 10:
