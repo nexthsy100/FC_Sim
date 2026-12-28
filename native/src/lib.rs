@@ -697,7 +697,6 @@ struct LiveMatchEntry {
     career_player_metadata: Option<serde_json::Value>,
     fixture_id: String,
     finish_logged: bool,
-    penalty_substitution_test_triggered: bool,
     balance: LiveMatchBalance,
     balance_update_pending: bool,
     balance_revision: u64,
@@ -1092,7 +1091,7 @@ impl OpenFootballRuntime {
             let entry = LiveMatchEntry {
                 session, physical_players, match_date: date, home_player_ids, away_player_ids, career_player_metadata,
                 fixture_id: fixture_id.clone(), finish_logged: false,
-                penalty_substitution_test_triggered: false, balance,
+                balance,
                 balance_update_pending: false, balance_revision: 0,
                 last_event_count,
             };
@@ -1181,28 +1180,6 @@ impl OpenFootballRuntime {
                 // This avoids reporting a successful tick application before it has occurred.
                 fc_print!("[FC_Sim][MatchBalanceApplyPending] fixture_id={} session_id={} revision={} tick_budget={} phase=WAITING_FOR_ADVANCE",
                     session.fixture_id, session_id, session.balance_revision, tick_budget);
-            }
-            let match_clock_before = session.session.snapshot().match_clock_ms;
-            const TEMP_PENALTY_TEST_AT_MS: u64 = 20 * 60 * 1_000;
-            if !session.penalty_substitution_test_triggered
-                && match_clock_before >= TEMP_PENALTY_TEST_AT_MS
-            {
-                match session.session.force_penalty_substitution_test() {
-                    Ok((out_id, in_id)) => {
-                        session.penalty_substitution_test_triggered = true;
-                        fc_print!("[FC_Sim][TEMP_PENALTY_SUBSTITUTION_TEST] status=TRIGGERED fixture_id={} session_id={} match_clock_ms={} outgoing_player_id={} incoming_player_id={} restart=Penalty",
-                            session.fixture_id, session_id, match_clock_before, out_id, in_id);
-                    }
-                    Err(reason) if reason == "substitution_break_already_active" => {
-                        fc_print!("[FC_Sim][TEMP_PENALTY_SUBSTITUTION_TEST] status=WAITING fixture_id={} session_id={} reason={}",
-                            session.fixture_id, session_id, reason);
-                    }
-                    Err(reason) => {
-                        session.penalty_substitution_test_triggered = true;
-                        fc_print!("[FC_Sim][TEMP_PENALTY_SUBSTITUTION_TEST] status=FAILED fixture_id={} session_id={} match_clock_ms={} reason={}",
-                            session.fixture_id, session_id, match_clock_before, reason);
-                    }
-                }
             }
             let advance_started = std::time::Instant::now();
             session.session.advance(tick_budget as usize);
