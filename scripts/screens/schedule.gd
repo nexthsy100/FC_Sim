@@ -230,6 +230,9 @@ func _on_simulate_pressed() -> void:
 		_selected_date, Callable(self, "_on_simulation_progress"))
 	_simulation_busy = false
 	if bool(result.get("success", false)):
+		if not _commit_selected_date_to_career_clock():
+			result["success"] = false
+			result["error"] = "selected_date_career_clock_commit_failed"
 		_load_fixtures()
 		_render_calendar()
 		_render_selected_date()
@@ -259,6 +262,40 @@ func _on_simulate_pressed() -> void:
 			float(result.get("elapsed_ms", 0)) / 1000.0]
 	else:
 		simulation_status.text = "진행 실패: " + str(result.get("error", "원인을 확인할 수 없습니다."))
+
+
+func _commit_selected_date_to_career_clock() -> bool:
+	var current_date := GameState.get_current_date()
+	if _selected_date != current_date:
+		push_error("[ScheduleUI] DATE_SIMULATION_CLOCK_MISMATCH selected=" + _selected_date + " current=" + current_date)
+		return false
+
+	# A career day cannot advance while the user's own fixture is still waiting
+	# to be played. Other K1/K2 fixtures for this date have already been committed.
+	for fixture in SeasonSchedule.get_fixtures(SEASON):
+		if str(fixture.get("date", "")) != _selected_date or not _is_user_fixture(fixture):
+			continue
+		var fixture_id := str(fixture.get("fixture_id", ""))
+		var record := PlayerCareerStats.get_match_record(fixture_id)
+		if str(fixture.get("status", "scheduled")) != "completed" or record.is_empty():
+			print("[ScheduleUI] CAREER_DATE_HELD_FOR_USER_FIXTURE date=", _selected_date,
+				" fixture_id=", fixture_id)
+			return true
+
+	if not GameState.set_progressed_through_date(_selected_date):
+		push_error("[ScheduleUI] DATE_SIMULATION_CURSOR_SAVE_FAILED date=" + _selected_date
+			+ " error=" + str(GameState.load_error))
+		return false
+	var selected_unix := Time.get_unix_time_from_datetime_string(_selected_date + "T00:00:00")
+	var next_date := Time.get_datetime_string_from_unix_time(selected_unix + 86400, false)
+	if not GameState.set_current_date(next_date):
+		push_error("[ScheduleUI] DATE_SIMULATION_NEXT_DATE_SAVE_FAILED date=" + next_date
+			+ " error=" + str(GameState.load_error))
+		return false
+	print("[ScheduleUI] CAREER_DATE_ADVANCED_BY_SCHEDULE previous_date=", _selected_date,
+		" current_date=", next_date, " progressed_through=", GameState.get_progressed_through_date())
+	return true
+
 
 func _load_fixtures() -> void:
 	_fixtures.clear()
