@@ -172,20 +172,23 @@ func _cache_preview_shirt_numbers(preview: Dictionary) -> void:
 		var team: Variant = preview.get(team_key, {})
 		if not team is Dictionary:
 			continue
-		var starters: Variant = team.get("starters", [])
-		if not starters is Array:
-			continue
-		for player in starters:
-			if not player is Dictionary:
+		# Include substitutes too, so later substitutions and their passes can
+		# still be narrated with real player names.
+		for roster_key in ["starters", "substitutes"]:
+			var roster: Variant = team.get(roster_key, [])
+			if not roster is Array:
 				continue
-			var player_id := int(player.get("native_id", 0))
-			var shirt_number := int(player.get("shirt_number", 0))
-			var player_name := str(player.get("name", "")).strip_edges()
-			if player_id > 0:
-				if shirt_number > 0:
-					_player_shirt_numbers[player_id] = shirt_number
-				if not player_name.is_empty():
-					_player_names[player_id] = player_name
+			for player in roster:
+				if not player is Dictionary:
+					continue
+				var player_id := int(player.get("native_id", 0))
+				var shirt_number := int(player.get("shirt_number", 0))
+				var player_name := str(player.get("name", "")).strip_edges()
+				if player_id > 0:
+					if shirt_number > 0:
+						_player_shirt_numbers[player_id] = shirt_number
+					if not player_name.is_empty():
+						_player_names[player_id] = player_name
 	print("[MatchStart] LIVE_PLAYER_METADATA_CACHED shirt_numbers=", _player_shirt_numbers.size(),
 		" names=", _player_names.size())
 
