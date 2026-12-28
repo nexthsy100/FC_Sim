@@ -73,10 +73,17 @@ func _on_pending_recovery_custom_action(action: String, dialog: ConfirmationDial
 		return
 	if is_instance_valid(dialog):
 		dialog.queue_free()
-	FixtureMatchRunner.set_pending_recovery_action("forfeit")
 	var pending := FixtureMatchRunner.get_pending_live_recovery()
-	SeasonSchedule.set_selected_fixture_id(str(pending.get("fixture_id", "")))
-	get_tree().change_scene_to_file("res://scenes/match_start.tscn")
+	var fixture_id := str(pending.get("fixture_id", ""))
+	var result := FixtureMatchRunner.forfeit_pending_live_fixture(fixture_id)
+	if not bool(result.get("success", false)):
+		push_error("[CareerUI] PENDING_LIVE_FORFEIT_FAILED " + str(result.get("error", "unknown")))
+		call_deferred("_show_pending_live_recovery")
+		return
+	print("[CareerUI] PENDING_LIVE_FORFEIT_SAVED fixture_id=", fixture_id,
+		" score=", str(result.get("result", {}).get("home_score", 0)), "-",
+		str(result.get("result", {}).get("away_score", 0)))
+	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
 
 
 func _start_new_career() -> void:
