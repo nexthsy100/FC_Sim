@@ -30,6 +30,8 @@ func _run():
 		_check(screen.get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthSummary")!=null,"training growth summary is scene node")
 		_check(screen.get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/GrowthPanel/GrowthContent/GrowthGrid/Growth_finishing/XP_finishing")!=null,"per-attribute training EXP is scene-editable")
 		_check(screen.get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/TechnicalPanel/TechnicalContent/TechnicalGrid/Row_finishing/Value_finishing")!=null,"attribute values are scene nodes")
+		_check(screen.get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/PhotoRow/PhotoButton")!=null,"photo button path exists under PhotoRow")
+		_check(screen.get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/PhotoRow/PhotoStatus")!=null,"photo status path exists under PhotoRow")
 		_check(screen.get_node_or_null("FixedBackButton")!=null and screen.get_node_or_null("SettingsButton")!=null,"fixed back and settings controls exist")
 		_check(screen.get_node_or_null("InfoPopup")!=null,"shared popup scene reused")
 		screen.queue_free()
