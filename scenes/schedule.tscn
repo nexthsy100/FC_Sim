@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/screens/schedule.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://scenes/common/popups/confirm_popup.tscn" id="5_popup"]
 [ext_resource type="Texture2D" path="res://assets/ui/Sample/Sample_BG.png" id="8_background"]
 [ext_resource type="PackedScene" path="res://scenes/common/buttons/primary_button.tscn" id="9_primary"]
+
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/fixed_back_button.tscn" id="fixed_back_2"]
 
 [node name="Schedule" type="Control"]
 theme = ExtResource("2_theme")
@@ -55,11 +57,6 @@ theme_override_constants/separation = 10
 layout_mode = 2
 theme_override_constants/separation = 3
 
-[node name="CareerHomeButton" parent="SafeArea/RootLayout/Header" instance=ExtResource("3_secondary")]
-layout_mode = 2
-custom_minimum_size = Vector2(0, 48)
-size_flags_horizontal = 3
-text = "⌂ 커리어 홈"
 
 [node name="Title" type="Label" parent="SafeArea/RootLayout/Header"]
 layout_mode = 2
@@ -227,3 +224,12 @@ text = "시뮬레이션/일정 진행"
 
 [node name="InfoPopup" parent="." instance=ExtResource("5_popup")]
 layout_mode = 1
+
+[node name="FixedBackButton" parent="." instance=ExtResource("fixed_back_2")]
+z_index = 100
+layout_mode = 1
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 128.0
+offset_bottom = 62.0
