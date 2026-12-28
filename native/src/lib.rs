@@ -1047,10 +1047,8 @@ impl OpenFootballRuntime {
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap_or_default()
                 .as_nanos() as u64;
-            let fixture_mix = fixture_id.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
-                (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
-            });
-            let live_seed = seed_clock ^ fixture_mix.rotate_left(23) ^ session_id.rotate_left(41);
+            let live_seed = std::collections::hash_map::RandomState::new()
+                .hash_one((seed_clock, fixture_id.as_str(), session_id));
             config.seed = Some(live_seed);
             // Live commentary is sourced from the engine's own event recorder.
             // Enable it only while constructing the session; the context and
