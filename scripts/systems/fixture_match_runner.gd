@@ -455,12 +455,15 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 		" values=", JSON.stringify(MatchBalanceSettings.get_native_payload()),
 		" scope=LIVE_FIXTURE_START")
 	state_payload_json = JSON.stringify(state_payload)
+	var live_seed := int(randi())
+	if live_seed <= 0:
+		live_seed = 1
 	print("[FixtureMatchRunner] CAREER_TEAM_TACTICS_ATTACHED club=", tactics_club_id,
 		" mentality=", selected_tactics.get("mentality", "balanced"),
 		" pressing=", selected_tactics.get("pressing", "normal"),
 		" defensive_line=", selected_tactics.get("defensive_line", "normal"),
 		" simulation_started=false")
-	var raw := str(_runtime.call("begin_live_fixture", fixture_id, match_date, home_id, away_id, state_payload_json))
+	var raw := str(_runtime.call("begin_live_fixture", fixture_id, match_date, home_id, away_id, state_payload_json, str(live_seed)))
 	var parsed: Variant = JSON.parse_string(raw)
 	var live_status := str(parsed.get("status", "")) if parsed is Dictionary else ""
 	if not parsed is Dictionary or live_status == "LIVE_MATCH_FAILED" or not live_status.begins_with("LIVE_MATCH_"):
@@ -518,8 +521,9 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 	print("[FixtureMatchRunner] CAREER_PLAYER_LIVE_SNAPSHOT_CONFIRMED fixture=", fixture_id,
 		" native_id=", career_native_id, " team_id=", expected_team_id, " on_pitch=true")
 	print("[FixtureMatchRunner] LIVE_FIXTURE_BEGAN id=", fixture_id,
-		" session=", session_id)
-	return {"success": true, "fixture": fixture.duplicate(true), "snapshot": parsed}
+		" session=", session_id, " seed=", str(parsed.get("seed", live_seed)))
+	return {"success": true, "fixture": fixture.duplicate(true), "snapshot": parsed,
+		"seed": str(parsed.get("seed", live_seed))}
 
 
 func _cancel_live_session(session_id: int) -> void:
