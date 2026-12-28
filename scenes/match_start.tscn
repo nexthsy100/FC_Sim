@@ -121,7 +121,7 @@ text = "경기 시작 전"
 horizontal_alignment = 1
 
 [node name="PitchStage" type="Control" parent="SafeArea/Content" unique_id=797331796]
-custom_minimum_size = Vector2(0, 1600)
+custom_minimum_size = Vector2(0, 1500)
 clip_contents = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -197,6 +197,10 @@ text = "내 선수가 공을 소유하면 행동을 선택할 수 있습니다."
 layout_mode = 2
 text = "경기 엔진 연결 확인 중..."
 autowrap_mode = 3
+
+[node name="Event" type="Control" parent="SafeArea/Content" unique_id=1796045861]
+custom_minimum_size = Vector2(0, 360)
+layout_mode = 2
 
 [node name="StartButton" type="Button" parent="SafeArea/Content" unique_id=1381633675]
 custom_minimum_size = Vector2(0, 58)
