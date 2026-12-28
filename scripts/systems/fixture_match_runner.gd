@@ -827,14 +827,20 @@ func restore_pending_live_fixture() -> Dictionary:
 	if not bool(started.get("success", false)):
 		# Keep the compact fixture setup so the player can retry after a transient
 		# native startup or file-access failure. Never restore the old engine journal.
-		recovery["schema_version"] = 2
-		recovery.erase("seed")
-		recovery.erase("session_id")
-		recovery.erase("player_states_json")
-		recovery.erase("commands")
-		recovery.erase("checkpoint_history")
-		recovery.erase("last_snapshot_signature")
-		_live_recovery = recovery
+		_live_recovery = {
+			"schema_version": 2,
+			"status": "active",
+			"fixture_id": fixture_id,
+			"match_date": str(fixture.get("date", "")),
+			"home_club_id": home_id,
+			"away_club_id": away_id,
+			"career_club_id": str(recovery.get("career_club_id", "")),
+			"lineup_team_id": int(recovery.get("lineup_team_id", 0)),
+			"starting_player_ids": recovery.get("starting_player_ids", []).duplicate(),
+			"tactics": recovery.get("tactics", {}).duplicate(true),
+			"balance": recovery.get("balance", {}).duplicate(true),
+			"created_unix": int(recovery.get("created_unix", Time.get_unix_time_from_system()))
+		}
 		if not _save_live_recovery():
 			push_error("[FixtureMatchRunner] LIVE_RECOVERY_SETUP_PRESERVE_FAILED fixture_id=" + fixture_id)
 		return _live_failure("pending_live_fresh_restart_failed: " + str(started.get("error", "unknown")))
