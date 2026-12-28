@@ -337,7 +337,7 @@ func _build_position_familiarity(primary_code: String, potential_ability: int) -
 		var extras: Array = POSITION_CODES.filter(func(code: String) -> bool: return not levels.has(code) and code != "GK")
 		if not extras.is_empty():
 			var extra := str(extras[randi_range(0, extras.size() - 1)])
-			levels[extra] = randi_range(10 + mini(potential_ability / 30, 6), 14 + mini(potential_ability / 50, 4))
+			levels[extra] = randi_range(10 + mini(floori(float(potential_ability) / 30.0), 6), 14 + mini(floori(float(potential_ability) / 50.0), 4))
 	return levels
 
 
@@ -358,26 +358,35 @@ func _position_sample_codes(position_code: String) -> Array[String]:
 	return values
 
 
-func _position_samples(position_code: String) -> Array[Dictionary]:
-	var samples: Array[Dictionary] = []
+func _position_player_rows(position_code: String) -> Array[Dictionary]:
+	var exact_rows: Array[Dictionary] = []
 	var sample_codes := _position_sample_codes(position_code)
 	for player in TestDatabase.players:
 		if not bool(player.get("is_real_player", true)):
 			continue
 		var listed: Variant = player.get("fm_positions", [])
-		var matched := false
 		if listed is Array:
 			for code in sample_codes:
 				if code in listed:
-					matched = true
+					exact_rows.append(player)
 					break
-		if not matched and str(player.get("position", "")) == _position_group_for_code(position_code):
-			matched = true
+	if not exact_rows.is_empty():
+		return exact_rows
+	var group_rows: Array[Dictionary] = []
+	var expected_group := _position_group_for_code(position_code)
+	for player in TestDatabase.players:
+		if bool(player.get("is_real_player", true)) and str(player.get("position", "")) == expected_group:
+			group_rows.append(player)
+	return group_rows
+
+
+func _position_samples(position_code: String) -> Array[Dictionary]:
+	var samples: Array[Dictionary] = []
+	for player in _position_player_rows(position_code):
 		var attributes: Variant = player.get("source_attributes", null)
-		if matched and attributes is Dictionary:
+		if attributes is Dictionary:
 			samples.append(attributes)
 	return samples
-
 
 func _position_weights(position_code: String) -> Array:
 	if not ClassDB.class_exists("OpenFootballRuntime"):
@@ -467,13 +476,7 @@ func _build_initial_ability_ratings(position_code: String) -> Dictionary:
 	var current_total := 0.0
 	var potential_total := 0.0
 	var count := 0
-	for player in TestDatabase.players:
-		if not bool(player.get("is_real_player", true)):
-			continue
-		var listed: Variant = player.get("fm_positions", [])
-		var matched := listed is Array and position_code in listed
-		if not matched and str(player.get("position", "")) != _position_group_for_code(position_code):
-			continue
+	for player in _position_player_rows(position_code):
 		var current_raw: Variant = player.get("fm_ca", null)
 		if current_raw == null:
 			continue
@@ -490,7 +493,6 @@ func _build_initial_ability_ratings(position_code: String) -> Dictionary:
 	var current_ability := clampi(roundi(current_total / float(count)), 1, 99)
 	var potential_ability := clampi(roundi(potential_total / float(count)), current_ability, 99)
 	return {"fm_ca": current_ability, "fm_pa": potential_ability}
-
 
 func save_profile() -> bool:
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
