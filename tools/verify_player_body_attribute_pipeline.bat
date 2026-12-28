@@ -10,6 +10,9 @@ set "VERIFY_LOG=%CD%\Log\player_body_attribute_pipeline_headless.txt"
 set "NATIVE_TEST_LOG=%CD%\Log\player_body_attribute_native_test.txt"
 set "NATIVE_BUILD_LOG=%CD%\Log\player_body_attribute_native_build.txt"
 
+rem Prevent a failed early stage from displaying a previous run's combined log.
+if exist "%LOG%" del "%LOG%" >nul 2>&1
+
 echo [0%%] Player body attribute pipeline interactive verification
 if not exist "%GODOT_EXE%" goto godot_missing
 
@@ -144,7 +147,7 @@ echo FAILED STAGE: NATIVE_RELEASE_BUILD
 echo EXIT_CODE: %NATIVE_BUILD_RC%
 echo CAUSE: Native release DLL build failed.
 echo LOG: %NATIVE_BUILD_LOG%
-call :show_tail
+if exist "%NATIVE_BUILD_LOG%" powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%NATIVE_BUILD_LOG%' -Tail 60"
 exit /b %NATIVE_BUILD_RC%
 
 :native_test_failed
