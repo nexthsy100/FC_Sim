@@ -8,6 +8,7 @@ const GAME_SETTINGS_SCENE = preload("res://scenes/game_settings.tscn")
 @onready var confirm_popup: Control = $ConfirmPopup
 
 var _pending_popup_action := ""
+var _pending_recovery_dialog: ConfirmationDialog
 
 func _ready() -> void:
 	continue_button.visible = CareerProfile.has_profile()
@@ -35,6 +36,9 @@ func _continue_career() -> void:
 
 
 func _show_pending_live_recovery() -> void:
+	if is_instance_valid(_pending_recovery_dialog) and _pending_recovery_dialog.visible:
+		print("[CareerUI] PENDING_LIVE_RECOVERY_PROMPT_ALREADY_VISIBLE")
+		return
 	var pending := FixtureMatchRunner.get_pending_live_recovery()
 	var fixture_id := str(pending.get("fixture_id", ""))
 	var fixture := SeasonSchedule.get_fixture(fixture_id)
@@ -45,6 +49,7 @@ func _show_pending_live_recovery() -> void:
 	delete_button.disabled = true
 	$SafeArea/RootLayout/MainLayout/ActionButtons/NewCareerButton.disabled = true
 	var dialog := ConfirmationDialog.new()
+	_pending_recovery_dialog = dialog
 	dialog.title = "미완료 경기 발견"
 	dialog.dialog_text = "이전에 진행하던 경기가 완료되지 않았습니다.\n먼저 저장된 상태로 복원을 시도합니다. 복원에 실패하면 기존 선수 구성과 설정을 유지하고 새 시드로 경기를 다시 시작합니다.\n경기를 포기하면 내 소속팀 기준 1:3 패배로 기록됩니다."
 	dialog.get_ok_button().text = "경기 계속 진행"
@@ -52,6 +57,7 @@ func _show_pending_live_recovery() -> void:
 	dialog.add_button("경기 포기하기", true, "forfeit")
 	dialog.confirmed.connect(_on_pending_recovery_continue.bind(dialog))
 	dialog.custom_action.connect(_on_pending_recovery_custom_action.bind(dialog))
+	dialog.canceled.connect(_on_pending_recovery_deferred.bind(dialog))
 	add_child(dialog)
 	dialog.popup_centered(Vector2i(680, 300))
 	print("[CareerUI] PENDING_LIVE_RECOVERY_PROMPT fixture_id=", fixture_id,
@@ -60,6 +66,8 @@ func _show_pending_live_recovery() -> void:
 
 
 func _on_pending_recovery_continue(dialog: ConfirmationDialog) -> void:
+	if _pending_recovery_dialog == dialog:
+		_pending_recovery_dialog = null
 	if is_instance_valid(dialog):
 		dialog.queue_free()
 	FixtureMatchRunner.set_pending_recovery_action("continue")
@@ -71,6 +79,8 @@ func _on_pending_recovery_continue(dialog: ConfirmationDialog) -> void:
 func _on_pending_recovery_custom_action(action: String, dialog: ConfirmationDialog) -> void:
 	if action != "forfeit":
 		return
+	if _pending_recovery_dialog == dialog:
+		_pending_recovery_dialog = null
 	if is_instance_valid(dialog):
 		dialog.queue_free()
 	var pending := FixtureMatchRunner.get_pending_live_recovery()
@@ -85,6 +95,14 @@ func _on_pending_recovery_custom_action(action: String, dialog: ConfirmationDial
 		" score=", int(saved_result.get("home_score", 0)), "-",
 		int(saved_result.get("away_score", 0)))
 	get_tree().call_deferred("change_scene_to_file", "res://scenes/career_lobby.tscn")
+
+
+func _on_pending_recovery_deferred(dialog: ConfirmationDialog) -> void:
+	if _pending_recovery_dialog == dialog:
+		_pending_recovery_dialog = null
+	if is_instance_valid(dialog):
+		dialog.queue_free()
+	print("[CareerUI] PENDING_LIVE_RECOVERY_DEFERRED")
 
 
 func _start_new_career() -> void:
