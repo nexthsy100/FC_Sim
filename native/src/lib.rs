@@ -3021,7 +3021,7 @@ fn build_player_metadata_json_with_extra(
         .get_or_init(|| serde_json::from_str(KLEAGUE_PLAYERS_JSON)
             .map_err(|error| format!("Could not parse player metadata: {error}")))
         .as_ref()
-        .map_err(Clone::clone)?;
+        .map_err(|error| error.clone())?;
     let wanted: std::collections::HashSet<u32> = player_ids.iter().copied().collect();
     let rows = player_doc.get("players").and_then(|value| value.as_array())
         .ok_or_else(|| String::from("K League player metadata list is missing"))?;
