@@ -28,7 +28,6 @@ func _ready() -> void:
 	_profile = CareerProfile.get_profile()
 	_native_id = int(_profile.get("native_id", 0))
 	_club_id = str(_profile.get("club_id", ""))
-	$BackButton.pressed.connect(_go_back)
 	$SettingsButton.pressed.connect(_show_settings)
 	_populate_records()
 
