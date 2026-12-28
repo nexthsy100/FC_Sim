@@ -137,8 +137,7 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 			failures.append("schedule historical simulation does not enable allow_past_date")
 		if not schedule_ui_source.contains("func _is_selected_date_simulation_complete() -> bool:"):
 			failures.append("schedule UI does not block repeat simulation for completed dates")
-		if not schedule_ui_source.contains("next_datetime.substr(0, 10)"):
-			failures.append("schedule next-date save does not normalize to YYYY-MM-DD")
+ 		# Schedule simulation records fixtures only; date persistence is owned by Career Home.
 		if not schedule_ui_source.contains("FixtureMatchRunner.configure(_runtime)"):
 			failures.append("schedule simulation does not rebind the native runtime before execution")
 		if not schedule_ui_source.contains("func _on_simulation_progress(completed: float"):
@@ -235,11 +234,14 @@ func _verify_daily_progression_source(failures: Array[String]) -> void:
 		failures.append("schedule preparation button is not gated by the current career match day")
 	if not schedule_source.contains("var is_future := _selected_date > current_date"):
 		failures.append("schedule screen does not block future dates while permitting historical catch-up")
-	if not schedule_source.contains("func _commit_selected_date_to_career_clock() -> bool:") \
-			or not schedule_source.contains("GameState.set_progressed_through_date(_selected_date)") \
-			or not schedule_source.contains("GameState.set_current_date(next_date)") \
-			or not schedule_source.contains("CAREER_DATE_HELD_FOR_USER_FIXTURE"):
-		failures.append("schedule simulation does not safely advance career date after user fixture is complete")
+	var schedule_commit_start := schedule_source.find("func _commit_selected_date_to_career_clock() -> bool:")
+	var schedule_commit_end := schedule_source.find("\n\nfunc ", schedule_commit_start + 1)
+	var schedule_commit_source := schedule_source.substr(schedule_commit_start,
+		schedule_commit_end - schedule_commit_start if schedule_commit_end >= 0 else -1)
+	if not schedule_commit_source.contains("SCHEDULE_FIXTURES_COMMITTED date=") \
+			or schedule_commit_source.contains("GameState.set_progressed_through_date(") \
+			or schedule_commit_source.contains("GameState.set_current_date("):
+		failures.append("schedule simulation must leave career date progression to Career Home")
 	if not runner_source.contains("career_fixture_included=true") \
 			or not runner_source.contains("PlayerCareerState.get_native_state_payload([fixture_home, fixture_away])"):
 		failures.append("date simulation does not include the career club fixture with its saved player state")
