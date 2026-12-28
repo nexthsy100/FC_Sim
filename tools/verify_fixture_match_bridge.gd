@@ -123,7 +123,7 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 	else:
 		if not schedule_ui_source.contains("var _runner_configured := false"):
 			failures.append("schedule UI does not track FixtureMatchRunner configuration state")
-		if not schedule_ui_source.contains("is_past or not _runner_configured or _simulation_busy"):
+		if not schedule_ui_source.contains("is_past or is_not_today or not _runner_configured or _simulation_busy"):
 			failures.append("schedule simulation button can be enabled without a configured runner")
 		if not schedule_ui_source.contains("FixtureMatchRunner.configure(_runtime)"):
 			failures.append("schedule simulation does not rebind the native runtime before execution")
