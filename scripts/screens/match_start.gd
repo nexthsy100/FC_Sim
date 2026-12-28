@@ -36,6 +36,7 @@ var _player_names: Dictionary = {}
 var _player_team_ids: Dictionary = {}
 var _commentary_team_names: Dictionary = {}
 var _commentary_last_restart_origin := ""
+var _commentary_last_ball_owner_team_id := 0
 var _commentary_restart_initialized := false
 var _commentary_last_period := ""
 var _commentary_half_time_reported := false
@@ -173,6 +174,7 @@ func _on_dribble_pressed() -> void:
 
 
 func _cache_preview_shirt_numbers(preview: Dictionary) -> void:
+	_commentary_last_ball_owner_team_id = 0
 	_player_shirt_numbers.clear()
 	_player_names.clear()
 	_player_team_ids.clear()
