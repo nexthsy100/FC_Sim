@@ -322,8 +322,10 @@ func _append_live_events(snapshot: Dictionary) -> void:
 		if _seen_match_event_keys.has(event_key):
 			continue
 		_seen_match_event_keys[event_key] = true
-		if _event_list.has_node("EmptyEventMessage"):
-			_event_list.get_node("EmptyEventMessage").queue_free()
+		var empty_message := _event_list.get_node_or_null("EmptyEventMessage")
+		if empty_message != null:
+			_event_list.remove_child(empty_message)
+			empty_message.queue_free()
 		var row := HBoxContainer.new()
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var minute := int(timestamp_ms / 60000.0)
