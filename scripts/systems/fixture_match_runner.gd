@@ -308,8 +308,12 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 	var due_fixtures: Array[Dictionary] = []
 	var recovered := 0
 	var already_completed := 0
+	if not CareerProfile.has_profile():
+		return _matchday_failure("career_profile_missing_cannot_safely_exclude_user_fixtures", "")
 	var career_profile := CareerProfile.get_profile()
-	var career_club_id := str(career_profile.get("club_id", ""))
+	var career_club_id := str(career_profile.get("club_id", "")).strip_edges()
+	if career_club_id.is_empty():
+		return _matchday_failure("career_club_id_missing_cannot_safely_exclude_user_fixtures", "")
 	var reserved_career_fixtures := 0
 	for fixture in SeasonSchedule.get_fixtures(2027):
 		var fixture_date := str(fixture.get("date", ""))
