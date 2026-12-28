@@ -185,17 +185,17 @@ func _update_simulation_controls() -> void:
 		simulation_status.text = "경기 엔진 연결 필요: " + _runtime_configuration_error
 
 
-func _on_simulation_progress(completed: int, total: int, fixture_label: String) -> void:
+func _on_simulation_progress(completed: float, total: int, fixture_label: String) -> void:
 	simulation_progress.max_value = maxi(1, total)
-	simulation_progress.value = completed
+	simulation_progress.value = clampf(completed, 0.0, float(total))
 	var safe_total := maxi(1, total)
 	var current_label := fixture_label if not fixture_label.is_empty() else "경기 준비 중"
-	simulation_status.text = "경기 진행률 %d / %d\\n%s" % [
+	simulation_status.text = "경기 진행률 %.1f / %d\\n%s" % [
 		completed, total, current_label]
 	if is_instance_valid(_simulation_popup):
-		_simulation_popup_count.text = "전체 경기 %d / %d" % [completed, total]
+		_simulation_popup_count.text = "전체 경기 %.1f / %d" % [completed, total]
 		_simulation_popup_progress.max_value = safe_total
-		_simulation_popup_progress.value = completed
+		_simulation_popup_progress.value = clampf(completed, 0.0, float(total))
 		_simulation_popup_fixture.text = current_label
 		_simulation_popup_status.text = "경기 계산 중" if completed < total else "모든 경기 완료"
 
