@@ -581,7 +581,7 @@ func advance_career_until_match(progress_callback: Callable = Callable()) -> Dic
 	var processed_days := 0
 	var total_simulated := 0
 	var total_skipped := 0
-	for day_index in range(400):
+	for _day_index in range(400):
 		var cursor_date := GameState.get_progressed_through_date()
 		var current_date := GameState.get_current_date()
 		var process_date := _next_calendar_date(cursor_date)
@@ -665,6 +665,8 @@ func complete_career_matchday(selected_fixture_id: String,
 	if PlayerCareerStats.get_match_record(selected_fixture_id).is_empty():
 		return _matchday_failure("career_fixture_result_not_saved", selected_fixture_id)
 	var selected_date := str(selected.get("date", ""))
+	if GameState.get_progressed_through_date() != _previous_calendar_date(selected_date):
+		return _matchday_failure("career_matchday_prior_days_not_committed", selected_fixture_id)
 	var remaining := await simulate_remaining_matchday_fixtures(selected_fixture_id, progress_callback)
 	if not bool(remaining.get("success", false)):
 		return remaining
@@ -693,6 +695,12 @@ func complete_career_matchday(selected_fixture_id: String,
 		"processed": int(remaining.get("processed", 0)),
 		"skipped": int(remaining.get("skipped", 0)),
 		"next_date": GameState.get_current_date()}
+
+
+func _previous_calendar_date(date_value: String) -> String:
+	var unix_time := Time.get_unix_time_from_datetime_string(date_value + "T00:00:00") - 86400
+	var date_info := Time.get_datetime_dict_from_unix_time(unix_time)
+	return "%04d-%02d-%02d" % [int(date_info.year), int(date_info.month), int(date_info.day)]
 
 
 func _next_calendar_date(date_value: String) -> String:
