@@ -128,7 +128,11 @@ func _append_live_recovery_command(command: Dictionary) -> bool:
 	var commands: Array = _live_recovery.get("commands", [])
 	commands.append(command.duplicate(true))
 	_live_recovery["commands"] = commands
-	return _save_live_recovery()
+	if _save_live_recovery():
+		return true
+	commands.pop_back()
+	_live_recovery["commands"] = commands
+	return false
 
 
 func _remove_last_live_recovery_command() -> void:
