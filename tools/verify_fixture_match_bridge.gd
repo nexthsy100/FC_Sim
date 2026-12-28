@@ -149,7 +149,7 @@ func _verify_post_matchday_source(failures: Array[String]) -> void:
 	for token in [
 		"func simulate_remaining_matchday_fixtures(",
 		"career_fixture_result_not_committed_before_matchday_simulation",
-		"competition_filter: String = \"\\"",
+		"competition_filter: String = \"\"",
 		"round_filter: int = 0",
 		"allow_past_date: bool = false",
 		"fixture_home_id == career_club_id or fixture_away_id == career_club_id",
