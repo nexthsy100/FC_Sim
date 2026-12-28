@@ -609,6 +609,84 @@ func finish_live_fixture(fixture_id: String, session_id: int) -> Dictionary:
 	return commit_result
 
 
+## Records an explicit player-forfeit as a completed 3-1 defeat for the career club.
+## Uses the live snapshot for appearances and the normal authoritative commit path.
+func forfeit_live_fixture(fixture_id: String, session_id: int) -> Dictionary:
+	if _runtime == null or session_id <= 0:
+		return _live_failure("forfeit_runtime_or_session_invalid")
+	if not SeasonSchedule.loaded or not PlayerCareerStats.loaded or not PlayerCareerState.loaded:
+		return _live_failure("forfeit_required_autoload_not_ready")
+	var fixture := SeasonSchedule.get_fixture(fixture_id)
+	if fixture.is_empty():
+		return _live_failure("forfeit_unknown_fixture: " + fixture_id)
+	if not PlayerCareerStats.get_match_record(fixture_id).is_empty():
+		return _live_failure("forfeit_fixture_already_has_result")
+	var career := CareerProfile.get_profile()
+	var career_club_id := str(career.get("club_id", ""))
+	var home_id := str(fixture.get("home_club_id", ""))
+	var away_id := str(fixture.get("away_club_id", ""))
+	if career_club_id != home_id and career_club_id != away_id:
+		return _live_failure("forfeit_career_club_not_in_fixture")
+	var snapshot_result := get_live_fixture_snapshot(session_id)
+	if not bool(snapshot_result.get("success", false)):
+		return snapshot_result
+	var snapshot: Dictionary = snapshot_result.get("snapshot", {})
+	var live_players: Variant = snapshot.get("players", [])
+	if not live_players is Array or live_players.is_empty():
+		return _live_failure("forfeit_live_player_snapshot_missing")
+	var career_team_id := 1 if career_club_id == home_id else 2
+	var home_score := 1 if career_team_id == 1 else 3
+	var away_score := 1 if career_team_id == 2 else 3
+	var match_minutes := maxi(0, int(snapshot.get("match_clock_ms", 0)) / 60000)
+	var player_records: Array = []
+	var seen_ids: Dictionary = {}
+	for player in live_players:
+		if not player is Dictionary:
+			continue
+		var native_id := int(player.get("player_id", 0))
+		var team_id := int(player.get("team_id", 0))
+		if native_id <= 0 or (team_id != 1 and team_id != 2) or seen_ids.has(native_id):
+			continue
+		seen_ids[native_id] = true
+		var appeared := bool(player.get("on_pitch", false))
+		player_records.append({
+			"native_id": native_id,
+			"team_id": team_id,
+			"appeared": appeared,
+			"minutes_played": match_minutes if appeared else 0,
+			"goals": 0, "assists": 0, "own_goals": 0,
+			"shots_total": 0, "shots_on_target": 0,
+			"passes_attempted": 0, "passes_completed": 0,
+			"tackles": 0, "interceptions": 0, "saves": 0, "fouls": 0,
+			"yellow_cards": 0, "red_cards": 0, "match_rating": 0.0, "xg": 0.0,
+			"key_passes": 0, "progressive_passes": 0,
+			"successful_dribbles": 0, "attempted_dribbles": 0,
+			"injury_recorded": false, "starting_condition": 0, "final_match_energy": 0
+		})
+	if player_records.is_empty():
+		return _live_failure("forfeit_no_valid_player_records")
+	var forfeit_data := {
+		"status": "MATCH_DATA_OK",
+		"schema_version": 10,
+		"home_score": home_score,
+		"away_score": away_score,
+		"duration_ms": int(snapshot.get("match_clock_ms", 0)),
+		"players": [],
+		"player_match_stats": player_records,
+		"substitutions": [],
+		"player_physical_states": {}
+	}
+	var committed := commit_fixture_result(fixture_id, forfeit_data)
+	if not bool(committed.get("success", false)):
+		return committed
+	_cancel_live_session(session_id)
+	_prepared_lineups.erase(fixture_id)
+	print("[FixtureMatchRunner] LIVE_FIXTURE_FORFEIT_COMMITTED fixture_id=", fixture_id,
+		" career_club_id=", career_club_id, " score=", home_score, "-", away_score,
+		" players=", player_records.size(), " match_clock_ms=", forfeit_data["duration_ms"])
+	return {"success": true, "result": committed.get("result", {}), "forfeit": true}
+
+
 func _live_failure(reason: String) -> Dictionary:
 	push_error("[FixtureMatchRunner] LIVE_FIXTURE_FAILED reason=" + reason)
 	return {"success": false, "error": reason}

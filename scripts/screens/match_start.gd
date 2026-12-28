@@ -121,6 +121,37 @@ func _ready() -> void:
 
 
 func _go_back_to_preparation() -> void:
+	if _started and _live_session_id > 0:
+		var choice := ConfirmationDialog.new()
+		choice.title = "경기 종료"
+		choice.dialog_text = "현재 경기를 어떻게 할까요?\n계속 진행하면 경기는 유지됩니다. 포기하면 상대팀 3:1 승리로 기록됩니다."
+		choice.get_ok_button().text = "경기 포기하기"
+		choice.get_cancel_button().text = "경기 계속 진행"
+		choice.confirmed.connect(_on_forfeit_match_confirmed.bind(choice))
+		choice.canceled.connect(func() -> void:
+			print("[MatchStart] LIVE_MATCH_CONTINUE_SELECTED fixture_id=", _fixture_id,
+				" session_id=", _live_session_id)
+		)
+		add_child(choice)
+		choice.popup_centered(Vector2i(620, 260))
+		return
+	get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
+
+
+func _on_forfeit_match_confirmed(choice: ConfirmationDialog) -> void:
+	if is_instance_valid(choice):
+		choice.queue_free()
+	if _live_session_id <= 0:
+		return
+	var result := FixtureMatchRunner.forfeit_live_fixture(_fixture_id, _live_session_id)
+	if not bool(result.get("success", false)):
+		_status_label.text = "경기 포기 결과 저장 실패: " + str(result.get("error", "unknown"))
+		push_error("[MatchStart] LIVE_MATCH_FORFEIT_FAILED " + str(result.get("error", "unknown")))
+		return
+	print("[MatchStart] LIVE_MATCH_FORFEIT_RECORDED fixture_id=", _fixture_id,
+		" result=3-1 opponent_win=true")
+	_live_session_id = 0
+	_started = false
 	get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
 
 func _on_settings_pressed() -> void:
