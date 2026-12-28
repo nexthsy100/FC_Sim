@@ -391,8 +391,6 @@ func _append_live_events(snapshot: Dictionary) -> void:
 		time_label.custom_minimum_size = Vector2(48, 0)
 		time_label.text = "%02d'" % minute
 		time_label.add_theme_color_override("font_color", Color("#d7b66b"))
-		line.add_child(time_label)
-
 		var detail_column := VBoxContainer.new()
 		detail_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		detail_column.add_theme_constant_override("separation", 2)
@@ -407,8 +405,9 @@ func _append_live_events(snapshot: Dictionary) -> void:
 		detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		detail_label.text = readable_description
 		detail_column.add_child(detail_label)
-		line.add_child(detail_column)
 		if row is PanelContainer:
+			line.add_child(time_label)
+			line.add_child(detail_column)
 			row.add_child(line)
 		else:
 			row.add_child(time_label)
@@ -425,18 +424,25 @@ func _append_live_events(snapshot: Dictionary) -> void:
 
 
 func _match_event_name(raw_description: String) -> String:
-	if raw_description.contains("("):
-		return raw_description.substr(0, raw_description.find("(")).strip_edges()
-	return raw_description.strip_edges()
+	var delimiter := -1
+	for token in ["(", "{"]:
+		var candidate := raw_description.find(token)
+		if candidate >= 0 and (delimiter < 0 or candidate < delimiter):
+			delimiter = candidate
+	return raw_description.substr(0, delimiter).strip_edges() if delimiter >= 0 else raw_description.strip_edges()
 
 
 func _match_event_arguments(raw_description: String) -> Array[int]:
 	var values: Array[int] = []
-	if not raw_description.contains("(") or not raw_description.contains(")"):
-		return values
-	var open_index := raw_description.find("(")
-	var close_index := raw_description.find(")")
-	if close_index <= open_index:
+	var open_index := -1
+	var close_index := -1
+	for token_pair in [["(", ")"], ["{", "}"]]:
+		var candidate_open := raw_description.find(token_pair[0])
+		var candidate_close := raw_description.find(token_pair[1])
+		if candidate_open >= 0 and candidate_close > candidate_open and (open_index < 0 or candidate_open < open_index):
+			open_index = candidate_open
+			close_index = candidate_close
+	if open_index < 0 or close_index <= open_index:
 		return values
 	var argument_text := raw_description.substr(open_index + 1, close_index - open_index - 1)
 	for argument in argument_text.split(",", false):
@@ -526,8 +532,7 @@ func _translate_match_event(category: String, raw_description: String) -> String
 		"ShotOffTarget":
 			return "%s의 슈팅이 골문을 벗어납니다." % player_name if not player_name.is_empty() else ""
 		"Corner":
-			var corner_team := _team_name_for_event(arguments[0]) if not arguments.is_empty() else ""
-			return "코너킥, %s." % corner_team if not corner_team.is_empty() else "코너킥이 선언됩니다."
+			return "코너킥이 선언됩니다."
 		"FreeKick":
 			return "프리킥이 선언됩니다."
 		"Penalty":
