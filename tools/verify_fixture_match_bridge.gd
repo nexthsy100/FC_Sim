@@ -81,7 +81,7 @@ func _verify() -> void:
 		print("[FixtureBridgeTest] FIXTURE_MATCH_BRIDGE_FAILED count=", failures.size())
 		get_tree().quit(1)
 		return
-	print("[FixtureBridgeTest] FIXTURE_MATCH_BRIDGE_OK autoloads=4 native_api=true schedule_incremental_api=true daily_progression=true all_leagues=true saves_verified=true match_executed=false")
+	print("[FixtureBridgeTest] FIXTURE_MATCH_BRIDGE_OK autoloads=4 native_api=true schedule_incremental_api=true daily_progression=true all_leagues=true saves_verified=true career_player_position_generation=true match_executed=false")
 	get_tree().quit(0)
 
 
