@@ -43,6 +43,7 @@ func configure(runtime: Object) -> bool:
 	var required_methods := [
 		"preview_fixture_lineup",
 		"simulate_fixture_match_data",
+		"simulate_scheduled_fixture_match_data",
 		"begin_live_fixture",
 		"advance_live_fixture",
 		"get_live_fixture_snapshot",
@@ -377,7 +378,9 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 				print("[FixtureMatchRunner] DATE_FIXTURE_SIMULATION_START fixture_id=", fixture_id,
 					" date=", target_date, " home=", fixture_home, " away=", fixture_away)
 				var fixture_state_payload := PlayerCareerState.get_native_state_payload([fixture_home, fixture_away])
-				var raw := str(_runtime.call("simulate_fixture_match_data",
+				# Non-career fixtures do not need positional samples or a player-state timeline.
+				# The native schedule path keeps Open Football results and per-player match/physical stats.
+				var raw := str(_runtime.call("simulate_scheduled_fixture_match_data",
 					fixture_id, str(fixture.get("date", "")), fixture_home, fixture_away,
 					fixture_state_payload))
 				var fixture_elapsed_ms := maxi(1, Time.get_ticks_msec() - fixture_started_ms)
