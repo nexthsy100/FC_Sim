@@ -63,8 +63,8 @@ const MAX_ADVANCE_BATCHES_PER_FRAME := 3
 @onready var _pitch_stage: Control = $SafeArea/Content/PitchStage
 @onready var _ball_marker: Panel = $SafeArea/Content/PitchStage/BallMarker
 var _ball_shadow: Panel
-@onready var _score_label: Label = $SafeArea/Content/Score
-@onready var _clock_label: Label = $SafeArea/Content/Clock
+@onready var _score_label: Label = $SafeArea/Content/MatchTitle/FixtureColumn/Score
+@onready var _clock_label: Label = $SafeArea/Content/MatchTitle/FixtureColumn/Clock
 @onready var _action_row: HBoxContainer = $SafeArea/Content/ActionRow
 @onready var _action_status_label: Label = $SafeArea/Content/ActionStatus
 @onready var _error_label: Label = $ErrorMessage
@@ -123,7 +123,7 @@ func _configure_screen_data() -> void:
 	var away_id := str(_fixture.get("away_club_id", ""))
 	var home := TestDatabase.get_team(home_id)
 	var away := TestDatabase.get_team(away_id)
-	$SafeArea/Content/MatchTitle.text = "%s  vs  %s" % [str(home.get("name", home_id)), str(away.get("name", away_id))]
+	$SafeArea/Content/MatchTitle/FixtureColumn/Matchup.text = "%s  vs  %s" % [str(home.get("name", home_id)), str(away.get("name", away_id))]
 	_action_buttons = {
 		"pass": $SafeArea/Content/ActionRow/PassButton,
 		"shoot": $SafeArea/Content/ActionRow/ShootButton,
