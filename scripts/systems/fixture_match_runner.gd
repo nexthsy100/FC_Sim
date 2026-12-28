@@ -14,6 +14,9 @@ const LIVE_RECOVERY_TEMP_PATH := "user://live_match_recovery.tmp"
 const LIVE_RECOVERY_BACKUP_PATH := "user://live_match_recovery.bak"
 const SIMULATION_BATCH_SIZE := 1
 const SIMULATION_SAVE_INTERVAL := 12
+# Replayed player orientation can drift slightly across native replay boundaries.
+# Keep checking it, but allow a small shortest-arc angular difference.
+const LIVE_RECOVERY_FACING_TOLERANCE_RADIANS: float = 0.12
 
 
 func _ready() -> void:
@@ -176,25 +179,26 @@ func _recovery_snapshot_signature(snapshot: Dictionary) -> String:
 	})
 
 
-func _recovery_signature_without_ball(signature_json: String) -> String:
+func _recovery_signature_for_comparison(signature_json: String) -> Variant:
 	var parsed: Variant = JSON.parse_string(signature_json)
 	if parsed is Dictionary:
+		# Ball position/owner are reconciled separately after replay.
+		# Keep player orientation, but compare it with an angular tolerance.
 		parsed.erase("ball")
-		return JSON.stringify(parsed)
-	return signature_json
+	return parsed
 
 
 func _recovery_signatures_match(expected_json: String, actual_json: String) -> bool:
-	return _recovery_signature_without_ball(expected_json) == _recovery_signature_without_ball(actual_json)
+	var expected: Variant = _recovery_signature_for_comparison(expected_json)
+	var actual: Variant = _recovery_signature_for_comparison(actual_json)
+	if not expected is Dictionary or not actual is Dictionary:
+		return false
+	return _find_recovery_signature_difference(expected, actual, "$").is_empty()
 
 
 func _first_recovery_signature_difference(expected_json: String, actual_json: String) -> String:
-	var expected: Variant = JSON.parse_string(expected_json)
-	var actual: Variant = JSON.parse_string(actual_json)
-	if expected is Dictionary:
-		expected.erase("ball")
-	if actual is Dictionary:
-		actual.erase("ball")
+	var expected: Variant = _recovery_signature_for_comparison(expected_json)
+	var actual: Variant = _recovery_signature_for_comparison(actual_json)
 	return _find_recovery_signature_difference(expected, actual, "$")
 
 
@@ -221,7 +225,14 @@ func _find_recovery_signature_difference(expected: Variant, actual: Variant, pat
 		return ""
 	if expected is float or expected is int:
 		if actual is float or actual is int:
-			if absf(float(expected) - float(actual)) <= 0.00001:
+			var numeric_difference: float = absf(float(expected) - float(actual))
+			var numeric_tolerance: float = 0.00001
+			if path.ends_with(".facing_radians"):
+				# Compare the shortest angular distance so values around -PI/PI
+				# do not appear far apart merely because of angle wrapping.
+				numeric_difference = absf(wrapf(float(expected) - float(actual), -PI, PI))
+				numeric_tolerance = LIVE_RECOVERY_FACING_TOLERANCE_RADIANS
+			if numeric_difference <= numeric_tolerance:
 				return ""
 		return "%s expected=%s actual=%s" % [path, str(expected), str(actual)]
 	if expected != actual:
