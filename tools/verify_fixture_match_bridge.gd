@@ -188,11 +188,13 @@ func _verify_daily_progression_source(failures: Array[String]) -> void:
 		"GameState.set_progressed_through_date(process_date)",
 		"daily_fixture_commit_verification_failed",
 		"daily_fixture_player_state_verification_failed",
+		"PlayerCareerState.save_state()",
+		"has_applied_fixture_physical_state(fixture_id)",
 		"DAILY_PROGRESS_DAY_COMMITTED"
 	]:
 		if not runner_source.contains(token):
 			failures.append("daily progression runner rule missing: " + token)
-	for token in ["func get_progressed_through_date()", "func set_progressed_through_date(date_value: String)", '"progressed_through_date": "2026-12-31"']:
+	for token in ["func get_progressed_through_date()", "func set_progressed_through_date(date_value: String)", '"progressed_through_date": "2026-12-31"', "if str(fixture.get(\"home_club_id\", \"\")) == career_club_id", "if str(fixture.get(\"away_club_id\", \"\")) == career_club_id"]:
 		if not state_source.contains(token):
 			failures.append("daily progression cursor missing: " + token)
 	for token in ["DailyProgressButton", "FixtureMatchRunner.advance_career_until_match(", "DAILY_PROGRESS_MATCH_READY"]:
