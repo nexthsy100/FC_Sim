@@ -474,9 +474,7 @@ func _open_match_preparation(fixture_id: String) -> void:
 		push_warning("[ScheduleUI] MATCH_PREPARATION_BLOCKED fixture_id=%s fixture_date=%s current_date=%s" % [
 			fixture_id, fixture_date, current_date])
 		return
-	if not SeasonSchedule.set_selected_fixture_id(fixture_id):
-		push_error("[ScheduleUI] MATCH_PREPARATION_SELECTION_SAVE_FAILED fixture_id=" + fixture_id)
-		return
+	SeasonSchedule.set_selected_fixture_id(fixture_id)
 	print("[ScheduleUI] MATCH_PREPARATION_OPEN fixture_id=", fixture_id,
 		" date=", fixture_date)
 	get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
