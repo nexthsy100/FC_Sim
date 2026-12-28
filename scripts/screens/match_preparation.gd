@@ -37,6 +37,9 @@ func _ready() -> void:
 	if club_id != str(_fixture.get("home_club_id", "")) and club_id != str(_fixture.get("away_club_id", "")):
 		_show_error("현재 커리어 구단의 경기가 아닙니다.")
 		return
+	if str(_fixture.get("date", "")) != GameState.get_current_date():
+		_show_error("아직 경기일이 아닙니다. 커리어 홈에서 경기일 전까지 하루씩 진행해 주세요.")
+		return
 	_load_open_football_lineup_preview()
 	_tactics = TACTICS_STORE.load_settings()
 	_build_screen()
