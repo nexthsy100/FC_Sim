@@ -183,7 +183,13 @@ if not exist "%DLL_DIR%\fc_sim_native.dll" (
 
 echo [95%%] Generating Godot GDExtension configuration...
 set "STAGE=GENERATE_GDEXTENSION_CONFIG"
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0write_gdextension_configs.ps1" -DllDirectory "%DLL_DIR%" >> "%LOG%" 2>&1
+set "GDEXTENSION_SCRIPT=%CD%\write_gdextension_configs.ps1"
+if not exist "%GDEXTENSION_SCRIPT%" (
+ set "EXIT_CODE=1"
+ set "CAUSE=GDExtension config script not found: %GDEXTENSION_SCRIPT%"
+ goto :failed
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%GDEXTENSION_SCRIPT%" -DllDirectory "%DLL_DIR%" >> "%LOG%" 2>&1
 set "EXIT_CODE=%ERRORLEVEL%"
 if not "%EXIT_CODE%"=="0" (
  set "CAUSE=Could not generate GDExtension configuration in %DLL_DIR%."
