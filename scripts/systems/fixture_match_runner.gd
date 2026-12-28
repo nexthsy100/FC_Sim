@@ -1117,8 +1117,8 @@ func restore_pending_live_fixture() -> Dictionary:
 			expected_at_count = expected_signature
 		if not expected_at_count.is_empty():
 			var actual_signature := _recovery_snapshot_signature(command_result)
+			_log_recovery_position_diagnostics(expected_at_count, actual_signature, fixture_id, replay_command_count)
 			if not _recovery_signatures_match(expected_at_count, actual_signature):
-				_log_recovery_position_diagnostics(expected_at_count, actual_signature, fixture_id, replay_command_count)
 				var difference := _first_recovery_signature_difference(expected_at_count, actual_signature)
 				push_error("[FixtureMatchRunner] LIVE_RECOVERY_CHECKPOINT_DIFF fixture_id=" + fixture_id
 					+ " command_count=" + str(replay_command_count)
