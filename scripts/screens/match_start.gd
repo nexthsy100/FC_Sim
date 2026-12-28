@@ -37,6 +37,7 @@ var _player_team_ids: Dictionary = {}
 var _commentary_team_names: Dictionary = {}
 var _commentary_last_restart_origin := ""
 var _commentary_last_ball_owner_team_id := 0
+var _commentary_penalty_pending := false
 var _commentary_restart_initialized := false
 var _commentary_last_period := ""
 var _commentary_half_time_reported := false
@@ -175,6 +176,7 @@ func _on_dribble_pressed() -> void:
 
 func _cache_preview_shirt_numbers(preview: Dictionary) -> void:
 	_commentary_last_ball_owner_team_id = 0
+	_commentary_penalty_pending = false
 	_player_shirt_numbers.clear()
 	_player_names.clear()
 	_player_team_ids.clear()
@@ -414,6 +416,7 @@ func _append_restart_commentary(snapshot: Dictionary) -> void:
 	elif normalized.contains("freekick"):
 		message = _restart_team_message(snapshot, "프리킥")
 	elif normalized.contains("penalty"):
+		_commentary_penalty_pending = true
 		message = _restart_team_message(snapshot, "페널티킥")
 	if not message.is_empty():
 		var is_penalty := normalized.contains("penalty")
@@ -440,6 +443,8 @@ func _restart_team_message(snapshot: Dictionary, restart_name: String) -> String
 	var team_name := str(_commentary_team_names.get(team_id, ""))
 	if restart_name == "골킥":
 		return "골킥입니다."
+	if restart_name == "페널티킥":
+		return "페널티킥을 찹니다."
 	if not team_name.is_empty():
 		if restart_name == "쓰로인":
 			return "%s 볼입니다. 쓰로인 합니다." % team_name
@@ -611,6 +616,7 @@ func _translate_match_event(category: String, raw_description: String) -> String
 	var player_name := _commentary_player_name(player_id)
 	match event_name:
 		"Goal":
+			_commentary_penalty_pending = false
 			if player_name.is_empty():
 				return ""
 			if raw_description.contains("auto_goal: true"):
@@ -653,12 +659,22 @@ func _translate_match_event(category: String, raw_description: String) -> String
 		"Tackle":
 			return "%s, 태클로 공을 따냅니다." % player_name if not player_name.is_empty() else ""
 		"Save", "Saved", "CaughtBall":
+			if _commentary_penalty_pending:
+				_commentary_penalty_pending = false
+				return "골키퍼의 선방 대단합니다."
 			return "%s, 선방합니다." % player_name if not player_name.is_empty() else "골키퍼의 선방!"
 		"Howler":
 			return "%s, 골키퍼의 실수입니다." % player_name if not player_name.is_empty() else "골키퍼의 실수입니다."
-		"Shot", "Shoot", "ShotOnTarget", "ShotOffTarget":
-			# Keep the shot as its own event. PutOut and the restart are appended
-			# separately, so a shot that goes out reads in the correct sequence.
+		"ShotOffTarget":
+			if _commentary_penalty_pending:
+				_commentary_penalty_pending = false
+				return "아쉽습니다. 안 들어갔습니다."
+			return "%s의 슈팅입니다." % player_name if not player_name.is_empty() else "슈팅입니다."
+		"Shot", "Shoot", "ShotOnTarget":
+			# The penalty restart already narrated the kick. Avoid a second
+			# generic shot line until the penalty outcome is known.
+			if _commentary_penalty_pending:
+				return ""
 			return "%s의 슈팅입니다." % player_name if not player_name.is_empty() else "슈팅입니다."
 		"Corner", "CornerKick":
 			return "코너킥이 선언됩니다."
@@ -672,7 +688,8 @@ func _translate_match_event(category: String, raw_description: String) -> String
 			# Suppress this generic event to avoid duplicate commentary.
 			return ""
 		"Penalty":
-			return "페널티킥!"
+			# The restart-origin transition prints the penalty kick once.
+			return ""
 		"RedCard":
 			return "%s, 레드카드 퇴장입니다." % player_name if not player_name.is_empty() else ""
 		"Substitution":
