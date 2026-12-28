@@ -656,6 +656,10 @@ func update_body_measurements(height_cm: int, weight_kg: int, photo_path: String
 		load_error = "신체 조건 변경 능력치를 계산할 수 없습니다."
 		return false
 	var native_id := int(profile.get("native_id", 0))
+	if not PlayerCareerGrowth.loaded:
+		load_error = "훈련 경험치 보존 검증 시스템이 준비되지 않았습니다."
+		return false
+	var previous_growth := PlayerCareerGrowth.get_growth_state(native_id)
 	var previous_profile := profile.duplicate(true)
 	var previous_state := PlayerCareerState.get_player_state_by_native_id(native_id)
 	var next_state := previous_state.duplicate(true)
@@ -703,9 +707,20 @@ func update_body_measurements(height_cm: int, weight_kg: int, photo_path: String
 		profile = previous_profile
 		PlayerCareerState.set_player_state_by_native_id(native_id, previous_state)
 		return false
+	var current_growth := PlayerCareerGrowth.get_growth_state(native_id)
+	if current_growth != previous_growth:
+		profile = previous_profile
+		PlayerCareerState.set_player_state_by_native_id(native_id, previous_state)
+		save_profile()
+		load_error = "신체 정보 변경 중 훈련 경험치/이력이 변경되어 작업을 롤백했습니다."
+		push_error("[CareerProfile] BODY_EDIT_GROWTH_MUTATION_DETECTED native_id=" + str(native_id))
+		return false
+	var growth_xp: Dictionary = current_growth.get("attribute_xp", {})
 	print("[CareerProfile] PLAYER_BODY_EDIT_SAVED native_id=", native_id,
 		" height_cm=", next_height, " weight_kg=", next_weight,
-		" training_growth_preserved=true photo_changed=", not photo_path.is_empty())
+		" training_growth_preserved=true training_sessions=", current_growth.get("training_sessions", 0),
+		" attribute_xp_keys=", growth_xp.size(), " history_entries=", current_growth.get("history", []).size(),
+		" photo_changed=", not photo_path.is_empty())
 	return true
 
 func save_profile() -> bool:
