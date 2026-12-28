@@ -652,7 +652,8 @@ func _translate_match_event(category: String, raw_description: String) -> String
 		"GoalKick":
 			return "골킥입니다."
 		"ThrowIn":
-			return "쓰로인입니다."
+			# The restart-origin transition emits the team-specific throw-in line.
+			# Suppress this generic event to avoid duplicate commentary.
 		"Penalty":
 			return "페널티킥!"
 		"RedCard":
