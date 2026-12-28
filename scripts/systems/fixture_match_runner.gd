@@ -613,7 +613,7 @@ func preview_fixture_lineup(fixture_id: String) -> Dictionary:
 
 
 ## Starts one fixture as an incremental live session. Does not execute a full match.
-func begin_live_fixture(fixture_id: String) -> Dictionary:
+func begin_live_fixture(fixture_id: String, state_payload_override_json: String = "") -> Dictionary:
 	if _runtime == null:
 		return _live_failure("native_runtime_not_configured")
 	if not _runtime.has_method("begin_live_fixture"):
@@ -640,28 +640,35 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 		prepared_lineup = _prepared_lineups.get(fixture_id, {})
 	if prepared_lineup.is_empty():
 		return _live_failure("prepared_starting_xi_missing")
-	var state_payload_json := PlayerCareerState.get_native_state_payload([home_id, away_id])
-	var state_payload: Variant = JSON.parse_string(state_payload_json)
-	if not state_payload is Dictionary or state_payload.is_empty():
-		return _live_failure("invalid_or_empty_player_state_payload")
-	state_payload["__fixture_competition_family"] = _competition_family_for_fixture(fixture)
-	var selected_tactics := MatchPreparationTactics.load_settings()
-	var career_profile := CareerProfile.get_profile()
-	var tactics_club_id := str(career_profile.get("club_id", ""))
-	state_payload["__match_tactics"] = {
-		"club_id": tactics_club_id,
-		"mentality": str(selected_tactics.get("mentality", "balanced")),
-		"build_up": str(selected_tactics.get("build_up", "balanced")),
-		"pressing": str(selected_tactics.get("pressing", "normal")),
-		"defensive_line": str(selected_tactics.get("defensive_line", "normal")),
-		"width": str(selected_tactics.get("width", "normal")),
-		"tempo": str(selected_tactics.get("tempo", "normal"))
-	}
-	state_payload["__match_balance"] = MatchBalanceSettings.get_native_payload()
-	print("[FixtureMatchRunner] MATCH_BALANCE_SNAPSHOT fixture=", fixture_id,
-		" values=", JSON.stringify(MatchBalanceSettings.get_native_payload()),
-		" scope=LIVE_FIXTURE_START")
-	state_payload_json = JSON.stringify(state_payload)
+	var state_payload_json := state_payload_override_json
+	var state_payload: Variant
+	if state_payload_json.is_empty():
+		state_payload_json = PlayerCareerState.get_native_state_payload([home_id, away_id])
+		state_payload = JSON.parse_string(state_payload_json)
+		if not state_payload is Dictionary or state_payload.is_empty():
+			return _live_failure("invalid_or_empty_player_state_payload")
+		state_payload["__fixture_competition_family"] = _competition_family_for_fixture(fixture)
+		var selected_tactics := MatchPreparationTactics.load_settings()
+		var career_profile := CareerProfile.get_profile()
+		var tactics_club_id := str(career_profile.get("club_id", ""))
+		state_payload["__match_tactics"] = {
+			"club_id": tactics_club_id,
+			"mentality": str(selected_tactics.get("mentality", "balanced")),
+			"build_up": str(selected_tactics.get("build_up", "balanced")),
+			"pressing": str(selected_tactics.get("pressing", "normal")),
+			"defensive_line": str(selected_tactics.get("defensive_line", "normal")),
+			"width": str(selected_tactics.get("width", "normal")),
+			"tempo": str(selected_tactics.get("tempo", "normal"))
+		}
+		state_payload["__match_balance"] = MatchBalanceSettings.get_native_payload()
+		print("[FixtureMatchRunner] MATCH_BALANCE_SNAPSHOT fixture=", fixture_id,
+			" values=", JSON.stringify(MatchBalanceSettings.get_native_payload()),
+			" scope=LIVE_FIXTURE_START")
+		state_payload_json = JSON.stringify(state_payload)
+	else:
+		state_payload = JSON.parse_string(state_payload_json)
+		if not state_payload is Dictionary or state_payload.is_empty():
+			return _live_failure("pending_restart_saved_player_payload_invalid")
 	var live_seed := int(randi())
 	if live_seed <= 0:
 		live_seed = 1
@@ -867,7 +874,10 @@ func restart_pending_live_fixture(fixture_id: String) -> Dictionary:
 	var preserved_recovery := previous_recovery.duplicate(true)
 	print("[FixtureMatchRunner] LIVE_RECOVERY_NEW_SEED_RESTART_REQUESTED fixture_id=",
 		fixture_id, " previous_seed=", str(preserved_recovery.get("seed", "unknown")))
-	var restarted := begin_live_fixture(fixture_id)
+	var saved_payload_json := str(preserved_recovery.get("player_states_json", ""))
+	if saved_payload_json.is_empty():
+		return _live_failure("pending_restart_saved_player_payload_missing")
+	var restarted := begin_live_fixture(fixture_id, saved_payload_json)
 	if not bool(restarted.get("success", false)):
 		_live_recovery = preserved_recovery
 		if not _save_live_recovery():
