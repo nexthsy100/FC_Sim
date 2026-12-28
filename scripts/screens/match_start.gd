@@ -501,15 +501,6 @@ func _match_event_presentation(event_name: String, category: String) -> Dictiona
 			return {"featured": false, "kind": category, "title": ""}
 
 
-func _team_name_for_event(team_id: int) -> String:
-	var team_key := "home_club_id" if team_id == 1 else "away_club_id"
-	var club_id := str(_fixture.get(team_key, ""))
-	if club_id.is_empty():
-		return ""
-	var team := TestDatabase.get_team(club_id)
-	return str(team.get("name", club_id))
-
-
 func _translate_match_event(category: String, raw_description: String) -> String:
 	# Render only events a viewer would expect in a live text relay.
 	# The engine's event description remains the source of truth; never infer
