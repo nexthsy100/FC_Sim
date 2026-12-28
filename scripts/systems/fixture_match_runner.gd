@@ -1016,53 +1016,30 @@ func forfeit_pending_live_fixture(fixture_id: String) -> Dictionary:
 			return _live_failure("pending_forfeit_existing_result_cleanup_failed")
 		return {"success": true, "result": reconciled.get("result", existing_record), "forfeit": true, "recovered": true}
 
-	var checkpoint: Variant = JSON.parse_string(str(recovery.get("last_snapshot_signature", "")))
-	var match_clock_ms := int(checkpoint.get("match_clock_ms", 0)) if checkpoint is Dictionary else 0
-	var match_minutes := maxi(0, match_clock_ms / 60000)
-	var live_players: Variant = checkpoint.get("players", []) if checkpoint is Dictionary else []
+	# A compact recovery record has no mid-match snapshot. Record the abandoned
+	# fixture as a forfeit without inventing minutes or appearances.
+	var match_clock_ms := 0
 	var player_records: Array = []
 	var seen_ids: Dictionary = {}
-	if live_players is Array:
-		for player in live_players:
-			if not player is Dictionary:
+	for team_context in [{"club_id": home_id, "team_id": 1}, {"club_id": away_id, "team_id": 2}]:
+		for player in TestDatabase.get_players_for_team(str(team_context["club_id"])):
+			if not player is Dictionary or not bool(player.get("is_real_player", true)):
 				continue
-			var native_id := int(player.get("player_id", 0))
-			var team_id := int(player.get("team_id", 0))
-			if native_id <= 0 or (team_id != 1 and team_id != 2) or seen_ids.has(native_id):
+			var native_id := int(player.get("native_id", 0))
+			if native_id <= 0 or seen_ids.has(native_id):
 				continue
 			seen_ids[native_id] = true
-			var appeared := bool(player.get("on_pitch", false))
 			player_records.append({
-				"native_id": native_id, "team_id": team_id, "appeared": appeared,
-				"minutes_played": match_minutes if appeared else 0,
+				"native_id": native_id, "team_id": int(team_context["team_id"]),
+				"appeared": false, "minutes_played": 0,
 				"goals": 0, "assists": 0, "own_goals": 0,
-				"shots_total": 0, "shots_on_target": 0,
-				"passes_attempted": 0, "passes_completed": 0,
-				"tackles": 0, "interceptions": 0, "saves": 0, "fouls": 0,
-				"yellow_cards": 0, "red_cards": 0, "match_rating": 0.0, "xg": 0.0,
-				"key_passes": 0, "progressive_passes": 0,
+				"shots_total": 0, "shots_on_target": 0, "passes_attempted": 0,
+				"passes_completed": 0, "tackles": 0, "interceptions": 0, "saves": 0,
+				"fouls": 0, "yellow_cards": 0, "red_cards": 0, "match_rating": 0.0,
+				"xg": 0.0, "key_passes": 0, "progressive_passes": 0,
 				"successful_dribbles": 0, "attempted_dribbles": 0,
 				"injury_recorded": false, "starting_condition": 0, "final_match_energy": 0
 			})
-	if player_records.is_empty():
-		for team_context in [{"club_id": home_id, "team_id": 1}, {"club_id": away_id, "team_id": 2}]:
-			for player in TestDatabase.get_players_for_team(str(team_context["club_id"])):
-				if not player is Dictionary or not bool(player.get("is_real_player", true)):
-					continue
-				var native_id := int(player.get("native_id", 0))
-				if native_id <= 0 or seen_ids.has(native_id):
-					continue
-				seen_ids[native_id] = true
-				player_records.append({
-					"native_id": native_id, "team_id": int(team_context["team_id"]), "appeared": false,
-					"minutes_played": 0, "goals": 0, "assists": 0, "own_goals": 0,
-					"shots_total": 0, "shots_on_target": 0, "passes_attempted": 0,
-					"passes_completed": 0, "tackles": 0, "interceptions": 0, "saves": 0,
-					"fouls": 0, "yellow_cards": 0, "red_cards": 0, "match_rating": 0.0,
-					"xg": 0.0, "key_passes": 0, "progressive_passes": 0,
-					"successful_dribbles": 0, "attempted_dribbles": 0,
-					"injury_recorded": false, "starting_condition": 0, "final_match_energy": 0
-				})
 	if player_records.is_empty():
 		return _live_failure("pending_forfeit_no_player_records")
 	var career_team_id := 1 if career_club_id == home_id else 2
