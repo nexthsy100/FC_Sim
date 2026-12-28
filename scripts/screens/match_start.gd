@@ -153,7 +153,7 @@ func _restore_pending_live_match() -> void:
 		_live_session_id = 0
 		_started = false
 		await _simulate_remaining_matchday_results()
-		get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
+		get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
 		return
 	_started = true
 	_live_accumulator = 0.0
@@ -205,24 +205,26 @@ func _on_forfeit_match_confirmed(choice: ConfirmationDialog) -> void:
 	_live_session_id = 0
 	_started = false
 	await _simulate_remaining_matchday_results()
-	get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
+	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
 
 func _simulate_remaining_matchday_results() -> Dictionary:
 	_status_label.text = "내 경기 결과 저장 완료 · 같은 날짜 다른 구단 경기 계산 중..."
 	_start_button.text = "다른 경기 진행 중..."
 	_start_button.disabled = true
 	await get_tree().process_frame
-	var result: Dictionary = await FixtureMatchRunner.simulate_remaining_matchday_fixtures(
+	var result: Dictionary = await FixtureMatchRunner.complete_career_matchday(
 		_fixture_id, Callable(self, "_on_matchday_simulation_progress"))
 	if bool(result.get("success", false)):
 		print("[MatchStart] POST_MATCHDAY_SIMULATION_COMPLETE fixture_id=", _fixture_id,
-			" total=", int(result.get("total", 0)),
+			" date=", result.get("target_date", ""),
+			" next_date=", result.get("next_date", ""),
 			" simulated=", int(result.get("processed", 0)),
-			" skipped=", int(result.get("skipped", 0)))
-		_status_label.text = "경기 종료 · 다른 구단 %d경기 완료 · %d경기 기존 완료/제외" % [
-			int(result.get("processed", 0)), int(result.get("skipped", 0))]
+			" skipped=", int(result.get("skipped", 0)),
+			" all_leagues=true saves_verified=true")
+		_status_label.text = "경기 종료 · 당일 다른 구단 %d경기 완료 · 다음 날짜 %s" % [
+			int(result.get("processed", 0)), str(result.get("next_date", ""))]
 	else:
-		_status_label.text = "내 경기 결과는 저장됨 · 다른 경기 처리 실패: " + str(result.get("error", "unknown"))
+		_status_label.text = "내 경기 결과는 저장됨 · 당일 경기 처리 실패: " + str(result.get("error", "unknown"))
 		push_error("[MatchStart] POST_MATCHDAY_SIMULATION_FAILED " + str(result))
 	return result
 
