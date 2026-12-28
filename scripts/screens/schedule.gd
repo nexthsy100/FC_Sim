@@ -221,7 +221,7 @@ func _on_simulate_pressed() -> void:
 	simulation_progress.value = 0
 	simulation_status.text = "선택 날짜의 다른 구단 경기를 준비하고 있습니다."
 	_show_simulation_popup()
-	# Render the popup before entering the first synchronous native match calculation.
+	# Render the popup before starting the frame-sliced native match session.
 	await get_tree().process_frame
 	var result: Dictionary = await FixtureMatchRunner.simulate_until_date(
 		_selected_date, Callable(self, "_on_simulation_progress"))
