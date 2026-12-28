@@ -71,7 +71,7 @@ echo [INFO] NATIVE_TEST_EXIT_CODE=%NATIVE_TEST_RC%
 if not "%GAME_RC%"=="0" goto game_failed
 if not "%VERIFY_RC%"=="0" goto verify_failed
 if not "%NATIVE_TEST_RC%"=="0" goto native_test_failed
-findstr /C:"PLAYER_BODY_EDIT_SAVED" "%GAME_LOG%" >nul
+findstr /C:"training_growth_preserved=true" "%GAME_LOG%" >nul
 if errorlevel 1 goto body_edit_marker_failed
 findstr /C:"RESULT=PASS" "%VERIFY_LOG%" >nul
 if errorlevel 1 goto marker_failed
