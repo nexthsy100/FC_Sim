@@ -2252,6 +2252,22 @@ fn build_fm_player_for_selection(
             skills.technical.finishing, skills.technical.long_shots, skills.technical.technique,
             skills.mental.off_the_ball, skills.mental.decisions, skills.mental.composure,
             skills.physical.pace, current_ability, potential_ability);
+        fc_print!("[FC_Sim][CareerBodySkillRuntime] player={} native_id={} height_cm={} weight_kg={} source_acceleration={:.1} mapped_acceleration={:.3} source_agility={:.1} mapped_agility={:.3} source_balance={:.1} mapped_balance={:.3} source_jumping_reach={:.1} mapped_jumping={:.3} source_strength={:.1} mapped_strength={:.3} source_heading={:.1} mapped_heading={:.3}",
+            name, player_id,
+            row.get("height_cm").and_then(|value| value.as_u64()).unwrap_or(180),
+            row.get("weight_kg").and_then(|value| value.as_u64()).unwrap_or(75),
+            fm_source_value(row, "physical", "acceleration"), skills.physical.acceleration,
+            fm_source_value(row, "physical", "agility"), skills.physical.agility,
+            fm_source_value(row, "physical", "balance"), skills.physical.balance,
+            fm_source_value(row, "physical", "jumping_reach"), skills.physical.jumping,
+            fm_source_value(row, "physical", "strength"), skills.physical.strength,
+            fm_source_value(row, "technical", "heading"), skills.technical.heading);
+        if row.get("source_attributes").and_then(|value| value.get("goalkeeping"))
+            .and_then(|value| value.as_object()).map(|value| !value.is_empty()).unwrap_or(false) {
+            fc_print!("[FC_Sim][CareerBodySkillRuntimeGK] player={} native_id={} source_aerial_reach={:.1} mapped_aerial_reach={:.3}",
+                name, player_id, fm_source_value(row, "goalkeeping", "aerial_reach"),
+                skills.goalkeeping.aerial_reach);
+        }
     }
 
     // Keep normal runtime logs compact. The concise PlayerSkillMap line above
