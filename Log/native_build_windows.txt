@@ -1,6 +1,9 @@
    Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
-    Finished `release` profile [optimized] target(s) in 26.52s
+    Finished `release` profile [optimized] target(s) in 39.59s
         1 file(s) copied.
-[INFO] GDEXTENSION_CONFIG=D:\FC\FC_Sim\dll\fc_sim_native.gdextension
-[INFO] DEBUG_AND_RELEASE_LIBRARY=D:\FC\FC_Sim\dll\fc_sim_native.dll
-[INFO] DEBUG_DLL_REQUIRED=false
+The argument 'D:\FC\FC_Sim\native\native\write_gdextension_configs.ps1' to the -File parameter does not exist. Provide the path to an existing '.ps1' file as an argument to the -File parameter.
+Windows PowerShell
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+Try the new cross-platform PowerShell https://aka.ms/pscore6
+
