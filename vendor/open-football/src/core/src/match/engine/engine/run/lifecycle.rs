@@ -952,6 +952,7 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
         let state_manager = StateManager::new();
         // Preserve the established kickoff setup and RNG ordering.
         StateManager::kick_off_period(&mut context, &mut field);
+        let last_ball_owner_id = field.ball.current_owner.or(field.ball.previous_owner);
 
         Self {
             field,
@@ -963,7 +964,7 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             finished: false,
             half_time_waiting: false,
             advance_call_count: 0,
-            last_ball_owner_id: field.ball.current_owner.or(field.ball.previous_owner),
+            last_ball_owner_id,
         }
     }
 
