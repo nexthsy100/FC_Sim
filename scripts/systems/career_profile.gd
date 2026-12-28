@@ -617,6 +617,79 @@ func _build_initial_ability_ratings(position_code: String) -> Dictionary:
 	var potential_ability := clampi(roundi(potential_total / float(count)), current_ability, 99)
 	return {"fm_ca": current_ability, "fm_pa": potential_ability}
 
+
+func preview_body_attributes(height_cm: int, weight_kg: int) -> Dictionary:
+	var result: Dictionary = profile.get("source_attributes", {}).duplicate(true)
+	if result.is_empty():
+		return {}
+	var old_height := clampi(int(profile.get("height_cm", 180)), 160, 200)
+	var old_weight := clampi(int(profile.get("weight_kg", 75)), 55, 110)
+	var old_height_delta := (float(old_height) - 180.0) / 10.0
+	var new_height_delta := (float(height_cm) - 180.0) / 10.0
+	var old_expected := pow(float(old_height) / 100.0, 2.0) * 22.0
+	var new_expected := pow(float(height_cm) / 100.0, 2.0) * 22.0
+	var old_build := (float(old_weight) - old_expected) / 5.0
+	var new_build := (float(weight_kg) - new_expected) / 5.0
+	var delta := {
+		"jumping_reach": (new_height_delta - old_height_delta) * 2.0,
+		"strength": (new_height_delta - old_height_delta) * 0.35 + (new_build - old_build) * 0.8,
+		"acceleration": -((new_height_delta - old_height_delta) * 0.55 + (new_build - old_build) * 0.35),
+		"agility": -((new_height_delta - old_height_delta) * 0.45 + (new_build - old_build) * 0.35),
+		"balance": -((new_height_delta - old_height_delta) * 0.25 + (new_build - old_build) * 0.25)
+	}
+	for key in delta:
+		var old_value := float(result.get("physical", {}).get(key, 0.0))
+		result["physical"][key] = clampi(roundi(old_value + float(delta[key])), 1, 99)
+	var heading_delta := (new_height_delta - old_height_delta) * 0.8
+	result["technical"]["heading"] = clampi(roundi(float(result["technical"].get("heading", 0.0)) + heading_delta), 1, 99)
+	return result
+
+
+func update_body_measurements(height_cm: int, weight_kg: int, photo_path: String = "") -> bool:
+	if profile.is_empty() or not PlayerCareerState.loaded:
+		load_error = "선수 프로필 또는 선수 상태 시스템이 준비되지 않았습니다."
+		return false
+	var next_height := clampi(height_cm, 160, 200)
+	var next_weight := clampi(weight_kg, 55, 110)
+	var next_attributes := preview_body_attributes(next_height, next_weight)
+	if next_attributes.is_empty():
+		load_error = "신체 조건 변경 능력치를 계산할 수 없습니다."
+		return false
+	var native_id := int(profile.get("native_id", 0))
+	var previous_profile := profile.duplicate(true)
+	var previous_state := PlayerCareerState.get_player_state_by_native_id(native_id)
+	var next_state := previous_state.duplicate(true)
+	var skills: Variant = next_state.get("of_player_skills", {})
+	if skills is Dictionary and skills.has("physical") and skills["physical"] is Dictionary:
+		var physical: Dictionary = skills["physical"].duplicate(true)
+		var old_attrs: Dictionary = profile.get("source_attributes", {}).get("physical", {})
+		var new_attrs: Dictionary = next_attributes.get("physical", {})
+		var mappings := {"acceleration":"acceleration","agility":"agility","balance":"balance","jumping_reach":"jumping","strength":"strength"}
+		for source_key in mappings:
+			var engine_key := str(mappings[source_key])
+			if physical.has(engine_key):
+				var raw_delta := float(new_attrs.get(source_key, old_attrs.get(source_key, 0.0))) - float(old_attrs.get(source_key, 0.0))
+				physical[engine_key] = clampf(float(physical[engine_key]) + raw_delta * (19.0 / 98.0), 1.0, 20.0)
+		next_state["of_player_skills"] = skills.duplicate(true)
+		next_state["of_player_skills"]["physical"] = physical
+	profile["height_cm"] = next_height
+	profile["weight_kg"] = next_weight
+	profile["source_attributes"] = next_attributes
+	if not photo_path.is_empty():
+		profile["photo_path"] = photo_path
+	if not PlayerCareerState.set_player_state_by_native_id(native_id, next_state):
+		profile = previous_profile
+		load_error = "변경된 선수 능력치를 저장하지 못했습니다: " + PlayerCareerState.load_error
+		return false
+	if not save_profile():
+		profile = previous_profile
+		PlayerCareerState.set_player_state_by_native_id(native_id, previous_state)
+		return false
+	print("[CareerProfile] PLAYER_BODY_EDIT_SAVED native_id=", native_id,
+		" height_cm=", next_height, " weight_kg=", next_weight,
+		" training_growth_preserved=true photo_changed=", not photo_path.is_empty())
+	return true
+
 func save_profile() -> bool:
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
