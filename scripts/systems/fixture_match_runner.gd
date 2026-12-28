@@ -585,8 +585,8 @@ func advance_career_until_match(progress_callback: Callable = Callable()) -> Dic
 		var cursor_date := GameState.get_progressed_through_date()
 		var current_date := GameState.get_current_date()
 		var process_date := _next_calendar_date(cursor_date)
-		if process_date > current_date and not GameState.set_current_date(process_date):
-			return _matchday_failure("daily_progress_date_alignment_failed: " + GameState.load_error, "")
+		if process_date > current_date:
+			return _matchday_failure("daily_progress_cursor_ahead_of_current_date", "")
 		var own_fixture: Dictionary = {}
 		for fixture in SeasonSchedule.get_fixtures(2027):
 			if str(fixture.get("date", "")) != process_date:
@@ -609,8 +609,8 @@ func advance_career_until_match(progress_callback: Callable = Callable()) -> Dic
 				return _matchday_failure("multiple_unplayed_career_fixtures_on_same_date", fixture_id)
 			own_fixture = fixture
 		if not own_fixture.is_empty():
-			if process_date != GameState.get_current_date() and not GameState.set_current_date(process_date):
-				return _matchday_failure("career_match_date_alignment_failed: " + GameState.load_error, str(own_fixture.get("fixture_id", "")))
+			if process_date != GameState.get_current_date():
+				return _matchday_failure("career_match_date_is_not_current_date", str(own_fixture.get("fixture_id", "")))
 			print("[FixtureMatchRunner] CAREER_MATCH_READY date=", process_date,
 				" fixture_id=", str(own_fixture.get("fixture_id", "")),
 				" processed_days=", processed_days, " simulated_fixtures=", total_simulated)
