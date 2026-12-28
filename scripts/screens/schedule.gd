@@ -167,7 +167,7 @@ func _configure_simulation_runtime() -> void:
 		return
 	_runner_configured = true
 	_runtime_configuration_error = ""
-	simulation_status.text = "선택한 날짜의 K1/K2 전체 경기를 시뮬레이션합니다. 우리 구단 경기도 포함됩니다."
+	simulation_status.text = "선택한 날짜까지 하루씩 진행하며, 경기일에는 K1/K2 전체 경기를 시뮬레이션합니다."
 	print("[ScheduleUI] NATIVE_RUNTIME_CONFIGURED schedule_api=true")
 
 
@@ -366,7 +366,14 @@ func _render_selected_date() -> void:
 		int(date_info.year), int(date_info.month), int(date_info.day), WEEKDAYS[int(date_info.weekday)]
 	]
 	var current_date := GameState.get_current_date()
-	selected_date_status.text = "현재 진행 날짜" if _selected_date == current_date else ("일정 진행 완료 날짜" if _selected_date == GameState.get_progressed_through_date() else ("이미 지난 날짜" if _selected_date < current_date else "예정 날짜"))
+	if _selected_date == current_date:
+		selected_date_status.text = "현재 진행 날짜"
+	elif _selected_date == GameState.get_progressed_through_date():
+		selected_date_status.text = "일정 진행 완료 날짜"
+	elif _selected_date < current_date:
+		selected_date_status.text = "이미 지난 날짜"
+	else:
+		selected_date_status.text = "예정 날짜"
 	var rows: Array = _fixtures_by_date.get(_selected_date, [])
 	empty_date.visible = rows.is_empty()
 	for fixture in rows:
