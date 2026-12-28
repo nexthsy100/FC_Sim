@@ -371,6 +371,16 @@ func _append_live_events(snapshot: Dictionary) -> void:
 		var owner_team_id := int(_player_team_ids.get(owner_id, 0))
 		if owner_team_id > 0:
 			_commentary_last_ball_owner_team_id = owner_team_id
+	# A penalty restart must arm its outcome tracker before processing events
+	# from the same snapshot. Other restarts stay after the event feed so that
+	# PutOut is narrated before the resulting goal kick / corner.
+	var restart_origin := str(snapshot.get("restart_origin", "")).strip_edges()
+	var normalized_restart := restart_origin.to_lower().replace("_", "").replace(" ", "")
+	if not _commentary_restart_initialized and normalized_restart.contains("penalty"):
+		_commentary_penalty_pending = true
+		_append_restart_commentary(snapshot)
+	elif restart_origin != _commentary_last_restart_origin and normalized_restart.contains("penalty"):
+		_append_restart_commentary(snapshot)
 	var raw_events: Variant = snapshot.get("events", [])
 	if raw_events is Array:
 		for event in raw_events:
@@ -381,6 +391,14 @@ func _append_live_events(snapshot: Dictionary) -> void:
 			var raw_description := str(event.get("description", "")).strip_edges()
 			if raw_description.is_empty():
 				continue
+			var event_name := _match_event_name(raw_description)
+			if event_name == "PutOut" and _commentary_penalty_pending:
+				_commentary_penalty_pending = false
+				_append_commentary_row(
+					timestamp_ms,
+					"아쉽습니다. 안 들어갔습니다.",
+					{"featured": true, "kind": "goal", "title": "PENALTY"}
+				)
 			var readable_description := _translate_match_event(category, raw_description)
 			# Ordinary passes, possession changes and engine state updates are
 			# deliberately omitted; the engine event cursor preserves chronology.
@@ -412,6 +430,13 @@ func _append_restart_commentary(snapshot: Dictionary) -> void:
 	elif normalized.contains("corner"):
 		message = _restart_team_message(snapshot, "코너킥")
 	elif normalized.contains("goalkick"):
+		if _commentary_penalty_pending:
+			_commentary_penalty_pending = false
+			_append_commentary_row(
+				maxi(0, int(snapshot.get("match_clock_ms", 0))),
+				"아쉽습니다. 안 들어갔습니다.",
+				{"featured": true, "kind": "goal", "title": "PENALTY"}
+			)
 		message = _restart_team_message(snapshot, "골킥")
 	elif normalized.contains("freekick"):
 		message = _restart_team_message(snapshot, "프리킥")
