@@ -16,6 +16,8 @@ texture_margin_top = 30.0
 texture_margin_right = 30.0
 texture_margin_bottom = 30.0
 
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/fixed_back_button.tscn" id="fixed_back_1"]
+
 [node name="MatchPreparation" type="Control" unique_id=1799539916]
 layout_mode = 3
 anchors_preset = 15
@@ -368,14 +370,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "커리어 홈으로 돌아가기"
 
-[node name="FixedBackButton" type="Button" parent="." unique_id=132789352]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 128.0
-offset_bottom = 62.0
-theme_override_font_sizes/font_size = 16
-text = "‹ 뒤로"
 
 [node name="FixedSettingsButton" type="Button" parent="." unique_id=1170119925]
 layout_mode = 0
@@ -387,3 +381,12 @@ offset_right = -16.0
 offset_bottom = 62.0
 theme_override_font_sizes/font_size = 16
 text = "⚙ 설정"
+
+[node name="FixedBackButton" parent="." instance=ExtResource("fixed_back_1")]
+z_index = 100
+layout_mode = 1
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 128.0
+offset_bottom = 62.0
