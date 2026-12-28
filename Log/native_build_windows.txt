@@ -1,4 +1,4 @@
-    Finished `release` profile [optimized] target(s) in 0.34s
+    Finished `release` profile [optimized] target(s) in 0.35s
         1 file(s) copied.
 [INFO] GDEXTENSION_CONFIG=E:\01\FC_Sim\dll\fc_sim_native.gdextension
 [INFO] DEBUG_AND_RELEASE_LIBRARY=E:\01\FC_Sim\dll\fc_sim_native.dll
