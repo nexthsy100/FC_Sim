@@ -10,6 +10,7 @@ var _live_recovery: Dictionary = {}
 var _pending_recovery_action := ""
 var _daily_progress_cancel_requested := false
 var _date_simulation_in_progress := false
+signal date_simulation_finished(result: Dictionary)
 const DAILY_PROGRESS_DAY_COOLDOWN_SECONDS := 1.0
 const LIVE_RECOVERY_PATH := "user://live_match_recovery.json"
 const LIVE_RECOVERY_TEMP_PATH := "user://live_match_recovery.tmp"
@@ -301,13 +302,19 @@ func simulate_remaining_matchday_fixtures(selected_fixture_id: String,
 func simulate_until_date(target_date: String, progress_callback: Callable = Callable(),
 		competition_filter: String = "", round_filter: int = 0,
 		allow_past_date: bool = false) -> Dictionary:
-	if _date_simulation_in_progress:
-		print("[FixtureMatchRunner] DATE_SIMULATION_REJECTED reason=another_date_simulation_is_active target_date=", target_date)
-		return _matchday_failure("date_simulation_already_in_progress", "")
+	# Career daily progression and schedule-screen simulation share this autoload.
+	# Serialize callers instead of failing the second request while the first one yields.
+	while _date_simulation_in_progress:
+		print("[FixtureMatchRunner] DATE_SIMULATION_QUEUED target_date=", target_date)
+		await date_simulation_finished
 	_date_simulation_in_progress = true
+	print("[FixtureMatchRunner] DATE_SIMULATION_LOCK_ACQUIRED target_date=", target_date)
 	var result: Dictionary = await _simulate_until_date_impl(
 		target_date, progress_callback, competition_filter, round_filter, allow_past_date)
 	_date_simulation_in_progress = false
+	print("[FixtureMatchRunner] DATE_SIMULATION_LOCK_RELEASED target_date=", target_date,
+		" success=", bool(result.get("success", false)))
+	date_simulation_finished.emit(result)
 	return result
 
 
