@@ -9,6 +9,7 @@ var _last_match_diagnostics: Dictionary = {}
 var _live_recovery: Dictionary = {}
 var _pending_recovery_action := ""
 var _daily_progress_cancel_requested := false
+var _date_simulation_in_progress := false
 const DAILY_PROGRESS_DAY_COOLDOWN_SECONDS := 1.0
 const LIVE_RECOVERY_PATH := "user://live_match_recovery.json"
 const LIVE_RECOVERY_TEMP_PATH := "user://live_match_recovery.tmp"
@@ -300,6 +301,19 @@ func simulate_remaining_matchday_fixtures(selected_fixture_id: String,
 func simulate_until_date(target_date: String, progress_callback: Callable = Callable(),
 		competition_filter: String = "", round_filter: int = 0,
 		allow_past_date: bool = false) -> Dictionary:
+	if _date_simulation_in_progress:
+		print("[FixtureMatchRunner] DATE_SIMULATION_REJECTED reason=another_date_simulation_is_active target_date=", target_date)
+		return _matchday_failure("date_simulation_already_in_progress", "")
+	_date_simulation_in_progress = true
+	var result: Dictionary = await _simulate_until_date_impl(
+		target_date, progress_callback, competition_filter, round_filter, allow_past_date)
+	_date_simulation_in_progress = false
+	return result
+
+
+func _simulate_until_date_impl(target_date: String, progress_callback: Callable = Callable(),
+		competition_filter: String = "", round_filter: int = 0,
+		allow_past_date: bool = false) -> Dictionary:
 	if _runtime == null:
 		return _matchday_failure("native_runtime_not_configured", "")
 	if not SeasonSchedule.loaded or not PlayerCareerStats.loaded or not PlayerCareerState.loaded:
@@ -444,6 +458,9 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 					fixture_state_payload, ""))
 				var begin_data: Variant = JSON.parse_string(begin_raw)
 				if not begin_data is Dictionary or int(begin_data.get("session_id", 0)) <= 0:
+					print("[FixtureMatchRunner] NATIVE_SESSION_CONFLICT fixture_id=", fixture_id,
+						" active_date_simulation=", _date_simulation_in_progress,
+						" reason=", begin_raw.left(1200))
 					_flush_simulation_saves()
 					return _matchday_failure("native_fixture_begin_failed id=" + fixture_id
 						+ " reason=" + begin_raw.left(1200), fixture_id)
