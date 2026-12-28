@@ -73,6 +73,28 @@ func load_training_state() -> bool:
 	loaded = true
 	return _save()
 
+## Bind training/date state to the newly created player and restart the season clock.
+func reset_for_new_career(native_id: int) -> bool:
+	if not loaded or native_id <= 0:
+		load_error = "새 커리어 훈련/날짜 데이터를 초기화할 수 없습니다."
+		return false
+	var previous := _data.duplicate(true)
+	_data = {
+		"schema_version": SCHEMA_VERSION,
+		"native_id": native_id,
+		"training_points": TRAINING_POINTS_START,
+		"current_date": "2027-01-01",
+		"history": []
+	}
+	if not _save():
+		_data = previous
+		return false
+	print("[GameState] NEW_CAREER_RESET native_id=", native_id,
+		" current_date=2027-01-01 training_points=", TRAINING_POINTS_START,
+		" training_history=0")
+	return true
+
+
 func _save() -> bool:
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
