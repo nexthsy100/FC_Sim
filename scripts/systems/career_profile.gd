@@ -660,18 +660,36 @@ func update_body_measurements(height_cm: int, weight_kg: int, photo_path: String
 	var previous_state := PlayerCareerState.get_player_state_by_native_id(native_id)
 	var next_state := previous_state.duplicate(true)
 	var skills: Variant = next_state.get("of_player_skills", {})
-	if skills is Dictionary and skills.has("physical") and skills["physical"] is Dictionary:
-		var physical: Dictionary = skills["physical"].duplicate(true)
-		var old_attrs: Dictionary = profile.get("source_attributes", {}).get("physical", {})
-		var new_attrs: Dictionary = next_attributes.get("physical", {})
+	if skills is Dictionary:
+		var old_source: Dictionary = profile.get("source_attributes", {})
+		var old_physical: Dictionary = old_source.get("physical", {})
+		var new_physical: Dictionary = next_attributes.get("physical", {})
 		var mappings := {"acceleration":"acceleration","agility":"agility","balance":"balance","jumping_reach":"jumping","strength":"strength"}
-		for source_key in mappings:
-			var engine_key := str(mappings[source_key])
-			if physical.has(engine_key):
-				var raw_delta := float(new_attrs.get(source_key, old_attrs.get(source_key, 0.0))) - float(old_attrs.get(source_key, 0.0))
-				physical[engine_key] = clampf(float(physical[engine_key]) + raw_delta * (19.0 / 98.0), 1.0, 20.0)
+		if skills.get("physical", {}) is Dictionary:
+			var physical: Dictionary = skills.get("physical", {}).duplicate(true)
+			for source_key in mappings:
+				var engine_key := str(mappings[source_key])
+				if physical.has(engine_key):
+					var raw_delta := float(new_physical.get(source_key, old_physical.get(source_key, 0.0))) - float(old_physical.get(source_key, 0.0))
+					physical[engine_key] = clampf(float(physical[engine_key]) + raw_delta * (19.0 / 98.0), 1.0, 20.0)
+			skills["physical"] = physical
+		var old_technical: Dictionary = old_source.get("technical", {})
+		var new_technical: Dictionary = next_attributes.get("technical", {})
+		if skills.get("technical", {}) is Dictionary:
+			var technical: Dictionary = skills.get("technical", {}).duplicate(true)
+			if technical.has("heading"):
+				var heading_delta := float(new_technical.get("heading", old_technical.get("heading", 0.0))) - float(old_technical.get("heading", 0.0))
+				technical["heading"] = clampf(float(technical["heading"]) + heading_delta * (19.0 / 98.0), 1.0, 20.0)
+			skills["technical"] = technical
+		var old_goalkeeping: Dictionary = old_source.get("goalkeeping", {})
+		var new_goalkeeping: Dictionary = next_attributes.get("goalkeeping", {})
+		if skills.get("goalkeeping", {}) is Dictionary and old_goalkeeping.has("aerial_reach") and new_goalkeeping.has("aerial_reach"):
+			var goalkeeping: Dictionary = skills.get("goalkeeping", {}).duplicate(true)
+			if goalkeeping.has("aerial_reach"):
+				var aerial_delta := float(new_goalkeeping["aerial_reach"]) - float(old_goalkeeping["aerial_reach"])
+				goalkeeping["aerial_reach"] = clampf(float(goalkeeping["aerial_reach"]) + aerial_delta * (19.0 / 98.0), 1.0, 20.0)
+			skills["goalkeeping"] = goalkeeping
 		next_state["of_player_skills"] = skills.duplicate(true)
-		next_state["of_player_skills"]["physical"] = physical
 	profile["height_cm"] = next_height
 	profile["weight_kg"] = next_weight
 	profile["source_attributes"] = next_attributes
