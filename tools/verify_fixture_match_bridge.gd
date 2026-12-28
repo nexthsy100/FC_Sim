@@ -210,6 +210,11 @@ func _verify_daily_progression_source(failures: Array[String]) -> void:
 		failures.append("match preparation can be entered before the current career date")
 	if not schedule_source.contains("var is_not_today := _selected_date != current_date"):
 		failures.append("schedule screen can simulate a future date out of daily order")
+	if not schedule_source.contains("func _commit_selected_date_to_career_clock() -> bool:") \
+			or not schedule_source.contains("GameState.set_progressed_through_date(_selected_date)") \
+			or not schedule_source.contains("GameState.set_current_date(next_date)") \
+			or not schedule_source.contains("CAREER_DATE_HELD_FOR_USER_FIXTURE"):
+		failures.append("schedule simulation does not safely advance career date after user fixture is complete")
 	if failures.is_empty():
 		print("[FixtureBridgeTest] DAILY_PROGRESSION_SOURCE_OK all_leagues=true calendar_cursor=true save_gate=true career_home_button=true match_day_guard=true")
 
