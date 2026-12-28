@@ -82,8 +82,6 @@ func _build_screen() -> void:
 	var away_id := str(_fixture.get("away_club_id", ""))
 	var home := TestDatabase.get_team(home_id)
 	var away := TestDatabase.get_team(away_id)
-	$SafeArea/RootLayout/FixturePanel/FixtureColumn/Competition.text = "%s · 2027 시즌 · %d라운드" % [str(_fixture.get("competition_id", "")), int(_fixture.get("round_number", 0))]
-	$SafeArea/RootLayout/FixturePanel/FixtureColumn/Date.text = str(_fixture.get("date", "날짜 미정"))
 	$SafeArea/RootLayout/FixturePanel/FixtureColumn/Matchup.text = "%s vs %s" % [str(home.get("name", home_id)), str(away.get("name", away_id))]
 	$SafeArea/RootLayout/FixturePanel/FixtureColumn/DateStatus.text = "임시 편성 날짜 · 공식 경기 일정 발표 전" if str(_fixture.get("date_status", "")) == "provisional" else "경기 일정"
 	var career_club_id := str(CareerProfile.get_profile().get("club_id", ""))
