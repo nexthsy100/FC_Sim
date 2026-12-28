@@ -1,0 +1,35 @@
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards balanced)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 582.28 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060
+
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261228_RECOVERY_POSSESSION_01 integration=GDExtension loaded; Open Football core linked
+[CareerProfile] PROFILE_LOADED name=윤홍섭 club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
+[AudioSettings] AUDIO_PREFERENCES_APPLIED volume=1.00 muted=false
+[MatchBalanceSettings] READY values={"box_approach":0.479999989271164,"box_strike":0.649999985471368,"evasion_edge":0.849999981001019,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.819999981671572,"shot_settle_ms":900000.0} source=USER_CONFIG
+[SeasonSchedule] SOURCE_LOADED path=user://season_schedule.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+[CareerUI] GAME_START_READY has_profile=true pending_live_recovery=false
+[CareerProfile] PROFILE_DELETED
+[CareerUI] GAME_START_READY has_profile=false pending_live_recovery=false
+[CareerUI] CLUB_PICKER_READY count=28 selected=SUWON_BLUEWINGS
+[CareerUI] PLAYER_CREATION_READY clubs=28 photo_selection=true scene_editable=true
+[CareerProfile] PLAYER_PROFILE_ATTRIBUTES_GENERATED position_code=ST secondary_positions=0 height_cm=160 weight_kg=75 position_weights=OpenFootball.PositionWeights individual_variation=true
+[CareerProfile] PROFILE_SAVED name=dbsghdtjq club=SUWON_BLUEWINGS native_id=4294110591
+[PlayerCareerStats] NEW_CAREER_RESET matches=0
+[PlayerCareerState] NEW_CAREER_RESET players=662 applied_fixture_ids=0 condition=9000 fitness=9000
+[PlayerCareerGrowth] NEW_CAREER_RESET native_id=4294110591 training_sessions=0 attribute_xp=0 history=0
+[GameState] NEW_CAREER_RESET native_id=4294110591 current_date=2027-01-01 training_points=100 training_history=0
+[SeasonSchedule] NEW_CAREER_PROGRESS_RESET fixtures=546 statuses_reset=0 selected_fixture_cleared=true fixture_dates_preserved=true
+[CareerProfile] NEW_CAREER_RESET_COMPLETE club=SUWON_BLUEWINGS native_id=4294110591 fixtures=546 matches=0 current_date=2027-01-01
+[CareerUI] CAREER_PROFILE_CREATED name=dbsghdtjq club=SUWON_BLUEWINGS position=ST height_cm=160 weight_kg=75 photo_selected=false
+[CareerUI] CAREER_LOBBY_READY name=dbsghdtjq menus=9 bottom_tabs=3 scene_editable=true
+[PlayerInfo] PLAYER_INFO_READY scene_editable=true attribute_groups=4
+[CareerProfile] PROFILE_SAVED name=dbsghdtjq club=SUWON_BLUEWINGS native_id=4294110591
+[CareerProfile] PLAYER_BODY_EDIT_SAVED native_id=4294110591 height_cm=190 weight_kg=95 training_growth_preserved=true photo_changed=false
+[CareerUI] CAREER_LOBBY_READY name=dbsghdtjq menus=9 bottom_tabs=3 scene_editable=true

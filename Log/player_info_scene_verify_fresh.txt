@@ -18,21 +18,20 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [PLAYER_INFO_CHECK_OK] career training growth ledger loaded
 [PLAYER_INFO_CHECK_OK] sample club available
 [PLAYER_INFO_CHECK_OK] editable Player Info scene loads
-ERROR: Node not found: "SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/PhotoButton" (relative to "/root/PlayerInfo").
-   at: get_node (scene/main/node.cpp:1975)
-   GDScript backtrace (most recent call first):
-       [0] _ready (res://scripts/screens/player_info.gd:23)
-       [1] _run (res://tools/verify_player_info_scene.gd:25)
-SCRIPT ERROR: Invalid access to property or key 'pressed' on a base object of type 'null instance'.
-   at: _ready (res://scripts/screens/player_info.gd:23)
-   GDScript backtrace (most recent call first):
-       [0] _ready (res://scripts/screens/player_info.gd:23)
-       [1] _run (res://tools/verify_player_info_scene.gd:25)
+[PlayerInfo] PLAYER_INFO_READY scene_editable=true attribute_groups=4
 [PLAYER_INFO_CHECK_OK] player identity controls are scene nodes
 [PLAYER_INFO_CHECK_OK] condition meter is scene node
 [PLAYER_INFO_CHECK_OK] training growth summary is scene node
 [PLAYER_INFO_CHECK_OK] per-attribute training EXP is scene-editable
 [PLAYER_INFO_CHECK_OK] attribute values are scene nodes
+[PLAYER_INFO_CHECK_OK] photo button path exists under PhotoRow
+[PLAYER_INFO_CHECK_OK] photo status path exists under PhotoRow
+[PLAYER_INFO_CHECK_OK] height value path exists under HeightRow
+[PLAYER_INFO_CHECK_OK] weight value path exists under WeightRow
+[PLAYER_INFO_CHECK_OK] height slider path exists
+[PLAYER_INFO_CHECK_OK] weight slider path exists
+[PLAYER_INFO_CHECK_OK] body preview label path exists
+[PLAYER_INFO_CHECK_OK] body save button path exists
 [PLAYER_INFO_CHECK_OK] fixed back and settings controls exist
 [PLAYER_INFO_CHECK_OK] shared popup scene reused
 [PLAYER_INFO_CHECK_OK] screen controls are not built in code
