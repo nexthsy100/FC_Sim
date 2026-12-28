@@ -125,9 +125,14 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 			failures.append("schedule UI does not track FixtureMatchRunner configuration state")
 		if not schedule_ui_source.contains("is_future or is_complete or not _runner_configured"):
 			failures.append("schedule simulation does not allow incomplete historical dates while blocking future dates")
-		if not schedule_ui_source.contains("historical catch-up simulation must never rewind") \
-				or not schedule_ui_source.contains("HISTORICAL_DATE_SIMULATION_COMMITTED date="):
-			failures.append("historical date simulation can incorrectly modify the active career calendar")
+		var schedule_commit_start := schedule_ui_source.find("func _commit_selected_date_to_career_clock() -> bool:")
+		var schedule_commit_end := schedule_ui_source.find("\n\nfunc ", schedule_commit_start + 1)
+		var schedule_commit_source := schedule_ui_source.substr(schedule_commit_start,
+			schedule_commit_end - schedule_commit_start if schedule_commit_end >= 0 else -1)
+		if not schedule_commit_source.contains("SCHEDULE_FIXTURES_COMMITTED date=") \
+				or schedule_commit_source.contains("GameState.set_current_date(") \
+				or schedule_commit_source.contains("GameState.set_progressed_through_date("):
+			failures.append("schedule fixture simulation must not advance or rewrite the career calendar")
 		if not schedule_ui_source.contains('Callable(self, "_on_simulation_progress"), "", 0, true)'):
 			failures.append("schedule historical simulation does not enable allow_past_date")
 		if not schedule_ui_source.contains("func _is_selected_date_simulation_complete() -> bool:"):
