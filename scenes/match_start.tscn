@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3 uid="uid://bdk7schcp0fh8"]
+[gd_scene load_steps=10 format=3 uid="uid://bdk7schcp0fh8"]
 
 [ext_resource type="Script" uid="uid://1e5nicac4x26" path="res://scripts/screens/match_start.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
