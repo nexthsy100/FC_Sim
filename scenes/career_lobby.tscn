@@ -225,6 +225,17 @@ layout_mode = 2
 custom_minimum_size = Vector2(0, 54)
 text = "경기 준비 →"
 
+[node name="DailyProgressButton" parent="SafeArea/RootLayout/ContentScroll/Content/NextMatchPanel/NextMatchContent" instance=ExtResource("5_primary")]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 54)
+text = "경기 전날까지 시뮬레이션"
+
+[node name="DailyProgressStatus" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/NextMatchPanel/NextMatchContent"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.66, 0.74, 0.82, 1)
+autowrap_mode = 3
+text = "현재 날짜의 K1·K2 경기를 모두 처리한 뒤 다음 날짜로 이동합니다."
+
 [node name="MenuTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 26
