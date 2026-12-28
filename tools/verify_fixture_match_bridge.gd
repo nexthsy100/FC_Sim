@@ -12,6 +12,7 @@ func _verify() -> void:
 	var failures: Array[String] = []
 	_verify_compact_live_recovery_source(failures)
 	_verify_schedule_lightweight_source(failures)
+	_verify_post_matchday_source(failures)
 	_check_autoload("TestDatabase", TestDatabase.loaded, failures)
 	_check_autoload("PlayerCareerState", PlayerCareerState.loaded, failures)
 	_check_autoload("PlayerCareerStats", PlayerCareerStats.loaded, failures)
@@ -137,6 +138,34 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 		failures.append("parsed K-League roster/team caches are missing")
 	if failures.is_empty():
 		print("[FixtureBridgeTest] SCHEDULE_INCREMENTAL_SOURCE_OK frame_sliced=true halftime_transition=true roster_cache=true team_cache=true")
+
+
+func _verify_post_matchday_source(failures: Array[String]) -> void:
+	var runner_source := FileAccess.get_file_as_string("res://scripts/systems/fixture_match_runner.gd")
+	var screen_source := FileAccess.get_file_as_string("res://scripts/screens/match_start.gd")
+	if runner_source.is_empty() or screen_source.is_empty():
+		failures.append("post-matchday source files unavailable")
+		return
+	for token in [
+		"func simulate_remaining_matchday_fixtures(",
+		"career_fixture_result_not_committed_before_matchday_simulation",
+		"competition_filter: String = \"\\"",
+		"round_filter: int = 0",
+		"allow_past_date: bool = false",
+		"fixture_home_id == career_club_id or fixture_away_id == career_club_id",
+		"if target_date > current_date and not GameState.set_current_date(target_date)"
+	]:
+		if not runner_source.contains(token):
+			failures.append("post-matchday runner rule missing: " + token)
+	for token in [
+		"await _simulate_remaining_matchday_results()",
+		"FixtureMatchRunner.simulate_remaining_matchday_fixtures(",
+		"POST_MATCHDAY_SIMULATION_COMPLETE"
+	]:
+		if not screen_source.contains(token):
+			failures.append("post-matchday UI integration missing: " + token)
+	if failures.is_empty():
+		print("[FixtureBridgeTest] POST_MATCHDAY_RULES_SOURCE_OK career_fixture_first=true other_clubs_after_full_time=true same_date_competition_round=true completed_results_only=true")
 
 
 func _check_autoload(label: String, is_loaded: bool, failures: Array[String]) -> void:
