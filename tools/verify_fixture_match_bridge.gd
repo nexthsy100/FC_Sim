@@ -17,6 +17,7 @@ func _verify() -> void:
 	_verify_daily_progression_source(failures)
 	_verify_standings_career_player_name_source(failures)
 	_verify_career_player_position_source(failures)
+	_verify_career_player_position_generation(failures)
 	_check_autoload("TestDatabase", TestDatabase.loaded, failures)
 	_check_autoload("PlayerCareerState", PlayerCareerState.loaded, failures)
 	_check_autoload("PlayerCareerStats", PlayerCareerStats.loaded, failures)
@@ -82,6 +83,41 @@ func _verify() -> void:
 		return
 	print("[FixtureBridgeTest] FIXTURE_MATCH_BRIDGE_OK autoloads=4 native_api=true schedule_incremental_api=true daily_progression=true all_leagues=true saves_verified=true match_executed=false")
 	get_tree().quit(0)
+
+
+func _verify_career_player_position_generation(failures: Array[String]) -> void:
+	if not TestDatabase.loaded or not PlayerCareerStats.loaded or not PlayerCareerState.loaded or not SeasonSchedule.loaded:
+		failures.append("career player generation prerequisites are not loaded")
+		return
+	var test_data := {
+		"name": "Open Football Position Test",
+		"club_id": "SUWON_BLUEWINGS",
+		"position_code": "AMC",
+		"height_cm": 192,
+		"weight_kg": 82,
+		"age": 18,
+		"shirt_number": 99,
+		"preferred_foot": "오른발",
+		"photo_path": ""
+	}
+	if not CareerProfile.create_profile(test_data):
+		failures.append("career player generation failed: " + CareerProfile.load_error)
+		return
+	var generated := CareerProfile.get_profile()
+	if str(generated.get("position_code", "")) != "AMC":
+		failures.append("career player primary detailed position was not preserved")
+	if int(generated.get("height_cm", 0)) != 192 or int(generated.get("weight_kg", 0)) != 82:
+		failures.append("career player height/weight were not preserved")
+	var fm_positions: Variant = generated.get("fm_positions", null)
+	var fm_levels: Variant = generated.get("fm_position_levels", null)
+	if not fm_positions is Array or not ("AMC" in fm_positions):
+		failures.append("career player Open Football position list is missing AMC")
+	if not fm_levels is Dictionary or int(fm_levels.get("AMC", 0)) != 20:
+		failures.append("career player primary position familiarity must be 20")
+	if not CareerProfile._has_valid_source_attributes(generated):
+		failures.append("career player generated FM source attributes are incomplete or invalid")
+	if failures.is_empty():
+		print("[FixtureBridgeTest] CAREER_PLAYER_POSITION_GENERATION_OK primary=AMC height_cm=192 weight_kg=82 source_attributes=true native_familiarity=true")
 
 
 func _verify_career_player_position_source(failures: Array[String]) -> void:
