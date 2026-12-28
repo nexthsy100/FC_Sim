@@ -333,7 +333,6 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 	var career_club_id := str(career_profile.get("club_id", "")).strip_edges()
 	if career_club_id.is_empty():
 		return _matchday_failure("career_club_id_missing_cannot_safely_exclude_user_fixtures", "")
-	var reserved_career_fixtures := 0
 	for fixture in SeasonSchedule.get_fixtures(2027):
 		var fixture_date := str(fixture.get("date", ""))
 		if fixture_date != target_date:
@@ -384,7 +383,7 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 		" scope=EXACT_DATE K1_K2=true competition_filter=", competition_filter,
 		" round_filter=", round_filter, " due=", due_fixtures.size(), " already_completed=", already_completed,
 		" recovered=", recovered, " career_fixture_included=true career_club_id=", career_club_id,
-		" career_club_id=", career_club_id, " batch_size=", SIMULATION_BATCH_SIZE,
+		" batch_size=", SIMULATION_BATCH_SIZE,
 		" native_batch_api=false sequential_state_chain=true")
 
 	var state_payload_json := "{}"
@@ -574,7 +573,7 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 		"processed": newly_simulated,
 		"skipped": already_completed,
 		"recovered": recovered,
-		"career_fixtures_reserved": 0,
+		"career_fixtures_reserved": 0, "career_fixtures_included": true,
 		"elapsed_ms": elapsed_ms,
 		"matches_per_second": float(newly_simulated) * 1000.0 / float(elapsed_ms)
 	}
