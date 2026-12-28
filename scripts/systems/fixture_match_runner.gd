@@ -382,7 +382,9 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 					str(home_team.get("name", fixture_home)),
 					str(away_team.get("name", fixture_away))]
 				if progress_callback.is_valid():
-					progress_callback.call(completed, total, fixture_label)
+					# Display the fixture currently being calculated, not only the
+					# number of fixtures already committed.
+					progress_callback.call(completed + 1, total, fixture_label)
 				await get_tree().process_frame
 				var fixture_started_ms := Time.get_ticks_msec()
 				print("[FixtureMatchRunner] DATE_FIXTURE_SIMULATION_START fixture_id=", fixture_id,
