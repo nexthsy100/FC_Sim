@@ -186,15 +186,15 @@ func _update_simulation_controls() -> void:
 		return
 	var current_date := GameState.get_current_date()
 	var is_past := _selected_date < current_date
-	var is_not_today := _selected_date != current_date
+	var is_future := _selected_date > current_date
 	var is_complete := _is_selected_date_simulation_complete()
-	simulate_button.disabled = is_past or is_not_today or is_complete or not _runner_configured
-	if is_past:
-		simulation_status.text = "이미 진행한 날짜입니다. 현재 날짜: " + current_date
-	elif is_not_today:
-		simulation_status.text = "날짜 진행은 커리어 홈에서 하루씩 처리합니다. 현재 날짜: " + current_date
+	simulate_button.disabled = is_future or is_complete or not _runner_configured
+	if is_future:
+		simulation_status.text = "미래 날짜는 현재 날짜가 될 때까지 진행한 후 시뮬레이션할 수 있습니다. 현재 날짜: " + current_date
 	elif is_complete:
 		simulation_status.text = "선택 날짜의 모든 경기가 완료되었습니다."
+	elif is_past:
+		simulation_status.text = "지난 날짜의 미완료 경기를 시뮬레이션합니다. 커리어 날짜는 변경되지 않습니다."
 	elif _runner_configured:
 		simulation_status.text = "현재 날짜의 미완료 K1/K2 경기 전체를 진행합니다. 우리 구단 경기도 포함됩니다."
 	else:
@@ -229,7 +229,10 @@ func _on_simulate_pressed() -> void:
 		return
 	_runner_configured = true
 	_runtime_configuration_error = ""
-	if _selected_date < GameState.get_current_date():
+	if _selected_date > GameState.get_current_date():
+		_update_simulation_controls()
+		return
+	if _is_selected_date_simulation_complete():
 		_update_simulation_controls()
 		return
 	_simulation_busy = true
@@ -239,8 +242,12 @@ func _on_simulate_pressed() -> void:
 	_show_simulation_popup()
 	# Render the popup before starting the frame-sliced native match session.
 	await get_tree().process_frame
+	var is_historical_date := _selected_date < GameState.get_current_date()
+	print("[ScheduleUI] DATE_SIMULATION_REQUEST date=", _selected_date,
+		" current_date=", GameState.get_current_date(),
+		" historical=", is_historical_date, " allow_past_date=true")
 	var result: Dictionary = await FixtureMatchRunner.simulate_until_date(
-		_selected_date, Callable(self, "_on_simulation_progress"))
+		_selected_date, Callable(self, "_on_simulation_progress"), "", 0, true)
 	_simulation_busy = false
 	if bool(result.get("success", false)):
 		if not _commit_selected_date_to_career_clock():
@@ -279,8 +286,15 @@ func _on_simulate_pressed() -> void:
 
 func _commit_selected_date_to_career_clock() -> bool:
 	var current_date := GameState.get_current_date()
-	if _selected_date != current_date:
-		push_error("[ScheduleUI] DATE_SIMULATION_CLOCK_MISMATCH selected=" + _selected_date + " current=" + current_date)
+	if _selected_date < current_date:
+		# Historical catch-up simulation must never rewind or otherwise alter the
+		# active career calendar. Fixture results and player state are committed
+		# by the match runner independently of the calendar cursor.
+		print("[ScheduleUI] HISTORICAL_DATE_SIMULATION_COMMITTED date=", _selected_date,
+			" current_date_unchanged=", current_date)
+		return true
+	if _selected_date > current_date:
+		push_error("[ScheduleUI] DATE_SIMULATION_FUTURE_DATE_BLOCKED selected=" + _selected_date + " current=" + current_date)
 		return false
 
 	# A career day cannot advance while the user's own fixture is still waiting
