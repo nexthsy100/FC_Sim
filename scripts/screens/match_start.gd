@@ -427,6 +427,8 @@ func _restart_team_message(snapshot: Dictionary, restart_name: String) -> String
 		team_id = team_value
 	var team_name := str(_commentary_team_names.get(team_id, ""))
 	if not team_name.is_empty():
+		if restart_name == "쓰로인":
+			return "%s 볼입니다. 쓰로인 합니다." % team_name
 		return "%s %s 합니다." % [team_name, restart_name]
 	return "%s입니다." % restart_name
 
