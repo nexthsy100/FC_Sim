@@ -700,6 +700,7 @@ struct LiveMatchEntry {
     balance: LiveMatchBalance,
     balance_update_pending: bool,
     balance_revision: u64,
+    last_event_count: usize,
 }
 
 thread_local! {
@@ -708,13 +709,24 @@ thread_local! {
 }
 static NEXT_LIVE_MATCH_SESSION_ID: AtomicU64 = AtomicU64::new(1);
 
-fn live_snapshot_json(session_id: u64, snapshot: LiveMatchSnapshot) -> String {
+fn live_snapshot_json(
+    session_id: u64,
+    snapshot: LiveMatchSnapshot,
+    events: Vec<open_football_core::r#match::result::MatchEventData>,
+) -> String {
     let players: Vec<serde_json::Value> = snapshot.players.into_iter().map(|player| {
         serde_json::json!({
             "player_id": player.player_id, "team_id": player.team_id,
             "x": player.x, "y": player.y, "z": player.z,
             "facing_radians": player.facing_radians, "state": player.state,
             "on_pitch": player.on_pitch
+        })
+    }).collect();
+    let events: Vec<serde_json::Value> = events.into_iter().map(|event| {
+        serde_json::json!({
+            "timestamp": event.timestamp,
+            "category": event.category,
+            "description": event.description,
         })
     }).collect();
     serde_json::to_string(&serde_json::json!({
@@ -728,7 +740,7 @@ fn live_snapshot_json(session_id: u64, snapshot: LiveMatchSnapshot) -> String {
         "playing_phase": snapshot.playing_phase,
         "restart_origin": snapshot.restart_origin,
         "dead_time_reason": snapshot.dead_time_reason,
-        "players": players, "events": [], "is_finished": snapshot.is_finished,
+        "players": players, "events": events, "is_finished": snapshot.is_finished,
         "half_time_waiting": snapshot.half_time_waiting,
         "half_time_movement_complete": snapshot.half_time_movement_complete,
         "can_start_second_half": snapshot.half_time_waiting && snapshot.half_time_movement_complete
@@ -1024,6 +1036,11 @@ impl OpenFootballRuntime {
             let fixture = FixtureContext::new(&fixture_id, date, CompetitionKind::League, false);
             let mut config = MatchEngineConfig::for_fixture(&fixture, false);
             config.seed = Some(fixture.seed);
+            // Live commentary is sourced from the engine's own event recorder.
+            // Enable it only while constructing the session; the context and
+            // recording buffer retain their enabled state after the global flag
+            // is restored for unrelated runtime work.
+            config.match_recordings = true;
             // One active career match is expected. Reset the engine's diagnostic
             // counters at the live-session boundary so final totals belong to this fixture.
             ForwardCensus::reset();
@@ -1062,19 +1079,24 @@ impl OpenFootballRuntime {
                 fixture_id, applied_marking_read_span);
             fc_print!("[FC_Sim][LIVE_MATCH_STARTED] fixture_id={} home={} away={} date={} seed={:?} diagnostics_reset=true",
                 fixture_id, home_club_id, away_club_id, date, config.seed);
+            let previous_events_mode = MatchRuntime::events_mode();
+            MatchRuntime::set_events_mode(true);
             let session = LiveMatchSession::<840, 545>::new(home, away, config);
+            MatchRuntime::set_events_mode(previous_events_mode);
             drop(balance_guard);
             let session_id = NEXT_LIVE_MATCH_SESSION_ID.fetch_add(1, Ordering::Relaxed);
             let snapshot = session.snapshot();
+            let (events, last_event_count) = session.match_events_since(0);
             let career_player_metadata = player_states.get("__career_player").cloned();
             let entry = LiveMatchEntry {
                 session, physical_players, match_date: date, home_player_ids, away_player_ids, career_player_metadata,
                 fixture_id: fixture_id.clone(), finish_logged: false,
                 penalty_substitution_test_triggered: false, balance,
                 balance_update_pending: false, balance_revision: 0,
+                last_event_count,
             };
             LIVE_MATCH_SESSIONS.with(|sessions| { sessions.borrow_mut().insert(session_id, entry); });
-            Ok(live_snapshot_json(session_id, snapshot))
+            Ok(live_snapshot_json(session_id, snapshot, events))
         })();
         let response = match result {
             Ok(payload) => payload,
@@ -1222,7 +1244,9 @@ impl OpenFootballRuntime {
                     snapshot.match_clock_ms, snapshot.period, snapshot.status);
                 log_live_shot_diagnostics(&session.fixture_id, session_id as u64, "FINAL_WHISTLE");
             }
-            Ok(live_snapshot_json(session_id as u64, snapshot))
+            let (events, next_event_count) = session.session.match_events_since(session.last_event_count);
+            session.last_event_count = next_event_count;
+            Ok(live_snapshot_json(session_id as u64, snapshot, events))
         });
         GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))).as_str())
     }
@@ -1239,7 +1263,9 @@ impl OpenFootballRuntime {
             let complete = entry.session.advance_half_time_movement((tick_budget as usize).min(10_000));
             let mut snapshot = entry.session.snapshot();
             snapshot.half_time_movement_complete = complete;
-            Ok(live_snapshot_json(session_id as u64, snapshot))
+            let (events, next_event_count) = entry.session.match_events_since(entry.last_event_count);
+            entry.last_event_count = next_event_count;
+            Ok(live_snapshot_json(session_id as u64, snapshot, events))
         });
         GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))).as_str())
     }
@@ -1256,7 +1282,10 @@ impl OpenFootballRuntime {
             if !entry.session.start_second_half() {
                 return Err(String::from("Second half cannot start until halftime movement is complete"));
             }
-            Ok(live_snapshot_json(session_id as u64, entry.session.snapshot()))
+            let snapshot = entry.session.snapshot();
+            let (events, next_event_count) = entry.session.match_events_since(entry.last_event_count);
+            entry.last_event_count = next_event_count;
+            Ok(live_snapshot_json(session_id as u64, snapshot, events))
         });
         GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))).as_str())
     }
@@ -1317,9 +1346,12 @@ impl OpenFootballRuntime {
             return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"session_id must be positive\"}");
         }
         let result = LIVE_MATCH_SESSIONS.with(|sessions| {
-            let sessions = sessions.borrow();
-            let Some(session) = sessions.get(&(session_id as u64)) else { return Err(String::from("Unknown live match session ID")); };
-            Ok(live_snapshot_json(session_id as u64, session.session.snapshot()))
+            let mut sessions = sessions.borrow_mut();
+            let Some(session) = sessions.get_mut(&(session_id as u64)) else { return Err(String::from("Unknown live match session ID")); };
+            let snapshot = session.session.snapshot();
+            let (events, next_event_count) = session.session.match_events_since(session.last_event_count);
+            session.last_event_count = next_event_count;
+            Ok(live_snapshot_json(session_id as u64, snapshot, events))
         });
         GString::from(result.unwrap_or_else(|error| format!("{{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"{}\"}}", escape_json_string(&error))).as_str())
     }
