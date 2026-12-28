@@ -610,7 +610,24 @@ func advance_schedule_to_date(target_date: String, progress_callback: Callable =
 	var processed_days := 0
 	var total_simulated := 0
 	var total_skipped := 0
-	var process_date := _next_calendar_date(GameState.get_progressed_through_date())
+	var current_date := GameState.get_current_date()
+	var next_unprocessed_date := _next_calendar_date(GameState.get_progressed_through_date())
+	# The career date is authoritative for the next playable day. A stale progress
+	# cursor must not replay old dates, and a cursor already ahead of the career
+	# date means the date needs to be synchronized before processing can continue.
+	var process_date := current_date
+	if next_unprocessed_date > process_date:
+		process_date = next_unprocessed_date
+		if not GameState.set_current_date(process_date):
+			return _matchday_failure("schedule_progress_cursor_sync_failed: " + GameState.load_error, "")
+		print("[FixtureMatchRunner] SCHEDULE_PROGRESS_CURSOR_SYNC previous_date=", current_date,
+			" progressed_through=", GameState.get_progressed_through_date(),
+			" next_process_date=", process_date)
+	if process_date > target_date:
+		return {"success": true, "target_date": target_date, "already_processed": true,
+			"processed_days": 0, "processed": 0, "skipped": 0,
+			"current_date": GameState.get_current_date(),
+			"progressed_through_date": GameState.get_progressed_through_date()}
 	for _day_index in range(400):
 		if process_date > target_date:
 			break
