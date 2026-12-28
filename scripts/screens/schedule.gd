@@ -120,8 +120,12 @@ func _update_simulation_controls() -> void:
 func _on_simulation_progress(completed: int, total: int, fixture_label: String) -> void:
 	simulation_progress.max_value = maxi(1, total)
 	simulation_progress.value = completed
-	simulation_status.text = "시뮬레이션 %d / %d%s" % [completed, total,
-		(" · " + fixture_label) if not fixture_label.is_empty() else ""]
+	var safe_total := maxi(1, total)
+	var filled := clampi(int(floor(float(completed) / float(safe_total) * 40.0)), 0, 40)
+	var gauge := "0".repeat(filled) + "-".repeat(40 - filled)
+	simulation_status.text = "경기 진행률 %d / %d\n%s\n%s" % [
+		completed, total, gauge,
+		fixture_label if not fixture_label.is_empty() else "경기 준비 중"]
 
 
 func _on_simulate_pressed() -> void:
