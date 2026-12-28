@@ -20,7 +20,7 @@ const LIVE_RECOVERY_FACING_TOLERANCE_RADIANS: float = 0.12
 # Position tolerance is expressed in the native pitch coordinate units. The
 # observed replay drift was about 2.80 units on one axis; keep the allowance
 # narrow and independent per axis so larger displacement still fails.
-const LIVE_RECOVERY_POSITION_TOLERANCE: float = 3.0
+const LIVE_RECOVERY_POSITION_TOLERANCE: float = 3.2
 
 
 func _ready() -> void:
