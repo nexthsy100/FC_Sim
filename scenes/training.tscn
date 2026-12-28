@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/screens/training.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
@@ -20,6 +20,8 @@ content_margin_left = 12.0
 content_margin_top = 8.0
 content_margin_right = 12.0
 content_margin_bottom = 8.0
+
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/fixed_back_button.tscn" id="fixed_back_4"]
 
 [node name="Training" type="Control"]
 theme = ExtResource("2_theme")
@@ -61,14 +63,6 @@ theme_override_constants/separation = 12
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="BackButton" type="Button" parent="SafeArea/RootLayout/Header"]
-custom_minimum_size = Vector2(112, 48)
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-theme_override_styles/normal = SubResource("StyleBoxFlat_header_button")
-theme_override_styles/hover = SubResource("StyleBoxFlat_header_button")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_header_button")
-text = "‹ 뒤로"
 
 [node name="Title" type="Label" parent="SafeArea/RootLayout/Header"]
 layout_mode = 2
@@ -180,3 +174,12 @@ ok_button_text = "확인"
 title = "설정"
 dialog_text = "FC_Sim 게임 설정\n화면 방향: 세로\n기준 해상도: 1080 × 2340"
 ok_button_text = "확인"
+
+[node name="FixedBackButton" parent="." instance=ExtResource("fixed_back_4")]
+z_index = 100
+layout_mode = 1
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 128.0
+offset_bottom = 62.0
