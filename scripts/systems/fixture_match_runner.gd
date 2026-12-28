@@ -633,7 +633,8 @@ func advance_career_until_match(progress_callback: Callable = Callable()) -> Dic
 			var refreshed := SeasonSchedule.get_fixture(fixture_id)
 			if saved.is_empty() or str(refreshed.get("status", "")) != "completed":
 				return _matchday_failure("daily_fixture_commit_verification_failed: " + fixture_id, fixture_id)
-			if not _apply_saved_physical_states(fixture_id, saved) 					or not _verify_saved_physical_state_commit(fixture_id, saved):
+			if not _apply_saved_physical_states(fixture_id, saved) \
+					or not _verify_saved_physical_state_commit(fixture_id, saved):
 				return _matchday_failure("daily_fixture_player_state_verification_failed: " + PlayerCareerState.load_error, fixture_id)
 		if not _flush_simulation_saves():
 			return _matchday_failure("daily_fixture_final_save_failed: " + PlayerCareerStats.load_error + " " + SeasonSchedule.load_error, "")
@@ -675,7 +676,8 @@ func complete_career_matchday(selected_fixture_id: String,
 		var refreshed := SeasonSchedule.get_fixture(fixture_id)
 		if record.is_empty() or str(refreshed.get("status", "")) != "completed":
 			return _matchday_failure("post_matchday_commit_verification_failed: " + fixture_id, fixture_id)
-		if not _apply_saved_physical_states(fixture_id, record) 				or not _verify_saved_physical_state_commit(fixture_id, record):
+		if not _apply_saved_physical_states(fixture_id, record) \
+				or not _verify_saved_physical_state_commit(fixture_id, record):
 			return _matchday_failure("post_matchday_player_state_verification_failed: " + PlayerCareerState.load_error, fixture_id)
 	if not _flush_simulation_saves():
 		return _matchday_failure("post_matchday_final_save_failed: " + PlayerCareerStats.load_error + " " + SeasonSchedule.load_error, "")
