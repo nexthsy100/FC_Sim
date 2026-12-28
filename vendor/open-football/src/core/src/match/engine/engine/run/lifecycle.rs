@@ -1300,6 +1300,16 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
         Ok(())
     }
 
+    /// Return newly recorded engine events from a caller-owned cursor.
+    /// The returned cursor is the event count after this read, so repeated
+    /// snapshots do not resend events already consumed by the presentation layer.
+    pub fn match_events_since(&self, cursor: usize) -> (Vec<crate::r#match::result::MatchEventData>, usize) {
+        let events = self.match_position_data.match_events();
+        let next_cursor = events.len();
+        let start = cursor.min(next_cursor);
+        (events[start..].to_vec(), next_cursor)
+    }
+
     /// Copy a presentation snapshot from the current authoritative engine state.
     /// Player and ball coordinates are never reconstructed from replay recordings.
     pub fn snapshot(&self) -> LiveMatchSnapshot {
