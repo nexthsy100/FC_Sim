@@ -2735,7 +2735,16 @@ fn build_kleague_squad_with_states_and_players(club_id: &str, team_id: u32, matc
         let attributes = career.get("source_attributes")
             .ok_or_else(|| format!("Career player {career_id} has no frozen source_attributes"))?;
         let position = career.get("position").and_then(|v| v.as_str()).unwrap_or("FW");
-        let fallback_position = career.get("position_code").and_then(|v| v.as_str()).unwrap_or("ST");
+        // Legacy career profiles may contain only the broad position group.
+        // Do not silently interpret every missing detailed position as ST.
+        let fallback_position = career.get("position_code").and_then(|v| v.as_str()).unwrap_or(
+            match position {
+                "GK" => "GK",
+                "DF" => "DC",
+                "MF" => "MC",
+                _ => "ST",
+            }
+        );
         let fm_positions: Vec<String> = career.get("fm_positions")
             .and_then(|v| v.as_array())
             .map(|values| values.iter().filter_map(|v| v.as_str().map(String::from)).collect())
