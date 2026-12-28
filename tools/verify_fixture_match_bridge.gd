@@ -185,7 +185,9 @@ func _verify_new_career_reset_source(failures: Array[String]) -> void:
 		"PlayerCareerState.reset_for_new_career()",
 		"GameState.reset_for_new_career(career_native_id)",
 		"SeasonSchedule.reset_progress_for_new_career()",
-		"NEW_CAREER_RESET_COMPLETE"
+		"NEW_CAREER_RESET_COMPLETE",
+		"_rollback_new_career_reset(previous_matches",
+		"NEW_CAREER_RESET_ROLLED_BACK"
 	]:
 		if not profile_source.contains(token):
 			failures.append("new-career orchestration missing: " + token)
