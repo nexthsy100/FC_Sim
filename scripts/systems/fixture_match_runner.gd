@@ -678,10 +678,6 @@ func advance_schedule_to_date(target_date: String, progress_callback: Callable =
 
 		if not GameState.set_progressed_through_date(process_date):
 			return _matchday_failure("schedule_progress_cursor_save_failed: " + GameState.load_error, "")
-		var next_date := _next_calendar_date(process_date)
-		if GameState.get_current_date() <= process_date and not GameState.set_current_date(next_date):
-			return _matchday_failure("schedule_next_date_save_failed: " + GameState.load_error, "")
-
 		processed_days += 1
 		total_simulated += int(day_result.get("processed", 0))
 		total_skipped += int(day_result.get("skipped", 0))
@@ -697,6 +693,11 @@ func advance_schedule_to_date(target_date: String, progress_callback: Callable =
 			await get_tree().create_timer(DAILY_PROGRESS_DAY_COOLDOWN_SECONDS / 10.0).timeout
 		if process_date >= target_date:
 			break
+		# The selected date remains today's career date after this operation.
+		# Advance only when there is another selected day left to process.
+		var next_date := _next_calendar_date(process_date)
+		if GameState.get_current_date() < next_date and not GameState.set_current_date(next_date):
+			return _matchday_failure("schedule_next_date_save_failed: " + GameState.load_error, "")
 		process_date = next_date
 
 	if GameState.get_progressed_through_date() < target_date:
