@@ -436,6 +436,8 @@ func _restart_team_message(snapshot: Dictionary, restart_name: String) -> String
 		if restart_name == "쓰로인" or restart_name == "코너킥":
 			team_id = 2 if team_id == 1 else 1
 	var team_name := str(_commentary_team_names.get(team_id, ""))
+	if restart_name == "골킥":
+		return "골킥입니다."
 	if not team_name.is_empty():
 		if restart_name == "쓰로인":
 			return "%s 볼입니다. 쓰로인 합니다." % team_name
@@ -652,16 +654,17 @@ func _translate_match_event(category: String, raw_description: String) -> String
 			return "%s, 선방합니다." % player_name if not player_name.is_empty() else "골키퍼의 선방!"
 		"Howler":
 			return "%s, 골키퍼의 실수입니다." % player_name if not player_name.is_empty() else "골키퍼의 실수입니다."
-		"Shot", "Shoot", "ShotOnTarget":
-			return "%s의 슈팅!" % player_name if not player_name.is_empty() else ""
-		"ShotOffTarget":
-			return "%s의 슈팅이 골문을 벗어납니다." % player_name if not player_name.is_empty() else ""
+		"Shot", "Shoot", "ShotOnTarget", "ShotOffTarget":
+			# Keep the shot as its own event. PutOut and the restart are appended
+			# separately, so a shot that goes out reads in the correct sequence.
+			return "%s의 슈팅입니다." % player_name if not player_name.is_empty() else "슈팅입니다."
 		"Corner", "CornerKick":
 			return "코너킥이 선언됩니다."
 		"FreeKick", "DirectFreeKick":
 			return "프리킥이 선언됩니다."
 		"GoalKick":
-			return "골킥입니다."
+			# The restart-origin transition below emits the single restart line.
+			return ""
 		"ThrowIn":
 			# The restart-origin transition emits the team-specific throw-in line.
 			# Suppress this generic event to avoid duplicate commentary.
