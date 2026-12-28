@@ -173,9 +173,9 @@ func create_profile(data: Dictionary) -> bool:
 	profile["fm_positions"] = profile["fm_position_levels"].keys()
 	profile["fm_ca"] = int(ability_ratings.get("fm_ca", 50))
 	profile["fm_pa"] = int(ability_ratings.get("fm_pa", profile["fm_ca"]))
-	if profile["source_attributes"].is_empty():
+	if profile["source_attributes"].is_empty() or not _has_valid_source_attributes(profile):
 		profile.clear()
-		load_error = "Open Football 포지션 가중치 기반 초기 능력치 생성에 실패했습니다."
+		load_error = "Open Football 포지션 가중치 기반 초기 능력치 생성 또는 검증에 실패했습니다."
 		return false
 	print("[CareerProfile] PLAYER_PROFILE_ATTRIBUTES_GENERATED position_code=", position_code,
 		" secondary_positions=", profile["fm_positions"].size() - 1,
@@ -472,7 +472,7 @@ func _position_weights(position_code: String) -> Array:
 		return []
 	var raw := str(runtime.call("get_position_attribute_weights", position_code))
 	var parsed: Variant = JSON.parse_string(raw)
-	return parsed if parsed is Array and parsed.size() >= 36 else []
+	return parsed if parsed is Array and parsed.size() == 37 else []
 
 
 func _attribute_with_position_profile(samples: Array[Dictionary], group_name: String, key: String,
