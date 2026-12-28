@@ -218,8 +218,26 @@ func _find_recovery_signature_difference(expected: Variant, actual: Variant, pat
 func _record_live_recovery_snapshot(snapshot: Dictionary) -> bool:
 	if _replaying_live_recovery or _live_recovery.is_empty():
 		return true
-	_live_recovery["last_snapshot_signature"] = _recovery_snapshot_signature(snapshot)
-	_live_recovery["checkpoint_command_count"] = (_live_recovery.get("commands", []) as Array).size()
+	var commands: Array = _live_recovery.get("commands", [])
+	var command_count := commands.size()
+	var signature := _recovery_snapshot_signature(snapshot)
+	_live_recovery["last_snapshot_signature"] = signature
+	_live_recovery["checkpoint_command_count"] = command_count
+
+	# Keep replay checkpoints so a later recovery can identify the first
+	# divergent command range instead of reporting only the final state.
+	var should_checkpoint := command_count > 0 and command_count % 24 == 0
+	if command_count > 0 and commands[command_count - 1] is Dictionary:
+		var command_type := str(commands[command_count - 1].get("type", ""))
+		should_checkpoint = should_checkpoint or command_type != "advance"
+	if should_checkpoint:
+		var history: Array = _live_recovery.get("checkpoint_history", [])
+		var checkpoint := {"command_count": command_count, "signature": signature}
+		if not history.is_empty() and int(history.back().get("command_count", -1)) == command_count:
+			history[history.size() - 1] = checkpoint
+		else:
+			history.append(checkpoint)
+		_live_recovery["checkpoint_history"] = history
 	return _save_live_recovery()
 
 
@@ -874,6 +892,15 @@ func restore_pending_live_fixture() -> Dictionary:
 		_cancel_live_session(session_id)
 		return _live_failure("pending_live_recovery_initial_state_mismatch")
 	var commands: Variant = recovery.get("commands", [])
+	var checkpoint_history: Dictionary = {}
+	var raw_checkpoint_history: Variant = recovery.get("checkpoint_history", [])
+	if raw_checkpoint_history is Array:
+		for checkpoint in raw_checkpoint_history:
+			if checkpoint is Dictionary:
+				var history_count := int(checkpoint.get("command_count", 0))
+				var history_signature := str(checkpoint.get("signature", ""))
+				if history_count > 0 and history_count <= commands.size() and not history_signature.is_empty():
+					checkpoint_history[history_count] = history_signature
 	if not commands is Array or checkpoint_command_count < 0 or checkpoint_command_count > commands.size():
 		_replaying_live_recovery = false
 		_cancel_live_session(session_id)
@@ -912,17 +939,21 @@ func restore_pending_live_fixture() -> Dictionary:
 		var emitted: Variant = command_result.get("events", [])
 		if emitted is Array:
 			replay_events.append_array(emitted)
-		if index + 1 == checkpoint_command_count and not expected_signature.is_empty():
+		var replay_command_count := index + 1
+		var expected_at_count := str(checkpoint_history.get(replay_command_count, ""))
+		if replay_command_count == checkpoint_command_count and not expected_signature.is_empty():
+			expected_at_count = expected_signature
+		if not expected_at_count.is_empty():
 			var actual_signature := _recovery_snapshot_signature(command_result)
-			if expected_signature != actual_signature:
-				var difference := _first_recovery_signature_difference(expected_signature, actual_signature)
+			if expected_at_count != actual_signature:
+				var difference := _first_recovery_signature_difference(expected_at_count, actual_signature)
 				push_error("[FixtureMatchRunner] LIVE_RECOVERY_CHECKPOINT_DIFF fixture_id=" + fixture_id
-					+ " command_count=" + str(checkpoint_command_count)
+					+ " command_count=" + str(replay_command_count)
 					+ " difference=" + difference)
 				_replaying_live_recovery = false
 				_cancel_live_session(session_id)
 				return _live_failure("pending_live_recovery_checkpoint_mismatch command_count="
-					+ str(checkpoint_command_count) + " difference=" + difference)
+					+ str(replay_command_count) + " difference=" + difference)
 		if index > 0 and index % 24 == 0:
 			await get_tree().process_frame
 	var final_raw := str(_runtime.call("get_live_fixture_snapshot", session_id))
