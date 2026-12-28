@@ -147,25 +147,44 @@ func create_profile(data: Dictionary) -> bool:
 	if not save_profile():
 		return false
 	var career_native_id := int(profile.get("native_id", 0))
+	# Snapshot all prior career data so a failure in any subsystem can roll back
+	# the entire new-career transaction, not only the failing subsystem.
+	var previous_matches: Dictionary = PlayerCareerStats.matches.duplicate(true)
+	var previous_player_states: Dictionary = PlayerCareerState.player_states.duplicate(true)
+	var previous_applied_fixture_ids: Dictionary = PlayerCareerState.applied_fixture_ids.duplicate(true)
+	var previous_game_state: Dictionary = GameState._data.duplicate(true)
+	var previous_fixtures: Dictionary = SeasonSchedule.fixtures.duplicate(true)
+	var previous_selected_fixture_id := SeasonSchedule.get_selected_fixture_id()
 	# Reset every persisted career subsystem before exposing the new career.
-	# Each subsystem rolls back its in-memory snapshot if its own save fails.
 	if not PlayerCareerStats.reset_for_new_career():
 		load_error = "새 커리어 경기 기록 초기화 실패: " + PlayerCareerStats.load_error
+		_rollback_new_career_reset(previous_matches, previous_player_states,
+			previous_applied_fixture_ids, previous_game_state, previous_fixtures,
+			previous_selected_fixture_id)
 		delete_profile()
 		push_error("[CareerProfile] NEW_CAREER_RESET_FAILED subsystem=PlayerCareerStats " + load_error)
 		return false
 	if not PlayerCareerState.reset_for_new_career():
 		load_error = "새 커리어 선수 상태 초기화 실패: " + PlayerCareerState.load_error
+		_rollback_new_career_reset(previous_matches, previous_player_states,
+			previous_applied_fixture_ids, previous_game_state, previous_fixtures,
+			previous_selected_fixture_id)
 		delete_profile()
 		push_error("[CareerProfile] NEW_CAREER_RESET_FAILED subsystem=PlayerCareerState " + load_error)
 		return false
 	if not GameState.reset_for_new_career(career_native_id):
 		load_error = "새 커리어 날짜/훈련 초기화 실패: " + GameState.load_error
+		_rollback_new_career_reset(previous_matches, previous_player_states,
+			previous_applied_fixture_ids, previous_game_state, previous_fixtures,
+			previous_selected_fixture_id)
 		delete_profile()
 		push_error("[CareerProfile] NEW_CAREER_RESET_FAILED subsystem=GameState " + load_error)
 		return false
 	if not SeasonSchedule.reset_progress_for_new_career():
 		load_error = "새 커리어 일정 초기화 실패: " + SeasonSchedule.load_error
+		_rollback_new_career_reset(previous_matches, previous_player_states,
+			previous_applied_fixture_ids, previous_game_state, previous_fixtures,
+			previous_selected_fixture_id)
 		delete_profile()
 		push_error("[CareerProfile] NEW_CAREER_RESET_FAILED subsystem=SeasonSchedule " + load_error)
 		return false
@@ -173,6 +192,24 @@ func create_profile(data: Dictionary) -> bool:
 		" native_id=", career_native_id, " fixtures=", SeasonSchedule.fixtures.size(),
 		" matches=0 current_date=", GameState.get_current_date())
 	return true
+
+
+func _rollback_new_career_reset(previous_matches: Dictionary,
+		previous_player_states: Dictionary, previous_applied_fixture_ids: Dictionary,
+		previous_game_state: Dictionary, previous_fixtures: Dictionary,
+		previous_selected_fixture_id: String) -> void:
+	PlayerCareerStats.matches = previous_matches.duplicate(true)
+	PlayerCareerStats.save_stats()
+	PlayerCareerState.player_states = previous_player_states.duplicate(true)
+	PlayerCareerState.applied_fixture_ids = previous_applied_fixture_ids.duplicate(true)
+	PlayerCareerState.save_state()
+	GameState._data = previous_game_state.duplicate(true)
+	GameState._save()
+	SeasonSchedule.fixtures = previous_fixtures.duplicate(true)
+	SeasonSchedule.selected_fixture_id = previous_selected_fixture_id
+	SeasonSchedule.save_schedule()
+	SeasonSchedule.set_selected_fixture_id(previous_selected_fixture_id)
+	print("[CareerProfile] NEW_CAREER_RESET_ROLLED_BACK")
 
 func _has_valid_source_attributes(value: Dictionary) -> bool:
 	var attributes: Variant = value.get("source_attributes", null)
