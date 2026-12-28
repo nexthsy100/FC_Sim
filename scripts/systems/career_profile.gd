@@ -8,9 +8,6 @@ const MENTAL_KEYS := ["aggression","anticipation","bravery","composure","concent
 const PHYSICAL_KEYS := ["acceleration","agility","balance","jumping_reach","natural_fitness","pace","stamina","strength"]
 const GOALKEEPING_KEYS := ["aerial_reach","command_of_area","communication","eccentricity","handling","kicking","one_on_ones","reflexes","rushing_out","punching","throwing"]
 const POSITION_CODES := ["GK","SW","DL","DCL","DC","DCR","DR","DM","ML","MCL","MC","MCR","MR","AML","AMC","AMR","WL","WR","ST","FL","FC","FR"]
-const TECHNICAL_POSITION_KEYS := ["corners","crossing","dribbling","finishing","first_touch","free_kick_taking","heading","long_shots","long_throws","marking","passing","penalty_taking","tackling","technique"]
-const MENTAL_POSITION_KEYS := ["aggression","anticipation","bravery","composure","concentration","decisions","determination","flair","leadership","off_the_ball","positioning","teamwork","vision","work_rate"]
-const PHYSICAL_POSITION_KEYS := ["acceleration","agility","balance","jumping_reach","natural_fitness","pace","stamina","strength"]
 
 var profile: Dictionary = {}
 var loaded := false
