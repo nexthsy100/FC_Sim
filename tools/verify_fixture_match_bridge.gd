@@ -10,6 +10,7 @@ func _ready() -> void:
 func _verify() -> void:
 	await get_tree().process_frame
 	var failures: Array[String] = []
+	_verify_compact_live_recovery_source(failures)
 	_check_autoload("TestDatabase", TestDatabase.loaded, failures)
 	_check_autoload("PlayerCareerState", PlayerCareerState.loaded, failures)
 	_check_autoload("PlayerCareerStats", PlayerCareerStats.loaded, failures)
@@ -64,6 +65,36 @@ func _verify() -> void:
 		return
 	print("[FixtureBridgeTest] FIXTURE_MATCH_BRIDGE_OK autoloads=4 native_api=true runner_configured=true matchday_api=true match_executed=false")
 	get_tree().quit(0)
+
+
+func _verify_compact_live_recovery_source(failures: Array[String]) -> void:
+	var source := FileAccess.get_file_as_string("res://scripts/systems/fixture_match_runner.gd")
+	if source.is_empty():
+		failures.append("fixture_match_runner.gd source unavailable for compact recovery check")
+		return
+	var required_tokens := [
+		"\"schema_version\": 2",
+		"\"starting_player_ids\"",
+		"\"tactics\"",
+		"\"balance\"",
+		"PlayerCareerState.get_native_state_payload([home_id, away_id])",
+		"LIVE_RECOVERY_RESTARTED_FROM_SETUP"
+	]
+	for token in required_tokens:
+		if not source.contains(token):
+			failures.append("compact live recovery required token missing: " + token)
+	var forbidden_tokens := [
+		"commands.append(command.duplicate(true))",
+		"func _recovery_snapshot_signature",
+		"LIVE_RECOVERY_CHECKPOINT_DIFF",
+		"\"player_states_json\": state_payload_json",
+		"\"last_snapshot_signature\""
+	]
+	for token in forbidden_tokens:
+		if source.contains(token):
+			failures.append("legacy live recovery state still present: " + token)
+	if failures.is_empty():
+		print("[FixtureBridgeTest] COMPACT_LIVE_RECOVERY_SOURCE_OK setup_only=true player_action_state=false command_replay=false")
 
 
 func _check_autoload(label: String, is_loaded: bool, failures: Array[String]) -> void:
