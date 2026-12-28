@@ -17,7 +17,6 @@ func _verify() -> void:
 	_verify_daily_progression_source(failures)
 	_verify_standings_career_player_name_source(failures)
 	_verify_career_player_position_source(failures)
-	_verify_career_player_position_generation(failures)
 	_check_autoload("TestDatabase", TestDatabase.loaded, failures)
 	_check_autoload("PlayerCareerState", PlayerCareerState.loaded, failures)
 	_check_autoload("PlayerCareerStats", PlayerCareerStats.loaded, failures)
@@ -75,6 +74,7 @@ func _verify() -> void:
 									break
 							print("[FixtureBridgeTest] MATCHDAY_PLAN_OK league=K1 fixtures=7 selected_first=true simulation_executed=false")
 					print("[FixtureBridgeTest] RUNNER_CONFIGURED_OK matchday_api=true")
+	_verify_career_player_position_generation(failures)
 	if not failures.is_empty():
 		for failure in failures:
 			push_error("[FixtureBridgeTest] " + failure)
