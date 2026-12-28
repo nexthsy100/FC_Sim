@@ -188,6 +188,7 @@ func create_profile(data: Dictionary) -> bool:
 	# the entire new-career transaction, not only the failing subsystem.
 	var previous_matches: Dictionary = PlayerCareerStats.matches.duplicate(true)
 	var previous_player_states: Dictionary = PlayerCareerState.player_states.duplicate(true)
+	var previous_growth_players: Dictionary = PlayerCareerGrowth.players.duplicate(true)
 	var previous_applied_fixture_ids: Dictionary = PlayerCareerState.applied_fixture_ids.duplicate(true)
 	var previous_game_state: Dictionary = GameState._data.duplicate(true)
 	var previous_fixtures: Dictionary = SeasonSchedule.fixtures.duplicate(true)
@@ -196,7 +197,7 @@ func create_profile(data: Dictionary) -> bool:
 	if not PlayerCareerStats.reset_for_new_career():
 		load_error = "새 커리어 경기 기록 초기화 실패: " + PlayerCareerStats.load_error
 		_rollback_new_career_reset(previous_matches, previous_player_states,
-			previous_applied_fixture_ids, previous_game_state, previous_fixtures,
+			previous_applied_fixture_ids, previous_growth_players, previous_game_state, previous_fixtures,
 			previous_selected_fixture_id)
 		delete_profile()
 		push_error("[CareerProfile] NEW_CAREER_RESET_FAILED subsystem=PlayerCareerStats " + load_error)
@@ -204,15 +205,23 @@ func create_profile(data: Dictionary) -> bool:
 	if not PlayerCareerState.reset_for_new_career():
 		load_error = "새 커리어 선수 상태 초기화 실패: " + PlayerCareerState.load_error
 		_rollback_new_career_reset(previous_matches, previous_player_states,
-			previous_applied_fixture_ids, previous_game_state, previous_fixtures,
+			previous_applied_fixture_ids, previous_growth_players, previous_game_state, previous_fixtures,
 			previous_selected_fixture_id)
 		delete_profile()
 		push_error("[CareerProfile] NEW_CAREER_RESET_FAILED subsystem=PlayerCareerState " + load_error)
 		return false
+	if not PlayerCareerGrowth.reset_for_new_career(career_native_id):
+		load_error = "새 커리어 훈련 경험치 초기화 실패: " + PlayerCareerGrowth.load_error
+		_rollback_new_career_reset(previous_matches, previous_player_states,
+			previous_applied_fixture_ids, previous_growth_players, previous_game_state, previous_fixtures,
+			previous_selected_fixture_id)
+		delete_profile()
+		push_error("[CareerProfile] NEW_CAREER_RESET_FAILED subsystem=PlayerCareerGrowth " + load_error)
+		return false
 	if not GameState.reset_for_new_career(career_native_id):
 		load_error = "새 커리어 날짜/훈련 초기화 실패: " + GameState.load_error
 		_rollback_new_career_reset(previous_matches, previous_player_states,
-			previous_applied_fixture_ids, previous_game_state, previous_fixtures,
+			previous_applied_fixture_ids, previous_growth_players, previous_game_state, previous_fixtures,
 			previous_selected_fixture_id)
 		delete_profile()
 		push_error("[CareerProfile] NEW_CAREER_RESET_FAILED subsystem=GameState " + load_error)
@@ -220,7 +229,7 @@ func create_profile(data: Dictionary) -> bool:
 	if not SeasonSchedule.reset_progress_for_new_career():
 		load_error = "새 커리어 일정 초기화 실패: " + SeasonSchedule.load_error
 		_rollback_new_career_reset(previous_matches, previous_player_states,
-			previous_applied_fixture_ids, previous_game_state, previous_fixtures,
+			previous_applied_fixture_ids, previous_growth_players, previous_game_state, previous_fixtures,
 			previous_selected_fixture_id)
 		delete_profile()
 		push_error("[CareerProfile] NEW_CAREER_RESET_FAILED subsystem=SeasonSchedule " + load_error)
@@ -233,13 +242,15 @@ func create_profile(data: Dictionary) -> bool:
 
 func _rollback_new_career_reset(previous_matches: Dictionary,
 		previous_player_states: Dictionary, previous_applied_fixture_ids: Dictionary,
-		previous_game_state: Dictionary, previous_fixtures: Dictionary,
+		previous_growth_players: Dictionary, previous_game_state: Dictionary, previous_fixtures: Dictionary,
 		previous_selected_fixture_id: String) -> void:
 	PlayerCareerStats.matches = previous_matches.duplicate(true)
 	PlayerCareerStats.save_stats()
 	PlayerCareerState.player_states = previous_player_states.duplicate(true)
 	PlayerCareerState.applied_fixture_ids = previous_applied_fixture_ids.duplicate(true)
 	PlayerCareerState.save_state()
+	PlayerCareerGrowth.players = previous_growth_players.duplicate(true)
+	PlayerCareerGrowth.save_growth()
 	GameState._data = previous_game_state.duplicate(true)
 	GameState._save()
 	SeasonSchedule.fixtures = previous_fixtures.duplicate(true)
