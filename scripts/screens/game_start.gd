@@ -51,7 +51,7 @@ func _show_pending_live_recovery() -> void:
 	var dialog := ConfirmationDialog.new()
 	_pending_recovery_dialog = dialog
 	dialog.title = "미완료 경기 발견"
-	dialog.dialog_text = "이전에 진행하던 경기가 완료되지 않았습니다.\n먼저 저장된 상태로 복원을 시도합니다. 복원에 실패하면 기존 선수 구성과 설정을 유지하고 새 시드로 경기를 다시 시작합니다.\n경기를 포기하면 내 소속팀 기준 1:3 패배로 기록됩니다."
+	dialog.dialog_text = "이전에 진행하던 경기가 완료되지 않았습니다.\n선수의 위치와 행동은 복원하지 않고, 저장된 경기 구성(대진·선수 명단·전술·설정)으로 새 시드를 발급해 처음부터 다시 시작합니다.\n경기를 포기하면 내 소속팀 기준 1:3 패배로 기록됩니다."
 	dialog.get_ok_button().text = "경기 계속 진행"
 	dialog.get_cancel_button().text = "나중에"
 	dialog.add_button("경기 포기하기", true, "forfeit")
@@ -61,8 +61,8 @@ func _show_pending_live_recovery() -> void:
 	add_child(dialog)
 	dialog.popup_centered(Vector2i(680, 300))
 	print("[CareerUI] PENDING_LIVE_RECOVERY_PROMPT fixture_id=", fixture_id,
-		" seed=", str(pending.get("seed", "")),
-		" commands=", (pending.get("commands", []) as Array).size())
+		" lineup_players=", (pending.get("starting_player_ids", []) as Array).size(),
+		" fresh_seed_on_continue=true")
 
 
 func _on_pending_recovery_continue(dialog: ConfirmationDialog) -> void:
