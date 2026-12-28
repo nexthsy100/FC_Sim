@@ -980,7 +980,7 @@ impl OpenFootballRuntime {
     }
 
     #[func]
-    fn begin_live_fixture(&self, fixture_id: GString, match_date: GString, home_club_id: GString, away_club_id: GString, player_states_json: GString) -> GString {
+    fn begin_live_fixture(&self, fixture_id: GString, match_date: GString, home_club_id: GString, away_club_id: GString, player_states_json: GString, seed_override: GString) -> GString {
         let already_active = LIVE_MATCH_SESSIONS.with(|sessions| !sessions.borrow().is_empty());
         if already_active {
             return GString::from("{\"status\":\"LIVE_MATCH_FAILED\",\"error\":\"A live fixture is already active on this runtime thread\"}");
@@ -1043,13 +1043,19 @@ impl OpenFootballRuntime {
             // Keep fixture-derived environment deterministic, but give every new live attempt
             // its own engine RNG stream so restarting an abandoned fixture does not replay it.
             let session_id = NEXT_LIVE_MATCH_SESSION_ID.fetch_add(1, Ordering::Relaxed);
-            let seed_clock = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_nanos() as u64;
-            use std::hash::BuildHasher;
-            let live_seed = std::collections::hash_map::RandomState::new()
-                .hash_one((seed_clock, fixture_id.as_str(), session_id));
+            let seed_override = seed_override.to_string();
+            let live_seed = if seed_override.trim().is_empty() || seed_override.trim() == "0" {
+                let seed_clock = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_nanos() as u64;
+                use std::hash::BuildHasher;
+                std::collections::hash_map::RandomState::new()
+                    .hash_one((seed_clock, fixture_id.as_str(), session_id))
+            } else {
+                seed_override.trim().parse::<u64>()
+                    .map_err(|error| format!("Invalid live seed override '{}': {error}", seed_override.trim()))?
+            };
             config.seed = Some(live_seed);
             // Live commentary is sourced from the engine's own event recorder.
             // Enable it only while constructing the session; the context and
