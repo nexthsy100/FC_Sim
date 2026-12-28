@@ -32,6 +32,9 @@ func _run() -> void:
 				and is_equal_approx(button.offset_right, 128.0)
 				and is_equal_approx(button.offset_bottom, 62.0),
 				"%s uses match_preparation button placement" % scene_path)
+			if scene_path == "res://scenes/match_start.tscn":
+				_check(not bool(button.get("navigate_to_career_home")),
+					"match screen delegates back navigation to live-match safety handler")
 			var button_script := button.get_script() as Script
 			_check(button_script != null
 				and button_script.resource_path == "res://scripts/ui/fixed_back_button.gd",
