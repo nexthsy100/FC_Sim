@@ -3,17 +3,7 @@
 [20%] Compiling native extension in RELEASE mode...
 [85%] Verifying and copying the RELEASE DLL...
 [95%] Generating Godot GDExtension configuration...
-
-[FAIL] STAGE=GENERATE_GDEXTENSION_CONFIG
-[FAIL] EXIT_CODE=-196608
-[FAIL] CAUSE=Could not generate GDExtension configuration in D:\FC\FC_Sim\native\..\dll.
-[FAIL] LOG=D:\FC\FC_Sim\native\..\Log\native_build_windows.txt
-[FAIL] LOG_TAIL:
-    Finished `release` profile [optimized] target(s) in 0.67s
-        1 file(s) copied.
-The argument 'D:\FC\FC_Sim\native\native\write_gdextension_configs.ps1' to the -File parameter does not exist. Provide the path to an existing '.ps1' file as an argument to the -File parameter.
-Windows PowerShell
-Copyright (C) Microsoft Corporation. All rights reserved.
-
-Try the new cross-platform PowerShell https://aka.ms/pscore6
-
+[100%] PASS: Release DLL and GDExtension config created.
+[INFO] RELEASE_DLL=D:\FC\FC_Sim\native\..\dll\fc_sim_native.dll
+[INFO] GDEXTENSION=D:\FC\FC_Sim\native\..\dll\fc_sim_native.gdextension
+[INFO] LOG=D:\FC\FC_Sim\native\..\Log\native_build_windows.txt
