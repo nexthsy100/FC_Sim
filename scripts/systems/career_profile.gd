@@ -178,8 +178,12 @@ func create_profile(data: Dictionary) -> bool:
 	profile["fm_pa"] = int(ability_ratings.get("fm_pa", profile["fm_ca"]))
 	if profile["source_attributes"].is_empty():
 		profile.clear()
-		load_error = "포지션 평균 기반 초기 능력치 생성에 실패했습니다."
+		load_error = "Open Football 포지션 가중치 기반 초기 능력치 생성에 실패했습니다."
 		return false
+	print("[CareerProfile] PLAYER_PROFILE_ATTRIBUTES_GENERATED position_code=", position_code,
+		" secondary_positions=", profile["fm_positions"].size() - 1,
+		" height_cm=", height_cm, " weight_kg=", weight_kg,
+		" position_weights=OpenFootball.PositionWeights individual_variation=true")
 	if not save_profile():
 		return false
 	var career_native_id := int(profile.get("native_id", 0))
@@ -404,7 +408,7 @@ func _build_position_familiarity(primary_code: String, potential_ability: int) -
 			extra_code = "AMC"
 		"FR":
 			extra_code = "FC"
-	var versatility_chance := mini(int(potential_ability) * int(potential_ability) / 800, 35)
+	var versatility_chance := mini(floori(float(potential_ability) * float(potential_ability) / 800.0), 35)
 	if not extra_code.is_empty() and randf() * 100.0 < float(versatility_chance) and not levels.has(extra_code):
 		var min_level := 10 + mini(floori(float(potential_ability) / 30.0), 6)
 		var max_level := 14 + mini(floori(float(potential_ability) / 50.0), 4)
