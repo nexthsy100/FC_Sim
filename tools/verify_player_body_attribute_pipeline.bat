@@ -23,6 +23,7 @@ echo [INFO] 최신 Rust 변경을 Godot에서 사용할 release DLL에 반영합
 echo ============================================================
 call "native\build_windows.bat" > "%NATIVE_BUILD_LOG%" 2>&1
 set "NATIVE_BUILD_RC=%ERRORLEVEL%"
+cd /d "%~dp0.."
 echo [INFO] NATIVE_BUILD_EXIT_CODE=%NATIVE_BUILD_RC%
 if not "%NATIVE_BUILD_RC%"=="0" goto native_build_failed
 
