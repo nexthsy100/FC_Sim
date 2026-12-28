@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/screens/roster.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
@@ -6,6 +6,8 @@
 [ext_resource type="PackedScene" path="res://scenes/common/buttons/icon_button.tscn" id="4_icon"]
 [ext_resource type="PackedScene" path="res://scenes/common/popups/confirm_popup.tscn" id="5_popup"]
 [ext_resource type="Texture2D" path="res://assets/ui/Sample/Sample_BG.png" id="7_background"]
+
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/fixed_back_button.tscn" id="fixed_back_5"]
 
 [node name="Roster" type="Control"]
 theme = ExtResource("2_theme")
@@ -24,15 +26,6 @@ expand_mode = 1
 stretch_mode = 6
 mouse_filter = 2
 
-[node name="BackButton" parent="." instance=ExtResource("3_secondary")]
-z_index = 100
-layout_mode = 1
-anchors_preset = 1
-offset_left = 16.0
-offset_top = 14.0
-offset_right = 218.0
-offset_bottom = 68.0
-text = "⌂ 커리어 홈"
 
 [node name="SettingsButton" parent="." instance=ExtResource("4_icon")]
 z_index = 100
@@ -152,3 +145,12 @@ text = "2027 런타임 선수 데이터 · 선수 정보 전용 화면"
 
 [node name="InfoPopup" parent="." instance=ExtResource("5_popup")]
 layout_mode = 1
+
+[node name="FixedBackButton" parent="." instance=ExtResource("fixed_back_5")]
+z_index = 100
+layout_mode = 1
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 128.0
+offset_bottom = 62.0
