@@ -669,10 +669,12 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 	var snapshot_players: Variant = parsed.get("players", [])
 	if not snapshot_players is Array:
 		_cancel_live_session(session_id)
+		clear_live_recovery(fixture_id)
 		return _live_failure("live_snapshot_players_missing")
 	var expected_starter_ids: Variant = prepared_lineup.get("starter_ids", [])
 	if int(prepared_lineup.get("team_id", 0)) != expected_team_id or not expected_starter_ids is Array or expected_starter_ids.size() != 11:
 		_cancel_live_session(session_id)
+		clear_live_recovery(fixture_id)
 		return _live_failure("prepared_starting_xi_context_invalid")
 	var expected_id_set: Dictionary = {}
 	for starter_id in expected_starter_ids:
@@ -697,6 +699,7 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 				break
 	if not starting_xi_matches or not expected_id_set.has(career_native_id):
 		_cancel_live_session(session_id)
+		clear_live_recovery(fixture_id)
 		return _live_failure("live_starting_xi_does_not_match_preparation_preview")
 	print("[FixtureMatchRunner] LIVE_STARTING_XI_CONFIRMED fixture=", fixture_id,
 		" team_id=", expected_team_id, " starters=11 preview_match=true")
@@ -835,10 +838,10 @@ func restore_pending_live_fixture() -> Dictionary:
 		_cancel_live_session(session_id)
 		return _live_failure("pending_live_recovery_initial_state_mismatch")
 	var commands: Variant = recovery.get("commands", [])
-	if not commands is Array:
+	if not commands is Array or checkpoint_command_count < 0 or checkpoint_command_count > commands.size():
 		_replaying_live_recovery = false
 		_cancel_live_session(session_id)
-		return _live_failure("pending_live_recovery_commands_invalid")
+		return _live_failure("pending_live_recovery_commands_or_checkpoint_invalid")
 	for index in range(commands.size()):
 		var command: Variant = commands[index]
 		if not command is Dictionary:
@@ -930,6 +933,7 @@ func finish_live_fixture(fixture_id: String, session_id: int) -> Dictionary:
 			if not SeasonSchedule.mark_completed(fixture_id, true):
 				return _live_failure("schedule_reconcile_failed: " + SeasonSchedule.load_error)
 		_prepared_lineups.erase(fixture_id)
+		_cancel_live_session(session_id)
 		if not clear_live_recovery(fixture_id):
 			push_error("[FixtureMatchRunner] RECONCILED_RESULT_BUT_RECOVERY_FILE_REMAINS fixture_id=" + fixture_id)
 		return {"success": true, "result": saved_record, "recovered": true}
