@@ -18,11 +18,60 @@ func _ready() -> void:
 	$SafeArea/RootLayout/MainLayout/ActionButtons/DebugButton.pressed.connect(_open_match_diagnostics)
 	settings_button.pressed.connect(_show_settings)
 	confirm_popup.connect("confirmed", _on_popup_confirmed)
-	print("[CareerUI] GAME_START_READY has_profile=", CareerProfile.has_profile())
+	print("[CareerUI] GAME_START_READY has_profile=", CareerProfile.has_profile(),
+		" pending_live_recovery=", FixtureMatchRunner.has_pending_live_recovery())
+	if CareerProfile.has_profile() and FixtureMatchRunner.has_pending_live_recovery():
+		call_deferred("_show_pending_live_recovery")
 
 func _continue_career() -> void:
+	if FixtureMatchRunner.has_pending_live_recovery():
+		_show_pending_live_recovery()
+		return
 	if CareerProfile.has_profile():
 		get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
+
+
+func _show_pending_live_recovery() -> void:
+	var pending := FixtureMatchRunner.get_pending_live_recovery()
+	var fixture_id := str(pending.get("fixture_id", ""))
+	var fixture := SeasonSchedule.get_fixture(fixture_id)
+	if fixture_id.is_empty() or fixture.is_empty():
+		push_error("[CareerUI] PENDING_LIVE_RECOVERY_FIXTURE_MISSING fixture_id=" + fixture_id)
+		return
+	SeasonSchedule.set_selected_fixture_id(fixture_id)
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "미완료 경기 발견"
+	dialog.dialog_text = "이전에 진행하던 경기가 완료되지 않았습니다.\n같은 경기 상태로 이어서 진행하거나, 경기를 포기할 수 있습니다."
+	dialog.get_ok_button().text = "경기 계속 진행"
+	dialog.get_cancel_button().text = "나중에"
+	dialog.add_button("경기 포기하기", true, "forfeit")
+	dialog.confirmed.connect(_on_pending_recovery_continue.bind(dialog))
+	dialog.custom_action.connect(_on_pending_recovery_custom_action.bind(dialog))
+	add_child(dialog)
+	dialog.popup_centered(Vector2i(680, 300))
+	print("[CareerUI] PENDING_LIVE_RECOVERY_PROMPT fixture_id=", fixture_id,
+		" seed=", str(pending.get("seed", "")),
+		" commands=", (pending.get("commands", []) as Array).size())
+
+
+func _on_pending_recovery_continue(dialog: ConfirmationDialog) -> void:
+	if is_instance_valid(dialog):
+		dialog.queue_free()
+	FixtureMatchRunner.set_pending_recovery_action("continue")
+	var pending := FixtureMatchRunner.get_pending_live_recovery()
+	SeasonSchedule.set_selected_fixture_id(str(pending.get("fixture_id", "")))
+	get_tree().change_scene_to_file("res://scenes/match_start.tscn")
+
+
+func _on_pending_recovery_custom_action(action: String, dialog: ConfirmationDialog) -> void:
+	if action != "forfeit":
+		return
+	if is_instance_valid(dialog):
+		dialog.queue_free()
+	FixtureMatchRunner.set_pending_recovery_action("forfeit")
+	var pending := FixtureMatchRunner.get_pending_live_recovery()
+	SeasonSchedule.set_selected_fixture_id(str(pending.get("fixture_id", "")))
+	get_tree().change_scene_to_file("res://scenes/match_start.tscn")
 	else:
 		continue_button.visible = false
 		delete_button.visible = false
