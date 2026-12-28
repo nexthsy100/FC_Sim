@@ -13,6 +13,7 @@ func _verify() -> void:
 	_verify_compact_live_recovery_source(failures)
 	_verify_schedule_lightweight_source(failures)
 	_verify_post_matchday_source(failures)
+	_verify_new_career_reset_source(failures)
 	_check_autoload("TestDatabase", TestDatabase.loaded, failures)
 	_check_autoload("PlayerCareerState", PlayerCareerState.loaded, failures)
 	_check_autoload("PlayerCareerStats", PlayerCareerStats.loaded, failures)
@@ -167,6 +168,41 @@ func _verify_post_matchday_source(failures: Array[String]) -> void:
 			failures.append("post-matchday UI integration missing: " + token)
 	if failures.is_empty():
 		print("[FixtureBridgeTest] POST_MATCHDAY_RULES_SOURCE_OK career_fixture_first=true other_clubs_after_full_time=true same_date_competition_round=true completed_results_only=true")
+
+
+func _verify_new_career_reset_source(failures: Array[String]) -> void:
+	var profile_source := FileAccess.get_file_as_string("res://scripts/systems/career_profile.gd")
+	var stats_source := FileAccess.get_file_as_string("res://scripts/systems/player_career_stats.gd")
+	var state_source := FileAccess.get_file_as_string("res://scripts/systems/player_career_state.gd")
+	var game_state_source := FileAccess.get_file_as_string("res://scripts/systems/fc_training_game_state.gd")
+	var schedule_source := FileAccess.get_file_as_string("res://scripts/systems/season_schedule.gd")
+	for source in [profile_source, stats_source, state_source, game_state_source, schedule_source]:
+		if source.is_empty():
+			failures.append("new-career reset source unavailable")
+			return
+	for token in [
+		"PlayerCareerStats.reset_for_new_career()",
+		"PlayerCareerState.reset_for_new_career()",
+		"GameState.reset_for_new_career(career_native_id)",
+		"SeasonSchedule.reset_progress_for_new_career()",
+		"NEW_CAREER_RESET_COMPLETE"
+	]:
+		if not profile_source.contains(token):
+			failures.append("new-career orchestration missing: " + token)
+	for token in ["func reset_for_new_career()", "matches.clear()", "NEW_CAREER_RESET matches=0"]:
+		if not stats_source.contains(token):
+			failures.append("career match ledger reset missing: " + token)
+	for token in ["func reset_for_new_career()", "applied_fixture_ids.clear()", "NEW_CAREER_RESET players="]:
+		if not state_source.contains(token):
+			failures.append("career player-state reset missing: " + token)
+	for token in ["func reset_for_new_career(native_id: int)", '"current_date": "2027-01-01"', '"history": []']:
+		if not game_state_source.contains(token):
+			failures.append("career date/training reset missing: " + token)
+	for token in ['fixture["status"] = "scheduled"', '"home_score", "away_score", "score", "result"']:
+		if not schedule_source.contains(token):
+			failures.append("career fixture status/result reset missing: " + token)
+	if failures.is_empty():
+		print("[FixtureBridgeTest] NEW_CAREER_RESET_SOURCE_OK match_ledger=true player_state=true training=true date=2027-01-01 schedule=true")
 
 
 func _check_autoload(label: String, is_loaded: bool, failures: Array[String]) -> void:
