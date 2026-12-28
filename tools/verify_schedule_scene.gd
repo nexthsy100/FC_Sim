@@ -40,7 +40,7 @@ func _run() -> void:
 	_check(screen.get_node_or_null("SafeArea/RootLayout/Header/Subtitle") != null, "schedule header is scene-editable")
 	_check(screen.get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/CalendarGrid") != null, "calendar grid is scene-editable")
 	_check(screen.get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/SelectedDatePanel/SelectedDateContent/FixtureCards") != null, "selected-date fixture area is scene-editable")
-	_check(screen.get_node_or_null("BackButton") != null and screen.get_node_or_null("SettingsButton") != null, "fixed back/settings controls exist")
+	_check(screen.get_node_or_null("FixedBackButton") != null and screen.get_node_or_null("SettingsButton") != null, "fixed back/settings controls exist")
 	_check(screen.get_node_or_null("InfoPopup") != null, "shared popup scene is reused")
 	_check(screen.get_node_or_null("SafeArea/RootLayout/SimulationPanel/SimulateButton") != null, "bottom simulation action is scene-editable")
 	_check(screen.get_node_or_null("SafeArea/RootLayout/SimulationPanel/SimulationProgress") != null, "simulation progress is scene-editable")
