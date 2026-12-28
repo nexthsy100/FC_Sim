@@ -427,8 +427,18 @@ func _restart_team_message(snapshot: Dictionary, restart_name: String) -> String
 		team_id = team_value
 	var team_name := str(_commentary_team_names.get(team_id, ""))
 	if not team_name.is_empty():
-		return "%s의 %s입니다." % [team_name, restart_name]
+		return "%s %s 합니다." % [team_name, restart_name]
 	return "%s입니다." % restart_name
+
+
+func _commentary_player_name(player_id: int) -> String:
+	if player_id <= 0:
+		return ""
+	var player_name := str(_player_names.get(player_id, "")).strip_edges()
+	if player_name.is_empty():
+		return ""
+	var shirt_number := int(_player_shirt_numbers.get(player_id, 0))
+	return "%s(%d번)" % [player_name, shirt_number] if shirt_number > 0 else player_name
 
 
 func _append_match_phase_commentary(snapshot: Dictionary) -> void:
@@ -583,7 +593,7 @@ func _translate_match_event(category: String, raw_description: String) -> String
 	elif not arguments.is_empty():
 		player_id = arguments[0]
 
-	var player_name := str(_player_names.get(player_id, "")) if player_id > 0 else ""
+	var player_name := _commentary_player_name(player_id)
 	match event_name:
 		"Goal":
 			if player_name.is_empty():
@@ -600,8 +610,8 @@ func _translate_match_event(category: String, raw_description: String) -> String
 				return ""
 			var receiver_id := arguments[0]
 			var passer_id := arguments[1]
-			var passer_name := str(_player_names.get(passer_id, ""))
-			var receiver_name := str(_player_names.get(receiver_id, ""))
+			var passer_name := _commentary_player_name(passer_id)
+			var receiver_name := _commentary_player_name(receiver_id)
 			if passer_name.is_empty() or receiver_name.is_empty() or passer_id == receiver_id:
 				return ""
 			return "%s의 패스를 %s가 받습니다." % [passer_name, receiver_name]
@@ -624,7 +634,7 @@ func _translate_match_event(category: String, raw_description: String) -> String
 		"Foul", "CommitFoul":
 			return "%s의 파울입니다." % player_name if not player_name.is_empty() else "파울이 선언됩니다."
 		"PutOut":
-			return "공이 터치라인 밖으로 나갑니다."
+			return "공이 나갔습니다."
 		"Tackle":
 			return "%s, 태클로 공을 따냅니다." % player_name if not player_name.is_empty() else ""
 		"Save", "Saved", "CaughtBall":
@@ -653,8 +663,8 @@ func _translate_match_event(category: String, raw_description: String) -> String
 				if _player_names.has(value) and not named_ids.has(value):
 					named_ids.append(value)
 			if named_ids.size() >= 2:
-				var player_out := str(_player_names.get(named_ids[named_ids.size() - 2], ""))
-				var player_in := str(_player_names.get(named_ids[named_ids.size() - 1], ""))
+				var player_out := _commentary_player_name(named_ids[named_ids.size() - 2])
+				var player_in := _commentary_player_name(named_ids[named_ids.size() - 1])
 				return "%s 대신 %s가 투입됩니다." % [player_out, player_in]
 			return "선수 교체가 이루어집니다."
 		_:
