@@ -818,7 +818,7 @@ func _on_user_action_pressed(action: String) -> void:
 		var labels := {"pass": "패스", "shoot": "슛", "dribble": "드리블"}
 		print("[MatchStart] USER_ACTION_QUEUED action=", str(labels.get(action, action)))
 	else:
-		var reason := str(response.get("error", raw)) if response is Dictionary else raw
+		var reason := str(action_result.get("error", "unknown"))
 		push_warning("[MatchStart] USER_ACTION_REJECTED " + reason)
 
 
