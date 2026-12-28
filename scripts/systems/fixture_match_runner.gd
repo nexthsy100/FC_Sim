@@ -587,10 +587,12 @@ func advance_career_until_match(progress_callback: Callable = Callable()) -> Dic
 		var process_date := _next_calendar_date(cursor_date)
 		if process_date > current_date:
 			return _matchday_failure("daily_progress_cursor_ahead_of_current_date", "")
+		var day_fixtures: Array[Dictionary] = []
 		var own_fixture: Dictionary = {}
 		for fixture in SeasonSchedule.get_fixtures(2027):
 			if str(fixture.get("date", "")) != process_date:
 				continue
+			day_fixtures.append(fixture)
 			if str(fixture.get("home_club_id", "")) != career_club_id and str(fixture.get("away_club_id", "")) != career_club_id:
 				continue
 			var fixture_id := str(fixture.get("fixture_id", ""))
@@ -617,8 +619,13 @@ func advance_career_until_match(progress_callback: Callable = Callable()) -> Dic
 			return {"success": true, "needs_match": true, "fixture_id": str(own_fixture.get("fixture_id", "")),
 				"match_date": process_date, "processed_days": processed_days,
 				"processed": total_simulated, "skipped": total_skipped}
-		var day_result: Dictionary = await simulate_until_date(
-			process_date, progress_callback, "", 0, true)
+		var day_result: Dictionary = {"success": true, "processed": 0, "skipped": 0}
+		if day_fixtures.is_empty():
+			if progress_callback.is_valid():
+				progress_callback.call(total_simulated, total_simulated, process_date + " · 경기 일정 없음")
+		else:
+			day_result = await simulate_until_date(
+				process_date, progress_callback, "", 0, true)
 		if not bool(day_result.get("success", false)):
 			return day_result
 		for fixture in SeasonSchedule.get_fixtures(2027):
@@ -636,8 +643,8 @@ func advance_career_until_match(progress_callback: Callable = Callable()) -> Dic
 			if not _apply_saved_physical_states(fixture_id, saved) \
 					or not _verify_saved_physical_state_commit(fixture_id, saved):
 				return _matchday_failure("daily_fixture_player_state_verification_failed: " + PlayerCareerState.load_error, fixture_id)
-		if not _flush_simulation_saves():
-			return _matchday_failure("daily_fixture_final_save_failed: " + PlayerCareerStats.load_error + " " + SeasonSchedule.load_error, "")
+		if not day_fixtures.is_empty() and not _flush_simulation_saves():
+			return _matchday_failure("daily_fixture_final_save_failed: " + PlayerCareerStats.load_error + " " + PlayerCareerState.load_error + " " + SeasonSchedule.load_error, "")
 		if not GameState.set_progressed_through_date(process_date):
 			return _matchday_failure("daily_progress_cursor_save_failed: " + GameState.load_error, "")
 		processed_days += 1
