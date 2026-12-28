@@ -1066,8 +1066,38 @@ func restore_pending_live_fixture() -> Dictionary:
 					+ str(replay_command_count) + " difference=" + difference)
 		if index > 0 and index % 24 == 0:
 			await get_tree().process_frame
+	# Prefer the owner reconstructed by the native replay. Older recovery
+	# journals may predate the dedicated last-owner fields, and the replay
+	# itself has enough deterministic history to recover the last carrier.
 	var saved_owner_id := int(saved_possession.get("owner_id", 0))
 	var saved_owner_team_id := int(saved_possession.get("team_id", 0))
+	if saved_owner_id <= 0:
+		var replay_owner: Variant = replay_final_state.get("last_ball_owner_id", 0)
+		if replay_owner is int:
+			saved_owner_id = replay_owner
+		elif replay_owner is float:
+			saved_owner_id = floori(replay_owner)
+	if saved_owner_team_id <= 0 and saved_owner_id > 0:
+		var replay_team: Variant = replay_final_state.get("last_ball_owner_team_id", 0)
+		if replay_team is int:
+			saved_owner_team_id = replay_team
+		elif replay_team is float:
+			saved_owner_team_id = floori(replay_team)
+		if saved_owner_team_id <= 0:
+			var replay_players: Variant = replay_final_state.get("players", [])
+			if replay_players is Array:
+				for replay_player in replay_players:
+					if replay_player is Dictionary:
+						var replay_player_id: Variant = replay_player.get("player_id", 0)
+						var replay_player_id_value := replay_player_id if replay_player_id is int else (
+							floori(replay_player_id) if replay_player_id is float else 0)
+						if replay_player_id_value == saved_owner_id:
+							var replay_player_team: Variant = replay_player.get("team_id", 0)
+							if replay_player_team is int:
+								saved_owner_team_id = replay_player_team
+							elif replay_player_team is float:
+								saved_owner_team_id = floori(replay_player_team)
+							break
 	if saved_owner_id > 0 and not bool(replay_final_state.get("half_time_waiting", false)) \
 			and not bool(replay_final_state.get("is_finished", false)):
 		if not _runtime.has_method("restore_live_ball_possession"):
