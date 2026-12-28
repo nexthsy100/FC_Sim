@@ -146,14 +146,32 @@ func create_profile(data: Dictionary) -> bool:
 		return false
 	if not save_profile():
 		return false
-	if not SeasonSchedule.reset_progress_for_new_career():
-		var schedule_error := SeasonSchedule.load_error
+	var career_native_id := int(profile.get("native_id", 0))
+	# Reset every persisted career subsystem before exposing the new career.
+	# Each subsystem rolls back its in-memory snapshot if its own save fails.
+	if not PlayerCareerStats.reset_for_new_career():
+		load_error = "새 커리어 경기 기록 초기화 실패: " + PlayerCareerStats.load_error
 		delete_profile()
-		load_error = "새 커리어 일정 초기화 실패: " + schedule_error
-		push_error("[CareerProfile] NEW_CAREER_SCHEDULE_RESET_FAILED " + schedule_error)
+		push_error("[CareerProfile] NEW_CAREER_RESET_FAILED subsystem=PlayerCareerStats " + load_error)
 		return false
-	print("[CareerProfile] NEW_CAREER_SEASON_READY club=", club_id,
-		" current_date=", GameState.get_current_date())
+	if not PlayerCareerState.reset_for_new_career():
+		load_error = "새 커리어 선수 상태 초기화 실패: " + PlayerCareerState.load_error
+		delete_profile()
+		push_error("[CareerProfile] NEW_CAREER_RESET_FAILED subsystem=PlayerCareerState " + load_error)
+		return false
+	if not GameState.reset_for_new_career(career_native_id):
+		load_error = "새 커리어 날짜/훈련 초기화 실패: " + GameState.load_error
+		delete_profile()
+		push_error("[CareerProfile] NEW_CAREER_RESET_FAILED subsystem=GameState " + load_error)
+		return false
+	if not SeasonSchedule.reset_progress_for_new_career():
+		load_error = "새 커리어 일정 초기화 실패: " + SeasonSchedule.load_error
+		delete_profile()
+		push_error("[CareerProfile] NEW_CAREER_RESET_FAILED subsystem=SeasonSchedule " + load_error)
+		return false
+	print("[CareerProfile] NEW_CAREER_RESET_COMPLETE club=", club_id,
+		" native_id=", career_native_id, " fixtures=", SeasonSchedule.fixtures.size(),
+		" matches=0 current_date=", GameState.get_current_date())
 	return true
 
 func _has_valid_source_attributes(value: Dictionary) -> bool:
