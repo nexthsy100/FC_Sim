@@ -137,7 +137,7 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 				or schedule_commit_source.contains("GameState.set_progressed_through_date("):
 			failures.append("schedule fixture simulation must not advance or rewrite the career calendar")
 		if not schedule_ui_source.contains('Callable(self, "_on_simulation_progress"), "", 0, false)'):
-			failures.append("schedule historical simulation does not enable allow_past_date")
+			failures.append("schedule simulation must explicitly reject past dates in the runner")
 		if not schedule_ui_source.contains("func _is_selected_date_simulation_complete() -> bool:"):
 			failures.append("schedule UI does not block repeat simulation for completed dates")
  		# Schedule simulation records fixtures only; date persistence is owned by Career Home.
