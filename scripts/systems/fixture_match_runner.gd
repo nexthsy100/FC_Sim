@@ -918,8 +918,18 @@ func restart_pending_live_fixture(fixture_id: String) -> Dictionary:
 
 
 func _pending_recovery_last_ball_owner(recovery: Dictionary) -> Dictionary:
-	var owner_id := int(recovery.get("last_ball_owner_id", 0))
-	var team_id := int(recovery.get("last_ball_owner_team_id", 0))
+	var owner_id := 0
+	var team_id := 0
+	var saved_owner: Variant = recovery.get("last_ball_owner_id", 0)
+	var saved_team: Variant = recovery.get("last_ball_owner_team_id", 0)
+	if saved_owner is int:
+		owner_id = saved_owner
+	elif saved_owner is float:
+		owner_id = floori(saved_owner)
+	if saved_team is int:
+		team_id = saved_team
+	elif saved_team is float:
+		team_id = floori(saved_team)
 	# Migrate older journals, whose last signature still contains the live
 	# ball owner but not the dedicated possession fields.
 	if owner_id <= 0:
@@ -927,13 +937,28 @@ func _pending_recovery_last_ball_owner(recovery: Dictionary) -> Dictionary:
 		if signature is Dictionary:
 			var ball: Variant = signature.get("ball", {})
 			if ball is Dictionary:
-				owner_id = int(ball.get("owner_id", 0))
+				var legacy_owner: Variant = ball.get("owner_id", 0)
+				if legacy_owner is int:
+					owner_id = legacy_owner
+				elif legacy_owner is float:
+					owner_id = floori(legacy_owner)
 			var players: Variant = signature.get("players", [])
 			if owner_id > 0 and players is Array:
 				for player in players:
-					if player is Dictionary and int(player.get("player_id", 0)) == owner_id:
-						team_id = int(player.get("team_id", 0))
-						break
+					if player is Dictionary:
+						var player_id: Variant = player.get("player_id", 0)
+						var player_id_value := 0
+						if player_id is int:
+							player_id_value = player_id
+						elif player_id is float:
+							player_id_value = floori(player_id)
+						if player_id_value == owner_id:
+							var saved_player_team: Variant = player.get("team_id", 0)
+							if saved_player_team is int:
+								team_id = saved_player_team
+							elif saved_player_team is float:
+								team_id = floori(saved_player_team)
+							break
 	return {"owner_id": owner_id, "team_id": team_id}
 
 
