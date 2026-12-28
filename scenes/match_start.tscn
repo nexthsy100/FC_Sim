@@ -187,20 +187,41 @@ size_flags_horizontal = 3
 disabled = true
 text = "드리블"
 
-[node name="ActionStatus" type="Label" parent="SafeArea/Content" unique_id=770338961]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.663, 0.741, 0.808, 1)
-theme_override_font_sizes/font_size = 12
-text = "내 선수가 공을 소유하면 행동을 선택할 수 있습니다."
-
 [node name="Status" type="Label" parent="SafeArea/Content" unique_id=1179623761]
 layout_mode = 2
 text = "경기 엔진 연결 확인 중..."
 autowrap_mode = 3
 
-[node name="Event" type="Control" parent="SafeArea/Content" unique_id=1796045861]
+[node name="Event" type="PanelContainer" parent="SafeArea/Content" unique_id=1796045861]
 custom_minimum_size = Vector2(0, 360)
 layout_mode = 2
+theme_override_styles/panel = SubResource("PanelStyle")
+
+[node name="EventColumn" type="VBoxContainer" parent="SafeArea/Content/Event"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="EventTitle" type="Label" parent="SafeArea/Content/Event/EventColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.843, 0.714, 0.42, 1)
+theme_override_font_sizes/font_size = 16
+text = "경기 중계"
+
+[node name="EventScroll" type="ScrollContainer" parent="SafeArea/Content/Event/EventColumn"]
+custom_minimum_size = Vector2(0, 300)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="EventList" type="VBoxContainer" parent="SafeArea/Content/Event/EventColumn/EventScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="EmptyEventMessage" type="Label" parent="SafeArea/Content/Event/EventColumn/EventScroll/EventList"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.663, 0.741, 0.808, 1)
+text = "실제 경기 이벤트가 발생하면 여기에 표시됩니다."
+autowrap_mode = 3
 
 [node name="StartButton" type="Button" parent="SafeArea/Content" unique_id=1381633675]
 custom_minimum_size = Vector2(0, 58)
