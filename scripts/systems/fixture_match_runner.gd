@@ -178,9 +178,25 @@ func _recovery_snapshot_signature(snapshot: Dictionary) -> String:
 	})
 
 
+func _recovery_signature_without_ball(signature_json: String) -> String:
+	var parsed: Variant = JSON.parse_string(signature_json)
+	if parsed is Dictionary:
+		parsed.erase("ball")
+		return JSON.stringify(parsed)
+	return signature_json
+
+
+func _recovery_signatures_match(expected_json: String, actual_json: String) -> bool:
+	return _recovery_signature_without_ball(expected_json) == _recovery_signature_without_ball(actual_json)
+
+
 func _first_recovery_signature_difference(expected_json: String, actual_json: String) -> String:
 	var expected: Variant = JSON.parse_string(expected_json)
 	var actual: Variant = JSON.parse_string(actual_json)
+	if expected is Dictionary:
+		expected.erase("ball")
+	if actual is Dictionary:
+		actual.erase("ball")
 	return _find_recovery_signature_difference(expected, actual, "$")
 
 
@@ -222,6 +238,8 @@ func _record_live_recovery_snapshot(snapshot: Dictionary) -> bool:
 	var command_count := commands.size()
 	var signature := _recovery_snapshot_signature(snapshot)
 	_live_recovery["last_snapshot_signature"] = signature
+	_live_recovery["last_ball_owner_id"] = int(snapshot.get("last_ball_owner_id", 0))
+	_live_recovery["last_ball_owner_team_id"] = int(snapshot.get("last_ball_owner_team_id", 0))
 	_live_recovery["checkpoint_command_count"] = command_count
 
 	# Keep replay checkpoints so a later recovery can identify the first
@@ -901,6 +919,26 @@ func restart_pending_live_fixture(fixture_id: String) -> Dictionary:
 	return restarted
 
 
+func _pending_recovery_last_ball_owner(recovery: Dictionary) -> Dictionary:
+	var owner_id := int(recovery.get("last_ball_owner_id", 0))
+	var team_id := int(recovery.get("last_ball_owner_team_id", 0))
+	# Migrate older journals, whose last signature still contains the live
+	# ball owner but not the dedicated possession fields.
+	if owner_id <= 0:
+		var signature: Variant = JSON.parse_string(str(recovery.get("last_snapshot_signature", "")))
+		if signature is Dictionary:
+			var ball: Variant = signature.get("ball", {})
+			if ball is Dictionary:
+				owner_id = int(ball.get("owner_id", 0))
+			var players: Variant = signature.get("players", [])
+			if owner_id > 0 and players is Array:
+				for player in players:
+					if player is Dictionary and int(player.get("player_id", 0)) == owner_id:
+						team_id = int(player.get("team_id", 0))
+						break
+	return {"owner_id": owner_id, "team_id": team_id}
+
+
 func restore_pending_live_fixture() -> Dictionary:
 	var recovery := _read_live_recovery()
 	if recovery.is_empty():
@@ -918,6 +956,7 @@ func restore_pending_live_fixture() -> Dictionary:
 	var seed := str(seed_number)
 	if fixture_id.is_empty() or match_date.is_empty() or home_id.is_empty() or away_id.is_empty() 			or payload_json.is_empty() or seed_number <= 0:
 		return _live_failure("pending_live_recovery_header_invalid")
+	var saved_possession := _pending_recovery_last_ball_owner(recovery)
 	_replaying_live_recovery = true
 	var raw := str(_runtime.call("begin_live_fixture", fixture_id, match_date, home_id, away_id, payload_json, seed))
 	var snapshot: Variant = JSON.parse_string(raw)
@@ -991,7 +1030,7 @@ func restore_pending_live_fixture() -> Dictionary:
 			expected_at_count = expected_signature
 		if not expected_at_count.is_empty():
 			var actual_signature := _recovery_snapshot_signature(command_result)
-			if expected_at_count != actual_signature:
+			if not _recovery_signatures_match(expected_at_count, actual_signature):
 				var difference := _first_recovery_signature_difference(expected_at_count, actual_signature)
 				push_error("[FixtureMatchRunner] LIVE_RECOVERY_CHECKPOINT_DIFF fixture_id=" + fixture_id
 					+ " command_count=" + str(replay_command_count)
@@ -1002,6 +1041,23 @@ func restore_pending_live_fixture() -> Dictionary:
 					+ str(replay_command_count) + " difference=" + difference)
 		if index > 0 and index % 24 == 0:
 			await get_tree().process_frame
+	var saved_owner_id := int(saved_possession.get("owner_id", 0))
+	var saved_owner_team_id := int(saved_possession.get("team_id", 0))
+	if saved_owner_id > 0:
+		var possession_raw := str(_runtime.call("restore_live_ball_possession",
+			session_id, saved_owner_id, saved_owner_team_id))
+		var possession_result: Variant = JSON.parse_string(possession_raw)
+		if not possession_result is Dictionary or not bool(possession_result.get("possession_restored", false)):
+			_replaying_live_recovery = false
+			_cancel_live_session(session_id)
+			return _live_failure("pending_live_recovery_possession_restore_failed: " + possession_raw.left(500))
+		print("[FixtureMatchRunner] LIVE_RECOVERY_POSSESSION_RESTORED fixture_id=", fixture_id,
+			" saved_owner_id=", saved_owner_id, " saved_team_id=", saved_owner_team_id,
+			" assigned_owner_id=", int(possession_result.get("restored_owner_id", 0)),
+			" saved_ball_coordinates_used=false")
+	else:
+		print("[FixtureMatchRunner] LIVE_RECOVERY_POSSESSION_RESTORE_SKIPPED fixture_id=", fixture_id,
+			" reason=no_saved_last_owner")
 	var final_raw := str(_runtime.call("get_live_fixture_snapshot", session_id))
 	var final_snapshot: Variant = JSON.parse_string(final_raw)
 	_replaying_live_recovery = false
