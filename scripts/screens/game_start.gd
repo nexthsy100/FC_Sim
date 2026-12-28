@@ -28,7 +28,7 @@ func _continue_career() -> void:
 		_show_pending_live_recovery()
 		return
 	if CareerProfile.has_profile():
-		get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
+		get_tree().call_deferred("change_scene_to_file", "res://scenes/career_lobby.tscn")
 	else:
 		continue_button.visible = false
 		delete_button.visible = false
@@ -65,7 +65,7 @@ func _on_pending_recovery_continue(dialog: ConfirmationDialog) -> void:
 	FixtureMatchRunner.set_pending_recovery_action("continue")
 	var pending := FixtureMatchRunner.get_pending_live_recovery()
 	SeasonSchedule.set_selected_fixture_id(str(pending.get("fixture_id", "")))
-	get_tree().change_scene_to_file("res://scenes/match_start.tscn")
+	get_tree().call_deferred("change_scene_to_file", "res://scenes/match_start.tscn")
 
 
 func _on_pending_recovery_custom_action(action: String, dialog: ConfirmationDialog) -> void:
@@ -84,14 +84,14 @@ func _on_pending_recovery_custom_action(action: String, dialog: ConfirmationDial
 	print("[CareerUI] PENDING_LIVE_FORFEIT_SAVED fixture_id=", fixture_id,
 		" score=", int(saved_result.get("home_score", 0)), "-",
 		int(saved_result.get("away_score", 0)))
-	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
+	get_tree().call_deferred("change_scene_to_file", "res://scenes/career_lobby.tscn")
 
 
 func _start_new_career() -> void:
-	get_tree().change_scene_to_file("res://scenes/player_creation.tscn")
+	get_tree().call_deferred("change_scene_to_file", "res://scenes/player_creation.tscn")
 
 func _open_match_diagnostics() -> void:
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	get_tree().call_deferred("change_scene_to_file", "res://scenes/main.tscn")
 
 func _show_delete_confirmation() -> void:
 	_pending_popup_action = "delete_career"
