@@ -170,6 +170,16 @@ func _configure_simulation_runtime() -> void:
 	print("[ScheduleUI] NATIVE_RUNTIME_CONFIGURED schedule_api=true")
 
 
+func _is_selected_date_simulation_complete() -> bool:
+	var rows: Array = _fixtures_by_date.get(_selected_date, [])
+	if rows.is_empty():
+		return false
+	for fixture in rows:
+		if str(fixture.get("status", "scheduled")) != "completed":
+			return false
+	return true
+
+
 func _update_simulation_controls() -> void:
 	if _simulation_busy:
 		simulate_button.disabled = true
@@ -177,11 +187,14 @@ func _update_simulation_controls() -> void:
 	var current_date := GameState.get_current_date()
 	var is_past := _selected_date < current_date
 	var is_not_today := _selected_date != current_date
-	simulate_button.disabled = is_past or is_not_today or not _runner_configured or _simulation_busy
+	var is_complete := _is_selected_date_simulation_complete()
+	simulate_button.disabled = is_past or is_not_today or is_complete or not _runner_configured
 	if is_past:
 		simulation_status.text = "이미 진행한 날짜입니다. 현재 날짜: " + current_date
 	elif is_not_today:
 		simulation_status.text = "날짜 진행은 커리어 홈에서 하루씩 처리합니다. 현재 날짜: " + current_date
+	elif is_complete:
+		simulation_status.text = "선택 날짜의 모든 경기가 완료되었습니다."
 	elif _runner_configured:
 		simulation_status.text = "현재 날짜의 미완료 K1/K2 경기 전체를 진행합니다. 우리 구단 경기도 포함됩니다."
 	else:
@@ -287,7 +300,8 @@ func _commit_selected_date_to_career_clock() -> bool:
 			+ " error=" + str(GameState.load_error))
 		return false
 	var selected_unix := Time.get_unix_time_from_datetime_string(_selected_date + "T00:00:00")
-	var next_date := Time.get_datetime_string_from_unix_time(selected_unix + 86400, false)
+	var next_datetime := Time.get_datetime_string_from_unix_time(selected_unix + 86400, false)
+	var next_date := next_datetime.substr(0, 10)
 	if not GameState.set_current_date(next_date):
 		push_error("[ScheduleUI] DATE_SIMULATION_NEXT_DATE_SAVE_FAILED date=" + next_date
 			+ " error=" + str(GameState.load_error))
