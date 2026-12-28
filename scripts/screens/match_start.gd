@@ -479,10 +479,20 @@ func _match_event_arguments(raw_description: String) -> Array[int]:
 		return values
 	var argument_text := raw_description.substr(open_index + 1, close_index - open_index - 1)
 	for argument in argument_text.split(",", false):
-		var value := str(argument).strip_edges()
-		if value.is_valid_int():
-			values.append(int(value))
+		var value := _extract_first_integer(str(argument))
+		if value > 0:
+			values.append(value)
 	return values
+
+
+func _extract_first_integer(source: String) -> int:
+	var digits := ""
+	for character in source:
+		if character.is_valid_int():
+			digits += character
+		elif not digits.is_empty():
+			break
+	return int(digits) if not digits.is_empty() else 0
 
 
 func _match_event_presentation(event_name: String, category: String) -> Dictionary:
@@ -508,10 +518,9 @@ func _translate_match_event(category: String, raw_description: String) -> String
 	var event_name := _match_event_name(raw_description)
 	var arguments := _match_event_arguments(raw_description)
 	var player_id := 0
-	if event_name == "Goal" and raw_description.contains("goalscorer_player_id: "):
-		var goal_id_text := raw_description.split("goalscorer_player_id: ", false, 1)[1].split(",", false, 1)[0].strip_edges()
-		if goal_id_text.is_valid_int():
-			player_id = int(goal_id_text)
+	if event_name == "Goal" and raw_description.contains("goalscorer_player_id:"):
+		var goal_id_fragment := raw_description.split("goalscorer_player_id:", false, 1)[1]
+		player_id = _extract_first_integer(goal_id_fragment)
 	elif not arguments.is_empty():
 		player_id = arguments[0]
 
