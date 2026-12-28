@@ -118,6 +118,48 @@ mod fm_position_mapping_tests {
     }
 
     #[test]
+    fn career_player_float_body_values_survive_native_roster_injection() {
+        use super::{build_kleague_squad_with_states_and_players, KLEAGUE_PLAYERS_JSON};
+        use chrono::NaiveDate;
+
+        let player_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime player DB parses");
+        let source = player_doc["players"].as_array().unwrap().iter()
+            .find(|row| row.get("club_id").and_then(|v| v.as_str()) == Some("SUWON_BLUEWINGS")
+                && row.get("source_attributes").is_some()
+                && row.get("position").and_then(|v| v.as_str()) != Some("GK"))
+            .expect("Suwon outfield source profile exists");
+
+        // Godot's JSON bridge can serialize integral Variant values as 200.0/110.0.
+        // This exercises the exact __career_player payload -> roster row -> Player path.
+        let career = serde_json::json!({
+            "native_id": 4_294_110_591_u32,
+            "club_id": "SUWON_BLUEWINGS",
+            "name": "Body Measurement Integration Test",
+            "position": "FW",
+            "position_code": "ST",
+            "fm_positions": ["ST"],
+            "fm_position_levels": {"ST": 20},
+            "height_cm": 200.0,
+            "weight_kg": 110.0,
+            "age": 18.0,
+            "shirt_number": 99.0,
+            "source_attributes": source["source_attributes"].clone()
+        });
+        let states = serde_json::json!({"__career_player": career});
+        let date = NaiveDate::from_ymd_opt(2027, 3, 1).unwrap();
+        let (_, players) = build_kleague_squad_with_states_and_players(
+            "SUWON_BLUEWINGS", 1, date, &states
+        ).expect("career player roster injection succeeds");
+        let player = players.get(&4_294_110_591_u32)
+            .expect("career player is hydrated into native Open Football roster");
+        assert_eq!(player.player_attributes.height, 200,
+            "native Player must retain 200cm from an integral floating JSON number");
+        assert_eq!(player.player_attributes.weight, 110,
+            "native Player must retain 110kg from an integral floating JSON number");
+    }
+
+    #[test]
     fn body_attribute_source_values_map_to_open_football_native_skills() {
         use super::build_fm_skills;
 
@@ -2274,8 +2316,8 @@ fn build_fm_player_for_selection(
     // records representative source-to-engine values; full attribute dumps are
     // intentionally excluded from per-player match startup logs.
 
-    let height = row.get("height_cm").and_then(|v| v.as_u64()).unwrap_or(180).clamp(130, 220) as u8;
-    let weight = row.get("weight_kg").and_then(|v| v.as_u64()).unwrap_or(75).clamp(35, 150) as u8;
+    let height = row.get("height_cm").and_then(json_number_to_u64_exact).unwrap_or(180).clamp(130, 220) as u8;
+    let weight = row.get("weight_kg").and_then(json_number_to_u64_exact).unwrap_or(75).clamp(35, 150) as u8;
 
     let mut player = PlayerBuilder::new()
         .id(player_id)
@@ -2382,6 +2424,14 @@ fn build_fm_player_for_selection(
         if let Some(completed) = saved_training.get("sessions_completed").and_then(|value| value.as_u64()) {
             player.training.sessions_completed = completed.min(u16::MAX as u64) as u16;
         }
+    }
+
+    if is_career_player {
+        fc_print!("[FC_Sim][CareerBodySkillRuntimeObject] player={} native_id={} height_cm={} weight_kg={} acceleration={:.3} agility={:.3} balance={:.3} jumping={:.3} strength={:.3} heading={:.3}",
+            name, player_id, player.player_attributes.height, player.player_attributes.weight,
+            player.skills.physical.acceleration, player.skills.physical.agility,
+            player.skills.physical.balance, player.skills.physical.jumping,
+            player.skills.physical.strength, player.skills.technical.heading);
     }
 
     // Open Football's native manager-pin is honored only in competitive
@@ -2820,10 +2870,10 @@ fn build_kleague_squad_with_states_and_players(club_id: &str, team_id: u32, matc
             "position_code": fallback_position,
             "fm_positions": fm_positions,
             "fm_position_levels": fm_position_levels,
-            "height_cm": career.get("height_cm").and_then(|v| v.as_u64()).unwrap_or(180),
-            "weight_kg": career.get("weight_kg").and_then(|v| v.as_u64()).unwrap_or(75),
-            "age": career.get("age").and_then(|v| v.as_u64()).unwrap_or(18),
-            "shirt_number": career.get("shirt_number").and_then(|v| v.as_u64()).unwrap_or(99),
+            "height_cm": career.get("height_cm").and_then(json_number_to_u64_exact).unwrap_or(180),
+            "weight_kg": career.get("weight_kg").and_then(json_number_to_u64_exact).unwrap_or(75),
+            "age": career.get("age").and_then(json_number_to_u64_exact).unwrap_or(18),
+            "shirt_number": career.get("shirt_number").and_then(json_number_to_u64_exact).unwrap_or(99),
             "is_real_player": true,
             "is_career_player": true,
             "source_attributes": attributes,
