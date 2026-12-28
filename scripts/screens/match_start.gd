@@ -33,6 +33,10 @@ var _live_accumulator := 0.0
 var _live_markers: Dictionary = {}
 var _player_shirt_numbers: Dictionary = {}
 var _player_names: Dictionary = {}
+var _player_team_ids: Dictionary = {}
+var _commentary_team_names: Dictionary = {}
+var _commentary_last_restart_origin := ""
+var _commentary_restart_initialized := false
 var _commentary_last_period := ""
 var _commentary_half_time_reported := false
 var _commentary_full_time_reported := false
@@ -171,12 +175,17 @@ func _on_dribble_pressed() -> void:
 func _cache_preview_shirt_numbers(preview: Dictionary) -> void:
 	_player_shirt_numbers.clear()
 	_player_names.clear()
+	_player_team_ids.clear()
+	_commentary_team_names.clear()
+	_commentary_team_names[1] = str(TestDatabase.get_team(str(_fixture.get("home_club_id", ""))).get("name", "홈팀"))
+	_commentary_team_names[2] = str(TestDatabase.get_team(str(_fixture.get("away_club_id", ""))).get("name", "원정팀"))
 	for team_key in ["home", "away"]:
 		var team: Variant = preview.get(team_key, {})
 		if not team is Dictionary:
 			continue
 		# Include substitutes too, so later substitutions and their passes can
 		# still be narrated with real player names.
+		var team_id := 1 if team_key == "home" else 2
 		for roster_key in ["starters", "substitutes"]:
 			var roster: Variant = team.get(roster_key, [])
 			if not roster is Array:
@@ -188,6 +197,7 @@ func _cache_preview_shirt_numbers(preview: Dictionary) -> void:
 				var shirt_number := int(player.get("shirt_number", 0))
 				var player_name := str(player.get("name", "")).strip_edges()
 				if player_id > 0:
+					_player_team_ids[player_id] = team_id
 					if shirt_number > 0:
 						_player_shirt_numbers[player_id] = shirt_number
 					if not player_name.is_empty():
@@ -369,7 +379,49 @@ func _append_live_events(snapshot: Dictionary) -> void:
 				readable_description,
 				_match_event_presentation(event_name, category)
 			)
+	_append_restart_commentary(snapshot)
 	_append_match_phase_commentary(snapshot)
+
+
+func _append_restart_commentary(snapshot: Dictionary) -> void:
+	# Restart origin changes only when play enters a new dead-ball restart.
+	var origin := str(snapshot.get("restart_origin", "")).strip_edges()
+	if not _commentary_restart_initialized:
+		_commentary_last_restart_origin = origin
+		_commentary_restart_initialized = true
+		return
+	if origin == _commentary_last_restart_origin:
+		return
+	_commentary_last_restart_origin = origin
+	var normalized := origin.to_lower().replace("_", "").replace(" ", "")
+	var message := ""
+	if normalized.contains("throwin"):
+		message = _restart_team_message(snapshot, "쓰로인")
+	elif normalized.contains("corner"):
+		message = _restart_team_message(snapshot, "코너킥")
+	elif normalized.contains("goalkick"):
+		message = _restart_team_message(snapshot, "골킥")
+	elif normalized.contains("freekick"):
+		message = _restart_team_message(snapshot, "프리킥")
+	elif normalized.contains("penalty"):
+		message = _restart_team_message(snapshot, "페널티킥")
+	if not message.is_empty():
+		var is_penalty := normalized.contains("penalty")
+		_append_commentary_row(
+			maxi(0, int(snapshot.get("match_clock_ms", 0))),
+			message,
+			{"featured": is_penalty, "kind": "goal", "title": "PENALTY" if is_penalty else ""}
+		)
+
+
+func _restart_team_message(snapshot: Dictionary, restart_name: String) -> String:
+	var ball: Variant = snapshot.get("ball", {})
+	var taker_id := int(ball.get("owner_id", 0)) if ball is Dictionary else 0
+	var team_id := int(_player_team_ids.get(taker_id, 0))
+	var team_name := str(_commentary_team_names.get(team_id, ""))
+	if not team_name.is_empty():
+		return "%s의 %s입니다." % [team_name, restart_name]
+	return "%s입니다." % restart_name
 
 
 func _append_match_phase_commentary(snapshot: Dictionary) -> void:
@@ -535,12 +587,12 @@ func _translate_match_event(category: String, raw_description: String) -> String
 		"Assist":
 			return "%s의 도움으로 기록됩니다." % player_name if not player_name.is_empty() else ""
 		"PassCompleted":
-			# Keep the real passer/receiver link, but never show an anonymous pass.
-			# The event parser accepts both tuple-style and struct-style Debug output.
+			# Open Football emits PassCompleted(receiver_id, passer_id).
+			# Keep the actual direction; do not reverse the two player names.
 			if arguments.size() < 2:
 				return ""
-			var passer_id := arguments[0]
-			var receiver_id := arguments[1]
+			var receiver_id := arguments[0]
+			var passer_id := arguments[1]
 			var passer_name := str(_player_names.get(passer_id, ""))
 			var receiver_name := str(_player_names.get(receiver_id, ""))
 			if passer_name.is_empty() or receiver_name.is_empty() or passer_id == receiver_id:
@@ -562,20 +614,28 @@ func _translate_match_event(category: String, raw_description: String) -> String
 			return "%s의 핸드볼 반칙입니다." % player_name if not player_name.is_empty() else ""
 		"Caution", "YellowCard":
 			return "%s, 옐로카드를 받습니다." % player_name if not player_name.is_empty() else ""
-		"Foul":
-			return "%s의 파울입니다." % player_name if not player_name.is_empty() else ""
+		"Foul", "CommitFoul":
+			return "%s의 파울입니다." % player_name if not player_name.is_empty() else "파울이 선언됩니다."
+		"PutOut":
+			return "공이 터치라인 밖으로 나갑니다."
 		"Tackle":
 			return "%s, 태클로 공을 따냅니다." % player_name if not player_name.is_empty() else ""
-		"Save", "Saved":
+		"Save", "Saved", "CaughtBall":
 			return "%s, 선방합니다." % player_name if not player_name.is_empty() else "골키퍼의 선방!"
+		"Howler":
+			return "%s, 골키퍼의 실수입니다." % player_name if not player_name.is_empty() else "골키퍼의 실수입니다."
 		"Shot", "Shoot", "ShotOnTarget":
 			return "%s의 슈팅!" % player_name if not player_name.is_empty() else ""
 		"ShotOffTarget":
 			return "%s의 슈팅이 골문을 벗어납니다." % player_name if not player_name.is_empty() else ""
-		"Corner":
+		"Corner", "CornerKick":
 			return "코너킥이 선언됩니다."
-		"FreeKick":
+		"FreeKick", "DirectFreeKick":
 			return "프리킥이 선언됩니다."
+		"GoalKick":
+			return "골킥입니다."
+		"ThrowIn":
+			return "쓰로인입니다."
 		"Penalty":
 			return "페널티킥!"
 		"RedCard":
