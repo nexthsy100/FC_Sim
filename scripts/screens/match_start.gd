@@ -678,11 +678,16 @@ func _translate_match_event(category: String, raw_description: String) -> String
 
 
 func _scroll_event_feed_to_bottom() -> void:
-	if _event_scroll == null:
+	if _event_scroll == null or not is_instance_valid(_event_scroll):
+		return
+	# Wait until the VBoxContainer and ScrollContainer have recalculated their
+	# minimum sizes; otherwise the scrollbar max_value can still be stale.
+	await get_tree().process_frame
+	if _event_scroll == null or not is_instance_valid(_event_scroll):
 		return
 	var scroll_bar := _event_scroll.get_v_scroll_bar()
 	if scroll_bar != null:
-		_event_scroll.scroll_vertical = int(scroll_bar.max_value)
+		_event_scroll.scroll_vertical = int(ceil(scroll_bar.max_value))
 
 
 func _update_action_controls(snapshot: Dictionary) -> void:
