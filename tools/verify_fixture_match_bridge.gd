@@ -190,14 +190,18 @@ func _verify_daily_progression_source(failures: Array[String]) -> void:
 		"daily_fixture_player_state_verification_failed",
 		"PlayerCareerState.save_state()",
 		"has_applied_fixture_physical_state(fixture_id)",
-		"DAILY_PROGRESS_DAY_COMMITTED"
+		"DAILY_PROGRESS_DAY_COMMITTED",
+		"func cancel_daily_progression() -> void:",
+		"DAILY_PROGRESS_DAY_COOLDOWN_SECONDS := 1.0",
+		"DAILY_PROGRESS_STOPPED",
+		"create_timer(DAILY_PROGRESS_DAY_COOLDOWN_SECONDS / 10.0)"
 	]:
 		if not runner_source.contains(token):
 			failures.append("daily progression runner rule missing: " + token)
 	for token in ["func get_progressed_through_date()", "func set_progressed_through_date(date_value: String)", '"progressed_through_date": "2026-12-31"', "if str(fixture.get(\"home_club_id\", \"\")) == career_club_id", "or str(fixture.get(\"away_club_id\", \"\")) == career_club_id"]:
 		if not state_source.contains(token):
 			failures.append("daily progression cursor missing: " + token)
-	for token in ["DailyProgressButton", "FixtureMatchRunner.advance_career_until_match(", "DAILY_PROGRESS_MATCH_READY"]:
+	for token in ["DailyProgressButton", "FixtureMatchRunner.advance_career_until_match(", "DAILY_PROGRESS_MATCH_READY", "FixtureMatchRunner.cancel_daily_progression()", "진행을 정지했습니다. 현재 날짜"]:
 		if not lobby_source.contains(token):
 			failures.append("career home daily progression action missing: " + token)
 	if not lobby_scene.contains('[node name="DailyProgressButton"') or not lobby_scene.contains('[node name="DailyProgressStatus"'):
