@@ -855,6 +855,35 @@ func start_live_second_half(session_id: int) -> Dictionary:
 	return {"success": true, "snapshot": parsed}
 
 
+
+## Starts the pending fixture from its original lineups and settings with a fresh RNG seed.
+## The old recovery journal is restored if the new session cannot be created.
+func restart_pending_live_fixture(fixture_id: String) -> Dictionary:
+	var previous_recovery := _read_live_recovery()
+	if previous_recovery.is_empty() or str(previous_recovery.get("fixture_id", "")) != fixture_id:
+		return _live_failure("pending_restart_recovery_not_found")
+	if not PlayerCareerStats.get_match_record(fixture_id).is_empty():
+		return _live_failure("pending_restart_fixture_already_has_saved_result")
+	var preserved_recovery := previous_recovery.duplicate(true)
+	print("[FixtureMatchRunner] LIVE_RECOVERY_NEW_SEED_RESTART_REQUESTED fixture_id=",
+		fixture_id, " previous_seed=", str(preserved_recovery.get("seed", "unknown")))
+	var restarted := begin_live_fixture(fixture_id)
+	if not bool(restarted.get("success", false)):
+		_live_recovery = preserved_recovery
+		if not _save_live_recovery():
+			push_error("[FixtureMatchRunner] LIVE_RECOVERY_OLD_JOURNAL_RESTORE_FAILED fixture_id=" + fixture_id)
+			return _live_failure("pending_restart_failed_and_old_recovery_restore_failed: "
+				+ str(restarted.get("error", "unknown")))
+		push_error("[FixtureMatchRunner] LIVE_RECOVERY_NEW_SEED_RESTART_FAILED_OLD_JOURNAL_PRESERVED fixture_id="
+			+ fixture_id + " reason=" + str(restarted.get("error", "unknown")))
+		return restarted
+	var snapshot: Dictionary = restarted.get("snapshot", {})
+	print("[FixtureMatchRunner] LIVE_RECOVERY_NEW_SEED_RESTARTED fixture_id=", fixture_id,
+		" new_seed=", str(snapshot.get("seed", restarted.get("seed", "unknown"))),
+		" session_id=", str(snapshot.get("session_id", 0)))
+	return restarted
+
+
 func restore_pending_live_fixture() -> Dictionary:
 	var recovery := _read_live_recovery()
 	if recovery.is_empty():
