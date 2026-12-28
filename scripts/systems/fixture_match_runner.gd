@@ -50,11 +50,16 @@ func configure(runtime: Object) -> bool:
 		"cancel_live_fixture",
 		"finish_live_fixture"
 	]
+	var missing_methods: Array[String] = []
 	for method_name in required_methods:
 		if not runtime.has_method(method_name):
-			push_error("[FixtureMatchRunner] Native fixture API missing: " + method_name)
-			return false
+			missing_methods.append(method_name)
+	if not missing_methods.is_empty():
+		push_error("[FixtureMatchRunner] Native fixture API missing methods=" + str(missing_methods)
+			+ " ; rebuild native\\build_windows.bat and verify the Release DLL")
+		return false
 	_runtime = runtime
+	print("[FixtureMatchRunner] NATIVE_RUNTIME_CONFIGURED methods=", required_methods.size())
 	return true
 
 
