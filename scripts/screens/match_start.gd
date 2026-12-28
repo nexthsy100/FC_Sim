@@ -416,10 +416,15 @@ func _append_restart_commentary(snapshot: Dictionary) -> void:
 
 func _restart_team_message(snapshot: Dictionary, restart_name: String) -> String:
 	var ball: Variant = snapshot.get("ball", {})
-	var taker_id: int = 0
+	var taker_id := 0
 	if ball is Dictionary:
-		taker_id = ball.get("owner_id", 0)
-	var team_id: int = _player_team_ids.get(taker_id, 0)
+		var owner_value: Variant = ball.get("owner_id")
+		if owner_value is int:
+			taker_id = owner_value
+	var team_id := 0
+	var team_value: Variant = _player_team_ids.get(taker_id)
+	if team_value is int:
+		team_id = team_value
 	var team_name := str(_commentary_team_names.get(team_id, ""))
 	if not team_name.is_empty():
 		return "%s의 %s입니다." % [team_name, restart_name]
