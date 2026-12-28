@@ -95,7 +95,7 @@ func _show_simulation_popup() -> void:
 	_simulation_popup_count.text = "경기 준비 중"
 	_simulation_popup_progress.max_value = 1
 	_simulation_popup_progress.value = 0
-	_simulation_popup_fixture.text = "선택 날짜의 다른 구단 경기"
+	_simulation_popup_fixture.text = "선택 날짜의 K1/K2 전체 경기"
 	_simulation_popup_status.text = "시뮬레이션을 준비하고 있습니다."
 
 
@@ -166,7 +166,7 @@ func _configure_simulation_runtime() -> void:
 		return
 	_runner_configured = true
 	_runtime_configuration_error = ""
-	simulation_status.text = "선택한 날짜의 다른 구단 경기만 진행합니다. 우리 구단 경기는 직접 플레이합니다."
+	simulation_status.text = "선택한 날짜의 K1/K2 전체 경기를 시뮬레이션합니다. 우리 구단 경기도 포함됩니다."
 	print("[ScheduleUI] NATIVE_RUNTIME_CONFIGURED schedule_api=true")
 
 
@@ -183,7 +183,7 @@ func _update_simulation_controls() -> void:
 	elif is_not_today:
 		simulation_status.text = "날짜 진행은 커리어 홈에서 하루씩 처리합니다. 현재 날짜: " + current_date
 	elif _runner_configured:
-		simulation_status.text = "현재 날짜의 미완료 경기만 진행합니다. 우리 구단 경기는 제외됩니다."
+		simulation_status.text = "현재 날짜의 미완료 K1/K2 경기 전체를 진행합니다. 우리 구단 경기도 포함됩니다."
 	else:
 		simulation_status.text = "경기 엔진 연결 필요: " + _runtime_configuration_error
 
@@ -222,7 +222,7 @@ func _on_simulate_pressed() -> void:
 	_simulation_busy = true
 	simulate_button.disabled = true
 	simulation_progress.value = 0
-	simulation_status.text = "선택 날짜의 다른 구단 경기를 준비하고 있습니다."
+	simulation_status.text = "선택 날짜의 K1/K2 전체 경기를 준비하고 있습니다."
 	_show_simulation_popup()
 	# Render the popup before starting the frame-sliced native match session.
 	await get_tree().process_frame
