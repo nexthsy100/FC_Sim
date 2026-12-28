@@ -123,8 +123,10 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 	else:
 		if not schedule_ui_source.contains("var _runner_configured := false"):
 			failures.append("schedule UI does not track FixtureMatchRunner configuration state")
-		if not schedule_ui_source.contains("is_future or is_complete or not _runner_configured"):
-			failures.append("schedule simulation does not allow incomplete historical dates while blocking future dates")
+		if not schedule_ui_source.contains("is_past or not has_fixtures or is_complete or not _runner_configured") \
+				or not schedule_ui_source.contains("과거 날짜는 시뮬레이션할 수 없습니다.") \
+				or not schedule_ui_source.contains("선택 날짜의 K1/K2 예정 경기를 진행합니다.") :
+			failures.append("schedule simulation must block past dates and allow today/future dates with fixtures")
 		var schedule_commit_start := schedule_ui_source.find("func _commit_selected_date_to_career_clock() -> bool:")
 		var schedule_commit_end := schedule_ui_source.find("\n\nfunc ", schedule_commit_start + 1)
 		var schedule_commit_source := schedule_ui_source.substr(schedule_commit_start,
