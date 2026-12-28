@@ -6,7 +6,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-if not defined GODOT_EXE set "GODOT_EXE=D:\godot\Godot_v472.exe"
+if not defined GODOT_EXE set "GODOT_EXE=D:\Godot_v472.exe"
 if not exist "%GODOT_EXE%" (
   echo [FAIL] STAGE=GODOT_DISCOVERY EXIT_CODE=2 CAUSE=Godot 4.7.2 executable not found
   exit /b 2
