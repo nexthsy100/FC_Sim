@@ -223,7 +223,7 @@ value = 0.0
 
 [node name="SimulateButton" parent="SafeArea/RootLayout/SimulationPanel" instance=ExtResource("9_primary")]
 layout_mode = 2
-text = "시뮬레이션 진행"
+text = "시뮬레이션/일정 진행"
 
 [node name="InfoPopup" parent="." instance=ExtResource("5_popup")]
 layout_mode = 1
