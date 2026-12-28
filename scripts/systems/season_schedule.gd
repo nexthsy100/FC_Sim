@@ -387,6 +387,32 @@ func get_fixtures(season: int, competition_id: String = "") -> Array[Dictionary]
 	)
 	return result
 
+## A newly created career starts with a fresh season fixture progression.
+## Preserve the imported fixture dates/pairings, but clear completion states left by
+## a previous career stored in the shared user://season_schedule.json.
+func reset_progress_for_new_career() -> bool:
+	load_error = ""
+	if not loaded:
+		load_error = "새 커리어의 시즌 일정을 초기화할 수 없습니다: 일정 시스템이 준비되지 않았습니다."
+		return false
+	var previous := fixtures.duplicate(true)
+	var reset_count := 0
+	for fixture_id in fixtures.keys():
+		var value: Variant = fixtures[fixture_id]
+		if not value is Dictionary:
+			continue
+		var fixture: Dictionary = value.duplicate(true)
+		if str(fixture.get("status", "scheduled")) != "scheduled":
+			fixture["status"] = "scheduled"
+			fixtures[fixture_id] = fixture
+			reset_count += 1
+	if not save_schedule():
+		fixtures = previous
+		return false
+	print("[SeasonSchedule] NEW_CAREER_PROGRESS_RESET fixtures=", fixtures.size(),
+		" statuses_reset=", reset_count, " fixture_dates_preserved=true")
+	return true
+
 func mark_completed(fixture_id: String, persist: bool = true) -> bool:
 	load_error = ""
 	if not fixtures.has(fixture_id):
