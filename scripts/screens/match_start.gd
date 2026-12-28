@@ -66,9 +66,12 @@ var _ball_shadow: Panel
 @onready var _score_label: Label = $SafeArea/Content/MatchTitle/FixtureColumn/Score
 @onready var _clock_label: Label = $SafeArea/Content/MatchTitle/FixtureColumn/Clock
 @onready var _action_row: HBoxContainer = $SafeArea/Content/ActionRow
-@onready var _action_status_label: Label = $SafeArea/Content/ActionStatus
+@onready var _event_scroll: ScrollContainer = $SafeArea/Content/Event/EventColumn/EventScroll
+@onready var _event_list: VBoxContainer = $SafeArea/Content/Event/EventColumn/EventScroll/EventList
 @onready var _error_label: Label = $ErrorMessage
 var _action_buttons: Dictionary = {}
+var _seen_match_event_keys: Dictionary = {}
+const MAX_VISIBLE_MATCH_EVENTS := 80
 var _user_native_id := 0
 var _pre_match_markers: Array[Control] = []
 
@@ -219,6 +222,7 @@ func _position_pre_match_markers() -> void:
 
 
 func _render_live_snapshot(snapshot: Dictionary) -> void:
+	_append_live_events(snapshot)
 	if _pitch_stage == null:
 		return
 	var field_width := maxf(float(snapshot.get("field_width", 840.0)), 1.0)
@@ -301,6 +305,60 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 	_update_action_controls(snapshot)
 
 
+func _append_live_events(snapshot: Dictionary) -> void:
+	var raw_events: Variant = snapshot.get("events", [])
+	if not raw_events is Array or raw_events.is_empty():
+		return
+	var added := 0
+	for event in raw_events:
+		if not event is Dictionary:
+			continue
+		var timestamp_ms := int(event.get("timestamp", 0))
+		var category := str(event.get("category", "event"))
+		var description := str(event.get("description", "")).strip_edges()
+		if description.is_empty():
+			continue
+		var event_key := "%d|%s|%s" % [timestamp_ms, category, description]
+		if _seen_match_event_keys.has(event_key):
+			continue
+		_seen_match_event_keys[event_key] = true
+		if _event_list.has_node("EmptyEventMessage"):
+			_event_list.get_node("EmptyEventMessage").queue_free()
+		var row := HBoxContainer.new()
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var minute := int(timestamp_ms / 60000.0)
+		var time_label := Label.new()
+		time_label.custom_minimum_size = Vector2(48, 0)
+		time_label.text = "%02d'" % maxi(0, minute)
+		time_label.add_theme_color_override("font_color", Color("#d7b66b"))
+		var detail_label := Label.new()
+		detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var category_text := "공" if category == "ball" else ("선수" if category == "player" else "경기")
+		var readable_description := description.replace("_", " ")
+		if readable_description.length() > 180:
+			readable_description = readable_description.substr(0, 177) + "..."
+		detail_label.text = "%s · %s" % [category_text, readable_description]
+		row.add_child(time_label)
+		row.add_child(detail_label)
+		_event_list.add_child(row)
+		added += 1
+	while _event_list.get_child_count() > MAX_VISIBLE_MATCH_EVENTS:
+		var oldest := _event_list.get_child(0)
+		_event_list.remove_child(oldest)
+		oldest.queue_free()
+	if added > 0:
+		call_deferred("_scroll_event_feed_to_bottom")
+
+
+func _scroll_event_feed_to_bottom() -> void:
+	if _event_scroll == null:
+		return
+	var scroll_bar := _event_scroll.get_v_scroll_bar()
+	if scroll_bar != null:
+		_event_scroll.scroll_vertical = int(scroll_bar.max_value)
+
+
 func _update_action_controls(snapshot: Dictionary) -> void:
 	var ball: Variant = snapshot.get("ball", {})
 	var owner_id: Variant = ball.get("owner_id", 0) if ball is Dictionary else 0
@@ -317,17 +375,15 @@ func _update_action_controls(snapshot: Dictionary) -> void:
 		var allowed: bool = can_outfield and (action_name != "dribble" or can_dribble)
 		var button: Button = _action_buttons[action_key] as Button
 		button.disabled = not has_possession or not allowed
-	if has_possession:
-		_action_status_label.text = "공 소유 중 · 행동을 선택하세요."
-	else:
-		_action_status_label.text = "내 선수가 공을 소유하면 행동을 선택할 수 있습니다."
+	# Possession is communicated by enabling the action buttons; commentary
+	# belongs exclusively to the live engine event feed below.
 
 
 func _on_user_action_pressed(action: String) -> void:
 	if not _started or _live_session_id <= 0 or _runtime == null or _user_native_id <= 0:
 		return
 	if not _runtime.has_method("queue_live_player_action"):
-		_action_status_label.text = "사용자 행동 API가 준비되지 않았습니다."
+		push_warning("[MatchStart] USER_ACTION_API_MISSING")
 		return
 	var raw := str(_runtime.call("queue_live_player_action", _live_session_id, _user_native_id, action))
 	var response: Variant = JSON.parse_string(raw)
@@ -335,10 +391,10 @@ func _on_user_action_pressed(action: String) -> void:
 		for button in _action_buttons.values():
 			(button as Button).disabled = true
 		var labels := {"pass": "패스", "shoot": "슛", "dribble": "드리블"}
-		_action_status_label.text = "%s 명령 전달 · 엔진 판정 대기" % str(labels.get(action, action))
+		print("[MatchStart] USER_ACTION_QUEUED action=", str(labels.get(action, action)))
 	else:
 		var reason := str(response.get("error", raw)) if response is Dictionary else raw
-		_action_status_label.text = "행동 요청 거부: " + reason
+		push_warning("[MatchStart] USER_ACTION_REJECTED " + reason)
 
 
 
