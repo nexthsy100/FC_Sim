@@ -84,6 +84,9 @@ func load_profile() -> bool:
 	if not profile.has("position_code"):
 		profile["position_code"] = _legacy_position_code(str(profile.get("position", "FW")), str(profile.get("role", "")))
 		profile_needs_save = true
+	if profile.has("role"):
+		profile.erase("role")
+		profile_needs_save = true
 	var position_code := str(profile.get("position_code", "ST"))
 	if position_code not in POSITION_CODES:
 		position_code = _legacy_position_code(str(profile.get("position", "FW")), str(profile.get("role", "")))
@@ -358,13 +361,13 @@ func _position_sample_codes(position_code: String) -> Array[String]:
 		"SW": ["SW", "DC"], "FC": ["FC", "ST"]
 	}
 	if aliases.has(position_code):
-		var values: Array[String] = []
+		var alias_values: Array[String] = []
 		for value in aliases[position_code]:
-			values.append(str(value))
-		return values
-	var values: Array[String] = []
-	values.append(position_code)
-	return values
+			alias_values.append(str(value))
+		return alias_values
+	var fallback_values: Array[String] = []
+	fallback_values.append(position_code)
+	return fallback_values
 
 
 func _position_player_rows(position_code: String) -> Array[Dictionary]:
