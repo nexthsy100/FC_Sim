@@ -672,10 +672,14 @@ func begin_live_fixture(fixture_id: String, state_payload_override_json: String 
 	var live_seed := int(randi())
 	if live_seed <= 0:
 		live_seed = 1
+	var tactics_payload: Variant = state_payload.get("__match_tactics", {})
+	if not tactics_payload is Dictionary:
+		tactics_payload = {}
+	var tactics_club_id := str(tactics_payload.get("club_id", "unknown"))
 	print("[FixtureMatchRunner] CAREER_TEAM_TACTICS_ATTACHED club=", tactics_club_id,
-		" mentality=", selected_tactics.get("mentality", "balanced"),
-		" pressing=", selected_tactics.get("pressing", "normal"),
-		" defensive_line=", selected_tactics.get("defensive_line", "normal"),
+		" mentality=", tactics_payload.get("mentality", "balanced"),
+		" pressing=", tactics_payload.get("pressing", "normal"),
+		" defensive_line=", tactics_payload.get("defensive_line", "normal"),
 		" simulation_started=false")
 	_live_recovery = {
 		"schema_version": 1,
