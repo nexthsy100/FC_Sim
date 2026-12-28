@@ -260,9 +260,9 @@ func play_matchday(selected_fixture_id: String) -> Dictionary:
 		"skipped": skipped, "failed_fixture_id": ""}
 
 
-## Called only after the user's live fixture has been committed. Restricts simulation
-## to the same calendar date, competition and round; already-completed fixtures are
-## recovered/skipped by simulate_until_date, and the career club is always excluded.
+## Called only after the user's live fixture has been committed. Simulates every
+## remaining fixture on the same calendar date across K1/K2 and all rounds;
+## the career club's live fixture is excluded and verified separately.
 func simulate_remaining_matchday_fixtures(selected_fixture_id: String,
 		progress_callback: Callable = Callable()) -> Dictionary:
 	if not SeasonSchedule.loaded or not PlayerCareerStats.loaded:
