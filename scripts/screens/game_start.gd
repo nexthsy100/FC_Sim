@@ -39,6 +39,8 @@ func _show_pending_live_recovery() -> void:
 		push_error("[CareerUI] PENDING_LIVE_RECOVERY_FIXTURE_MISSING fixture_id=" + fixture_id)
 		return
 	SeasonSchedule.set_selected_fixture_id(fixture_id)
+	delete_button.disabled = true
+	$SafeArea/RootLayout/MainLayout/ActionButtons/NewCareerButton.disabled = true
 	var dialog := ConfirmationDialog.new()
 	dialog.title = "미완료 경기 발견"
 	dialog.dialog_text = "이전에 진행하던 경기가 완료되지 않았습니다.\n같은 경기 상태로 이어서 진행하거나, 경기를 포기할 수 있습니다."
