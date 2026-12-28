@@ -676,9 +676,12 @@ func update_live_fixture_balance(session_id: int) -> Dictionary:
 	if session_id <= 0:
 		return _live_failure("invalid_live_session_id")
 	var payload := MatchBalanceSettings.get_native_payload()
+	if not _append_live_recovery_command({"type": "balance", "payload": payload}):
+		return _live_failure("live_recovery_balance_journal_failed")
 	var raw := str(_runtime.call("update_live_fixture_balance", session_id, JSON.stringify(payload)))
 	var parsed: Variant = JSON.parse_string(raw)
 	if not parsed is Dictionary or str(parsed.get("status", "")) != "LIVE_MATCH_BALANCE_UPDATED":
+		_remove_last_live_recovery_command()
 		return _live_failure("native_live_balance_update_failed: " + raw.left(1200))
 	var revision := int(parsed.get("revision", 0))
 	var fixture_id := str(parsed.get("fixture_id", ""))
@@ -727,20 +730,6 @@ func start_live_second_half(session_id: int) -> Dictionary:
 		_remove_last_live_recovery_command()
 		return _live_failure("native_second_half_start_failed: " + raw.left(800))
 	return {"success": true, "snapshot": parsed}
-
-
-func update_live_fixture_balance(session_id: int) -> Dictionary:
-	if _runtime == null or not _runtime.has_method("update_live_fixture_balance"):
-		return _live_failure("native_live_balance_update_api_missing")
-	var payload := MatchBalanceSettings.get_native_payload()
-	if not _append_live_recovery_command({"type": "balance", "payload": payload}):
-		return _live_failure("live_recovery_balance_journal_failed")
-	var raw := str(_runtime.call("update_live_fixture_balance", session_id, JSON.stringify(payload)))
-	var parsed: Variant = JSON.parse_string(raw)
-	if not parsed is Dictionary or str(parsed.get("status", "")) != "LIVE_MATCH_BALANCE_UPDATED":
-		_remove_last_live_recovery_command()
-		return _live_failure("native_live_balance_update_failed: " + raw.left(800))
-	return {"success": true, "payload": parsed, "requested_values": payload}
 
 
 func restore_pending_live_fixture() -> Dictionary:
@@ -858,6 +847,8 @@ func finish_live_fixture(fixture_id: String, session_id: int) -> Dictionary:
 			if not SeasonSchedule.mark_completed(fixture_id, true):
 				return _live_failure("schedule_reconcile_failed: " + SeasonSchedule.load_error)
 		_prepared_lineups.erase(fixture_id)
+		if not clear_live_recovery(fixture_id):
+			push_error("[FixtureMatchRunner] RECONCILED_RESULT_BUT_RECOVERY_FILE_REMAINS fixture_id=" + fixture_id)
 		return {"success": true, "result": saved_record, "recovered": true}
 	var raw := str(_runtime.call("finish_live_fixture", session_id))
 	var parsed: Variant = JSON.parse_string(raw)
