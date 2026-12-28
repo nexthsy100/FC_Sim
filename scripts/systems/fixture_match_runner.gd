@@ -631,8 +631,18 @@ func advance_schedule_to_date(target_date: String, progress_callback: Callable =
 	for _day_index in range(400):
 		if process_date > target_date:
 			break
-		if process_date > GameState.get_current_date():
-			return _matchday_failure("schedule_progress_cursor_ahead_of_current_date: " + process_date, "")
+		var live_current_date := GameState.get_current_date()
+		if process_date > live_current_date:
+			# The next unprocessed date is authoritative when the saved cursor is ahead.
+			# Synchronize the career clock instead of aborting with a cursor-ahead error.
+			if not GameState.set_current_date(process_date):
+				return _matchday_failure("schedule_progress_cursor_sync_failed process_date=" + process_date
+					+ " current_date=" + live_current_date
+					+ " progressed_through=" + GameState.get_progressed_through_date()
+					+ " reason=" + GameState.load_error, "")
+			print("[FixtureMatchRunner] SCHEDULE_PROGRESS_CURSOR_SYNC process_date=", process_date,
+				" previous_current_date=", live_current_date,
+				" progressed_through=", GameState.get_progressed_through_date())
 
 		var day_fixtures: Array[Dictionary] = []
 		for fixture in SeasonSchedule.get_fixtures(2027):
