@@ -410,10 +410,8 @@ func _position_weights(position_code: String) -> Array:
 	if runtime == null:
 		return []
 	if not runtime.has_method("get_position_attribute_weights"):
-		runtime.free()
 		return []
 	var raw := str(runtime.call("get_position_attribute_weights", position_code))
-	runtime.free()
 	var parsed: Variant = JSON.parse_string(raw)
 	return parsed if parsed is Array and parsed.size() >= 36 else []
 
