@@ -541,8 +541,8 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 	if not _flush_simulation_saves():
 		return _matchday_failure("final_persistence_failed: " + PlayerCareerStats.load_error
 			+ " " + SeasonSchedule.load_error, "")
-	if target_date > current_date and not GameState.set_current_date(target_date):
-		return _matchday_failure("career_date_save_failed: " + GameState.load_error, "")
+	# This function commits match data only. Calendar movement belongs exclusively
+	# to the daily progression coordinator after it verifies the entire day.
 	var elapsed_ms := maxi(1, Time.get_ticks_msec() - started_ms)
 	var result := {
 		"success": true,
