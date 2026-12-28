@@ -986,16 +986,9 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
 
         let owner = self.field.players.iter()
             .find(|player| player.id == last_owner_id && !player.off_pitch && player.touchline.is_none())
-            .or_else(|| {
-                self.field.players.iter()
-                    .filter(|player| !player.off_pitch && player.touchline.is_none()
-                        && team_id > 0 && player.team_id == team_id)
-                    .min_by(|a, b| {
-                        let da = (a.position - self.field.ball.position).norm_squared();
-                        let db = (b.position - self.field.ball.position).norm_squared();
-                        da.total_cmp(&db)
-                    })
-            })?;
+            .or_else(|| self.field.players.iter()
+                .find(|player| !player.off_pitch && player.touchline.is_none()
+                    && team_id > 0 && player.team_id == team_id))?;
 
         let assigned_id = owner.id;
         let owner_position = owner.position;
