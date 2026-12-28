@@ -1261,7 +1261,8 @@ func _on_start_pressed() -> void:
 	_status_label.text = "실시간 경기 진행 중 · 선수 위치가 갱신됩니다."
 	_render_live_snapshot(snapshot)
 	print("[MatchStart] LIVE_MATCH_STARTED fixture_id=", _fixture_id,
-		" session=", _live_session_id,
+		" session_id=", _live_session_id,
+		" seed=", str(snapshot.get("seed", "missing")),
 		" native_thread=", str(snapshot.get("native_thread_id", "unreported")))
 
 
