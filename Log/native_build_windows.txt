@@ -1,5 +1,5 @@
    Compiling fc_sim_native v0.1.0 (E:\01\FC_Sim\native)
-    Finished `release` profile [optimized] target(s) in 7.13s
+    Finished `release` profile [optimized] target(s) in 7.12s
         1 file(s) copied.
 [INFO] GDEXTENSION_CONFIG=E:\01\FC_Sim\dll\fc_sim_native.gdextension
 [INFO] DEBUG_AND_RELEASE_LIBRARY=E:\01\FC_Sim\dll\fc_sim_native.dll
