@@ -1,0 +1,58 @@
+Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards balanced)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
+[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261228_RECOVERY_POSSESSION_01 integration=GDExtension loaded; Open Football core linked
+[CareerProfile] PROFILE_LOADED name=윤홍섭 club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
+[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
+[PlayerCareerStats] loaded matches=0 schema=1
+[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
+[AudioSettings] AUDIO_PREFERENCES_APPLIED volume=1.00 muted=false
+[MatchBalanceSettings] READY values={"box_approach":0.479999989271164,"box_strike":0.649999985471368,"evasion_edge":0.849999981001019,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.819999981671572,"shot_settle_ms":900000.0} source=USER_CONFIG
+[SeasonSchedule] SOURCE_LOADED path=user://season_schedule.json
+[SeasonSchedule] loaded fixtures=546 schema=1
+[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/match_preparation.tscn loads
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/match_preparation.tscn has FixedBackButton at root
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/match_preparation.tscn uses the shared back label
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/match_preparation.tscn uses match_preparation button placement
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/match_preparation.tscn uses the shared navigation script
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/schedule.tscn loads
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/schedule.tscn has FixedBackButton at root
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/schedule.tscn uses the shared back label
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/schedule.tscn uses match_preparation button placement
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/schedule.tscn uses the shared navigation script
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/player_info.tscn loads
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/player_info.tscn has FixedBackButton at root
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/player_info.tscn uses the shared back label
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/player_info.tscn uses match_preparation button placement
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/player_info.tscn uses the shared navigation script
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/training.tscn loads
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/training.tscn has FixedBackButton at root
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/training.tscn uses the shared back label
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/training.tscn uses match_preparation button placement
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/training.tscn uses the shared navigation script
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/roster.tscn loads
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/roster.tscn has FixedBackButton at root
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/roster.tscn uses the shared back label
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/roster.tscn uses match_preparation button placement
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/roster.tscn uses the shared navigation script
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/standings.tscn loads
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/standings.tscn has FixedBackButton at root
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/standings.tscn uses the shared back label
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/standings.tscn uses match_preparation button placement
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/standings.tscn uses the shared navigation script
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/personal_records.tscn loads
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/personal_records.tscn has FixedBackButton at root
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/personal_records.tscn uses the shared back label
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/personal_records.tscn uses match_preparation button placement
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/personal_records.tscn uses the shared navigation script
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/match_start.tscn loads
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/match_start.tscn has FixedBackButton at root
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/match_start.tscn uses the shared back label
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/match_start.tscn uses match_preparation button placement
+[FIXED_BACK_BUTTON_CHECK_OK] match screen delegates back navigation to live-match safety handler
+[FIXED_BACK_BUTTON_CHECK_OK] res://scenes/match_start.tscn uses the shared navigation script
+[FIXED_BACK_BUTTON_CHECK_OK] shared back button returns to career home
+FIXED_BACK_BUTTON_VERIFY_OK screens=8
