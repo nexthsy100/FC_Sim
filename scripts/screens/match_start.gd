@@ -352,35 +352,70 @@ func _append_live_events(snapshot: Dictionary) -> void:
 	for event in raw_events:
 		if not event is Dictionary:
 			continue
-		var timestamp_ms := int(event.get("timestamp", 0))
+		var timestamp_ms := maxi(0, int(event.get("timestamp", 0)))
 		var category := str(event.get("category", "event"))
-		var description := str(event.get("description", "")).strip_edges()
-		if description.is_empty():
+		var raw_description := str(event.get("description", "")).strip_edges()
+		if raw_description.is_empty():
 			continue
-		var readable_description := _translate_match_event(category, description)
-		# The feed is intentionally selective: routine possession changes and
-		# low-information engine events return an empty string and are omitted.
+		var readable_description := _translate_match_event(category, raw_description)
+		# Keep the feed close to a broadcast relay: decisive actions only.
+		# Ordinary completed passes, possession changes and engine state updates
+		# are intentionally not shown; the event cursor preserves true order.
 		if readable_description.is_empty():
 			continue
 		var empty_message := _event_list.get_node_or_null("EmptyEventMessage")
 		if empty_message != null:
 			_event_list.remove_child(empty_message)
 			empty_message.queue_free()
-		var row := HBoxContainer.new()
+
+		var event_name := _match_event_name(raw_description)
+		var presentation := _match_event_presentation(event_name, category)
+		var row := PanelContainer.new() if bool(presentation.get("featured", false)) else HBoxContainer.new()
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if row is PanelContainer:
+			var panel_style := StyleBoxFlat.new()
+			panel_style.bg_color = Color("#202a35")
+			panel_style.border_color = Color("#d7b66b") if presentation.get("kind", "") == "goal" else Color("#536273")
+			panel_style.set_border_width_all(1)
+			panel_style.set_corner_radius_all(7)
+			panel_style.content_margin_left = 9.0
+			panel_style.content_margin_top = 7.0
+			panel_style.content_margin_right = 9.0
+			panel_style.content_margin_bottom = 7.0
+			row.add_theme_stylebox_override("panel", panel_style)
+
+		var line := HBoxContainer.new()
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var minute := int(timestamp_ms / 60000.0)
 		var time_label := Label.new()
 		time_label.custom_minimum_size = Vector2(48, 0)
-		time_label.text = "%02d'" % maxi(0, minute)
+		time_label.text = "%02d'" % minute
 		time_label.add_theme_color_override("font_color", Color("#d7b66b"))
+		line.add_child(time_label)
+
+		var detail_column := VBoxContainer.new()
+		detail_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		detail_column.add_theme_constant_override("separation", 2)
+		if bool(presentation.get("featured", false)):
+			var heading := Label.new()
+			heading.text = str(presentation.get("title", "주요 장면"))
+			heading.add_theme_font_size_override("font_size", 12)
+			heading.add_theme_color_override("font_color", Color("#d7b66b"))
+			detail_column.add_child(heading)
 		var detail_label := Label.new()
 		detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		detail_label.text = readable_description
-		row.add_child(time_label)
-		row.add_child(detail_label)
+		detail_column.add_child(detail_label)
+		line.add_child(detail_column)
+		if row is PanelContainer:
+			row.add_child(line)
+		else:
+			row.add_child(time_label)
+			row.add_child(detail_column)
 		_event_list.add_child(row)
 		added += 1
+
 	while _event_list.get_child_count() > MAX_VISIBLE_MATCH_EVENTS:
 		var oldest := _event_list.get_child(0)
 		_event_list.remove_child(oldest)
@@ -389,90 +424,131 @@ func _append_live_events(snapshot: Dictionary) -> void:
 		call_deferred("_scroll_event_feed_to_bottom")
 
 
-func _translate_match_event(category: String, raw_description: String) -> String:
-	# Translate only meaningful match actions. Routine possession/state events
-	# and unknown low-information events are deliberately omitted.
-	var event_name := raw_description
+func _match_event_name(raw_description: String) -> String:
 	if raw_description.contains("("):
-		event_name = raw_description.substr(0, raw_description.find("(")).strip_edges()
+		return raw_description.substr(0, raw_description.find("(")).strip_edges()
+	return raw_description.strip_edges()
 
-	var arguments: Array[String] = []
-	if raw_description.contains("(") and raw_description.contains(")"):
-		var argument_text := raw_description.substr(
-			raw_description.find("(") + 1,
-			raw_description.find(")") - raw_description.find("(") - 1
-		)
-		for argument in argument_text.split(",", false):
-			var value := str(argument).strip_edges()
-			if value.is_valid_int():
-				arguments.append(value)
 
+func _match_event_arguments(raw_description: String) -> Array[int]:
+	var values: Array[int] = []
+	if not raw_description.contains("(") or not raw_description.contains(")"):
+		return values
+	var open_index := raw_description.find("(")
+	var close_index := raw_description.find(")")
+	if close_index <= open_index:
+		return values
+	var argument_text := raw_description.substr(open_index + 1, close_index - open_index - 1)
+	for argument in argument_text.split(",", false):
+		var value := str(argument).strip_edges()
+		if value.is_valid_int():
+			values.append(int(value))
+	return values
+
+
+func _match_event_presentation(event_name: String, category: String) -> Dictionary:
+	match event_name:
+		"Goal":
+			return {"featured": true, "kind": "goal", "title": "GOAL"}
+		"Substitution":
+			return {"featured": true, "kind": "substitution", "title": "선수 교체"}
+		"Caution", "YellowCard":
+			return {"featured": true, "kind": "card", "title": "YELLOW CARD"}
+		"RedCard":
+			return {"featured": true, "kind": "card", "title": "RED CARD"}
+		"Penalty":
+			return {"featured": true, "kind": "goal", "title": "PENALTY"}
+		_:
+			return {"featured": false, "kind": category, "title": ""}
+
+
+func _team_name_for_event(team_id: int) -> String:
+	var team_key := "home_club_id" if team_id == 1 else "away_club_id"
+	var club_id := str(_fixture.get(team_key, ""))
+	if club_id.is_empty():
+		return ""
+	var team := TestDatabase.get_team(club_id)
+	return str(team.get("name", club_id))
+
+
+func _translate_match_event(category: String, raw_description: String) -> String:
+	# Render only events a viewer would expect in a live text relay.
+	# The engine's event description remains the source of truth; never infer
+	# shot location, body part or outcome when Open Football did not provide it.
+	var event_name := _match_event_name(raw_description)
+	var arguments := _match_event_arguments(raw_description)
 	var player_id := 0
 	if event_name == "Goal" and raw_description.contains("goalscorer_player_id: "):
 		var goal_id_text := raw_description.split("goalscorer_player_id: ", false, 1)[1].split(",", false, 1)[0].strip_edges()
 		if goal_id_text.is_valid_int():
 			player_id = int(goal_id_text)
 	elif not arguments.is_empty():
-		player_id = int(arguments[0])
+		player_id = arguments[0]
 
 	var player_name := str(_player_names.get(player_id, "")) if player_id > 0 else ""
-	var named_player := player_name if not player_name.is_empty() else ""
 	match event_name:
 		"Goal":
-			if named_player.is_empty():
+			if player_name.is_empty():
 				return ""
 			if raw_description.contains("auto_goal: true"):
-				return "%s의 자책골!" % named_player
-			return "%s의 득점! 골입니다!" % named_player
+				return "%s의 자책골!" % player_name
+			return "골! %s의 득점입니다." % player_name
 		"Assist":
-			return "%s의 도움!" % named_player if not named_player.is_empty() else ""
+			return "%s의 도움으로 기록됩니다." % player_name if not player_name.is_empty() else ""
 		"PassCompleted":
-			if arguments.size() < 2:
-				return ""
-			var passer := str(_player_names.get(int(arguments[0]), ""))
-			var receiver := str(_player_names.get(int(arguments[1]), ""))
-			if passer.is_empty() or receiver.is_empty():
-				return ""
-			return "%s → %s, 패스 연결" % [passer, receiver]
+			# Routine passes are not part of the reference relay. Assists remain
+			# visible as part of the shot/goal event where the engine records them.
+			return ""
 		"Intercepted":
-			return "%s, 패스 차단!" % named_player if not named_player.is_empty() else ""
+			return "%s, 패스를 차단합니다." % player_name if not player_name.is_empty() else ""
 		"Blocked":
-			return "%s, 슈팅 저지!" % named_player if not named_player.is_empty() else ""
+			return "%s, 슈팅을 막아냅니다." % player_name if not player_name.is_empty() else ""
 		"HeadedClear":
-			return "%s, 헤더로 걷어냅니다." % named_player if not named_player.is_empty() else ""
+			return "%s, 헤더로 걷어냅니다." % player_name if not player_name.is_empty() else ""
 		"Offside":
-			return "%s, 오프사이드!" % named_player if not named_player.is_empty() else ""
+			return "오프사이드, %s." % player_name if not player_name.is_empty() else ""
 		"FirstTouchFailed":
-			return "%s, 퍼스트 터치 실수!" % named_player if not named_player.is_empty() else ""
+			return "%s, 첫 터치가 길어집니다." % player_name if not player_name.is_empty() else ""
 		"HitFrame":
 			return "슈팅이 골대를 강타합니다!"
 		"Handball":
-			return "%s, 핸드볼 반칙!" % named_player if not named_player.is_empty() else ""
+			return "%s의 핸드볼 반칙입니다." % player_name if not player_name.is_empty() else ""
 		"Caution", "YellowCard":
-			return "%s, 경고!" % named_player if not named_player.is_empty() else ""
+			return "%s, 옐로카드를 받습니다." % player_name if not player_name.is_empty() else ""
 		"Foul":
-			return "%s, 파울!" % named_player if not named_player.is_empty() else ""
+			return "%s의 파울입니다." % player_name if not player_name.is_empty() else ""
 		"Tackle":
-			return "%s, 태클 성공!" % named_player if not named_player.is_empty() else ""
+			return "%s, 태클로 공을 따냅니다." % player_name if not player_name.is_empty() else ""
 		"Save", "Saved":
-			return "%s, 선방!" % named_player if not named_player.is_empty() else "골키퍼, 선방!"
+			return "%s, 선방합니다." % player_name if not player_name.is_empty() else "골키퍼의 선방!"
 		"Shot", "Shoot", "ShotOnTarget":
-			return "%s, 슈팅!" % named_player if not named_player.is_empty() else ""
+			return "%s의 슈팅!" % player_name if not player_name.is_empty() else ""
 		"ShotOffTarget":
-			return "%s, 슈팅이 골문을 벗어납니다." % named_player if not named_player.is_empty() else ""
+			return "%s의 슈팅이 골문을 벗어납니다." % player_name if not player_name.is_empty() else ""
 		"Corner":
-			return "코너킥"
+			var corner_team := _team_name_for_event(arguments[0]) if not arguments.is_empty() else ""
+			return "코너킥, %s." % corner_team if not corner_team.is_empty() else "코너킥이 선언됩니다."
 		"FreeKick":
-			return "프리킥"
+			return "프리킥이 선언됩니다."
 		"Penalty":
 			return "페널티킥!"
 		"RedCard":
-			return "%s, 퇴장!" % named_player if not named_player.is_empty() else ""
+			return "%s, 레드카드 퇴장입니다." % player_name if not player_name.is_empty() else ""
 		"Substitution":
-			return "선수 교체"
-		# ClaimBall, GainBall, TakeBall and all unrecognized events are omitted.
+			var named_ids: Array[int] = []
+			for value in arguments:
+				if _player_names.has(value) and not named_ids.has(value):
+					named_ids.append(value)
+			if named_ids.size() >= 2:
+				var player_out := str(_player_names.get(named_ids[named_ids.size() - 2], ""))
+				var player_in := str(_player_names.get(named_ids[named_ids.size() - 1], ""))
+				return "%s 대신 %s가 투입됩니다." % [player_out, player_in]
+			return "선수 교체가 이루어집니다."
 		_:
+			# Period transitions and generic engine bookkeeping are omitted until
+			# they have dedicated structured fields from the native event API.
 			return ""
+
 
 func _scroll_event_feed_to_bottom() -> void:
 	if _event_scroll == null:
