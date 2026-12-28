@@ -251,8 +251,9 @@ func play_matchday(selected_fixture_id: String) -> Dictionary:
 	}
 
 
-## Simulates every K1/K2 fixture dated on or before the selected career date.
-## Native results and save files are handled in small batches to reduce bridge and disk overhead.
+## Simulates only the selected calendar date's K1/K2 fixtures.
+## The user's career-club fixture is reserved for live match preparation and is never auto-simulated.
+## Each fixture is processed separately so the UI can yield between native match calculations.
 func simulate_until_date(target_date: String, progress_callback: Callable = Callable()) -> Dictionary:
 	if _runtime == null:
 		return _matchday_failure("native_runtime_not_configured", "")
@@ -267,9 +268,17 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 	var due_fixtures: Array[Dictionary] = []
 	var recovered := 0
 	var already_completed := 0
+	var career_profile := CareerProfile.get_profile()
+	var career_club_id := str(career_profile.get("club_id", ""))
+	var reserved_career_fixtures := 0
 	for fixture in SeasonSchedule.get_fixtures(2027):
 		var fixture_date := str(fixture.get("date", ""))
-		if fixture_date.length() != 10 or fixture_date > target_date:
+		if fixture_date != target_date:
+			continue
+		var fixture_home_id := str(fixture.get("home_club_id", ""))
+		var fixture_away_id := str(fixture.get("away_club_id", ""))
+		if not career_club_id.is_empty() and (fixture_home_id == career_club_id or fixture_away_id == career_club_id):
+			reserved_career_fixtures += 1
 			continue
 		var fixture_id := str(fixture.get("fixture_id", ""))
 		var saved_record := PlayerCareerStats.get_match_record(fixture_id)
@@ -306,8 +315,9 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 		return str(a.get("fixture_id", "")) < str(b.get("fixture_id", ""))
 	)
 	print("[FixtureMatchRunner] DATE_SIMULATION_BATCH_START target_date=", target_date,
-		" K1_K2=true due=", due_fixtures.size(), " already_completed=", already_completed,
-		" recovered=", recovered, " batch_size=", SIMULATION_BATCH_SIZE,
+		" scope=EXACT_DATE K1_K2=true due=", due_fixtures.size(), " already_completed=", already_completed,
+		" recovered=", recovered, " career_fixture_reserved=", reserved_career_fixtures,
+		" career_club_id=", career_club_id, " batch_size=", SIMULATION_BATCH_SIZE,
 		" native_batch_api=false sequential_state_chain=true")
 
 	var state_payload_json := "{}"
@@ -358,10 +368,21 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 				var fixture_id := str(fixture.get("fixture_id", ""))
 				var fixture_home := str(fixture.get("home_club_id", ""))
 				var fixture_away := str(fixture.get("away_club_id", ""))
+				# Let Godot render the latest progress state before entering the
+				# synchronous native calculation for this single fixture.
+				if progress_callback.is_valid():
+					progress_callback.call(completed, total, fixture_id + " 준비")
+				await get_tree().process_frame
+				var fixture_started_ms := Time.get_ticks_msec()
+				print("[FixtureMatchRunner] DATE_FIXTURE_SIMULATION_START fixture_id=", fixture_id,
+					" date=", target_date, " home=", fixture_home, " away=", fixture_away)
 				var fixture_state_payload := PlayerCareerState.get_native_state_payload([fixture_home, fixture_away])
 				var raw := str(_runtime.call("simulate_fixture_match_data",
 					fixture_id, str(fixture.get("date", "")), fixture_home, fixture_away,
 					fixture_state_payload))
+				var fixture_elapsed_ms := maxi(1, Time.get_ticks_msec() - fixture_started_ms)
+				print("[FixtureMatchRunner] DATE_FIXTURE_SIMULATION_END fixture_id=", fixture_id,
+					" elapsed_ms=", fixture_elapsed_ms)
 				var match_data: Variant = JSON.parse_string(raw)
 				result_by_id[fixture_id] = {"fixture_id": fixture_id, "match_data": match_data}
 
@@ -420,12 +441,14 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 		"processed": newly_simulated,
 		"skipped": already_completed,
 		"recovered": recovered,
+		"career_fixtures_reserved": reserved_career_fixtures,
 		"elapsed_ms": elapsed_ms,
 		"matches_per_second": float(newly_simulated) * 1000.0 / float(elapsed_ms)
 	}
 	print("[FixtureMatchRunner] DATE_SIMULATION_COMMITTED date=", target_date,
-		" total=", total, " simulated=", newly_simulated,
+		" scope=EXACT_DATE total=", total, " simulated=", newly_simulated,
 		" skipped=", already_completed, " recovered=", recovered,
+		" career_fixtures_reserved=", reserved_career_fixtures,
 		" elapsed_ms=", elapsed_ms,
 		" matches_per_second=", result["matches_per_second"])
 	if progress_callback.is_valid():
