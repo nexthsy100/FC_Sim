@@ -3,9 +3,17 @@
 [ext_resource type="Script" uid="uid://1e5nicac4x26" path="res://scripts/screens/match_start.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
 [ext_resource type="Texture2D" uid="uid://okaijoyorc6m" path="res://assets/ui/Sample/Sample_BG.png" id="3_background"]
+[ext_resource type="Texture2D" uid="uid://by60j4kq6kxb4" path="res://assets/ui/panels/panel_default.png" id="4_kdjqv"]
 [ext_resource type="Texture2D" uid="uid://imn8ts1dmj61" path="res://assets/ui/GamePlay/Soccer_Ground.png" id="4_m3bw3"]
 [ext_resource type="Texture2D" uid="uid://dmm401tcq1e8a" path="res://assets/ui/GamePlay/Match_Pitch_Turf_Portrait.svg" id="4_pitch"]
 [ext_resource type="Script" uid="uid://b7tapbkwuj2vc" path="res://scripts/ui/pitch_line_overlay.gd" id="5_lines"]
+
+[sub_resource type="StyleBoxTexture" id="PanelStyle"]
+texture = ExtResource("4_kdjqv")
+texture_margin_left = 30.0
+texture_margin_top = 30.0
+texture_margin_right = 30.0
+texture_margin_bottom = 30.0
 
 [node name="MatchStart" type="Control" unique_id=1883389894]
 layout_mode = 3
@@ -86,19 +94,28 @@ theme_override_constants/margin_bottom = 16
 layout_mode = 2
 theme_override_constants/separation = 9
 
-[node name="MatchTitle" type="Label" parent="SafeArea/Content" unique_id=1372076212]
+[node name="MatchTitle" type="PanelContainer" parent="SafeArea/Content" unique_id=1201188465]
+layout_mode = 2
+theme_override_styles/panel = SubResource("PanelStyle")
+
+[node name="FixtureColumn" type="VBoxContainer" parent="SafeArea/Content/MatchTitle" unique_id=774544204]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Matchup" type="Label" parent="SafeArea/Content/MatchTitle/FixtureColumn" unique_id=2125913810]
 layout_mode = 2
 theme_override_font_sizes/font_size = 21
+text = "홈팀 vs 원정팀"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Score" type="Label" parent="SafeArea/Content" unique_id=187731480]
+[node name="Score" type="Label" parent="SafeArea/Content/MatchTitle/FixtureColumn" unique_id=187731480]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "0  -  0"
 horizontal_alignment = 1
 
-[node name="Clock" type="Label" parent="SafeArea/Content" unique_id=115754758]
+[node name="Clock" type="Label" parent="SafeArea/Content/MatchTitle/FixtureColumn" unique_id=115754758]
 layout_mode = 2
 text = "경기 시작 전"
 horizontal_alignment = 1
