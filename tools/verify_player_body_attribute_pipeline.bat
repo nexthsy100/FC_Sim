@@ -7,6 +7,7 @@ set "GODOT_EXE=D:\godot\Godot_v472.exe"
 set "LOG=%CD%\Log\player_body_attribute_pipeline_verify.txt"
 set "GAME_LOG=%CD%\Log\player_body_attribute_pipeline_game.txt"
 set "VERIFY_LOG=%CD%\Log\player_body_attribute_pipeline_headless.txt"
+set "NATIVE_TEST_LOG=%CD%\Log\player_body_attribute_native_test.txt"
 
 echo [0%%] Player body attribute pipeline interactive verification
 if not exist "%GODOT_EXE%" goto godot_missing
@@ -37,22 +38,41 @@ echo ============================================================
 set "VERIFY_RC=%ERRORLEVEL%"
 echo [INFO] VERIFY_EXIT_CODE=%VERIFY_RC%
 
+echo.
+echo ============================================================
+echo [85%%] STAGE=RUST_BODY_SKILL_MAPPING_TEST
+echo [INFO] Open Football 네이티브 능력치 변환 단위 테스트를 실행합니다.
+echo ============================================================
+pushd "%CD%\native"
+cargo test --lib body_attribute_source_values_map_to_open_football_native_skills > "%NATIVE_TEST_LOG%" 2>&1
+set "NATIVE_TEST_RC=%ERRORLEVEL%"
+popd
+echo [INFO] NATIVE_TEST_EXIT_CODE=%NATIVE_TEST_RC%
+
 (
+
   echo FC_SIM PLAYER BODY ATTRIBUTE PIPELINE
   echo DATE=%DATE% TIME=%TIME%
   echo BRANCH=upgrade/open-football-2.0.0
   echo GAME_EXIT_CODE=%GAME_RC%
   echo VERIFY_EXIT_CODE=%VERIFY_RC%
+  echo NATIVE_TEST_EXIT_CODE=%NATIVE_TEST_RC%
   echo.
   echo ==================== GAME RUNTIME LOG ====================
   type "%GAME_LOG%"
   echo.
   echo ==================== POST-EXIT VERIFICATION LOG ====================
   type "%VERIFY_LOG%"
+  echo.
+  echo ==================== RUST BODY SKILL TEST ====================
+  type "%NATIVE_TEST_LOG%"
 ) > "%LOG%"
 
 if not "%GAME_RC%"=="0" goto game_failed
 if not "%VERIFY_RC%"=="0" goto verify_failed
+if not "%NATIVE_TEST_RC%"=="0" goto native_test_failed
+findstr /C:"PLAYER_BODY_EDIT_SAVED" "%GAME_LOG%" >nul
+if errorlevel 1 goto body_edit_marker_failed
 findstr /C:"RESULT=PASS" "%VERIFY_LOG%" >nul
 if errorlevel 1 goto marker_failed
 
@@ -62,6 +82,7 @@ echo [PASS] 게임 종료 후 저장 데이터 검증 완료
 echo LOG=%LOG%
 echo GAME_LOG=%GAME_LOG%
 echo VERIFY_LOG=%VERIFY_LOG%
+echo NATIVE_TEST_LOG=%NATIVE_TEST_LOG%
 exit /b 0
 
 :godot_missing
@@ -97,3 +118,19 @@ exit /b 1
 :show_tail
 if exist "%LOG%" powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 100"
 exit /b 0
+
+:native_test_failed
+echo FAILED STAGE: RUST_BODY_SKILL_MAPPING_TEST
+echo EXIT_CODE: %NATIVE_TEST_RC%
+echo CAUSE: Open Football body attribute mapping unit test failed.
+echo LOG: %NATIVE_TEST_LOG%
+call :show_tail
+exit /b %NATIVE_TEST_RC%
+
+:body_edit_marker_failed
+echo FAILED STAGE: INTERACTIVE_BODY_EDIT
+echo EXIT_CODE: 1
+echo CAUSE: No PLAYER_BODY_EDIT_SAVED marker found. Edit and save height/weight before closing the game.
+echo LOG: %GAME_LOG%
+call :show_tail
+exit /b 1
