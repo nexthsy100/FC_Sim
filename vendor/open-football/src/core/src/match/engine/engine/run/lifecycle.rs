@@ -1540,6 +1540,35 @@ mod halftime_relocation_tests {
     }
 
     #[test]
+    fn live_match_event_cursor_returns_only_new_engine_events() {
+        let previous_events_mode = MatchRuntime::events_mode();
+        MatchRuntime::set_events_mode(true);
+        let mut config = MatchEngineConfig::seeded(0x4556_454E_5453);
+        config.match_recordings = true;
+        let mut session = LiveMatchSession::new(
+            test_squad(1, 100),
+            test_squad(2, 200),
+            config,
+        );
+        MatchRuntime::set_events_mode(previous_events_mode);
+
+        session.match_position_data.add_match_event(1_000, "ball", "first event".to_string());
+        let (first_batch, cursor) = session.match_events_since(0);
+        assert_eq!(first_batch.len(), 1);
+        assert_eq!(first_batch[0].description, "first event");
+
+        let (empty_batch, unchanged_cursor) = session.match_events_since(cursor);
+        assert!(empty_batch.is_empty(), "a consumed event must not be resent");
+        assert_eq!(unchanged_cursor, cursor);
+
+        session.match_position_data.add_match_event(2_000, "player", "second event".to_string());
+        let (second_batch, next_cursor) = session.match_events_since(cursor);
+        assert_eq!(second_batch.len(), 1);
+        assert_eq!(second_batch[0].description, "second event");
+        assert_eq!(next_cursor, cursor + 1);
+    }
+
+    #[test]
     fn bounded_advance_preserves_period_state_across_calls() {
         let mut session = halftime_session();
         session.half_time_waiting = false;
