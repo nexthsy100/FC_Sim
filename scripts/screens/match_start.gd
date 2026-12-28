@@ -115,9 +115,72 @@ func _ready() -> void:
 			" native_preview=false match_started=false match_ticks=0")
 		return
 	_configure_runtime()
+	if FixtureMatchRunner.has_pending_live_recovery():
+		var pending_recovery := FixtureMatchRunner.get_pending_live_recovery()
+		if str(pending_recovery.get("fixture_id", "")) == _fixture_id:
+			call_deferred("_restore_pending_live_match")
 	if match_screen_entry_verify:
 		print("[MatchStart] ENTRY_VERIFY_RUNTIME_CONFIGURED fixture_id=", _fixture_id,
 			" live_session_created=false simulation_started=false")
+
+
+func _restore_pending_live_match() -> void:
+	var action := FixtureMatchRunner.consume_pending_recovery_action()
+	if action.is_empty():
+		action = "continue"
+	_status_label.text = "저장된 경기 상태를 복원하고 있습니다..."
+	_start_button.disabled = true
+	var restored: Dictionary = await FixtureMatchRunner.restore_pending_live_fixture()
+	if not bool(restored.get("success", false)):
+		var reason := str(restored.get("error", "unknown"))
+		_status_label.text = "경기 복구 실패: " + reason + " · 복구 데이터는 보존됩니다."
+		push_error("[MatchStart] LIVE_RECOVERY_RESTORE_FAILED " + reason)
+		return
+	_live_session_id = int(restored.get("session_id", 0))
+	var snapshot: Dictionary = restored.get("snapshot", {})
+	if _live_session_id <= 0:
+		_status_label.text = "복구된 경기 세션 ID가 올바르지 않습니다."
+		return
+	if action == "forfeit":
+		_status_label.text = "경기 포기 결과를 저장하고 있습니다..."
+		var forfeited := FixtureMatchRunner.forfeit_live_fixture(_fixture_id, _live_session_id)
+		if not bool(forfeited.get("success", false)):
+			_status_label.text = "경기 포기 저장 실패: " + str(forfeited.get("error", "unknown")) + " · 복구 데이터는 보존됩니다."
+			push_error("[MatchStart] PENDING_RECOVERY_FORFEIT_FAILED " + str(forfeited.get("error", "unknown")))
+			return
+		_live_session_id = 0
+		_started = false
+		get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
+		return
+	if bool(snapshot.get("is_finished", false)):
+		var finished := FixtureMatchRunner.finish_live_fixture(_fixture_id, _live_session_id)
+		if not bool(finished.get("success", false)):
+			_status_label.text = "종료된 경기 결과 저장 실패: " + str(finished.get("error", "unknown"))
+			push_error("[MatchStart] RECOVERED_FINISHED_RESULT_COMMIT_FAILED " + str(finished.get("error", "unknown")))
+			return
+		_live_session_id = 0
+		_started = false
+		get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
+		return
+	_started = true
+	_live_accumulator = 0.0
+	_half_time_waiting_ui = bool(snapshot.get("half_time_waiting", false))
+	_start_button.disabled = true
+	_start_button.text = "경기 진행 중..."
+	_status_label.text = "이전 경기 상태를 복원했습니다. 이어서 진행합니다."
+	_render_live_snapshot(snapshot)
+	if _half_time_waiting_ui:
+		if bool(snapshot.get("half_time_movement_complete", false)):
+			_start_button.text = "후반 시작"
+			_start_button.disabled = false
+			_status_label.text = "하프타임 진형 배치가 복원되었습니다. 후반 시작을 누르세요."
+		else:
+			_start_button.text = "선수 이동 중..."
+			_start_button.disabled = true
+			_status_label.text = "하프타임 선수 이동 상태를 복원했습니다."
+	print("[MatchStart] LIVE_RECOVERY_CONTINUED fixture_id=", _fixture_id,
+		" session_id=", _live_session_id, " seed=", str(snapshot.get("seed", "")),
+		" match_clock_ms=", int(snapshot.get("match_clock_ms", 0)))
 
 
 func _go_back_to_preparation() -> void:
