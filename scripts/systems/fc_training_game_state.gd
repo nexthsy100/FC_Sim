@@ -255,7 +255,8 @@ func is_match_today() -> bool:
 		var fixture_date := str(fixture.get("date", fixture.get("fixture_date", ""))).substr(0, 10)
 		if fixture_date != today:
 			continue
-		if str(fixture.get("home_club_id", "")) == career_club_id 				or str(fixture.get("away_club_id", "")) == career_club_id:
+		if str(fixture.get("home_club_id", "")) == career_club_id \
+				or str(fixture.get("away_club_id", "")) == career_club_id:
 			return true
 	return false
 
