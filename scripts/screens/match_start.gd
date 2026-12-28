@@ -358,6 +358,15 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 
 
 func _append_live_events(snapshot: Dictionary) -> void:
+	# Preserve the last controlled team before an out-of-play event clears the
+	# ball owner. The restart award can then be narrated from the actual last
+	# touch instead of relying on owner_id while the ball is dead.
+	var ball: Variant = snapshot.get("ball", {})
+	if ball is Dictionary:
+		var owner_id := int(str(ball.get("owner_id", 0)))
+		var owner_team_id := int(_player_team_ids.get(owner_id, 0))
+		if owner_team_id > 0:
+			_commentary_last_ball_owner_team_id = owner_team_id
 	var raw_events: Variant = snapshot.get("events", [])
 	if raw_events is Array:
 		for event in raw_events:
@@ -381,7 +390,6 @@ func _append_live_events(snapshot: Dictionary) -> void:
 			)
 	_append_restart_commentary(snapshot)
 	_append_match_phase_commentary(snapshot)
-
 
 func _append_restart_commentary(snapshot: Dictionary) -> void:
 	# Restart origin changes only when play enters a new dead-ball restart.
@@ -418,20 +426,23 @@ func _restart_team_message(snapshot: Dictionary, restart_name: String) -> String
 	var ball: Variant = snapshot.get("ball", {})
 	var taker_id := 0
 	if ball is Dictionary:
-		var owner_value: Variant = ball.get("owner_id")
-		if owner_value is int:
-			taker_id = owner_value
-	var team_id := 0
-	var team_value: Variant = _player_team_ids.get(taker_id)
-	if team_value is int:
-		team_id = team_value
+		taker_id = int(str(ball.get("owner_id", 0)))
+	var team_id := int(_player_team_ids.get(taker_id, 0))
+	if team_id <= 0 and _commentary_last_ball_owner_team_id > 0:
+		# A throw-in or corner is awarded against the last-touching team;
+		# a goal kick is awarded to that team. This fallback is only used
+		# while the dead ball has no current owner/taker in the snapshot.
+		team_id = _commentary_last_ball_owner_team_id
+		if restart_name == "쓰로인" or restart_name == "코너킥":
+			team_id = 2 if team_id == 1 else 1
 	var team_name := str(_commentary_team_names.get(team_id, ""))
+	if restart_name == "골킥":
+		return "골킥입니다."
 	if not team_name.is_empty():
 		if restart_name == "쓰로인":
 			return "%s 볼입니다. 쓰로인 합니다." % team_name
 		return "%s %s 합니다." % [team_name, restart_name]
 	return "%s입니다." % restart_name
-
 
 func _commentary_player_name(player_id: int) -> String:
 	if player_id <= 0:
@@ -643,16 +654,17 @@ func _translate_match_event(category: String, raw_description: String) -> String
 			return "%s, 선방합니다." % player_name if not player_name.is_empty() else "골키퍼의 선방!"
 		"Howler":
 			return "%s, 골키퍼의 실수입니다." % player_name if not player_name.is_empty() else "골키퍼의 실수입니다."
-		"Shot", "Shoot", "ShotOnTarget":
-			return "%s의 슈팅!" % player_name if not player_name.is_empty() else ""
-		"ShotOffTarget":
-			return "%s의 슈팅이 골문을 벗어납니다." % player_name if not player_name.is_empty() else ""
+		"Shot", "Shoot", "ShotOnTarget", "ShotOffTarget":
+			# Keep the shot as its own event. PutOut and the restart are appended
+			# separately, so a shot that goes out reads in the correct sequence.
+			return "%s의 슈팅입니다." % player_name if not player_name.is_empty() else "슈팅입니다."
 		"Corner", "CornerKick":
 			return "코너킥이 선언됩니다."
 		"FreeKick", "DirectFreeKick":
 			return "프리킥이 선언됩니다."
 		"GoalKick":
-			return "골킥입니다."
+			# The restart-origin transition below emits the single restart line.
+			return ""
 		"ThrowIn":
 			# The restart-origin transition emits the team-specific throw-in line.
 			# Suppress this generic event to avoid duplicate commentary.
@@ -678,11 +690,16 @@ func _translate_match_event(category: String, raw_description: String) -> String
 
 
 func _scroll_event_feed_to_bottom() -> void:
-	if _event_scroll == null:
+	if _event_scroll == null or not is_instance_valid(_event_scroll):
+		return
+	# Wait until the VBoxContainer and ScrollContainer have recalculated their
+	# minimum sizes; otherwise the scrollbar max_value can still be stale.
+	await get_tree().process_frame
+	if _event_scroll == null or not is_instance_valid(_event_scroll):
 		return
 	var scroll_bar := _event_scroll.get_v_scroll_bar()
 	if scroll_bar != null:
-		_event_scroll.scroll_vertical = int(scroll_bar.max_value)
+		_event_scroll.scroll_vertical = int(ceil(scroll_bar.max_value))
 
 
 func _update_action_controls(snapshot: Dictionary) -> void:
