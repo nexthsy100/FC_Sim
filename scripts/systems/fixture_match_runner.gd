@@ -828,6 +828,12 @@ func restore_pending_live_fixture() -> Dictionary:
 			_cancel_live_session(session_id)
 		return _live_failure("pending_live_recovery_seed_or_session_mismatch")
 	var replay_events: Array = []
+	var expected_signature := str(recovery.get("last_snapshot_signature", ""))
+	var checkpoint_command_count := int(recovery.get("checkpoint_command_count", 0))
+	if checkpoint_command_count == 0 and not expected_signature.is_empty() 			and expected_signature != _recovery_snapshot_signature(snapshot):
+		_replaying_live_recovery = false
+		_cancel_live_session(session_id)
+		return _live_failure("pending_live_recovery_initial_state_mismatch")
 	var commands: Variant = recovery.get("commands", [])
 	if not commands is Array:
 		_replaying_live_recovery = false
@@ -867,6 +873,11 @@ func restore_pending_live_fixture() -> Dictionary:
 		var emitted: Variant = command_result.get("events", [])
 		if emitted is Array:
 			replay_events.append_array(emitted)
+		if index + 1 == checkpoint_command_count and not expected_signature.is_empty():
+			if expected_signature != _recovery_snapshot_signature(command_result):
+				_replaying_live_recovery = false
+				_cancel_live_session(session_id)
+				return _live_failure("pending_live_recovery_checkpoint_mismatch command_count=" + str(checkpoint_command_count))
 		if index > 0 and index % 24 == 0:
 			await get_tree().process_frame
 	var final_raw := str(_runtime.call("get_live_fixture_snapshot", session_id))
@@ -879,11 +890,6 @@ func restore_pending_live_fixture() -> Dictionary:
 	if trailing_events is Array:
 		replay_events.append_array(trailing_events)
 	final_snapshot["events"] = replay_events
-	var expected_signature := str(recovery.get("last_snapshot_signature", ""))
-	var actual_signature := _recovery_snapshot_signature(final_snapshot)
-	if not expected_signature.is_empty() and expected_signature != actual_signature:
-		_cancel_live_session(session_id)
-		return _live_failure("pending_live_recovery_state_mismatch_after_replay")
 	_live_recovery["session_id"] = session_id
 	if not _save_live_recovery():
 		_cancel_live_session(session_id)
