@@ -186,17 +186,19 @@ func _update_simulation_controls() -> void:
 		return
 	var current_date := GameState.get_current_date()
 	var is_past := _selected_date < current_date
-	var is_future := _selected_date > current_date
+	var has_fixtures := not _fixtures_by_date.get(_selected_date, []).is_empty()
 	var is_complete := _is_selected_date_simulation_complete()
-	simulate_button.disabled = is_future or is_complete or not _runner_configured
-	if is_future:
-		simulation_status.text = "미래 날짜는 현재 날짜가 될 때까지 진행한 후 시뮬레이션할 수 있습니다. 현재 날짜: " + current_date
+	# Past dates are historical records and are never simulated from the calendar.
+	# Today and future dates can be simulated when fixtures exist and are not complete.
+	simulate_button.disabled = is_past or not has_fixtures or is_complete or not _runner_configured
+	if is_past:
+		simulation_status.text = "과거 날짜는 시뮬레이션할 수 없습니다."
+	elif not has_fixtures:
+		simulation_status.text = "선택한 날짜에 예정된 경기가 없습니다."
 	elif is_complete:
 		simulation_status.text = "선택 날짜의 모든 경기가 완료되었습니다."
-	elif is_past:
-		simulation_status.text = "지난 날짜의 미완료 경기를 시뮬레이션합니다. 커리어 날짜는 변경되지 않습니다."
 	elif _runner_configured:
-		simulation_status.text = "현재 날짜의 미완료 K1/K2 경기 전체를 진행합니다. 우리 구단 경기도 포함됩니다."
+		simulation_status.text = "선택 날짜의 K1/K2 예정 경기를 진행합니다. 우리 구단 경기도 포함됩니다."
 	else:
 		simulation_status.text = "경기 엔진 연결 필요: " + _runtime_configuration_error
 
@@ -229,7 +231,10 @@ func _on_simulate_pressed() -> void:
 		return
 	_runner_configured = true
 	_runtime_configuration_error = ""
-	if _selected_date > GameState.get_current_date():
+	if _selected_date < GameState.get_current_date():
+		_update_simulation_controls()
+		return
+	if _fixtures_by_date.get(_selected_date, []).is_empty():
 		_update_simulation_controls()
 		return
 	if _is_selected_date_simulation_complete():
