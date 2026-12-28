@@ -205,9 +205,8 @@ func get_matchday_fixtures(selected_fixture_id: String) -> Array[Dictionary]:
 	return result
 
 
-## Runs the selected fixture first, then every other scheduled fixture in the same
-## competition and round, even when fixtures have different calendar dates. A failed
-## fixture stops the batch; committed fixtures are skipped on retry.
+## Completes only the other clubs' fixtures after the selected career match is already saved.
+## The user's live fixture is never passed to play_fixture or any simulation API.
 func play_matchday(selected_fixture_id: String) -> Dictionary:
 	if _runtime == null:
 		return _matchday_failure("native_runtime_not_configured", selected_fixture_id)
@@ -217,12 +216,13 @@ func play_matchday(selected_fixture_id: String) -> Dictionary:
 	var selected := SeasonSchedule.get_fixture(selected_fixture_id)
 	if selected.is_empty():
 		return _matchday_failure("unknown_fixture_id: " + selected_fixture_id, selected_fixture_id)
-
-	var season := int(selected.get("season", 0))
-	var competition := str(selected.get("competition_id", "")).to_upper()
-	var round_number := int(selected.get("round_number", 0))
-	if season <= 0 or competition.is_empty() or round_number <= 0:
-		return _matchday_failure("selected_fixture_context_incomplete", selected_fixture_id)
+	var career_club_id := str(CareerProfile.get_profile().get("club_id", ""))
+	var selected_home := str(selected.get("home_club_id", ""))
+	var selected_away := str(selected.get("away_club_id", ""))
+	if career_club_id.is_empty() or (career_club_id != selected_home and career_club_id != selected_away):
+		return _matchday_failure("selected_fixture_is_not_career_club_match", selected_fixture_id)
+	if PlayerCareerStats.get_match_record(selected_fixture_id).is_empty() 			or str(selected.get("status", "")) != "completed":
+		return _matchday_failure("career_fixture_must_be_completed_before_matchday_simulation", selected_fixture_id)
 
 	var matchday := get_matchday_fixtures(selected_fixture_id)
 	if matchday.is_empty():
@@ -230,15 +230,17 @@ func play_matchday(selected_fixture_id: String) -> Dictionary:
 
 	var processed := 0
 	var skipped := 0
+	var selected_date := str(selected.get("date", ""))
 	for fixture in matchday:
 		var fixture_id := str(fixture.get("fixture_id", ""))
+		if fixture_id == selected_fixture_id 				or str(fixture.get("date", "")) != selected_date 				or str(fixture.get("home_club_id", "")) == career_club_id 				or str(fixture.get("away_club_id", "")) == career_club_id:
+			skipped += 1
+			continue
 		var had_record := not PlayerCareerStats.get_match_record(fixture_id).is_empty()
 		if not play_fixture(fixture_id):
 			return {
-				"success": false,
-				"total": matchday.size(),
-				"processed": processed,
-				"skipped": skipped,
+				"success": false, "total": matchday.size(),
+				"processed": processed, "skipped": skipped,
 				"failed_fixture_id": fixture_id,
 				"error": "matchday_fixture_failed: " + fixture_id
 			}
@@ -246,26 +248,53 @@ func play_matchday(selected_fixture_id: String) -> Dictionary:
 			skipped += 1
 		else:
 			processed += 1
-		print("[FixtureMatchRunner] MATCHDAY_PROGRESS round=", round_number,
-			" competition=", competition, " completed=", processed + skipped,
-			"/", matchday.size())
+		print("[FixtureMatchRunner] MATCHDAY_PROGRESS round=", int(selected.get("round_number", 0)),
+			" competition=", str(selected.get("competition_id", "")),
+			" completed=", processed + skipped, "/", matchday.size())
 
-	print("[FixtureMatchRunner] MATCHDAY_COMMITTED round=", round_number,
-		" competition=", competition, " total=", matchday.size(),
-		" newly_simulated=", processed, " already_completed=", skipped)
-	return {
-		"success": true,
-		"total": matchday.size(),
-		"processed": processed,
-		"skipped": skipped,
-		"failed_fixture_id": ""
-	}
+	print("[FixtureMatchRunner] MATCHDAY_COMMITTED fixture_id=", selected_fixture_id,
+		" date=", selected_date, " round=", int(selected.get("round_number", 0)),
+		" total=", matchday.size(), " newly_simulated=", processed,
+		" already_completed_or_excluded=", skipped)
+	return {"success": true, "total": matchday.size(), "processed": processed,
+		"skipped": skipped, "failed_fixture_id": ""}
+
+
+## Called only after the user's live fixture has been committed. Restricts simulation
+## to the same calendar date, competition and round; already-completed fixtures are
+## recovered/skipped by simulate_until_date, and the career club is always excluded.
+func simulate_remaining_matchday_fixtures(selected_fixture_id: String,
+		progress_callback: Callable = Callable()) -> Dictionary:
+	if not SeasonSchedule.loaded or not PlayerCareerStats.loaded:
+		return _matchday_failure("required_autoload_not_ready", selected_fixture_id)
+	var selected := SeasonSchedule.get_fixture(selected_fixture_id)
+	if selected.is_empty():
+		return _matchday_failure("unknown_fixture_id: " + selected_fixture_id, selected_fixture_id)
+	var career_club_id := str(CareerProfile.get_profile().get("club_id", ""))
+	var home_id := str(selected.get("home_club_id", ""))
+	var away_id := str(selected.get("away_club_id", ""))
+	if career_club_id.is_empty() or (career_club_id != home_id and career_club_id != away_id):
+		return _matchday_failure("selected_fixture_is_not_career_club_match", selected_fixture_id)
+	var saved_record := PlayerCareerStats.get_match_record(selected_fixture_id)
+	if saved_record.is_empty() or str(selected.get("status", "")) != "completed":
+		return _matchday_failure("career_fixture_result_not_committed_before_matchday_simulation", selected_fixture_id)
+	var selected_date := str(selected.get("date", ""))
+	var competition := str(selected.get("competition_id", "")).strip_edges().to_upper()
+	var round_number := int(selected.get("round_number", 0))
+	if selected_date.length() != 10 or competition.is_empty() or round_number <= 0:
+		return _matchday_failure("selected_fixture_context_incomplete", selected_fixture_id)
+	print("[FixtureMatchRunner] POST_MATCHDAY_SIMULATION_START fixture_id=", selected_fixture_id,
+		" date=", selected_date, " competition=", competition, " round=", round_number,
+		" career_club_excluded=true")
+	return await simulate_until_date(selected_date, progress_callback, competition, round_number, true)
 
 
 ## Simulates only the selected calendar date's K1/K2 fixtures.
 ## The user's career-club fixture is reserved for live match preparation and is never auto-simulated.
 ## Each fixture is processed separately so the UI can yield between native match calculations.
-func simulate_until_date(target_date: String, progress_callback: Callable = Callable()) -> Dictionary:
+func simulate_until_date(target_date: String, progress_callback: Callable = Callable(),
+		competition_filter: String = "", round_filter: int = 0,
+		allow_past_date: bool = false) -> Dictionary:
 	if _runtime == null:
 		return _matchday_failure("native_runtime_not_configured", "")
 	if not SeasonSchedule.loaded or not PlayerCareerStats.loaded or not PlayerCareerState.loaded:
@@ -273,7 +302,7 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 	if target_date.length() != 10:
 		return _matchday_failure("invalid_target_date: " + target_date, "")
 	var current_date := GameState.get_current_date()
-	if target_date < current_date:
+	if target_date < current_date and not allow_past_date:
 		return _matchday_failure("target_date_before_current_career_date", "")
 
 	var due_fixtures: Array[Dictionary] = []
@@ -285,6 +314,10 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 	for fixture in SeasonSchedule.get_fixtures(2027):
 		var fixture_date := str(fixture.get("date", ""))
 		if fixture_date != target_date:
+			continue
+		if not competition_filter.is_empty() 				and str(fixture.get("competition_id", "")).strip_edges().to_upper() != competition_filter:
+			continue
+		if round_filter > 0 and int(fixture.get("round_number", 0)) != round_filter:
 			continue
 		var fixture_home_id := str(fixture.get("home_club_id", ""))
 		var fixture_away_id := str(fixture.get("away_club_id", ""))
@@ -326,7 +359,8 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 		return str(a.get("fixture_id", "")) < str(b.get("fixture_id", ""))
 	)
 	print("[FixtureMatchRunner] DATE_SIMULATION_BATCH_START target_date=", target_date,
-		" scope=EXACT_DATE K1_K2=true due=", due_fixtures.size(), " already_completed=", already_completed,
+		" scope=EXACT_DATE K1_K2=true competition_filter=", competition_filter,
+		" round_filter=", round_filter, " due=", due_fixtures.size(), " already_completed=", already_completed,
 		" recovered=", recovered, " career_fixture_reserved=", reserved_career_fixtures,
 		" career_club_id=", career_club_id, " batch_size=", SIMULATION_BATCH_SIZE,
 		" native_batch_api=false sequential_state_chain=true")
@@ -505,7 +539,7 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 	if not _flush_simulation_saves():
 		return _matchday_failure("final_persistence_failed: " + PlayerCareerStats.load_error
 			+ " " + SeasonSchedule.load_error, "")
-	if not GameState.set_current_date(target_date):
+	if target_date > current_date and not GameState.set_current_date(target_date):
 		return _matchday_failure("career_date_save_failed: " + GameState.load_error, "")
 	var elapsed_ms := maxi(1, Time.get_ticks_msec() - started_ms)
 	var result := {
