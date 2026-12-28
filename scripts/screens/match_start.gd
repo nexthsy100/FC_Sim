@@ -28,6 +28,7 @@ var _half_time_waiting_ui := false
 var _live_session_id := 0
 var _live_accumulator := 0.0
 var _live_markers: Dictionary = {}
+var _player_shirt_numbers: Dictionary = {}
 var _motion_diag_last_wall_ms := 0
 var _motion_diag_last_match_clock_ms := -1
 var _motion_diag_last_player_position := Vector2.ZERO
@@ -161,6 +162,25 @@ func _on_dribble_pressed() -> void:
 	_on_user_action_pressed("dribble")
 
 
+func _cache_preview_shirt_numbers(preview: Dictionary) -> void:
+	_player_shirt_numbers.clear()
+	for team_key in ["home", "away"]:
+		var team: Variant = preview.get(team_key, {})
+		if not team is Dictionary:
+			continue
+		var starters: Variant = team.get("starters", [])
+		if not starters is Array:
+			continue
+		for player in starters:
+			if not player is Dictionary:
+				continue
+			var player_id := int(player.get("native_id", 0))
+			var shirt_number := int(player.get("shirt_number", 0))
+			if player_id > 0 and shirt_number > 0:
+				_player_shirt_numbers[player_id] = shirt_number
+	print("[MatchStart] LIVE_PLAYER_SHIRT_NUMBERS_CACHED players=", _player_shirt_numbers.size())
+
+
 func _render_pre_match_lineup(preview: Dictionary, career_team_id: int) -> void:
 	var team: Variant = preview.get("home", {}) if career_team_id == 1 else preview.get("away", {})
 	var starters: Variant = team.get("starters", []) if team is Dictionary else []
@@ -257,6 +277,11 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 			var glyph := marker.get_node("Glyph") as Label
 			glyph.text = "◆" if is_user else "●"
 			glyph.add_theme_color_override("font_color", Color("#f5f5f5") if team_id == 1 else Color("#74c0fc"))
+			var jersey_label := marker.get_node_or_null("JerseyNumber") as Label
+			if jersey_label != null:
+				var shirt_number := int(_player_shirt_numbers.get(player_id, 0))
+				jersey_label.text = str(shirt_number) if shirt_number > 0 else ""
+				jersey_label.visible = shirt_number > 0
 			marker.tooltip_text = "내 선수" if is_user else ("홈팀" if team_id == 1 else "원정팀")
 			marker.visible = bool(player.get("on_pitch", false))
 			# Native coordinates are 840 (pitch length) x 545 (pitch width);
@@ -418,7 +443,9 @@ func _configure_runtime() -> void:
 		return
 	var preview_result := FixtureMatchRunner.preview_fixture_lineup(_fixture_id)
 	if bool(preview_result.get("success", false)):
-		_render_pre_match_lineup(preview_result.get("preview", {}), int(preview_result.get("career_team_id", 0)))
+		var lineup_preview: Dictionary = preview_result.get("preview", {})
+		_cache_preview_shirt_numbers(lineup_preview)
+		_render_pre_match_lineup(lineup_preview, int(preview_result.get("career_team_id", 0)))
 	else:
 		_status_label.text = "선발 배치 미리보기 실패: " + str(preview_result.get("error", "unknown"))
 		_start_button.disabled = true
