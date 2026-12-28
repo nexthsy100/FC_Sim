@@ -207,6 +207,7 @@ func _log_recovery_position_diagnostics(expected_json: String, actual_json: Stri
 			actual_by_id[int(player.get("player_id", 0))] = player
 	var max_dx := 0.0
 	var max_dy := 0.0
+	var max_facing_delta := 0.0
 	var measured_players := 0
 	for expected_player in expected_players:
 		if not expected_player is Dictionary:
@@ -217,8 +218,12 @@ func _log_recovery_position_diagnostics(expected_json: String, actual_json: Stri
 		var actual_player: Dictionary = actual_by_id[player_id]
 		var dx := absf(float(expected_player.get("x", 0.0)) - float(actual_player.get("x", 0.0)))
 		var dy := absf(float(expected_player.get("y", 0.0)) - float(actual_player.get("y", 0.0)))
+		var expected_facing := float(expected_player.get("facing_radians", 0.0))
+		var actual_facing := float(actual_player.get("facing_radians", 0.0))
+		var facing_delta := absf(wrapf(expected_facing - actual_facing, -PI, PI))
 		max_dx = maxf(max_dx, dx)
 		max_dy = maxf(max_dy, dy)
+		max_facing_delta = maxf(max_facing_delta, facing_delta)
 		measured_players += 1
 		if dx > 0.00001 or dy > 0.00001:
 			print("[FixtureMatchRunner] LIVE_RECOVERY_POSITION_DIFF fixture_id=", fixture_id,
@@ -228,11 +233,21 @@ func _log_recovery_position_diagnostics(expected_json: String, actual_json: Stri
 				" actual_x=", actual_player.get("x", 0.0),
 				" expected_y=", expected_player.get("y", 0.0),
 				" actual_y=", actual_player.get("y", 0.0))
+		if facing_delta > 0.00001:
+			print("[FixtureMatchRunner] LIVE_RECOVERY_FACING_DIFF fixture_id=", fixture_id,
+				" command_count=", command_count, " player_id=", player_id,
+				" delta_radians=", facing_delta,
+				" expected_facing=", expected_facing,
+				" actual_facing=", actual_facing)
 	print("[FixtureMatchRunner] LIVE_RECOVERY_POSITION_RANGE fixture_id=", fixture_id,
 		" command_count=", command_count, " measured_players=", measured_players,
 		" max_dx=", max_dx, " max_dy=", max_dy,
 		" tolerance_x=", LIVE_RECOVERY_POSITION_TOLERANCE,
 		" tolerance_y=", LIVE_RECOVERY_POSITION_TOLERANCE)
+	print("[FixtureMatchRunner] LIVE_RECOVERY_FACING_RANGE fixture_id=", fixture_id,
+		" command_count=", command_count, " measured_players=", measured_players,
+		" max_delta_radians=", max_facing_delta,
+		" tolerance_radians=", LIVE_RECOVERY_FACING_TOLERANCE_RADIANS)
 
 
 func _recovery_signatures_match(expected_json: String, actual_json: String) -> bool:
