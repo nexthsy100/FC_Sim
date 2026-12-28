@@ -8,6 +8,7 @@ set "LOG=%CD%\Log\player_body_attribute_pipeline_verify.txt"
 set "GAME_LOG=%CD%\Log\player_body_attribute_pipeline_game.txt"
 set "VERIFY_LOG=%CD%\Log\player_body_attribute_pipeline_headless.txt"
 set "NATIVE_TEST_LOG=%CD%\Log\player_body_attribute_native_test.txt"
+set "NATIVE_BUILD_LOG=%CD%\Log\player_body_attribute_native_build.txt"
 
 echo [0%%] Player body attribute pipeline interactive verification
 if not exist "%GODOT_EXE%" goto godot_missing
@@ -15,6 +16,16 @@ if not exist "%GODOT_EXE%" goto godot_missing
 echo [INFO] GODOT_EXE=%GODOT_EXE%
 echo [INFO] PROJECT=%CD%
 echo [INFO] BRANCH=upgrade/open-football-2.0.0
+echo.
+echo ============================================================
+echo [5%%] STAGE=NATIVE_RELEASE_BUILD
+echo [INFO] 최신 Rust 변경을 Godot에서 사용할 release DLL에 반영합니다.
+echo ============================================================
+call "native\build_windows.bat" > "%NATIVE_BUILD_LOG%" 2>&1
+set "NATIVE_BUILD_RC=%ERRORLEVEL%"
+echo [INFO] NATIVE_BUILD_EXIT_CODE=%NATIVE_BUILD_RC%
+if not "%NATIVE_BUILD_RC%"=="0" goto native_build_failed
+
 echo.
 echo ============================================================
 echo [15%%] STAGE=INTERACTIVE_GAME
@@ -56,9 +67,13 @@ echo [INFO] NATIVE_TEST_EXIT_CODE=%NATIVE_TEST_RC%
   echo BRANCH=upgrade/open-football-2.0.0
   echo GAME_EXIT_CODE=%GAME_RC%
   echo VERIFY_EXIT_CODE=%VERIFY_RC%
+  echo NATIVE_BUILD_EXIT_CODE=%NATIVE_BUILD_RC%
   echo NATIVE_TEST_EXIT_CODE=%NATIVE_TEST_RC%
   echo.
   echo ==================== GAME RUNTIME LOG ====================
+  echo ==================== NATIVE RELEASE BUILD ====================
+  type "%NATIVE_BUILD_LOG%"
+  echo.
   type "%GAME_LOG%"
   echo.
   echo ==================== POST-EXIT VERIFICATION LOG ====================
@@ -120,6 +135,14 @@ exit /b 1
 :show_tail
 if exist "%LOG%" powershell -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Tail 100"
 exit /b 0
+
+:native_build_failed
+echo FAILED STAGE: NATIVE_RELEASE_BUILD
+echo EXIT_CODE: %NATIVE_BUILD_RC%
+echo CAUSE: Native release DLL build failed.
+echo LOG: %NATIVE_BUILD_LOG%
+call :show_tail
+exit /b %NATIVE_BUILD_RC%
 
 :native_test_failed
 echo FAILED STAGE: RUST_BODY_SKILL_MAPPING_TEST
