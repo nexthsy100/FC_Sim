@@ -1256,6 +1256,13 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             state: format!("{:?}", player.state),
             on_pitch: !player.off_pitch && player.touchline.is_none(),
         }).collect();
+        let last_ball_owner_id = self.field.ball.current_owner.or(self.last_ball_owner_id);
+        let last_ball_owner_team_id = last_ball_owner_id
+            .and_then(|owner_id| self.field.players.iter()
+                .chain(self.field.substitutes.iter())
+                .chain(self.field.departed.iter())
+                .find(|player| player.id == owner_id)
+                .map(|player| player.team_id));
         LiveMatchSnapshot {
             status: if self.finished { "LIVE_MATCH_FINISHED" } else { "LIVE_MATCH_TICK" }.to_string(),
             match_clock_ms: self.context.total_match_time,
@@ -1268,14 +1275,8 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             ball_y: self.field.ball.position.y,
             ball_z: self.field.ball.position.z,
             ball_owner_id: self.field.ball.current_owner,
-            last_ball_owner_id: self.last_ball_owner_id.or(self.field.ball.current_owner),
-            last_ball_owner_team_id: self.last_ball_owner_id
-                .or(self.field.ball.current_owner)
-                .and_then(|owner_id| self.field.players.iter()
-                    .chain(self.field.substitutes.iter())
-                    .chain(self.field.departed.iter())
-                    .find(|player| player.id == owner_id)
-                    .map(|player| player.team_id)),
+            last_ball_owner_id,
+            last_ball_owner_team_id,
             playing_phase: format!("{:?}", self.field.ball.playing_time(self.context.current_tick())),
             restart_origin: self.field.ball.restart_in_progress().map(|(origin, _)| format!("{:?}", origin)),
             dead_time_reason: if self.context.total_match_time < self.context.dead_ball_until_ms {
