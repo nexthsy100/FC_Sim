@@ -178,6 +178,43 @@ func _recovery_snapshot_signature(snapshot: Dictionary) -> String:
 	})
 
 
+func _first_recovery_signature_difference(expected_json: String, actual_json: String) -> String:
+	var expected: Variant = JSON.parse_string(expected_json)
+	var actual: Variant = JSON.parse_string(actual_json)
+	return _find_recovery_signature_difference(expected, actual, "$")
+
+
+func _find_recovery_signature_difference(expected: Variant, actual: Variant, path: String) -> String:
+	if expected is Dictionary and actual is Dictionary:
+		var expected_keys: Array = expected.keys()
+		var actual_keys: Array = actual.keys()
+		expected_keys.sort()
+		actual_keys.sort()
+		if expected_keys != actual_keys:
+			return "%s keys expected=%s actual=%s" % [path, str(expected_keys), str(actual_keys)]
+		for key in expected_keys:
+			var difference := _find_recovery_signature_difference(expected[key], actual[key], path + "." + str(key))
+			if not difference.is_empty():
+				return difference
+		return ""
+	if expected is Array and actual is Array:
+		if expected.size() != actual.size():
+			return "%s size expected=%d actual=%d" % [path, expected.size(), actual.size()]
+		for index in range(expected.size()):
+			var difference := _find_recovery_signature_difference(expected[index], actual[index], path + "[%d]" % index)
+			if not difference.is_empty():
+				return difference
+		return ""
+	if expected is float or expected is int:
+		if actual is float or actual is int:
+			if absf(float(expected) - float(actual)) <= 0.00001:
+				return ""
+		return "%s expected=%s actual=%s" % [path, str(expected), str(actual)]
+	if expected != actual:
+		return "%s expected=%s actual=%s" % [path, str(expected), str(actual)]
+	return ""
+
+
 func _record_live_recovery_snapshot(snapshot: Dictionary) -> bool:
 	if _replaying_live_recovery or _live_recovery.is_empty():
 		return true
@@ -876,10 +913,16 @@ func restore_pending_live_fixture() -> Dictionary:
 		if emitted is Array:
 			replay_events.append_array(emitted)
 		if index + 1 == checkpoint_command_count and not expected_signature.is_empty():
-			if expected_signature != _recovery_snapshot_signature(command_result):
+			var actual_signature := _recovery_snapshot_signature(command_result)
+			if expected_signature != actual_signature:
+				var difference := _first_recovery_signature_difference(expected_signature, actual_signature)
+				push_error("[FixtureMatchRunner] LIVE_RECOVERY_CHECKPOINT_DIFF fixture_id=" + fixture_id
+					+ " command_count=" + str(checkpoint_command_count)
+					+ " difference=" + difference)
 				_replaying_live_recovery = false
 				_cancel_live_session(session_id)
-				return _live_failure("pending_live_recovery_checkpoint_mismatch command_count=" + str(checkpoint_command_count))
+				return _live_failure("pending_live_recovery_checkpoint_mismatch command_count="
+					+ str(checkpoint_command_count) + " difference=" + difference)
 		if index > 0 and index % 24 == 0:
 			await get_tree().process_frame
 	var final_raw := str(_runtime.call("get_live_fixture_snapshot", session_id))
