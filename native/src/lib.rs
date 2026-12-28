@@ -3157,13 +3157,15 @@ fn build_player_metadata_json_with_extra(
                 let name = career.get("name").and_then(|value| value.as_str()).unwrap_or("Career Player");
                 let club_id = career.get("club_id").and_then(|value| value.as_str()).unwrap_or("");
                 let position = career.get("position").and_then(|value| value.as_str()).unwrap_or("");
-                let fm_positions: Vec<&str> = match position {
-                    "GK" => vec!["GK"],
-                    "DF" => vec!["DC", "DL", "DR"],
-                    "MF" => vec!["DM", "MC", "AMC", "ML", "MR"],
-                    "FW" => vec!["ST", "FL", "FC", "FR"],
-                    _ => Vec::new(),
-                };
+                let position_code = career.get("position_code").and_then(|value| value.as_str()).unwrap_or("ST");
+                let fm_positions: Vec<String> = career.get("fm_positions")
+                    .and_then(|value| value.as_array())
+                    .map(|values| values.iter().filter_map(|value| value.as_str().map(String::from)).collect())
+                    .filter(|values: &Vec<String>| !values.is_empty())
+                    .unwrap_or_else(|| vec![String::from(position_code)]);
+                let fm_position_levels = career.get("fm_position_levels").cloned().unwrap_or_else(|| {
+                    serde_json::json!({ (position_code): 20 })
+                });
                 let extra_row = serde_json::json!({
                     "native_id": career_id,
                     "player_id": format!("CAREER_{career_id}"),
@@ -3171,7 +3173,11 @@ fn build_player_metadata_json_with_extra(
                     "display_name_ko": name,
                     "club_id": club_id,
                     "position": position,
+                    "position_code": position_code,
                     "fm_positions": fm_positions,
+                    "fm_position_levels": fm_position_levels,
+                    "height_cm": career.get("height_cm").and_then(|value| value.as_u64()).unwrap_or(180),
+                    "weight_kg": career.get("weight_kg").and_then(|value| value.as_u64()).unwrap_or(75),
                     "shirt_number": career.get("shirt_number").cloned().unwrap_or(serde_json::Value::Null),
                     "fm_ca": 50,
                     "fm_pa": 60
