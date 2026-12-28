@@ -221,7 +221,7 @@ func play_matchday(selected_fixture_id: String) -> Dictionary:
 	var selected_away := str(selected.get("away_club_id", ""))
 	if career_club_id.is_empty() or (career_club_id != selected_home and career_club_id != selected_away):
 		return _matchday_failure("selected_fixture_is_not_career_club_match", selected_fixture_id)
-	if PlayerCareerStats.get_match_record(selected_fixture_id).is_empty() 			or str(selected.get("status", "")) != "completed":
+	if PlayerCareerStats.get_match_record(selected_fixture_id).is_empty() or str(selected.get("status", "")) != "completed":
 		return _matchday_failure("career_fixture_must_be_completed_before_matchday_simulation", selected_fixture_id)
 
 	var matchday := get_matchday_fixtures(selected_fixture_id)
@@ -233,7 +233,7 @@ func play_matchday(selected_fixture_id: String) -> Dictionary:
 	var selected_date := str(selected.get("date", ""))
 	for fixture in matchday:
 		var fixture_id := str(fixture.get("fixture_id", ""))
-		if fixture_id == selected_fixture_id 				or str(fixture.get("date", "")) != selected_date 				or str(fixture.get("home_club_id", "")) == career_club_id 				or str(fixture.get("away_club_id", "")) == career_club_id:
+		if fixture_id == selected_fixture_id or str(fixture.get("date", "")) != selected_date or str(fixture.get("home_club_id", "")) == career_club_id or str(fixture.get("away_club_id", "")) == career_club_id:
 			skipped += 1
 			continue
 		var had_record := not PlayerCareerStats.get_match_record(fixture_id).is_empty()
@@ -315,7 +315,7 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 		var fixture_date := str(fixture.get("date", ""))
 		if fixture_date != target_date:
 			continue
-		if not competition_filter.is_empty() 				and str(fixture.get("competition_id", "")).strip_edges().to_upper() != competition_filter:
+		if not competition_filter.is_empty() and str(fixture.get("competition_id", "")).strip_edges().to_upper() != competition_filter:
 			continue
 		if round_filter > 0 and int(fixture.get("round_number", 0)) != round_filter:
 			continue
