@@ -123,8 +123,12 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 	else:
 		if not schedule_ui_source.contains("var _runner_configured := false"):
 			failures.append("schedule UI does not track FixtureMatchRunner configuration state")
-		if not schedule_ui_source.contains("is_past or is_not_today or not _runner_configured or _simulation_busy"):
-			failures.append("schedule simulation button can be enabled without a configured runner")
+		if not schedule_ui_source.contains("is_past or is_not_today or is_complete or not _runner_configured"):
+			failures.append("schedule simulation button can be enabled for an already completed date")
+		if not schedule_ui_source.contains("func _is_selected_date_simulation_complete() -> bool:"):
+			failures.append("schedule UI does not block repeat simulation for completed dates")
+		if not schedule_ui_source.contains("next_datetime.substr(0, 10)"):
+			failures.append("schedule next-date save does not normalize to YYYY-MM-DD")
 		if not schedule_ui_source.contains("FixtureMatchRunner.configure(_runtime)"):
 			failures.append("schedule simulation does not rebind the native runtime before execution")
 		if not schedule_ui_source.contains("func _on_simulation_progress(completed: float"):
