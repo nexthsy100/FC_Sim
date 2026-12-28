@@ -90,9 +90,11 @@ func load_profile() -> bool:
 		profile["position_code"] = position_code
 		profile_needs_save = true
 	profile["position"] = _position_group_for_code(position_code)
+	var had_height := profile.has("height_cm")
+	var had_weight := profile.has("weight_kg")
 	profile["height_cm"] = clampi(int(profile.get("height_cm", 180)), 160, 200)
 	profile["weight_kg"] = clampi(int(profile.get("weight_kg", 75)), 50, 100)
-	if not profile.has("height_cm") or not profile.has("weight_kg"):
+	if not had_height or not had_weight:
 		profile_needs_save = true
 	if not profile.has("fm_positions") or not profile.has("fm_position_levels"):
 		var migrated_positions := _build_position_familiarity(position_code, int(profile.get("fm_pa", 65)))
@@ -165,8 +167,6 @@ func create_profile(data: Dictionary) -> bool:
 		"photo_path": str(data.get("photo_path", "")),
 		"created_season": 2027
 	}
-	profile["fm_position_levels"] = _build_position_familiarity(position_code, int(profile.get("fm_pa", 65)))
-	profile["fm_positions"] = profile["fm_position_levels"].keys()
 	profile["source_attributes"] = _build_initial_source_attributes(position_code, int(profile["age"]), height_cm, weight_kg)
 	var ability_ratings := _build_initial_ability_ratings(position_code)
 	profile["fm_position_levels"] = _build_position_familiarity(position_code, int(ability_ratings.get("fm_pa", 65)))
@@ -311,9 +311,6 @@ func _build_position_familiarity(primary_code: String, potential_ability: int) -
 		"DC":
 			levels["DCL"] = randi_range(17, 20)
 			levels["DCR"] = randi_range(17, 20)
-		"M C":
-			levels["MCL"] = randi_range(17, 20)
-			levels["MCR"] = randi_range(17, 20)
 		"MC":
 			levels["MCL"] = randi_range(17, 20)
 			levels["MCR"] = randi_range(17, 20)
@@ -356,7 +353,9 @@ func _position_sample_codes(position_code: String) -> Array[String]:
 		for value in aliases[position_code]:
 			values.append(str(value))
 		return values
-	return [position_code]
+	var values: Array[String] = []
+	values.append(position_code)
+	return values
 
 
 func _position_samples(position_code: String) -> Array[Dictionary]:
