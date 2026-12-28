@@ -123,8 +123,13 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 	else:
 		if not schedule_ui_source.contains("var _runner_configured := false"):
 			failures.append("schedule UI does not track FixtureMatchRunner configuration state")
-		if not schedule_ui_source.contains("is_past or is_not_today or is_complete or not _runner_configured"):
-			failures.append("schedule simulation button can be enabled for an already completed date")
+		if not schedule_ui_source.contains("is_future or is_complete or not _runner_configured"):
+			failures.append("schedule simulation does not allow incomplete historical dates while blocking future dates")
+		if not schedule_ui_source.contains("historical catch-up simulation must never rewind") \
+				or not schedule_ui_source.contains("HISTORICAL_DATE_SIMULATION_COMMITTED date="):
+			failures.append("historical date simulation can incorrectly modify the active career calendar")
+		if not schedule_ui_source.contains('Callable(self, "_on_simulation_progress"), "", 0, true)'):
+			failures.append("schedule historical simulation does not enable allow_past_date")
 		if not schedule_ui_source.contains("func _is_selected_date_simulation_complete() -> bool:"):
 			failures.append("schedule UI does not block repeat simulation for completed dates")
 		if not schedule_ui_source.contains("next_datetime.substr(0, 10)"):
@@ -223,8 +228,8 @@ func _verify_daily_progression_source(failures: Array[String]) -> void:
 			or not schedule_source.contains('prepare.disabled = not is_match_day') \
 			or not schedule_source.contains('MATCH_PREPARATION_OPEN fixture_id='):
 		failures.append("schedule preparation button is not gated by the current career match day")
-	if not schedule_source.contains("var is_not_today := _selected_date != current_date"):
-		failures.append("schedule screen can simulate a future date out of daily order")
+	if not schedule_source.contains("var is_future := _selected_date > current_date"):
+		failures.append("schedule screen does not block future dates while permitting historical catch-up")
 	if not schedule_source.contains("func _commit_selected_date_to_career_clock() -> bool:") \
 			or not schedule_source.contains("GameState.set_progressed_through_date(_selected_date)") \
 			or not schedule_source.contains("GameState.set_current_date(next_date)") \
