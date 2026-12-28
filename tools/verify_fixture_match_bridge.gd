@@ -129,7 +129,7 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 			failures.append("schedule UI must use the combined progression button and reject only historical dates")
 		if schedule_ui_source.contains("func _commit_selected_date_to_career_clock()"):
 			failures.append("schedule UI must delegate calendar progression to FixtureMatchRunner")
- 		# Schedule simulation records fixtures only; date persistence is owned by Career Home.
+		# Schedule screen delegates sequential date progression to FixtureMatchRunner.
 		if not schedule_ui_source.contains("FixtureMatchRunner.configure(_runtime)"):
 			failures.append("schedule simulation does not rebind the native runtime before execution")
 		if not schedule_ui_source.contains("func _on_simulation_progress(completed: float"):
@@ -138,6 +138,10 @@ func _verify_schedule_lightweight_source(failures: Array[String]) -> void:
 			failures.append("schedule runner does not report in-match clock progress")
 		if not runner_source.contains("VS %s · 경기 완료"):
 			failures.append("schedule runner does not report each completed fixture")
+		if not runner_source.contains("func advance_schedule_to_date("):
+			failures.append("schedule runner does not advance through a selected calendar date")
+		if not schedule_ui_source.contains('simulate_button.text = "시뮬레이션/일정 진행"'):
+			failures.append("schedule UI button label is not the combined progression label")
 	if not native_source.contains("fn advance_live_fixture") or not native_source.contains("fn advance_half_time_movement") \
 			or not native_source.contains("fn start_second_half") or not native_source.contains("fn finish_live_fixture"):
 		failures.append("native incremental live-session APIs are missing")
@@ -224,10 +228,6 @@ func _verify_daily_progression_source(failures: Array[String]) -> void:
 			or not schedule_source.contains('prepare.disabled = not is_match_day') \
 			or not schedule_source.contains('MATCH_PREPARATION_OPEN fixture_id='):
 		failures.append("schedule preparation button is not gated by the current career match day")
-	if not schedule_source.contains("var is_past := _selected_date < current_date") \
-			or not schedule_source.contains("var is_today := _selected_date == current_date") \
-			or not schedule_source.contains("simulate_button.disabled = is_past or (is_today and is_complete)"):
-		failures.append("schedule screen date-based simulation button rules are missing")
 	if not schedule_source.contains('simulate_button.disabled = is_past') \
 			or not schedule_source.contains('FixtureMatchRunner.advance_schedule_to_date(') \
 			or schedule_source.contains('FixtureMatchRunner.simulate_until_date('):
@@ -248,7 +248,7 @@ func _verify_daily_progression_source(failures: Array[String]) -> void:
 			or not runner_source.contains("PlayerCareerState.get_native_state_payload([fixture_home, fixture_away])"):
 		failures.append("date simulation does not include the career club fixture with its saved player state")
 	if failures.is_empty():
-		print("[FixtureBridgeTest] DAILY_PROGRESSION_SOURCE_OK all_leagues=true calendar_cursor=true save_gate=true career_home_button=true match_day_guard=true")
+		print("[FixtureBridgeTest] DAILY_PROGRESSION_SOURCE_OK all_leagues=true calendar_cursor=true selected_date_progression=true career_home_button=true match_day_guard=true")
 
 
 func _verify_new_career_reset_source(failures: Array[String]) -> void:
