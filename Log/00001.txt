@@ -1,163 +1,376 @@
-Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
-OpenGL API 3.3.0 NVIDIA 610.88 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 4090
+FT
+후반전이 끝납니다. 크리스털 팰리스 1, 아스널 1
 
-[TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
-[TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
-[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261227_GOAL_KICK_DIAG_01 integration=GDExtension loaded; Open Football core linked
-[CareerProfile] PROFILE_LOADED name=bbb club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
-[PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
-[PlayerCareerStats] loaded matches=46 schema=1
-[PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
-[MatchBalanceSettings] READY values={"box_approach":0.48,"box_strike":0.65,"evasion_edge":0.85,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.82,"shot_settle_ms":900000.0} source=CODE_DEFAULT
-[SeasonSchedule] SOURCE_LOADED path=user://season_schedule.json
-[SeasonSchedule] loaded fixtures=546 schema=1
-[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
-[CareerUI] GAME_START_READY has_profile=true
-[CareerUI] CAREER_LOBBY_READY name=bbb menus=9 bottom_tabs=3 scene_editable=true
-[FC_Sim][CareerPlayerCandidate] club=SUWON_BLUEWINGS native_id=4294110591 name=bbb position=FW source=CareerProfile
-[FC_Sim][PlayerStateMap] player=bbb native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
-[FC_Sim][PlayerSkillMap] player=bbb id=4294110591 fm_position_group=FW source_finishing=58.0 source_long_shots=44.0 source_dribbling=56.0 source_positioning=45.0 source_decisions=54.0 source_composure=55.0 source_pace=61.0 mapped_finishing=12.05 mapped_long_shots=9.34 mapped_technique=12.05 mapped_off_the_ball=12.44 mapped_decisions=11.28 mapped_composure=11.47 mapped_pace=12.63 ca=101 pa=121
-[FC_Sim][CareerPlayerForceSelection] player=bbb native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
-[FC_Sim][CareerPlayerStartingXI] club=SUWON_BLUEWINGS native_id=4294110591 status=STARTING_XI_CONFIRMED selector=OpenFootball::SquadSelector
-[FC_Sim][CareerPlayerPositionSlot] club=SUWON_BLUEWINGS native_id=4294110591 profile_position=FW assigned_slot=ForwardRight assigned_group=FW status=POSITION_GROUP_MATCH
-[FC_Sim][NativeSquadSelectionSummary] club=수원삼성블루윙즈 starters=11 substitutes=7 selected=18 selector=OpenFootball::Team::get_enhanced_match_squad
-[FC_Sim][TeamTacticsSource] club=SUWON_BLUEWINGS native_club_id=2 formation=4-3-3 source=runtime_teams.formation_or_tactic style=Attacking press=1.00 counter_press=0.90 defensive_line=0.80 compactness=0.50 plan_width=0.50 plan_tempo=0.50 plan_directness=0.50 commitment=0.62 selector=OpenFootball::SquadSelector bench=7 coach_card=OpenFootball::Tactics-derived
-[FC_Sim][NativeSquadSelectionSummary] club=부천FC1995 starters=11 substitutes=7 selected=18 selector=OpenFootball::Team::get_enhanced_match_squad
-[FC_Sim][TeamTacticsSource] club=BUCHEON_FC native_club_id=26 formation=3-4-3 source=runtime_teams.formation_or_tactic style=Attacking press=1.00 counter_press=0.90 defensive_line=0.80 compactness=0.50 plan_width=0.50 plan_tempo=0.50 plan_directness=0.50 commitment=0.74 selector=OpenFootball::SquadSelector bench=7 coach_card=OpenFootball::Tactics-derived
-[FixtureMatchRunner] CAREER_PLAYER_LINEUP_PREVIEW_CONFIRMED fixture=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC native_id=4294110591 team_id=1 starters=11 simulation_started=false
-[MatchPreparation] OPEN_FOOTBALL_LINEUP_PREVIEW_OK fixture=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC career_team_id=1 simulation_started=false
-[MatchPreparation] CAREER_TEAM_PITCH_RENDERED formation=4-3-3 starters=11 scene_authored_markers=true simulation_started=false
-[FC_Sim][CareerPlayerCandidate] club=SUWON_BLUEWINGS native_id=4294110591 name=bbb position=FW source=CareerProfile
-[FC_Sim][PlayerStateMap] player=bbb native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
-[FC_Sim][PlayerSkillMap] player=bbb id=4294110591 fm_position_group=FW source_finishing=58.0 source_long_shots=44.0 source_dribbling=56.0 source_positioning=45.0 source_decisions=54.0 source_composure=55.0 source_pace=61.0 mapped_finishing=12.05 mapped_long_shots=9.34 mapped_technique=12.05 mapped_off_the_ball=12.44 mapped_decisions=11.28 mapped_composure=11.47 mapped_pace=12.63 ca=101 pa=121
-[FC_Sim][CareerPlayerForceSelection] player=bbb native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
-[FC_Sim][CareerPlayerStartingXI] club=SUWON_BLUEWINGS native_id=4294110591 status=STARTING_XI_CONFIRMED selector=OpenFootball::SquadSelector
-[FC_Sim][CareerPlayerPositionSlot] club=SUWON_BLUEWINGS native_id=4294110591 profile_position=FW assigned_slot=ForwardRight assigned_group=FW status=POSITION_GROUP_MATCH
-[FC_Sim][NativeSquadSelectionSummary] club=수원삼성블루윙즈 starters=11 substitutes=7 selected=18 selector=OpenFootball::Team::get_enhanced_match_squad
-[FC_Sim][TeamTacticsSource] club=SUWON_BLUEWINGS native_club_id=2 formation=4-3-3 source=runtime_teams.formation_or_tactic style=Attacking press=1.00 counter_press=0.90 defensive_line=0.80 compactness=0.50 plan_width=0.50 plan_tempo=0.50 plan_directness=0.50 commitment=0.62 selector=OpenFootball::SquadSelector bench=7 coach_card=OpenFootball::Tactics-derived
-[FC_Sim][NativeSquadSelectionSummary] club=부천FC1995 starters=11 substitutes=7 selected=18 selector=OpenFootball::Team::get_enhanced_match_squad
-[FC_Sim][TeamTacticsSource] club=BUCHEON_FC native_club_id=26 formation=3-4-3 source=runtime_teams.formation_or_tactic style=Attacking press=1.00 counter_press=0.90 defensive_line=0.80 compactness=0.50 plan_width=0.50 plan_tempo=0.50 plan_directness=0.50 commitment=0.74 selector=OpenFootball::SquadSelector bench=7 coach_card=OpenFootball::Tactics-derived
-[FixtureMatchRunner] CAREER_PLAYER_LINEUP_PREVIEW_CONFIRMED fixture=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC native_id=4294110591 team_id=1 starters=11 simulation_started=false
-[MatchStart] PRE_MATCH_LINEUP_RENDERED formation=4-3-3 starters=11 simulation_started=false
-[FixtureMatchRunner] MATCH_BALANCE_SNAPSHOT fixture=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC values={"box_approach":0.48,"box_strike":0.65,"evasion_edge":0.85,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.82,"shot_settle_ms":900000.0} scope=LIVE_FIXTURE_START
-[FixtureMatchRunner] CAREER_TEAM_TACTICS_ATTACHED club=SUWON_BLUEWINGS mentality=balanced pressing=normal defensive_line=normal simulation_started=false
-[FC_Sim][CareerPlayerCandidate] club=SUWON_BLUEWINGS native_id=4294110591 name=bbb position=FW source=CareerProfile
-[FC_Sim][CareerTeamTacticsApplied] club=SUWON_BLUEWINGS mentality=balanced build_up=balanced pressing=0.55 defensive_line=0.50 width=0.50 tempo=0.50 directness=0.50 commitment=0.62
-[FC_Sim][PlayerStateMap] player=bbb native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
-[FC_Sim][PlayerSkillMap] player=bbb id=4294110591 fm_position_group=FW source_finishing=58.0 source_long_shots=44.0 source_dribbling=56.0 source_positioning=45.0 source_decisions=54.0 source_composure=55.0 source_pace=61.0 mapped_finishing=12.05 mapped_long_shots=9.34 mapped_technique=12.05 mapped_off_the_ball=12.44 mapped_decisions=11.28 mapped_composure=11.47 mapped_pace=12.63 ca=101 pa=121
-[FC_Sim][CareerPlayerForceSelection] player=bbb native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
-[FC_Sim][CareerPlayerStartingXI] club=SUWON_BLUEWINGS native_id=4294110591 status=STARTING_XI_CONFIRMED selector=OpenFootball::SquadSelector
-[FC_Sim][CareerPlayerPositionSlot] club=SUWON_BLUEWINGS native_id=4294110591 profile_position=FW assigned_slot=ForwardRight assigned_group=FW status=POSITION_GROUP_MATCH
-[FC_Sim][NativeSquadSelectionSummary] club=수원삼성블루윙즈 starters=11 substitutes=7 selected=18 selector=OpenFootball::Team::get_enhanced_match_squad
-[FC_Sim][TeamTacticsSource] club=SUWON_BLUEWINGS native_club_id=2 formation=4-3-3 source=runtime_teams.formation_or_tactic style=Attacking press=1.00 counter_press=0.90 defensive_line=0.80 compactness=0.50 plan_width=0.50 plan_tempo=0.50 plan_directness=0.50 commitment=0.62 selector=OpenFootball::SquadSelector bench=7 coach_card=OpenFootball::Tactics-derived
-[FC_Sim][NativeSquadSelectionSummary] club=부천FC1995 starters=11 substitutes=7 selected=18 selector=OpenFootball::Team::get_enhanced_match_squad
-[FC_Sim][TeamTacticsSource] club=BUCHEON_FC native_club_id=26 formation=3-4-3 source=runtime_teams.formation_or_tactic style=Attacking press=1.00 counter_press=0.90 defensive_line=0.80 compactness=0.50 plan_width=0.50 plan_tempo=0.50 plan_directness=0.50 commitment=0.74 selector=OpenFootball::SquadSelector bench=7 coach_card=OpenFootball::Tactics-derived
-[FC_Sim][ShotDecisionConfig] fixture_id=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC fc_sim_shot_bar_env=unset of_shot_bar_env=unset effective_shot_bar=0.820 source=CODE_DEFAULT settle_ms_env=unset settle_ms_default=900000 scope=LIVE_FIXTURE_START config_value_logged_not_runtime_application_proof=true
-[FC_Sim][MatchBalanceApplied] fixture_id=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC key=shot_bar_base value=0.820 source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true
-[FC_Sim][MatchBalanceApplied] fixture_id=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC key=shot_settle_ms value=900000 unit=ms source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true
-[FC_Sim][MatchBalanceApplied] fixture_id=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC key=box_approach value=0.480 source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true
-[FC_Sim][MatchBalanceApplied] fixture_id=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC key=box_strike value=0.650 source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true
-[FC_Sim][MatchBalanceApplied] fixture_id=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC key=evasion_offset value=64.000 source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true
-[FC_Sim][MatchBalanceApplied] fixture_id=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC key=evasion_edge value=0.850 source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true
-[FC_Sim][MatchBalanceApplied] fixture_id=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC key=marking_read_span value=24.000 source=GAME_SETTINGS scope=LIVE_FIXTURE engine_readback=true
-[FC_Sim][LIVE_MATCH_STARTED] fixture_id=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC home=SUWON_BLUEWINGS away=BUCHEON_FC date=2027-09-25 seed=Some(6498571568374045541) diagnostics_reset=true
-[FixtureMatchRunner] LIVE_STARTING_XI_CONFIRMED fixture=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC team_id=1 starters=11 preview_match=true
-[FixtureMatchRunner] CAREER_PLAYER_LIVE_SNAPSHOT_CONFIRMED fixture=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC native_id=4294110591 team_id=1 on_pitch=true
-[FixtureMatchRunner] LIVE_FIXTURE_BEGAN id=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC session=1
-[MatchStart] LIVE_MATCH_STARTED fixture_id=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC session=1 native_thread=ThreadId(1)
-[MatchMotionDiag] wall_elapsed_s=0.00 match_clock_ms=1800 match_clock_ms_per_wall_s=n/a period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(407.723, 299.1697) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=-1.00 player_mps=-1.00 player_kmh=-1.00 ball_xy=(420.0, 272.5) ball_owner_id=4084265711.0 ball_native_units_per_s=-1.00 ball_mps=-1.00 ball_kmh=-1.00 advance_batches=1 advance_avg_ms=0.96 advance_max_ms=0.96
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=19800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(422.0295, 302.7858) player_state=Forward(Passing) player_on_pitch=true player_native_units_per_s=14.76 player_mps=1.84 player_kmh=6.64 ball_xy=(422.0183, 300.4865) ball_owner_id=4294110591.0 ball_native_units_per_s=28.06 ball_mps=3.51 ball_kmh=12.63 advance_batches=10 advance_avg_ms=0.61 advance_max_ms=0.78
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=37800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(438.3923, 322.4611) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=25.59 player_mps=3.20 player_kmh=11.52 ball_xy=(352.1976, 291.1969) ball_owner_id=<null> ball_native_units_per_s=70.44 ball_mps=8.80 ball_kmh=31.70 advance_batches=10 advance_avg_ms=0.55 advance_max_ms=0.60
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=55800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(447.601, 345.4575) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=24.77 player_mps=3.10 player_kmh=11.15 ball_xy=(415.9923, 287.7387) ball_owner_id=<null> ball_native_units_per_s=63.89 ball_mps=7.99 ball_kmh=28.75 advance_batches=10 advance_avg_ms=0.59 advance_max_ms=0.68
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=73800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(467.3481, 366.5626) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=28.90 player_mps=3.61 player_kmh=13.01 ball_xy=(458.8063, 313.7265) ball_owner_id=<null> ball_native_units_per_s=50.08 ball_mps=6.26 ball_kmh=22.54 advance_batches=10 advance_avg_ms=0.60 advance_max_ms=0.65
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=91800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(490.4487, 389.8851) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=32.83 player_mps=4.10 player_kmh=14.77 ball_xy=(424.5766, 398.564) ball_owner_id=<null> ball_native_units_per_s=91.48 ball_mps=11.44 ball_kmh=41.17 advance_batches=10 advance_avg_ms=0.56 advance_max_ms=0.61
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=109800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(501.714, 409.6262) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=22.73 player_mps=2.84 player_kmh=10.23 ball_xy=(395.404, 470.8673) ball_owner_id=<null> ball_native_units_per_s=77.97 ball_mps=9.75 ball_kmh=35.09 advance_batches=10 advance_avg_ms=0.57 advance_max_ms=0.70
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=127800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(504.6776, 422.8295) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=13.53 player_mps=1.69 player_kmh=6.09 ball_xy=(396.8843, 492.5744) ball_owner_id=535051339.0 ball_native_units_per_s=21.76 ball_mps=2.72 ball_kmh=9.79 advance_batches=10 advance_avg_ms=0.57 advance_max_ms=0.66
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=145800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(506.0711, 434.7144) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=11.97 player_mps=1.50 player_kmh=5.38 ball_xy=(369.3094, 439.8032) ball_owner_id=<null> ball_native_units_per_s=59.54 ball_mps=7.44 ball_kmh=26.79 advance_batches=10 advance_avg_ms=0.57 advance_max_ms=0.72
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=163800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(501.8828, 440.7298) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=7.33 player_mps=0.92 player_kmh=3.30 ball_xy=(381.2596, 420.5387) ball_owner_id=3578016155.0 ball_native_units_per_s=22.67 ball_mps=2.83 ball_kmh=10.20 advance_batches=10 advance_avg_ms=0.58 advance_max_ms=0.66
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=181800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(513.5485, 455.7267) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=19.00 player_mps=2.37 player_kmh=8.55 ball_xy=(431.3211, 419.8369) ball_owner_id=3578016155.0 ball_native_units_per_s=50.07 ball_mps=6.26 ball_kmh=22.53 advance_batches=10 advance_avg_ms=0.58 advance_max_ms=0.66
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=199800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(539.0033, 460.5115) player_state=Forward(TakeBall) player_on_pitch=true player_native_units_per_s=25.90 player_mps=3.24 player_kmh=11.66 ball_xy=(483.5538, 427.1911) ball_owner_id=<null> ball_native_units_per_s=52.75 ball_mps=6.59 ball_kmh=23.74 advance_batches=10 advance_avg_ms=0.57 advance_max_ms=0.66
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=217800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(542.9012, 460.7516) player_state=Forward(TakeBall) player_on_pitch=true player_native_units_per_s=3.91 player_mps=0.49 player_kmh=1.76 ball_xy=(539.6342, 457.6219) ball_owner_id=4294110591.0 ball_native_units_per_s=63.80 ball_mps=7.98 ball_kmh=28.71 advance_batches=10 advance_avg_ms=0.58 advance_max_ms=0.64
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=235800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(577.3032, 455.982) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=34.73 player_mps=4.34 player_kmh=15.63 ball_xy=(529.8519, 422.0442) ball_owner_id=<null> ball_native_units_per_s=36.90 ball_mps=4.61 ball_kmh=16.60 advance_batches=10 advance_avg_ms=0.57 advance_max_ms=0.61
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=253800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(597.2053, 460.7154) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=20.46 player_mps=2.56 player_kmh=9.21 ball_xy=(489.5431, 364.5704) ball_owner_id=<null> ball_native_units_per_s=70.20 ball_mps=8.77 ball_kmh=31.59 advance_batches=10 advance_avg_ms=0.56 advance_max_ms=0.62
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=271800 match_clock_ms_per_wall_s=17982.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(604.2227, 461.7953) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=7.09 player_mps=0.89 player_kmh=3.19 ball_xy=(493.8481, 277.0254) ball_owner_id=<null> ball_native_units_per_s=87.56 ball_mps=10.95 ball_kmh=39.40 advance_batches=10 advance_avg_ms=0.59 advance_max_ms=0.70
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=289800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(610.9084, 455.3556) player_state=Forward(CrossReceiving) player_on_pitch=true player_native_units_per_s=9.28 player_mps=1.16 player_kmh=4.18 ball_xy=(558.1805, 140.9196) ball_owner_id=<null> ball_native_units_per_s=150.54 ball_mps=18.82 ball_kmh=67.74 advance_batches=10 advance_avg_ms=0.59 advance_max_ms=0.64
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=307800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(616.9957, 443.1533) player_state=Forward(CrossReceiving) player_on_pitch=true player_native_units_per_s=13.64 player_mps=1.70 player_kmh=6.14 ball_xy=(548.1204, 166.8324) ball_owner_id=<null> ball_native_units_per_s=27.80 ball_mps=3.47 ball_kmh=12.51 advance_batches=10 advance_avg_ms=0.59 advance_max_ms=0.70
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=325800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(700.0, 240.5) player_state=Forward(CrossReceiving) player_on_pitch=true player_native_units_per_s=218.99 player_mps=27.37 player_kmh=98.55 ball_xy=(643.4769, 296.6248) ball_owner_id=<null> ball_native_units_per_s=161.06 ball_mps=20.13 ball_kmh=72.48 advance_batches=10 advance_avg_ms=0.58 advance_max_ms=0.65
-[MatchUserPlayerStallCandidate] duration_ms=1000 player_id=4294110591 state=Forward(HoldingWidth) match_clock_ms=343800 ball_owner_id=4084265711.0 ball_xy=(643.6266, 296.5856) playing_phase=Dead(Restart) restart_origin=DirectFreeKick dead_time_reason=<null>
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=343800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(700.0, 240.5) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=0.00 player_mps=0.00 player_kmh=0.00 ball_xy=(643.6266, 296.5856) ball_owner_id=4084265711.0 ball_native_units_per_s=0.15 ball_mps=0.02 ball_kmh=0.07 advance_batches=10 advance_avg_ms=0.54 advance_max_ms=0.60
-[MatchUserPlayerStallRecovered] duration_ms=1400 player_id=4294110591 match_clock_ms=351000
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=361800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(709.4244, 259.0536) player_state=Forward(CrossReceiving) player_on_pitch=true player_native_units_per_s=20.81 player_mps=2.60 player_kmh=9.36 ball_xy=(701.8064, 250.0917) ball_owner_id=<null> ball_native_units_per_s=74.48 ball_mps=9.31 ball_kmh=33.51 advance_batches=10 advance_avg_ms=0.56 advance_max_ms=0.62
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=379800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(756.5131, 248.2973) player_state=Forward(CrossReceiving) player_on_pitch=true player_native_units_per_s=48.30 player_mps=6.04 player_kmh=21.74 ball_xy=(773.1924, 193.0932) ball_owner_id=3236978279.0 ball_native_units_per_s=91.35 ball_mps=11.42 ball_kmh=41.11 advance_batches=10 advance_avg_ms=0.56 advance_max_ms=0.63
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=397800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(773.808, 248.6599) player_state=Forward(CrossReceiving) player_on_pitch=true player_native_units_per_s=17.30 player_mps=2.16 player_kmh=7.78 ball_xy=(750.7416, 229.4884) ball_owner_id=<null> ball_native_units_per_s=42.76 ball_mps=5.35 ball_kmh=19.24 advance_batches=10 advance_avg_ms=0.60 advance_max_ms=0.65
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=415800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(778.3733, 235.6267) player_state=Forward(CrossReceiving) player_on_pitch=true player_native_units_per_s=13.81 player_mps=1.73 player_kmh=6.21 ball_xy=(712.518, 258.2592) ball_owner_id=<null> ball_native_units_per_s=47.84 ball_mps=5.98 ball_kmh=21.53 advance_batches=10 advance_avg_ms=0.58 advance_max_ms=0.81
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=433800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(788.9955, 234.1907) player_state=Forward(CrossReceiving) player_on_pitch=true player_native_units_per_s=10.72 player_mps=1.34 player_kmh=4.82 ball_xy=(754.7615, 202.9037) ball_owner_id=3236978279.0 ball_native_units_per_s=69.63 ball_mps=8.70 ball_kmh=31.33 advance_batches=10 advance_avg_ms=0.58 advance_max_ms=0.71
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=451800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(779.9852, 254.1425) player_state=Forward(CrossReceiving) player_on_pitch=true player_native_units_per_s=21.89 player_mps=2.74 player_kmh=9.85 ball_xy=(699.8394, 203.5252) ball_owner_id=<null> ball_native_units_per_s=54.93 ball_mps=6.87 ball_kmh=24.72 advance_batches=10 advance_avg_ms=0.59 advance_max_ms=0.65
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=469800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(779.1552, 256.0001) player_state=Forward(CrossReceiving) player_on_pitch=true player_native_units_per_s=2.03 player_mps=0.25 player_kmh=0.92 ball_xy=(684.0665, 204.9313) ball_owner_id=1649044576.0 ball_native_units_per_s=15.84 ball_mps=1.98 ball_kmh=7.13 advance_batches=10 advance_avg_ms=0.63 advance_max_ms=0.76
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=487800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(778.8502, 257.1136) player_state=Forward(CrossReceiving) player_on_pitch=true player_native_units_per_s=1.15 player_mps=0.14 player_kmh=0.52 ball_xy=(656.2224, 230.6581) ball_owner_id=<null> ball_native_units_per_s=37.91 ball_mps=4.74 ball_kmh=17.06 advance_batches=10 advance_avg_ms=0.60 advance_max_ms=0.81
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=505800 match_clock_ms_per_wall_s=17982.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(768.3883, 255.8941) player_state=Forward(CrossReceiving) player_on_pitch=true player_native_units_per_s=10.52 player_mps=1.32 player_kmh=4.74 ball_xy=(610.6235, 273.1356) ball_owner_id=3061981280.0 ball_native_units_per_s=62.26 ball_mps=7.78 ball_kmh=28.02 advance_batches=10 advance_avg_ms=0.58 advance_max_ms=0.62
-[MatchMotionDiag] wall_elapsed_s=1.10 match_clock_ms=525600 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(767.7742, 304.5) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=44.19 player_mps=5.52 player_kmh=19.89 ball_xy=(682.2646, 251.41) ball_owner_id=<null> ball_native_units_per_s=68.06 ball_mps=8.51 ball_kmh=30.63 advance_batches=11 advance_avg_ms=0.58 advance_max_ms=0.69
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=543600 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(767.7742, 304.5) player_state=Forward(CrossReceiving) player_on_pitch=true player_native_units_per_s=0.00 player_mps=0.00 player_kmh=0.00 ball_xy=(682.1887, 251.5335) ball_owner_id=80634751.0 ball_native_units_per_s=0.14 ball_mps=0.02 ball_kmh=0.07 advance_batches=10 advance_avg_ms=0.55 advance_max_ms=0.61
-[MatchUserPlayerStallCandidate] duration_ms=1001 player_id=4294110591 state=Forward(CrossReceiving) match_clock_ms=545400 ball_owner_id=80634751.0 ball_xy=(682.1876, 251.5353) playing_phase=Dead(Restart) restart_origin=DirectFreeKick dead_time_reason=<null>
-[MatchUserPlayerStallRecovered] duration_ms=1301 player_id=4294110591 match_clock_ms=550800
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=561600 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(756.3658, 289.1778) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=19.10 player_mps=2.39 player_kmh=8.60 ball_xy=(792.0505, 246.7095) ball_owner_id=<null> ball_native_units_per_s=109.97 ball_mps=13.75 ball_kmh=49.49 advance_batches=10 advance_avg_ms=0.62 advance_max_ms=0.78
-[MatchMotionDiag] wall_elapsed_s=1.10 match_clock_ms=581400 match_clock_ms_per_wall_s=18016.4 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(751.0815, 244.3954) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=41.03 player_mps=5.13 player_kmh=18.46 ball_xy=(847.405, 244.2681) ball_owner_id=<null> ball_native_units_per_s=50.42 ball_mps=6.30 ball_kmh=22.69 advance_batches=11 advance_avg_ms=0.33 advance_max_ms=0.63
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=599400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(725.8007, 250.4729) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=26.00 player_mps=3.25 player_kmh=11.70 ball_xy=(801.7552, 247.1749) ball_owner_id=2370809243.0 ball_native_units_per_s=45.74 ball_mps=5.72 ball_kmh=20.58 advance_batches=10 advance_avg_ms=0.20 advance_max_ms=0.22
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=617400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(700.52, 256.5504) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=26.00 player_mps=3.25 player_kmh=11.70 ball_xy=(753.861, 250.3518) ball_owner_id=2370809243.0 ball_native_units_per_s=48.00 ball_mps=6.00 ball_kmh=21.60 advance_batches=10 advance_avg_ms=0.21 advance_max_ms=0.23
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=635400 match_clock_ms_per_wall_s=17982.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(393.5022, 339.3915) player_state=Forward(Returning) player_on_pitch=true player_native_units_per_s=317.68 player_mps=39.71 player_kmh=142.96 ball_xy=(420.0, 272.5) ball_owner_id=2370809243.0 ball_native_units_per_s=334.26 ball_mps=41.78 ball_kmh=150.42 advance_batches=10 advance_avg_ms=0.27 advance_max_ms=0.60
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=653400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(430.6735, 339.2892) player_state=Forward(Returning) player_on_pitch=true player_native_units_per_s=37.17 player_mps=4.65 player_kmh=16.73 ball_xy=(437.1153, 305.6081) ball_owner_id=<null> ball_native_units_per_s=37.27 ball_mps=4.66 ball_kmh=16.77 advance_batches=10 advance_avg_ms=0.56 advance_max_ms=0.60
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=671400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(471.2248, 361.5514) player_state=Forward(TakeBall) player_on_pitch=true player_native_units_per_s=46.26 player_mps=5.78 player_kmh=20.82 ball_xy=(511.4795, 394.4642) ball_owner_id=<null> ball_native_units_per_s=115.87 ball_mps=14.48 ball_kmh=52.14 advance_batches=10 advance_avg_ms=0.54 advance_max_ms=0.63
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=689400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(506.4652, 398.4407) player_state=Forward(TakeBall) player_on_pitch=true player_native_units_per_s=51.02 player_mps=6.38 player_kmh=22.96 ball_xy=(574.7807, 470.1006) ball_owner_id=<null> ball_native_units_per_s=98.63 ball_mps=12.33 ball_kmh=44.38 advance_batches=10 advance_avg_ms=0.54 advance_max_ms=0.60
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=707400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(536.5941, 439.0264) player_state=Forward(Pressing) player_on_pitch=true player_native_units_per_s=50.55 player_mps=6.32 player_kmh=22.75 ball_xy=(560.0774, 481.442) ball_owner_id=2965927270.0 ball_native_units_per_s=18.57 ball_mps=2.32 ball_kmh=8.36 advance_batches=10 advance_avg_ms=0.60 advance_max_ms=0.72
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=725400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(519.7841, 477.0006) player_state=Forward(Pressing) player_on_pitch=true player_native_units_per_s=41.53 player_mps=5.19 player_kmh=18.69 ball_xy=(504.6029, 471.7768) ball_owner_id=<null> ball_native_units_per_s=56.31 ball_mps=7.04 ball_kmh=25.34 advance_batches=10 advance_avg_ms=0.57 advance_max_ms=0.68
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=743400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(472.6029, 457.8268) player_state=Forward(TakeBall) player_on_pitch=true player_native_units_per_s=50.93 player_mps=6.37 player_kmh=22.92 ball_xy=(439.0992, 444.0804) ball_owner_id=<null> ball_native_units_per_s=71.12 ball_mps=8.89 ball_kmh=32.00 advance_batches=10 advance_avg_ms=0.54 advance_max_ms=0.59
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=761400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(430.5659, 431.9134) player_state=Forward(Pressing) player_on_pitch=true player_native_units_per_s=49.38 player_mps=6.17 player_kmh=22.22 ball_xy=(410.3986, 394.8206) ball_owner_id=<null> ball_native_units_per_s=57.01 ball_mps=7.13 ball_kmh=25.65 advance_batches=10 advance_avg_ms=0.57 advance_max_ms=0.63
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=779400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(424.9088, 389.9669) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=42.33 player_mps=5.29 player_kmh=19.05 ball_xy=(407.9749, 294.007) ball_owner_id=<null> ball_native_units_per_s=100.84 ball_mps=12.61 ball_kmh=45.38 advance_batches=10 advance_avg_ms=0.55 advance_max_ms=0.62
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=797400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(437.6102, 380.7901) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=15.67 player_mps=1.96 player_kmh=7.05 ball_xy=(405.9097, 208.111) ball_owner_id=<null> ball_native_units_per_s=85.92 ball_mps=10.74 ball_kmh=38.66 advance_batches=10 advance_avg_ms=0.55 advance_max_ms=0.59
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=815400 match_clock_ms_per_wall_s=17982.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(444.4717, 370.9753) player_state=Forward(Returning) player_on_pitch=true player_native_units_per_s=11.96 player_mps=1.50 player_kmh=5.38 ball_xy=(400.2446, 148.8341) ball_owner_id=1447268432.0 ball_native_units_per_s=59.49 ball_mps=7.44 ball_kmh=26.77 advance_batches=10 advance_avg_ms=0.56 advance_max_ms=0.62
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=833400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(451.126, 361.0314) player_state=Forward(Returning) player_on_pitch=true player_native_units_per_s=11.96 player_mps=1.50 player_kmh=5.38 ball_xy=(472.1265, 124.824) ball_owner_id=<null> ball_native_units_per_s=75.79 ball_mps=9.47 ball_kmh=34.10 advance_batches=10 advance_avg_ms=0.57 advance_max_ms=0.66
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=851400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(458.221, 351.3554) player_state=Forward(Returning) player_on_pitch=true player_native_units_per_s=12.00 player_mps=1.50 player_kmh=5.40 ball_xy=(543.4976, 102.8078) ball_owner_id=<null> ball_native_units_per_s=74.69 ball_mps=9.34 ball_kmh=33.61 advance_batches=10 advance_avg_ms=0.61 advance_max_ms=0.82
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=869400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(465.6412, 341.9541) player_state=Forward(Returning) player_on_pitch=true player_native_units_per_s=11.98 player_mps=1.50 player_kmh=5.39 ball_xy=(572.2184, 176.6032) ball_owner_id=<null> ball_native_units_per_s=79.19 ball_mps=9.90 ball_kmh=35.63 advance_batches=10 advance_avg_ms=0.64 advance_max_ms=0.96
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=887400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(475.6475, 335.5569) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=11.88 player_mps=1.48 player_kmh=5.34 ball_xy=(598.6918, 251.929) ball_owner_id=<null> ball_native_units_per_s=79.84 ball_mps=9.98 ball_kmh=35.93 advance_batches=10 advance_avg_ms=0.57 advance_max_ms=0.61
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=905400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(491.0855, 334.9474) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=15.45 player_mps=1.93 player_kmh=6.95 ball_xy=(587.8927, 307.0766) ball_owner_id=<null> ball_native_units_per_s=56.20 ball_mps=7.02 ball_kmh=25.29 advance_batches=10 advance_avg_ms=0.56 advance_max_ms=0.61
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=923400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(505.2603, 374.4987) player_state=Forward(TakeBall) player_on_pitch=true player_native_units_per_s=42.01 player_mps=5.25 player_kmh=18.91 ball_xy=(555.1639, 387.7132) ball_owner_id=<null> ball_native_units_per_s=87.03 ball_mps=10.88 ball_kmh=39.16 advance_batches=10 advance_avg_ms=0.63 advance_max_ms=1.16
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=941400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(516.3154, 424.3004) player_state=Forward(TakeBall) player_on_pitch=true player_native_units_per_s=51.01 player_mps=6.38 player_kmh=22.96 ball_xy=(527.2781, 456.4183) ball_owner_id=<null> ball_native_units_per_s=74.15 ball_mps=9.27 ball_kmh=33.37 advance_batches=10 advance_avg_ms=0.62 advance_max_ms=1.08
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=959400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(493.3324, 446.6504) player_state=Forward(Pressing) player_on_pitch=true player_native_units_per_s=32.06 player_mps=4.01 player_kmh=14.43 ball_xy=(468.0852, 421.6405) ball_owner_id=<null> ball_native_units_per_s=68.65 ball_mps=8.58 ball_kmh=30.89 advance_batches=10 advance_avg_ms=0.59 advance_max_ms=0.73
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=977400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(454.6785, 413.3819) player_state=Forward(Pressing) player_on_pitch=true player_native_units_per_s=51.00 player_mps=6.37 player_kmh=22.95 ball_xy=(401.9399, 370.2646) ball_owner_id=<null> ball_native_units_per_s=83.75 ball_mps=10.47 ball_kmh=37.69 advance_batches=10 advance_avg_ms=0.57 advance_max_ms=0.63
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=995400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(450.1872, 393.2194) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=20.66 player_mps=2.58 player_kmh=9.30 ball_xy=(345.5821, 326.4908) ball_owner_id=<null> ball_native_units_per_s=71.36 ball_mps=8.92 ball_kmh=32.11 advance_batches=10 advance_avg_ms=0.62 advance_max_ms=1.17
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1013400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(444.9892, 382.5573) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=11.86 player_mps=1.48 player_kmh=5.34 ball_xy=(299.6896, 309.1826) ball_owner_id=2543443973.0 ball_native_units_per_s=49.05 ball_mps=6.13 ball_kmh=22.07 advance_batches=10 advance_avg_ms=0.57 advance_max_ms=0.64
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1031400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(434.3839, 377.1168) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=11.92 player_mps=1.49 player_kmh=5.36 ball_xy=(254.0167, 309.1817) ball_owner_id=2543443973.0 ball_native_units_per_s=45.67 ball_mps=5.71 ball_kmh=20.55 advance_batches=10 advance_avg_ms=0.61 advance_max_ms=0.64
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1049400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(422.7761, 374.1133) player_state=Forward(Returning) player_on_pitch=true player_native_units_per_s=11.99 player_mps=1.50 player_kmh=5.40 ball_xy=(213.4506, 316.7248) ball_owner_id=<null> ball_native_units_per_s=41.26 ball_mps=5.16 ball_kmh=18.57 advance_batches=10 advance_avg_ms=0.60 advance_max_ms=0.69
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1067400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(410.8758, 373.7809) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=11.90 player_mps=1.49 player_kmh=5.36 ball_xy=(258.545, 388.5719) ball_owner_id=<null> ball_native_units_per_s=84.83 ball_mps=10.60 ball_kmh=38.17 advance_batches=10 advance_avg_ms=0.57 advance_max_ms=0.77
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1085400 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(401.3745, 383.1801) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=13.36 player_mps=1.67 player_kmh=6.01 ball_xy=(296.9678, 449.7895) ball_owner_id=<null> ball_native_units_per_s=72.28 ball_mps=9.03 ball_kmh=32.52 advance_batches=10 advance_avg_ms=0.59 advance_max_ms=0.82
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1103400 match_clock_ms_per_wall_s=17982.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(399.9505, 396.0844) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=12.97 player_mps=1.62 player_kmh=5.84 ball_xy=(297.3683, 337.8849) ball_owner_id=<null> ball_native_units_per_s=111.79 ball_mps=13.97 ball_kmh=50.31 advance_batches=10 advance_avg_ms=0.62 advance_max_ms=0.72
-[MatchMotionDiag] wall_elapsed_s=1.10 match_clock_ms=1123200 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(399.8863, 383.023) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=11.87 player_mps=1.48 player_kmh=5.34 ball_xy=(300.0195, 169.6915) ball_owner_id=1447268432.0 ball_native_units_per_s=152.92 ball_mps=19.12 ball_kmh=68.81 advance_batches=11 advance_avg_ms=0.57 advance_max_ms=0.67
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1141200 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(398.7167, 371.1696) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=11.91 player_mps=1.49 player_kmh=5.36 ball_xy=(265.7881, 166.3367) ball_owner_id=1447268432.0 ball_native_units_per_s=34.40 ball_mps=4.30 ball_kmh=15.48 advance_batches=10 advance_avg_ms=0.59 advance_max_ms=0.68
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1159200 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(392.6901, 360.8661) player_state=Forward(Returning) player_on_pitch=true player_native_units_per_s=11.94 player_mps=1.49 player_kmh=5.37 ball_xy=(221.0565, 166.3367) ball_owner_id=1447268432.0 ball_native_units_per_s=44.73 ball_mps=5.59 ball_kmh=20.13 advance_batches=10 advance_avg_ms=0.59 advance_max_ms=0.66
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1177200 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(384.125, 352.4848) player_state=Forward(Returning) player_on_pitch=true player_native_units_per_s=11.98 player_mps=1.50 player_kmh=5.39 ball_xy=(221.9461, 181.8186) ball_owner_id=<null> ball_native_units_per_s=15.51 ball_mps=1.94 ball_kmh=6.98 advance_batches=10 advance_avg_ms=0.57 advance_max_ms=0.64
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1195200 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(377.0086, 342.9189) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=11.92 player_mps=1.49 player_kmh=5.37 ball_xy=(271.5932, 213.2065) ball_owner_id=<null> ball_native_units_per_s=58.74 ball_mps=7.34 ball_kmh=26.43 advance_batches=10 advance_avg_ms=0.58 advance_max_ms=0.70
-[FC_Sim][TEMP_PENALTY_SUBSTITUTION_TEST] status=TRIGGERED fixture_id=2027:K1:R29:SUWON_BLUEWINGS:BUCHEON_FC session_id=1 match_clock_ms=1200600 outgoing_player_id=1649044576 incoming_player_id=1547934146 restart=Penalty
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1213200 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(379.8886, 336.3466) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=7.18 player_mps=0.90 player_kmh=3.23 ball_xy=(752.0, 272.5) ball_owner_id=<null> ball_native_units_per_s=484.05 ball_mps=60.51 ball_kmh=217.82 advance_batches=10 advance_avg_ms=0.50 advance_max_ms=0.67
-[MatchBallStallCandidate] duration_ms=1000 classification=EXPECTED_STOPPAGE match_clock_ms=1222200 period=FirstHalf status=LIVE_MATCH_TICK playing_phase=Dead(Restart) restart_origin=Penalty dead_time_reason=<null> on_pitch_count=22 ball_xy=(752.0, 272.5) owner_id=<null> moved_player_count=21 moved_player_ids=42511869,1547934146,2747041067,2451467860,535051339,80634751,3061981280,3578016155,4084265711,4294110591,732815506,2370809243,2701139672,380743006,2965927270,2361031936,1972587053,1354791209,3138258876,2543443973,1447268432 user_on_pitch=true user_stationary=false
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1231200 match_clock_ms_per_wall_s=17982.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(406.4573, 344.937) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=27.89 player_mps=3.49 player_kmh=12.55 ball_xy=(752.0, 272.5) ball_owner_id=<null> ball_native_units_per_s=0.00 ball_mps=0.00 ball_kmh=0.00 advance_batches=10 advance_avg_ms=0.59 advance_max_ms=0.76
-[MatchMotionDiag] wall_elapsed_s=1.10 match_clock_ms=1251000 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(435.6794, 354.3968) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=27.92 player_mps=3.49 player_kmh=12.57 ball_xy=(752.0, 272.5) ball_owner_id=<null> ball_native_units_per_s=0.00 ball_mps=0.00 ball_kmh=0.00 advance_batches=11 advance_avg_ms=0.60 advance_max_ms=0.72
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1269000 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(462.2326, 363.0325) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=27.92 player_mps=3.49 player_kmh=12.56 ball_xy=(752.0, 272.5) ball_owner_id=<null> ball_native_units_per_s=0.00 ball_mps=0.00 ball_kmh=0.00 advance_batches=10 advance_avg_ms=0.56 advance_max_ms=0.63
-[MatchMotionDiag] wall_elapsed_s=1.10 match_clock_ms=1288800 match_clock_ms_per_wall_s=18016.4 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(491.1157, 373.4793) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=27.95 player_mps=3.49 player_kmh=12.58 ball_xy=(752.0, 272.5) ball_owner_id=<null> ball_native_units_per_s=0.00 ball_mps=0.00 ball_kmh=0.00 advance_batches=11 advance_avg_ms=0.58 advance_max_ms=0.71
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1306800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(517.373, 382.9764) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=27.92 player_mps=3.49 player_kmh=12.56 ball_xy=(752.0, 272.5) ball_owner_id=<null> ball_native_units_per_s=0.00 ball_mps=0.00 ball_kmh=0.00 advance_batches=10 advance_avg_ms=0.55 advance_max_ms=0.59
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1324800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(543.6303, 392.4734) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=27.92 player_mps=3.49 player_kmh=12.56 ball_xy=(752.0, 272.5) ball_owner_id=<null> ball_native_units_per_s=0.00 ball_mps=0.00 ball_kmh=0.00 advance_batches=10 advance_avg_ms=0.57 advance_max_ms=0.63
-[MatchBallStallRecovered] duration_ms=7700 match_clock_ms=1342800 ball_xy=(779.2539, 279.4519)
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1342800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(559.5246, 398.2212) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=16.90 player_mps=2.11 player_kmh=7.61 ball_xy=(779.2539, 279.4519) ball_owner_id=<null> ball_native_units_per_s=28.13 ball_mps=3.52 ball_kmh=12.66 advance_batches=10 advance_avg_ms=0.57 advance_max_ms=0.62
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1360800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(570.7493, 395.5496) player_state=Forward(Returning) player_on_pitch=true player_native_units_per_s=11.54 player_mps=1.44 player_kmh=5.19 ball_xy=(804.9031, 313.1139) ball_owner_id=<null> ball_native_units_per_s=42.32 ball_mps=5.29 ball_kmh=19.04 advance_batches=10 advance_avg_ms=0.56 advance_max_ms=0.64
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1378800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(578.2561, 387.1895) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=11.24 player_mps=1.40 player_kmh=5.06 ball_xy=(803.5979, 329.3521) ball_owner_id=732815506.0 ball_native_units_per_s=16.29 ball_mps=2.04 ball_kmh=7.33 advance_batches=10 advance_avg_ms=0.56 advance_max_ms=0.63
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1396800 match_clock_ms_per_wall_s=17982.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(568.7603, 380.3049) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=11.72 player_mps=1.46 player_kmh=5.27 ball_xy=(783.3422, 319.5769) ball_owner_id=732815506.0 ball_native_units_per_s=22.47 ball_mps=2.81 ball_kmh=10.11 advance_batches=10 advance_avg_ms=0.55 advance_max_ms=0.62
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1414800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(559.0337, 373.2965) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=11.99 player_mps=1.50 player_kmh=5.39 ball_xy=(767.9579, 308.2282) ball_owner_id=732815506.0 ball_native_units_per_s=19.12 ball_mps=2.39 ball_kmh=8.60 advance_batches=10 advance_avg_ms=0.54 advance_max_ms=0.60
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1432800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(550.4725, 364.8944) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=12.00 player_mps=1.50 player_kmh=5.40 ball_xy=(762.4595, 301.881) ball_owner_id=732815506.0 ball_native_units_per_s=8.40 ball_mps=1.05 ball_kmh=3.78 advance_batches=10 advance_avg_ms=0.55 advance_max_ms=0.59
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1450800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(544.2987, 354.804) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=11.83 player_mps=1.48 player_kmh=5.32 ball_xy=(739.0007, 246.1544) ball_owner_id=<null> ball_native_units_per_s=60.46 ball_mps=7.56 ball_kmh=27.21 advance_batches=10 advance_avg_ms=0.59 advance_max_ms=0.91
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1468800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(542.0731, 343.0237) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=11.99 player_mps=1.50 player_kmh=5.39 ball_xy=(703.1241, 178.3714) ball_owner_id=<null> ball_native_units_per_s=76.69 ball_mps=9.59 ball_kmh=34.51 advance_batches=10 advance_avg_ms=0.56 advance_max_ms=0.60
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1486800 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(540.912, 331.0812) player_state=Forward(HoldingShape) player_on_pitch=true player_native_units_per_s=12.00 player_mps=1.50 player_kmh=5.40 ball_xy=(667.4847, 116.6314) ball_owner_id=<null> ball_native_units_per_s=71.29 ball_mps=8.91 ball_kmh=32.08 advance_batches=10 advance_avg_ms=0.54 advance_max_ms=0.59
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1504800 match_clock_ms_per_wall_s=17982.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(539.4977, 319.4003) player_state=Forward(TakeBall) player_on_pitch=true player_native_units_per_s=11.75 player_mps=1.47 player_kmh=5.29 ball_xy=(606.6259, 189.1922) ball_owner_id=<null> ball_native_units_per_s=94.61 ball_mps=11.83 ball_kmh=42.57 advance_batches=10 advance_avg_ms=0.61 advance_max_ms=0.78
-[MatchMotionDiag] wall_elapsed_s=1.10 match_clock_ms=1524600 match_clock_ms_per_wall_s=18016.4 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(510.6602, 360.1717) player_state=Forward(TakeBall) player_on_pitch=true player_native_units_per_s=45.44 player_mps=5.68 player_kmh=20.45 ball_xy=(531.4682, 320.09) ball_owner_id=<null> ball_native_units_per_s=137.34 ball_mps=17.17 ball_kmh=61.80 advance_batches=11 advance_avg_ms=0.55 advance_max_ms=0.59
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1542600 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(506.7961, 381.6067) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=21.78 player_mps=2.72 player_kmh=9.80 ball_xy=(503.5926, 341.8625) ball_owner_id=<null> ball_native_units_per_s=35.37 ball_mps=4.42 ball_kmh=15.92 advance_batches=10 advance_avg_ms=0.57 advance_max_ms=0.73
-[MatchMotionDiag] wall_elapsed_s=1.00 match_clock_ms=1560600 match_clock_ms_per_wall_s=18000.0 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(528.2219, 394.9745) player_state=Forward(HoldingWidth) player_on_pitch=true player_native_units_per_s=25.25 player_mps=3.16 player_kmh=11.36 ball_xy=(511.7148, 273.1572) ball_owner_id=<null> ball_native_units_per_s=69.18 ball_mps=8.65 ball_kmh=31.13 advance_batches=10 advance_avg_ms=0.54 advance_max_ms=0.59
-[MatchMotionDiag] wall_elapsed_s=1.08 match_clock_ms=1580400 match_clock_ms_per_wall_s=18265.7 period=FirstHalf status=LIVE_MATCH_TICK field_units=840.0x545.0 player_id=4294110591 player_xy=(540.4025, 392.6935) player_state=Forward(CrossReceiving) player_on_pitch=true player_native_units_per_s=11.43 player_mps=1.43 player_kmh=5.14 ball_xy=(534.6675, 237.1599) ball_owner_id=<null> ball_native_units_per_s=39.38 ball_mps=4.92 ball_kmh=17.72 advance_batches=11 advance_avg_ms=0.56 advance_max_ms=0.67
---- Debugging process stopped ---
++4
+타릭 미첼(크리스털 팰리스)이 수비 진영에서 프리킥을 얻어냅니다.
+
++4
+노니 마두에케(아스널)의 파울
+
++4
+아담 워튼(크리스털 팰리스)의 파울
+
++4
+마르틴 외데고르(아스널)가 공격 진영에서 프리킥을 얻어냅니다.
+
++3
+교체
+게상 투입
+크리스털 팰리스 교체. 예레미 피노 대신 에반 게상이 들어갑니다.
+
+90'
+5분의 추가 시간이 선언되었습니다.
+
+87'
+교체
+레르마 투입
+크리스털 팰리스. Jaydee Canvot 대신 제퍼슨 레르마가 투입됩니다.
+
+87'
+교체
+고조 투입
+크리스털 팰리스 교체. 다리오 오소리오 대신 자비에르 고조가 들어갑니다.
+
+87'
+아담 워튼(크리스털 팰리스)이 수비 진영에서 프리킥을 얻어냅니다.
+
+87'
+피에로 잉카피에(아스널)의 파울
+
+86'
+교체
+요케레스 투입
+아스널 교체. 카이 하베르츠 대신 빅토르 요케레스가 들어갑니다.
+
+85'
+코너킥, 아스널. 아난 칼라일리가 내준 코너킥입니다.
+
+85'
+코너킥, 아스널. 타릭 미첼이 내준 코너킥입니다.
+
+83'
+코너킥, 아스널. 아난 칼라일리가 내준 코너킥입니다.
+
+83'
+코너킥, 아스널. 아난 칼라일리가 내준 코너킥입니다.
+
+82'
+코너킥, 아스널. 딘 헨더슨이 내준 코너킥입니다.
+
+82'
+카이 하베르츠(아스널)가 박스 오른쪽에서 시도한 오른발 슛을 딘 헨더슨(크리스털 팰리스)이 오른쪽 하단에서 막았습니다. 에베레치 에제의 어시스트가 있었습니다.
+
+80'
+insight카마다 다이치가 이번 시즌 프리미어리그에서 네 번째 골을 어시스트했습니다. 크리스털 팰리스 중 가장 많은 어시스트를 기록했습니다.
+
+80'
+insight악셀 디사시가 2024년 12월 4일 사우샘프턴을 상대로 프리미어리그에서 첫 골을 넣었습니다.
+
+80'
+도움
+카마다 도움
+카마다의 도움으로 기록됩니다.
+
+80'
+골
+크리스털
+디사시
+골! 크리스털 팰리스 1, 아스널 1. 악셀 디사시(크리스털 팰리스) 박스 중앙에서 헤더로 왼쪽 상단 구석에 골을 넣었습니다. 세트피스 상황에서 카마다 다이치의 크로스로 어시스트가 이루어졌습니다.
+
+79'
+다리오 오소리오(크리스털 팰리스)가 공격 진영에서 프리킥을 얻어냅니다.
+
+79'
+에베레치 에제(아스널)의 파울
+
+74'
+노니 마두에케(아스널) 골문 앞 오른쪽에서 시도한 헤더가 높았습니다. 피에로 잉카피에의 크로스로 어시스트가 이루어졌습니다.
+
+74'
+카이 하베르츠(아스널)가 박스 중앙에서 시도한 왼발 슛을 딘 헨더슨(크리스털 팰리스)이 왼쪽 하단에서 막았습니다. 미켈 메리노의 스루패스로 어시스트가 이루어졌습니다.
+
+74'
+악셀 디사시(크리스털 팰리스)의 파울
+
+74'
+미켈 메리노(아스널)가 수비 진영에서 프리킥을 얻어냅니다.
+
+71'
+insight카이 하베르츠가 프리미어리그에서 50번째 골을 넣었습니다.
+
+71'
+insight마르틴 외데고르가 이번 시즌 프리미어리그에서 두 번째 어시스트를 기록했습니다.
+
+71'
+insight아스널은 2026년 1월 25일 맨체스터 유나이티드 2-3으로 패한 이후, 프리미어리그에서 선제골을 넣었을 때 마지막 24경기에서 패배를 피했습니다.
+
+71'
+도움
+외데고르 도움
+외데고르의 도움으로 기록됩니다.
+
+71'
+골
+아스널
+하베르츠
+골! 크리스털 팰리스 0, 아스널 1. 카이 하베르츠(아스널) 박스 중앙에서 왼발 슛으로 오른쪽 하단 구석에 골을 넣었습니다. 마르틴 외데고르의 스루패스로 어시스트가 이루어졌습니다. VAR 판독 후 골이 확인되었습니다.
+
+70'
+교체
+에제 투입
+아스널 교체. 크리스토스 촐리스 대신 에베레치 에제가 들어갑니다.
+
+68'
+예레미 피노(크리스털 팰리스)의 파울
+
+68'
+미켈 메리노(아스널)가 공격 진영에서 프리킥을 얻어냅니다.
+
+67'
+교체
+스트란드 라르센 투입
+크리스털 팰리스 교체. 에디 은케티아 대신 예르겐 스트란드 라르센이 들어갑니다.
+
+65'
+카마다 다이치(크리스털 팰리스)가 박스 밖에서 시도한 오른발 슛이 막혔습니다. 제이디 캉보의 어시스트가 있었습니다.
+
+63'
+다리오 오소리오(크리스털 팰리스)가 수비 진영에서 프리킥을 얻어냅니다.
+
+63'
+크리스토스 촐리스(아스널)의 파울
+
+57'
+교체
+마두에케 투입
+아스널 교체. 막스 다우만 대신 노니 마두에케가 들어갑니다.
+
+56'
+교체
+잉카피에 투입
+아스널 교체. 리카르도 칼라피오리 대신 피에로 잉카피에가 들어갑니다.
+
+56'
+교체
+위리엔 팀버르 투입
+아스널 교체. 벤 화이트 대신 위리엔 팀버르가 들어갑니다.
+
+55'
+에디 은케티아(크리스털 팰리스)가 박스 왼쪽에서 시도한 왼발 슛이 막혔습니다. 카마다 다이치의 어시스트가 있었습니다.
+
+55'
+오프사이드, 크리스털 팰리스. 에디 은케티아가 오프사이드에 걸렸습니다.
+
+54'
+경고
+다우만 경고
+막스 다우만(아스널)이 옐로카드를 받습니다.
+
+54'
+막스 다우만(아스널)이 넘어졌지만, 주심은 시뮬레이션으로 판단합니다.
+
+54'
+카마다 다이치(크리스털 팰리스)의 파울
+
+54'
+미켈 메리노(아스널)가 수비 진영에서 프리킥을 얻어냅니다.
+
+53'
+악셀 디사시(크리스털 팰리스)의 파울
+
+53'
+미켈 메리노(아스널)가 수비 진영에서 프리킥을 얻어냅니다.
+
+52'
+코너킥, 크리스털 팰리스. 벤 화이트가 내준 코너킥입니다.
+
+50'
+경고
+칼라피오리 경고
+리카르도 칼라피오리(아스널)가 파울로 옐로카드를 받습니다.
+
+50'
+아난 칼라일리(크리스털 팰리스)가 오른쪽 윙에서 프리킥을 얻어냅니다.
+
+50'
+리카르도 칼라피오리(아스널)의 파울
+
+48'
+경고
+화이트 경고
+벤 화이트(아스널)가 파울로 옐로카드를 받습니다.
+
+48'
+경고
+오소리오 경고
+다리오 오소리오(크리스털 팰리스)가 옐로카드를 받습니다.
+
+48'
+예레미 피노(크리스털 팰리스)가 수비 진영에서 프리킥을 얻어냅니다.
+
+48'
+벤 화이트(아스널)의 파울
+
+46'
+카마다 다이치(크리스털 팰리스)가 공격 진영에서 프리킥을 얻어냅니다.
+
+46'
+마르틴 외데고르(아스널)의 파울
+
+0'
+후반전이 시작됩니다. 크리스털 팰리스 0, 아스널 0
+
+전반전접기
+스코어 정보
+
+크리스털
+0점
+-
+
+아스널
+0점
+HT
+전반전이 끝납니다. 크리스털 팰리스 0, 아스널 0
+
++1
+에디 은케티아(크리스털 팰리스)의 파울
+
++1
+가브리엘 마갈량이스(아스널)가 수비 진영에서 프리킥을 얻어냅니다.
+
+45'
+1분의 추가 시간이 선언되었습니다.
+
+45'
+아난 칼라일리(크리스털 팰리스)가 수비 진영에서 프리킥을 얻어냅니다.
+
+45'
+미켈 메리노(아스널)의 파울
+
+45'
+크리스토스 촐리스(아스널)가 왼쪽에서 어려운 각도로 시도한 오른발 슛을 딘 헨더슨(크리스털 팰리스)이 골문 정면에서 막았습니다. 마르틴 외데고르의 어시스트가 있었습니다.
+
+44'
+에디 은케티아(크리스털 팰리스)가 박스 중앙에서 시도한 오른발 슛이 막혔습니다. 다리오 오소리오의 어시스트가 있었습니다.
+
+41'
+insight크리스털 팰리스는 지금까지 이 경기에서 유효슈팅을 기록하지 못했습니다.
+
+39'
+코너킥, 아스널. 아난 칼라일리가 내준 코너킥입니다.
+
+38'
+코너킥, 아스널. 딘 헨더슨이 내준 코너킥입니다.
+
+38'
+벤 화이트(아스널)가 박스 왼쪽에서 시도한 헤더가 딘 헨더슨(크리스털 팰리스)의 손끝에 맞고 골문 중앙 상단으로 향했으나, 딘 헨더슨이 막았습니다.
+
+37'
+코너킥, 아스널. 크리스 리차즈가 내준 코너킥입니다.
+
+35'
+제이디 캉보(크리스털 팰리스)의 파울
+
+35'
+막스 다우만(아스널)이 오른쪽 윙에서 프리킥을 얻어냅니다.
+
+34'
+막스 다우만(아스널)이 박스 중앙에서 시도한 왼발 슛을 딘 헨더슨(크리스털 팰리스)이 골문 정면에서 막았습니다. 데클란 라이스의 어시스트가 있었습니다.
+
+33'
+아담 워튼(크리스털 팰리스)이 수비 진영에서 프리킥을 얻어냅니다.
+
+33'
+미켈 메리노(아스널)의 파울
+
+32'
+오프사이드, 크리스털 팰리스. 아난 칼라일리가 오프사이드에 걸렸습니다.
+
+31'
+다리오 오소리오(크리스털 팰리스)의 파울
+
+31'
+막스 다우만(아스널)이 오른쪽 윙에서 프리킥을 얻어냅니다.
+
+29'
+막스 다우만(아스널)이 박스 밖에서 시도한 왼발 슛이 왼쪽으로 빗나갔습니다. 벤 화이트의 어시스트가 있었습니다.
+
+27'
+아난 칼라일리(크리스털 팰리스)의 파울
+
+27'
+미켈 메리노(아스널)가 수비 진영에서 프리킥을 얻어냅니다.
+
+26'
+예레미 피노(크리스털 팰리스) 박스 중앙에서 시도한 오른발 슛이 왼쪽으로 빗나갔습니다. 다리오 오소리오의 어시스트가 있었습니다.
+
+24'
+다리오 오소리오(크리스털 팰리스)의 파울
+
+24'
+리카르도 칼라피오리(아스널)가 왼쪽 측면에서 프리킥을 얻어냅니다.
+
+20'
+타릭 미첼(크리스털 팰리스)이 수비 진영에서 프리킥을 얻어냅니다.
+
+20'
+미켈 메리노(아스널)의 파울
+
+18'
+예레미 피노(크리스털 팰리스)가 수비 진영에서 프리킥을 얻어냅니다.
+
+18'
+마르틴 외데고르(아스널)의 파울
+
+17'
+다리오 오소리오(크리스털 팰리스)의 파울
+
+17'
+리카르도 칼라피오리(아스널)가 수비 진영에서 프리킥을 얻어냅니다.
+
+16'
+데클란 라이스(아스널)가 박스 밖에서 시도한 오른발 슛을 딘 헨더슨(크리스털 팰리스)이 골문 정면에서 막았습니다.
+
+16'
+코너킥, 아스널. 제이디 캉보가 내준 코너킥입니다.
+
+12'
+아담 워튼(크리스털 팰리스)이 수비 진영에서 프리킥을 얻어냅니다.
+
+12'
+미켈 메리노(아스널)의 파울
+
+10'
+아난 칼라일리(크리스털 팰리스)의 파울
+
+10'
+크리스토스 촐리스(아스널)가 왼쪽 측면에서 프리킥을 얻어냅니다.
+
+9'
+경고
+리차즈 경고
+크리스 리차즈(크리스털 팰리스)가 파울로 옐로카드를 받습니다.
+
+9'
+크리스 리차즈(크리스털 팰리스)의 파울
+
+9'
+크리스토스 촐리스(아스널)가 공격 진영에서 프리킥을 얻어냅니다.
+
+5'
+아담 워튼(크리스털 팰리스)의 핸드볼
+
+5'
+다리오 오소리오(크리스털 팰리스)가 박스 밖에서 시도한 왼발 슛이 막혔습니다.
+
+2'
+오프사이드, 아스널. 막스 다우만이 오프사이드에 걸렸습니다.
+
+1'
+오프사이드, 크리스털 팰리스. 에디 은케티아가 오프사이드에 걸렸습니다.
+
+1'
+오프사이드, 아스널. 크리스토스 촐리스가 오프사이드에 걸렸습니다.
+
+0'
+전반전이 시작됩니다.
