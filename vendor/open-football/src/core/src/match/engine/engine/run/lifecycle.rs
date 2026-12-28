@@ -1545,7 +1545,7 @@ mod halftime_relocation_tests {
         MatchRuntime::set_events_mode(true);
         let mut config = MatchEngineConfig::seeded(0x4556_454E_5453);
         config.match_recordings = true;
-        let mut session = LiveMatchSession::new(
+        let mut session = LiveMatchSession::<840, 545>::new(
             test_squad(1, 100),
             test_squad(2, 200),
             config,
