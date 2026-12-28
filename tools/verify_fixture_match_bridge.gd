@@ -14,6 +14,7 @@ func _verify() -> void:
 	_verify_schedule_lightweight_source(failures)
 	_verify_post_matchday_source(failures)
 	_verify_new_career_reset_source(failures)
+	_verify_daily_progression_source(failures)
 	_check_autoload("TestDatabase", TestDatabase.loaded, failures)
 	_check_autoload("PlayerCareerState", PlayerCareerState.loaded, failures)
 	_check_autoload("PlayerCareerStats", PlayerCareerStats.loaded, failures)
@@ -149,25 +150,62 @@ func _verify_post_matchday_source(failures: Array[String]) -> void:
 		return
 	for token in [
 		"func simulate_remaining_matchday_fixtures(",
+		"func complete_career_matchday(",
 		"career_fixture_result_not_committed_before_matchday_simulation",
 		"career_club_id_missing_cannot_safely_exclude_user_fixtures",
-		"competition_filter: String = \"\"",
-		"round_filter: int = 0",
-		"allow_past_date: bool = false",
-		"fixture_home_id == career_club_id or fixture_away_id == career_club_id",
-		"if target_date > current_date and not GameState.set_current_date(target_date)"
+		"return await simulate_until_date(selected_date, progress_callback, \"\", 0, true)",
+		"func _flush_simulation_saves() -> bool",
+		"GameState.set_progressed_through_date(selected_date)"
 	]:
 		if not runner_source.contains(token):
 			failures.append("post-matchday runner rule missing: " + token)
 	for token in [
 		"await _simulate_remaining_matchday_results()",
-		"FixtureMatchRunner.simulate_remaining_matchday_fixtures(",
-		"POST_MATCHDAY_SIMULATION_COMPLETE"
+		"FixtureMatchRunner.complete_career_matchday(",
+		"POST_MATCHDAY_SIMULATION_COMPLETE",
+		"career_lobby.tscn"
 	]:
 		if not screen_source.contains(token):
 			failures.append("post-matchday UI integration missing: " + token)
 	if failures.is_empty():
-		print("[FixtureBridgeTest] POST_MATCHDAY_RULES_SOURCE_OK career_fixture_first=true other_clubs_after_full_time=true same_date_competition_round=true completed_results_only=true")
+		print("[FixtureBridgeTest] POST_MATCHDAY_RULES_SOURCE_OK career_fixture_first=true all_same_day_K1_K2=true saves_verified=true next_day_after_commit=true")
+
+
+func _verify_daily_progression_source(failures: Array[String]) -> void:
+	var runner_source := FileAccess.get_file_as_string("res://scripts/systems/fixture_match_runner.gd")
+	var state_source := FileAccess.get_file_as_string("res://scripts/systems/fc_training_game_state.gd")
+	var lobby_source := FileAccess.get_file_as_string("res://scripts/screens/career_lobby.gd")
+	var lobby_scene := FileAccess.get_file_as_string("res://scenes/career_lobby.tscn")
+	var preparation_source := FileAccess.get_file_as_string("res://scripts/screens/match_preparation.gd")
+	var schedule_source := FileAccess.get_file_as_string("res://scripts/screens/schedule.gd")
+	for source in [runner_source, state_source, lobby_source, lobby_scene, preparation_source, schedule_source]:
+		if source.is_empty():
+			failures.append("daily progression source unavailable")
+			return
+	for token in [
+		"func advance_career_until_match(",
+		"simulate_until_date(",
+		"GameState.set_progressed_through_date(process_date)",
+		"daily_fixture_commit_verification_failed",
+		"daily_fixture_player_state_verification_failed",
+		"DAILY_PROGRESS_DAY_COMMITTED"
+	]:
+		if not runner_source.contains(token):
+			failures.append("daily progression runner rule missing: " + token)
+	for token in ["func get_progressed_through_date()", "func set_progressed_through_date(date_value: String)", '"progressed_through_date": "2026-12-31"']:
+		if not state_source.contains(token):
+			failures.append("daily progression cursor missing: " + token)
+	for token in ["DailyProgressButton", "FixtureMatchRunner.advance_career_until_match(", "DAILY_PROGRESS_MATCH_READY"]:
+		if not lobby_source.contains(token):
+			failures.append("career home daily progression action missing: " + token)
+	if not lobby_scene.contains('[node name="DailyProgressButton"') or not lobby_scene.contains('[node name="DailyProgressStatus"'):
+		failures.append("career home daily progression controls missing from scene")
+	if not preparation_source.contains('str(_fixture.get("date", "")) != GameState.get_current_date()'):
+		failures.append("match preparation can be entered before the current career date")
+	if not schedule_source.contains("var is_not_today := _selected_date != current_date"):
+		failures.append("schedule screen can simulate a future date out of daily order")
+	if failures.is_empty():
+		print("[FixtureBridgeTest] DAILY_PROGRESSION_SOURCE_OK all_leagues=true calendar_cursor=true save_gate=true career_home_button=true match_day_guard=true")
 
 
 func _verify_new_career_reset_source(failures: Array[String]) -> void:
