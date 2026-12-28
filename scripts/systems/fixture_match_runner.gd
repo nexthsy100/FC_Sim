@@ -8,6 +8,7 @@ var _prepared_lineups: Dictionary = {}
 var _last_match_diagnostics: Dictionary = {}
 var _live_recovery: Dictionary = {}
 var _replaying_live_recovery := false
+var _pending_recovery_action := ""
 const LIVE_RECOVERY_PATH := "user://live_match_recovery.json"
 const LIVE_RECOVERY_TEMP_PATH := "user://live_match_recovery.tmp"
 const LIVE_RECOVERY_BACKUP_PATH := "user://live_match_recovery.bak"
@@ -60,6 +61,15 @@ func get_last_match_diagnostics() -> Dictionary:
 func has_pending_live_recovery() -> bool:
 	var recovery := _read_live_recovery()
 	return not recovery.is_empty() and str(recovery.get("status", "")) == "active"
+
+func set_pending_recovery_action(action: String) -> void:
+	_pending_recovery_action = action if action in ["continue", "forfeit"] else ""
+
+
+func consume_pending_recovery_action() -> String:
+	var action := _pending_recovery_action
+	_pending_recovery_action = ""
+	return action
 
 
 func get_pending_live_recovery() -> Dictionary:
@@ -580,6 +590,7 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(raw)
 	var live_status := str(parsed.get("status", "")) if parsed is Dictionary else ""
 	if not parsed is Dictionary or live_status == "LIVE_MATCH_FAILED" or not live_status.begins_with("LIVE_MATCH_"):
+		clear_live_recovery(fixture_id)
 		return _live_failure("native_begin_failed: " + raw.left(1200))
 	var session_id := int(parsed.get("session_id", 0))
 	if session_id <= 0:
@@ -594,14 +605,17 @@ func begin_live_fixture(fixture_id: String) -> Dictionary:
 	var career := CareerProfile.get_profile()
 	if career.is_empty():
 		_cancel_live_session(session_id)
+		clear_live_recovery(fixture_id)
 		return _live_failure("career_profile_required_for_live_fixture")
 	var career_club_id := str(career.get("club_id", ""))
 	if career_club_id != home_id and career_club_id != away_id:
 		_cancel_live_session(session_id)
+		clear_live_recovery(fixture_id)
 		return _live_failure("selected_fixture_does_not_include_career_club")
 	var career_native_id := int(career.get("native_id", 0))
 	if career_native_id <= 0:
 		_cancel_live_session(session_id)
+		clear_live_recovery(fixture_id)
 		return _live_failure("career_native_id_invalid")
 	var expected_team_id := 1 if career_club_id == home_id else 2
 	var snapshot_players: Variant = parsed.get("players", [])
@@ -736,6 +750,7 @@ func restore_pending_live_fixture() -> Dictionary:
 	var recovery := _read_live_recovery()
 	if recovery.is_empty():
 		return _live_failure("no_pending_live_recovery")
+	_live_recovery = recovery.duplicate(true)
 	if _runtime == null or not _runtime.has_method("begin_live_fixture"):
 		return _live_failure("native_begin_live_fixture_api_missing")
 	var fixture_id := str(recovery.get("fixture_id", ""))
