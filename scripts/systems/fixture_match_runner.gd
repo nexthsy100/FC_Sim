@@ -7,7 +7,6 @@ var _runtime: Object
 var _prepared_lineups: Dictionary = {}
 var _last_match_diagnostics: Dictionary = {}
 var _live_recovery: Dictionary = {}
-var _replaying_live_recovery := false
 var _pending_recovery_action := ""
 const LIVE_RECOVERY_PATH := "user://live_match_recovery.json"
 const LIVE_RECOVERY_TEMP_PATH := "user://live_match_recovery.tmp"
@@ -775,7 +774,10 @@ func start_live_second_half(session_id: int) -> Dictionary:
 
 ## Re-enters an interrupted fixture from its saved setup, not its old engine state.
 ## Every re-entry creates a fresh native session and a new RNG seed.
-func restart_pending_live_fixture(_fixture_id: String) -> Dictionary:
+func restart_pending_live_fixture(fixture_id: String) -> Dictionary:
+	var pending := _read_live_recovery()
+	if pending.is_empty() or str(pending.get("fixture_id", "")) != fixture_id:
+		return _live_failure("pending_restart_fixture_mismatch")
 	return restore_pending_live_fixture()
 
 
@@ -797,6 +799,18 @@ func restore_pending_live_fixture() -> Dictionary:
 	_live_recovery = recovery.duplicate(true)
 	var started := begin_live_fixture(fixture_id)
 	if not bool(started.get("success", false)):
+		# Keep the compact fixture setup so the player can retry after a transient
+		# native startup or file-access failure. Never restore the old engine journal.
+		recovery["schema_version"] = 2
+		recovery.erase("seed")
+		recovery.erase("session_id")
+		recovery.erase("player_states_json")
+		recovery.erase("commands")
+		recovery.erase("checkpoint_history")
+		recovery.erase("last_snapshot_signature")
+		_live_recovery = recovery
+		if not _save_live_recovery():
+			push_error("[FixtureMatchRunner] LIVE_RECOVERY_SETUP_PRESERVE_FAILED fixture_id=" + fixture_id)
 		return _live_failure("pending_live_fresh_restart_failed: " + str(started.get("error", "unknown")))
 	var snapshot: Dictionary = started.get("snapshot", {})
 	var session_id := int(snapshot.get("session_id", 0))
