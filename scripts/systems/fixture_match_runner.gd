@@ -158,9 +158,9 @@ func _recovery_snapshot_signature(snapshot: Dictionary) -> String:
 			players.append({
 				"player_id": int(player.get("player_id", 0)),
 				"team_id": int(player.get("team_id", 0)),
-				"x": float(player.get("x", 0.0)),
-				"y": float(player.get("y", 0.0)),
-				"z": float(player.get("z", 0.0)),
+				"x": int(round(float(player.get("x", 0.0)))),
+				"y": int(round(float(player.get("y", 0.0)))),
+				"z": int(round(float(player.get("z", 0.0)))),
 				"facing_degrees": int(round(rad_to_deg(float(player.get("facing_radians", 0.0))))),
 				"state": str(player.get("state", "")),
 				"on_pitch": bool(player.get("on_pitch", false))
