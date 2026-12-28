@@ -104,10 +104,9 @@ func _run() -> void:
 	print("[PlayerBodyPipeline] NATIVE_PAYLOAD_SKILLS_MATCH=PASS native_id=", native_id)
 
 	print("[PlayerBodyPipeline] STAGE=NATIVE_LINEUP_PREVIEW")
-	var extension_resource: Resource = ResourceLoader.load("res://fc_sim_native.gdextension")
-	if extension_resource == null:
-		_fail("native_extension_load_failed")
-		return
+	# NativeLoadProbe autoload loads the configured GDExtension before this verifier runs.
+	# Do not manually load a project-root .gdextension path: the extension is already loaded
+	# from the native build configuration and may not be tracked as a root-level resource.
 	await process_frame
 	if not ClassDB.class_exists("OpenFootballRuntime"):
 		_fail("native_runtime_class_missing")
