@@ -116,7 +116,7 @@ func _ready() -> void:
 		subtitle.text = "커리어 구단 데이터를 찾을 수 없습니다."
 		return
 	_competition_id = str(_team.get("league", "K1")).to_upper()
-	$BackButton.pressed.connect(_go_back_to_career)
+	$SafeArea/RootLayout/Header/CareerHomeButton.pressed.connect(_go_back_to_career)
 	$SettingsButton.pressed.connect(_show_settings)
 	simulate_button.pressed.connect(_on_simulate_pressed)
 	previous_button.pressed.connect(_change_month.bind(-1))
