@@ -797,7 +797,33 @@ func restore_pending_live_fixture() -> Dictionary:
 	if old_session_id > 0:
 		_cancel_live_session(old_session_id)
 	_live_recovery = recovery.duplicate(true)
-	var started := begin_live_fixture(fixture_id)
+	var home_id := str(fixture.get("home_club_id", ""))
+	var away_id := str(fixture.get("away_club_id", ""))
+	var state_payload_json := PlayerCareerState.get_native_state_payload([home_id, away_id])
+	var state_payload: Variant = JSON.parse_string(state_payload_json)
+	if not state_payload is Dictionary or state_payload.is_empty():
+		return _live_failure("pending_live_fresh_restart_player_payload_invalid")
+	state_payload["__fixture_competition_family"] = _competition_family_for_fixture(fixture)
+	var saved_tactics: Variant = recovery.get("tactics", {})
+	if saved_tactics is Dictionary and not saved_tactics.is_empty():
+		state_payload["__match_tactics"] = saved_tactics.duplicate(true)
+	else:
+		var current_tactics := MatchPreparationTactics.load_settings()
+		current_tactics["club_id"] = str(CareerProfile.get_profile().get("club_id", ""))
+		state_payload["__match_tactics"] = current_tactics
+	var saved_balance: Variant = recovery.get("balance", {})
+	if saved_balance is Dictionary and not saved_balance.is_empty():
+		state_payload["__match_balance"] = saved_balance.duplicate(true)
+	else:
+		state_payload["__match_balance"] = MatchBalanceSettings.get_native_payload()
+	var saved_starters: Variant = recovery.get("starting_player_ids", [])
+	var saved_team_id := int(recovery.get("lineup_team_id", 0))
+	if saved_starters is Array and saved_starters.size() == 11 and saved_team_id in [1, 2]:
+		_prepared_lineups[fixture_id] = {
+			"team_id": saved_team_id,
+			"starter_ids": saved_starters.duplicate()
+		}
+	var started := begin_live_fixture(fixture_id, JSON.stringify(state_payload))
 	if not bool(started.get("success", false)):
 		# Keep the compact fixture setup so the player can retry after a transient
 		# native startup or file-access failure. Never restore the old engine journal.
