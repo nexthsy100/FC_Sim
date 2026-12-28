@@ -657,6 +657,7 @@ func advance_career_until_match(progress_callback: Callable = Callable()) -> Dic
 			" next_date=", GameState.get_current_date(),
 			" simulated=", int(day_result.get("processed", 0)),
 			" skipped=", int(day_result.get("skipped", 0)))
+		await get_tree().process_frame
 	if progress_callback.is_valid():
 		progress_callback.call(total_simulated, total_simulated, "다음 경기 일정을 찾지 못했습니다.")
 	return _matchday_failure("career_fixture_not_found_within_400_days", "")
