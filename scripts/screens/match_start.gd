@@ -358,6 +358,15 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 
 
 func _append_live_events(snapshot: Dictionary) -> void:
+	# Preserve the last controlled team before an out-of-play event clears the
+	# ball owner. The restart award can then be narrated from the actual last
+	# touch instead of relying on owner_id while the ball is dead.
+	var ball: Variant = snapshot.get("ball", {})
+	if ball is Dictionary:
+		var owner_id := int(str(ball.get("owner_id", 0)))
+		var owner_team_id := int(_player_team_ids.get(owner_id, 0))
+		if owner_team_id > 0:
+			_commentary_last_ball_owner_team_id = owner_team_id
 	var raw_events: Variant = snapshot.get("events", [])
 	if raw_events is Array:
 		for event in raw_events:
@@ -381,7 +390,6 @@ func _append_live_events(snapshot: Dictionary) -> void:
 			)
 	_append_restart_commentary(snapshot)
 	_append_match_phase_commentary(snapshot)
-
 
 func _append_restart_commentary(snapshot: Dictionary) -> void:
 	# Restart origin changes only when play enters a new dead-ball restart.
@@ -418,20 +426,21 @@ func _restart_team_message(snapshot: Dictionary, restart_name: String) -> String
 	var ball: Variant = snapshot.get("ball", {})
 	var taker_id := 0
 	if ball is Dictionary:
-		var owner_value: Variant = ball.get("owner_id")
-		if owner_value is int:
-			taker_id = owner_value
-	var team_id := 0
-	var team_value: Variant = _player_team_ids.get(taker_id)
-	if team_value is int:
-		team_id = team_value
+		taker_id = int(str(ball.get("owner_id", 0)))
+	var team_id := int(_player_team_ids.get(taker_id, 0))
+	if team_id <= 0 and _commentary_last_ball_owner_team_id > 0:
+		# A throw-in or corner is awarded against the last-touching team;
+		# a goal kick is awarded to that team. This fallback is only used
+		# while the dead ball has no current owner/taker in the snapshot.
+		team_id = _commentary_last_ball_owner_team_id
+		if restart_name == "쓰로인" or restart_name == "코너킥":
+			team_id = 2 if team_id == 1 else 1
 	var team_name := str(_commentary_team_names.get(team_id, ""))
 	if not team_name.is_empty():
 		if restart_name == "쓰로인":
 			return "%s 볼입니다. 쓰로인 합니다." % team_name
 		return "%s %s 합니다." % [team_name, restart_name]
 	return "%s입니다." % restart_name
-
 
 func _commentary_player_name(player_id: int) -> String:
 	if player_id <= 0:
