@@ -466,6 +466,7 @@ func _build_initial_source_attributes(position_code: String, age: int, height_cm
 	for i in range(PHYSICAL_KEYS.size()):
 		var key := str(PHYSICAL_KEYS[i])
 		result["physical"][key] = _attribute_with_position_profile(samples, "physical", key, 28 + i, weights, physical_adjustment, height_cm, weight_kg)
+	_apply_individual_attribute_variation(result, weights)
 	if position_code == "GK":
 		for key in GOALKEEPING_KEYS:
 			var base := _average_attribute(samples, "goalkeeping", key, mental_adjustment)
@@ -473,6 +474,41 @@ func _build_initial_source_attributes(position_code: String, age: int, height_cm
 				base = clampi(base + roundi((float(height_cm) - 180.0) / 10.0 * 1.4), 1, 99)
 			result["goalkeeping"][key] = clampi(base + randi_range(-3, 3), 1, 99)
 	return result
+
+
+func _apply_individual_attribute_variation(attributes: Dictionary, weights: Array) -> void:
+	# Open Football gives each player a different technical / mental / physical
+	# bias, then assigns a handful of personal strengths and weaknesses.
+	var group_bias := {
+		"technical": randf_range(0.85, 1.15),
+		"mental": randf_range(0.85, 1.15),
+		"physical": randf_range(0.80, 1.20)
+	}
+	for group_name in ["technical", "mental", "physical"]:
+		for key in attributes[group_name]:
+			var current := float(attributes[group_name][key])
+			attributes[group_name][key] = clampi(roundi(50.0 + (current - 50.0) * float(group_bias[group_name])), 1, 99)
+	var indices: Array[int] = []
+	for i in range(36):
+		indices.append(i)
+	indices.shuffle()
+	indices.sort_custom(func(a: int, b: int) -> bool: return float(weights[a]) > float(weights[b]))
+	var strength_count := randi_range(2, 4)
+	var weakness_count := randi_range(2, 4)
+	for i in range(strength_count):
+		var index := indices[i]
+		var group_name := "technical" if index < 14 else ("mental" if index < 28 else "physical")
+		var key_index := index if index < 14 else (index - 14 if index < 28 else index - 28)
+		var keys: Array = TECHNICAL_KEYS if group_name == "technical" else (MENTAL_KEYS if group_name == "mental" else PHYSICAL_KEYS)
+		var key := str(keys[key_index])
+		attributes[group_name][key] = clampi(int(attributes[group_name][key]) + randi_range(2, 5), 1, 99)
+	for i in range(weakness_count):
+		var index := indices[35 - i]
+		var group_name := "technical" if index < 14 else ("mental" if index < 28 else "physical")
+		var key_index := index if index < 14 else (index - 14 if index < 28 else index - 28)
+		var keys: Array = TECHNICAL_KEYS if group_name == "technical" else (MENTAL_KEYS if group_name == "mental" else PHYSICAL_KEYS)
+		var key := str(keys[key_index])
+		attributes[group_name][key] = clampi(int(attributes[group_name][key]) - randi_range(2, 4), 1, 99)
 
 
 func _average_attribute(samples: Array[Dictionary], group_name: String, key: String, age_adjustment: float) -> int:
