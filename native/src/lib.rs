@@ -93,6 +93,31 @@ mod fm_position_mapping_tests {
     }
 
     #[test]
+    fn restores_career_player_detailed_position_levels_and_body_measurements() {
+        use super::build_fm_player_for_selection;
+        let player_doc: serde_json::Value = serde_json::from_str(super::KLEAGUE_PLAYERS_JSON)
+            .expect("runtime player DB parses");
+        let mut row = player_doc["players"].as_array().unwrap().iter()
+            .find(|row| row.get("position").and_then(|value| value.as_str()) == Some("MF")
+                && row.get("source_attributes").is_some())
+            .expect("midfielder source profile exists").clone();
+        row["is_career_player"] = serde_json::json!(true);
+        row["position"] = serde_json::json!("MF");
+        row["fm_positions"] = serde_json::json!(["AMC", "AMR"]);
+        row["fm_position_levels"] = serde_json::json!({"AMC": 20, "AMR": 16});
+        row["height_cm"] = serde_json::json!(191);
+        row["weight_kg"] = serde_json::json!(82);
+        let player = build_fm_player_for_selection(&row, &serde_json::json!({}))
+            .expect("career player builds with detailed positions and body data");
+        assert_eq!(player.player_attributes.height, 191);
+        assert_eq!(player.player_attributes.weight, 82);
+        assert!(player.positions.positions.iter().any(|entry|
+            entry.position == PlayerPositionType::AttackingMidfielderCenter && entry.level == 20));
+        assert!(player.positions.positions.iter().any(|entry|
+            entry.position == PlayerPositionType::AttackingMidfielderRight && entry.level == 16));
+    }
+
+    #[test]
     fn maps_only_explicit_runtime_team_formations() {
         let cases = [
             ("4-4-2", MatchTacticType::T442),
