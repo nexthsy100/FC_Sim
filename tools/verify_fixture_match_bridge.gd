@@ -219,6 +219,9 @@ func _verify_daily_progression_source(failures: Array[String]) -> void:
 			or not schedule_source.contains("GameState.set_current_date(next_date)") \
 			or not schedule_source.contains("CAREER_DATE_HELD_FOR_USER_FIXTURE"):
 		failures.append("schedule simulation does not safely advance career date after user fixture is complete")
+	if not runner_source.contains("career_fixture_included=true") \
+			or not runner_source.contains("PlayerCareerState.get_native_state_payload([fixture_home, fixture_away])"):
+		failures.append("date simulation does not include the career club fixture with its saved player state")
 	if failures.is_empty():
 		print("[FixtureBridgeTest] DAILY_PROGRESSION_SOURCE_OK all_leagues=true calendar_cursor=true save_gate=true career_home_button=true match_day_guard=true")
 
