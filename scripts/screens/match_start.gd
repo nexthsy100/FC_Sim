@@ -152,6 +152,7 @@ func _restore_pending_live_match() -> void:
 			return
 		_live_session_id = 0
 		_started = false
+		await _simulate_remaining_matchday_results()
 		get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
 		return
 	_started = true
@@ -203,7 +204,33 @@ func _on_forfeit_match_confirmed(choice: ConfirmationDialog) -> void:
 		" result=3-1 opponent_win=true")
 	_live_session_id = 0
 	_started = false
+	await _simulate_remaining_matchday_results()
 	get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
+
+func _simulate_remaining_matchday_results() -> Dictionary:
+	_status_label.text = "내 경기 결과 저장 완료 · 같은 날짜 다른 구단 경기 계산 중..."
+	_start_button.text = "다른 경기 진행 중..."
+	_start_button.disabled = true
+	await get_tree().process_frame
+	var result: Dictionary = await FixtureMatchRunner.simulate_remaining_matchday_fixtures(
+		_fixture_id, Callable(self, "_on_matchday_simulation_progress"))
+	if bool(result.get("success", false)):
+		print("[MatchStart] POST_MATCHDAY_SIMULATION_COMPLETE fixture_id=", _fixture_id,
+			" total=", int(result.get("total", 0)),
+			" simulated=", int(result.get("processed", 0)),
+			" skipped=", int(result.get("skipped", 0)))
+		_status_label.text = "경기 종료 · 다른 구단 %d경기 완료 · %d경기 기존 완료/제외" % [
+			int(result.get("processed", 0)), int(result.get("skipped", 0))]
+	else:
+		_status_label.text = "내 경기 결과는 저장됨 · 다른 경기 처리 실패: " + str(result.get("error", "unknown"))
+		push_error("[MatchStart] POST_MATCHDAY_SIMULATION_FAILED " + str(result))
+	return result
+
+
+func _on_matchday_simulation_progress(completed: float, total: int, fixture_label: String) -> void:
+	_status_label.text = "다른 구단 경기 진행률 %.1f / %d\n%s" % [
+		completed, maxi(1, total), fixture_label]
+
 
 func _on_settings_pressed() -> void:
 	var popup := GAME_SETTINGS_SCENE.instantiate() as PopupPanel
@@ -1039,9 +1066,9 @@ func _process(delta: float) -> void:
 			if bool(finished.get("success", false)):
 				print("[FC_SIM_LOG_PHASE] MATCH_FINISHED result_saved=true")
 				_live_session_id = 0
-				_status_label.text = "경기 종료 · 결과와 선수 기록 저장 완료"
 				_clock_label.text = "경기 종료"
-				_start_button.text = "일정으로 돌아가기"
+				await _simulate_remaining_matchday_results()
+				_start_button.text = "커리어 홈으로"
 				_start_button.disabled = false
 				_start_button.pressed.disconnect(_on_start_pressed)
 				_start_button.pressed.connect(func() -> void:
