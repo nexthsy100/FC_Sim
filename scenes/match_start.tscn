@@ -125,7 +125,7 @@ custom_minimum_size = Vector2(0, 420)
 clip_contents = true
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 3
+size_flags_vertical = 1
 
 [node name="PitchBoard" type="TextureRect" parent="SafeArea/Content/PitchStage" unique_id=134714638]
 layout_mode = 1
