@@ -376,8 +376,13 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 				var fixture_away := str(fixture.get("away_club_id", ""))
 				# Let Godot render the latest progress state before entering the
 				# synchronous native calculation for this single fixture.
+				var home_team: Dictionary = TestDatabase.get_team(fixture_home)
+				var away_team: Dictionary = TestDatabase.get_team(fixture_away)
+				var fixture_label := "%s VS %s · 경기 계산 중" % [
+					str(home_team.get("name", fixture_home)),
+					str(away_team.get("name", fixture_away))]
 				if progress_callback.is_valid():
-					progress_callback.call(completed, total, fixture_id + " 준비")
+					progress_callback.call(completed, total, fixture_label)
 				await get_tree().process_frame
 				var fixture_started_ms := Time.get_ticks_msec()
 				print("[FixtureMatchRunner] DATE_FIXTURE_SIMULATION_START fixture_id=", fixture_id,
@@ -420,6 +425,12 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 					+ " reason=" + SeasonSchedule.load_error, fixture_id)
 			newly_simulated += 1
 			completed += 1
+			var completed_home: Dictionary = TestDatabase.get_team(str(fixture.get("home_club_id", "")))
+			var completed_away: Dictionary = TestDatabase.get_team(str(fixture.get("away_club_id", "")))
+			if progress_callback.is_valid():
+				progress_callback.call(completed, total, "%s VS %s · 경기 완료" % [
+					str(completed_home.get("name", fixture.get("home_club_id", ""))),
+					str(completed_away.get("name", fixture.get("away_club_id", "")))])
 
 		var should_flush := newly_simulated % SIMULATION_SAVE_INTERVAL == 0 or batch_end >= due_fixtures.size()
 		if should_flush and not _flush_simulation_saves():
@@ -432,8 +443,6 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 			" elapsed_ms=", batch_elapsed_ms,
 			" batch_matches_per_second=", float(batch.size()) * 1000.0 / float(batch_elapsed_ms),
 			" save_flushed=", should_flush)
-		if progress_callback.is_valid():
-			progress_callback.call(completed, total, str(batch.back().get("fixture_id", "")))
 		await get_tree().process_frame
 
 	if not _flush_simulation_saves():
