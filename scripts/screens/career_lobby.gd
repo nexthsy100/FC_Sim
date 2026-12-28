@@ -154,12 +154,12 @@ func _run_daily_progression() -> void:
 		return
 	daily_progress_button.disabled = false
 	prepare_match_button.disabled = false
+	_populate_screen()
 	if not bool(result.get("success", false)):
 		daily_progress_status.text = "하루 진행 실패: " + str(result.get("error", "원인을 확인할 수 없습니다."))
 		push_error("[CareerUI] DAILY_PROGRESS_FAILED " + str(result))
 	else:
 		daily_progress_status.text = "다음 경기 일정을 찾지 못했습니다."
-	_populate_screen()
 
 
 func _on_daily_progress_update(completed: float, total: int, fixture_label: String) -> void:
