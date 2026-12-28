@@ -118,6 +118,44 @@ mod fm_position_mapping_tests {
     }
 
     #[test]
+    fn body_attribute_source_values_map_to_open_football_native_skills() {
+        use super::build_fm_skills;
+
+        let row = serde_json::json!({
+            "source_attributes": {
+                "technical": {"heading": 73.0, "first_touch": 50.0, "passing": 50.0},
+                "mental": {},
+                "physical": {
+                    "acceleration": 58.0,
+                    "agility": 61.0,
+                    "balance": 64.0,
+                    "jumping_reach": 69.0,
+                    "natural_fitness": 50.0,
+                    "pace": 50.0,
+                    "stamina": 50.0,
+                    "strength": 77.0
+                },
+                "goalkeeping": {"aerial_reach": 68.0}
+            }
+        });
+        let skills = build_fm_skills(&row);
+        let expected = |value: f32| 1.0 + (value - 1.0) * (19.0 / 98.0);
+        let cases = [
+            ("acceleration", skills.physical.acceleration, expected(58.0)),
+            ("agility", skills.physical.agility, expected(61.0)),
+            ("balance", skills.physical.balance, expected(64.0)),
+            ("jumping", skills.physical.jumping, expected(69.0)),
+            ("strength", skills.physical.strength, expected(77.0)),
+            ("heading", skills.technical.heading, expected(73.0)),
+            ("aerial_reach", skills.goalkeeping.aerial_reach, expected(68.0))
+        ];
+        for (name, actual, expected) in cases {
+            assert!((actual - expected).abs() < 0.0001,
+                "native {name} skill mismatch: actual={actual}, expected={expected}");
+        }
+    }
+
+    #[test]
     fn maps_only_explicit_runtime_team_formations() {
         let cases = [
             ("4-4-2", MatchTacticType::T442),
