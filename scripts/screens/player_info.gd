@@ -16,7 +16,6 @@ func _ready() -> void:
 	_profile = CareerProfile.get_profile()
 	_team = TestDatabase.get_team(str(_profile.get("club_id","")))
 	_populate()
-	$BackButton.pressed.connect(_go_back)
 	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/HeightInput.value = int(_profile.get("height_cm", 180))
 	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/WeightInput.value = int(_profile.get("weight_kg", 75))
 	$SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/HeightInput.value_changed.connect(_on_body_input_changed)
