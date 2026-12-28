@@ -317,41 +317,99 @@ func _build_position_familiarity(primary_code: String, potential_ability: int) -
 		"MC":
 			levels["MCL"] = randi_range(17, 20)
 			levels["MCR"] = randi_range(17, 20)
-	var adjacent := {
-		"DC": ["DM"], "DCL": ["DC", "DL"], "DCR": ["DC", "DR"],
-		"DL": ["WL"], "DR": ["WR"], "DM": ["DC", "MC"],
-		"ML": ["AML", "WL"], "MR": ["AMR", "WR"],
-		"MC": ["DM", "AMC"], "MCL": ["MC", "ML"], "MCR": ["MC", "MR"],
-		"AML": ["FL", "ML"], "AMR": ["FR", "MR"], "AMC": ["ST", "MC"],
-		"WL": ["DL", "ML"], "WR": ["DR", "MR"],
-		"ST": ["FC", "AMC"], "FC": ["ST", "AMC"], "FL": ["AML", "ST"], "FR": ["AMR", "ST"],
-		"SW": ["DC"], "GK": []
-	}
-	var candidates: Array = adjacent.get(primary_code, [])
-	if not candidates.is_empty() and randf() < 0.40:
-		var picked := str(candidates[randi_range(0, candidates.size() - 1)])
+	var adjacent: Array = []
+	match primary_code:
+		"DC":
+			adjacent = ["DM"]
+		"DCL":
+			adjacent = ["DC", "DL"]
+		"DCR":
+			adjacent = ["DC", "DR"]
+		"DL":
+			adjacent = ["WL"]
+		"DR":
+			adjacent = ["WR"]
+		"DM":
+			adjacent = ["MC"]
+		"ML":
+			adjacent = ["AML"]
+		"MR":
+			adjacent = ["AMR"]
+		"MC":
+			adjacent = ["DM"] if randi_range(0, 1) == 0 else ["AMC"]
+		"MCL":
+			adjacent = ["MC", "ML"]
+		"MCR":
+			adjacent = ["MC", "MR"]
+		"AML":
+			adjacent = ["ML"]
+		"AMC":
+			adjacent = ["MC"]
+		"AMR":
+			adjacent = ["MR"]
+		"WL":
+			adjacent = ["DL"]
+		"WR":
+			adjacent = ["DR"]
+		"ST":
+			adjacent = ["FC"]
+		"FC":
+			adjacent = ["ST"]
+		"FL":
+			adjacent = ["AML"]
+		"FR":
+			adjacent = ["AMR"]
+	if not adjacent.is_empty() and randf() < 0.40:
+		var picked := str(adjacent[randi_range(0, adjacent.size() - 1)])
 		if not levels.has(picked):
 			levels[picked] = randi_range(14, 18)
 	var opposite := {"DL":"DR","DR":"DL","WL":"WR","WR":"WL","ML":"MR","MR":"ML","AML":"AMR","AMR":"AML","FL":"FR","FR":"FL"}
 	if opposite.has(primary_code) and randf() < 0.15:
 		levels[str(opposite[primary_code])] = randi_range(12, 16)
+	var extra_code := ""
+	match primary_code:
+		"DC":
+			extra_code = "SW"
+		"DCL":
+			extra_code = "DCR"
+		"DCR":
+			extra_code = "DCL"
+		"DL":
+			extra_code = "ML"
+		"DR":
+			extra_code = "MR"
+		"DM":
+			extra_code = "DC"
+		"MC":
+			extra_code = "DM" if randi_range(0, 1) == 0 else "AMC"
+		"ML":
+			extra_code = "WL"
+		"MR":
+			extra_code = "WR"
+		"WL":
+			extra_code = "ML"
+		"WR":
+			extra_code = "MR"
+		"AML":
+			extra_code = "FL"
+		"AMC":
+			extra_code = "ST"
+		"AMR":
+			extra_code = "FR"
+		"ST":
+			extra_code = "AMC"
+		"FL":
+			extra_code = "FC"
+		"FC":
+			extra_code = "AMC"
+		"FR":
+			extra_code = "FC"
 	var versatility_chance := mini(int(potential_ability) * int(potential_ability) / 800, 35)
-	if randf() * 100.0 < float(versatility_chance):
-		var group := _position_group_for_code(primary_code)
-		var extras: Array = []
-		match group:
-			"DF":
-				extras = ["SW", "DL", "DCL", "DC", "DCR", "DR", "DM", "WL", "WR"]
-			"MF":
-				extras = ["DM", "ML", "MCL", "MC", "MCR", "MR", "AML", "AMC", "AMR", "WL", "WR"]
-			"FW":
-				extras = ["AML", "AMC", "AMR", "ST", "FL", "FC", "FR"]
-		extras = extras.filter(func(code: String) -> bool: return not levels.has(code) and code != primary_code)
-		if not extras.is_empty():
-			var extra := str(extras[randi_range(0, extras.size() - 1)])
-			levels[extra] = randi_range(10 + mini(floori(float(potential_ability) / 30.0), 6), 14 + mini(floori(float(potential_ability) / 50.0), 4))
+	if not extra_code.is_empty() and randf() * 100.0 < float(versatility_chance) and not levels.has(extra_code):
+		var min_level := 10 + mini(floori(float(potential_ability) / 30.0), 6)
+		var max_level := 14 + mini(floori(float(potential_ability) / 50.0), 4)
+		levels[extra_code] = randi_range(min_level, maxi(max_level, min_level + 1))
 	return levels
-
 
 func _position_sample_codes(position_code: String) -> Array[String]:
 	var aliases := {
