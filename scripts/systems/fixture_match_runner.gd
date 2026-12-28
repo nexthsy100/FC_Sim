@@ -690,6 +690,143 @@ func update_live_fixture_balance(session_id: int) -> Dictionary:
 	return {"success": true, "payload": parsed, "requested_values": payload}
 
 
+func queue_live_player_action(session_id: int, player_id: int, action: String) -> Dictionary:
+	if _runtime == null or not _runtime.has_method("queue_live_player_action"):
+		return _live_failure("native_player_action_api_missing")
+	if not _append_live_recovery_command({"type": "action", "player_id": player_id, "action": action}):
+		return _live_failure("live_recovery_action_journal_failed")
+	var raw := str(_runtime.call("queue_live_player_action", session_id, player_id, action))
+	var parsed: Variant = JSON.parse_string(raw)
+	if not parsed is Dictionary or str(parsed.get("status", "")) != "LIVE_ACTION_QUEUED":
+		_remove_last_live_recovery_command()
+		return _live_failure("native_player_action_rejected: " + raw.left(800))
+	return {"success": true, "response": parsed}
+
+
+func advance_half_time_movement(session_id: int, tick_budget: int = 10) -> Dictionary:
+	if _runtime == null or not _runtime.has_method("advance_half_time_movement"):
+		return _live_failure("native_half_time_movement_api_missing")
+	if not _append_live_recovery_command({"type": "half_time_movement", "tick_budget": tick_budget}):
+		return _live_failure("live_recovery_half_time_journal_failed")
+	var raw := str(_runtime.call("advance_half_time_movement", session_id, tick_budget))
+	var parsed: Variant = JSON.parse_string(raw)
+	if not parsed is Dictionary or str(parsed.get("status", "")) == "LIVE_MATCH_FAILED":
+		_remove_last_live_recovery_command()
+		return _live_failure("native_half_time_movement_failed: " + raw.left(800))
+	return {"success": true, "snapshot": parsed}
+
+
+func start_live_second_half(session_id: int) -> Dictionary:
+	if _runtime == null or not _runtime.has_method("start_second_half"):
+		return _live_failure("native_second_half_api_missing")
+	if not _append_live_recovery_command({"type": "second_half"}):
+		return _live_failure("live_recovery_second_half_journal_failed")
+	var raw := str(_runtime.call("start_second_half", session_id))
+	var parsed: Variant = JSON.parse_string(raw)
+	if not parsed is Dictionary or str(parsed.get("status", "")) == "LIVE_MATCH_FAILED":
+		_remove_last_live_recovery_command()
+		return _live_failure("native_second_half_start_failed: " + raw.left(800))
+	return {"success": true, "snapshot": parsed}
+
+
+func update_live_fixture_balance(session_id: int) -> Dictionary:
+	if _runtime == null or not _runtime.has_method("update_live_fixture_balance"):
+		return _live_failure("native_live_balance_update_api_missing")
+	var payload := MatchBalanceSettings.get_native_payload()
+	if not _append_live_recovery_command({"type": "balance", "payload": payload}):
+		return _live_failure("live_recovery_balance_journal_failed")
+	var raw := str(_runtime.call("update_live_fixture_balance", session_id, JSON.stringify(payload)))
+	var parsed: Variant = JSON.parse_string(raw)
+	if not parsed is Dictionary or str(parsed.get("status", "")) != "LIVE_MATCH_BALANCE_UPDATED":
+		_remove_last_live_recovery_command()
+		return _live_failure("native_live_balance_update_failed: " + raw.left(800))
+	return {"success": true, "payload": parsed, "requested_values": payload}
+
+
+func restore_pending_live_fixture() -> Dictionary:
+	var recovery := _read_live_recovery()
+	if recovery.is_empty():
+		return _live_failure("no_pending_live_recovery")
+	if _runtime == null or not _runtime.has_method("begin_live_fixture"):
+		return _live_failure("native_begin_live_fixture_api_missing")
+	var fixture_id := str(recovery.get("fixture_id", ""))
+	var match_date := str(recovery.get("match_date", ""))
+	var home_id := str(recovery.get("home_club_id", ""))
+	var away_id := str(recovery.get("away_club_id", ""))
+	var payload_json := str(recovery.get("player_states_json", ""))
+	var seed := str(recovery.get("seed", ""))
+	if fixture_id.is_empty() or match_date.is_empty() or home_id.is_empty() or away_id.is_empty() 			or payload_json.is_empty() or seed.is_empty():
+		return _live_failure("pending_live_recovery_header_invalid")
+	_replaying_live_recovery = true
+	var raw := str(_runtime.call("begin_live_fixture", fixture_id, match_date, home_id, away_id, payload_json, seed))
+	var snapshot: Variant = JSON.parse_string(raw)
+	if not snapshot is Dictionary or str(snapshot.get("status", "")) == "LIVE_MATCH_FAILED":
+		_replaying_live_recovery = false
+		return _live_failure("pending_live_recovery_begin_failed: " + raw.left(1000))
+	var session_id := int(snapshot.get("session_id", 0))
+	if session_id <= 0 or str(snapshot.get("seed", "")) != seed:
+		_replaying_live_recovery = false
+		if session_id > 0:
+			_cancel_live_session(session_id)
+		return _live_failure("pending_live_recovery_seed_or_session_mismatch")
+	var replay_events: Array = []
+	var commands: Variant = recovery.get("commands", [])
+	if not commands is Array:
+		_replaying_live_recovery = false
+		_cancel_live_session(session_id)
+		return _live_failure("pending_live_recovery_commands_invalid")
+	for index in range(commands.size()):
+		var command: Variant = commands[index]
+		if not command is Dictionary:
+			_replaying_live_recovery = false
+			_cancel_live_session(session_id)
+			return _live_failure("pending_live_recovery_command_invalid index=" + str(index))
+		var command_type := str(command.get("type", ""))
+		var command_raw := ""
+		match command_type:
+			"advance":
+				command_raw = str(_runtime.call("advance_live_fixture", session_id, int(command.get("tick_budget", 10))))
+			"action":
+				command_raw = str(_runtime.call("queue_live_player_action", session_id,
+					int(command.get("player_id", 0)), str(command.get("action", ""))))
+			"half_time_movement":
+				command_raw = str(_runtime.call("advance_half_time_movement", session_id,
+					int(command.get("tick_budget", 10))))
+			"second_half":
+				command_raw = str(_runtime.call("start_second_half", session_id))
+			"balance":
+				command_raw = str(_runtime.call("update_live_fixture_balance", session_id,
+					JSON.stringify(command.get("payload", {}))))
+			_:
+				_replaying_live_recovery = false
+				_cancel_live_session(session_id)
+				return _live_failure("pending_live_recovery_unknown_command type=" + command_type)
+		var command_result: Variant = JSON.parse_string(command_raw)
+		if not command_result is Dictionary or str(command_result.get("status", "")).ends_with("FAILED") 				or str(command_result.get("status", "")) == "LIVE_ACTION_REJECTED":
+			_replaying_live_recovery = false
+			_cancel_live_session(session_id)
+			return _live_failure("pending_live_recovery_replay_failed index=" + str(index) + " response=" + command_raw.left(500))
+		var emitted: Variant = command_result.get("events", [])
+		if emitted is Array:
+			replay_events.append_array(emitted)
+		if index > 0 and index % 24 == 0:
+			await get_tree().process_frame
+	var final_raw := str(_runtime.call("get_live_fixture_snapshot", session_id))
+	var final_snapshot: Variant = JSON.parse_string(final_raw)
+	_replaying_live_recovery = false
+	if not final_snapshot is Dictionary or str(final_snapshot.get("status", "")) == "LIVE_MATCH_FAILED":
+		_cancel_live_session(session_id)
+		return _live_failure("pending_live_recovery_final_snapshot_failed")
+	final_snapshot["events"] = replay_events
+	_live_recovery["session_id"] = session_id
+	if not _save_live_recovery():
+		_cancel_live_session(session_id)
+		return _live_failure("pending_live_recovery_session_persist_failed")
+	print("[FixtureMatchRunner] LIVE_RECOVERY_REPLAYED fixture_id=", fixture_id,
+		" seed=", seed, " commands=", commands.size(), " session_id=", session_id)
+	return {"success": true, "fixture_id": fixture_id, "session_id": session_id, "snapshot": final_snapshot}
+
+
 func get_live_fixture_snapshot(session_id: int) -> Dictionary:
 	if _runtime == null or not _runtime.has_method("get_live_fixture_snapshot") or session_id <= 0:
 		return _live_failure("native_snapshot_api_or_session_invalid")
