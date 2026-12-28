@@ -310,7 +310,8 @@ func _legacy_position_code(position: String, legacy_role: String) -> String:
 
 
 func _build_position_familiarity(primary_code: String, potential_ability: int) -> Dictionary:
-	var levels := {primary_code: 20}
+	var levels: Dictionary = {}
+	levels[primary_code] = 20
 	match primary_code:
 		"DC":
 			levels["DCL"] = randi_range(17, 20)
