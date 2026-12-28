@@ -125,6 +125,11 @@ func _save_live_recovery() -> bool:
 			DirAccess.rename_absolute(backup, target)
 		push_error("[FixtureMatchRunner] LIVE_RECOVERY_COMMIT_RENAME_FAILED code=" + str(rename_error))
 		return false
+	# Do not retain the previous verbose recovery journal as a backup.
+	if FileAccess.file_exists(LIVE_RECOVERY_BACKUP_PATH):
+		var cleanup_error := DirAccess.remove_absolute(backup)
+		if cleanup_error != OK:
+			push_error("[FixtureMatchRunner] LIVE_RECOVERY_OLD_BACKUP_CLEANUP_FAILED code=" + str(cleanup_error))
 	return true
 
 
@@ -816,6 +821,7 @@ func restore_pending_live_fixture() -> Dictionary:
 		state_payload["__match_balance"] = saved_balance.duplicate(true)
 	else:
 		state_payload["__match_balance"] = MatchBalanceSettings.get_native_payload()
+	_prepared_lineups.erase(fixture_id)
 	var saved_starters: Variant = recovery.get("starting_player_ids", [])
 	var saved_team_id := int(recovery.get("lineup_team_id", 0))
 	if saved_starters is Array and saved_starters.size() == 11 and saved_team_id in [1, 2]:
