@@ -56,10 +56,10 @@ echo [INFO] VERIFY_EXIT_CODE=%VERIFY_RC%
 echo.
 echo ============================================================
 echo [85%%] STAGE=RUST_BODY_SKILL_MAPPING_TEST
-echo [INFO] Open Football 네이티브 능력치 변환 단위 테스트를 실행합니다.
+echo [INFO] Open Football 능력치 변환 및 신체 정보 네이티브 객체 전달 테스트를 실행합니다.
 echo ============================================================
 pushd "%CD%\native"
-cargo test --lib body_attribute_source_values_map_to_open_football_native_skills > "%NATIVE_TEST_LOG%" 2>&1
+cargo test --lib body_attribute > "%NATIVE_TEST_LOG%" 2>&1
 set "NATIVE_TEST_RC=%ERRORLEVEL%"
 popd
 echo [INFO] NATIVE_TEST_EXIT_CODE=%NATIVE_TEST_RC%
@@ -94,8 +94,10 @@ findstr /C:"training_growth_preserved=true" "%GAME_LOG%" >nul
 if errorlevel 1 goto body_edit_marker_failed
 findstr /C:"training_sessions=0 attribute_xp_keys=0 history_entries=0" "%GAME_LOG%" >nul
 if not errorlevel 1 goto growth_fixture_missing
-findstr /C:"CareerBodySkillRuntime" "%VERIFY_LOG%" >nul
+findstr /C:"CareerBodySkillRuntimeObject" "%VERIFY_LOG%" >nul
 if errorlevel 1 goto native_body_skill_marker_failed
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$raw=Get-Content -LiteralPath '%VERIFY_LOG%' -Raw; $expected=[regex]::Match($raw,'\[PlayerBodyPipeline\] PLAYER .*?height_cm=(\d+) weight_kg=(\d+)'); $actual=[regex]::Match($raw,'\[FC_Sim\]\[CareerBodySkillRuntimeObject\] .*?height_cm=(\d+) weight_kg=(\d+)'); if (!$expected.Success -or !$actual.Success -or $expected.Groups[1].Value -ne $actual.Groups[1].Value -or $expected.Groups[2].Value -ne $actual.Groups[2].Value) { exit 1 }"
+if errorlevel 1 goto native_body_measurement_mismatch
 findstr /C:"RESULT=PASS" "%VERIFY_LOG%" >nul
 if errorlevel 1 goto marker_failed
 
@@ -151,9 +153,9 @@ if exist "%NATIVE_BUILD_LOG%" powershell -NoProfile -ExecutionPolicy Bypass -Com
 exit /b %NATIVE_BUILD_RC%
 
 :native_test_failed
-echo FAILED STAGE: RUST_BODY_SKILL_MAPPING_TEST
+echo FAILED STAGE: RUST_BODY_ATTRIBUTE_HYDRATION_TEST
 echo EXIT_CODE: %NATIVE_TEST_RC%
-echo CAUSE: Open Football body attribute mapping unit test failed.
+echo CAUSE: Open Football body attribute mapping or native player hydration test failed.
 echo LOG: %NATIVE_TEST_LOG%
 call :show_tail
 exit /b %NATIVE_TEST_RC%
@@ -163,6 +165,14 @@ echo FAILED STAGE: INTERACTIVE_BODY_EDIT
 echo EXIT_CODE: 1
 echo CAUSE: No PLAYER_BODY_EDIT_SAVED marker found. Edit and save height/weight before closing the game.
 echo LOG: %GAME_LOG%
+call :show_tail
+exit /b 1
+
+:native_body_measurement_mismatch
+echo FAILED STAGE: NATIVE_BODY_MEASUREMENT_MATCH
+echo EXIT_CODE: 1
+echo CAUSE: Saved career height/weight differ from the final native Open Football Player object.
+echo LOG: %VERIFY_LOG%
 call :show_tail
 exit /b 1
 
