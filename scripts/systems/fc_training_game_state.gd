@@ -45,7 +45,7 @@ func _ready() -> void:
 
 
 func load_training_state() -> bool:
-	_data = {"schema_version": SCHEMA_VERSION, "native_id": 0, "training_points": TRAINING_POINTS_START, "current_date": "2027-01-01", "history": []}
+	_data = {"schema_version": SCHEMA_VERSION, "native_id": 0, "training_points": TRAINING_POINTS_START, "current_date": "2027-01-01", "progressed_through_date": "2026-12-31", "history": []}
 	load_error = ""
 	if FileAccess.file_exists(save_path):
 		var file := FileAccess.open(save_path, FileAccess.READ)
@@ -64,12 +64,15 @@ func load_training_state() -> bool:
 		loaded = true
 		return true
 	if int(_data.get("native_id", 0)) != native_id:
-		_data = {"schema_version": SCHEMA_VERSION, "native_id": native_id, "training_points": TRAINING_POINTS_START, "current_date": str(profile.get("current_date", "2027-01-01")), "history": []}
+		_data = {"schema_version": SCHEMA_VERSION, "native_id": native_id, "training_points": TRAINING_POINTS_START, "current_date": str(profile.get("current_date", "2027-01-01")), "progressed_through_date": str(profile.get("current_date", "2027-01-01")), "history": []}
 	else:
 		_data["training_points"] = clampi(int(_data.get("training_points", TRAINING_POINTS_START)), 0, TRAINING_POINTS_MAX)
 		_data["current_date"] = str(_data.get("current_date", "2027-01-01"))
 		var history: Variant = _data.get("history", [])
 		_data["history"] = history if history is Array else []
+		# Older saves have no daily progression cursor. Treat their current date
+		# as already settled so migration never replays an unknown historical day.
+		_data["progressed_through_date"] = str(_data.get("progressed_through_date", _data["current_date"]))
 	loaded = true
 	return _save()
 
@@ -84,6 +87,7 @@ func reset_for_new_career(native_id: int) -> bool:
 		"native_id": native_id,
 		"training_points": TRAINING_POINTS_START,
 		"current_date": "2027-01-01",
+		"progressed_through_date": "2026-12-31",
 		"history": []
 	}
 	if not _save():
@@ -118,6 +122,31 @@ func _ensure_profile_binding() -> void:
 func get_current_date() -> String:
 	_ensure_profile_binding()
 	return str(_data.get("current_date", "2027-01-01"))
+
+
+func get_progressed_through_date() -> String:
+	_ensure_profile_binding()
+	return str(_data.get("progressed_through_date", get_current_date()))
+
+
+## Commits the daily simulation cursor only after every fixture and save for that
+## date has been verified. This is intentionally separate from current_date:
+## training can advance the calendar while the previous day still awaits simulation.
+func set_progressed_through_date(date_value: String) -> bool:
+	if not loaded or date_value.length() != 10:
+		load_error = "하루 진행 저장 날짜 형식이 올바르지 않습니다."
+		return false
+	var previous := get_progressed_through_date()
+	if date_value < previous or date_value > get_current_date():
+		load_error = "하루 진행 저장 날짜가 현재 커리어 날짜 범위를 벗어났습니다."
+		return false
+	var old_value := previous
+	_data["progressed_through_date"] = date_value
+	if not _save():
+		_data["progressed_through_date"] = old_value
+		return false
+	print("[GameState] DAILY_PROGRESS_CURSOR_COMMITTED date=", date_value)
+	return true
 
 
 func set_current_date(date_value: String) -> bool:
