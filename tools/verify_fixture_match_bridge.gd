@@ -16,6 +16,7 @@ func _verify() -> void:
 	_verify_new_career_reset_source(failures)
 	_verify_daily_progression_source(failures)
 	_verify_standings_career_player_name_source(failures)
+	_verify_career_player_position_source(failures)
 	_check_autoload("TestDatabase", TestDatabase.loaded, failures)
 	_check_autoload("PlayerCareerState", PlayerCareerState.loaded, failures)
 	_check_autoload("PlayerCareerStats", PlayerCareerStats.loaded, failures)
@@ -38,6 +39,15 @@ func _verify() -> void:
 				failures.append("simulate_scheduled_fixture_match_data method missing; rebuild native extension")
 			if not runtime.has_method("integration_status"):
 				failures.append("integration_status method missing")
+			if not runtime.has_method("get_position_attribute_weights"):
+				failures.append("Open Football position attribute weights method missing; rebuild native extension")
+			else:
+				var weight_json := str(runtime.call("get_position_attribute_weights", "DC"))
+				var weights: Variant = JSON.parse_string(weight_json)
+				if not weights is Array or weights.size() != 37:
+					failures.append("Open Football DC position weights expected=37 actual=%d" % (weights.size() if weights is Array else 0))
+				elif float(weights[36]) != 0.0:
+					failures.append("Open Football match-readiness weight must remain zero")
 			if not FixtureMatchRunner.configure(runtime):
 				failures.append("FixtureMatchRunner.configure failed")
 			else:
@@ -72,6 +82,41 @@ func _verify() -> void:
 		return
 	print("[FixtureBridgeTest] FIXTURE_MATCH_BRIDGE_OK autoloads=4 native_api=true schedule_incremental_api=true daily_progression=true all_leagues=true saves_verified=true match_executed=false")
 	get_tree().quit(0)
+
+
+func _verify_career_player_position_source(failures: Array[String]) -> void:
+	var profile_source := FileAccess.get_file_as_string("res://scripts/systems/career_profile.gd")
+	var creation_source := FileAccess.get_file_as_string("res://scripts/screens/player_creation.gd")
+	var scene_source := FileAccess.get_file_as_string("res://scenes/player_creation.tscn")
+	var native_source := FileAccess.get_file_as_string("res://native/src/lib.rs")
+	if profile_source.is_empty() or creation_source.is_empty() or scene_source.is_empty() or native_source.is_empty():
+		failures.append("career player detailed-position source files unavailable")
+		return
+	for token in [
+		"const POSITION_CODES := [\"GK\",\"SW\",\"DL\",\"DCL\",\"DC\",\"DCR\",\"DR\",\"DM\",\"ML\",\"MCL\",\"MC\",\"MCR\",\"MR\",\"AML\",\"AMC\",\"AMR\",\"WL\",\"WR\",\"ST\",\"FL\",\"FC\",\"FR\"]",
+		"get_position_attribute_weights",
+		"position_adjustment := (position_weight - 1.0) * 7.0",
+		"height_delta",
+		"fm_position_levels",
+		"SCHEMA_VERSION := 2"
+	]:
+		if not profile_source.contains(token):
+			failures.append("career player profile generation missing: " + token)
+	for token in ["position_code", "height_input", "weight_input", "func _populate_positions()"]:
+		if not creation_source.contains(token):
+			failures.append("career player creation UI missing: " + token)
+	if creation_source.contains("ROLE_OPTIONS") or creation_source.contains("role_select"):
+		failures.append("legacy FC_Sim broad role selector remains in player creation script")
+	for token in ["HeightInput", "WeightInput"]:
+		if not scene_source.contains(token):
+			failures.append("career player creation scene missing: " + token)
+	if scene_source.contains("RoleField") or scene_source.contains("RoleSelect"):
+		failures.append("legacy FC_Sim role controls remain in player creation scene")
+	for token in ['"DCL" => DefenderCenterLeft', '"MCL" => MidfielderCenterLeft', '"WL" | "WBL" => WingbackLeft', "fn get_position_attribute_weights"]:
+		if not native_source.contains(token):
+			failures.append("native Open Football detailed position bridge missing: " + token)
+	if failures.is_empty():
+		print("[FixtureBridgeTest] CAREER_PLAYER_POSITION_PROFILE_SOURCE_OK open_football_positions=22 height_weight=true position_weights=true legacy_roles_removed=true")
 
 
 func _verify_standings_career_player_name_source(failures: Array[String]) -> void:
