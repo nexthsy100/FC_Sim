@@ -245,14 +245,17 @@ func get_training_points() -> int:
 	return clampi(int(_data.get("training_points", TRAINING_POINTS_START)), 0, TRAINING_POINTS_MAX)
 
 func is_match_today() -> bool:
-	if not SeasonSchedule.loaded:
+	if not SeasonSchedule.loaded or not CareerProfile.has_profile():
 		return false
-	var profile := CareerProfile.get_profile()
-	var team := TestDatabase.get_team(str(profile.get("club_id", "")))
-	var league := str(team.get("league", "K1")).to_upper()
-	for fixture in SeasonSchedule.get_fixtures(2027, league):
+	var career_club_id := str(CareerProfile.get_profile().get("club_id", ""))
+	if career_club_id.is_empty():
+		return false
+	var today := get_current_date()
+	for fixture in SeasonSchedule.get_fixtures(2027):
 		var fixture_date := str(fixture.get("date", fixture.get("fixture_date", ""))).substr(0, 10)
-		if fixture_date == get_current_date():
+		if fixture_date != today:
+			continue
+		if str(fixture.get("home_club_id", "")) == career_club_id 				or str(fixture.get("away_club_id", "")) == career_club_id:
 			return true
 	return false
 
