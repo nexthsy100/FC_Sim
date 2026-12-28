@@ -13,6 +13,10 @@ const LIVE_RECOVERY_TEMP_PATH := "user://live_match_recovery.tmp"
 const LIVE_RECOVERY_BACKUP_PATH := "user://live_match_recovery.bak"
 const SIMULATION_BATCH_SIZE := 1
 const SIMULATION_SAVE_INTERVAL := 12
+# Larger native slices reduce bridge/snapshot overhead. Keep mobile slices
+# conservative so each frame remains responsive on thermally constrained devices.
+const SCHEDULE_MOBILE_TICK_BUDGET := 200
+const SCHEDULE_DESKTOP_TICK_BUDGET := 600
 # Recovery stores player facing as whole degrees; runtime radians are rounded
 # at the serialization boundary. Compare using the shortest arc in degrees.
 # A 9-degree replay difference was observed at command 24; keep the allowance
@@ -404,8 +408,10 @@ func simulate_until_date(target_date: String, progress_callback: Callable = Call
 				var match_finished := false
 				var match_snapshot: Dictionary = begin_data
 				var advance_calls := 0
+				var tick_budget := SCHEDULE_MOBILE_TICK_BUDGET if OS.has_feature("mobile") else SCHEDULE_DESKTOP_TICK_BUDGET
+				print("[FixtureMatchRunner] SCHEDULE_TICK_BUDGET platform=", "MOBILE" if OS.has_feature("mobile") else "DESKTOP", " tick_budget=", tick_budget)
 				while not match_finished and advance_calls < 20000:
-					var advance_raw := str(_runtime.call("advance_live_fixture", session_id, 100))
+					var advance_raw := str(_runtime.call("advance_live_fixture", session_id, tick_budget))
 					var advance_data: Variant = JSON.parse_string(advance_raw)
 					if not advance_data is Dictionary or str(advance_data.get("status", "")) == "LIVE_MATCH_FAILED":
 						_runtime.call("cancel_live_fixture", session_id)
