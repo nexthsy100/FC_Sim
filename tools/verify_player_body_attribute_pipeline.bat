@@ -30,7 +30,7 @@ echo.
 echo ============================================================
 echo [15%%] STAGE=INTERACTIVE_GAME
 echo [INFO] 게임을 실행합니다.
-echo [INFO] 선수 커리어에 진입해 선수 정보 화면에서 키/몸무게를 수정하고 저장하세요.
+echo [INFO] 선수 커리어에 진입해 훈련을 최소 1회 진행한 뒤 선수 정보 화면에서 키/몸무게를 수정하고 저장하세요.
 echo [INFO] 사진 변경도 확인할 수 있습니다.
 echo [INFO] 수정 및 저장을 마친 뒤 게임을 정상 종료하면 자동 검증을 시작합니다.
 echo [INFO] MATCH_SIMULATION=NOT_REQUIRED
@@ -88,6 +88,8 @@ if not "%VERIFY_RC%"=="0" goto verify_failed
 if not "%NATIVE_TEST_RC%"=="0" goto native_test_failed
 findstr /C:"training_growth_preserved=true" "%GAME_LOG%" >nul
 if errorlevel 1 goto body_edit_marker_failed
+findstr /C:"training_sessions=0 attribute_xp_keys=0 history_entries=0" "%GAME_LOG%" >nul
+if not errorlevel 1 goto growth_fixture_missing
 findstr /C:"CareerBodySkillRuntime" "%VERIFY_LOG%" >nul
 if errorlevel 1 goto native_body_skill_marker_failed
 findstr /C:"RESULT=PASS" "%VERIFY_LOG%" >nul
@@ -165,5 +167,13 @@ echo FAILED STAGE: NATIVE_BODY_SKILL_RUNTIME
 echo EXIT_CODE: 1
 echo CAUSE: Native runtime did not emit the final career body skill values.
 echo LOG: %VERIFY_LOG%
+call :show_tail
+exit /b 1
+
+:growth_fixture_missing
+echo FAILED STAGE: TRAINING_GROWTH_FIXTURE
+echo EXIT_CODE: 1
+echo CAUSE: No prior training XP/history was present during the body edit. Complete at least one training session, then edit and save height/weight.
+echo LOG: %GAME_LOG%
 call :show_tail
 exit /b 1
