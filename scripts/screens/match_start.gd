@@ -17,6 +17,7 @@ const PITCH_TEXTURE := "res://assets/ui/GamePlay/Match_Pitch_Turf_Portrait.svg"
 const HOME_PLAYER_ICON_TEXTURE := "res://assets/match/markers/home_player_icon.svg"
 const AWAY_PLAYER_ICON_TEXTURE := "res://assets/match/markers/away_player_icon.svg"
 const USER_PLAYER_ICON_TEXTURE := "res://assets/match/markers/user_player_icon.svg"
+const BALL_TEXTURE := "res://assets/match/markers/ball.png"
 const PRE_MATCH_MARKER_SCENE := preload("res://scenes/match_player_marker.tscn")
 const LIVE_PLAYER_MARKER_SCENE := preload("res://scenes/match_live_player_marker.tscn")
 const MARKER_LAYOUT = preload("res://scripts/systems/player_marker_layout.gd")
@@ -64,7 +65,7 @@ const MAX_ADVANCE_BATCHES_PER_FRAME := 3
 @onready var _start_button: Button = $SafeArea/Content/StartButton
 @onready var _status_label: Label = $SafeArea/Content/Status
 @onready var _pitch_stage: Control = $SafeArea/Content/PitchStage
-@onready var _ball_marker: Panel = $SafeArea/Content/PitchStage/BallMarker
+@onready var _ball_marker: TextureRect = $SafeArea/Content/PitchStage/BallMarker
 var _ball_shadow: Panel
 @onready var _score_label: Label = $SafeArea/Content/MatchTitle/FixtureColumn/Score
 @onready var _clock_label: Label = $SafeArea/Content/MatchTitle/FixtureColumn/Clock
@@ -137,12 +138,11 @@ func _configure_screen_data() -> void:
 	_ball_marker.visible = false
 	_ball_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ball_marker.z_index = 10
-	var ball_style := StyleBoxFlat.new()
-	ball_style.bg_color = Color("#f5f1dc")
-	ball_style.border_color = Color("#292929")
-	ball_style.set_border_width_all(1)
-	ball_style.set_corner_radius_all(100)
-	_ball_marker.add_theme_stylebox_override("panel", ball_style)
+	_ball_marker.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_ball_marker.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_ball_marker.texture = load(BALL_TEXTURE) as Texture2D
+	if _ball_marker.texture == null:
+		push_warning("[MatchStart] BALL_TEXTURE_MISSING path=" + BALL_TEXTURE)
 	_ball_shadow = Panel.new()
 	_ball_shadow.name = "BallShadow"
 	_ball_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
