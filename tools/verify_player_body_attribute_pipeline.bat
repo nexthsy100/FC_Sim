@@ -73,6 +73,8 @@ if not "%VERIFY_RC%"=="0" goto verify_failed
 if not "%NATIVE_TEST_RC%"=="0" goto native_test_failed
 findstr /C:"training_growth_preserved=true" "%GAME_LOG%" >nul
 if errorlevel 1 goto body_edit_marker_failed
+findstr /C:"CareerBodySkillRuntime" "%VERIFY_LOG%" >nul
+if errorlevel 1 goto native_body_skill_marker_failed
 findstr /C:"RESULT=PASS" "%VERIFY_LOG%" >nul
 if errorlevel 1 goto marker_failed
 
@@ -132,5 +134,13 @@ echo FAILED STAGE: INTERACTIVE_BODY_EDIT
 echo EXIT_CODE: 1
 echo CAUSE: No PLAYER_BODY_EDIT_SAVED marker found. Edit and save height/weight before closing the game.
 echo LOG: %GAME_LOG%
+call :show_tail
+exit /b 1
+
+:native_body_skill_marker_failed
+echo FAILED STAGE: NATIVE_BODY_SKILL_RUNTIME
+echo EXIT_CODE: 1
+echo CAUSE: Native runtime did not emit the final career body skill values.
+echo LOG: %VERIFY_LOG%
 call :show_tail
 exit /b 1
