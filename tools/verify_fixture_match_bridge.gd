@@ -202,6 +202,9 @@ func _verify_daily_progression_source(failures: Array[String]) -> void:
 		"DATE_SIMULATION_LOCK_RELEASED",
 		"NATIVE_SESSION_CONFLICT",
 		"GameState.set_progressed_through_date(process_date)",
+		"var next_unprocessed_date := _next_calendar_date(GameState.get_progressed_through_date())",
+		"if next_unprocessed_date > process_date:",
+		"SCHEDULE_PROGRESS_CURSOR_SYNC",
 		"daily_fixture_commit_verification_failed",
 		"daily_fixture_player_state_verification_failed",
 		"PlayerCareerState.save_state()",
@@ -234,7 +237,7 @@ func _verify_daily_progression_source(failures: Array[String]) -> void:
 		failures.append("schedule UI must advance sequentially through the selected date via the runner")
 	for token in [
 		"func advance_schedule_to_date(",
-		"var process_date := _next_calendar_date(GameState.get_progressed_through_date())",
+		"var process_date := current_date",
 		"simulate_until_date(process_date, progress_callback, \"\", 0, true)",
 		"GameState.set_progressed_through_date(process_date)",
 		"GameState.set_current_date(next_date)",
