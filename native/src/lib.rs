@@ -984,6 +984,7 @@ impl OpenFootballRuntime {
             return GString::from("[]");
         };
         let weights = PositionWeights::for_position(position);
+        let weights: Vec<f32> = weights.to_vec();
         let json = serde_json::to_string(&weights).unwrap_or_else(|_| String::from("[]"));
         GString::from(json.as_str())
     }
