@@ -1181,6 +1181,7 @@ impl OpenFootballRuntime {
                 fc_print!("[FC_Sim][MatchBalanceApplyPending] fixture_id={} session_id={} revision={} tick_budget={} phase=WAITING_FOR_ADVANCE",
                     session.fixture_id, session_id, session.balance_revision, tick_budget);
             }
+            let match_clock_before = session.session.snapshot().match_clock_ms;
             let advance_started = std::time::Instant::now();
             session.session.advance(tick_budget as usize);
             let advance_elapsed_ms = advance_started.elapsed().as_millis();
