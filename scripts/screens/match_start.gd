@@ -33,6 +33,9 @@ var _live_accumulator := 0.0
 var _live_markers: Dictionary = {}
 var _player_shirt_numbers: Dictionary = {}
 var _player_names: Dictionary = {}
+var _commentary_last_period := ""
+var _commentary_half_time_reported := false
+var _commentary_full_time_reported := false
 var _motion_diag_last_wall_ms := 0
 var _motion_diag_last_match_clock_ms := -1
 var _motion_diag_last_player_position := Vector2.ZERO
@@ -346,81 +349,111 @@ func _render_live_snapshot(snapshot: Dictionary) -> void:
 
 func _append_live_events(snapshot: Dictionary) -> void:
 	var raw_events: Variant = snapshot.get("events", [])
-	if not raw_events is Array or raw_events.is_empty():
-		return
-	var added := 0
-	for event in raw_events:
-		if not event is Dictionary:
-			continue
-		var timestamp_ms := maxi(0, int(event.get("timestamp", 0)))
-		var category := str(event.get("category", "event"))
-		var raw_description := str(event.get("description", "")).strip_edges()
-		if raw_description.is_empty():
-			continue
-		var readable_description := _translate_match_event(category, raw_description)
-		# Keep the feed close to a broadcast relay: decisive actions only.
-		# Ordinary completed passes, possession changes and engine state updates
-		# are intentionally not shown; the event cursor preserves true order.
-		if readable_description.is_empty():
-			continue
-		var empty_message := _event_list.get_node_or_null("EmptyEventMessage")
-		if empty_message != null:
-			_event_list.remove_child(empty_message)
-			empty_message.queue_free()
+	if raw_events is Array:
+		for event in raw_events:
+			if not event is Dictionary:
+				continue
+			var timestamp_ms := maxi(0, int(event.get("timestamp", 0)))
+			var category := str(event.get("category", "event"))
+			var raw_description := str(event.get("description", "")).strip_edges()
+			if raw_description.is_empty():
+				continue
+			var readable_description := _translate_match_event(category, raw_description)
+			# Ordinary passes, possession changes and engine state updates are
+			# deliberately omitted; the engine event cursor preserves chronology.
+			if readable_description.is_empty():
+				continue
+			var event_name := _match_event_name(raw_description)
+			_append_commentary_row(
+				timestamp_ms,
+				readable_description,
+				_match_event_presentation(event_name, category)
+			)
+	_append_match_phase_commentary(snapshot)
 
-		var event_name := _match_event_name(raw_description)
-		var presentation := _match_event_presentation(event_name, category)
-		var row := PanelContainer.new() if bool(presentation.get("featured", false)) else HBoxContainer.new()
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if row is PanelContainer:
-			var panel_style := StyleBoxFlat.new()
-			panel_style.bg_color = Color("#202a35")
-			panel_style.border_color = Color("#d7b66b") if presentation.get("kind", "") == "goal" else Color("#536273")
-			panel_style.set_border_width_all(1)
-			panel_style.set_corner_radius_all(7)
-			panel_style.content_margin_left = 9.0
-			panel_style.content_margin_top = 7.0
-			panel_style.content_margin_right = 9.0
-			panel_style.content_margin_bottom = 7.0
-			row.add_theme_stylebox_override("panel", panel_style)
 
+func _append_match_phase_commentary(snapshot: Dictionary) -> void:
+	var period := str(snapshot.get("period", "")).to_lower().replace("_", "")
+	var timestamp_ms := maxi(0, int(snapshot.get("match_clock_ms", 0)))
+	if period != _commentary_last_period:
+		if period.contains("firsthalf") or period == "1h":
+			_append_commentary_row(timestamp_ms, "전반전이 시작됩니다.", {"featured": false})
+		elif period.contains("secondhalf") or period == "2h":
+			_append_commentary_row(timestamp_ms, "후반전이 시작됩니다.", {"featured": false})
+		_commentary_last_period = period
+
+	if bool(snapshot.get("half_time_waiting", false)) and not _commentary_half_time_reported:
+		_append_commentary_row(timestamp_ms, "전반전이 끝납니다.", {"featured": true, "kind": "phase", "title": "HALF TIME"})
+		_commentary_half_time_reported = true
+
+	if bool(snapshot.get("is_finished", false)) and not _commentary_full_time_reported:
+		var home_name := str(TestDatabase.get_team(str(_fixture.get("home_club_id", ""))).get("name", "홈팀"))
+		var away_name := str(TestDatabase.get_team(str(_fixture.get("away_club_id", ""))).get("name", "원정팀"))
+		var home_score := int(snapshot.get("home_score", 0))
+		var away_score := int(snapshot.get("away_score", 0))
+		_append_commentary_row(
+			timestamp_ms,
+			"경기 종료! %s %d - %d %s" % [home_name, home_score, away_score, away_name],
+			{"featured": true, "kind": "phase", "title": "FULL TIME"}
+		)
+		_commentary_full_time_reported = true
+
+
+func _append_commentary_row(timestamp_ms: int, readable_description: String, presentation: Dictionary) -> void:
+	var empty_message := _event_list.get_node_or_null("EmptyEventMessage")
+	if empty_message != null:
+		_event_list.remove_child(empty_message)
+		empty_message.queue_free()
+
+	var featured := bool(presentation.get("featured", false))
+	var row: Control = PanelContainer.new() if featured else HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if row is PanelContainer:
+		var panel_style := StyleBoxFlat.new()
+		panel_style.bg_color = Color("#202a35")
+		panel_style.border_color = Color("#d7b66b") if presentation.get("kind", "") == "goal" else Color("#536273")
+		panel_style.set_border_width_all(1)
+		panel_style.set_corner_radius_all(7)
+		panel_style.content_margin_left = 9.0
+		panel_style.content_margin_top = 7.0
+		panel_style.content_margin_right = 9.0
+		panel_style.content_margin_bottom = 7.0
+		row.add_theme_stylebox_override("panel", panel_style)
+
+	var time_label := Label.new()
+	time_label.custom_minimum_size = Vector2(48, 0)
+	time_label.text = "%02d'" % int(timestamp_ms / 60000.0)
+	time_label.add_theme_color_override("font_color", Color("#d7b66b"))
+	var detail_column := VBoxContainer.new()
+	detail_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail_column.add_theme_constant_override("separation", 2)
+	if featured:
+		var heading := Label.new()
+		heading.text = str(presentation.get("title", "주요 장면"))
+		heading.add_theme_font_size_override("font_size", 12)
+		heading.add_theme_color_override("font_color", Color("#d7b66b"))
+		detail_column.add_child(heading)
+	var detail_label := Label.new()
+	detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail_label.text = readable_description
+	detail_column.add_child(detail_label)
+
+	if row is PanelContainer:
 		var line := HBoxContainer.new()
 		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var minute := int(timestamp_ms / 60000.0)
-		var time_label := Label.new()
-		time_label.custom_minimum_size = Vector2(48, 0)
-		time_label.text = "%02d'" % minute
-		time_label.add_theme_color_override("font_color", Color("#d7b66b"))
-		var detail_column := VBoxContainer.new()
-		detail_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		detail_column.add_theme_constant_override("separation", 2)
-		if bool(presentation.get("featured", false)):
-			var heading := Label.new()
-			heading.text = str(presentation.get("title", "주요 장면"))
-			heading.add_theme_font_size_override("font_size", 12)
-			heading.add_theme_color_override("font_color", Color("#d7b66b"))
-			detail_column.add_child(heading)
-		var detail_label := Label.new()
-		detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		detail_label.text = readable_description
-		detail_column.add_child(detail_label)
-		if row is PanelContainer:
-			line.add_child(time_label)
-			line.add_child(detail_column)
-			row.add_child(line)
-		else:
-			row.add_child(time_label)
-			row.add_child(detail_column)
-		_event_list.add_child(row)
-		added += 1
-
+		line.add_child(time_label)
+		line.add_child(detail_column)
+		row.add_child(line)
+	else:
+		row.add_child(time_label)
+		row.add_child(detail_column)
+	_event_list.add_child(row)
 	while _event_list.get_child_count() > MAX_VISIBLE_MATCH_EVENTS:
 		var oldest := _event_list.get_child(0)
 		_event_list.remove_child(oldest)
 		oldest.queue_free()
-	if added > 0:
-		call_deferred("_scroll_event_feed_to_bottom")
+	call_deferred("_scroll_event_feed_to_bottom")
 
 
 func _match_event_name(raw_description: String) -> String:
