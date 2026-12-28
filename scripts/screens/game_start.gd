@@ -80,9 +80,10 @@ func _on_pending_recovery_custom_action(action: String, dialog: ConfirmationDial
 		push_error("[CareerUI] PENDING_LIVE_FORFEIT_FAILED " + str(result.get("error", "unknown")))
 		call_deferred("_show_pending_live_recovery")
 		return
+	var saved_result: Dictionary = result.get("result", {})
 	print("[CareerUI] PENDING_LIVE_FORFEIT_SAVED fixture_id=", fixture_id,
-		" score=", str(result.get("result", {}).get("home_score", 0)), "-",
-		str(result.get("result", {}).get("away_score", 0)))
+		" score=", int(saved_result.get("home_score", 0)), "-",
+		int(saved_result.get("away_score", 0)))
 	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
 
 
