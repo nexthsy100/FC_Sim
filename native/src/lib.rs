@@ -1564,6 +1564,23 @@ impl OpenFootballRuntime {
     }
 
     #[func]
+    fn simulate_scheduled_fixture_match_data(&self, fixture_id: GString, match_date: GString, home_club_id: GString, away_club_id: GString, player_states_json: GString) -> GString {
+        match run_scheduled_fixture_match_data(
+            fixture_id.to_string().as_str(),
+            match_date.to_string().as_str(),
+            home_club_id.to_string().as_str(),
+            away_club_id.to_string().as_str(),
+            player_states_json.to_string().as_str()
+        ) {
+            Ok(data) => GString::from(data.as_str()),
+            Err(error) => GString::from(format!(
+                "{{\"status\":\"SCHEDULE_MATCH_FAILED\",\"error\":\"{}\"}}",
+                escape_json_string(&error)
+            ).as_str())
+        }
+    }
+
+    #[func]
     fn simulate_fixture_batch_match_data(&self, fixtures_json: GString, player_states_json: GString) -> GString {
         match run_fixture_batch_match_data(
             fixtures_json.to_string().as_str(),
@@ -2924,9 +2941,20 @@ fn run_fixture_match_data(fixture_id: &str, match_date: &str, home_club_id: &str
     let player_states: serde_json::Value = serde_json::from_str(player_states_json)
         .map_err(|error| format!("Invalid FC_Sim player state payload: {error}"))?;
     if !player_states.is_object() {
-        return Err(String::from("FC_Sim player state payload must be a JSON object"));
+        return Err(String::from("Invalid FC_Sim player state payload: expected JSON object"));
     }
     run_fixture_match_data_with_states(fixture_id, match_date, home_club_id, away_club_id, &player_states, true)
+}
+
+/// Schedule-only fixture execution: preserve Open Football match results and player
+/// statistics, but skip positional recording and timeline serialization.
+fn run_scheduled_fixture_match_data(fixture_id: &str, match_date: &str, home_club_id: &str, away_club_id: &str, player_states_json: &str) -> Result<String, String> {
+    let player_states: serde_json::Value = serde_json::from_str(player_states_json)
+        .map_err(|error| format!("Invalid FC_Sim player state payload: {error}"))?;
+    if !player_states.is_object() {
+        return Err(String::from("Invalid FC_Sim player state payload: expected JSON object"));
+    }
+    run_fixture_match_data_with_states(fixture_id, match_date, home_club_id, away_club_id, &player_states, false)
 }
 
 fn run_fixture_batch_match_data(fixtures_json: &str, player_states_json: &str) -> Result<String, String> {
@@ -2985,8 +3013,15 @@ fn build_player_metadata_json_with_extra(
     player_ids: &[u32],
     extra_player: Option<&serde_json::Value>,
 ) -> Result<String, String> {
-    let player_doc: serde_json::Value = serde_json::from_str(KLEAGUE_PLAYERS_JSON)
-        .map_err(|error| format!("Could not parse player metadata: {error}"))?;
+    // The bundled K-League master roster is immutable during a running session.
+    // Parse it once instead of reparsing the full player database for every fixture.
+    static PLAYER_METADATA_CACHE: std::sync::OnceLock<Result<serde_json::Value, String>> =
+        std::sync::OnceLock::new();
+    let player_doc = PLAYER_METADATA_CACHE
+        .get_or_init(|| serde_json::from_str(KLEAGUE_PLAYERS_JSON)
+            .map_err(|error| format!("Could not parse player metadata: {error}")))
+        .as_ref()
+        .map_err(Clone::clone)?;
     let wanted: std::collections::HashSet<u32> = player_ids.iter().copied().collect();
     let rows = player_doc.get("players").and_then(|value| value.as_array())
         .ok_or_else(|| String::from("K League player metadata list is missing"))?;
