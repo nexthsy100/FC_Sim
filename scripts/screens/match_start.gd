@@ -130,7 +130,7 @@ func _restore_pending_live_match() -> void:
 		action = "continue"
 	_status_label.text = "저장된 경기 구성으로 새 경기를 준비하고 있습니다..."
 	_start_button.disabled = true
-	var restarted: Dictionary = await FixtureMatchRunner.restore_pending_live_fixture()
+	var restarted: Dictionary = FixtureMatchRunner.restore_pending_live_fixture()
 	if not bool(restarted.get("success", false)):
 		var reason := str(restarted.get("error", "unknown"))
 		_status_label.text = "새 경기 시작 실패: " + reason + " · 저장된 경기 구성은 유지됩니다."
