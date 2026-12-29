@@ -105,10 +105,9 @@ impl RestartShape {
         })
     }
 
-    /// Who is standing where the laws do not let him while a free kick or
-    /// a penalty waits, and where he goes: anybody in the area or the arc
-    /// at a penalty, an opponent inside 9.15 m at a free kick. The plan
-    /// made at the award only knew who was there at that moment.
+    /// Where opponents must retreat while a restart waits: out of the
+    /// penalty area for a goal kick, out of the area and arc for a penalty,
+    /// or beyond 9.15 m for a free kick.
     pub fn restraint(
         origin: PassOriginRestart,
         players: &[MatchPlayer],
@@ -450,8 +449,6 @@ impl RestartShape {
         stations
     }
 
-    /// Where a man inside the restraining distance steps back to, or
-    /// `None` when he is already outside it.
     /// A goal kick cannot be taken until every opponent is outside the
     /// penalty area. Move anyone still inside straight beyond its front
     /// edge; measuring only the 9.15 m circle around the ball leaves players
@@ -475,6 +472,8 @@ impl RestartShape {
         ))
     }
 
+    /// Where a man inside the 9.15 m restraining distance steps back to,
+    /// or `None` when he is already outside it.
     fn outside_retreat(at: Vector3<f32>, spot: Vector3<f32>) -> Option<Vector3<f32>> {
         let from = Vector3::new(at.x - spot.x, at.y - spot.y, 0.0);
         let gap = from.norm();
