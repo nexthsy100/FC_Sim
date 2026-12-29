@@ -1926,20 +1926,20 @@ impl Ball {
         // wind on cross-claims has a subtler effect (the keeper still
         // sets feet under a regular shot).
         let env_handling_delta = context.conditions.goalkeeper_handling;
+        // Capture the exact live contact-settle term once so the production
+        // resolver and the offline observation log use the same value.
+        let settle = SaveModel::contact_settle(
+            SaveModel::settle_from_strike(
+                save.target.seen_from,
+                ball_speed,
+                Vector3::new(save.goal_x, save.goal_y, 0.0),
+            ),
+            reach.ready,
+        );
         let save_prob = SaveModel::save_probability(
             reach_ratio,
             speed_penalty,
-            // …and how long he had to read it. The reach term saturates
-            // at a full stretch and cannot tell an 11 m strike from a
-            // 30 m one; see [`SaveModel::settle`].
-            SaveModel::contact_settle(
-                SaveModel::settle_from_strike(
-                    save.target.seen_from,
-                    ball_speed,
-                    Vector3::new(save.goal_x, save.goal_y, 0.0),
-                ),
-                reach.ready,
-            ),
+            settle,
             skill,
             save.target.shooter_threat,
             env_handling_delta,
@@ -1955,10 +1955,49 @@ impl Ball {
         #[cfg(feature = "match-logs")]
         save_accounting_stats::SAVE_PHYSICS_FIRED.fetch_add(1, Ordering::Relaxed);
 
-        if context.rng.unit_f32() >= save_prob {
+        let physics_roll = context.rng.unit_f32();
+        #[cfg(feature = "match-logs")]
+        match_log_info!(
+            "SHOT_OUTCOME_SAVE shot_id={}:{} shooter={} goalkeeper={} minute={} goalkeeper_condition_pct={:.5} goalkeeper_jadedness={:.5} ball_speed={:.5} reach_gap={:.5} reach={:.5} reach_ratio={:.5} ready={:.5} speed_penalty={:.5} settle={:.5} goalkeeper_skill={:.5} shooter_threat={:.5} environment_handling_delta={:.5} on_frame={} deflected={} physics_save_probability={:.6} physics_roll={:.6} result={}",
+            self.last_shot_shooter_id.unwrap_or(0),
+            self.last_shot_struck_tick,
+            self.last_shot_shooter_id.unwrap_or(0),
+            save.keeper.id,
+            reach.minute,
+            (save.keeper.player_attributes.condition as f32 / 10_000.0).clamp(0.0, 1.0),
+            (save.keeper.player_attributes.jadedness as f32 / 10_000.0).clamp(0.0, 1.0),
+            ball_speed,
+            reach.gap,
+            reach.reach,
+            reach_ratio,
+            reach.ready,
+            speed_penalty,
+            settle,
+            skill,
+            save.target.shooter_threat,
+            env_handling_delta,
+            save.on_frame,
+            save.target.deflected,
+            save_prob,
+            physics_roll,
+            if physics_roll < save_prob { "CONTACT_SAVE" } else { "BEATEN" },
+        );
+        if physics_roll >= save_prob {
             // Beaten — but a ball he was in range of may still take a touch
             // off him on its way past.
-            if context.rng.unit_f32() < SaveModel::DEFLECT_SHARE * (1.0 - reach_ratio) {
+            let deflect_roll = context.rng.unit_f32();
+            let deflect_probability = SaveModel::DEFLECT_SHARE * (1.0 - reach_ratio);
+            #[cfg(feature = "match-logs")]
+            match_log_info!(
+                "SHOT_OUTCOME_DEFLECTION shot_id={}:{} goalkeeper={} probability={:.6} roll={:.6} result={}",
+                self.last_shot_shooter_id.unwrap_or(0),
+                self.last_shot_struck_tick,
+                save.keeper.id,
+                deflect_probability,
+                deflect_roll,
+                if deflect_roll < deflect_probability { "DEFLECTED" } else { "NO_DEFLECTION" },
+            );
+            if deflect_roll < deflect_probability {
                 self.deflect_off(
                     save.keeper,
                     save.goal_x,
@@ -2085,12 +2124,25 @@ impl Ball {
         // stream stays aligned between the A/B arms.
         let psych = context.psychology.get(save.keeper.id);
         let appetite = psych.map_or(0.0, Psychology::keeper_appetite);
-        let lapsed = context.rng.unit_f32()
-            < ActionLapse::probability(LapseFamily::Save, save.keeper, psych);
-        let howled = context.rng.unit_f32() < ActionLapse::HOWLER_SHARE;
+        let lapse_probability = ActionLapse::probability(LapseFamily::Save, save.keeper, psych);
+        let lapse_roll = context.rng.unit_f32();
+        let lapsed = lapse_roll < lapse_probability;
+        let howler_roll = context.rng.unit_f32();
+        let howled = howler_roll < ActionLapse::HOWLER_SHARE;
         // The one he should have saved and did not: the shot goes on,
         // through him, and the error is his.
         if lapsed && howled {
+            #[cfg(feature = "match-logs")]
+            match_log_info!(
+                "SHOT_OUTCOME_HANDLING shot_id={}:{} goalkeeper={} result=HOWLER lapse_probability={:.6} lapse_roll={:.6} howler_roll={:.6} appetite={:.5}",
+                self.last_shot_shooter_id.unwrap_or(0),
+                self.last_shot_struck_tick,
+                save.keeper.id,
+                lapse_probability,
+                lapse_roll,
+                howler_roll,
+                appetite,
+            );
             #[cfg(feature = "match-logs")]
             KeeperCensus::note_physics(SaveSettlement::Howler);
             self.keeper_contact(save.keeper.id, KeeperResult::Miss);
@@ -2131,6 +2183,36 @@ impl Ball {
         } else {
             (catch_prob, (catch_prob + safe_parry_prob).min(0.92))
         };
+        #[cfg(feature = "match-logs")]
+        match_log_info!(
+            "SHOT_OUTCOME_HANDLING shot_id={}:{} goalkeeper={} result={} shot_power_norm={:.5} reach_stretch={:.5} hands={:.5} skid={:.5} hold_difficulty={:.5} scaled_handling={:.5} scaled_concentration={:.5} scaled_punching={:.5} scaled_strength={:.5} scaled_reflexes={:.5} appetite={:.5} lapse_probability={:.6} lapse_roll={:.6} lapsed={} howler_roll={:.6} catch_probability={:.6} safe_share={:.6} safe_parry_probability={:.6} spill_probability={:.6} p_catch={:.6} p_safe={:.6} outcome_roll={:.6}",
+            self.last_shot_shooter_id.unwrap_or(0),
+            self.last_shot_struck_tick,
+            save.keeper.id,
+            if outcome_roll < p_catch { "HELD" } else if outcome_roll < p_safe { "SAFE_PARRY" } else { "SPILL" },
+            shot_power_norm,
+            reach_stretch,
+            hands,
+            skid,
+            hold_difficulty,
+            reach.scaled_handling,
+            reach.scaled_concentration,
+            reach.scaled_punching,
+            reach.scaled_strength,
+            reach.scaled_reflexes,
+            appetite,
+            lapse_probability,
+            lapse_roll,
+            lapsed,
+            howler_roll,
+            catch_prob,
+            safe_share,
+            safe_parry_prob,
+            (1.0 - catch_prob - safe_parry_prob).max(0.0),
+            p_catch,
+            p_safe,
+            outcome_roll,
+        );
 
         // How far the point the ball is about to turn at is from the only
         // man who could have turned it. See `SaveContactDiag`.
