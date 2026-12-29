@@ -1,9 +1,0 @@
-[FC_Sim] Dead-ball live match capture
-[INFO] branch_expected=upgrade/open-football-2.0.0
-[INFO] started=2026-12-29 13:09:57.22
-[INFO] branch=upgrade/open-football-2.0.0
-[INFO] dll_size_bytes=13254656
-[INFO] dll_modified=2026-12-29 오후 12:55
-[INFO] commit=
-859080d1d50b7b65d5e9d580b1cddb6bdd42884c
-[INFO] game_launch=2026-12-29 13:09:57.50

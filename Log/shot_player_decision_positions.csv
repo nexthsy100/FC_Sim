@@ -1,5 +1,0 @@
-﻿position,players,scenarios,candidate_shoot,candidate_pass,candidate_hold,candidate_shoot_rate_pct,candidate_no_release_gate_hold,reference_shoot,reference_shoot_rate_pct,reference_no_release_gate_hold,shoot_rate_delta_pp
-DF,226,108480,13730,16120,78630,12.657,78630,9650,8.896,81993,3.761
-FW,112,53760,7621,9832,36307,14.176,36307,5457,10.151,37804,4.025
-GK,49,23520,2180,1693,19647,9.269,19647,1488,6.327,20324,2.942
-MF,274,131520,18862,24832,87826,14.342,87826,13598,10.339,91364,4.002

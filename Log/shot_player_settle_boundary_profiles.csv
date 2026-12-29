@@ -1,7 +1,0 @@
-profile,shot_bar_base,shot_settle_ms,first_time_cost,stretch_cost,box_relief,close_range_relief,long_range_relief,long_range_floor,history_start_shots,history_step_penalty,history_floor,opportunities,shoot,pass,hold,flips,flip_detail,baseline_mismatches,shoot_rate_pct,mean_appetite,mean_threshold,close_shoot,close_pass,close_hold,box_shoot,box_pass,box_hold,mid_shoot,mid_pass,mid_hold,long_shoot,long_pass,long_hold
-epl_reference,0.855,900000,0.800,0.450,0.220,0.450,0.140,0.200,14,0.040,0.350,234,85,0,149,0,"",0,36.32,0.734468,0.810637,0,0,0,76,0,41,9,0,108,0,0,0
-epl_all_four,0.840,900000,0.600,0.350,0.260,0.450,0.140,0.200,14,0.040,0.350,234,114,0,120,29,"HOLD->SHOOT:29",0,48.72,0.762013,0.764107,0,0,0,105,0,12,9,0,108,0,0,0
-epl_settle_short,0.855,450000,0.800,0.450,0.220,0.450,0.140,0.200,14,0.040,0.350,234,97,0,137,12,"HOLD->SHOOT:12",0,41.45,0.788164,0.810637,0,0,0,85,0,32,12,0,105,0,0,0
-epl_settle_long,0.855,1200000,0.800,0.450,0.220,0.450,0.140,0.200,14,0.040,0.350,234,76,0,158,9,"SHOOT->HOLD:9",0,32.48,0.684305,0.810637,0,0,0,73,0,44,3,0,114,0,0,0
-epl_all_four_settle_short,0.840,450000,0.600,0.350,0.260,0.450,0.140,0.200,14,0.040,0.350,234,123,0,111,38,"HOLD->SHOOT:38",0,52.56,0.817723,0.764107,0,0,0,111,0,6,12,0,105,0,0,0
-epl_all_four_settle_long,0.840,1200000,0.600,0.350,0.260,0.450,0.140,0.200,14,0.040,0.350,234,93,0,141,14,"HOLD->SHOOT:11;SHOOT->HOLD:3",0,39.74,0.709969,0.764107,0,0,0,87,0,30,6,0,111,0,0,0
