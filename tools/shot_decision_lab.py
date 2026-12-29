@@ -377,6 +377,9 @@ def main() -> int:
                 "striking_range": 240.0, "shots_so_far": 0,
                 "spread": 0.5, "bar_population": 1.0,
                 "match_time_ms": 0, "better_placed": False,
+                "release_eligible": False,
+                "opponent_recently_conceded": False,
+                "own_recently_conceded": False,
             }
             early = evaluate_v2(raw, DEFAULT_BASE, 900000)
             settled = evaluate_v2(raw, DEFAULT_BASE, 0)
