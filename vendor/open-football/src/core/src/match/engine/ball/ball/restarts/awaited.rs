@@ -613,12 +613,11 @@ impl AwaitedRestart {
     /// wait itself.
     pub const RETREAT_CEILING: u64 = 1500;
 
-    /// Longest a goal kick may be held waiting for its set-up once he has
-    /// placed it, in engine ticks: with the placing beat, the 20 s every
-    /// goal kick used to wait. The side reads quiet with the area clear
-    /// before it on 83% of goal kicks, a mean of 11.6 s after he reaches
-    /// the ball; a set-up that never forms is taken when it always was.
-    pub const GOAL_KICK_SETUP_CEILING: u64 = 1750;
+    /// Longest a goal kick may wait for its set-up after the placing
+    /// routine, in engine ticks. FC_Sim compresses match time, so six
+    /// additional seconds is the hard backstop when opponents or team
+    /// shape fail to settle. A formed set-up is still taken immediately.
+    pub const GOAL_KICK_SETUP_CEILING: u64 = 600;
 
     /// How far inside the line the carrier has to be before the restart is
     /// handed to him, in game units. 2 u = 25 cm.
