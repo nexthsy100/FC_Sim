@@ -69,6 +69,24 @@ if errorlevel 1 (
  set "CAUSE=GoalKickPhaseDiag instrumentation is missing from restart.rs."
  goto :failed
 )
+findstr /L /C:"[RestartApproachDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\ball\ball\restarts\restart.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=RestartApproachDiag readiness instrumentation is missing from restart.rs."
+ goto :failed
+)
+findstr /L /C:"[RestartCompleteDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\ball\ball\restarts\restart.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=RestartCompleteDiag completion instrumentation is missing from restart.rs."
+ goto :failed
+)
+findstr /L /C:"[RestartAwardDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\ball\ball\boundary\goal.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=RestartAwardDiag award instrumentation is missing from goal.rs."
+ goto :failed
+)
 findstr /L /C:"match-logs" Cargo.toml >nul
 if errorlevel 1 (
  set "EXIT_CODE=1"
