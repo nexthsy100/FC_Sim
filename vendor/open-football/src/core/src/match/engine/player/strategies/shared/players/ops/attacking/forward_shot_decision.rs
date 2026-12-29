@@ -8091,8 +8091,8 @@ mod fc_sim_shot_bar_config_tests {
     }
 
     #[test]
-    fn default_fc_sim_bar_restores_open_football_calibration() {
-        assert!((SHOT_BAR_BASE - 0.820).abs() < 1e-6);
+    fn default_fc_sim_bar_uses_epl_2025_26_volume_calibration() {
+        assert!((SHOT_BAR_BASE - 0.855).abs() < 1e-6);
     }
 
     #[test]
