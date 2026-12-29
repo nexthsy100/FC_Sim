@@ -128,6 +128,7 @@ def build_scenarios(player: dict, state: dict) -> list[dict]:
                                     "opponent_recently_conceded": False,
                                     "own_recently_conceded": False,
                                     "gate_model_version": 1,
+                                    "gate_case": gate,
                                     "outlet_available": outlet_available,
                                     "outlet_goal_distance": outlet_goal_distance,
                                     "outlet_unmarked": outlet_unmarked,
