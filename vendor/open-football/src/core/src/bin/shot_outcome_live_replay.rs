@@ -216,6 +216,7 @@ fn evaluate_record(record: &Value) -> Result<Value, String> {
         "shot_id": record.get("shot_id"),
         "shooter_id": record.get("shooter_id"),
         "goalkeeper_id": record.get("goalkeeper_id"),
+        "goalkeeper_identity_observations": record.get("goalkeeper_identity_observations"),
         "minute": record.get("minute"),
         "shot_type": record.get("shot_type"),
         "actual_result": observed.get("actual_result"),
