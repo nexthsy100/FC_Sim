@@ -11,6 +11,7 @@ import json
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
+import tempfile
 
 EVENT_RE = re.compile(
     r"\bSHOT_OUTCOME_(INPUT|SAVE|DEFLECTION|HANDLING|FATE|BLOCK|MISS)\s+(.*)"
@@ -72,23 +73,26 @@ def classify(events: list[dict]) -> str:
 
 
 def build_ledger(paths: list[Path]) -> dict:
-    by_shot: dict[str, list[dict]] = defaultdict(list)
+    by_shot: dict[tuple[str, str], list[dict]] = defaultdict(list)
     used_files = []
     for path in paths:
         if not path.is_file():
             continue
-        used_files.append(str(path))
+        source_file = str(path)
+        used_files.append(source_file)
         with path.open("r", encoding="utf-8-sig", errors="replace") as stream:
             for line in stream:
                 event = parse_event(line)
                 if event is not None:
-                    by_shot[event["shot_id"]].append(event)
+                    event["source_file"] = source_file
+                    by_shot[(source_file, event["shot_id"])].append(event)
 
     shots = []
-    for shot_id in sorted(by_shot, key=lambda value: tuple(
-        int(part) if part.isdigit() else part for part in value.split(":")
+    for source_file, shot_id in sorted(by_shot, key=lambda item: (
+        item[0],
+        tuple(int(part) if part.isdigit() else part for part in item[1].split(":")),
     )):
-        events = by_shot[shot_id]
+        events = by_shot[(source_file, shot_id)]
         inputs = next((e for e in events if e["event"] == "INPUT"), {})
         saves = [e for e in events if e["event"] == "SAVE"]
         handling = [e for e in events if e["event"] == "HANDLING"]
@@ -103,6 +107,8 @@ def build_ledger(paths: list[Path]) -> dict:
         miss = misses[-1] if misses else {}
 
         shots.append({
+            "match_key": source_file,
+            "source_file": source_file,
             "shot_id": shot_id,
             "shooter_id": inputs.get("shooter") or save.get("shooter") or fate.get("shooter"),
             "goalkeeper_id": goalkeeper_id,
@@ -166,7 +172,15 @@ def self_test() -> None:
     assert resolve_goalkeeper_id({}, {"goalkeeper": "91"}, {"goalkeeper_at_strike": "92"}) == "91"
     assert resolve_goalkeeper_id({"goalkeeper": "90"}, {"goalkeeper": "91"}, {"goalkeeper_at_strike": "92"}) == "90"
     assert resolve_goalkeeper_id({}, {}, {"goalkeeper_at_strike": "0"}) is None
-    print("[PASS] shot events joined by stable shot_id")
+    with tempfile.TemporaryDirectory() as directory:
+        first = Path(directory) / "match_1.txt"
+        second = Path(directory) / "match_2.txt"
+        first.write_text("SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\\n", encoding="utf-8")
+        second.write_text("SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\\n", encoding="utf-8")
+        multi_match = build_ledger([first, second])
+        assert multi_match["shot_count"] == 2
+        assert len({shot["match_key"] for shot in multi_match["shots"]}) == 2
+    print("[PASS] shot events joined by shot_id within each source match log")
     print("[PASS] goalkeeper identity falls back to strike snapshot without overriding actual contact identity")
     print("[PASS] goal/save/off-target/block classified only from explicit events")
     print("[PASS] missing outcomes remain UNRESOLVED; no imputation")
