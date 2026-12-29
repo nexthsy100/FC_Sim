@@ -196,7 +196,7 @@ func _run() -> void:
 		"player_stat_saves": total_saves,
 		"player_stat_shots_faced": total_shots_faced,
 		"player_stat_blocks": total_blocks,
-		"player_stat_schema": "OpenFootball.PlayerMatchStats.shots_total",
+		"player_stat_schema": "OpenFootball.PlayerMatchEndStats.shots_total/shots_on_target/saves/shots_faced/blocks",
 		"player_stat_note": "shots_total is authoritative; saves, shots_faced and blocks are exported from Open Football player match stats",
 		"fixtures": summaries
 	}
