@@ -102,20 +102,42 @@ def keeper_action(result: str | None) -> str | None:
     }.get((result or "").upper())
 
 
+def shot_is_on_target(shot: dict) -> bool:
+    events = shot.get("raw_events", [])
+    if any(
+        event.get("event") == "FATE" and event.get("outcome") in {"goal", "keeper"}
+        for event in events
+    ):
+        return True
+    if any(
+        event.get("event") == "SAVE" and event.get("on_frame") == "true"
+        for event in events
+    ):
+        return True
+    return any(
+        event.get("event") == "KEEPER_CONTACT"
+        and event.get("result", "").upper() in {"CATCH", "SCOOP", "PUNCH", "PARRY", "TIP", "SPILL", "BLOCK"}
+        for event in events
+    )
+
+
 def build_player_outcome_statistics(shots: list[dict]) -> dict:
     stats: dict[str, Counter] = defaultdict(Counter)
     for shot in shots:
         shooter = shot.get("shooter_id")
         keeper = shot.get("goalkeeper_id")
         blocker = shot.get("blocker_id")
+        on_target = shot_is_on_target(shot)
         if shooter:
             stats[str(shooter)]["shots_total"] += int("INPUT" in shot["observed_events"])
+            stats[str(shooter)]["shots_on_target"] += int(on_target)
             stats[str(shooter)]["goals"] += int(shot["actual_result"] == "GOAL")
             stats[str(shooter)]["off_target"] += int(shot["actual_result"] == "OFF_TARGET")
             stats[str(shooter)]["shots_blocked"] += int(shot["actual_result"] == "BLOCK")
         if blocker and shot["actual_result"] == "BLOCK":
             stats[str(blocker)]["blocks"] += 1
         if keeper:
+            stats[str(keeper)]["shots_faced"] += int(on_target)
             stats[str(keeper)]["saves"] += int(shot["actual_result"] == "SAVE")
             action = shot.get("keeper_action")
             if action:
@@ -123,6 +145,15 @@ def build_player_outcome_statistics(shots: list[dict]) -> dict:
             stats[str(keeper)]["goalkeeper_errors"] += int(action == "HOWLER")
     return {player_id: dict(sorted(counter.items())) for player_id, counter in sorted(stats.items())}
 
+
+def build_player_outcome_statistics_by_fixture(shots: list[dict]) -> dict:
+    grouped: dict[str, list[dict]] = defaultdict(list)
+    for shot in shots:
+        grouped[str(shot.get("fixture_id") or "UNKNOWN_FIXTURE")].append(shot)
+    return {
+        fixture_id: build_player_outcome_statistics(fixture_shots)
+        for fixture_id, fixture_shots in sorted(grouped.items())
+    }
 
 def build_ledger(paths: list[Path]) -> dict:
     by_shot: dict[tuple[str, str, str], list[dict]] = defaultdict(list)
@@ -218,6 +249,7 @@ def build_ledger(paths: list[Path]) -> dict:
         "result_counts": dict(sorted(result_counts.items())),
         "shots": shots,
         "player_outcome_statistics": build_player_outcome_statistics(shots),
+        "player_outcome_statistics_by_fixture": build_player_outcome_statistics_by_fixture(shots),
         "data_policy": {
             "join_key": "source_file+fixture_id+shot_id",
             "fixture_id_source": "[FC_Sim][MatchSetup] fixture_id marker in the original match log",
@@ -267,6 +299,21 @@ def self_test() -> None:
     assert keeper_action("SAFE_PARRY") == "PARRY"
     assert classify([{"event": "KEEPER_CONTACT", "result": "PUNCH"}]) == "SAVE"
     assert classify([{"event": "SAVE", "result": "CONTACT_SAVE"}]) == "SAVE"
+    sample_player_stats = build_player_outcome_statistics([
+        {"shooter_id": "10", "goalkeeper_id": "90", "blocker_id": None,
+         "actual_result": "GOAL", "observed_events": ["INPUT"],
+         "raw_events": [{"event": "INPUT"}, {"event": "FATE", "outcome": "goal"}],
+         "keeper_action": None},
+        {"shooter_id": "11", "goalkeeper_id": "90", "blocker_id": None,
+         "actual_result": "SAVE", "observed_events": ["INPUT", "SAVE", "KEEPER_CONTACT"],
+         "raw_events": [{"event": "INPUT"}, {"event": "SAVE", "on_frame": "true"}],
+         "keeper_action": "PUNCH"},
+    ])
+    assert sample_player_stats["10"]["goals"] == 1
+    assert sample_player_stats["10"]["shots_on_target"] == 1
+    assert sample_player_stats["90"]["shots_faced"] == 2
+    assert sample_player_stats["90"]["saves"] == 1
+    assert sample_player_stats["90"]["punch"] == 1
     with tempfile.TemporaryDirectory() as directory:
         first = Path(directory) / "match_1.txt"
         second = Path(directory) / "match_2.txt"
