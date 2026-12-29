@@ -1076,6 +1076,43 @@ macro_rules! fc_print {
     };
 }
 
+struct ShotOutcomeLogBridge;
+
+impl log::Log for ShotOutcomeLogBridge {
+    fn enabled(&self, metadata: &log::Metadata<'_>) -> bool {
+        metadata.level() <= log::Level::Info
+    }
+
+    fn log(&self, record: &log::Record<'_>) {
+        if !self.enabled(record.metadata()) {
+            return;
+        }
+        let message = record.args().to_string();
+        if message.starts_with("SHOT_OUTCOME_") {
+            println!("[{}] {}", record.level(), message);
+        }
+    }
+
+    fn flush(&self) {}
+}
+
+static SHOT_OUTCOME_LOG_BRIDGE: ShotOutcomeLogBridge = ShotOutcomeLogBridge;
+static SHOT_OUTCOME_LOG_BRIDGE_INIT: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+
+fn ensure_shot_outcome_log_bridge() {
+    SHOT_OUTCOME_LOG_BRIDGE_INIT.get_or_init(|| {
+        if log::set_logger(&SHOT_OUTCOME_LOG_BRIDGE).is_ok() {
+            log::set_max_level(log::LevelFilter::Info);
+            fc_print!("[FC_Sim][SHOT_OUTCOME_LOG_BRIDGE] status=INSTALLED target=stdout");
+        } else {
+            // Preserve a host-provided logger; enabling INFO still allows it
+            // to receive the feature-gated Open Football observation events.
+            log::set_max_level(log::LevelFilter::Info);
+            fc_print!("[FC_Sim][SHOT_OUTCOME_LOG_BRIDGE] status=EXISTING_LOGGER max_level=INFO");
+        }
+    });
+}
+
 
 fn live_shot_bar_config(fixture_id: &str) {
     let fc_env = std::env::var("FC_SIM_SHOT_BAR").unwrap_or_else(|_| String::from("unset"));
@@ -1399,6 +1436,7 @@ impl OpenFootballRuntime {
                 fixture_id, applied_marking_read_span);
             fc_print!("[FC_Sim][LIVE_MATCH_STARTED] fixture_id={} session_id={} home={} away={} date={} fixture_seed={} live_seed={} seed_source=FRESH_LIVE_ATTEMPT diagnostics_reset=true",
                 fixture_id, session_id, home_club_id, away_club_id, date, fixture.seed, live_seed);
+            ensure_shot_outcome_log_bridge();
             let previous_events_mode = MatchRuntime::events_mode();
             MatchRuntime::set_events_mode(true);
             let mut session = LiveMatchSession::<840, 545>::new(home, away, config);
@@ -3554,6 +3592,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         if cfg!(debug_assertions) { "debug" } else { "release" },
         open_football_core::r#match::engine::MATCH_HALF_TIME_MS);
     fc_print!("[FC_Sim][NativeEngineStage] stage=PREPARE_COMPLETE fixture_id={} recording={}", fixture_id, include_recording);
+    ensure_shot_outcome_log_bridge();
     let previous_events_mode = MatchRuntime::events_mode();
     fc_print!("[FC_Sim][NativeEngineStage] stage=EVENTS_MODE_CAPTURED previous={}", previous_events_mode);
     let keeper_chase_before = KeeperChaseDiag::snapshot();
