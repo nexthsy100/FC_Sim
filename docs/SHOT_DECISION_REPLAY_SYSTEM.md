@@ -92,7 +92,7 @@ The existing `HelperDiag` opportunity aggregation now has:
 
 This is an API inside the `match-logs` diagnostic feature, not yet an automatically persisted `Log/*.jsonl` artifact. The match-end caller/export path still needs to invoke the snapshot and write it to the configured log directory. No runtime or compiler verification has been claimed for this change.
 
-Schema v1 is deliberately marked as a diagnostic snapshot rather than a complete replay fixture. It does not preserve every raw input required to recompute all appetite terms, nor does it capture hard-gate and sight-gate rejections. It remains suitable only for the legacy Shot Bar threshold-only experiment. Schema v2 carries the reached-roll raw/context inputs needed by the shared Rust evaluator for `shot_bar_base` and `shot_settle_ms`; it still does not replay upstream eligibility gates or rediscover outlets.
+Schema v1 is deliberately marked as a diagnostic snapshot rather than a complete replay fixture. It does not preserve every raw input required to recompute all appetite terms, nor does it capture hard-gate and sight-gate rejections. It remains suitable only for the legacy Shot Bar threshold-only experiment. Schema v2 carries the reached-roll raw/context inputs needed by the shared Rust evaluator for the full tuning profile; it still does not replay upstream eligibility gates or rediscover outlets.
 
 ## Non-goals
 
@@ -161,7 +161,7 @@ Run the combined verification with:
 
     tools\\verify_shot_decision_lab.bat
 
-The verifier runs the legacy Python syntax/self-test for backwards compatibility, focused Rust unit tests for the shared production math, and the standalone Rust replay against the fixed schema-v2 example. It writes `Log\\shot_decision_shared.csv`. The Rust test/replay steps have not yet been executed on the user's Windows machine, so parity is implemented in source but remains pending runtime verification.
+The verifier runs the legacy Python syntax/self-test for backwards compatibility, focused Rust unit tests for the shared production math (including parameterized tuning terms), and the standalone Rust replay for all three named profiles against the fixed schema-v2 example. It writes `Log\\shot_decision_profiles.csv`. The Rust test/replay steps have not yet been executed on the user's Windows machine, so parity is implemented in source but remains pending runtime verification.
 
 
 ## Shared Rust production math — implementation added
