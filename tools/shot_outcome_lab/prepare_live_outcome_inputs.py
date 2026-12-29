@@ -127,10 +127,16 @@ def prepare_shot(shot: dict) -> dict:
         [name for name in HANDLING_FIELDS if handling_inputs[name] is None]
         if handling else list(HANDLING_FIELDS)
     )
-    blocked_fact = True if block else (False if save or miss or fate.get("outcome") == "goal" else None)
+    resolved_on_target = bool(
+        save or handling or fate.get("outcome") in {"keeper", "goal"}
+    )
+    blocked_fact = True if block else (
+        False if save or handling or miss or fate.get("outcome") in {"keeper", "goal"}
+        else None
+    )
     on_target_fact = (
         boolean(save, "on_frame") if save
-        else (False if miss else (True if fate.get("outcome") == "goal" else None))
+        else (False if miss else (True if resolved_on_target else None))
     )
     rust_handling = (
         {name: handling_inputs[name] for name in HANDLING_FIELDS}
