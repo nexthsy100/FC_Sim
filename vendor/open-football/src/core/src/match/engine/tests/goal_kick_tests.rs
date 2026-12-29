@@ -1292,8 +1292,9 @@ fn a_goal_kick_whose_side_never_settles_is_taken_at_the_ceiling() {
         PassOriginRestart::GoalKick.set_routine_ticks() + AwaitedRestart::GOAL_KICK_SETUP_CEILING;
     let waited = driven.handed - driven.reached;
     assert_eq!(
-        ceiling, 2000,
-        "the ceiling is the fixed wait every goal kick used to have"
+        ceiling,
+        PassOriginRestart::GoalKick.set_routine_ticks() + 600,
+        "the goal-kick setup backstop is six seconds after the placing routine"
     );
     assert!(
         (ceiling..ceiling + 10).contains(&waited),
