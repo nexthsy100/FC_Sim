@@ -107,13 +107,36 @@ func _run() -> void:
 				break
 		var player_stats: Variant = match_data.get("player_match_stats", [])
 		var match_shots := 0
+		var match_shots_on_target := 0
 		var match_saves := 0
+		var match_player_goals := 0
 		var match_goals := int(match_data.get("home_score", 0)) + int(match_data.get("away_score", 0))
+		var player_stat_rows: Array[Dictionary] = []
 		if player_stats is Array:
 			for player in player_stats:
 				if player is Dictionary:
-					match_shots += int(player.get("shots", 0))
-					match_saves += int(player.get("saves", 0))
+					# Native schema exports Open Football's authoritative key as
+					# shots_total (not "shots"). Keep the legacy alias only for
+					# compatibility with older snapshots.
+					var player_shots := int(player.get("shots_total", player.get("shots", 0)))
+					var player_sot := int(player.get("shots_on_target", 0))
+					var player_saves := int(player.get("saves", 0))
+					var player_goals := int(player.get("goals", 0))
+					match_shots += player_shots
+					match_shots_on_target += player_sot
+					match_saves += player_saves
+					match_player_goals += player_goals
+					if player_shots > 0 or player_sot > 0 or player_saves > 0 or player_goals > 0:
+						player_stat_rows.append({
+							"native_id": int(player.get("native_id", 0)),
+							"team_id": int(player.get("team_id", 0)),
+							"shots_total": player_shots,
+							"shots_on_target": player_sot,
+							"goals": player_goals,
+							"saves": player_saves,
+							"match_rating": float(player.get("match_rating", 0.0)),
+							"xg": float(player.get("xg", 0.0))
+						})
 		total_shots += match_shots
 		total_saves += match_saves
 		total_goals += match_goals
@@ -127,7 +150,10 @@ func _run() -> void:
 			"duration_ms": int(match_data.get("duration_ms", 0)),
 			"player_count": player_stats.size() if player_stats is Array else 0,
 			"shots_from_player_stats": match_shots,
+			"shots_on_target_from_player_stats": match_shots_on_target,
 			"saves_from_player_stats": match_saves,
+			"goals_from_player_stats": match_player_goals,
+			"player_stat_rows_with_shot_or_goal_or_save": player_stat_rows,
 			"goals": match_goals
 		})
 		print("[FC_SIM_10_MATCH_SIM] COMPLETE fixture=", fixture_id,
@@ -151,6 +177,8 @@ func _run() -> void:
 		"total_goals": total_goals,
 		"player_stat_shots": total_shots,
 		"player_stat_saves": total_saves,
+		"player_stat_schema": "OpenFootball.PlayerMatchStats.shots_total",
+		"player_stat_note": "shots_total is the authoritative native field; legacy shots alias accepted",
 		"fixtures": summaries
 	}
 	var output_file := FileAccess.open(OUTPUT_PATH, FileAccess.WRITE)
