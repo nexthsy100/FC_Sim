@@ -7501,7 +7501,7 @@ impl PlayerEventDispatcher {
         });
         #[cfg(feature = "match-logs")]
         match_log_info!(
-            "SHOT_OUTCOME_INPUT shot_id={}:{} shooter={} goalkeeper_at_strike={} goalkeeper_condition_pct={:.5} goalkeeper_jadedness={:.5} minute={} shot_type={:?} distance={:.4} condition_pct={:.5} pressure5={} pressure10={} pressure24={} shot_clarity={:.5} has_clear_shot={} sprint={} gk_distance={:?} finishing_skill={:.5} technique_skill={:.5} long_shot_skill={:.5} selection={:.5} execution={:.5} xg={:.5}",
+            "SHOT_OUTCOME_INPUT shot_id={}:{} shooter={} goalkeeper_at_strike={} goalkeeper_condition_pct={:.5} goalkeeper_jadedness={:.5} minute={} shot_type={:?} distance={:.4} condition_pct={:.5} pressure5={} pressure10={} pressure24={} shot_clarity={:.5} has_clear_shot={} sprint={} gk_distance={:?} finishing_skill={:.5} technique_skill={:.5} long_shot_skill={:.5} selection={:.5} execution={:.5} composure={:.5} body_control={:.5} placement={:.5} power={:.5} shot_quality_multiplier={:.5} on_target_skill_multiplier={:.5} random_error_scale={:.5} miskick_probability={:.5} poor_penalty={:.5} elite_lift={:.5} technique_curve={:.5} shooting_condition_mult={:.5} low_condition_penalty={:.5} pressure_penalty={:.5} contact_drag={:.5} xg={:.5}",
             shoot_event_model.from_player_id,
             shoot_event_model.tick,
             shoot_event_model.from_player_id,
@@ -7524,6 +7524,21 @@ impl PlayerEventDispatcher {
             setup.long_shot_skill,
             setup.profile.selection_skill,
             setup.profile.execution_skill,
+            setup.profile.composure_skill,
+            setup.profile.body_control,
+            setup.profile.placement_skill,
+            setup.profile.power_skill,
+            setup.profile.shot_quality_multiplier,
+            setup.profile.on_target_skill_multiplier,
+            setup.profile.random_error_scale,
+            setup.profile.miskick_probability,
+            setup.profile.poor_penalty,
+            setup.profile.elite_lift,
+            setup.profile.technique_curve,
+            setup.profile.shooting_condition_mult,
+            setup.profile.low_condition_penalty,
+            setup.profile.pressure_penalty,
+            setup.profile.contact_drag,
             setup.profile.expected_xg(setup.horizontal_distance, setup.has_clear_shot),
         );
         let placement = Self::shot_placement(&shoot_event_model, &setup, field, context);
