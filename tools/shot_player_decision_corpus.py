@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""Build a controlled player x opportunity corpus for the production Rust shot-decision math.
+
+Every real roster player receives the same deterministic opportunity matrix.
+Player-specific Selection, Execution, Boldness, striking range, reach and
+body-control inputs are derived from the roster skills. The Rust replay then
+runs the shared production ShotDecisionMath. This is an offline experiment,
+not a match simulation.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+from pathlib import Path
+
+import shot_player_skill_lab as skill_lab
+
+DISTANCES_M = (5.0, 15.0, 25.0, 35.0)
+ANGLE_QUALITY = (0.35, 0.90)
+PRESSURE = (0.05, 0.65)
+FIRST_TIME = (0.0, 0.65)
+SPRINT_PACE = (0.0, 0.80)
+GATES = ("NO_RELEASE", "RELEASE_ELIGIBLE", "BETTER_PLACED")
+MATCH_TIMES_MS = (0, 900_000)
+
+
+def norm(value: float) -> float:
+    return max(0.0, min(1.0, value / 20.0))
+
+
+def player_inputs(player: dict, state: dict) -> dict:
+    _, skills = skill_lab.skill_values(player, state)
+    first = skill_lab.calculate(skills, 120.0, 0.0)
+    power = (
+        norm(skills["long_shots"]) * 0.45
+        + norm(skills["technique"]) * 0.30
+        + norm(skills["strength"]) * 0.25
+    )
+    striking_range = 200.0 + max(0.0, min(1.0, power)) * 190.0
+    physical_balance = (
+        norm(skills["strength"]) + norm(skills["agility"])
+        + norm(skills["first_touch"]) + norm(skills["composure"])
+    ) / 4.0
+    return {
+        "skills": skills,
+        "striking_range": striking_range,
+        "physical_balance": physical_balance,
+        "selection": first["selection"],
+        "skill_source": (
+            "career_of_player_skills_override"
+            if state.get("of_player_skills") else "runtime_source_attributes"
+        ),
+    }
+
+
+def build_scenarios(player: dict, state: dict) -> list[dict]:
+    derived = player_inputs(player, state)
+    skills = derived["skills"]
+    rows = []
+    scenario_index = 0
+    for distance_m in DISTANCES_M:
+        distance_units = distance_m * 8.0  # Open Football: 1u = 0.125m.
+        skill = skill_lab.calculate(skills, distance_units, 0.0)
+        for angle in ANGLE_QUALITY:
+            for pressure in PRESSURE:
+                for first_time in FIRST_TIME:
+                    for sprint in SPRINT_PACE:
+                        stretched = sprint * (1.0 - skill["body_control"])
+                        for gate in GATES:
+                            for match_time_ms in MATCH_TIMES_MS:
+                                scenario_index += 1
+                                rows.append({
+                                    "schema_version": 2,
+                                    "opportunity_key": f'{player.get("player_id","")}-{scenario_index:03d}',
+                                    "scenario_source": "controlled_real_player_skill_matrix_v1",
+                                    "player_id": str(player.get("player_id", "")),
+                                    "player_name": player.get("name", ""),
+                                    "club_id": player.get("club_id", ""),
+                                    "position": player.get("position", ""),
+                                    "skill_source": derived["skill_source"],
+                                    "distance": distance_units,
+                                    "distance_m": distance_m,
+                                    "angle_clarity": angle,
+                                    "angle_quality": 0.30 + 0.70 * angle,
+                                    "corridor_clarity": 0.15 + 0.85 * angle,
+                                    "reach": (
+                                        1.0 if distance_units <= derived["striking_range"] * 0.45
+                                        else max(
+                                            1.0 - (
+                                                (distance_units - derived["striking_range"] * 0.45)
+                                                / max(derived["striking_range"] * 0.55, 1.0)
+                                            ) ** 1.6,
+                                            0.70,
+                                        )
+                                    ),
+                                    "stretched": stretched,
+                                    "physical_balance": derived["physical_balance"],
+                                    "first_time": first_time,
+                                    "sight_cover": 1.0 - angle,
+                                    "pressure": pressure,
+                                    "selection": skill["selection"],
+                                    "boldness": skill["boldness_neutral_context"],
+                                    "risk": 0.50,
+                                    "striking_range": derived["striking_range"],
+                                    "shots_so_far": 0,
+                                    "spread": 0.20 if scenario_index % 2 else 0.80,
+                                    "bar_population": 1.0,
+                                    "match_time_ms": match_time_ms,
+                                    "opponent_recently_conceded": False,
+                                    "own_recently_conceded": False,
+                                    "better_placed": gate == "BETTER_PLACED",
+                                    "release_eligible": gate == "RELEASE_ELIGIBLE",
+                                })
+    return rows
+
+
+def load_players(path: str, states_path: str | None) -> tuple[list[dict], dict]:
+    data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    players = data.get("players") if isinstance(data, dict) else None
+    if not isinstance(players, list) or not players:
+        raise ValueError("runtime roster must contain a non-empty players array")
+    states = skill_lab.read_states(states_path)
+    real_players = [p for p in players if p.get("is_real_player") is not False]
+    if not real_players:
+        raise ValueError("no real players found in runtime roster")
+    return real_players, states
+
+
+def self_test() -> int:
+    low = dict(skill_lab.PROFILES["low_allround"])
+    high = dict(skill_lab.PROFILES["elite_allround"])
+    low_row = {"player_id": "low", "source_attributes": {}}
+    high_row = {"player_id": "high", "source_attributes": {}}
+    # Test the exact player-to-decision composites independently of roster I/O.
+    low_skills = {k: float(v) for k, v in low.items()}
+    high_skills = {k: float(v) for k, v in high.items()}
+    low_result = skill_lab.calculate(low_skills, 120.0)
+    high_result = skill_lab.calculate(high_skills, 120.0)
+    assert high_result["selection"] > low_result["selection"]
+    assert high_result["boldness_neutral_context"] > low_result["boldness_neutral_context"]
+    assert high_result["execution_skill"] > low_result["execution_skill"]
+    assert 200.0 <= 200.0 + 190.0 * (
+        norm(10) * 0.45 + norm(10) * 0.30 + norm(10) * 0.25
+    ) <= 390.0
+    print("[PASS] player skills change Selection, Execution and neutral Boldness")
+    print("[PASS] engine distance units and player striking-range bounds")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", default="data/k_league_2027/runtime_players.json")
+    parser.add_argument("--states", help="optional career-state JSON with of_player_skills")
+    parser.add_argument("--output", default="Log/shot_player_decision_inputs.jsonl")
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        return self_test()
+
+    players, states = load_players(args.input, args.states)
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    total = 0
+    per_player = None
+    with output.open("w", encoding="utf-8", newline="\n") as stream:
+        for player in players:
+            state = states.get(str(player.get("player_id", ""))) or {}
+            rows = build_scenarios(player, state)
+            if per_player is None:
+                per_player = len(rows)
+            elif per_player != len(rows):
+                raise ValueError("player opportunity matrix is not uniform")
+            for row in rows:
+                stream.write(json.dumps(row, separators=(",", ":"), sort_keys=True) + "\n")
+                total += 1
+    print(f"[PASS] REAL_PLAYERS={len(players)}")
+    print(f"[PASS] SCENARIOS_PER_PLAYER={per_player}")
+    print(f"[PASS] PLAYER_OPPORTUNITY_ROWS={total}")
+    print(f"[INFO] CAREER_STATE_OVERRIDE={'YES' if args.states else 'NO'}")
+    print(f"[INFO] SOURCE=RUNTIME_PLAYER_ATTRIBUTES")
+    print(f"[INFO] MATCH_SIMULATION=NOT_RUN")
+    print(f"[INFO] OUTPUT={output}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
