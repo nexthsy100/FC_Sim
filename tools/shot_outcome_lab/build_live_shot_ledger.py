@@ -64,7 +64,7 @@ def classify(events: list[dict]) -> str:
     save_results = [e.get("result", "").upper() for e in events if e["event"] == "SAVE"]
     handling_result = handling[-1].get("result", "").upper() if handling else ""
     contact_result = contacts[-1].get("result", "").upper() if contacts else ""
-    if handling_result == "HOWLER" or contact_result in {"DROP", "LOST"}:
+    if handling_result == "HOWLER" or contact_result == "LOST":
         return "GOALKEEPER_ERROR"
     if "CONTACT_SAVE" in save_results:
         return "SAVE"
@@ -302,7 +302,7 @@ def self_test() -> None:
     assert classify([
         {"event": "SAVE", "result": "CONTACT_SAVE"},
         {"event": "KEEPER_CONTACT", "result": "DROP"},
-    ]) == "GOALKEEPER_ERROR"
+    ]) == "SAVE"
     sample_player_stats = build_player_outcome_statistics([
         {"shooter_id": "10", "goalkeeper_id": "90", "blocker_id": None,
          "actual_result": "GOAL", "observed_events": ["INPUT"],
