@@ -49,6 +49,10 @@ jobs:
         run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --lib shot_outcome_math::tests
       - name: Generate deterministic player opportunity corpus
         run: python tools/shot_player_decision_corpus.py --output Log/shot_player_decision_inputs.jsonl
+      - name: Validate average player profile builder
+        run: python tools/shot_outcome_lab/build_average_profiles.py --self-test
+      - name: Build average, upper-quartile and lower-quartile player profiles
+        run: python tools/shot_outcome_lab/build_average_profiles.py
       - name: Validate reference matchup builder
         run: python tools/shot_outcome_lab/build_reference_matchups.py --self-test
       - name: Build deterministic fixture and opponent goalkeeper mapping
@@ -78,6 +82,7 @@ jobs:
           name: shot-outcome-input-audit
           path: |
             Log/shot_outcome_input_audit.json
+            Log/shot_outcome_average_profiles.json
             Log/shot_outcome_reference_matchups.csv
             Log/shot_outcome_decision_profile.csv
             Log/shot_outcome_decision_opportunities.csv
