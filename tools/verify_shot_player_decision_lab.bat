@@ -62,7 +62,7 @@ if errorlevel 1 (
 )
 
 
-echo [7/11] Run focused production Rust pass-gate boundary unit tests
+echo [6/11] Run focused production Rust pass-gate boundary unit tests
 cargo test --manifest-path vendor\open-football\src\core\Cargo.toml live_pass_gates_match_strict_better_placed_and_release_boundaries --lib >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
