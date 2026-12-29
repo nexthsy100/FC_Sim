@@ -69,6 +69,9 @@ func configure(runtime: Object) -> bool:
 			+ " ; rebuild native\\build_windows.bat and verify the Release DLL")
 		return false
 	_runtime = runtime
+	var build_identity := str(runtime.call("get_build_identity")) if runtime.has_method("get_build_identity") else "UNAVAILABLE"
+	var integration := str(runtime.call("integration_status")) if runtime.has_method("integration_status") else "UNAVAILABLE"
+	print("[FC_SIM_NATIVE_LOAD] status=LOADED build=", build_identity, " integration=", integration)
 	print("[FixtureMatchRunner] NATIVE_RUNTIME_CONFIGURED methods=", required_methods.size())
 	return true
 
