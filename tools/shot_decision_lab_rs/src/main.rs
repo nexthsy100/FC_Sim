@@ -311,8 +311,14 @@ fn validate_parameters(p: ShotDecisionParameters) -> Result<(), String> {
     Ok(())
 }
 fn run_parameter_effects(rows: &[(ShotDecisionInput, String, String)], path: &str, baseline_parameters: ShotDecisionParameters) -> Result<(), String> {
+    let (shot_bar_value, shot_bar_change): (f32, fn(ShotDecisionParameters) -> ShotDecisionParameters) =
+        if baseline_parameters.shot_bar_base >= 0.850 {
+            (0.840, |mut p| { p.shot_bar_base = 0.840; p })
+        } else {
+            (0.760, |mut p| { p.shot_bar_base = 0.760; p })
+        };
     let cases: [(&str, f32, fn(ShotDecisionParameters) -> ShotDecisionParameters); 11] = [
-        ("shot_bar_base", 0.840, |mut p| { p.shot_bar_base = 0.840; p }),
+        ("shot_bar_base", shot_bar_value, shot_bar_change),
         ("shot_settle_ms", 600000.0, |mut p| { p.shot_settle_ms = 600000; p }),
         ("first_time_cost", 0.600, |mut p| { p.first_time_cost = 0.600; p }),
         ("stretch_cost", 0.350, |mut p| { p.stretch_cost = 0.350; p }),
@@ -361,7 +367,7 @@ fn run_parameter_effects(rows: &[(ShotDecisionInput, String, String)], path: &st
     }
     writer.flush().map_err(|e| e.to_string())?;
     println!("[PASS] PARAMETER_EFFECT_REPORT={path}");
-    println!("[INFO] EFFECT_METHOD=ONE_PARAMETER_AT_A_TIME_FROM_CANDIDATE_DEFAULT");
+    println!("[INFO] EFFECT_METHOD=ONE_PARAMETER_AT_A_TIME_FROM_SELECTED_BASELINE");
     Ok(())
 }
 
@@ -398,7 +404,7 @@ fn run() -> Result<(), String> {
     let input_path = input_path.ok_or("--input is required")?;
     let all_profiles = profiles();
     let baseline_parameters = all_profiles.iter()
-        .find(|(name, _)| *name == baseline_profile)
+        .find(|(name, _)| *name == baseline_profile.as_str())
         .map(|(_, parameters)| *parameters)
         .ok_or_else(|| format!("unknown baseline profile: {baseline_profile}"))?;
     let wanted: Vec<&str> = selected.split(',').map(str::trim).collect();
