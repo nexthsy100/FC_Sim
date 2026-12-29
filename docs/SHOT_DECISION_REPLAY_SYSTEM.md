@@ -101,3 +101,29 @@ Schema v1 is deliberately marked as a diagnostic snapshot rather than a complete
 - No full-match simulation for each candidate.
 - No gameplay behavior change from diagnostic capture or replay.
 - No GitHub Actions unless explicitly approved.
+
+
+## Offline calculator — first executable slice
+
+tools/shot_decision_lab.py is a standalone Python standard-library program. It does not load the match engine, initialize a match, advance time, or write career/match state.
+
+Current supported experiment: shot_bar_base only. It reuses the captured terminal appetite and the bar-shape/population components to recalculate the threshold for multiple candidate bases. The non-shot branch is held at the recorded PASS/HOLD outcome; a candidate that clears the bar becomes SHOOT. This is intentionally not presented as a full re-evaluation of every live decision gate.
+
+Before a JSONL record is used, the program checks that bar_shape * bar_level * bar_population (including the production floor) reconstructs final_threshold within 0.00015. Records whose component snapshot came from a different tick are rejected instead of producing misleading counterfactuals.
+
+Usage:
+
+    py -3 tools/shot_decision_lab.py --self-test
+    py -3 tools/shot_decision_lab.py --interactive
+    py -3 tools/shot_decision_lab.py --input Log\shot_opportunities.jsonl --bars 0.760,0.820,0.900 --output Log\shot_decision_compare.csv
+
+The interactive mode accepts one captured appetite, bar shape, population scale and baseline outcome. Batch mode uses one fixed JSONL dataset for every candidate and writes counts, rates, flips and mean appetite-to-threshold gap to CSV.
+
+Current limitations:
+- The engine snapshot API is still in-memory; no automatic JSONL file is written at match end yet. Batch mode becomes useful once a schema-v1 snapshot is exported.
+- This calculator does not yet recompute appetite from raw football inputs, nor simulate hard/sight gates or independently rediscover pass outlets.
+- shot_settle_ms, first-time/stretched costs and other internal constants are not supported yet.
+- The component consistency guard may reject current schema-v1 records when their stored components and terminal threshold were sampled on different ticks. That is safer than claiming a false replay.
+- This is a Python CLI calculator, not yet a Godot settings screen or GUI.
+
+The next stage is to move the pure live shot-bar calculation into a shared production module and make the offline tool call that exact implementation; then expand captured raw inputs and parameter coverage. No balance default was changed.
