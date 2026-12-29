@@ -449,13 +449,13 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 				var fixture_label := "%s VS %s · 경기 계산 중" % [
 					str(home_team.get("name", fixture_home)),
 					str(away_team.get("name", fixture_away))]
+				var is_career_fixture := fixture_home == career_club_id or fixture_away == career_club_id
 				if progress_callback.is_valid():
 					# Display the fixture currently being calculated, not only the
 					# number of fixtures already committed.
 					progress_callback.call(completed + 1, total, fixture_label)
 				await get_tree().process_frame
 				var fixture_started_ms := Time.get_ticks_msec()
-				var is_career_fixture := fixture_home == career_club_id or fixture_away == career_club_id
 				print("[FixtureMatchRunner] DATE_FIXTURE_SIMULATION_START fixture_id=", fixture_id,
 					" date=", target_date, " scope=", "CAREER_CLUB" if is_career_fixture else "OTHER_CLUBS",
 					" career_club_id=", career_club_id, " home=", fixture_home, " away=", fixture_away,
@@ -466,7 +466,6 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 				# synchronous GDExtension call and froze the Godot main thread.
 				# A stable fixture-derived seed keeps non-career schedule results
 				# reproducible while the career fixture retains its fresh live seed.
-				var is_career_fixture := fixture_home == career_club_id or fixture_away == career_club_id
 				var schedule_seed := "" if is_career_fixture else str(abs(fixture_id.hash()))
 				var begin_raw := str(_runtime.call("begin_live_fixture",
 					fixture_id, str(fixture.get("date", "")), fixture_home, fixture_away,
