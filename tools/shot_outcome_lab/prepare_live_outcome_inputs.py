@@ -220,6 +220,8 @@ def self_test() -> None:
     assert incomplete["live_save_model_inputs"]["speed_penalty"] is None
     assert "execution_skill" in incomplete["readiness"]["missing_shot_profile_fields"]
     assert incomplete["live_handling_inputs"] is None
+    assert incomplete["goalkeeper_condition_pct"] is None
+    assert incomplete["goalkeeper_jadedness"] is None
     print("[PASS] full live shooter profile and SaveModel inputs join by shot_id")
     print("[PASS] goalkeeper identity, condition and handling observations are preserved")
     print("[PASS] missing values remain null and block eligibility; no imputation")
