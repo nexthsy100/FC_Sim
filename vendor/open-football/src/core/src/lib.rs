@@ -14,6 +14,7 @@ pub mod league;
 pub mod r#match;
 pub(crate) mod news;
 pub mod shared;
+pub mod shot_decision_math;
 pub mod system;
 pub mod transfers;
 pub mod utils;
