@@ -157,13 +157,25 @@ def audit(roster_path: Path, corpus_path: Path, matchups_path: Path) -> tuple[li
     return errors, blockers, report
 
 
+def self_test() -> None:
+    assert "on_target" not in REQUIRED_PRE_SHOT_CONTEXT
+    assert "blocked" not in REQUIRED_PRE_SHOT_CONTEXT
+    assert OPTIONAL_POST_SHOT_FACTS == {"on_target", "blocked"}
+    print("[PASS] post-shot facts are not required pre-shot inputs")
+    print("[PASS] post-shot facts are tracked separately")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--roster", default="data/k_league_2027/runtime_players.json")
     parser.add_argument("--corpus", default="Log/shot_player_decision_inputs.jsonl")
     parser.add_argument("--matchups", default="Log/shot_outcome_reference_matchups.csv")
     parser.add_argument("--report", default="Log/shot_outcome_input_audit.json")
+    parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
+    if args.self_test:
+        self_test()
+        return 0
     errors, blockers, report = audit(Path(args.roster), Path(args.corpus), Path(args.matchups))
     target = Path(args.report)
     target.parent.mkdir(parents=True, exist_ok=True)
