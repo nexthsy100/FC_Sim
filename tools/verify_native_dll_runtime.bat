@@ -11,7 +11,7 @@ set "CAUSE="
 set "GODOT="
 set "DLL=%ROOT%\dll\fc_sim_native.dll"
 set "GDEXT=%ROOT%\dll\fc_sim_native.gdextension"
-set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20261229_DEAD_BALL_RESTART_01"
+set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20261229_SHOT_PASS_GATES_01"
 
 cd /d "%ROOT%" || (
  set "STAGE=ENTER_PROJECT"
