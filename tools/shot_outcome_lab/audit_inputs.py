@@ -20,7 +20,7 @@ REQUIRED_ATTACKER_SKILLS = {
 REQUIRED_OUTCOME_CONTEXT = {
     "shot_type", "condition_pct",
     "pressure_count_5u", "pressure_count_10u", "shot_clarity",
-    "has_clear_shot", "gk_distance", "on_target", "blocked", "save_model_inputs",
+    "has_clear_shot", "on_target", "blocked", "save_model_inputs",
 }
 
 
