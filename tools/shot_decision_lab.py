@@ -97,7 +97,9 @@ def evaluate(row: dict, shot_bar_base: float) -> dict:
         "caller": row.get("caller", ""),
         "distance": number(row, "distance"),
         "baseline_outcome": OUTCOMES[baseline_code],
+        "baseline_outcome": baseline_outcome,
         "outcome": outcome,
+        "flipped": outcome != baseline_outcome,
         "appetite": appetite,
         "threshold": threshold,
         "gap": appetite - threshold,
@@ -118,6 +120,9 @@ def evaluate_v2(row: dict, shot_bar_base: float, settle_ms: int) -> dict:
     """
     if row.get("schema_version") != 2:
         raise ValueError("expected schema_version=2 decision inputs")
+    baseline_outcome = row.get("baseline_outcome")
+    if baseline_outcome not in ("SHOOT", "PASS", "HOLD"):
+        raise ValueError("schema-v2 record requires baseline_outcome=SHOOT/PASS/HOLD")
 
     def n(key: str) -> float:
         return number(row, key)
