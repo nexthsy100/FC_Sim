@@ -1012,6 +1012,12 @@ impl SaveModel {
             .clamp(Self::MIN_SAVE, Self::MAX_SAVE)
     }
 
+    /// Conditional chance of a touch on a shot that beats the keeper.
+    #[inline]
+    pub(crate) fn deflection_probability(reach_ratio: f32) -> f32 {
+        (Self::DEFLECT_SHARE * (1.0 - reach_ratio)).clamp(0.0, 1.0)
+    }
+
     /// Shared post-contact handling decomposition. Keep this formula in one
     /// place so the live match and offline average-profile experiments cannot
     /// drift apart.
@@ -2075,7 +2081,7 @@ impl Ball {
             // Beaten — but a ball he was in range of may still take a touch
             // off him on its way past.
             let deflect_roll = context.rng.unit_f32();
-            let deflect_probability = SaveModel::DEFLECT_SHARE * (1.0 - reach_ratio);
+            let deflect_probability = SaveModel::deflection_probability(reach_ratio);
             #[cfg(feature = "match-logs")]
             match_log_info!(
                 "SHOT_OUTCOME_DEFLECTION shot_id={}:{} goalkeeper={} probability={:.6} roll={:.6} result={}",
