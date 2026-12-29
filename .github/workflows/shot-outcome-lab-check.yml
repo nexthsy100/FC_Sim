@@ -73,6 +73,8 @@ jobs:
         run: python tools/shot_outcome_lab/join_decision_matchups.py
       - name: Exclude incomplete Outcome opportunities without imputing values
         run: python tools/shot_outcome_lab/prepare_eligible_inputs.py
+      - name: Validate pre-shot and post-shot audit contract
+        run: python tools/shot_outcome_lab/audit_inputs.py --self-test
       - name: Audit outcome inputs
         run: python tools/shot_outcome_lab/audit_inputs.py
       - name: Upload audit report
