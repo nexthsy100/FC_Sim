@@ -164,6 +164,12 @@ def prepare_shot(shot: dict) -> dict:
         "minute": number(strike, "minute"),
         "shot_type": strike.get("shot_type"),
         "attacker_condition_pct": number(strike, "condition_pct"),
+        "attacker_source_skills": {
+            "finishing": number(strike, "finishing_skill"),
+            "technique": number(strike, "technique_skill"),
+            "long_shots": number(strike, "long_shot_skill"),
+        },
+        "observed_xg": number(strike, "xg"),
         "goalkeeper_condition_pct_at_strike": number(strike, "goalkeeper_condition_pct") if has_strike_goalkeeper else None,
         "goalkeeper_jadedness_at_strike": number(strike, "goalkeeper_jadedness") if has_strike_goalkeeper else None,
         "goalkeeper_condition_pct_at_save": number(save, "goalkeeper_condition_pct"),
