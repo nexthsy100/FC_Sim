@@ -393,6 +393,19 @@ mod tests {
     }
 
     #[test]
+    fn observed_attacker_shot_profile_changes_production_xg() {
+        let mut lower_skill_profile = shot_profile();
+        lower_skill_profile.shot_quality_multiplier = 0.60;
+        let mut higher_skill_profile = shot_profile();
+        higher_skill_profile.shot_quality_multiplier = 1.20;
+
+        let lower = ShotOutcomeMath::evaluate_shot_outcome(&lower_skill_profile, input()).unwrap();
+        let higher = ShotOutcomeMath::evaluate_shot_outcome(&higher_skill_profile, input()).unwrap();
+
+        assert!(higher.xg > lower.xg);
+    }
+
+    #[test]
     fn handling_distribution_uses_shared_live_save_model_formula() {
         let baseline = ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), input()).unwrap();
         let baseline_handling = baseline.handling.unwrap();
