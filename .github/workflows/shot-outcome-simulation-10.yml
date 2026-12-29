@@ -5,6 +5,9 @@ on:
     branches: [upgrade/open-football-2.0.0]
     paths:
       - "tools/run_outcome_simulation_10.gd"
+      - "native/src/lib.rs"
+      - "native/Cargo.toml"
+      - "tools/shot_outcome_lab/**"
       - ".github/workflows/shot-outcome-simulation-10.yml"
   workflow_dispatch:
 
@@ -86,6 +89,13 @@ jobs:
           "$GODOT_EXE" --headless --path . --script res://tools/run_outcome_simulation_10.gd --verbose 2>&1 | tee Log/shot_outcome_simulation_10_godot.log
           test -s Log/shot_outcome_simulation_10_results.json
           grep -F "[FC_SIM_10_MATCH_SIM] PASS matches=10" Log/shot_outcome_simulation_10_godot.log
+          HALFTIME_COUNT="$(grep -c "stage=HALFTIME_MOVEMENT_COMPLETE" Log/shot_outcome_simulation_10_godot.log || true)"
+          SECOND_HALF_COUNT="$(grep -c "stage=SECOND_HALF_STARTED" Log/shot_outcome_simulation_10_godot.log || true)"
+          FINISHED_COUNT="$(grep -c "stage=ENGINE_PLAY_RETURN" Log/shot_outcome_simulation_10_godot.log || true)"
+          echo "[INFO] HALFTIME_COMPLETE=$HALFTIME_COUNT SECOND_HALF_STARTED=$SECOND_HALF_COUNT MATCH_ENGINE_RETURN=$FINISHED_COUNT"
+          test "$HALFTIME_COUNT" -eq 10
+          test "$SECOND_HALF_COUNT" -eq 10
+          test "$FINISHED_COUNT" -eq 10
 
       - name: Validate real match result bundle
         shell: bash
