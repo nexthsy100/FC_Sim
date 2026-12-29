@@ -6454,7 +6454,27 @@ impl ShotBarPopulation {
     }
 }
 
- /// The base the three reliefs, the spread and the floor were all sized
+#[cfg(feature = "match-logs")]
+/// The base the three reliefs, the spread and the floor were all sized
+/// against. Changing this re-shapes the bar; changing `SHOT_BAR_BASE`
+/// does not.
+const STRETCH_COST: f32 = 0.45;
+#[cfg(feature = "match-logs")]
+/// How much of the urge the hardest ball he could have just received
+/// costs him while it is still fresh.
+const FIRST_TIME_COST: f32 = 0.8;
+#[cfg(feature = "match-logs")]
+const CORRIDOR_FLOOR_FAR: f32 = 0.15;
+#[cfg(feature = "match-logs")]
+const CORRIDOR_FLOOR_NEAR: f32 = 0.85;
+#[cfg(feature = "match-logs")]
+const CORRIDOR_FLOOR_SPAN: f32 = 176.0;
+#[cfg(feature = "match-logs")]
+const TARGET_SIZE_WEIGHT: f32 = 0.33;
+#[cfg(feature = "match-logs")]
+/// How much a clean run at goal (nothing but the keeper left) lifts the urge.
+const THROUGH_ON_GOAL_LIFT: f32 = 0.45;
+
 /// against. Changing this re-shapes the bar; changing `SHOT_BAR_BASE`
 /// does not.
 /// How much of the urge a man stretching at full tilt for a ball he has
