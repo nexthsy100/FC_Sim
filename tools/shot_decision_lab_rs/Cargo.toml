@@ -1,0 +1,8 @@
+[package]
+name = "fc_sim_shot_decision_lab"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+open_football_core = { package = "core", path = "../../vendor/open-football/src/core" }
+serde_json = "1.0.157"
