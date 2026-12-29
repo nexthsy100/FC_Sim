@@ -139,9 +139,66 @@ fn validate_parameters(p: ShotDecisionParameters) -> Result<(), String> {
     }
     Ok(())
 }
+fn run_parameter_effects(rows: &[(ShotDecisionInput, String)], path: &str) -> Result<(), String> {
+    let cases: [(&str, f32, fn(ShotDecisionParameters) -> ShotDecisionParameters); 11] = [
+        ("shot_bar_base", 0.760, |mut p| { p.shot_bar_base = 0.760; p }),
+        ("shot_settle_ms", 600000.0, |mut p| { p.shot_settle_ms = 600000; p }),
+        ("first_time_cost", 0.600, |mut p| { p.first_time_cost = 0.600; p }),
+        ("stretch_cost", 0.350, |mut p| { p.stretch_cost = 0.350; p }),
+        ("box_relief", 0.260, |mut p| { p.box_relief = 0.260; p }),
+        ("close_range_relief", 0.550, |mut p| { p.close_range_relief = 0.550; p }),
+        ("long_range_relief", 0.180, |mut p| { p.long_range_relief = 0.180; p }),
+        ("long_range_floor", 0.150, |mut p| { p.long_range_floor = 0.150; p }),
+        ("history_start_shots", 16.0, |mut p| { p.history_start_shots = 16; p }),
+        ("history_step_penalty", 0.030, |mut p| { p.history_step_penalty = 0.030; p }),
+        ("history_floor", 0.450, |mut p| { p.history_floor = 0.450; p }),
+    ];
+    let output = Path::new(path);
+    if let Some(parent) = output.parent() {
+        if !parent.as_os_str().is_empty() { fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
+    }
+    let file = File::create(output).map_err(|e| e.to_string())?;
+    let mut writer = BufWriter::new(file);
+    writeln!(writer, "parameter,candidate_value,opportunities,shoot_delta,pass_delta,hold_delta,decision_flips,mean_appetite_delta,mean_threshold_delta")
+        .map_err(|e| e.to_string())?;
+    let baseline_parameters = ShotDecisionParameters::default();
+    for (name, value, change) in cases {
+        let candidate = change(baseline_parameters);
+        validate_parameters(candidate)?;
+        let mut base_counts = [0i64; 3];
+        let mut next_counts = [0i64; 3];
+        let mut flips = 0u64;
+        let mut appetite_delta = 0.0f64;
+        let mut threshold_delta = 0.0f64;
+        for (input, _) in rows {
+            let base = ShotDecisionMath::evaluate(*input, baseline_parameters);
+            let next = ShotDecisionMath::evaluate(*input, candidate);
+            let bi = match base.outcome { ShotRollOutcome::Shoot => 0, ShotRollOutcome::Pass => 1, ShotRollOutcome::Hold => 2 };
+            let ni = match next.outcome { ShotRollOutcome::Shoot => 0, ShotRollOutcome::Pass => 1, ShotRollOutcome::Hold => 2 };
+            base_counts[bi] += 1;
+            next_counts[ni] += 1;
+            if bi != ni { flips += 1; }
+            appetite_delta += f64::from(next.appetite - base.appetite);
+            threshold_delta += f64::from(next.threshold - base.threshold);
+        }
+        let n = rows.len() as f64;
+        writeln!(writer, "{},{:.3},{},{},{},{},{},{:.6},{:.6}",
+            name, value, rows.len(),
+            next_counts[0] - base_counts[0], next_counts[1] - base_counts[1],
+            next_counts[2] - base_counts[2], flips,
+            appetite_delta / n, threshold_delta / n,
+        ).map_err(|e| e.to_string())?;
+    }
+    writer.flush().map_err(|e| e.to_string())?;
+    println!("[PASS] PARAMETER_EFFECT_REPORT={path}");
+    println!("[INFO] EFFECT_METHOD=ONE_PARAMETER_AT_A_TIME_FROM_FC_SIM_DEFAULT");
+    Ok(())
+}
+
 fn run() -> Result<(), String> {
     let mut input_path = None;
     let mut output_path = String::from("Log/shot_decision_profiles.csv");
+    let mut effects_path = String::from("Log/shot_decision_parameter_effects.csv");
     let mut selected = String::from("all");
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -149,6 +206,7 @@ fn run() -> Result<(), String> {
         match arg.as_str() {
             "--input" => input_path = Some(value),
             "--output" => output_path = value,
+            "--effects-output" => effects_path = value,
             "--profiles" => selected = value,
             _ => return Err(format!("unknown argument: {arg}")),
         }
@@ -232,6 +290,7 @@ fn run() -> Result<(), String> {
         }
     }
     writer.flush().map_err(|e| e.to_string())?;
+    run_parameter_effects(&rows, &effects_path)?;
     if total_mismatches > 0 {
         return Err(format!("FC_SIM_DEFAULT_BASELINE_REPLAY_MISMATCHES={total_mismatches}"));
     }
