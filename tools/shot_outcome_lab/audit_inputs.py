@@ -160,6 +160,7 @@ def main() -> int:
     print(f"[{'PASS' if not errors else 'FAIL'}] ROSTER_AND_CORPUS_INTEGRITY")
     print(f"[INFO] PLAYERS={report['unique_corpus_players']} ROWS={report['corpus_rows']}")
     print(f"[INFO] GOALKEEPERS={report['roster_goalkeepers']}")
+    print(f"[INFO] REFERENCE_MATCHUP_PLAYERS={report['reference_matchup_players']} UNRESOLVED_GK_PLAYERS={report['corpus_players_missing_reference_goalkeeper']}")
     for item in errors:
         print(f"[ERROR] {item}")
     for item in blockers:
