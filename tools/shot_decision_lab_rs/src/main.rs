@@ -89,10 +89,11 @@ fn csv_escape(value: &str) -> String {
     format!("\"{}\"", value.replace('"', "\"\""))
 }
 fn distance_band(distance: f32) -> usize {
-    if distance <= 125.0 { 0 } else if distance <= 184.0 { 1 } else { 2 }
+    if distance <= 100.0 { 0 } else if distance <= 184.0 { 1 }
+    else if distance <= 230.0 { 2 } else { 3 }
 }
 fn band_name(index: usize) -> &'static str {
-    ["CLOSE_0_125", "BOX_125_184", "LONG_GT_184"][index]
+    ["CLOSE_LE_100", "BOX_101_184", "MID_185_230", "LONG_GT_230"][index]
 }
 fn decision_reason(input: ShotDecisionInput, appetite: f32, threshold: f32) -> &'static str {
     if appetite >= threshold { "APPETITE_REACHED_SHOOT" }
@@ -341,7 +342,7 @@ fn run() -> Result<(), String> {
     }
     let file = File::create(output).map_err(|e| e.to_string())?;
     let mut writer = BufWriter::new(file);
-    writeln!(writer, "profile,shot_bar_base,shot_settle_ms,first_time_cost,stretch_cost,box_relief,close_range_relief,long_range_relief,long_range_floor,history_start_shots,history_step_penalty,history_floor,opportunities,shoot,pass,hold,flips,flip_detail,baseline_mismatches,shoot_rate_pct,mean_appetite,mean_threshold,close_shoot,close_pass,close_hold,box_shoot,box_pass,box_hold,long_shoot,long_pass,long_hold")
+    writeln!(writer, "profile,shot_bar_base,shot_settle_ms,first_time_cost,stretch_cost,box_relief,close_range_relief,long_range_relief,long_range_floor,history_start_shots,history_step_penalty,history_floor,opportunities,shoot,pass,hold,flips,flip_detail,baseline_mismatches,shoot_rate_pct,mean_appetite,mean_threshold,close_shoot,close_pass,close_hold,box_shoot,box_pass,box_hold,mid_shoot,mid_pass,mid_hold,long_shoot,long_pass,long_hold")
         .map_err(|e| e.to_string())?;
 
     let opportunity_file = File::create(&opportunities_path).map_err(|e| e.to_string())?;
@@ -352,7 +353,7 @@ fn run() -> Result<(), String> {
     let mut total_mismatches = 0u64;
     for (name, parameters) in chosen {
         let mut counts = [0u64; 3];
-        let mut band_counts = [[0u64; 3]; 3];
+        let mut band_counts = [[0u64; 3]; 4];
         let mut flips: BTreeMap<String, u64> = BTreeMap::new();
         let mut appetite_sum = 0.0_f64;
         let mut threshold_sum = 0.0_f64;
@@ -400,12 +401,13 @@ fn run() -> Result<(), String> {
             band_counts[0][0], band_counts[0][1], band_counts[0][2],
             band_counts[1][0], band_counts[1][1], band_counts[1][2],
             band_counts[2][0], band_counts[2][1], band_counts[2][2],
+            band_counts[3][0], band_counts[3][1], band_counts[3][2],
         ).map_err(|e| e.to_string())?;
         println!(
             "PROFILE={name} CASES={} SHOOT={} PASS={} HOLD={} FLIPS={} SHOOT_RATE={:.2}% BASELINE_MISMATCHES={}",
             rows.len(), counts[0], counts[1], counts[2], flip_count, shoot_rate, mismatches,
         );
-        for band in 0..3 {
+        for band in 0..4 {
             println!("  DISTANCE={} SHOOT={} PASS={} HOLD={}", band_name(band),
                 band_counts[band][0], band_counts[band][1], band_counts[band][2]);
         }
@@ -420,7 +422,7 @@ fn run() -> Result<(), String> {
     println!("[PASS] OPPORTUNITY_LEVEL_REPORT={opportunities_path}");
     println!("[INFO] DATASET_OPPORTUNITIES={}", rows.len());
     println!("[INFO] PROFILE_OPPORTUNITY_ROWS={}", rows.len() * profiles().len());
-    println!("[INFO] DISTANCE_BANDS=CLOSE<=125;BOX=125..184;LONG>184");
+    println!("[INFO] DISTANCE_BANDS=CLOSE<=100;BOX=101..184;MID=185..230;LONG>230");
     Ok(())
 }
 fn main() {
