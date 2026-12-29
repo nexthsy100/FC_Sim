@@ -212,7 +212,7 @@ mod tests {
         value.blocked = None;
         assert_eq!(ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), value).unwrap().category, None);
         value.blocked = Some(true);
-        assert_eq!(evaluate_shot_outcome(&shot_profile(), value).unwrap().category, Some(ShotOutcomeCategory::Block));
+        assert_eq!(ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), value).unwrap().category, Some(ShotOutcomeCategory::Block));
         value.blocked = Some(false);
         value.on_target = Some(false);
         assert_eq!(evaluate_shot_outcome(&shot_profile(), value).unwrap().category, Some(ShotOutcomeCategory::OffTarget));
@@ -234,7 +234,7 @@ mod tests {
     #[test]
     fn stable_keyed_draw_is_repeatable_and_order_independent() {
         let a = ShotOutcomeMath::deterministic_outcome_roll("player-42-opportunity-7", 2027);
-        let b = deterministic_outcome_roll("player-42-opportunity-7", 2027);
+        let b = ShotOutcomeMath::deterministic_outcome_roll("player-42-opportunity-7", 2027);
         let c = ShotOutcomeMath::deterministic_outcome_roll("player-42-opportunity-8", 2027);
         let d = ShotOutcomeMath::deterministic_outcome_roll("player-42-opportunity-7", 2028);
         assert_eq!(a, b);
