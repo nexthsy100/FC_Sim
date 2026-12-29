@@ -36,7 +36,7 @@ The next-stage tool is:
 tools\verify_shot_player_decision_lab.bat
 ```
 
-It creates 192 controlled opportunities for every real runtime player,
+It creates 480 controlled opportunities for every real runtime player,
 then sends each player's derived Selection, Execution/Boldness, striking
 range, reach, balance and body-control inputs through the shared production
 Rust `ShotDecisionMath`. The runtime roster contains 679 records: 661 real
@@ -58,7 +58,7 @@ Outputs:
 The opportunity matrix is deliberately synthetic and controlled, not
 match telemetry. It isolates how actual player attributes change decisions
 under the same geometry, pressure, first-time, sprint, release-gate and
-match-settle conditions. The Rust Appetite/bar/outcome calculation itself
+match-settle conditions. The Rust Appetite/bar/outcome calculation and the pure pass-gate predicates themselves
 uses the shared production math.
 
 ## Limits
