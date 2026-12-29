@@ -109,6 +109,8 @@ The ledger also emits explicit per-player event-derived counts by fixture for sh
 
 `prepare_live_outcome_inputs.py` now blocks SaveModel readiness unless the actual SAVE event contains a goalkeeper ID, the shooter ID is known, the keeper's condition/jadedness and condition-scaled handling/reflexes/concentration/punching/strength snapshots are present, and SAVE/HANDLING/contact identities agree. The Rust replay reports observed-versus-calculated SaveModel result parity, save-probability delta, xG delta, and handling-distribution probability deltas. Resolved goals / saves / blocks / off-target results without a complete SaveModel snapshot are emitted as `OBSERVED_ONLY`, not misreported as failed calculations; genuinely unresolved or incomplete rows remain `INELIGIBLE`. It remains an audit replay and does not run or mutate a match.
 
+The new rerun artifacts use the `_log_bridge` suffix so the earlier ten-match baseline log, result JSON and zero-observation audit files remain untouched.
+
 This is passive instrumentation. It does not start a match or run a simulation. A match played with the native `match-logs` build is needed before actual shot-time and SaveModel context averages can be calculated. Player ability averages can be generated immediately from the runtime roster, independently of these live observations.
 
 ## Actual live save resolution — important distinction
