@@ -12,7 +12,7 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-EVENT_RE = re.compile(r"\bSHOT_OUTCOME_(INPUT|SAVE|DEFLECTION|HANDLING)\s+(.*)")
+EVENT_RE = re.compile(r"\bSHOT_OUTCOME_(INPUT|SAVE|DEFLECTION|HANDLING|KEEPER_CONTACT)\s+(.*)")
 PAIR_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)")
 NUMBER_RE = re.compile(r"^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$")
 FIXTURE_RE = re.compile(r"\[FC_Sim\]\[MatchSetup\]\s+fixture_id=([^\s]+)")
@@ -89,7 +89,7 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
             for key in sorted(sums[event])
             if counts[event][key]
         }
-        for event in ("INPUT", "SAVE", "DEFLECTION", "HANDLING")
+        for event in ("INPUT", "SAVE", "DEFLECTION", "HANDLING", "KEEPER_CONTACT")
     }
     save_records = grouped.get("SAVE", [])
     handling_records = grouped.get("HANDLING", [])
@@ -143,6 +143,7 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
             "shots_with_input": sum("INPUT" in events for events in shots.values()),
             "shots_with_save_physics": sum("SAVE" in events for events in shots.values()),
             "shots_with_handling": sum("HANDLING" in events for events in shots.values()),
+            "shots_with_keeper_contact": sum("KEEPER_CONTACT" in events for events in shots.values()),
             "input_without_save": sum("INPUT" in events and "SAVE" not in events for events in shots.values()),
             "save_without_input": sum("SAVE" in events and "INPUT" not in events for events in shots.values()),
             "handling_without_save": sum("HANDLING" in events and "SAVE" not in events for events in shots.values()),
@@ -158,6 +159,7 @@ def self_test() -> None:
         "INFO SHOT_OUTCOME_INPUT shot_id=7:100 shooter=7 minute=12 shot_type=FootOpenPlay distance=80 condition_pct=0.9 pressure5=1 pressure10=2 pressure24=3 shot_clarity=0.8 has_clear_shot=true sprint=false gk_distance=Some(90) finishing_skill=0.7 technique_skill=0.6 long_shot_skill=0.5 selection=0.5 execution=0.6 xg=0.2",
         "INFO SHOT_OUTCOME_SAVE shot_id=7:100 shooter=7 goalkeeper=9 minute=12 goalkeeper_condition_pct=0.8 goalkeeper_jadedness=0.1 ball_speed=3 ball_x=1 ball_y=2 ball_z=0 goalkeeper_x=3 goalkeeper_y=4 goalkeeper_z=0 goal_x=100 goal_y=0 strike_x=10 strike_y=20 strike_z=0 seen_x=12 seen_y=22 seen_z=0 reach_gap=2 reach=5 reach_ratio=0.4 ready=0.7 speed_penalty=0.1 settle=0.2 goalkeeper_skill=0.6 shooter_threat=0.5 environment_handling_delta=0 physics_save_probability=0.7 physics_roll=0.4 result=CONTACT_SAVE",
         "INFO SHOT_OUTCOME_HANDLING shot_id=7:100 goalkeeper=9 result=HELD shot_power_norm=0.2 reach_stretch=0.4 scaled_handling=0.55 scaled_concentration=0.6 scaled_punching=0.5 scaled_strength=0.55 scaled_reflexes=0.6 skid=1 appetite=0 lapse_probability=0.05 catch_probability=0.6 safe_parry_probability=0.2 spill_probability=0.2 p_catch=0.6 p_safe=0.8 outcome_roll=0.3",
+        "INFO SHOT_OUTCOME_KEEPER_CONTACT shot_id=7:100 goalkeeper=9 result=CATCH",
         "INFO SHOT_OUTCOME_SAVE shot_id=7:101 shooter=8 goalkeeper=10 minute=20 goalkeeper_condition_pct=0.75 goalkeeper_jadedness=0.2 ball_speed=3 ball_x=1 ball_y=2 ball_z=0 goalkeeper_x=3 goalkeeper_y=4 goalkeeper_z=0 goal_x=100 goal_y=0 strike_x=10 strike_y=20 strike_z=0 seen_x=12 seen_y=22 seen_z=0 reach_gap=2 reach=5 reach_ratio=0.4 ready=0.7 scaled_reflexes=0.6 scaled_handling=0.55 scaled_concentration=0.6 scaled_punching=0.5 scaled_strength=0.55 speed_penalty=0.1 settle=0.2 goalkeeper_skill=0.6 shooter_threat=0.5 environment_handling_delta=0 on_frame=true deflected=false physics_save_probability=0.7 physics_roll=0.2 result=CONTACT_SAVE",
         "INFO SHOT_OUTCOME_HANDLING shot_id=7:101 goalkeeper=10 result=HOWLER shot_power_norm=0.2 reach_stretch=0.4 hands=1 skid=1 hold_difficulty=0.3 scaled_handling=0.55 scaled_concentration=0.6 scaled_punching=0.5 scaled_strength=0.55 scaled_reflexes=0.6 appetite=0 lapse_probability=0.05 lapse_roll=0.01 lapsed=true howler_roll=0.01 catch_probability=0.6 safe_share=0.7 safe_parry_probability=0.2 spill_probability=0.2 p_catch=0.0 p_safe=0.0",
     ]
@@ -166,6 +168,7 @@ def self_test() -> None:
     assert result["observation_counts"]["INPUT"] == 1
     assert result["observation_counts"]["SAVE"] == 2
     assert result["observation_counts"]["HANDLING"] == 2
+    assert result["observation_counts"]["KEEPER_CONTACT"] == 1
     assert result["means"]["SAVE"]["reach_ratio"] == 0.4
     assert result["average_calculator_inputs"]["save_model_all_save_attempts"]["sample_count"] == 2
     assert result["average_calculator_inputs"]["handling_all_contact_outcomes"]["sample_count"] == 2
@@ -173,6 +176,7 @@ def self_test() -> None:
     assert result["shot_join_coverage"]["shots_with_handling"] == 2
     assert result["result_counts"]["HANDLING"]["HOWLER"] == 1
     assert result["result_counts"]["HANDLING"]["HELD"] == 1
+    assert result["result_counts"]["KEEPER_CONTACT"]["CATCH"] == 1
 
     repeated_id = [
         parse_line("INFO SHOT_OUTCOME_SAVE shot_id=7:100 goalkeeper=9 result=CONTACT_SAVE", "batch.log", "fixture-a"),
