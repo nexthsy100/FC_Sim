@@ -14,7 +14,7 @@ echo [0%%] Goal-kick real-match handover verification
 echo [INFO] PROJECT=%CD%
 echo [INFO] BRANCH=upgrade/open-football-2.0.0
 echo [INFO] SCOPE=goal-kick area retreat, real FootballEngine handover and release
-echo [INFO] RELEASE_DLL_REBUILD=REQUIRED_AFTER_TESTS
+echo [INFO] RELEASE_DLL_REBUILD=NOT_REQUIRED_TEST_ONLY
 echo [INFO] GODOT_LAUNCH=NOT_REQUIRED
 echo [INFO] MATCH_SIMULATION=UNIT_TEST_ONLY
 
@@ -52,7 +52,7 @@ if errorlevel 1 goto marker_failed
   type "%AREA_LOG%"
   echo.
   echo ===== REAL-MATCH HANDOVER TEST =====
-  echo RELEASE_DLL_REBUILD=REQUIRED_AFTER_TESTS
+  echo RELEASE_DLL_REBUILD=NOT_REQUIRED_TEST_ONLY
   echo GODOT_LAUNCH=NOT_REQUIRED
   echo MATCH_SIMULATION=UNIT_TEST_ONLY
   echo.
@@ -66,7 +66,7 @@ echo [PASS] Goal-kick retreat stations remain held during the restart
 echo [PASS] Full match tick hands the goal kick to its keeper
 echo [PASS] Keeper's own touch preserves the unplayed marker
 echo [PASS] Releasing the kick clears the marker
-echo [INFO] RELEASE_DLL_REBUILD=REQUIRED_AFTER_TESTS
+echo [INFO] RELEASE_DLL_REBUILD=NOT_REQUIRED_TEST_ONLY
 echo [INFO] GODOT_LAUNCH=NOT_REQUIRED
 echo [INFO] MATCH_SIMULATION=UNIT_TEST_ONLY
 echo LOG=%LOG%
