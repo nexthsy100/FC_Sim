@@ -221,7 +221,21 @@ mod fm_position_mapping_tests {
             "shirt_number": 99.0,
             "source_attributes": source["source_attributes"].clone()
         });
-        let states = serde_json::json!({"__career_player": career});
+        let states = serde_json::json!({
+            "__career_player": career,
+            "4294110591": {
+                "of_player_skills": {
+                    "physical": {
+                        "acceleration": 12.34,
+                        "agility": 13.45,
+                        "balance": 14.56,
+                        "jumping": 15.67,
+                        "strength": 16.78
+                    },
+                    "technical": {"heading": 17.89}
+                }
+            }
+        });
         let date = NaiveDate::from_ymd_opt(2027, 3, 1).unwrap();
         let (_, players) = build_kleague_squad_with_states_and_players(
             "SUWON_BLUEWINGS", 1, date, &states
@@ -230,18 +244,25 @@ mod fm_position_mapping_tests {
             .expect("career player exists in native match roster");
 
         // This is the exact Player -> MatchPlayer conversion used by the match engine.
+        // The saved of_player_skills are the body-edit-adjusted career skills.
         // No match clock is advanced and no simulation is started.
+        assert!((player.skills.physical.acceleration - 12.34).abs() < 0.0001);
+        assert!((player.skills.physical.agility - 13.45).abs() < 0.0001);
+        assert!((player.skills.physical.balance - 14.56).abs() < 0.0001);
+        assert!((player.skills.physical.jumping - 15.67).abs() < 0.0001);
+        assert!((player.skills.physical.strength - 16.78).abs() < 0.0001);
+        assert!((player.skills.technical.heading - 17.89).abs() < 0.0001);
         let match_player = MatchPlayer::from_player(
             1, player, PlayerPositionType::Striker, false, None
         );
         assert_eq!(match_player.player_attributes.height, 200);
         assert_eq!(match_player.player_attributes.weight, 110);
-        assert_eq!(match_player.skills.physical.acceleration, player.skills.physical.acceleration);
-        assert_eq!(match_player.skills.physical.agility, player.skills.physical.agility);
-        assert_eq!(match_player.skills.physical.balance, player.skills.physical.balance);
-        assert_eq!(match_player.skills.physical.jumping, player.skills.physical.jumping);
-        assert_eq!(match_player.skills.physical.strength, player.skills.physical.strength);
-        assert_eq!(match_player.skills.technical.heading, player.skills.technical.heading);
+        assert!((match_player.skills.physical.acceleration - 12.34).abs() < 0.0001);
+        assert!((match_player.skills.physical.agility - 13.45).abs() < 0.0001);
+        assert!((match_player.skills.physical.balance - 14.56).abs() < 0.0001);
+        assert!((match_player.skills.physical.jumping - 15.67).abs() < 0.0001);
+        assert!((match_player.skills.physical.strength - 16.78).abs() < 0.0001);
+        assert!((match_player.skills.technical.heading - 17.89).abs() < 0.0001);
 
         // The match engine does not calculate aerial reach from centimetres
         // directly: the body-adjusted jumping skill is the decision input.
