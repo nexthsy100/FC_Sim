@@ -15,6 +15,7 @@ pub mod r#match;
 pub(crate) mod news;
 pub mod shared;
 pub mod shot_decision_math;
+pub mod shot_outcome_math;
 pub mod system;
 pub mod transfers;
 pub mod utils;
