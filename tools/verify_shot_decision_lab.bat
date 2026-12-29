@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
-echo [0/5] FC_Sim shared Rust shot decision profile verification
+echo [0/6] FC_Sim independent shot decision experiment verification
 
 where py >nul 2>nul
 if errorlevel 1 (
@@ -14,14 +14,14 @@ if errorlevel 1 (
 )
 
 echo [1/5] Python syntax check
-py -3 -m py_compile tools\shot_decision_lab.py
+py -3 -m py_compile tools\shot_decision_lab.py tools\generate_shot_decision_scenarios.py
 if errorlevel 1 (
   set "CODE=!errorlevel!"
   echo [FAIL] STAGE=PY_COMPILE EXIT_CODE=!CODE!
   exit /b !CODE!
 )
 
-echo [2/5] Legacy Python calculator self-test
+echo [2/6] Legacy Python calculator self-test
 py -3 tools\shot_decision_lab.py --self-test
 if errorlevel 1 (
   set "CODE=!errorlevel!"
