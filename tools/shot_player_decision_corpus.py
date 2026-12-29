@@ -16,7 +16,7 @@ from pathlib import Path
 
 import shot_player_skill_lab as skill_lab
 
-DISTANCES_M = (5.0, 15.0, 25.0, 35.0)
+DISTANCES_M = (5.0, 15.0, 20.0, 25.0, 35.0)
 ANGLE_QUALITY = (0.35, 0.90)
 PRESSURE = (0.05, 0.65)
 FIRST_TIME = (0.0, 0.65)
