@@ -76,7 +76,7 @@ def skill_values(player: dict, state: dict | None = None) -> tuple[dict, dict]:
     return raw_values, mapped
 
 
-def calculate(sk: dict[str, float], distance_m: float, sprinting: float = 0.0) -> dict:
+def calculate(sk: dict[str, float], distance_units: float, sprinting: float = 0.0) -> dict:
     n = {key: norm(sk[key]) for key in SKILL_KEYS}
     selection = (
         curve(n["composure"], 1.30) * 0.32
@@ -86,7 +86,7 @@ def calculate(sk: dict[str, float], distance_m: float, sprinting: float = 0.0) -
         + curve(n["concentration"], 1.20) * 0.07
         + curve(n["technique"], 1.20) * 0.05
     )
-    if distance_m <= 30.0:
+    if distance_units <= 30.0:
         execution = (
             curve(n["finishing"], 1.65) * 0.42
             + curve(n["composure"], 1.45) * 0.22
@@ -95,7 +95,7 @@ def calculate(sk: dict[str, float], distance_m: float, sprinting: float = 0.0) -
             + curve(n["decisions"], 1.35) * 0.08
             + curve(n["balance"], 1.25) * 0.05
         )
-    elif distance_m <= 80.0:
+    elif distance_units <= 80.0:
         execution = (
             curve(n["finishing"], 1.65) * 0.30
             + curve(n["technique"], 1.55) * 0.22
@@ -145,16 +145,19 @@ def read_states(path: str | None) -> dict:
 
 
 def self_test() -> int:
-    low = calculate(PROFILES["low_allround"], 15.0)
-    elite = calculate(PROFILES["elite_allround"], 15.0)
+    low = calculate(PROFILES["low_allround"], 15.0 * 8.0)
+    elite = calculate(PROFILES["elite_allround"], 15.0 * 8.0)
     flair_low = dict(PROFILES["average_allround"], flair=1)
     flair_high = dict(PROFILES["average_allround"], flair=20)
     assert elite["selection"] > low["selection"]
     assert calculate(flair_high, 25.0)["boldness_neutral_context"] > calculate(flair_low, 25.0)["boldness_neutral_context"]
     assert abs(native_skill(1) - 1.0) < 1e-9 and abs(native_skill(99) - 20.0) < 1e-9
+    # Engine distances are 1/8 metre. The production composites branch at 30u/80u.
+    assert calculate(PROFILES["average_allround"], 5.0 * 8.0)["execution_skill"] != calculate(PROFILES["average_allround"], 15.0 * 8.0)["execution_skill"]
     print("[PASS] selection responds to player skills")
     print("[PASS] boldness responds to Flair in neutral context")
     print("[PASS] FM source scale conversion matches native 1..20 endpoints")
+    print("[PASS] metre-to-engine-unit conversion selects production execution bands")
     return 0
 
 
@@ -172,7 +175,7 @@ def main() -> int:
     if not isinstance(players, list) or not players:
         raise ValueError("runtime roster must contain a non-empty players array")
     states = read_states(args.states)
-    fields = ["player_id", "name", "club_id", "position", "distance_m",
+    fields = ["player_id", "name", "club_id", "position", "distance_m", "engine_distance_units",
               *[f"source_{k}" for k in SKILL_KEYS],
               *[f"mapped_{k}" for k in SKILL_KEYS],
               "selection", "execution_skill", "composure_skill", "temperament",
@@ -186,11 +189,11 @@ def main() -> int:
         state = states.get(pid) or {}
         raw, mapped = skill_values(player, state)
         for distance in DISTANCES_M:
-            result = calculate(mapped, distance)
+            engine_distance = distance * 8.0  # Open Football: 1 engine unit = 0.125 m\n            result = calculate(mapped, engine_distance)
             rows.append({
                 "player_id": pid, "name": player.get("name", ""),
                 "club_id": player.get("club_id", ""), "position": player.get("position", ""),
-                "distance_m": distance,
+                "distance_m": distance, "engine_distance_units": engine_distance,
                 **{f"source_{k}": raw[k] for k in SKILL_KEYS},
                 **{f"mapped_{k}": f"{mapped[k]:.4f}" for k in SKILL_KEYS},
                 **result,
