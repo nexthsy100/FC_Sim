@@ -248,7 +248,6 @@ def main() -> int:
             for row in rows:
                 stream.write(json.dumps(row, separators=(",", ":"), sort_keys=True) + "\n")
                 total += 1
-    release_rows = [row for row in []]
     # Count gate eligibility from the generated corpus without retaining the full matrix.
     release_eligible_count = 0
     release_gate_count = 0
