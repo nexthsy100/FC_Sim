@@ -43,6 +43,31 @@ The CI workflow runs a focused `epl_reference` replay over the generated corpus 
 
 The resulting `shot_outcome_joined_opportunities.csv` contains the decision result, player/team identity, fixture, opponent club, and goalkeeper identity/status. Unresolved keeper statuses remain explicit; they are not replaced with a guessed player.
 
+## Stage 2 — strict eligibility gate (no imputation)
+
+`tools/shot_outcome_lab/prepare_eligible_inputs.py` is the Stage 2 input gate. It joins source opportunities by `opportunity_key`, then retains only rows that satisfy all of the following:
+
+- The decision result is `SHOOT`; PASS/hold/non-shot decisions are not Outcome attempts.
+- The attacker exists in the runtime roster and has the required technical, mental and physical source attributes, plus the corpus skill snapshot.
+- The reference opponent goalkeeper is explicitly resolved to a runtime-roster GK on the opposing club, with the required goalkeeping attributes.
+- Shot distance and every required shot-time input are present and valid: shot type, minute, shooter condition, 5u/10u pressure counts, shot clarity, clear-shot flag, sprint/recent-sprint flag, and shot difficulty.
+- `gk_distance` is optional because `ShotSkillInputs` represents it as `Option<f32>`; it is preserved when supplied and is never invented.
+
+Every rejected opportunity is excluded individually. The report records counts by exact exclusion reason; a missing field does not cause a fallback value to be inserted. The output keeps both runtime source attributes and the per-opportunity attacker skill snapshot so a later production adapter can respect player-skill changes.
+
+The filter is deliberately **not** an Outcome calculator. It does not convert the 1–99 roster source scale into Open Football's native `MatchPlayer` skills, instantiate `MatchPlayer` / `StateProcessingContext`, or approximate `ShotSkillProfile` / `GoalkeeperSkillProfile`. Those operations belong to the production-profile adapter and must use the engine's native mapping and constructors. The output status therefore remains `INPUT_ELIGIBLE_PRODUCTION_PROFILE_ADAPTER_NOT_YET_RUN`.
+
+The current controlled decision corpus does not contain the required live shot-time context fields. Consequently its eligible set is expected to be zero until those values are supplied by a real engine-state capture or a documented deterministic fixture. This is a valid exclusion result, not a failed calculation and not a reason to fill missing values. The 21 unresolved reference-GK cases are excluded only for those affected opportunities.
+
+## Stage 2 verification
+
+```cmd
+python tools/shot_outcome_lab/prepare_eligible_inputs.py --self-test
+python tools/shot_outcome_lab/prepare_eligible_inputs.py
+```
+
+The workflow uploads `Log/shot_outcome_eligible_inputs.jsonl` and `Log/shot_outcome_eligibility_report.json`. No full match simulation, Godot launch, native rebuild, or main-branch merge is performed.
+
 ## Outcome semantics
 
 Keep expected goals (xG) separate from sampled goals. A Bernoulli draw from xG may be used only as a labelled population-conversion proxy; it is not an engine-equivalent save / block / off-target classification. A genuine engine-equivalent replay must call production shooter and goalkeeper profiles with required match context.
