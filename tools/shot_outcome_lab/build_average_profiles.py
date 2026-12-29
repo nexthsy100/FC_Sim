@@ -175,10 +175,10 @@ def self_test() -> None:
     ap = make_profile(attackers, ATTACKER_SKILLS)
     kp = make_profile(keepers, GOALKEEPER_SKILLS)
     assert ap["player_count"] == 8 and kp["player_count"] == 8
-    assert ap["upper_quartile_mean"]["technical.finishing"] > ap["mean"]["technical.finishing"]
-    assert ap["mean"]["technical.finishing"] > ap["lower_quartile_mean"]["technical.finishing"]
-    assert kp["upper_quartile_mean"]["goalkeeping.reflexes"] > kp["mean"]["goalkeeping.reflexes"]
-    assert kp["mean"]["goalkeeping.reflexes"] > kp["lower_quartile_mean"]["goalkeeping.reflexes"]
+    assert ap["source_scale_1_to_99"]["upper_quartile_mean"]["technical.finishing"] > ap["source_scale_1_to_99"]["mean"]["technical.finishing"]
+    assert ap["source_scale_1_to_99"]["mean"]["technical.finishing"] > ap["source_scale_1_to_99"]["lower_quartile_mean"]["technical.finishing"]
+    assert kp["source_scale_1_to_99"]["upper_quartile_mean"]["goalkeeping.reflexes"] > kp["source_scale_1_to_99"]["mean"]["goalkeeping.reflexes"]
+    assert kp["source_scale_1_to_99"]["mean"]["goalkeeping.reflexes"] > kp["source_scale_1_to_99"]["lower_quartile_mean"]["goalkeeping.reflexes"]
     assert abs(native_skill(1) - 1.0) < 1e-9
     assert abs(native_skill(99) - 20.0) < 1e-9
     assert ap["engine_scale_1_to_20"]["upper_quartile_mean"]["technical.finishing"] > ap["engine_scale_1_to_20"]["mean"]["technical.finishing"]
