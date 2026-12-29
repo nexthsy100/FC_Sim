@@ -1,5 +1,5 @@
 FC_SIM NATIVE CAREER BODY HYDRATION VERIFICATION
-DATE=2026-12-29 TIME= 9:03:42.46
+DATE=2026-12-29 TIME= 9:06:41.42
 BRANCH=upgrade/open-football-2.0.0
 INTERACTIVE_GAME=NOT_REQUIRED
 MATCH_SIMULATION=NOT_EXECUTED
@@ -52,7 +52,7 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [FC_Sim][PlayerStateMap] player=dbsghdtjq native_id=4294110591 condition=9000 fitness=9000 is_injured=false is_banned=false source=FC_Sim_PlayerCareerState
 [FC_Sim][PlayerSkillMap] player=dbsghdtjq id=4294110591 fm_position_group=FW source_finishing=65.0 source_long_shots=48.0 source_dribbling=54.0 source_positioning=42.0 source_decisions=58.0 source_composure=62.0 source_pace=62.0 mapped_finishing=13.41 mapped_long_shots=10.11 mapped_technique=12.63 mapped_off_the_ball=14.96 mapped_decisions=12.05 mapped_composure=12.83 mapped_pace=12.83 ca=101 pa=121
 [FC_Sim][CareerBodySkillRuntime] player=dbsghdtjq native_id=4294110591 height_cm=200 weight_kg=110 source_acceleration=57.0 mapped_acceleration=11.857 source_agility=57.0 mapped_agility=11.857 source_balance=58.0 mapped_balance=12.051 source_jumping_reach=71.0 mapped_jumping=14.571 source_strength=70.0 mapped_strength=14.378 source_heading=59.0 mapped_heading=12.245
-[FC_Sim][CareerBodySkillRuntimeObject] player=dbsghdtjq native_id=4294110591 height_cm=190 weight_kg=95 acceleration=11.857 agility=11.857 balance=12.051 jumping=14.571 strength=14.378 heading=12.245
+[FC_Sim][CareerBodySkillRuntimeObject] player=dbsghdtjq native_id=4294110591 height_cm=200 weight_kg=110 acceleration=11.857 agility=11.857 balance=12.051 jumping=14.571 strength=14.378 heading=12.245
 [FC_Sim][CareerPlayerForceSelection] player=dbsghdtjq native_id=4294110591 enabled=true policy=OPEN_FOOTBALL_COMPETITIVE_ONLY
 [FC_Sim][CareerPlayerStartingXI] club=SUWON_BLUEWINGS native_id=4294110591 status=STARTING_XI_CONFIRMED selector=OpenFootball::SquadSelector
 [FC_Sim][CareerPlayerPositionSlot] club=SUWON_BLUEWINGS native_id=4294110591 profile_position=FW assigned_slot=ForwardRight assigned_group=FW status=POSITION_GROUP_MATCH
@@ -66,12 +66,16 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 ==================== RUST BODY ATTRIBUTE TESTS ====================
    Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
-    Finished `test` profile [optimized + debuginfo] target(s) in 22.32s
+    Finished `test` profile [optimized + debuginfo] target(s) in 26.55s
      Running unittests src\lib.rs (target\debug\build\fc_sim_native/a2d991a342aa2855\out\fc_sim_native-a2d991a342aa2855.exe)
 
-running 2 tests
+running 3 tests
 test fm_position_mapping_tests::body_attribute_source_values_map_to_open_football_native_skills ... ok
+test fm_position_mapping_tests::saved_body_attribute_snapshot_cannot_override_current_career_measurements ... ok
 test fm_position_mapping_tests::career_player_body_attribute_float_values_survive_native_roster_injection ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.06s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.07s
 
+
+==================== SAVED PROFILE VS NATIVE PLAYER BODY CHECK ====================
+BODY_MEASUREMENT_MATCH=PASS height_cm=200 weight_kg=110

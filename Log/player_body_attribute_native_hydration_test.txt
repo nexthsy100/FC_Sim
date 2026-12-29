@@ -1,10 +1,11 @@
    Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
-    Finished `test` profile [optimized + debuginfo] target(s) in 22.32s
+    Finished `test` profile [optimized + debuginfo] target(s) in 26.55s
      Running unittests src\lib.rs (target\debug\build\fc_sim_native/a2d991a342aa2855\out\fc_sim_native-a2d991a342aa2855.exe)
 
-running 2 tests
+running 3 tests
 test fm_position_mapping_tests::body_attribute_source_values_map_to_open_football_native_skills ... ok
+test fm_position_mapping_tests::saved_body_attribute_snapshot_cannot_override_current_career_measurements ... ok
 test fm_position_mapping_tests::career_player_body_attribute_float_values_survive_native_roster_injection ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.06s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.07s
 
