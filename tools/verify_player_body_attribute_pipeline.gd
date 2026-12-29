@@ -87,6 +87,43 @@ func _run() -> void:
 	if float(tall_technical.get("heading", 0.0)) <= float(short_technical.get("heading", 0.0)):
 		_fail("height_modifier_heading_direction_invalid")
 		return
+	# Explicit two-axis A/B matrix: compare one body measurement at a time
+	# at both endpoints of the other measurement. This makes the observed
+	# modifier deltas visible without mutating the saved career profile.
+	print("[PlayerBodyPipeline] STAGE=BODY_MODIFIER_AB_MATRIX")
+	for test_height in [160, 200]:
+		var light: Dictionary = profile_store.call("preview_body_attributes", test_height, 55)
+		var heavy: Dictionary = profile_store.call("preview_body_attributes", test_height, 110)
+		var light_physical: Dictionary = light.get("physical", {})
+		var heavy_physical: Dictionary = heavy.get("physical", {})
+		var strength_delta := float(heavy_physical.get("strength", 0.0)) - float(light_physical.get("strength", 0.0))
+		var acceleration_delta := float(heavy_physical.get("acceleration", 0.0)) - float(light_physical.get("acceleration", 0.0))
+		var agility_delta := float(heavy_physical.get("agility", 0.0)) - float(light_physical.get("agility", 0.0))
+		var balance_delta := float(heavy_physical.get("balance", 0.0)) - float(light_physical.get("balance", 0.0))
+		if strength_delta <= 0.0 or acceleration_delta >= 0.0 or agility_delta >= 0.0 or balance_delta >= 0.0:
+			_fail("weight_ab_delta_invalid_at_height:" + str(test_height))
+			return
+		print("[PlayerBodyPipeline] BODY_AB_WEIGHT height_cm=", test_height,
+			" weight_55_to_110_delta strength=", strength_delta,
+			" acceleration=", acceleration_delta,
+			" agility=", agility_delta,
+			" balance=", balance_delta)
+	for test_weight in [55, 110]:
+		var short_body: Dictionary = profile_store.call("preview_body_attributes", 160, test_weight)
+		var tall_body: Dictionary = profile_store.call("preview_body_attributes", 200, test_weight)
+		var short_body_physical: Dictionary = short_body.get("physical", {})
+		var tall_body_physical: Dictionary = tall_body.get("physical", {})
+		var short_body_technical: Dictionary = short_body.get("technical", {})
+		var tall_body_technical: Dictionary = tall_body.get("technical", {})
+		var jumping_delta := float(tall_body_physical.get("jumping_reach", 0.0)) - float(short_body_physical.get("jumping_reach", 0.0))
+		var heading_delta := float(tall_body_technical.get("heading", 0.0)) - float(short_body_technical.get("heading", 0.0))
+		if jumping_delta <= 0.0 or heading_delta <= 0.0:
+			_fail("height_ab_delta_invalid_at_weight:" + str(test_weight))
+			return
+		print("[PlayerBodyPipeline] BODY_AB_HEIGHT weight_kg=", test_weight,
+			" height_160_to_200_delta jumping_reach=", jumping_delta,
+			" heading=", heading_delta)
+	print("[PlayerBodyPipeline] BODY_AB_MATRIX=PASS comparisons=4 profile_mutated=false")
 	print("[PlayerBodyPipeline] BODY_MODIFIERS=PASS height_cm=160..200 weight_kg=55..110",
 		" weight_changes=strength,acceleration,agility,balance",
 		" height_changes=jumping_reach,heading")
