@@ -28,9 +28,12 @@ fn parse_input(row: &Value) -> Result<(ShotDecisionInput, String), String> {
     if integer(row, "schema_version")? != 2 {
         return Err("shared Rust replay currently requires schema_version=2".into());
     }
-    let baseline = text(row, "baseline_outcome")?.to_ascii_uppercase();
-    if !matches!(baseline.as_str(), "SHOOT" | "PASS" | "HOLD") {
-        return Err("baseline_outcome must be SHOOT, PASS, or HOLD".into());
+    let baseline_value = row.get("baseline_outcome").and_then(Value::as_str)
+        .map(str::to_ascii_uppercase);
+    if let Some(value) = &baseline_value {
+        if !matches!(value.as_str(), "SHOOT" | "PASS" | "HOLD") {
+            return Err("baseline_outcome must be SHOOT, PASS, or HOLD".into());
+        }
     }
     let shots_so_far = u32::try_from(integer(row, "shots_so_far")?)
         .map_err(|_| "shots_so_far exceeds u32".to_string())?;
@@ -70,6 +73,9 @@ fn parse_input(row: &Value) -> Result<(ShotDecisionInput, String), String> {
     if input.distance < 0.0 || input.striking_range <= 0.0 || input.bar_population < 0.0 {
         return Err("distance, striking_range, or bar_population is outside valid range".into());
     }
+    let baseline = baseline_value.unwrap_or_else(|| {
+        outcome_name(ShotDecisionMath::evaluate(input, ShotDecisionParameters::default()).outcome).to_string()
+    });
     Ok((input, baseline))
 }
 fn outcome_name(outcome: ShotRollOutcome) -> &'static str {
