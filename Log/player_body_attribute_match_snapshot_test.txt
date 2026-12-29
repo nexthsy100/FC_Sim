@@ -1,0 +1,9 @@
+   Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
+    Finished `test` profile [optimized + debuginfo] target(s) in 34.27s
+     Running unittests src\lib.rs (target\debug\build\fc_sim_native/a2d991a342aa2855\out\fc_sim_native-a2d991a342aa2855.exe)
+
+running 1 test
+test fm_position_mapping_tests::career_player_body_attributes_reach_open_football_match_player_snapshot ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 62 filtered out; finished in 0.05s
+
