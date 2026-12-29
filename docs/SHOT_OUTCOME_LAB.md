@@ -91,6 +91,19 @@ python tools/shot_outcome_lab/prepare_eligible_inputs.py
 
 The workflow runs the production-core Rust Outcome unit tests and uploads `Log/shot_outcome_eligible_inputs.jsonl` and `Log/shot_outcome_eligibility_report.json`. No full match simulation, Godot launch, native rebuild, or main-branch merge is performed.
 
+## Live observation capture and average extraction
+
+The production match path now emits structured `match-logs` observations without changing the save decision or consuming additional random numbers:
+
+- `SHOT_OUTCOME_INPUT`: one record for each accepted shot, keyed by `shooter_id:struck_tick`. Includes shot type, minute, distance, shooter condition, pressure at 5u/10u/24u, shot clarity, clear-shot flag, sprint flag, goalkeeper distance, attacker skill inputs, selection/execution profile and xG.
+- `SHOT_OUTCOME_SAVE`: the actual SaveModel physics inputs and draw, including goalkeeper ID, condition, jadedness, effective handling/reflexes/concentration/punching/strength, ball speed, reach geometry, reach ratio, speed penalty, settle, goalkeeper skill composite, shooter threat and environment handling delta.
+- `SHOT_OUTCOME_DEFLECTION`: the actual deflection probability, draw and result when the physics roll is beaten.
+- `SHOT_OUTCOME_HANDLING`: the lapse/howler and post-contact held / safe-parry / spill probabilities and draw.
+
+`tools/shot_outcome_lab/extract_live_observations.py` joins records by `shot_id` and produces observed means and outcome counts. It reads only existing text logs; missing observations remain missing. With no instrumented match log it reports `NO_LIVE_OBSERVATIONS_YET` rather than creating defaults. Its self-test is included in the Outcome audit workflow.
+
+This is passive instrumentation. It does not start a match or run a simulation. A normal game played with the `match-logs` build is needed before actual shot-time and SaveModel context averages can be calculated. Player ability averages can be generated immediately from the runtime roster, independently of these live observations.
+
 ## Actual live save resolution — important distinction
 
 The source audit confirms that the live shot path is **not** two independent save-probability rolls. `Ball::roll_save` performs the one physics-layer save adjudication using `SaveModel::save_probability`. If the keeper makes contact, `save_handling_plan` then resolves what happens to that save: held/caught, safe parry, or spill, with handling, concentration, punching, strength, shot pace, reach stretch, weather/rebound context and lapse/appetite terms. If the physics roll is beaten, the resolver may still apply its separate deflection branch. The goalkeeper `Catching` and `Diving` states explicitly say a live shot belongs to the ball's save model and must not roll a second catch/save chance; those states gather or carry the ball after the physics resolver hands it over.
