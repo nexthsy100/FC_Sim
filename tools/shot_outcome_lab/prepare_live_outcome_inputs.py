@@ -167,7 +167,10 @@ def prepare_shot(shot: dict) -> dict:
         "shot_profile": shot_profile,
         "live_save_model_inputs": save_inputs,
         "live_handling_inputs": handling_inputs if handling else None,
-        "rust_shot_outcome_profile": shot_profile,
+        "rust_shot_outcome_profile": {
+            **{name: shot_profile[name] for name in SHOT_PROFILE_FIELDS},
+            "shot_type": shot_profile["shot_type"],
+        },
         "rust_shot_outcome_input": rust_outcome_input,
         "observed_outcome": {
             "actual_result": shot.get("actual_result"),
