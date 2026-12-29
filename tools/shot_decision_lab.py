@@ -202,7 +202,7 @@ def main() -> int:
     try:
         if args.self_test:
             row = {
-                "schema_version": 1, "final_appetite": 0.50,
+                "schema_version": 1, "final_appetite": 0.78,
                 "bar_shape": 0.52, "bar_population": 1.0,
                 "bar_level": DEFAULT_BASE / REFERENCE_BASE,
                 "final_threshold": 0.82,
