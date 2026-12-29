@@ -177,6 +177,8 @@ def main() -> int:
     print(f"[PASS] ROSTER_PLAYERS={len(roster['players'])}")
     print(f"[PASS] MATCHUP_ROWS={len(rows)}")
     print(f"[PASS] CLUBS={len({r['attacking_club_id'] for r in rows})}")
+    unresolved_gk = sum(row["opponent_goalkeeper_status"] != "MATCHED_RUNTIME_ROSTER_GK" for row in rows)
+    print(f"[INFO] UNRESOLVED_OPPONENT_GK_ROWS={unresolved_gk}")
     print("[INFO] MATCHUP_MODE=FIRST_SCHEDULED_FIXTURE_REFERENCE_NOT_LIVE_MATCH")
     print(f"[INFO] LINEUP_STATUS={lineups['status']}")
     print("[INFO] SHOT_GEOMETRY_PRESSURE_CONDITION=NOT_INFERRED")
