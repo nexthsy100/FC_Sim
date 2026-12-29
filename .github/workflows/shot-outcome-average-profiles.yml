@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Validate average profile aggregation and native skill conversion
+      - name: Validate average profile aggregation, cohort ranking and native skill conversion
         run: python tools/shot_outcome_lab/build_average_profiles.py --self-test
       - name: Build attacker and goalkeeper population profiles
         run: python tools/shot_outcome_lab/build_average_profiles.py
