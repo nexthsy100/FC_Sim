@@ -4,10 +4,10 @@
 //! with the actual goal check.
 //!
 //! Real football rule the ball is restarted by the team that did NOT
-//! last touch the ball. If we have no record of a touch (kickoff /
-//! genuine bug) we fall back to the team currently holding ownership;
-//! if even that is missing, we leave the boundary inset as the safety
-//! net for `check_boundary_collision`.
+//! last touch the ball. Resolve the recorded team ID first (it survives
+//! ownership release), then the touching player, previous owner and current
+//! owner. If every source is missing or unresolvable, leave the boundary
+//! inset as the safety net for `check_boundary_collision`.
 
 use crate::PlayerFieldPositionGroup;
 use crate::r#match::PassOriginRestart;
