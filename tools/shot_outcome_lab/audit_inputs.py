@@ -7,6 +7,7 @@ It deliberately refuses to invent opponent keepers, shot geometry, or pressure c
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 from collections import Counter
 from pathlib import Path
@@ -17,13 +18,13 @@ REQUIRED_ATTACKER_SKILLS = {
     "composure", "decisions", "concentration", "balance", "agility", "strength",
 }
 REQUIRED_OUTCOME_CONTEXT = {
-    "opponent_goalkeeper_id", "shot_type", "condition_pct",
+    "shot_type", "condition_pct",
     "pressure_count_5u", "pressure_count_10u", "shot_clarity",
     "has_clear_shot", "gk_distance", "shot_difficulty",
 }
 
 
-def audit(roster_path: Path, corpus_path: Path) -> tuple[list[str], list[str], dict]:
+def audit(roster_path: Path, corpus_path: Path, matchups_path: Path) -> tuple[list[str], list[str], dict]:
     roster_data = json.loads(roster_path.read_text(encoding="utf-8-sig"))
     players = roster_data.get("players") if isinstance(roster_data, dict) else None
     if not isinstance(players, list) or not players:
@@ -44,6 +45,7 @@ def audit(roster_path: Path, corpus_path: Path) -> tuple[list[str], list[str], d
     missing_skill_fields = Counter()
     missing_context_fields = Counter()
     first_player = None
+    opportunity_keys = set()
     with corpus_path.open("r", encoding="utf-8-sig") as stream:
         for line_no, line in enumerate(stream, 1):
             if not line.strip():
@@ -54,6 +56,13 @@ def audit(roster_path: Path, corpus_path: Path) -> tuple[list[str], list[str], d
                 errors.append(f"line {line_no}: invalid JSON: {exc}")
                 continue
             pid = str(row.get("player_id", ""))
+            opportunity_key = row.get("opportunity_key")
+            if not isinstance(opportunity_key, str) or not opportunity_key.strip():
+                errors.append(f"line {line_no}: missing opportunity_key")
+            elif opportunity_key in opportunity_keys:
+                errors.append(f"line {line_no}: duplicate opportunity_key {opportunity_key!r}")
+            else:
+                opportunity_keys.add(opportunity_key)
             if pid not in roster:
                 errors.append(f"line {line_no}: player_id {pid!r} is not in runtime roster")
             if rows % SCENARIOS_PER_PLAYER == 0:
@@ -85,6 +94,24 @@ def audit(roster_path: Path, corpus_path: Path) -> tuple[list[str], list[str], d
         blockers.append("Shot outcome context is missing: " + ", ".join(sorted(missing_context_fields)))
     if not goalkeepers:
         errors.append("runtime roster contains no goalkeepers")
+    matchup_by_player = {}
+    with matchups_path.open("r", encoding="utf-8-sig", newline="") as stream:
+        for line_no, row in enumerate(csv.DictReader(stream), 2):
+            pid = row.get("player_id", "")
+            if not pid or pid in matchup_by_player:
+                errors.append(f"matchup CSV line {line_no}: missing or duplicate player_id {pid!r}")
+                continue
+            keeper = roster.get(row.get("opponent_goalkeeper_id", ""))
+            if not keeper or str(keeper.get("position", "")).upper() != "GK":
+                errors.append(f"matchup CSV line {line_no}: opponent goalkeeper is not a runtime GK")
+            elif str(keeper.get("club_id")) != row.get("opponent_club_id"):
+                errors.append(f"matchup CSV line {line_no}: opponent goalkeeper club mismatch")
+            if row.get("matchup_mode") != "FIRST_SCHEDULED_FIXTURE_REFERENCE_NOT_LIVE_MATCH":
+                errors.append(f"matchup CSV line {line_no}: unexpected matchup provenance")
+            matchup_by_player[pid] = row
+    missing_matchups = sorted(set(block_count) - set(matchup_by_player))
+    if missing_matchups:
+        blockers.append(f"{len(missing_matchups)} corpus players have no reference fixture/opponent-GK mapping.")
     if not blockers and not errors:
         blockers.append("Decision replay outcomes still need an explicit stable opportunity-index join before outcome aggregation.")
     report = {
@@ -92,6 +119,10 @@ def audit(roster_path: Path, corpus_path: Path) -> tuple[list[str], list[str], d
         "roster_goalkeepers": len(goalkeepers),
         "corpus_rows": rows,
         "unique_corpus_players": len(block_count),
+        "unique_opportunity_keys": len(opportunity_keys),
+        "reference_matchup_players": len(matchup_by_player),
+        "corpus_players_missing_reference_matchup": len(missing_matchups),
+        "reference_matchup_mode": "FIRST_SCHEDULED_FIXTURE_REFERENCE_NOT_LIVE_MATCH",
         "expected_rows": len(block_count) * SCENARIOS_PER_PLAYER,
         "attacker_skill_missing_counts": dict(sorted(missing_skill_fields.items())),
         "outcome_context_missing_counts": dict(sorted(missing_context_fields.items())),
@@ -107,9 +138,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--roster", default="data/k_league_2027/runtime_players.json")
     parser.add_argument("--corpus", default="Log/shot_player_decision_inputs.jsonl")
+    parser.add_argument("--matchups", default="Log/shot_outcome_reference_matchups.csv")
     parser.add_argument("--report", default="Log/shot_outcome_input_audit.json")
     args = parser.parse_args()
-    errors, blockers, report = audit(Path(args.roster), Path(args.corpus))
+    errors, blockers, report = audit(Path(args.roster), Path(args.corpus), Path(args.matchups))
     target = Path(args.report)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
