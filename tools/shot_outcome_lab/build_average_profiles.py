@@ -11,8 +11,12 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import sys
 from pathlib import Path
 from statistics import mean, median
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from shot_player_skill_lab import native_skill
 
 ATTACKER_SKILLS = {
     "technical": ("finishing", "technique", "long_shots", "first_touch"),
@@ -80,11 +84,7 @@ def make_profile(players: list[dict], spec: dict[str, tuple[str, ...]], excluded
         }
 
     all_values = [entry[2] for entry in ranked]
-    return {
-        "player_count": len(ranked),
-        "ranking": "MEAN_OF_MONOTONIC_ABILITY_FIELDS_PER_PLAYER",
-        "ranking_skill_fields": [f"{group}.{name}" for group, name in ranking_fields],
-        "quartile_cohort_size": cohort_size,
+    source_profiles = {
         "mean": averages(ranked),
         "median": {
             key: round(median(values[key] for values in all_values), 6)
@@ -92,6 +92,21 @@ def make_profile(players: list[dict], spec: dict[str, tuple[str, ...]], excluded
         },
         "lower_quartile_mean": averages(cohorts["lower_quartile_mean"]),
         "upper_quartile_mean": averages(cohorts["upper_quartile_mean"]),
+    }
+    engine_profiles = {
+        profile_name: {
+            key: round(native_skill(value), 6)
+            for key, value in values.items()
+        }
+        for profile_name, values in source_profiles.items()
+    }
+    return {
+        "player_count": len(ranked),
+        "ranking": "MEAN_OF_MONOTONIC_ABILITY_FIELDS_PER_PLAYER",
+        "ranking_skill_fields": [f"{group}.{name}" for group, name in ranking_fields],
+        "quartile_cohort_size": cohort_size,
+        "source_scale_1_to_99": source_profiles,
+        "engine_scale_1_to_20": engine_profiles,
         "skill_fields": [f"{group}.{name}" for group, name in fields],
         "excluded_incomplete_players": excluded_incomplete_players,
     }
@@ -164,10 +179,14 @@ def self_test() -> None:
     assert ap["mean"]["technical.finishing"] > ap["lower_quartile_mean"]["technical.finishing"]
     assert kp["upper_quartile_mean"]["goalkeeping.reflexes"] > kp["mean"]["goalkeeping.reflexes"]
     assert kp["mean"]["goalkeeping.reflexes"] > kp["lower_quartile_mean"]["goalkeeping.reflexes"]
+    assert abs(native_skill(1) - 1.0) < 1e-9
+    assert abs(native_skill(99) - 20.0) < 1e-9
+    assert ap["engine_scale_1_to_20"]["upper_quartile_mean"]["technical.finishing"] > ap["engine_scale_1_to_20"]["mean"]["technical.finishing"]
     print("[PASS] separate attacker and goalkeeper populations")
     print("[PASS] roster mean, median and upper/lower quartile cohort means")
     print("[PASS] upper/lower cohorts are derived from real player skill profiles")
     print("[PASS] no missing-value imputation")
+    print("[PASS] source 1..99 averages converted with the native 1..20 mapping")
 
 
 def main() -> int:
