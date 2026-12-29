@@ -1,5 +1,6 @@
-//! Offline shot-outcome calculation built from the same production shot profile
-//! and goalkeeper physics save curve used by the match engine.
+//! Offline shot-outcome calculation built from the same production shot profile,
+//! goalkeeper physics save curve, deflection branch and post-contact handling
+//! distribution used by the match engine.
 //!
 //! This is a conditional outcome calculator, not a match simulator. It requires
 //! the exact save-model terms measured by the live trajectory/reach path; it
@@ -42,12 +43,19 @@ pub struct LiveHandlingInputs {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ShotHandlingResult {
+    /// Conditional on a keeper contact and no ActionLapse.
     pub catch_probability_if_no_lapse: f32,
+    /// Conditional on a keeper contact and no ActionLapse.
     pub safe_parry_probability_if_no_lapse: f32,
+    /// Conditional on a keeper contact and no ActionLapse.
     pub spill_probability_if_no_lapse: f32,
+    /// Population probability after lapse/howler risk, conditional on contact.
     pub held_probability_after_lapse: f32,
+    /// Population probability after lapse/howler risk, conditional on contact.
     pub safe_parry_probability_after_lapse: f32,
+    /// Population probability after lapse/howler risk, conditional on contact.
     pub spill_probability_after_lapse: f32,
+    /// Population probability after lapse/howler risk, conditional on contact.
     pub howler_probability_after_lapse: f32,
 }
 
