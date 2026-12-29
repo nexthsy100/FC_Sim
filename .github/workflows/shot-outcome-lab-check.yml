@@ -77,6 +77,10 @@ jobs:
         run: python tools/shot_outcome_lab/extract_live_observations.py --self-test
       - name: Extract observed shot and SaveModel averages from available logs
         run: python tools/shot_outcome_lab/extract_live_observations.py
+      - name: Validate keyed live shot outcome ledger
+        run: python tools/shot_outcome_lab/build_live_shot_ledger.py --self-test
+      - name: Build shot-level ledger from actual match events
+        run: python tools/shot_outcome_lab/build_live_shot_ledger.py
       - name: Validate pre-shot and post-shot audit contract
         run: python tools/shot_outcome_lab/audit_inputs.py --self-test
       - name: Audit outcome inputs
@@ -90,6 +94,7 @@ jobs:
             Log/shot_outcome_input_audit.json
             Log/shot_outcome_average_profiles.json
             Log/shot_outcome_live_observation_averages.json
+            Log/shot_outcome_live_shot_ledger.json
             Log/shot_outcome_reference_matchups.csv
             Log/shot_outcome_decision_profile.csv
             Log/shot_outcome_decision_opportunities.csv
