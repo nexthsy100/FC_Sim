@@ -501,7 +501,7 @@ impl Ball {
         &mut self,
         gk_id: u32,
         spot: Vector3<f32>,
-        runs_out: bool,
+        _runs_out: bool,
         context: &MatchContext,
         players: &[MatchPlayer],
         events: &mut EventCollection,
@@ -525,21 +525,16 @@ impl Ball {
                 spot.x,
                 spot.y,
                 keeper.map(|p| (p.position - spot).norm()).unwrap_or(f32::INFINITY),
-                runs_out,
+                _runs_out,
                 self.current_owner,
             );
         }
-        // How far he has to come. Read BEFORE anything is mutated, and used
-        // for real — it sets how long the ball waits for him.
-        let walk = players
-            .iter()
-            .find(|p| p.id == gk_id)
-            .map(|p| (p.position - spot).magnitude())
-            .unwrap_or(0.0);
+        // Record the award, but count no fetch distance: the keeper and
+        // ball are staged together and there is no walk phase.
         #[cfg(feature = "match-logs")]
         self.note_goal_kick_end();
         #[cfg(feature = "match-logs")]
-        RestartCensus::note_goal_kick(walk);
+        RestartCensus::note_goal_kick(0.0);
 
         // The referee has awarded the dead ball: discard the remaining
         // out-of-play trajectory and place it at the legal restart spot.
