@@ -183,7 +183,8 @@ def main() -> int:
         if player.get("is_real_player") is False:
             continue
         pid = str(player.get("player_id", ""))
-        raw, mapped = skill_values(player, states.get(pid))
+        state = states.get(pid) or {}
+        raw, mapped = skill_values(player, state)
         for distance in DISTANCES_M:
             result = calculate(mapped, distance)
             rows.append({
@@ -193,7 +194,7 @@ def main() -> int:
                 **{f"source_{k}": raw[k] for k in SKILL_KEYS},
                 **{f"mapped_{k}": f"{mapped[k]:.4f}" for k in SKILL_KEYS},
                 **result,
-                "skill_source": "career_of_player_skills_override" if states.get(pid, {}).get("of_player_skills") else "runtime_source_attributes",
+                "skill_source": "career_of_player_skills_override" if state.get("of_player_skills") else "runtime_source_attributes",
             })
     if not rows:
         raise ValueError("no real players found in runtime roster")
