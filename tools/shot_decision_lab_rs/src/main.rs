@@ -226,17 +226,17 @@ fn validate_parameters(p: ShotDecisionParameters) -> Result<(), String> {
 }
 fn run_parameter_effects(rows: &[(ShotDecisionInput, String)], path: &str) -> Result<(), String> {
     let cases: [(&str, f32, fn(ShotDecisionParameters) -> ShotDecisionParameters); 11] = [
-        ("shot_bar_base", 0.800, |mut p| { p.shot_bar_base = 0.800; p }),
-        ("shot_settle_ms", 780000.0, |mut p| { p.shot_settle_ms = 780000; p }),
-        ("first_time_cost", 0.740, |mut p| { p.first_time_cost = 0.740; p }),
-        ("stretch_cost", 0.420, |mut p| { p.stretch_cost = 0.420; p }),
-        ("box_relief", 0.235, |mut p| { p.box_relief = 0.235; p }),
-        ("close_range_relief", 0.480, |mut p| { p.close_range_relief = 0.480; p }),
-        ("long_range_relief", 0.155, |mut p| { p.long_range_relief = 0.155; p }),
-        ("long_range_floor", 0.190, |mut p| { p.long_range_floor = 0.190; p }),
-        ("history_start_shots", 15.0, |mut p| { p.history_start_shots = 15; p }),
-        ("history_step_penalty", 0.037, |mut p| { p.history_step_penalty = 0.037; p }),
-        ("history_floor", 0.375, |mut p| { p.history_floor = 0.375; p }),
+        ("shot_bar_base", 0.760, |mut p| { p.shot_bar_base = 0.760; p }),
+        ("shot_settle_ms", 600000.0, |mut p| { p.shot_settle_ms = 600000; p }),
+        ("first_time_cost", 0.600, |mut p| { p.first_time_cost = 0.600; p }),
+        ("stretch_cost", 0.350, |mut p| { p.stretch_cost = 0.350; p }),
+        ("box_relief", 0.260, |mut p| { p.box_relief = 0.260; p }),
+        ("close_range_relief", 0.550, |mut p| { p.close_range_relief = 0.550; p }),
+        ("long_range_relief", 0.180, |mut p| { p.long_range_relief = 0.180; p }),
+        ("long_range_floor", 0.150, |mut p| { p.long_range_floor = 0.150; p }),
+        ("history_start_shots", 16.0, |mut p| { p.history_start_shots = 16; p }),
+        ("history_step_penalty", 0.030, |mut p| { p.history_step_penalty = 0.030; p }),
+        ("history_floor", 0.450, |mut p| { p.history_floor = 0.450; p }),
     ];
     let output = Path::new(path);
     if let Some(parent) = output.parent() {
@@ -244,7 +244,7 @@ fn run_parameter_effects(rows: &[(ShotDecisionInput, String)], path: &str) -> Re
     }
     let file = File::create(output).map_err(|e| e.to_string())?;
     let mut writer = BufWriter::new(file);
-    writeln!(writer, "parameter,candidate_value,opportunities,shoot_delta,pass_delta,hold_delta,decision_flips,mean_appetite_delta,mean_threshold_delta")
+    writeln!(writer, "parameter,comparison_value,opportunities,shoot_delta,pass_delta,hold_delta,decision_flips,mean_appetite_delta,mean_threshold_delta")
         .map_err(|e| e.to_string())?;
     let baseline_parameters = candidate_default();
     for (name, value, change) in cases {
@@ -276,7 +276,7 @@ fn run_parameter_effects(rows: &[(ShotDecisionInput, String)], path: &str) -> Re
     }
     writer.flush().map_err(|e| e.to_string())?;
     println!("[PASS] PARAMETER_EFFECT_REPORT={path}");
-    println!("[INFO] EFFECT_METHOD=ONE_PARAMETER_AT_A_TIME_FROM_FC_SIM_DEFAULT");
+    println!("[INFO] EFFECT_METHOD=ONE_PARAMETER_AT_A_TIME_FROM_CANDIDATE_DEFAULT");
     Ok(())
 }
 
