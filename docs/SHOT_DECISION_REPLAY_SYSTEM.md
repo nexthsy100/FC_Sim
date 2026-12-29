@@ -75,10 +75,10 @@ Extend coverage only when the live and replay paths share the same pure calculat
 ## Implementation stages
 
 1. **Capture schema and exporter:** versioned JSONL, one record per unique opportunity, all three outcomes, bounded collection.
-2. **Shared pure evaluator:** extract production appetite/threshold calculations without changing their formulas or call order.
-3. **Fixture replay tests:** load a committed, anonymized baseline fixture; assert baseline identity and deterministic replay.
-4. **Parameter matrix report:** compare candidate values without a match run; output a concise report to `Log`.
-5. **Runtime verification:** run focused Rust tests and native checks. A real match is needed only once to capture/refresh the baseline fixture and once for final gameplay validation after a meaningful change.
+2. **Shared pure evaluator:** implemented in `core::shot_decision_math::ShotDecisionMath`; the live adapter and offline Rust runner now call the same calculations.
+3. **Fixture replay tests:** the runner checks the default `0.820 / 900000 ms` baseline outcomes against the fixture and fails on mismatches. A real anonymized match fixture and broader numeric tolerance checks remain future work.
+4. **Parameter matrix report:** implemented in the standalone Rust runner; writes candidate counts, rates, flips and mean appetite/threshold to `Log`.
+5. **Runtime verification:** pending execution of `tools\\verify_shot_decision_lab.bat` on Windows. A real match is still not required for the focused offline verification.
 
 ## Implementation status
 
@@ -92,7 +92,7 @@ The existing `HelperDiag` opportunity aggregation now has:
 
 This is an API inside the `match-logs` diagnostic feature, not yet an automatically persisted `Log/*.jsonl` artifact. The match-end caller/export path still needs to invoke the snapshot and write it to the configured log directory. No runtime or compiler verification has been claimed for this change.
 
-Schema v1 is deliberately marked as a diagnostic snapshot rather than a complete replay fixture. It does not yet preserve every raw input required to recompute all appetite terms, nor does it capture hard-gate and sight-gate rejections. The first replay candidate should therefore be limited to `shot_bar_base`, using the recorded terminal appetite and the captured threshold components; `shot_settle_ms`, `FIRST_TIME_COST`, and `STRETCH_COST` remain unsupported until their raw inputs are captured.
+Schema v1 is deliberately marked as a diagnostic snapshot rather than a complete replay fixture. It does not preserve every raw input required to recompute all appetite terms, nor does it capture hard-gate and sight-gate rejections. It remains suitable only for the legacy Shot Bar threshold-only experiment. Schema v2 carries the reached-roll raw/context inputs needed by the shared Rust evaluator for `shot_bar_base` and `shot_settle_ms`; it still does not replay upstream eligibility gates or rediscover outlets.
 
 ## Non-goals
 
@@ -103,11 +103,11 @@ Schema v1 is deliberately marked as a diagnostic snapshot rather than a complete
 - No GitHub Actions unless explicitly approved.
 
 
-## Offline calculator — first executable slice
+## Offline calculator — legacy Python mirror
 
-tools/shot_decision_lab.py is a standalone Python standard-library program. It does not load the match engine, initialize a match, advance time, or write career/match state.
+`tools/shot_decision_lab.py` is a standalone Python standard-library program retained for backwards-compatible syntax and self-tests. It does not load the match engine, initialize a match, advance time, or write career/match state. Its formulas are a provisional mirror only; use the standalone Rust runner below as the authoritative replay because it calls the same production functions as the live engine.
 
-Current supported experiment: shot_bar_base only. It reuses the captured terminal appetite and the bar-shape/population components to recalculate the threshold for multiple candidate bases. The non-shot branch is held at the recorded PASS/HOLD outcome; a candidate that clears the bar becomes SHOOT. This is intentionally not presented as a full re-evaluation of every live decision gate.
+The first Python slice supported `shot_bar_base` only. Schema v2 later added a mirrored Appetite/Settle calculation, but those Python calculations are not parity-certified.
 
 Before a JSONL record is used, the program checks that bar_shape * bar_level * bar_population (including the production floor) reconstructs final_threshold within 0.00015. Records whose component snapshot came from a different tick are rejected instead of producing misleading counterfactuals.
 
@@ -119,14 +119,13 @@ Usage:
 
 The interactive mode accepts one captured appetite, bar shape, population scale and baseline outcome. Batch mode uses one fixed JSONL dataset for every candidate and writes counts, rates, flips and mean appetite-to-threshold gap to CSV.
 
-Current limitations:
-- The engine snapshot API is still in-memory; no automatic JSONL file is written at match end yet. Batch mode becomes useful once a schema-v1 snapshot is exported.
-- This calculator does not yet recompute appetite from raw football inputs, nor simulate hard/sight gates or independently rediscover pass outlets.
-- shot_settle_ms, first-time/stretched costs and other internal constants are not supported yet.
-- The component consistency guard may reject current schema-v1 records when their stored components and terminal threshold were sampled on different ticks. That is safer than claiming a false replay.
-- This is a Python CLI calculator, not yet a Godot settings screen or GUI.
+Python-specific limitations:
+- Python mirrors formulas and must not be used to certify engine parity.
+- Schema-v1 component checks apply only to its threshold-only replay.
+- The full match-end JSONL exporter is still not connected, and schema-v2 does not yet capture upstream hard/sight-gate rejections or independently rediscover pass outlets.
+- This is a command-line tool, not a Godot settings screen or GUI.
 
-The next stage is to move the pure live shot-bar calculation into a shared production module and make the offline tool call that exact implementation; then expand captured raw inputs and parameter coverage. No balance default was changed.
+No balance default was changed as part of this implementation.
 
 
 ## Schema v2 — appetite and settle-time counterfactuals
