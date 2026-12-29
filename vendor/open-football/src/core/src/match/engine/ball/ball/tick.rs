@@ -922,9 +922,21 @@ impl Ball {
             ShotEnd::TimedOut => "timed_out",
             ShotEnd::Superseded => "superseded",
         };
+        let shooter_id = self.last_shot_shooter_id.unwrap_or(0);
+        let shot_tick = self.last_shot_struck_tick;
+        let keeper_id = if matches!(end, ShotEnd::Keeper) {
+            self.current_owner.unwrap_or(0)
+        } else {
+            0
+        };
         println!(
-            "[FC_Sim][ShotFate] tick={} outcome={} distance_m={:.2}",
+            "[FC_Sim] SHOT_OUTCOME_FATE shot_id={}:{} shooter={} goalkeeper={} tick={} minute={} outcome={} distance_m={:.2}",
+            shooter_id,
+            shot_tick,
+            shooter_id,
+            keeper_id,
             context.current_tick(),
+            context.total_match_time / 60_000,
             outcome,
             self.census_shot_dist * 0.125,
         );

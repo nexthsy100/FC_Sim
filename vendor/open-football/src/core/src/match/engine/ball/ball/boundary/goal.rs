@@ -1123,6 +1123,17 @@ impl Ball {
         // kick against the side he made it against. Same last-toucher
         // test `check_wide_of_goal` has always used, and the same award.
         let last_toucher_side = self.restart_last_touch_side(players);
+        #[cfg(feature = "match-logs")]
+        if self.census_shot_live && last_toucher_side != Some(defending_side) {
+            println!(
+                "[FC_Sim] SHOT_OUTCOME_MISS shot_id={}:{} shooter={} tick={} minute={} result=OFF_TARGET miss_type=OVER_BAR",
+                self.last_shot_shooter_id.unwrap_or(0),
+                self.last_shot_struck_tick,
+                self.last_shot_shooter_id.unwrap_or(0),
+                context.current_tick(),
+                context.total_match_time / 60_000,
+            );
+        }
         if last_toucher_side == Some(defending_side) {
             let attacking_side = match defending_side {
                 PlayerSide::Left => PlayerSide::Right,
@@ -1291,6 +1302,18 @@ impl Ball {
             .and_then(|p| p.side);
 
         let is_corner = last_toucher_side == Some(defending_side);
+
+        #[cfg(feature = "match-logs")]
+        if self.census_shot_live && !is_corner {
+            println!(
+                "[FC_Sim] SHOT_OUTCOME_MISS shot_id={}:{} shooter={} tick={} minute={} result=OFF_TARGET miss_type=WIDE",
+                self.last_shot_shooter_id.unwrap_or(0),
+                self.last_shot_struck_tick,
+                self.last_shot_shooter_id.unwrap_or(0),
+                context.current_tick(),
+                context.total_match_time / 60_000,
+            );
+        }
 
         #[cfg(feature = "match-logs")]
         self.note_endline_census(is_corner, players);

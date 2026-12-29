@@ -601,6 +601,16 @@ impl Ball {
         // ordering of events in `EventCollection` is no longer load-
         // bearing for stat correctness.
         let block_position = self.position;
+        #[cfg(feature = "match-logs")]
+        println!(
+            "[FC_Sim] SHOT_OUTCOME_BLOCK shot_id={}:{} shooter={} blocker={} tick={} minute={} result=BLOCK",
+            self.last_shot_shooter_id.unwrap_or(0),
+            self.last_shot_struck_tick,
+            self.last_shot_shooter_id.unwrap_or(0),
+            blocker_id,
+            tick,
+            context.total_match_time / 60_000,
+        );
         events.add_ball_event(BallEvent::Blocked(blocker_id, block_position));
 
         if outcome_roll < plan.p_controlled {
