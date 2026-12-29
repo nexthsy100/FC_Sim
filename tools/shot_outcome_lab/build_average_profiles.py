@@ -48,7 +48,7 @@ def valid_player(player: dict, spec: dict[str, tuple[str, ...]]) -> bool:
     )
 
 
-def make_profile(players: list[dict], spec: dict[str, tuple[str, ...]]) -> dict:
+def make_profile(players: list[dict], spec: dict[str, tuple[str, ...]], excluded_incomplete_players: int = 0) -> dict:
     fields = flatten_skills(spec)
     ranked = []
     for player in players:
@@ -83,7 +83,7 @@ def make_profile(players: list[dict], spec: dict[str, tuple[str, ...]]) -> dict:
         "lower_quartile_mean": averages(cohorts["lower_quartile_mean"]),
         "upper_quartile_mean": averages(cohorts["upper_quartile_mean"]),
         "skill_fields": [f"{group}.{name}" for group, name in fields],
-        "excluded_incomplete_players": 0,
+        "excluded_incomplete_players": excluded_incomplete_players,
     }
 
 
@@ -97,19 +97,25 @@ def build(roster_path: Path, output_path: Path) -> dict:
     keepers = [p for p in real if str(p.get("position", "")).upper() == "GK"]
     complete_attackers = [p for p in attackers if valid_player(p, ATTACKER_SKILLS)]
     complete_keepers = [p for p in keepers if valid_player(p, GOALKEEPER_SKILLS)]
-    attacker_profile = make_profile(complete_attackers, ATTACKER_SKILLS)
-    goalkeeper_profile = make_profile(complete_keepers, GOALKEEPER_SKILLS)
+    attacker_profile = make_profile(
+        complete_attackers, ATTACKER_SKILLS, len(attackers) - len(complete_attackers)
+    )
+    goalkeeper_profile = make_profile(
+        complete_keepers, GOALKEEPER_SKILLS, len(keepers) - len(complete_keepers)
+    )
     result = {
         "schema_version": 1,
         "source": str(roster_path),
         "source_attribute_scale": "FM_BLOG_1_TO_99",
         "method": "REAL_ROSTER_MEAN_AND_TOP_BOTTOM_QUARTILE_COHORT_MEANS",
         "attacker_population": {
-            "eligible_pool_count": len(attackers),
+            "source_pool_count": len(attackers),
+            "eligible_pool_count": len(complete_attackers),
             "profile": attacker_profile,
         },
         "goalkeeper_population": {
-            "eligible_pool_count": len(keepers),
+            "source_pool_count": len(keepers),
+            "eligible_pool_count": len(complete_keepers),
             "profile": goalkeeper_profile,
         },
         "individual_matchup_required": False,
