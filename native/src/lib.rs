@@ -242,6 +242,21 @@ mod fm_position_mapping_tests {
         assert_eq!(match_player.skills.physical.jumping, player.skills.physical.jumping);
         assert_eq!(match_player.skills.physical.strength, player.skills.physical.strength);
         assert_eq!(match_player.skills.technical.heading, player.skills.technical.heading);
+
+        // The match engine does not calculate aerial reach from centimetres
+        // directly: the body-adjusted jumping skill is the decision input.
+        // Pin that the actual MatchPlayer reach rule consumes that skill.
+        use open_football_core::r#match::engine::ball::ball::PlayerReach;
+        let mut low_jumper = match_player.clone();
+        low_jumper.skills.physical.jumping = 1.0;
+        let mut high_jumper = match_player.clone();
+        high_jumper.skills.physical.jumping = 20.0;
+        let low_ceiling = PlayerReach::ceiling(&low_jumper, 0);
+        let high_ceiling = PlayerReach::ceiling(&high_jumper, 0);
+        assert!(
+            high_ceiling > low_ceiling,
+            "the live aerial reach ceiling must respond to body-adjusted jumping"
+        );
     }
 
     #[test]
