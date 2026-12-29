@@ -18,7 +18,7 @@
 #![cfg(test)]
 
 use super::goal_celebration_tests::squad;
-use crate::r#match::engine::ball::ball::{AwaitedRestart, RunOff, ThrowIn};
+use crate::r#match::engine::ball::ball::{AwaitedRestart, ThrowIn};
 use crate::r#match::engine::result::Score;
 use crate::r#match::{
     MatchContext, MatchField, MatchPlayerCollection, PlayerSide, events::EventCollection,
