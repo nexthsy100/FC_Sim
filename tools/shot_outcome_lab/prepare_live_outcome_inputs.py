@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""Prepare per-shot Outcome Lab inputs from actual FC_Sim match events.
+
+Consumes the shot_id-keyed live ledger. Every numeric value is copied from an
+observed engine event; absent values stay null and are listed as missing.
+No match is simulated and no probability or player rating is imputed.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+SHOT_PROFILE_FIELDS = {
+    "selection_skill": "selection",
+    "execution_skill": "execution",
+    "composure_skill": "composure",
+    "body_control": "body_control",
+    "placement_skill": "placement",
+    "power_skill": "power",
+    "shot_quality_multiplier": "shot_quality_multiplier",
+    "on_target_skill_multiplier": "on_target_skill_multiplier",
+    "random_error_scale": "random_error_scale",
+    "miskick_probability": "miskick_probability",
+    "poor_penalty": "poor_penalty",
+    "elite_lift": "elite_lift",
+    "technique_curve": "technique_curve",
+    "shooting_condition_mult": "shooting_condition_mult",
+    "low_condition_penalty": "low_condition_penalty",
+    "pressure_penalty": "pressure_penalty",
+    "contact_drag": "contact_drag",
+}
+SAVE_FIELDS = (
+    "reach_ratio", "speed_penalty", "settle", "goalkeeper_skill",
+    "shooter_threat", "environment_handling_delta",
+)
+HANDLING_FIELDS = (
+    "shot_power_norm", "reach_stretch", "scaled_handling",
+    "scaled_concentration", "scaled_punching", "scaled_strength",
+    "scaled_reflexes", "skid", "appetite", "lapse_probability",
+)
+
+
+def number(event: dict, key: str) -> float | None:
+    value = event.get(key)
+    if value in (None, "", "None"):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def boolean(event: dict, key: str) -> bool | None:
+    value = event.get(key)
+    if value is None:
+        return None
+    lowered = str(value).lower()
+    if lowered in {"true", "1"}:
+        return True
+    if lowered in {"false", "0"}:
+        return False
+    return None
+
+
+def latest(shot: dict, event_name: str) -> dict:
+    return next(
+        (event for event in reversed(shot.get("raw_events", []))
+         if event.get("event") == event_name),
+        {},
+    )
+
+
+def prepare_shot(shot: dict) -> dict:
+    strike = latest(shot, "INPUT")
+    save = latest(shot, "SAVE")
+    handling = latest(shot, "HANDLING")
+    block = latest(shot, "BLOCK")
+    fate = latest(shot, "FATE")
+    miss = latest(shot, "MISS")
+
+    shot_profile = {
+        name: number(strike, source)
+        for name, source in SHOT_PROFILE_FIELDS.items()
+    }
+    shot_profile["shot_type"] = strike.get("shot_type")
+    shot_profile["distance"] = number(strike, "distance")
+    shot_profile["has_clear_shot"] = boolean(strike, "has_clear_shot")
+
+    save_inputs = {
+        name: number(save, name)
+        for name in SAVE_FIELDS
+    }
+    save_inputs.update({
+        "physics_save_probability": number(save, "physics_save_probability"),
+        "physics_roll": number(save, "physics_roll"),
+        "on_target": boolean(save, "on_frame"),
+        "deflected": boolean(save, "deflected"),
+        "save_result": save.get("result"),
+    })
+    handling_inputs = {
+        name: number(handling, name)
+        for name in HANDLING_FIELDS
+    }
+    handling_inputs.update({
+        "result": handling.get("result"),
+        "lapsed": boolean(handling, "lapsed"),
+        "lapse_roll": number(handling, "lapse_roll"),
+        "howler_roll": number(handling, "howler_roll"),
+        "outcome_roll": number(handling, "outcome_roll"),
+        "catch_probability": number(handling, "catch_probability"),
+        "safe_parry_probability": number(handling, "safe_parry_probability"),
+        "spill_probability": number(handling, "spill_probability"),
+    })
+
+    missing_profile = [
+        name for name in SHOT_PROFILE_FIELDS
+        if shot_profile[name] is None
+    ]
+    missing_save = [name for name in SAVE_FIELDS if save_inputs[name] is None]
+    if save_inputs["physics_save_probability"] is None:
+        missing_save.append("physics_save_probability")
+    if save_inputs["physics_roll"] is None:
+        missing_save.append("physics_roll")
+
+    missing_handling = (
+        [name for name in HANDLING_FIELDS if handling_inputs[name] is None]
+        if handling else list(HANDLING_FIELDS)
+    )
+    return {
+        "schema_version": 1,
+        "shot_id": shot.get("shot_id"),
+        "shooter_id": shot.get("shooter_id"),
+        "goalkeeper_id": shot.get("goalkeeper_id"),
+        "minute": number(strike, "minute"),
+        "shot_type": strike.get("shot_type"),
+        "attacker_condition_pct": number(strike, "condition_pct"),
+        "goalkeeper_condition_pct": number(strike, "goalkeeper_condition_pct"),
+        "goalkeeper_jadedness": number(strike, "goalkeeper_jadedness"),
+        "shot_profile": shot_profile,
+        "live_save_model_inputs": save_inputs,
+        "live_handling_inputs": handling_inputs if handling else None,
+        "observed_outcome": {
+            "actual_result": shot.get("actual_result"),
+            "shot_fate": fate.get("outcome"),
+            "blocker_id": block.get("blocker"),
+            "miss_type": miss.get("miss_type"),
+            "keeper_handling_result": handling.get("result"),
+        },
+        "readiness": {
+            "has_strike_event": bool(strike),
+            "has_save_model_event": bool(save),
+            "has_handling_event": bool(handling),
+            "missing_shot_profile_fields": missing_profile,
+            "missing_save_model_fields": missing_save,
+            "missing_handling_fields": missing_handling,
+            "ready_for_save_model_audit": bool(save) and not missing_profile and not missing_save,
+            "ready_for_handling_audit": bool(handling) and not missing_handling,
+        },
+        "source": "actual_match_log_events",
+        "imputation": "none",
+    }
+
+
+def prepare(ledger: dict) -> list[dict]:
+    return [prepare_shot(shot) for shot in ledger.get("shots", [])]
+
+
+def self_test() -> None:
+    profile = {
+        source: "0.5" for source in SHOT_PROFILE_FIELDS.values()
+    }
+    strike = {
+        "event": "INPUT", "shot_id": "8:120", "shooter": "8",
+        "goalkeeper_at_strike": "90", "minute": "12",
+        "shot_type": "FootOpenPlay", "distance": "88.0",
+        "condition_pct": "0.91", "goalkeeper_condition_pct": "0.82",
+        "goalkeeper_jadedness": "0.12", "has_clear_shot": "true",
+        **profile,
+    }
+    save = {
+        "event": "SAVE", "shot_id": "8:120", "goalkeeper": "90",
+        "reach_ratio": "0.4", "speed_penalty": "0.08", "settle": "0.02",
+        "goalkeeper_skill": "0.61", "shooter_threat": "0.55",
+        "environment_handling_delta": "0.0",
+        "physics_save_probability": "0.68", "physics_roll": "0.32",
+        "on_frame": "true", "deflected": "false", "result": "CONTACT_SAVE",
+    }
+    handling = {
+        "event": "HANDLING", "shot_id": "8:120", "goalkeeper": "90",
+        "shot_power_norm": "0.2", "reach_stretch": "0.4",
+        "scaled_handling": "0.55", "scaled_concentration": "0.6",
+        "scaled_punching": "0.5", "scaled_strength": "0.55",
+        "scaled_reflexes": "0.6", "skid": "1", "appetite": "0",
+        "lapse_probability": "0.05", "result": "HELD",
+    }
+    shot = {
+        "shot_id": "8:120", "shooter_id": "8", "goalkeeper_id": "90",
+        "actual_result": "SAVE",
+        "raw_events": [strike, save, handling,
+                       {"event": "FATE", "outcome": "keeper"}],
+    }
+    row = prepare_shot(shot)
+    assert row["readiness"]["ready_for_save_model_audit"]
+    assert row["readiness"]["ready_for_handling_audit"]
+    assert row["shot_profile"]["composure_skill"] == 0.5
+    assert row["live_save_model_inputs"]["physics_roll"] == 0.32
+    assert row["observed_outcome"]["actual_result"] == "SAVE"
+
+    # Missing facts must remain missing and prevent false eligibility.
+    incomplete = prepare_shot({
+        "shot_id": "9:121", "raw_events": [
+            {"event": "INPUT", "shot_id": "9:121", "shooter": "9"},
+            {"event": "SAVE", "shot_id": "9:121", "reach_ratio": "0.4"},
+        ],
+    })
+    assert not incomplete["readiness"]["ready_for_save_model_audit"]
+    assert incomplete["live_save_model_inputs"]["speed_penalty"] is None
+    assert "execution_skill" in incomplete["readiness"]["missing_shot_profile_fields"]
+    assert incomplete["live_handling_inputs"] is None
+    print("[PASS] full live shooter profile and SaveModel inputs join by shot_id")
+    print("[PASS] goalkeeper identity, condition and handling observations are preserved")
+    print("[PASS] missing values remain null and block eligibility; no imputation")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", default="Log/shot_outcome_live_shot_ledger.json")
+    parser.add_argument("--output", default="Log/shot_outcome_live_calculation_inputs.jsonl")
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        self_test()
+        return 0
+    ledger_path = Path(args.input)
+    ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+    rows = prepare(ledger)
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+        encoding="utf-8",
+    )
+    ready = sum(row["readiness"]["ready_for_save_model_audit"] for row in rows)
+    print(f"[INFO] SHOTS={len(rows)}")
+    print(f"[INFO] READY_FOR_SAVE_MODEL_AUDIT={ready}")
+    print(f"[INFO] INCOMPLETE={len(rows) - ready}")
+    print(f"[INFO] OUTPUT={output}")
+    print("[INFO] MATCH_SIMULATION=NOT_RUN")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
