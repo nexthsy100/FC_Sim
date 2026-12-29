@@ -19,8 +19,8 @@ DEFAULT_OUTPUT = "Log/shot_outcome_reference_matchups.csv"
 FIELDS = [
     "player_id", "player_name", "player_position", "attacking_club_id",
     "reference_fixture_id", "fixture_date", "competition_id", "round_number",
-    "opponent_club_id", "opponent_goalkeeper_id", "opponent_goalkeeper_name",
-    "matchup_source_status", "matchup_mode",
+    "opponent_club_id", "opponent_goalkeeper_id", "opponent_goalkeeper_name", "opponent_goalkeeper_lineup_id",
+    "opponent_goalkeeper_status", "matchup_source_status", "matchup_mode",
 ]
 
 
@@ -73,12 +73,22 @@ def build_matchups(roster: dict, lineups: dict, schedule: dict) -> list[dict]:
         if opponent_id not in team_by_id:
             raise ValueError(f"{fixture.get('fixture_id')}: no lineup for opponent {opponent_id!r}")
         opponent_team, keeper = team_by_id[opponent_id]
-        keeper_id = str(keeper.get("player_id", ""))
-        roster_keeper = roster_by_id.get(keeper_id)
-        if not keeper_id or roster_keeper is None:
-            raise ValueError(f"{opponent_id}: provisional GK {keeper_id!r} is not in runtime roster")
-        if str(roster_keeper.get("club_id")) != opponent_id or str(roster_keeper.get("position", "")).upper() != "GK":
-            raise ValueError(f"{opponent_id}: lineup GK {keeper_id} does not match runtime roster club/position")
+        lineup_keeper_id = str(keeper.get("player_id", ""))
+        roster_keeper = roster_by_id.get(lineup_keeper_id)
+        if roster_keeper is None:
+            goalkeeper_id = ""
+            goalkeeper_name = ""
+            goalkeeper_status = (
+                "UNRESOLVED_SYNTHETIC_PLACEHOLDER"
+                if keeper.get("fit") == "SYNTHETIC_PLACEHOLDER" or keeper.get("is_real_player") is False
+                else "LINEUP_GK_NOT_IN_RUNTIME_ROSTER"
+            )
+        else:
+            if str(roster_keeper.get("club_id")) != opponent_id or str(roster_keeper.get("position", "")).upper() != "GK":
+                raise ValueError(f"{opponent_id}: lineup GK {lineup_keeper_id} does not match runtime roster club/position")
+            goalkeeper_id = lineup_keeper_id
+            goalkeeper_name = roster_keeper.get("name", keeper.get("name", ""))
+            goalkeeper_status = "MATCHED_RUNTIME_ROSTER_GK"
         rows.append({
             "player_id": player_id,
             "player_name": player.get("name", ""),
@@ -89,8 +99,10 @@ def build_matchups(roster: dict, lineups: dict, schedule: dict) -> list[dict]:
             "competition_id": fixture.get("competition_id", ""),
             "round_number": fixture.get("round_number", ""),
             "opponent_club_id": opponent_id,
-            "opponent_goalkeeper_id": keeper_id,
-            "opponent_goalkeeper_name": keeper.get("name", ""),
+            "opponent_goalkeeper_id": goalkeeper_id,
+            "opponent_goalkeeper_name": goalkeeper_name,
+            "opponent_goalkeeper_lineup_id": lineup_keeper_id,
+            "opponent_goalkeeper_status": goalkeeper_status,
             "matchup_source_status": status,
             "matchup_mode": "FIRST_SCHEDULED_FIXTURE_REFERENCE_NOT_LIVE_MATCH",
         })
@@ -114,6 +126,7 @@ def self_test() -> None:
     assert len(rows) == 3
     by_id = {row["player_id"]: row for row in rows}
     assert by_id["A1"]["opponent_goalkeeper_id"] == "B1"
+    assert by_id["A1"]["opponent_goalkeeper_status"] == "MATCHED_RUNTIME_ROSTER_GK"
     assert by_id["B1"]["opponent_goalkeeper_id"] == "A0"
     assert rows[0]["matchup_mode"] == "FIRST_SCHEDULED_FIXTURE_REFERENCE_NOT_LIVE_MATCH"
     print("[PASS] deterministic fixture-to-opponent-GK mapping")
