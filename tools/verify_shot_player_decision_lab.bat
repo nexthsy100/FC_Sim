@@ -81,7 +81,7 @@ if errorlevel 1 (
 )
 
 echo [8/12] Replay through shared production Rust ShotDecisionMath
-cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_player_decision_inputs.jsonl --profiles candidate_default,fc_sim_default_reference --output Log\shot_player_decision_profiles.csv --effects-output Log\shot_player_decision_parameter_effects.csv --opportunities-output Log\shot_player_decision_opportunities.csv >> "%LOG%" 2>&1
+cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_player_decision_inputs.jsonl --profiles candidate_default,fc_sim_default_reference --require-release-gate true --output Log\shot_player_decision_profiles.csv --effects-output Log\shot_player_decision_parameter_effects.csv --opportunities-output Log\shot_player_decision_opportunities.csv >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
   echo [FAIL] STAGE=PRODUCTION_RUST_REPLAY EXIT_CODE=!CODE!
