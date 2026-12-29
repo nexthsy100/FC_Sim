@@ -998,7 +998,7 @@ impl SaveModel {
 
     /// Full per-shot save probability for the physics roll.
     #[inline]
-    pub(crate) fn save_probability(
+    pub fn save_probability(
         reach_ratio: f32,
         speed_penalty: f32,
         settle: f32,
