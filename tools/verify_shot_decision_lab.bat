@@ -45,8 +45,8 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [5/6] Shared production Rust replay: Open Football, FC_Sim and candidate profiles
-cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_decision_synthetic_v2.jsonl --profiles all --output Log\shot_decision_profiles.csv --effects-output Log\shot_decision_parameter_effects.csv
+echo [5/6] Shared production Rust replay: FC_Sim, midpoint and proposed candidate profiles
+cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_decision_synthetic_v2.jsonl --profiles fc_sim_default,fc_sim_candidate_midpoint,proposed_candidate --output Log\shot_decision_profiles.csv --effects-output Log\shot_decision_parameter_effects.csv
 if errorlevel 1 (
   set "CODE=!errorlevel!"
   echo [FAIL] STAGE=SHARED_RUST_REPLAY EXIT_CODE=!CODE!
