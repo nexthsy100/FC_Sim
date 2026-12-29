@@ -93,6 +93,41 @@ mod fm_position_mapping_tests {
     }
 
     #[test]
+    fn saved_attribute_snapshot_cannot_override_current_career_body_measurements() {
+        use super::build_fm_player_for_selection;
+        let player_doc: serde_json::Value = serde_json::from_str(super::KLEAGUE_PLAYERS_JSON)
+            .expect("runtime player DB parses");
+        let mut row = player_doc["players"].as_array().unwrap().iter()
+            .find(|row| row.get("source_attributes").is_some())
+            .expect("source-attribute player exists").clone();
+        row["is_career_player"] = serde_json::json!(true);
+        row["height_cm"] = serde_json::json!(200.0);
+        row["weight_kg"] = serde_json::json!(110.0);
+        let native_id = row.get("native_id").and_then(super::json_number_to_u64_exact)
+            .expect("runtime player native id");
+        let states = serde_json::json!({
+            (native_id.to_string()): {
+                "of_player_attributes": {
+                    "height": 190,
+                    "weight": 95,
+                    "condition": 9000,
+                    "fitness": 9000
+                }
+            }
+        });
+        let player = build_fm_player_for_selection(&row, &states)
+            .expect("career player restores saved attributes");
+        assert_eq!(player.player_attributes.height, 200,
+            "current career profile height must override stale Open Football snapshot");
+        assert_eq!(player.player_attributes.weight, 110,
+            "current career profile weight must override stale Open Football snapshot");
+        assert_eq!(player.player_attributes.condition, 9000,
+            "unrelated saved physical attributes must still restore");
+        assert_eq!(player.player_attributes.fitness, 9000,
+            "unrelated saved physical attributes must still restore");
+    }
+
+    #[test]
     fn restores_career_player_detailed_position_levels_and_body_measurements() {
         use super::build_fm_player_for_selection;
         let player_doc: serde_json::Value = serde_json::from_str(super::KLEAGUE_PLAYERS_JSON)
@@ -2296,8 +2331,8 @@ fn build_fm_player_for_selection(
             skills.physical.pace, current_ability, potential_ability);
         fc_print!("[FC_Sim][CareerBodySkillRuntime] player={} native_id={} height_cm={} weight_kg={} source_acceleration={:.1} mapped_acceleration={:.3} source_agility={:.1} mapped_agility={:.3} source_balance={:.1} mapped_balance={:.3} source_jumping_reach={:.1} mapped_jumping={:.3} source_strength={:.1} mapped_strength={:.3} source_heading={:.1} mapped_heading={:.3}",
             name, player_id,
-            row.get("height_cm").and_then(|value| value.as_u64()).unwrap_or(180),
-            row.get("weight_kg").and_then(|value| value.as_u64()).unwrap_or(75),
+            row.get("height_cm").and_then(json_number_to_u64_exact).unwrap_or(180),
+            row.get("weight_kg").and_then(json_number_to_u64_exact).unwrap_or(75),
             fm_source_value(row, "physical", "acceleration"), skills.physical.acceleration,
             fm_source_value(row, "physical", "agility"), skills.physical.agility,
             fm_source_value(row, "physical", "balance"), skills.physical.balance,
@@ -2375,6 +2410,11 @@ fn build_fm_player_for_selection(
                 .map_err(|error| format!("Could not restore Open Football attributes for {name} ({player_id}): {error}"))?;
         }
     }
+    // The current career profile is authoritative for body measurements.
+    // Older Open Football snapshots may still contain measurements from the
+    // original roster row; never let those stale values replace the profile.
+    player.player_attributes.height = height;
+    player.player_attributes.weight = weight;
     // FC_Sim's compact fields remain authoritative for the four values it
     // directly exposes; the serialized Open Football attributes carry the
     // additional injury, recovery, discipline, and physical metadata.
