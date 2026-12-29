@@ -127,16 +127,18 @@ def prepare_shot(shot: dict) -> dict:
         [name for name in HANDLING_FIELDS if handling_inputs[name] is None]
         if handling else list(HANDLING_FIELDS)
     )
+    goalkeeper_id = shot.get("goalkeeper_id")
+    has_goalkeeper = goalkeeper_id not in (None, "", "0", 0)
     return {
         "schema_version": 1,
         "shot_id": shot.get("shot_id"),
         "shooter_id": shot.get("shooter_id"),
-        "goalkeeper_id": shot.get("goalkeeper_id"),
+        "goalkeeper_id": goalkeeper_id,
         "minute": number(strike, "minute"),
         "shot_type": strike.get("shot_type"),
         "attacker_condition_pct": number(strike, "condition_pct"),
-        "goalkeeper_condition_pct": number(strike, "goalkeeper_condition_pct"),
-        "goalkeeper_jadedness": number(strike, "goalkeeper_jadedness"),
+        "goalkeeper_condition_pct": number(strike, "goalkeeper_condition_pct") if has_goalkeeper else None,
+        "goalkeeper_jadedness": number(strike, "goalkeeper_jadedness") if has_goalkeeper else None,
         "shot_profile": shot_profile,
         "live_save_model_inputs": save_inputs,
         "live_handling_inputs": handling_inputs if handling else None,
