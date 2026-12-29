@@ -1,0 +1,35 @@
+FC_SIM CAREER BODY MATCH DECISION VERIFICATION
+DATE=2026-12-29 TIME= 9:45:40.30
+BRANCH=upgrade/open-football-2.0.0
+RELEASE_DLL_REBUILD=NOT_REQUIRED
+GODOT_LAUNCH=NOT_REQUIRED
+MATCH_SIMULATION=NOT_EXECUTED
+SNAPSHOT_TEST_EXIT_CODE=0
+LIVE_DUEL_TEST_EXIT_CODE=0
+
+   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
+   Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
+    Finished `test` profile [optimized + debuginfo] target(s) in 2m 30s
+     Running unittests src\lib.rs (target\debug\build\fc_sim_native/a2d991a342aa2855\out\fc_sim_native-a2d991a342aa2855.exe)
+
+running 1 test
+test fm_position_mapping_tests::career_player_body_attributes_reach_open_football_match_player_snapshot ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 62 filtered out; finished in 0.07s
+
+   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11m 11s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
+
+running 2 tests
+test r#match::engine::player::strategies::shared::players::ops::skill::composite::tests::body_derived_heading_jumping_strength_balance_change_live_aerial_duel_score ... ok
+test r#match::engine::player::strategies::shared::players::ops::duels::dribble_duel::tests::body_derived_strength_balance_and_agility_change_live_duel_scores ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 7392 filtered out; finished in 0.00s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/d69f03aeaee1e87d\out\function_structure-d69f03aeaee1e87d.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
