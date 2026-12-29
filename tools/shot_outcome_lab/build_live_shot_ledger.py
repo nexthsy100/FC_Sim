@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build a keyed, non-imputed shot ledger from real FC_Sim match logs.
 
-The ledger joins strike inputs to SaveModel, keeper-handling, block, miss and
-shot-fate observations by the engine's shot_id. It never invents missing facts.
+The ledger joins strike inputs to SaveModel, keeper-handling, committed keeper-contact,
+block, miss and shot-fate observations by source_file+fixture_id+shot_id. It never invents missing facts.
 """
 from __future__ import annotations
 
