@@ -163,6 +163,8 @@ def prepare_shot(shot: dict) -> dict:
     has_strike_goalkeeper = strike_goalkeeper_id not in (None, "", "0", 0)
     return {
         "schema_version": 1,
+        "match_key": shot.get("match_key"),
+        "source_file": shot.get("source_file"),
         "shot_id": shot.get("shot_id"),
         "shooter_id": shot.get("shooter_id"),
         "goalkeeper_id": goalkeeper_id,
