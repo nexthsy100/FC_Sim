@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Audit whether the existing shot-decision corpus can safely feed a shot-outcome lab.
+
+This is an input-contract check, not a match simulation and not a goal predictor.
+It deliberately refuses to invent opponent keepers, shot geometry, or pressure counts.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from collections import Counter
+from pathlib import Path
+
+SCENARIOS_PER_PLAYER = 480
+REQUIRED_ATTACKER_SKILLS = {
+    "finishing", "technique", "long_shots", "first_touch",
+    "composure", "decisions", "concentration", "balance", "agility", "strength",
+}
+REQUIRED_OUTCOME_CONTEXT = {
+    "opponent_goalkeeper_id", "shot_type", "condition_pct",
+    "pressure_count_5u", "pressure_count_10u", "shot_clarity",
+    "has_clear_shot", "gk_distance", "shot_difficulty",
+}
+
+
+def audit(roster_path: Path, corpus_path: Path) -> tuple[list[str], list[str], dict]:
+    roster_data = json.loads(roster_path.read_text(encoding="utf-8-sig"))
+    players = roster_data.get("players") if isinstance(roster_data, dict) else None
+    if not isinstance(players, list) or not players:
+        raise ValueError("runtime roster has no players array")
+    roster = {str(p.get("player_id", "")): p for p in players if p.get("player_id") is not None}
+    goalkeepers = [p for p in players if str(p.get("position", "")).upper() == "GK"]
+    missing_gk = [
+        str(p.get("player_id", "")) for p in goalkeepers
+        if not isinstance(p.get("source_attributes", {}).get("goalkeeping"), dict)
+        or not {"reflexes", "handling", "one_on_ones", "aerial_reach"}.issubset(
+            p.get("source_attributes", {}).get("goalkeeping", {})
+        )
+    ]
+    errors: list[str] = []
+    blockers: list[str] = []
+    rows = 0
+    block_count = Counter()
+    missing_skill_fields = Counter()
+    missing_context_fields = Counter()
+    first_player = None
+    with corpus_path.open("r", encoding="utf-8-sig") as stream:
+        for line_no, line in enumerate(stream, 1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as exc:
+                errors.append(f"line {line_no}: invalid JSON: {exc}")
+                continue
+            pid = str(row.get("player_id", ""))
+            if pid not in roster:
+                errors.append(f"line {line_no}: player_id {pid!r} is not in runtime roster")
+            if rows % SCENARIOS_PER_PLAYER == 0:
+                if first_player is not None and block_count[first_player] != SCENARIOS_PER_PLAYER:
+                    errors.append(f"player block {first_player}: expected {SCENARIOS_PER_PLAYER}, got {block_count[first_player]}")
+                first_player = pid
+            elif pid != first_player:
+                errors.append(f"line {line_no}: player rows are not contiguous 480-row blocks")
+            block_count[pid] += 1
+            skills = row.get("attacker_source_skills")
+            if not isinstance(skills, dict):
+                missing_skill_fields["attacker_source_skills"] += 1
+            else:
+                for key in REQUIRED_ATTACKER_SKILLS - skills.keys():
+                    missing_skill_fields[key] += 1
+            for key in REQUIRED_OUTCOME_CONTEXT:
+                if key not in row or row[key] is None:
+                    missing_context_fields[key] += 1
+            rows += 1
+    if first_player is not None and block_count[first_player] != SCENARIOS_PER_PLAYER:
+        errors.append(f"player block {first_player}: expected {SCENARIOS_PER_PLAYER}, got {block_count[first_player]}")
+    if rows == 0:
+        errors.append("corpus is empty")
+    if missing_gk:
+        errors.append(f"{len(missing_gk)} roster goalkeepers lack required source stopping attributes")
+    if missing_skill_fields:
+        blockers.append("Attacker source-skill snapshot is incomplete; regenerate corpus with the updated generator.")
+    if missing_context_fields:
+        blockers.append("Shot outcome context is missing: " + ", ".join(sorted(missing_context_fields)))
+    if not goalkeepers:
+        errors.append("runtime roster contains no goalkeepers")
+    if not blockers and not errors:
+        blockers.append("Decision replay outcomes still need an explicit stable opportunity-index join before outcome aggregation.")
+    report = {
+        "roster_players": len(players),
+        "roster_goalkeepers": len(goalkeepers),
+        "corpus_rows": rows,
+        "unique_corpus_players": len(block_count),
+        "expected_rows": len(block_count) * SCENARIOS_PER_PLAYER,
+        "attacker_skill_missing_counts": dict(sorted(missing_skill_fields.items())),
+        "outcome_context_missing_counts": dict(sorted(missing_context_fields.items())),
+        "errors": errors,
+        "blockers": blockers,
+        "outcome_ready": not errors and not blockers,
+        "match_simulation": "NOT_RUN",
+    }
+    return errors, blockers, report
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--roster", default="data/k_league_2027/runtime_players.json")
+    parser.add_argument("--corpus", default="Log/shot_player_decision_inputs.jsonl")
+    parser.add_argument("--report", default="Log/shot_outcome_input_audit.json")
+    args = parser.parse_args()
+    errors, blockers, report = audit(Path(args.roster), Path(args.corpus))
+    target = Path(args.report)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"[{'PASS' if not errors else 'FAIL'}] ROSTER_AND_CORPUS_INTEGRITY")
+    print(f"[INFO] PLAYERS={report['unique_corpus_players']} ROWS={report['corpus_rows']}")
+    print(f"[INFO] GOALKEEPERS={report['roster_goalkeepers']}")
+    for item in errors:
+        print(f"[ERROR] {item}")
+    for item in blockers:
+        print(f"[BLOCKED] {item}")
+    print(f"[RESULT] OUTCOME_READY={'YES' if report['outcome_ready'] else 'NO'}")
+    print(f"[INFO] MATCH_SIMULATION=NOT_RUN")
+    print(f"[INFO] REPORT={target}")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
