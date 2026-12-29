@@ -685,6 +685,7 @@ struct ShotPressure {
 
 /// Everything a shot reads before aiming: the shooter's profile, the goal
 /// frame, the pressure around him and the keeper's distance.
+#[cfg_attr(not(feature = "match-logs"), allow(dead_code))]
 struct ShotSetup {
     minute: u32,
     shot_type: ShotType,
