@@ -238,54 +238,24 @@ fn a_ball_over_the_bar_is_placed_at_the_goal_area_restart_spot() {
 /// drop is allowed exactly when the ball has been relocated with it, and
 /// only once.
 #[test]
-fn the_ball_falls_to_the_grass_instead_of_being_dropped_on_it() {
+fn the_goal_kick_ball_is_already_on_the_grass_when_staged() {
     let (mut field, mut context) = kickoff();
     keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
     let (shooter, team) = attacker(&field);
     field.ball.position = Vector3::new(-1.0, 272.0, 3.4);
-    // See `a_ball_over_the_bar_also_dies_where_it_crossed` on why this is
-    // 0.03 and not 0.4.
     field.ball.velocity = Vector3::new(-2.0, 0.0, 0.03);
     field.ball.current_owner = None;
-    field
-        .ball
-        .record_touch(shooter, team, context.current_tick(), true);
+    field.ball.record_touch(shooter, team, context.current_tick(), true);
     let mut events = EventCollection::with_capacity(4);
     let players = field.players.clone();
-    field
-        .ball
-        .check_over_goal(&mut context, &players, &mut events);
+    field.ball.check_over_goal(&mut context, &players, &mut events);
 
-    let mut previous = field.ball.position;
-    let mut swaps = 0;
-    for _ in 0..400 {
-        context.increment_time();
-        let players = field.players.clone();
-        field
-            .ball
-            .tick_awaited_restart(&mut context, &players, &mut events);
-        let now = field.ball.position;
-        let fell = previous.z - now.z;
-        if fell > 0.11 {
-            let moved = ((now.x - previous.x).powi(2) + (now.y - previous.y).powi(2)).sqrt();
-            assert!(
-                moved > AwaitedRestart::REACH,
-                "the ball fell {fell:.2} m in one tick without going anywhere \
-                 — that is a drop, not a fall and not a new ball"
-            );
-            swaps += 1;
-            assert!(
-                swaps == 1,
-                "the ball has been swapped {swaps} times for one restart"
-            );
-        }
-        previous = now;
-    }
-    assert!(
-        field.ball.position.z < 1.0e-3,
-        "and it has to get there, got {:.2} m",
-        field.ball.position.z
-    );
+    let restart = field.ball.awaiting_restart.expect("goal kick is armed");
+    assert_eq!(field.ball.position, restart.spot);
+    assert_eq!(field.ball.position.z, 0.0);
+    assert_eq!(field.ball.velocity, Vector3::zeros());
+    assert!(restart.take_from.is_none());
+    assert!(!restart.carrying);
 }
 
 /// **The wait has to cover the job.**
