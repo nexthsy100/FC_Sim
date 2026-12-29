@@ -91,7 +91,10 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
     )
     save_fields = (
         "reach_ratio", "speed_penalty", "settle", "goalkeeper_skill",
-        "shooter_threat", "environment_handling_delta",
+        "shooter_threat", "environment_handling_delta", "ball_speed",
+        "ball_x", "ball_y", "ball_z", "goalkeeper_x", "goalkeeper_y",
+        "goalkeeper_z", "goal_x", "goal_y", "strike_x", "strike_y",
+        "strike_z", "seen_x", "seen_y", "seen_z",
     )
     handling_fields = (
         "shot_power_norm", "reach_stretch", "scaled_handling",
