@@ -31,13 +31,14 @@ def parse_event(line: str) -> dict | None:
     return {"event": match.group(1), **fields}
 
 
-def resolve_goalkeeper_id(save: dict, handling: dict, fate: dict, inputs: dict) -> str | None:
+def resolve_goalkeeper_id(save: dict, handling: dict, contact: dict, fate: dict, inputs: dict) -> str | None:
     # The SaveModel contact identifies the keeper who actually contested the
     # shot. Handling must agree with that identity; strike/fate IDs are fallbacks.
     # A zero/missing ID remains unknown; it is never fabricated.
     for value in (
         save.get("goalkeeper"),
         handling.get("goalkeeper"),
+        contact.get("goalkeeper"),
         fate.get("goalkeeper"),
         inputs.get("goalkeeper_at_strike"),
     ):
@@ -160,14 +161,15 @@ def build_ledger(paths: list[Path]) -> dict:
         handling_event = handling[-1] if handling else {}
         contact_event = contacts[-1] if contacts else {}
         fate = fates[-1] if fates else {}
-        goalkeeper_id = resolve_goalkeeper_id(save, handling_event or contact_event, fate, inputs)
+        goalkeeper_id = resolve_goalkeeper_id(save, handling_event, contact_event, fate, inputs)
         save_goalkeeper_id = save.get("goalkeeper") or None
         handling_goalkeeper_id = handling_event.get("goalkeeper") or None
-        identity_consistent = not (
-            save_goalkeeper_id not in (None, "", "0")
-            and handling_goalkeeper_id not in (None, "", "0")
-            and save_goalkeeper_id != handling_goalkeeper_id
-        )
+        contact_goalkeeper_id = contact_event.get("goalkeeper") or None
+        actual_keeper_ids = {
+            value for value in (save_goalkeeper_id, handling_goalkeeper_id, contact_goalkeeper_id)
+            if value not in (None, "", "0")
+        }
+        identity_consistent = len(actual_keeper_ids) <= 1
         block = blocks[-1] if blocks else {}
         miss = misses[-1] if misses else {}
 
@@ -181,6 +183,7 @@ def build_ledger(paths: list[Path]) -> dict:
             "goalkeeper_id_at_strike": inputs.get("goalkeeper_at_strike"),
             "save_goalkeeper_id": save_goalkeeper_id,
             "handling_goalkeeper_id": handling_goalkeeper_id,
+            "contact_goalkeeper_id": contact_goalkeeper_id,
             "goalkeeper_identity_consistent": identity_consistent,
             "blocker_id": block.get("blocker"),
             "minute": inputs.get("minute") or fate.get("minute") or miss.get("minute"),
@@ -245,10 +248,11 @@ def self_test() -> None:
     assert classify([{"event": "BLOCK"}, {"event": "FATE", "outcome": "goal"}]) == "GOAL"
     assert classify(by_shot["14:140"]) == "UNRESOLVED"
     assert classify([{"event": "SAVE", "result": "BEATEN"}]) == "KEEPER_BEATEN_UNRESOLVED"
-    assert resolve_goalkeeper_id({}, {}, {}, {"goalkeeper_at_strike": "92"}) == "92"
-    assert resolve_goalkeeper_id({}, {"goalkeeper": "91"}, {}, {"goalkeeper_at_strike": "92"}) == "91"
-    assert resolve_goalkeeper_id({"goalkeeper": "90"}, {"goalkeeper": "91"}, {}, {"goalkeeper_at_strike": "92"}) == "90"
-    assert resolve_goalkeeper_id({}, {}, {}, {"goalkeeper_at_strike": "0"}) is None
+    assert resolve_goalkeeper_id({}, {}, {}, {}, {"goalkeeper_at_strike": "92"}) == "92"
+    assert resolve_goalkeeper_id({}, {"goalkeeper": "91"}, {}, {}, {"goalkeeper_at_strike": "92"}) == "91"
+    assert resolve_goalkeeper_id({"goalkeeper": "90"}, {"goalkeeper": "91"}, {}, {}, {"goalkeeper_at_strike": "92"}) == "90"
+    assert resolve_goalkeeper_id({}, {}, {"goalkeeper": "93"}, {}, {"goalkeeper_at_strike": "92"}) == "93"
+    assert resolve_goalkeeper_id({}, {}, {}, {}, {"goalkeeper_at_strike": "0"}) is None
     assert keeper_action("HELD") == "CATCH"
     assert keeper_action("PUNCH") == "PUNCH"
     assert classify([{"event": "KEEPER_CONTACT", "result": "PUNCH"}]) == "SAVE"
