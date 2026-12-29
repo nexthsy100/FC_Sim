@@ -236,19 +236,20 @@ fn profiles() -> Vec<(&'static str, ShotDecisionParameters)> {
         ("pressure_responsive", pressure_responsive),
     ];
     result.extend(epl_factorial_profiles());
-    let mut epl_settle_short = fc;
+    let epl_reference = epl_reference_parameters();
+    let mut epl_settle_short = epl_reference;
     epl_settle_short.shot_settle_ms = 450_000;
-    let mut epl_settle_long = fc;
+    let mut epl_settle_long = epl_reference;
     epl_settle_long.shot_settle_ms = 1_200_000;
-    let mut epl_history_light = fc;
+    let mut epl_history_light = epl_reference;
     epl_history_light.history_start_shots = 18;
     epl_history_light.history_step_penalty = 0.025;
     epl_history_light.history_floor = 0.500;
-    let mut epl_history_heavy = fc;
+    let mut epl_history_heavy = epl_reference;
     epl_history_heavy.history_start_shots = 12;
     epl_history_heavy.history_step_penalty = 0.055;
     epl_history_heavy.history_floor = 0.250;
-    let mut epl_all_four = fc;
+    let mut epl_all_four = epl_reference;
     epl_all_four.shot_bar_base = 0.840;
     epl_all_four.box_relief = 0.260;
     epl_all_four.stretch_cost = 0.350;
@@ -278,8 +279,18 @@ fn profiles() -> Vec<(&'static str, ShotDecisionParameters)> {
     result
 }
 
+fn epl_reference_parameters() -> ShotDecisionParameters {
+    // Pin the EPL comparison baseline independently of FC_Sim production defaults.
+    let mut p = ShotDecisionParameters::default();
+    p.shot_bar_base = 0.855;
+    p.box_relief = 0.220;
+    p.stretch_cost = 0.450;
+    p.first_time_cost = 0.800;
+    p
+}
+
 fn epl_factorial_profiles() -> Vec<(&'static str, ShotDecisionParameters)> {
-    // 2^4 controlled design around the production EPL baseline.
+    // 2^4 controlled design around the pinned EPL reference baseline.
     // Bit 0: shot_bar_base .840; bit 1: box_relief .260;
     // bit 2: stretch_cost .350; bit 3: first_time_cost .600.
     let combinations: [(&str, u8); 16] = [
@@ -301,14 +312,7 @@ fn epl_factorial_profiles() -> Vec<(&'static str, ShotDecisionParameters)> {
         ("epl_all_four", 15),
     ];
     combinations.iter().map(|(name, mask)| {
-        // Pin the EPL reference independently of the current FC_Sim production default.
-        // Production currently uses box_relief=0.260 / stretch_cost=0.350;
-        // the EPL comparison baseline remains 0.220 / 0.450.
-        let mut p = ShotDecisionParameters::default();
-        p.shot_bar_base = 0.855;
-        p.box_relief = 0.220;
-        p.stretch_cost = 0.450;
-        p.first_time_cost = 0.800;
+        let mut p = epl_reference_parameters();
         if mask & 1 != 0 { p.shot_bar_base = 0.840; }
         if mask & 2 != 0 { p.box_relief = 0.260; }
         if mask & 4 != 0 { p.stretch_cost = 0.350; }
@@ -646,7 +650,16 @@ mod tests {
         assert_eq!(short.shot_settle_ms, 450_000);
         assert_eq!(long.shot_settle_ms, 1_200_000);
         assert_eq!(short.shot_bar_base, baseline.shot_bar_base);
+        assert_eq!(short.box_relief, baseline.box_relief);
+        assert_eq!(short.stretch_cost, baseline.stretch_cost);
+        assert_eq!(short.first_time_cost, baseline.first_time_cost);
+        assert_eq!(long.box_relief, baseline.box_relief);
+        assert_eq!(long.stretch_cost, baseline.stretch_cost);
         assert_eq!(long.first_time_cost, baseline.first_time_cost);
+        assert_eq!(light.box_relief, baseline.box_relief);
+        assert_eq!(light.stretch_cost, baseline.stretch_cost);
+        assert_eq!(heavy.box_relief, baseline.box_relief);
+        assert_eq!(heavy.stretch_cost, baseline.stretch_cost);
         assert_eq!(light.history_start_shots, 18);
         assert_eq!(heavy.history_start_shots, 12);
         assert_eq!(light.shot_bar_base, baseline.shot_bar_base);
