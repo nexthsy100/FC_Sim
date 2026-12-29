@@ -3,11 +3,9 @@
 //! This is audit-only: it never mutates a match, consumes match RNG, or
 //! substitutes a newly sampled result for the engine's recorded outcome.
 
-use core::r#match::player::strategies::players::ops::xg::ShotType;
-use core::r#match::player::strategies::players::ShotSkillProfile;
 use core::shot_outcome_math::{
     LiveHandlingInputs, LiveSaveModelInputs, ShotOutcomeCategory, ShotOutcomeInput,
-    ShotOutcomeMath,
+    ShotOutcomeMath, ShotSkillProfile, ShotType,
 };
 use serde_json::{json, Value};
 use std::env;
