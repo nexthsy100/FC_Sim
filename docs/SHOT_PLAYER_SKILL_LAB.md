@@ -18,7 +18,7 @@ execution, composure, temperament, boldness and body-control components.
 - Attribute-to-Open-Football field mapping follows `build_fm_skills`.
 - Selection, execution, body-control and boldness composites follow
   `ShotSkillReads` in `vendor/open-football/.../ops/skill/shot_skill.rs`.
-- The neutral-context boldness calculation holds initiative at 1.0 and
+- The execution composite uses the production engine distance units; the 5/15/25/35m\nrows therefore exercise 40/120/200/280u respectively. The neutral-context\nboldness calculation holds initiative at 1.0 and
   low-condition penalty at 0. It is not a live match psychology snapshot.
 - The output is a skill-contribution audit, not a complete Appetite or
   SHOOT/PASS/HOLD replay. Actual urge, situation, release gate, opportunity
