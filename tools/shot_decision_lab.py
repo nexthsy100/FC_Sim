@@ -123,6 +123,10 @@ def evaluate_v2(row: dict, shot_bar_base: float, settle_ms: int) -> dict:
     baseline_outcome = row.get("baseline_outcome")
     if baseline_outcome not in ("SHOOT", "PASS", "HOLD"):
         raise ValueError("schema-v2 record requires baseline_outcome=SHOOT/PASS/HOLD")
+    for key in ("opponent_recently_conceded", "own_recently_conceded",
+                "better_placed", "release_eligible"):
+        if key not in row or not isinstance(row[key], bool):
+            raise ValueError(f"schema-v2 record requires boolean field: {key}")
 
     def n(key: str) -> float:
         return number(row, key)
@@ -378,6 +382,8 @@ def main() -> int:
             settled = evaluate_v2(raw, DEFAULT_BASE, 0)
             assert early["appetite"] < settled["appetite"]
             assert early["outcome"] in OUTCOMES.values()
+            assert early["baseline_outcome"] == "HOLD"
+            assert early["flipped"] == (early["outcome"] != "HOLD")
             print("[PASS] schema-v1 bar replay, schema-v2 appetite/settle calculation, bounds")
             return 0
         return run_interactive(args) if args.interactive else run_batch(args)
