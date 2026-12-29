@@ -11,6 +11,12 @@ pub struct ShootingEventContext {
     pub reason: &'static str,
     pub tick: u64,
     pub shot_type: ShotType,
+    /// Live pre-strike clarity from the shooter's decision context.
+    pub shot_clarity: f32,
+    /// Whether the shooter had a clear lane when the strike was requested.
+    pub has_clear_shot: bool,
+    /// Whether the shooter was sprinting or had only just stopped.
+    pub is_sprinting_or_recent_sprint: bool,
 }
 
 impl ShootingEventContext {
@@ -70,6 +76,9 @@ impl ShootingEventBuilder {
             reason: self.reason.unwrap_or("No reason specified"),
             tick: ctx.current_tick(),
             shot_type: Self::classify(self.shot_type, ctx),
+            shot_clarity: ctx.player().shot_clarity().clamp(0.0, 1.0),
+            has_clear_shot: ctx.player().has_clear_shot(),
+            is_sprinting_or_recent_sprint: ctx.in_state_time as f32 > 30.0,
         }
     }
 
