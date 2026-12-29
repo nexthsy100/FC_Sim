@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prepare per-shot Outcome Lab inputs from actual FC_Sim match events.
 
-Consumes the shot_id-keyed live ledger. Every numeric value is copied from an
+Consumes the fixture-scoped live shot ledger. Every numeric value is copied from an
 observed engine event; absent values stay null and are listed as missing.
 No match is simulated and no probability or player rating is imputed.
 """
