@@ -80,7 +80,7 @@ fn outcome_name(outcome: ShotRollOutcome) -> &'static str {
     }
 }
 fn csv_escape(value: &str) -> String {
-    format!("\\\"{}\\\"", value.replace('"', "\\\"\\\""))
+    format!("\"{}\"", value.replace('"', "\"\""))
 }
 fn distance_band(distance: f32) -> usize {
     if distance <= 125.0 { 0 } else if distance <= 184.0 { 1 } else { 2 }
