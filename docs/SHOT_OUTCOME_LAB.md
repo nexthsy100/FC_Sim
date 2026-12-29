@@ -114,7 +114,7 @@ Therefore “two-stage reproduction” in this lab means (1) reproduce the live 
 
 The post-contact probability decomposition now lives in `SaveModel::handling_distribution` and is called by both the live `save_handling_plan` and `ShotOutcomeMath`. The output separates conditional catch / safe-parry / spill probabilities from the expected population probabilities after lapse/howler risk. The expected four-way distribution (held, safe parry, spill, howler) must sum to 1.
 
-The offline calculator accepts handling inputs as an optional, explicit snapshot. If they are absent, `ShotOutcomeResult.handling` remains `None`; the calculator does not infer them from the keeper's rating. Invalid or non-finite handling inputs are rejected. This makes the handling formula reusable now, while actual average handling inputs still depend on the passive match-log observations described above.
+The offline calculator also uses the shared live deflection-probability helper and reports both conditional and overall deflection probability. It accepts handling inputs as an optional, explicit snapshot. If they are absent, `ShotOutcomeResult.handling` remains `None`; the calculator does not infer them from the keeper's rating. Invalid or non-finite handling inputs are rejected. This makes the handling formula reusable now, while actual average handling inputs still depend on the passive match-log observations described above.
 
 The average roster profiles are currently exported on the engine 1–20 scale, but a production `ShotSkillProfile` / goalkeeper composite adapter for those aggregate profiles is still pending. Until that adapter and real context averages are complete, do not treat the offline Outcome pipeline as end-to-end ready.
 
