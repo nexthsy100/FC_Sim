@@ -17,11 +17,12 @@ REQUIRED_ATTACKER_SKILLS = {
     "finishing", "technique", "long_shots", "first_touch",
     "composure", "decisions", "concentration", "balance", "agility", "strength",
 }
-REQUIRED_OUTCOME_CONTEXT = {
+REQUIRED_PRE_SHOT_CONTEXT = {
     "shot_type", "condition_pct",
     "pressure_count_5u", "pressure_count_10u", "shot_clarity",
-    "has_clear_shot", "on_target", "blocked", "save_model_inputs",
+    "has_clear_shot", "save_model_inputs",
 }
+OPTIONAL_POST_SHOT_FACTS = {"on_target", "blocked"}
 
 
 def audit(roster_path: Path, corpus_path: Path, matchups_path: Path) -> tuple[list[str], list[str], dict]:
@@ -44,6 +45,7 @@ def audit(roster_path: Path, corpus_path: Path, matchups_path: Path) -> tuple[li
     block_count = Counter()
     missing_skill_fields = Counter()
     missing_context_fields = Counter()
+    missing_post_shot_fields = Counter()
     first_player = None
     opportunity_keys = set()
     with corpus_path.open("r", encoding="utf-8-sig") as stream:
@@ -78,9 +80,14 @@ def audit(roster_path: Path, corpus_path: Path, matchups_path: Path) -> tuple[li
             else:
                 for key in REQUIRED_ATTACKER_SKILLS - skills.keys():
                     missing_skill_fields[key] += 1
-            for key in REQUIRED_OUTCOME_CONTEXT:
+            for key in REQUIRED_PRE_SHOT_CONTEXT:
                 if key not in row or row[key] is None:
                     missing_context_fields[key] += 1
+            for key in OPTIONAL_POST_SHOT_FACTS:
+                if row.get(key) is None:
+                    missing_post_shot_fields[key] += 1
+                elif not isinstance(row[key], bool):
+                    errors.append(f"line {line_no}: invalid post-shot fact {key!r}")
             rows += 1
     if first_player is not None and block_count[first_player] != SCENARIOS_PER_PLAYER:
         errors.append(f"player block {first_player}: expected {SCENARIOS_PER_PLAYER}, got {block_count[first_player]}")
@@ -91,7 +98,7 @@ def audit(roster_path: Path, corpus_path: Path, matchups_path: Path) -> tuple[li
     if missing_skill_fields:
         blockers.append("Attacker source-skill snapshot is incomplete; regenerate corpus with the updated generator.")
     if missing_context_fields:
-        blockers.append("Shot outcome context is missing: " + ", ".join(sorted(missing_context_fields)))
+        blockers.append("Pre-shot outcome inputs are missing: " + ", ".join(sorted(missing_context_fields)))
     if not goalkeepers:
         errors.append("runtime roster contains no goalkeepers")
     matchup_by_player = {}
@@ -121,10 +128,11 @@ def audit(roster_path: Path, corpus_path: Path, matchups_path: Path) -> tuple[li
                 errors.append(f"matchup CSV line {line_no}: unexpected matchup provenance")
             matchup_by_player[pid] = row
     missing_matchups = sorted(set(block_count) - set(matchup_by_player))
+    individual_matchup_blockers = []
     if missing_matchups:
-        blockers.append(f"{len(missing_matchups)} corpus players have no reference fixture/opponent-GK mapping.")
+        individual_matchup_blockers.append(f"{len(missing_matchups)} corpus players have no reference fixture/opponent-GK mapping.")
     if unresolved_keeper_players.intersection(block_count):
-        blockers.append(f"{len(unresolved_keeper_players.intersection(block_count))} corpus players have an unresolved opponent goalkeeper in the provisional lineup/runtime roster.")
+        individual_matchup_blockers.append(f"{len(unresolved_keeper_players.intersection(block_count))} corpus players have an unresolved opponent goalkeeper in the provisional lineup/runtime roster.")
     report = {
         "roster_players": len(players),
         "roster_goalkeepers": len(goalkeepers),
@@ -137,9 +145,12 @@ def audit(roster_path: Path, corpus_path: Path, matchups_path: Path) -> tuple[li
         "reference_matchup_mode": "FIRST_SCHEDULED_FIXTURE_REFERENCE_NOT_LIVE_MATCH",
         "expected_rows": len(block_count) * SCENARIOS_PER_PLAYER,
         "attacker_skill_missing_counts": dict(sorted(missing_skill_fields.items())),
-        "outcome_context_missing_counts": dict(sorted(missing_context_fields.items())),
+        "pre_shot_context_missing_counts": dict(sorted(missing_context_fields.items())),
+        "post_shot_fact_missing_counts": dict(sorted(missing_post_shot_fields.items())),
+        "individual_matchup_blockers": individual_matchup_blockers,
         "errors": errors,
         "blockers": blockers,
+        "average_profile_audit": "SEPARATE_RUNTIME_ROSTER_AGGREGATION",
         "outcome_ready": not errors and not blockers,
         "match_simulation": "NOT_RUN",
     }
@@ -161,6 +172,7 @@ def main() -> int:
     print(f"[INFO] PLAYERS={report['unique_corpus_players']} ROWS={report['corpus_rows']}")
     print(f"[INFO] GOALKEEPERS={report['roster_goalkeepers']}")
     print(f"[INFO] REFERENCE_MATCHUP_PLAYERS={report['reference_matchup_players']} UNRESOLVED_GK_PLAYERS={report['corpus_players_missing_reference_goalkeeper']}")
+    print(f"[INFO] POST_SHOT_FACT_MISSING={sum(report['post_shot_fact_missing_counts'].values())} (OPTIONAL)")
     for item in errors:
         print(f"[ERROR] {item}")
     for item in blockers:
