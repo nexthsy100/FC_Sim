@@ -1080,6 +1080,32 @@ impl Ball {
             result,
             centre: self.position,
         });
+        // Preserve the actual keeper action against the active shot key.
+        // This supplements the probability snapshot in SHOT_OUTCOME_HANDLING
+        // with the contact that the engine ultimately committed.
+        #[cfg(feature = "match-logs")]
+        if self.census_shot_live {
+            let action = match result {
+                KeeperResult::Catch => "CATCH",
+                KeeperResult::Scoop => "SCOOP",
+                KeeperResult::Punch => "PUNCH",
+                KeeperResult::Parry => "PARRY",
+                KeeperResult::Tip => "TIP",
+                KeeperResult::Spill => "SPILL",
+                KeeperResult::Block => "BLOCK",
+                KeeperResult::Miss => "MISS",
+                KeeperResult::Throw => "THROW",
+                KeeperResult::Drop => "DROP",
+                KeeperResult::Lost => "LOST",
+            };
+            match_log_info!(
+                "SHOT_OUTCOME_KEEPER_CONTACT shot_id={}:{} goalkeeper={} result={}",
+                self.last_shot_shooter_id.unwrap_or(0),
+                self.last_shot_struck_tick,
+                id,
+                action,
+            );
+        }
     }
 
     pub fn note_release(&mut self, player_id: u32, position: Vector3<f32>, tick: u64) {
