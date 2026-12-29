@@ -110,6 +110,14 @@ The source audit confirms that the live shot path is **not** two independent sav
 
 Therefore “two-stage reproduction” in this lab means (1) reproduce the live physics save/beaten adjudication and (2) reproduce the post-contact handling/deflection disposition. It does **not** mean multiplying two independent save probabilities. The current `ShotOutcomeMath` only calculates stage (1) and coarse conditional Goal/Save categories; the handling disposition stage is not yet implemented. Do not label the calculator as a complete live resolver until stage (2), including its required live inputs and lapse/random-draw ordering, is implemented and tested against production code.
 
+## Shared handling calculation status
+
+The post-contact probability decomposition now lives in `SaveModel::handling_distribution` and is called by both the live `save_handling_plan` and `ShotOutcomeMath`. The output separates conditional catch / safe-parry / spill probabilities from the expected population probabilities after lapse/howler risk. The expected four-way distribution (held, safe parry, spill, howler) must sum to 1.
+
+The offline calculator accepts handling inputs as an optional, explicit snapshot. If they are absent, `ShotOutcomeResult.handling` remains `None`; the calculator does not infer them from the keeper's rating. Invalid or non-finite handling inputs are rejected. This makes the handling formula reusable now, while actual average handling inputs still depend on the passive match-log observations described above.
+
+The average roster profiles are currently exported on the engine 1–20 scale, but a production `ShotSkillProfile` / goalkeeper composite adapter for those aggregate profiles is still pending. Until that adapter and real context averages are complete, do not treat the offline Outcome pipeline as end-to-end ready.
+
 ## Outcome semantics
 
 The calculator keeps xG separate from conditional goal/save probability. xG is computed by the production `ShotSkillProfile::expected_xg`; the keeper save chance is computed by the same `SaveModel::save_probability` used by the live physics resolver. Goal/Save sampling is conditional on a real on-target trajectory and non-blocked result. Block and OffTarget categories require their respective resolved facts. Missing trajectory facts produce no category; they are not inferred from the requested aim point.
