@@ -65,3 +65,55 @@ jobs:
 
       - name: Run FC_Sim position and formation integration tests only
         run: "cargo test --manifest-path native/Cargo.toml fm_position_mapping_tests::"
+
+  windows-release-runtime:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout project and pinned Open Football source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install stable Rust for MSVC
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Windows Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native -> native/target
+
+      - name: Download official Godot 4.7.2 stable for Windows
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "godot-4.7.2-win64.zip"
+          $destination = Join-Path $env:RUNNER_TEMP "godot-4.7.2"
+          Invoke-WebRequest -Uri "https://downloads.godotengine.org/?flavor=stable&platform=windows.64&slug=win64.exe.zip&version=4.7.2" -OutFile $archive
+          Expand-Archive -LiteralPath $archive -DestinationPath $destination -Force
+          $godot = Get-ChildItem -LiteralPath $destination -Filter "Godot_v4.7.2-stable_win64.exe" -Recurse | Select-Object -First 1
+          if (-not $godot) { throw "Godot 4.7.2 stable executable was not found in the official archive." }
+          "GODOT_EXE=$($godot.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          & $godot.FullName --version
+          if ($LASTEXITCODE -ne 0) { throw "Godot 4.7.2 version probe failed." }
+
+      - name: Build Windows native RELEASE DLL
+        shell: cmd
+        run: native\build_windows.bat
+
+      - name: Verify native DLL loads in Godot 4.7.2
+        shell: cmd
+        run: |
+          set GODOT_EXE=%GODOT_EXE%
+          tools\verify_native_dll_runtime.bat
+
+      - name: Upload Windows native build and runtime logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fc-sim-windows-native-release-runtime
+          path: |
+            dll/fc_sim_native.dll
+            dll/fc_sim_native.gdextension
+            Log/native_build_windows.txt
+            Log/verify_native_dll_runtime_*.txt
+          if-no-files-found: warn
