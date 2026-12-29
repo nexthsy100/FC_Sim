@@ -473,4 +473,41 @@ mod tests {
         );
     }
 
+
+    #[test]
+    fn body_weight_ab_changes_repeated_live_dribble_duel_success_rate() {
+        let attacker = build(14.0, 14.0, 10.0, 13.0, 13.0, 6.0, 8.0, 8.0, vec![]);
+        let light_defender = build(8.0, 8.0, 6.0, 10.0, 10.0, 12.0, 12.0, 12.0, vec![]);
+        let mut heavy_defender = light_defender.clone();
+
+        // Endpoint delta measured by CareerProfile.preview_body_attributes:
+        // 55kg -> 110kg at fixed height: strength +9, balance -3,
+        // agility -3, acceleration -4. The duel resolver consumes the
+        // first three; acceleration is deliberately not injected here
+        // because defender_score does not read it.
+        heavy_defender.skills.physical.strength += 9.0;
+        heavy_defender.skills.physical.balance -= 3.0;
+        heavy_defender.skills.physical.agility -= 3.0;
+
+        let mut light_wins = 0;
+        let mut heavy_wins = 0;
+        const SAMPLES: usize = 10_000;
+        for i in 0..SAMPLES {
+            let roll = (i as f32 + 0.5) / SAMPLES as f32;
+            let light = DribbleDuelResolver::resolve(
+                &attacker, &light_defender, DuelContext::default(), roll
+            );
+            let heavy = DribbleDuelResolver::resolve(
+                &attacker, &heavy_defender, DuelContext::default(), roll
+            );
+            if light.outcome.is_attacker_win() { light_wins += 1; }
+            if heavy.outcome.is_attacker_win() { heavy_wins += 1; }
+        }
+        assert!(
+            heavy_wins < light_wins,
+            "55kg->110kg body modifier should improve defender take-on outcomes: light={} heavy={} samples={}",
+            light_wins, heavy_wins, SAMPLES
+        );
+    }
+
 }
