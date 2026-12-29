@@ -14,6 +14,33 @@ pub enum ShotRollOutcome {
 pub struct ShotDecisionParameters {
     pub shot_bar_base: f32,
     pub shot_settle_ms: u64,
+    pub first_time_cost: f32,
+    pub stretch_cost: f32,
+    pub box_relief: f32,
+    pub close_range_relief: f32,
+    pub long_range_relief: f32,
+    pub long_range_floor: f32,
+    pub history_start_shots: u32,
+    pub history_step_penalty: f32,
+    pub history_floor: f32,
+}
+
+impl Default for ShotDecisionParameters {
+    fn default() -> Self {
+        Self {
+            shot_bar_base: 0.820,
+            shot_settle_ms: 900_000,
+            first_time_cost: 0.800,
+            stretch_cost: 0.450,
+            box_relief: 0.220,
+            close_range_relief: 0.450,
+            long_range_relief: 0.140,
+            long_range_floor: 0.200,
+            history_start_shots: 14,
+            history_step_penalty: 0.040,
+            history_floor: 0.350,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -78,9 +105,17 @@ impl ShotDecisionMath {
 
     #[inline]
     pub fn poise(stretched: f32, physical_balance: f32, first_time: f32) -> f32 {
-        ((1.0 - stretched * Self::STRETCH_COST)
+        Self::poise_with_parameters(stretched, physical_balance, first_time, ShotDecisionParameters::default())
+    }
+
+    #[inline]
+    pub fn poise_with_parameters(
+        stretched: f32, physical_balance: f32, first_time: f32,
+        parameters: ShotDecisionParameters,
+    ) -> f32 {
+        ((1.0 - stretched * parameters.stretch_cost)
             * (0.80 + physical_balance * 0.20)
-            * (1.0 - first_time * Self::FIRST_TIME_COST))
+            * (1.0 - first_time * parameters.first_time_cost))
             .clamp(0.0, 1.0)
     }
 
@@ -115,8 +150,14 @@ impl ShotDecisionMath {
 
     #[inline]
     pub fn shot_history(shots_so_far: u32) -> f32 {
-        if shots_so_far > 14 {
-            (1.0 - (shots_so_far - 14) as f32 * 0.04).clamp(0.35, 1.0)
+        Self::shot_history_with_parameters(shots_so_far, ShotDecisionParameters::default())
+    }
+
+    #[inline]
+    pub fn shot_history_with_parameters(shots_so_far: u32, parameters: ShotDecisionParameters) -> f32 {
+        if shots_so_far > parameters.history_start_shots {
+            (1.0 - (shots_so_far - parameters.history_start_shots) as f32
+                * parameters.history_step_penalty).clamp(parameters.history_floor, 1.0)
         } else {
             1.0
         }
@@ -165,14 +206,21 @@ impl ShotDecisionMath {
 
     #[inline]
     pub fn range_ease(distance: f32, better_placed: bool) -> f32 {
+        Self::range_ease_with_parameters(distance, better_placed, ShotDecisionParameters::default())
+    }
+
+    #[inline]
+    pub fn range_ease_with_parameters(
+        distance: f32, better_placed: bool, parameters: ShotDecisionParameters,
+    ) -> f32 {
         if better_placed {
             return 0.0;
         }
         let speculative = ((distance - 88.0) / 212.0).clamp(0.0, 1.0);
-        let box_relief = Self::BOX_RELIEF * if distance <= 184.0 { 1.0 } else { 0.0 };
-        let speculative_ease = (speculative * Self::LONG_RANGE_RELIEF).max(box_relief);
+        let box_relief = parameters.box_relief * if distance <= 184.0 { 1.0 } else { 0.0 };
+        let speculative_ease = (speculative * parameters.long_range_relief).max(box_relief);
         let close_ease =
-            (1.0 - distance / Self::POINT_BLANK_SPAN).clamp(0.0, 1.0) * Self::CLOSE_RANGE_RELIEF;
+            (1.0 - distance / Self::POINT_BLANK_SPAN).clamp(0.0, 1.0) * parameters.close_range_relief;
         speculative_ease.max(close_ease)
     }
 
@@ -188,14 +236,32 @@ impl ShotDecisionMath {
 
     #[inline]
     pub fn threshold_floor(shot_bar_base: f32, population: f32) -> f32 {
-        Self::LONG_RANGE_FLOOR * Self::bar_level(shot_bar_base) * population
+        Self::threshold_floor_with_parameters(shot_bar_base, population, ShotDecisionParameters::default())
+    }
+
+    #[inline]
+    pub fn threshold_floor_with_parameters(
+        shot_bar_base: f32, population: f32, parameters: ShotDecisionParameters,
+    ) -> f32 {
+        parameters.long_range_floor * Self::bar_level(shot_bar_base) * population
     }
 
     #[inline]
     pub fn threshold(spread: f32, range_ease: f32, shot_bar_base: f32, population: f32) -> f32 {
+        Self::threshold_with_parameters(spread, range_ease, population, ShotDecisionParameters {
+            shot_bar_base, ..ShotDecisionParameters::default()
+        })
+    }
+
+    #[inline]
+    pub fn threshold_with_parameters(
+        spread: f32, range_ease: f32, population: f32, parameters: ShotDecisionParameters,
+    ) -> f32 {
         let shape = Self::bar_shape(spread, range_ease);
-        let level = Self::bar_level(shot_bar_base);
-        (shape * level * population).max(Self::threshold_floor(shot_bar_base, population))
+        let level = Self::bar_level(parameters.shot_bar_base);
+        (shape * level * population).max(
+            Self::threshold_floor_with_parameters(parameters.shot_bar_base, population, parameters)
+        )
     }
 
     #[inline]
@@ -218,7 +284,9 @@ impl ShotDecisionMath {
         input: ShotDecisionInput,
         parameters: ShotDecisionParameters,
     ) -> ShotDecisionResult {
-        let poise = Self::poise(input.stretched, input.physical_balance, input.first_time);
+        let poise = Self::poise_with_parameters(
+            input.stretched, input.physical_balance, input.first_time, parameters,
+        );
         let urge = Self::urge(
             input.distance,
             input.angle_clarity,
@@ -236,7 +304,7 @@ impl ShotDecisionMath {
             input.own_recently_conceded,
         );
         let desire = Self::desire(input.distance, input.striking_range, input.risk);
-        let shot_history = Self::shot_history(input.shots_so_far);
+        let shot_history = Self::shot_history_with_parameters(input.shots_so_far, parameters);
         let appetite = Self::appetite(
             urge,
             input.selection,
@@ -245,12 +313,9 @@ impl ShotDecisionMath {
             desire,
             shot_history,
         );
-        let range_ease = Self::range_ease(input.distance, input.better_placed);
-        let threshold = Self::threshold(
-            input.spread,
-            range_ease,
-            parameters.shot_bar_base,
-            input.bar_population,
+        let range_ease = Self::range_ease_with_parameters(input.distance, input.better_placed, parameters);
+        let threshold = Self::threshold_with_parameters(
+            input.spread, range_ease, input.bar_population, parameters,
         );
         let outcome = Self::outcome(
             appetite,
@@ -299,6 +364,43 @@ mod tests {
         let baseline = ShotDecisionMath::threshold(0.5, 0.0, 0.82, 1.0);
         let high = ShotDecisionMath::threshold(0.5, 0.0, 0.90, 1.0);
         assert!(low < baseline && baseline < high);
+    }
+
+    #[test]
+    fn tunable_parameters_change_only_their_shared_formula_terms() {
+        let defaults = super::ShotDecisionParameters::default();
+        let mut candidate = defaults;
+        candidate.first_time_cost = 0.60;
+        candidate.stretch_cost = 0.35;
+        candidate.box_relief = 0.26;
+        candidate.close_range_relief = 0.55;
+        candidate.long_range_relief = 0.18;
+        candidate.long_range_floor = 0.15;
+        candidate.history_start_shots = 16;
+        candidate.history_step_penalty = 0.03;
+        candidate.history_floor = 0.45;
+
+        assert_eq!(
+            ShotDecisionMath::poise(0.5, 0.8, 0.5),
+            ShotDecisionMath::poise_with_parameters(0.5, 0.8, 0.5, defaults)
+        );
+        assert!(
+            ShotDecisionMath::poise_with_parameters(0.5, 0.8, 0.5, candidate)
+                > ShotDecisionMath::poise_with_parameters(0.5, 0.8, 0.5, defaults)
+        );
+        assert!(
+            ShotDecisionMath::range_ease_with_parameters(160.0, false, candidate)
+                > ShotDecisionMath::range_ease_with_parameters(160.0, false, defaults)
+        );
+        assert_eq!(ShotDecisionMath::shot_history_with_parameters(16, candidate), 1.0);
+        assert!(
+            ShotDecisionMath::shot_history_with_parameters(17, candidate)
+                > ShotDecisionMath::shot_history_with_parameters(17, defaults)
+        );
+        assert!(
+            ShotDecisionMath::threshold_floor_with_parameters(0.82, 1.0, candidate)
+                < ShotDecisionMath::threshold_floor_with_parameters(0.82, 1.0, defaults)
+        );
     }
 
     #[test]

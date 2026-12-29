@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
-echo [0/5] FC_Sim shared Rust shot decision lab verification
+echo [0/5] FC_Sim shared Rust shot decision profile verification
 
 where py >nul 2>nul
 if errorlevel 1 (
@@ -37,8 +37,8 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [4/5] Standalone Rust replay against fixed schema-v2 fixture
-cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input tools\examples\shot_decision_inputs_v2.example.jsonl --bars 0.760,0.820,0.900 --settles 0,450000,900000,1200000 --output Log\shot_decision_shared.csv
+echo [4/5] Shared Rust replay: Open Football, FC_Sim and proposed candidate profiles
+cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input tools\examples\shot_decision_inputs_v2.example.jsonl --profiles all --output Log\shot_decision_profiles.csv
 if errorlevel 1 (
   set "CODE=!errorlevel!"
   echo [FAIL] STAGE=SHARED_RUST_REPLAY EXIT_CODE=!CODE!
@@ -46,7 +46,8 @@ if errorlevel 1 (
 )
 
 echo [5/5] PASS
-echo [INFO] REPORT=Log\shot_decision_shared.csv
+echo [INFO] REPORT=Log\shot_decision_profiles.csv
+echo [INFO] PROFILE_COUNT=3
 echo [INFO] MATCH_SIMULATION=NOT_RUN
 echo [INFO] NATIVE_DLL_REBUILD=NOT_REQUIRED
 exit /b 0
