@@ -11,6 +11,7 @@ set "CAUSE="
 set "GODOT="
 set "DLL=%ROOT%\dll\fc_sim_native.dll"
 set "GDEXT=%ROOT%\dll\fc_sim_native.gdextension"
+set "PROBE=%ROOT%\scripts\systems\native_extension_smoke.gd"
 set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20261229_EPL_2025_26_SHOT_CALIBRATION_01"
 
 cd /d "%ROOT%" || (
@@ -31,13 +32,11 @@ echo LOG=%LOG%
 
 set "STAGE=CHECK_GODOT"
 echo [10%%] CHECK_GODOT
-rem Optional override: set GODOT_EXE to the full Godot 4.7.2 executable path.
 if defined GODOT_EXE if exist "%GODOT_EXE%" set "GODOT=%GODOT_EXE%"
-rem Known install paths used by FC_Sim development PCs.
 if not defined GODOT if exist "D:\Godot_v472.exe" set "GODOT=D:\Godot_v472.exe"
 if not defined GODOT if exist "D:\godot\Godot_v472.exe" set "GODOT=D:\godot\Godot_v472.exe"
 if not defined GODOT (
- set "CAUSE=Godot 4.7.2 executable not found. Set GODOT_EXE to its full path, or install it at D:\Godot_v472.exe or D:\godot\Godot_v472.exe."
+ set "CAUSE=Godot 4.7.2 executable not found. Set GODOT_EXE to its full path."
  goto :failed
 )
 echo GODOT=%GODOT%
@@ -56,27 +55,19 @@ if not exist "%GDEXT%" (
  set "CAUSE=GDExtension configuration is missing: %GDEXT%"
  goto :failed
 )
-
-set "STAGE=CHECK_NATIVE_PROBE"
-echo [30%%] CHECK_NATIVE_PROBE
-if not exist "%ROOT%\scripts\systems\native_load_probe.gd" (
- set "CAUSE=NativeLoadProbe autoload script is missing."
- goto :failed
-)
-findstr /L /C:"NativeLoadProbe=" "%ROOT%\project.godot" >nul
-if errorlevel 1 (
- set "CAUSE=NativeLoadProbe is not registered in project.godot."
+if not exist "%PROBE%" (
+ set "CAUSE=Isolated native extension smoke script is missing: %PROBE%"
  goto :failed
 )
 
-set "STAGE=RUN_GODOT_HEADLESS"
-echo [45%%] RUN_GODOT_HEADLESS
-echo COMMAND="%GODOT%" --headless --path "%ROOT%" --quit-after 10
-echo [INFO] Launching main scene for 10 frames only; no match simulation is requested.
-"%GODOT%" --headless --path "%ROOT%" --quit-after 10 --verbose > "%LOG%" 2>&1
+set "STAGE=RUN_ISOLATED_GODOT_NATIVE_PROBE"
+echo [45%%] RUN_ISOLATED_GODOT_NATIVE_PROBE
+echo COMMAND="%GODOT%" --headless --path "%ROOT%" --script res://scripts/systems/native_extension_smoke.gd
+echo [INFO] Runs only the native extension probe; does not load the main scene or simulate a match.
+"%GODOT%" --headless --path "%ROOT%" --script res://scripts/systems/native_extension_smoke.gd --verbose > "%LOG%" 2>&1
 set "EXIT_CODE=%ERRORLEVEL%"
 if not "%EXIT_CODE%"=="0" (
- set "CAUSE=Godot exited with a non-zero code. Review the captured runtime log."
+ set "CAUSE=Godot native extension smoke probe exited with a non-zero code. Review the captured runtime log."
  goto :failed
 )
 
@@ -85,7 +76,13 @@ echo [80%%] VERIFY_NATIVE_LOAD_MARKER
 findstr /L /C:"[FC_SIM_NATIVE_LOAD] status=LOADED" "%LOG%" >nul
 if errorlevel 1 (
  set "EXIT_CODE=2"
- set "CAUSE=Godot started but NativeLoadProbe did not confirm OpenFootballRuntime loaded. Check the log for extension load errors."
+ set "CAUSE=GDExtension smoke probe did not confirm OpenFootballRuntime loaded."
+ goto :failed
+)
+findstr /L /C:"[FC_SIM_NATIVE_SMOKE] PASS" "%LOG%" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=3"
+ set "CAUSE=Native extension smoke probe did not emit its PASS marker."
  goto :failed
 )
 
@@ -93,8 +90,8 @@ set "STAGE=VERIFY_EXPECTED_BUILD_IDENTITY"
 echo [90%%] VERIFY_EXPECTED_BUILD_IDENTITY
 findstr /L /C:"[FC_SIM_NATIVE_LOAD] status=LOADED build=%EXPECTED_BUILD%" "%LOG%" >nul
 if errorlevel 1 (
- set "EXIT_CODE=3"
- set "CAUSE=An older native DLL was loaded. Expected build identity: %EXPECTED_BUILD%. Run native\build_windows.bat, close Godot before copying, then verify again."
+ set "EXIT_CODE=4"
+ set "CAUSE=An unexpected native DLL build was loaded. Expected: %EXPECTED_BUILD%."
  goto :failed
 )
 
@@ -105,6 +102,7 @@ echo EXIT_CODE=0
 echo LOG=%LOG%
 echo ----- NATIVE LOAD RESULT -----
 findstr /L /C:"[FC_SIM_NATIVE_LOAD]" "%LOG%"
+findstr /L /C:"[FC_SIM_NATIVE_SMOKE]" "%LOG%"
 echo ----- END RESULT -----
 exit /b 0
 
@@ -117,7 +115,7 @@ echo EXIT_CODE=%EXIT_CODE%
 echo CAUSE=%CAUSE%
 if defined LOG if exist "%LOG%" (
  echo ----- LOG TAIL -----
- powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%LOG%' -Tail 50"
+ powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%LOG%' -Tail 60"
  echo ----- END LOG TAIL -----
 )
 exit /b %EXIT_CODE%
