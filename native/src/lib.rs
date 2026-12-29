@@ -849,7 +849,7 @@ mod live_match_balance_scope_tests {
     #[test]
     fn live_balance_payload_requires_all_seven_numeric_fields() {
         let valid = serde_json::json!({
-            "shot_bar_base": 0.820, "shot_settle_ms": 900000,
+            "shot_bar_base": 0.855, "shot_settle_ms": 900000,
             "box_approach": 0.480, "box_strike": 0.650,
             "evasion_offset": 64.0, "evasion_edge": 0.850,
             "marking_read_span": 24.0
@@ -857,7 +857,7 @@ mod live_match_balance_scope_tests {
         assert!(parse_live_match_balance(&valid).is_ok());
 
         let missing = serde_json::json!({
-            "shot_bar_base": 0.820, "shot_settle_ms": 900000,
+            "shot_bar_base": 0.855, "shot_settle_ms": 900000,
             "box_approach": 0.480, "box_strike": 0.650,
             "evasion_offset": 64.0, "evasion_edge": 0.850
         });
@@ -895,7 +895,7 @@ mod live_match_balance_scope_tests {
     #[test]
     fn live_balance_payload_rejects_fractional_milliseconds() {
         let invalid = serde_json::json!({
-            "shot_bar_base": 0.820, "shot_settle_ms": 900000.5,
+            "shot_bar_base": 0.855, "shot_settle_ms": 900000.5,
             "box_approach": 0.480, "box_strike": 0.650,
             "evasion_offset": 64.0, "evasion_edge": 0.850,
             "marking_read_span": 24.0
@@ -1304,7 +1304,7 @@ impl OpenFootballRuntime {
                     .map(|value| value as f32)
                     .unwrap_or(default)
             };
-            let shot_bar_base = read_balance("shot_bar_base", 0.820);
+            let shot_bar_base = read_balance("shot_bar_base", 0.855);
             let shot_settle_ms_value = read_balance("shot_settle_ms", 900_000.0);
             let shot_settle_ms = shot_settle_ms_value.round().clamp(0.0, 1_800_000.0) as u64;
             let box_approach = read_balance("box_approach", 0.480);
