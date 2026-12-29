@@ -3512,15 +3512,15 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let away_player_ids: Vec<u32> = away.main_squad.iter().chain(away.substitutes.iter()).map(|player| player.id).collect();
     let home_player_set: std::collections::HashSet<u32> = home_player_ids.iter().copied().collect();
     let player_ids: Vec<u32> = home_player_ids.iter().chain(away_player_ids.iter()).copied().collect();
-    godot_print!("[FC_Sim][KLeagueRoster] home_team={} home_players={} away_team={} away_players={} mapped_ids={:?}",
+    fc_print!("[FC_Sim][KLeagueRoster] home_team={} home_players={} away_team={} away_players={} mapped_ids={:?}",
         home.team_name, home_player_ids.len(), away.team_name, away_player_ids.len(), player_ids);
-    godot_print!("[FC_Sim][MatchTacticsMap] home_team={} home_tactic={} home_reason={:?} away_team={} away_tactic={} away_reason={:?}",
+    fc_print!("[FC_Sim][MatchTacticsMap] home_team={} home_tactic={} home_reason={:?} away_team={} away_tactic={} away_reason={:?}",
         home.team_name, home.tactics.tactic_type.display_name(), home.tactics.selected_reason,
         away.team_name, away.tactics.tactic_type.display_name(), away.tactics.selected_reason);
     let career_metadata_id = extra_player_metadata
         .and_then(|career| career.get("native_id"))
         .and_then(json_number_to_u64_exact);
-    godot_print!("[FC_Sim][MetadataInput] build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 requested_ids={} career_metadata_present={} career_metadata_id={:?} career_id_requested={}",
+    fc_print!("[FC_Sim][MetadataInput] build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 requested_ids={} career_metadata_present={} career_metadata_id={:?} career_id_requested={}",
         player_ids.iter().collect::<std::collections::HashSet<_>>().len(),
         extra_player_metadata.is_some(), career_metadata_id,
         career_metadata_id.map(|id| id <= u32::MAX as u64 && player_ids.contains(&(id as u32))).unwrap_or(false));
@@ -3534,7 +3534,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         .map(|value| ("FC_SIM_SHOT_BAR", value))
         .or_else(|| valid_shot_bar(&of_shot_bar_env).map(|value| ("OF_SHOT_BAR_FALLBACK", value)))
         .unwrap_or(("CODE_DEFAULT", 0.820));
-    godot_print!("[FC_Sim][ShotDecisionConfig] fc_sim_shot_bar_env={} of_shot_bar_env={} effective_shot_bar={:.3} source={} settle_ms_env={} settle_ms_default=900000",
+    fc_print!("[FC_Sim][ShotDecisionConfig] fc_sim_shot_bar_env={} of_shot_bar_env={} effective_shot_bar={:.3} source={} settle_ms_env={} settle_ms_default=900000",
         fc_shot_bar_env, of_shot_bar_env, shot_bar_effective, shot_bar_source, shot_settle_env);
     ForwardCensus::reset();
     MidfielderCensus::reset();
@@ -3544,29 +3544,29 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let mut config = MatchEngineConfig::for_fixture(&fixture, include_recording);
     config.seed = Some(fixture.seed);
     config.match_recordings = include_recording;
-    godot_print!("[FC_Sim][MatchSetup] fixture_id={} seed={:?} date={} competition={:?} mode={} recording={} field=840x545 build_profile={} half_duration_ms={}",
+    fc_print!("[FC_Sim][MatchSetup] fixture_id={} seed={:?} date={} competition={:?} mode={} recording={} field=840x545 build_profile={} half_duration_ms={}",
         fixture_id, config.seed, date, competition_kind,
         if include_recording { "FULL_RECORDING" } else { "SCHEDULE_LIGHTWEIGHT" },
         include_recording,
         if cfg!(debug_assertions) { "debug" } else { "release" },
         open_football_core::r#match::engine::MATCH_HALF_TIME_MS);
-    godot_print!("[FC_Sim][NativeEngineStage] stage=PREPARE_COMPLETE fixture_id={} recording={}", fixture_id, include_recording);
+    fc_print!("[FC_Sim][NativeEngineStage] stage=PREPARE_COMPLETE fixture_id={} recording={}", fixture_id, include_recording);
     let previous_events_mode = MatchRuntime::events_mode();
-    godot_print!("[FC_Sim][NativeEngineStage] stage=EVENTS_MODE_CAPTURED previous={}", previous_events_mode);
+    fc_print!("[FC_Sim][NativeEngineStage] stage=EVENTS_MODE_CAPTURED previous={}", previous_events_mode);
     let keeper_chase_before = KeeperChaseDiag::snapshot();
     MatchRuntime::set_events_mode(true);
-    godot_print!("[FC_Sim][NativeEngineStage] stage=EVENTS_MODE_ENABLED fixture_id={}", fixture_id);
+    fc_print!("[FC_Sim][NativeEngineStage] stage=EVENTS_MODE_ENABLED fixture_id={}", fixture_id);
     let engine_started = std::time::Instant::now();
-    godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_BEGIN fixture_id={} half_duration_ms={}",
+    fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_BEGIN fixture_id={} half_duration_ms={}",
         fixture_id, open_football_core::r#match::engine::MATCH_HALF_TIME_MS);
-    godot_print!("[FC_Sim][NativeEngineStage] stage=SESSION_CONSTRUCT_BEGIN fixture_id={}", fixture_id);
+    fc_print!("[FC_Sim][NativeEngineStage] stage=SESSION_CONSTRUCT_BEGIN fixture_id={}", fixture_id);
     let mut session = LiveMatchSession::<840, 545>::new(home, away, config);
-    godot_print!("[FC_Sim][NativeEngineStage] stage=SESSION_CONSTRUCT_RETURN fixture_id={} elapsed_ms={}",
+    fc_print!("[FC_Sim][NativeEngineStage] stage=SESSION_CONSTRUCT_RETURN fixture_id={} elapsed_ms={}",
         fixture_id, engine_started.elapsed().as_millis());
     // Advance one engine tick per call. The prior 5,000-tick call failed
     // after the first one-tick probe returned; isolate the exact call boundary
     // and avoid large opaque native batches during this diagnostic smoke.
-    godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_BEGIN fixture_id={} chunk=1 tick_budget=1 probe=first_tick",
+    fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_BEGIN fixture_id={} chunk=1 tick_budget=1 probe=first_tick",
         fixture_id);
     let mut finished = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| session.advance(1))) {
         Ok(value) => value,
@@ -3574,23 +3574,23 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
             let message = payload.downcast_ref::<&str>().copied()
                 .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
                 .unwrap_or("non-string Rust panic");
-            godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_PANIC fixture_id={} chunk=1 message={}",
+            fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_PANIC fixture_id={} chunk=1 message={}",
                 fixture_id, message);
             MatchRuntime::set_events_mode(previous_events_mode);
             return Err(format!("Open Football panic during session.advance chunk=1: {message}"));
         }
     };
     let mut engine_chunks: u64 = 1;
-    godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_RETURN fixture_id={} chunk=1 tick_budget=1 finished={} elapsed_ms={}",
+    fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_RETURN fixture_id={} chunk=1 tick_budget=1 finished={} elapsed_ms={}",
         fixture_id, finished, engine_started.elapsed().as_millis());
-    godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_PROGRESS fixture_id={} chunk={} tick_budget=1 elapsed_ms={}",
+    fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_PROGRESS fixture_id={} chunk={} tick_budget=1 elapsed_ms={}",
         fixture_id, engine_chunks, engine_started.elapsed().as_millis());
-    godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_LOOP_ENTER fixture_id={} finished={} next_chunk={}",
+    fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_LOOP_ENTER fixture_id={} finished={} next_chunk={}",
         fixture_id, finished, engine_chunks + 1);
     while !finished {
         let next_chunk = engine_chunks + 1;
         if include_recording && (next_chunk <= 3 || (801..=900).contains(&next_chunk) || next_chunk % 100 == 0) {
-            godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_BEGIN fixture_id={} chunk={} tick_budget=1",
+            fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_BEGIN fixture_id={} chunk={} tick_budget=1",
                 fixture_id, next_chunk);
         }
         finished = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| session.advance(1))) {
@@ -3599,7 +3599,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
                 let message = payload.downcast_ref::<&str>().copied()
                     .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
                     .unwrap_or("non-string Rust panic");
-                godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_PANIC fixture_id={} chunk={} message={}",
+                fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_PANIC fixture_id={} chunk={} message={}",
                     fixture_id, next_chunk, message);
                 MatchRuntime::set_events_mode(previous_events_mode);
                 return Err(format!("Open Football panic during session.advance chunk={next_chunk}: {message}"));
@@ -3607,9 +3607,9 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         };
         engine_chunks = next_chunk;
         if include_recording && (engine_chunks <= 3 || (801..=900).contains(&engine_chunks) || engine_chunks % 100 == 0) {
-            godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_RETURN fixture_id={} chunk={} tick_budget=1 finished={} elapsed_ms={}",
+            fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_RETURN fixture_id={} chunk={} tick_budget=1 finished={} elapsed_ms={}",
                 fixture_id, engine_chunks, finished, engine_started.elapsed().as_millis());
-            godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_PROGRESS fixture_id={} chunk={} tick_budget=1 elapsed_ms={}",
+            fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_PROGRESS fixture_id={} chunk={} tick_budget=1 elapsed_ms={}",
                 fixture_id, engine_chunks, engine_started.elapsed().as_millis());
         }
     }
@@ -3639,22 +3639,22 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         }
         physical_state_updates.insert(player_id.to_string(), serialize_fc_physical_state(player));
     }
-    godot_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_RETURN fixture_id={} elapsed_ms={} match_time_ms={} player_stats={} events={}",
+    fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_RETURN fixture_id={} elapsed_ms={} match_time_ms={} player_stats={} events={}",
         fixture_id, engine_started.elapsed().as_millis(), result.match_time_ms,
         result.player_stats.len(), result.position_data.match_events().len());
     MatchRuntime::set_events_mode(previous_events_mode);
-    godot_print!("[FC_Sim][NativeEngineStage] stage=EVENTS_MODE_RESTORED fixture_id={} restored={}",
+    fc_print!("[FC_Sim][NativeEngineStage] stage=EVENTS_MODE_RESTORED fixture_id={} restored={}",
         fixture_id, previous_events_mode);
     let keeper_chase_after = KeeperChaseDiag::snapshot();
     let keeper_chase_delta: Vec<u64> = keeper_chase_after.iter()
         .zip(keeper_chase_before.iter())
         .map(|(after, before)| after.saturating_sub(*before))
         .collect();
-    godot_print!("[FC_Sim][GoalkeeperTakeBallExitDiag] slots=[first_tick_total,ball_owned_all_exits,delivery_his_all_exits,left_keeper_area_all_exits,read_above_all_exits,gather_all_exits,timeout_all_exits,non_first_tick_exit_total] counts={:?}", keeper_chase_delta);
+    fc_print!("[FC_Sim][GoalkeeperTakeBallExitDiag] slots=[first_tick_total,ball_owned_all_exits,delivery_his_all_exits,left_keeper_area_all_exits,read_above_all_exits,gather_all_exits,timeout_all_exits,non_first_tick_exit_total] counts={:?}", keeper_chase_delta);
     let forward_census = ForwardCensus::snapshot();
     let midfielder_census = MidfielderCensus::snapshot();
-    godot_print!("[FC_Sim][AttackCensus] forward_jobs={:?} runs={:?} run_doors={:?} run_ends={:?}", forward_census.job_ticks, forward_census.runs, forward_census.run_doors, forward_census.run_ends);
-    godot_print!("[FC_Sim][AttackCensus] forward_requests={:?} approved={:?} taken={:?} refused={:?}", forward_census.requests, forward_census.approved, forward_census.taken, forward_census.refused);
+    fc_print!("[FC_Sim][AttackCensus] forward_jobs={:?} runs={:?} run_doors={:?} run_ends={:?}", forward_census.job_ticks, forward_census.runs, forward_census.run_doors, forward_census.run_ends);
+    fc_print!("[FC_Sim][AttackCensus] forward_requests={:?} approved={:?} taken={:?} refused={:?}", forward_census.requests, forward_census.approved, forward_census.taken, forward_census.refused);
     let shot_calls = helper_diag::CALLS.load(std::sync::atomic::Ordering::Relaxed);
     let shot_hardgate = helper_diag::HOLD_HARDGATE.load(std::sync::atomic::Ordering::Relaxed);
     let shot_far = helper_diag::HOLD_FAR.load(std::sync::atomic::Ordering::Relaxed);
@@ -3670,7 +3670,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let shot_mean_willingness = if shot_reached_roll > 0 {
         helper_diag::SUM_WILLINGNESS_X1000.load(std::sync::atomic::Ordering::Relaxed) as f64 / 1000.0 / shot_reached_roll as f64
     } else { 0.0 };
-    godot_print!("[FC_Sim][ForwardShotDecisionDiag] calls={} hardgate={} beyond_range={} no_clear_lane_or_angle={} reached_appetite_roll={} roll_approved={} pass_deferral={} hold_after_roll={} pre_roll_unclassified={} mean_xg={:.3} mean_willingness={:.3}",
+    fc_print!("[FC_Sim][ForwardShotDecisionDiag] calls={} hardgate={} beyond_range={} no_clear_lane_or_angle={} reached_appetite_roll={} roll_approved={} pass_deferral={} hold_after_roll={} pre_roll_unclassified={} mean_xg={:.3} mean_willingness={:.3}",
         shot_calls, shot_hardgate, shot_far, shot_no_clear, shot_reached_roll, shot_roll_passed,
         shot_pass_deferral, shot_hold_after_roll, shot_pre_roll_unclassified, shot_mean_xg, shot_mean_willingness);
 
@@ -3691,14 +3691,14 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
             shot_rejects[3][band], shot_rejects[4][band],
         ];
         let appetite_threshold_gap = factor_means[8] - factor_means[11];
-        godot_print!("[FC_Sim][ForwardShotDistanceBand] band={} calls={} rolls={} approvals={} shots={} queued_lost={} possession_ticks={} xg_x1000={} on_target={} goals={} rejects_far_minxg_sixxg_noclear_pass={:?}",
+        fc_print!("[FC_Sim][ForwardShotDistanceBand] band={} calls={} rolls={} approvals={} shots={} queued_lost={} possession_ticks={} xg_x1000={} on_target={} goals={} rejects_far_minxg_sixxg_noclear_pass={:?}",
             band, shot_distance[3][band], rolls, shot_distance[5][band], shot_distance[0][band],
             shot_distance[6][band], shot_distance[4][band], shot_distance[1][band],
             shot_distance[7][band], shot_distance[8][band], rejects_by_reason);
-        godot_print!("[FC_Sim][ForwardShotFactorByDistance] band={} roll_samples={} mean_appetite_minus_threshold={:.6} factors_mean=[urge,reach,angle,lane,poise,boldness,situational,psychology,appetite,pressure_clarity,corridor_clarity,threshold,population_quality,match_standard,keeper_quality,defensive_quality,target_size,angle_term,corridor,clear_run,pressure_lift,discernment,desire,shot_history,spread,range_ease,bar_shape,bar_level,bar_population,bar_unfloored,threshold_floor]={:?}",
+        fc_print!("[FC_Sim][ForwardShotFactorByDistance] band={} roll_samples={} mean_appetite_minus_threshold={:.6} factors_mean=[urge,reach,angle,lane,poise,boldness,situational,psychology,appetite,pressure_clarity,corridor_clarity,threshold,population_quality,match_standard,keeper_quality,defensive_quality,target_size,angle_term,corridor,clear_run,pressure_lift,discernment,desire,shot_history,spread,range_ease,bar_shape,bar_level,bar_population,bar_unfloored,threshold_floor]={:?}",
             band, rolls, appetite_threshold_gap, factor_means);
     }
-    godot_print!("[FC_Sim][AttackCensus] midfielder_attack_jobs={:?} ahead={:?} strikes={} strike_ahead={} strike_in_area={}", midfielder_census.attack_job, midfielder_census.attack_job_ahead, midfielder_census.strikes, midfielder_census.strike_ahead, midfielder_census.strike_in_area);
+    fc_print!("[FC_Sim][AttackCensus] midfielder_attack_jobs={:?} ahead={:?} strikes={} strike_ahead={} strike_in_area={}", midfielder_census.attack_job, midfielder_census.attack_job_ahead, midfielder_census.strikes, midfielder_census.strike_ahead, midfielder_census.strike_in_area);
     let score = result
         .score
         .as_ref()
