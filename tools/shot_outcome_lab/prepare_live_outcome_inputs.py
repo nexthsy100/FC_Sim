@@ -230,6 +230,7 @@ def prepare_shot(shot: dict) -> dict:
         "schema_version": 1,
         "match_key": shot.get("match_key"),
         "source_file": shot.get("source_file"),
+        "fixture_id": shot.get("fixture_id"),
         "shot_id": shot.get("shot_id"),
         "shooter_id": shot.get("shooter_id"),
         "goalkeeper_id": goalkeeper_id,
