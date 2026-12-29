@@ -63,24 +63,28 @@ echo TEST_LOG=%TEST_LOG%
 exit /b 0
 
 :snapshot_failed
+set "FAIL_RC=%SNAPSHOT_RC%"
 echo FAILED STAGE: NATIVE_MATCH_PLAYER_SNAPSHOT_TEST
 echo EXIT_CODE: %SNAPSHOT_RC%
 echo CAUSE: Career MatchPlayer snapshot or aerial reach test failed.
 goto show_failure
 
 :snapshot_marker_failed
+set "FAIL_RC=1"
 echo FAILED STAGE: SNAPSHOT_RESULT_MARKER
 echo EXIT_CODE: 1
 echo CAUSE: Expected MatchPlayer snapshot PASS marker is missing.
 goto show_failure
 
 :duel_failed
+set "FAIL_RC=%DUEL_RC%"
 echo FAILED STAGE: OPEN_FOOTBALL_LIVE_DUEL_BODY_SKILL_TEST
 echo EXIT_CODE: %DUEL_RC%
 echo CAUSE: Body-derived physical skills did not pass the Open Football live duel test.
 goto show_failure
 
 :duel_marker_failed
+set "FAIL_RC=1"
 echo FAILED STAGE: LIVE_DUEL_RESULT_MARKER
 echo EXIT_CODE: 1
 echo CAUSE: Expected live duel PASS marker is missing.
@@ -89,4 +93,4 @@ goto show_failure
 :show_failure
 echo LOG: %TEST_LOG%
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%TEST_LOG%' -Tail 100"
-exit /b 1
+exit /b %FAIL_RC%
