@@ -272,7 +272,7 @@ def self_test() -> None:
         "goalkeeper_at_strike": "90", "minute": "12",
         "shot_type": "FootOpenPlay", "distance": "88.0",
         "condition_pct": "0.91", "goalkeeper_condition_pct": "0.82",
-        "goalkeeper_jadedness": "0.12", "has_clear_shot": "true",
+        "goalkeeper_jadedness": "0.12", "has_clear_shot": "true", "gk_distance": "Some(90)", "shot_clarity": "0.8",
         **profile,
     }
     save = {
@@ -280,7 +280,7 @@ def self_test() -> None:
         "reach_ratio": "0.4", "speed_penalty": "0.08", "settle": "0.02",
         "goalkeeper_skill": "0.61", "shooter_threat": "0.55",
         "environment_handling_delta": "0.0",
-        "physics_save_probability": "0.68", "physics_roll": "0.32",
+        "physics_save_probability": "0.68", "physics_roll": "0.32", "ball_speed": "3.2", "reach_gap": "2.0",
         "on_frame": "true", "deflected": "false", "result": "CONTACT_SAVE",
     }
     handling = {
@@ -301,6 +301,10 @@ def self_test() -> None:
     assert row["readiness"]["ready_for_save_model_audit"]
     assert row["readiness"]["ready_for_handling_audit"]
     assert row["shot_profile"]["composure_skill"] == 0.5
+    assert row["live_shot_context"]["gk_distance"] == 90.0
+    assert row["live_save_observations"]["ball_speed"] == 3.2
+    assert row["live_save_observations"]["reach_gap"] == 2.0
+    assert row["live_save_observations"]["on_frame"] is True
     assert row["live_save_model_inputs"]["physics_roll"] == 0.32
     assert row["rust_shot_outcome_input"]["outcome_roll"] == 0.32
     assert row["rust_shot_outcome_input"]["save"]["reach_ratio"] == 0.4
