@@ -28,7 +28,7 @@ pub struct ShotDecisionParameters {
 impl Default for ShotDecisionParameters {
     fn default() -> Self {
         Self {
-            shot_bar_base: 0.820,
+            shot_bar_base: 0.855,
             shot_settle_ms: 900_000,
             first_time_cost: 0.800,
             stretch_cost: 0.450,
@@ -387,7 +387,7 @@ mod tests {
     #[test]
     fn threshold_is_monotone_in_shot_bar_base() {
         let low = ShotDecisionMath::threshold(0.5, 0.0, 0.76, 1.0);
-        let baseline = ShotDecisionMath::threshold(0.5, 0.0, 0.82, 1.0);
+        let baseline = ShotDecisionMath::threshold(0.5, 0.0, 0.855, 1.0);
         let high = ShotDecisionMath::threshold(0.5, 0.0, 0.90, 1.0);
         assert!(low < baseline && baseline < high);
     }
