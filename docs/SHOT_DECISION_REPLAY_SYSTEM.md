@@ -80,6 +80,20 @@ Extend coverage only when the live and replay paths share the same pure calculat
 4. **Parameter matrix report:** compare candidate values without a match run; output a concise report to `Log`.
 5. **Runtime verification:** run focused Rust tests and native checks. A real match is needed only once to capture/refresh the baseline fixture and once for final gameplay validation after a meaningful change.
 
+## Implementation status
+
+### Stage 1 partial — in-memory capture snapshot API
+
+The existing `HelperDiag` opportunity aggregation now has:
+- a bounded capture ceiling of 20,000 unique opportunity records;
+- a dropped-record counter when that ceiling is reached;
+- a deterministic, sorted JSONL snapshot method covering outcome codes 1=Shoot, 2=Pass, and 3=Hold;
+- terminal appetite and threshold values captured at the final outcome update, in addition to aggregate max/min/gap values.
+
+This is an API inside the `match-logs` diagnostic feature, not yet an automatically persisted `Log/*.jsonl` artifact. The match-end caller/export path still needs to invoke the snapshot and write it to the configured log directory. No runtime or compiler verification has been claimed for this change.
+
+Schema v1 is deliberately marked as a diagnostic snapshot rather than a complete replay fixture. It does not yet preserve every raw input required to recompute all appetite terms, nor does it capture hard-gate and sight-gate rejections. The first replay candidate should therefore be limited to `shot_bar_base`, using the recorded terminal appetite and the captured threshold components; `shot_settle_ms`, `FIRST_TIME_COST`, and `STRETCH_COST` remain unsupported until their raw inputs are captured.
+
 ## Non-goals
 
 - No automatic tuning or automatic selection of a “best” value.
