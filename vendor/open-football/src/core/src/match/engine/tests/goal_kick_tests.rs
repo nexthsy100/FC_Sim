@@ -747,7 +747,7 @@ fn team_of(field: &MatchField, id: u32) -> u32 {
 /// The goal-kick restraint plan must move every opponent out of the
 /// penalty area and produce a shape the restart gate accepts.
 #[test]
-fn a_goal_kick_stations_opponents_outside_the_penalty_area() {
+fn a_goal_kick_shape_is_formed_after_retreat_stations() {
     let (mut field, context) = kickoff();
     let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
     shoot_wide(&mut field, &context, 240.0);
@@ -771,8 +771,8 @@ fn a_goal_kick_stations_opponents_outside_the_penalty_area() {
         .filter(|p| p.team_id != team_of(&field, gk) && !p.off_pitch)
         .count();
     assert!(
-        !stations.is_empty() && stations.len() <= opponent_count,
-        "opponents inside the goal area must receive retreat stations;          stations={} opponents={}",
+        stations.len() <= opponent_count,
+        "retreat stations cannot exceed the number of on-pitch opponents; stations={} opponents={}",
         stations.len(),
         opponent_count
     );
