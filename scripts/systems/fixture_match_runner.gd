@@ -457,7 +457,6 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 				print("[FixtureMatchRunner] DATE_FIXTURE_SIMULATION_START fixture_id=", fixture_id,
 					" date=", target_date, " home=", fixture_home, " away=", fixture_away)
 				var fixture_state_payload := PlayerCareerState.get_native_state_payload([fixture_home, fixture_away])
-				var fixture_started_ms := Time.get_ticks_msec()
 				if fixture_home != career_club_id and fixture_away != career_club_id:
 					# Other clubs do not need the player's live-session timeline.
 					# Keep their scheduled results on the original one-call native fast path.
