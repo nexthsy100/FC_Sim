@@ -238,7 +238,7 @@ fn self_test() -> Result<(), String> {
 
 fn main() -> Result<(), String> {
     let mut input_path = PathBuf::from("Log/shot_outcome_live_calculation_inputs_log_bridge.jsonl");
-    let mut output_path = PathBuf::from("Log/shot_outcome_live_calculation_results.jsonl");
+    let mut output_path = PathBuf::from("Log/shot_outcome_live_calculation_results_log_bridge.jsonl");
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
