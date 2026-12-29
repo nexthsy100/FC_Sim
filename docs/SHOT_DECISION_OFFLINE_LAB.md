@@ -20,8 +20,9 @@ Rust calculation.
 
 ## Reports
 
-- `Log/shot_decision_profiles.csv`: Open Football baseline, FC_Sim baseline,
-  and the proposed multi-parameter candidate compared on identical cases.
+- `Log/shot_decision_profiles.csv`: FC_Sim baseline, the exact arithmetic midpoint
+  between the prior FC_Sim defaults and prior candidate, and a conservative new
+  proposed candidate compared on identical cases. Open Football is excluded.
 - `Log/shot_decision_parameter_effects.csv`: one-parameter-at-a-time changes
   from FC_Sim defaults to the proposed candidate value. Includes outcome-count
   deltas, decision flips, and mean appetite/threshold deltas.
