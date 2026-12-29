@@ -1047,11 +1047,11 @@ impl SaveModel {
         let safe_parry_probability = (1.0 - catch_probability) * safe_share;
         let spill_probability = (1.0 - catch_probability - safe_parry_probability).max(0.0);
         let lapse_probability = input.lapse_probability.clamp(0.0, 1.0);
-        let howler_probability = lapse_probability * ActionLapse::HOWLER_SHARE;
-        let expected_held_probability = (1.0 - lapse_probability) * catch_probability;
-        let expected_safe_parry_probability =
+        let conditional_howler_probability = lapse_probability * ActionLapse::HOWLER_SHARE;
+        let conditional_held_probability = (1.0 - lapse_probability) * catch_probability;
+        let conditional_safe_parry_probability =
             (1.0 - lapse_probability) * safe_parry_probability;
-        let expected_spill_probability = lapse_probability
+        let conditional_spill_probability = lapse_probability
             * (1.0 - ActionLapse::HOWLER_SHARE)
             + (1.0 - lapse_probability) * spill_probability;
         SaveHandlingDistribution {
@@ -1061,10 +1061,10 @@ impl SaveModel {
             safe_share,
             safe_parry_probability,
             spill_probability,
-            howler_probability,
-            expected_held_probability,
-            expected_safe_parry_probability,
-            expected_spill_probability,
+            conditional_howler_probability,
+            conditional_held_probability,
+            conditional_safe_parry_probability,
+            conditional_spill_probability,
         }
     }
 
@@ -1300,10 +1300,10 @@ pub(crate) struct SaveHandlingDistribution {
     pub safe_share: f32,
     pub safe_parry_probability: f32,
     pub spill_probability: f32,
-    pub howler_probability: f32,
-    pub expected_held_probability: f32,
-    pub expected_safe_parry_probability: f32,
-    pub expected_spill_probability: f32,
+    pub conditional_howler_probability: f32,
+    pub conditional_held_probability: f32,
+    pub conditional_safe_parry_probability: f32,
+    pub conditional_spill_probability: f32,
 }
 
 impl Ball {
