@@ -61,6 +61,8 @@ def main() -> int:
     inputs = load_inputs(Path(args.input_jsonl))
     player_first_rows: dict[str, dict] = {}
     player_order: list[str] = []
+    player_boldness_sums: dict[str, float] = defaultdict(float)
+    player_boldness_counts: dict[str, int] = defaultdict(int)
     for row in inputs:
         pid = str(row.get("player_id", ""))
         if not pid:
@@ -68,6 +70,8 @@ def main() -> int:
         if pid not in player_first_rows:
             player_first_rows[pid] = row
             player_order.append(pid)
+        player_boldness_sums[pid] += float(row["boldness"])
+        player_boldness_counts[pid] += 1
     if len(inputs) % len(player_order) != 0:
         raise ValueError("input rows are not evenly distributed across players")
     per_player = len(inputs) // len(player_order)
@@ -155,7 +159,7 @@ def main() -> int:
             "position": meta.get("position", ""),
             "skill_source": meta.get("skill_source", ""),
             "selection": f'{float(meta["selection"]):.6f}',
-            "mean_boldness": f'{sum(float(r["boldness"]) for r in inputs if str(r["player_id"]) == pid) / per_player:.6f}',
+            "mean_boldness": f'{player_boldness_sums[pid] / player_boldness_counts[pid]:.6f}',
             "striking_range_units": f'{float(meta["striking_range"]):.3f}',
             "scenario_count": n,
             "candidate_shoot": cs["SHOOT"],
