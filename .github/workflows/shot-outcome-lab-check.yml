@@ -73,6 +73,10 @@ jobs:
         run: python tools/shot_outcome_lab/join_decision_matchups.py
       - name: Exclude incomplete Outcome opportunities without imputing values
         run: python tools/shot_outcome_lab/prepare_eligible_inputs.py
+      - name: Validate keyed live observation extractor
+        run: python tools/shot_outcome_lab/extract_live_observations.py --self-test
+      - name: Extract observed shot and SaveModel averages from available logs
+        run: python tools/shot_outcome_lab/extract_live_observations.py
       - name: Validate pre-shot and post-shot audit contract
         run: python tools/shot_outcome_lab/audit_inputs.py --self-test
       - name: Audit outcome inputs
@@ -85,6 +89,7 @@ jobs:
           path: |
             Log/shot_outcome_input_audit.json
             Log/shot_outcome_average_profiles.json
+            Log/shot_outcome_live_observation_averages.json
             Log/shot_outcome_reference_matchups.csv
             Log/shot_outcome_decision_profile.csv
             Log/shot_outcome_decision_opportunities.csv
