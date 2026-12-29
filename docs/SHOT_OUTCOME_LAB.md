@@ -7,7 +7,7 @@ Extend the 661-player / 480-scenario shot-decision experiment into an outcome ex
 ## Confirmed production model and context sources
 
 - `ShotSkillProfile::from_player` and `ShotSkillProfile::expected_xg` in `vendor/open-football/src/core/src/match/engine/player/strategies/shared/players/ops/skill/shot_skill.rs` are the production shooter / xG source.
-- The live shot-stopping probability is calculated by `SaveModel::save_probability` in `vendor/open-football/src/core/src/match/engine/ball/ball/contest/save.rs`, using the measured reach ratio, shot-speed penalty, contact settle, effective `gk_shot_stopping` skill, shooter threat and environment modifier. `GoalkeeperSkillProfile::save_probability(shot_difficulty)` is a separate helper and is **not** the live physics resolver.
+- The live shot-stopping probability is calculated by `SaveModel::save_probability` in `vendor/open-football/src/core/src/match/engine/ball/ball/contest/save.rs`, using the measured reach ratio, shot-speed penalty, contact settle, effective `gk_shot_stopping` skill, shooter threat and environment modifier. The live call site is `Ball::roll_save`; it derives these terms from `SaveReach`, ball velocity, the cached shot target, the keeper's actual `MatchPlayer`, and `context.conditions.goalkeeper_handling`. `GoalkeeperSkillProfile::save_probability(shot_difficulty)` is a separate helper and is **not** the live physics resolver.
 - `ShootingOperationsImpl::shot_profile` reads distance, minute, player condition, pressure counts at 5u/10u, shot clarity, clear-shot state, keeper distance and set-piece context from `StateProcessingContext`.
 - `ShootingEventBuilder::classify` / `open_play_kind` classify the actual strike using restart origin, rebound timing, ball height, goal distance, cutback state, opponent pressure and goal-lane raycast.
 - `ShotType::xg_multiplier` distinguishes headers, volleys, one-v-ones, cutbacks, rebounds, long shots and dead balls.
@@ -33,6 +33,8 @@ The builder retains these rows with an explicit unresolved status and an empty r
 - Keeper distance / position at strike.
 - Live save-model terms from the actual shot trajectory and keeper reach calculation.
 
+Post-shot facts `on_target` and `blocked` are not pre-shot eligibility inputs. They are optional outcome facts, preserved separately when a trajectory/block resolver has supplied them. They must not be fabricated or required to calculate the conditional xG/save probabilities.
+
 These must be captured from a real engine state snapshot or built through a deterministic, explicitly controlled engine fixture. They must not be derived from unrelated roster values or the decision corpus's continuous pressure scalar.
 
 ## Stable opportunity join
@@ -50,12 +52,12 @@ The resulting `shot_outcome_joined_opportunities.csv` contains the decision resu
 - The decision result is `SHOOT`; PASS/hold/non-shot decisions are not Outcome attempts.
 - The attacker exists in the runtime roster and has the required technical, mental and physical source attributes, plus the corpus skill snapshot.
 - The reference opponent goalkeeper is explicitly resolved to a runtime-roster GK on the opposing club, with every source attribute read by `GoalkeeperSkillProfile` (goalkeeping, technical, mental and physical groups).
-- Shot distance and every required shot-time input are present and valid: shot type, minute, separate shooter and goalkeeper condition, goalkeeper jadedness, 5u/10u pressure counts, shot clarity, clear-shot flag, sprint/recent-sprint flag, actual on-target and block results, and the six exact live SaveModel inputs (`reach_ratio`, `speed_penalty`, `settle`, `goalkeeper_skill`, `shooter_threat`, `environment_handling_delta`).
+- Shot distance and every required shot-time input are present and valid: shot type, minute, separate shooter and goalkeeper condition, goalkeeper jadedness, 5u/10u pressure counts, shot clarity, clear-shot flag, sprint/recent-sprint flag, and the five live SaveModel physics inputs (`reach_ratio`, `speed_penalty`, `settle`, `shooter_threat`, `environment_handling_delta`). The effective goalkeeper skill is derived from the actual `MatchPlayer` inside `evaluate_from_players`; it is not supplied as a sixth guessed CSV field. Actual `on_target` and `blocked` values are optional post-shot facts and are stored separately.
 - `gk_distance` is optional because `ShotSkillInputs` represents it as `Option<f32>`; it is preserved when supplied and is never invented.
 
 Every rejected opportunity is excluded individually. The report records counts by exact exclusion reason; a missing field does not cause a fallback value to be inserted. The output keeps both runtime source attributes and the per-opportunity attacker skill snapshot for a future offline MatchPlayer construction path. `gk_distance` remains optional because the production `ShotSkillInputs` represents it as `Option<f32>`.
 
-The production Rust calculator now lives in `vendor/open-football/src/core/src/shot_outcome_math.rs`. Its `evaluate_from_players` entry point builds the attacker `ShotSkillProfile` and goalkeeper `gk_shot_stopping` composite directly from the live `MatchPlayer` values at the shot minute, then uses the exact live `SaveModel` terms. Player ability and condition changes therefore flow through the production EffectiveSkill readers. It returns production xG, conditional save/goal probabilities, and a sampled Goal/Save/Block/OffTarget category only when actual trajectory/block facts are supplied. Its deterministic draw is keyed by `opportunity_key` plus experiment seed. It intentionally does not invent a single `shot_difficulty` scalar: the live resolver does not use that helper, and its real inputs are five physics terms plus the GK composite computed from the live player.
+The production Rust calculator now lives in `vendor/open-football/src/core/src/shot_outcome_math.rs`. Its `evaluate_from_players` entry point builds the attacker `ShotSkillProfile` and goalkeeper `gk_shot_stopping` composite directly from the live `MatchPlayer` values at the shot minute, then uses the exact live `SaveModel` probability formula. Player ability and condition changes therefore flow through the production EffectiveSkill readers. It returns production xG and conditional save/goal probabilities; Goal/Save/Block/OffTarget sampling requires actual post-shot facts where applicable. Its deterministic draw is keyed by `opportunity_key` plus experiment seed. It intentionally does not invent a single `shot_difficulty` scalar: the live resolver does not use that helper, and its real inputs are five trajectory/environment terms plus the GK composite computed from the live player.
 
 The current controlled decision corpus does not contain the required live shot-time and save-physics snapshots. Consequently its eligible set remains zero until those values and production profile snapshots are supplied by a real engine-state capture or a documented deterministic fixture. This is a valid exclusion result, not a failed calculation and not a reason to fill missing values. The 21 unresolved reference-GK cases are excluded only for those affected opportunities.
 
@@ -67,6 +69,12 @@ python tools/shot_outcome_lab/prepare_eligible_inputs.py
 ```
 
 The workflow runs the production-core Rust Outcome unit tests and uploads `Log/shot_outcome_eligible_inputs.jsonl` and `Log/shot_outcome_eligibility_report.json`. No full match simulation, Godot launch, native rebuild, or main-branch merge is performed.
+
+## Actual live save resolution — important distinction
+
+The source audit confirms that the live shot path is **not** two independent save-probability rolls. `Ball::roll_save` performs the one physics-layer save adjudication using `SaveModel::save_probability`. If the keeper makes contact, `save_handling_plan` then resolves what happens to that save: held/caught, safe parry, or spill, with handling, concentration, punching, strength, shot pace, reach stretch, weather/rebound context and lapse/appetite terms. If the physics roll is beaten, the resolver may still apply its separate deflection branch. The goalkeeper `Catching` and `Diving` states explicitly say a live shot belongs to the ball's save model and must not roll a second catch/save chance; those states gather or carry the ball after the physics resolver hands it over.
+
+Therefore “two-stage reproduction” in this lab means (1) reproduce the live physics save/beaten adjudication and (2) reproduce the post-contact handling/deflection disposition. It does **not** mean multiplying two independent save probabilities. The current `ShotOutcomeMath` only calculates stage (1) and coarse conditional Goal/Save categories; the handling disposition stage is not yet implemented. Do not label the calculator as a complete live resolver until stage (2), including its required live inputs and lapse/random-draw ordering, is implemented and tested against production code.
 
 ## Outcome semantics
 
