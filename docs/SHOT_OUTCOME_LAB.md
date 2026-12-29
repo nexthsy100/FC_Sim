@@ -100,7 +100,7 @@ The production match path now emits structured `match-logs` observations without
 - `SHOT_OUTCOME_DEFLECTION`: the actual deflection probability, draw and result when the physics roll is beaten.
 - `SHOT_OUTCOME_HANDLING`: the lapse/howler and post-contact held / safe-parry / spill probabilities and draw.
 
-`tools/shot_outcome_lab/extract_live_observations.py` joins records by `shot_id` and produces observed means and outcome counts. It reads only existing text logs; missing observations remain missing. With no instrumented match log it reports `NO_LIVE_OBSERVATIONS_YET` rather than creating defaults. Its self-test is included in the Outcome audit workflow.
+`tools/shot_outcome_lab/extract_live_observations.py` joins records by `shot_id` and produces observed means and outcome counts. It exports separate mean input sets for all shot contexts, all SaveModel attempts, complete post-contact handling observations, and SaveModel/handling records from the same shots, each with its own sample count. It reads only existing text logs; missing observations remain missing. With no instrumented match log it reports `NO_LIVE_OBSERVATIONS_YET` rather than creating defaults. Its self-test is included in the Outcome audit workflow.
 
 This is passive instrumentation. It does not start a match or run a simulation. A normal game played with the `match-logs` build is needed before actual shot-time and SaveModel context averages can be calculated. Player ability averages can be generated immediately from the runtime roster, independently of these live observations.
 
