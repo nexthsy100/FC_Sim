@@ -127,3 +127,31 @@ Current limitations:
 - This is a Python CLI calculator, not yet a Godot settings screen or GUI.
 
 The next stage is to move the pure live shot-bar calculation into a shared production module and make the offline tool call that exact implementation; then expand captured raw inputs and parameter coverage. No balance default was changed.
+
+
+## Schema v2 — appetite and settle-time counterfactuals
+
+The calculator now also accepts schema-v2 input records. Unlike schema v1, these records provide the reached-roll decision inputs needed to rebuild the appetite rather than importing a precomputed final_appetite.
+
+Required numeric inputs:
+- distance, angle_clarity, angle_quality, corridor_clarity, reach
+- stretched, physical_balance, first_time, sight_cover, pressure
+- selection, boldness, risk, striking_range, shots_so_far
+- spread, bar_population, match_time_ms
+
+Required decision context:
+- baseline_outcome: the actual recorded result (SHOOT, PASS, or HOLD)
+- better_placed, release_eligible
+- opponent_recently_conceded, own_recently_conceded
+
+boldness is the combined temperament factor after flair/composure/execution, initiative and low-condition adjustments. reach, sight values, and bar_population are the engine's already-computed context outputs. The calculator reconstructs poise, urge, discernment, desire, settle situational factor, shot-history factor, distance relief, threshold and the final reached-roll decision.
+
+Run the example:
+
+    py -3 tools\shot_decision_lab.py --input tools\examples\shot_decision_inputs_v2.example.jsonl --bars 0.760,0.820,0.900 --settles 0,450000,900000,1200000 --output Log\shot_decision_compare.csv
+
+Schema-v2 comparisons hold the exact same opportunity inputs fixed across every candidate pair. --settles accepts values from 0 to 1,800,000 ms. Schema-v1 data cannot vary settle time because it does not contain the underlying clock and situational inputs.
+
+Important scope boundary: this is a replay of opportunities that have already reached the appetite-vs-bar roll. It does not generate new opportunities, reproduce upstream hard/sight rejection gates, compute the geometric sight inputs, or search the match grid for a new pass outlet. better_placed and release_eligible are captured booleans. Therefore this isolates decision-parameter effects on a fixed opportunity set; it is not a substitute for a final full-match validation.
+
+The formulas are currently mirrored in Python from the Rust source constants and equations. A subsequent parity step is still required to extract these pure calculations into a shared Rust implementation so the engine and standalone calculator execute the exact same functions. The Python mirror must not be treated as parity-certified until that step is complete.
