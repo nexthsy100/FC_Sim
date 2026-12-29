@@ -17,9 +17,9 @@ if errorlevel 1 (
 )
 
 echo [2/4] Formula self-check
-py -3 -c "from tools.shot_player_skill_lab import PROFILES,DISTANCES_M,CALCULATE if False else PROFILES"
+py -3 tools\shot_player_skill_lab.py --self-test
 if errorlevel 1 (
-  echo [FAIL] STAGE=IMPORT_CHECK EXIT_CODE=1
+  echo [FAIL] STAGE=FORMULA_SELF_TEST EXIT_CODE=1
   exit /b 1
 )
 
