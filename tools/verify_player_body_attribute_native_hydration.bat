@@ -86,6 +86,8 @@ if errorlevel 1 goto body_measurement_mismatch
 type "%BODY_CHECK_LOG%" >> "%LOG%"
 findstr /C:"career_player_body_attribute_float_values_survive_native_roster_injection ... ok" "%NATIVE_TEST_LOG%" >nul
 if errorlevel 1 goto integration_test_missing
+findstr /C:"career_player_body_attributes_reach_open_football_match_player_snapshot ... ok" "%NATIVE_TEST_LOG%" >nul
+if errorlevel 1 goto match_player_snapshot_test_missing
 findstr /C:"RESULT=PASS" "%VERIFY_LOG%" >nul
 if errorlevel 1 goto result_marker_missing
 
@@ -156,6 +158,14 @@ echo FAILED STAGE: RUST_BODY_HYDRATION_INTEGRATION_TEST
 echo EXIT_CODE: 1
 echo CAUSE: Float JSON body measurement integration test did not pass.
 echo LOG: %NATIVE_TEST_LOG%
+exit /b 1
+
+:match_player_snapshot_test_missing
+echo FAILED STAGE: MATCH_PLAYER_BODY_SNAPSHOT_TEST
+echo EXIT_CODE: 1
+echo CAUSE: Career body attributes did not pass through the Open Football Player-to-MatchPlayer conversion test.
+echo LOG: %NATIVE_TEST_LOG%
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%NATIVE_TEST_LOG%' -Tail 80"
 exit /b 1
 
 :result_marker_missing
