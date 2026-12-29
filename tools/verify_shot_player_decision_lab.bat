@@ -121,14 +121,16 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [PASS] FC_SIM_PLAYER_SHOT_DECISION_LAB
-echo [INFO] PLAYER_SKILLS=Log\shot_player_skill_effects.csv
-echo [INFO] PLAYER_DECISIONS=Log\shot_player_decision_effects.csv
-echo [INFO] POSITION_SUMMARY=Log\shot_player_decision_positions.csv
-echo [INFO] BOUNDARY_SUMMARY=Log\shot_player_boundary_summary.csv
-echo [INFO] OPPORTUNITY_DETAIL=Log\shot_player_decision_opportunities.csv
-echo [INFO] VERIFICATION_LOG=%LOG%
-echo [INFO] MATCH_SIMULATION=NOT_RUN
-echo [INFO] GAME_SAVE_MUTATION=NONE
+>> "%LOG%" echo [PASS] FC_SIM_PLAYER_SHOT_DECISION_LAB
+>> "%LOG%" echo [PASS] EXIT_CODE=0
+>> "%LOG%" echo [INFO] CAUSE=NONE
+>> "%LOG%" echo [INFO] PLAYER_SKILLS=Log\shot_player_skill_effects.csv
+>> "%LOG%" echo [INFO] PLAYER_DECISIONS=Log\shot_player_decision_effects.csv
+>> "%LOG%" echo [INFO] POSITION_SUMMARY=Log\shot_player_decision_positions.csv
+>> "%LOG%" echo [INFO] BOUNDARY_SUMMARY=Log\shot_player_boundary_summary.csv
+>> "%LOG%" echo [INFO] OPPORTUNITY_DETAIL=Log\shot_player_decision_opportunities.csv
+>> "%LOG%" echo [INFO] VERIFICATION_LOG=%LOG%
+>> "%LOG%" echo [INFO] MATCH_SIMULATION=NOT_RUN
+>> "%LOG%" echo [INFO] GAME_SAVE_MUTATION=NONE
 type "%LOG%"
 exit /b 0
