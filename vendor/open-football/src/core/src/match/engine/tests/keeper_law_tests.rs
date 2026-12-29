@@ -397,6 +397,9 @@ fn keeper_smother_is_spent_after_a_release_restart_or_injury() {
                     reason: "keeper_smother",
                     tick: context.current_tick(),
                     shot_type: ShotType::FootOpenPlay,
+                    shot_clarity: 1.0,
+                    has_clear_shot: true,
+                    is_sprinting_or_recent_sprint: false,
                 })),
                 1 => Some(PlayerEvent::PassTo(PassingEventContext {
                     from_player_id: runner,
