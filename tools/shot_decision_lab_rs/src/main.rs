@@ -96,23 +96,37 @@ fn band_name(index: usize) -> &'static str {
 }
 fn profiles() -> Vec<(&'static str, ShotDecisionParameters)> {
     let common = ShotDecisionParameters::default();
-    let mut open_football = common;
-    open_football.shot_bar_base = 0.785;
+    // Midpoint is the exact arithmetic mean of FC_Sim defaults and the
+    // previous proposed candidate. The new candidate is a conservative,
+    // independently chosen tuning proposal, not an optimized value.
+    let mut midpoint = common;
+    midpoint.shot_bar_base = 0.790;
+    midpoint.shot_settle_ms = 750_000;
+    midpoint.first_time_cost = 0.700;
+    midpoint.stretch_cost = 0.400;
+    midpoint.box_relief = 0.240;
+    midpoint.close_range_relief = 0.500;
+    midpoint.long_range_relief = 0.160;
+    midpoint.long_range_floor = 0.175;
+    midpoint.history_start_shots = 15;
+    midpoint.history_step_penalty = 0.035;
+    midpoint.history_floor = 0.400;
+
     let mut candidate = common;
-    candidate.shot_bar_base = 0.760;
-    candidate.shot_settle_ms = 600_000;
-    candidate.first_time_cost = 0.600;
-    candidate.stretch_cost = 0.350;
-    candidate.box_relief = 0.260;
-    candidate.close_range_relief = 0.550;
-    candidate.long_range_relief = 0.180;
-    candidate.long_range_floor = 0.150;
-    candidate.history_start_shots = 16;
-    candidate.history_step_penalty = 0.030;
-    candidate.history_floor = 0.450;
+    candidate.shot_bar_base = 0.800;
+    candidate.shot_settle_ms = 780_000;
+    candidate.first_time_cost = 0.740;
+    candidate.stretch_cost = 0.420;
+    candidate.box_relief = 0.235;
+    candidate.close_range_relief = 0.480;
+    candidate.long_range_relief = 0.155;
+    candidate.long_range_floor = 0.190;
+    candidate.history_start_shots = 15;
+    candidate.history_step_penalty = 0.037;
+    candidate.history_floor = 0.375;
     vec![
-        ("open_football_default", open_football),
         ("fc_sim_default", common),
+        ("fc_sim_candidate_midpoint", midpoint),
         ("proposed_candidate", candidate),
     ]
 }
@@ -141,17 +155,17 @@ fn validate_parameters(p: ShotDecisionParameters) -> Result<(), String> {
 }
 fn run_parameter_effects(rows: &[(ShotDecisionInput, String)], path: &str) -> Result<(), String> {
     let cases: [(&str, f32, fn(ShotDecisionParameters) -> ShotDecisionParameters); 11] = [
-        ("shot_bar_base", 0.760, |mut p| { p.shot_bar_base = 0.760; p }),
-        ("shot_settle_ms", 600000.0, |mut p| { p.shot_settle_ms = 600000; p }),
-        ("first_time_cost", 0.600, |mut p| { p.first_time_cost = 0.600; p }),
-        ("stretch_cost", 0.350, |mut p| { p.stretch_cost = 0.350; p }),
-        ("box_relief", 0.260, |mut p| { p.box_relief = 0.260; p }),
-        ("close_range_relief", 0.550, |mut p| { p.close_range_relief = 0.550; p }),
-        ("long_range_relief", 0.180, |mut p| { p.long_range_relief = 0.180; p }),
-        ("long_range_floor", 0.150, |mut p| { p.long_range_floor = 0.150; p }),
-        ("history_start_shots", 16.0, |mut p| { p.history_start_shots = 16; p }),
-        ("history_step_penalty", 0.030, |mut p| { p.history_step_penalty = 0.030; p }),
-        ("history_floor", 0.450, |mut p| { p.history_floor = 0.450; p }),
+        ("shot_bar_base", 0.800, |mut p| { p.shot_bar_base = 0.800; p }),
+        ("shot_settle_ms", 780000.0, |mut p| { p.shot_settle_ms = 780000; p }),
+        ("first_time_cost", 0.740, |mut p| { p.first_time_cost = 0.740; p }),
+        ("stretch_cost", 0.420, |mut p| { p.stretch_cost = 0.420; p }),
+        ("box_relief", 0.235, |mut p| { p.box_relief = 0.235; p }),
+        ("close_range_relief", 0.480, |mut p| { p.close_range_relief = 0.480; p }),
+        ("long_range_relief", 0.155, |mut p| { p.long_range_relief = 0.155; p }),
+        ("long_range_floor", 0.190, |mut p| { p.long_range_floor = 0.190; p }),
+        ("history_start_shots", 15.0, |mut p| { p.history_start_shots = 15; p }),
+        ("history_step_penalty", 0.037, |mut p| { p.history_step_penalty = 0.037; p }),
+        ("history_floor", 0.375, |mut p| { p.history_floor = 0.375; p }),
     ];
     let output = Path::new(path);
     if let Some(parent) = output.parent() {
