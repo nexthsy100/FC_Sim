@@ -5619,10 +5619,10 @@ impl PlayerEventDispatcher {
             pressure_count_10u: pressure.close_10u,
             // We don't have shot_clarity here, but `has_clear_shot` is
             // the gating signal the pre-shot xG used too.
-            shot_clarity: 1.0,
-            has_clear_shot: true,
+            shot_clarity: shoot_event_model.shot_clarity,
+            has_clear_shot: shoot_event_model.has_clear_shot,
             gk_distance: pressure.gk_distance,
-            is_sprinting_or_recent_sprint: false,
+            is_sprinting_or_recent_sprint: shoot_event_model.is_sprinting_or_recent_sprint,
             // Classified once, on the event, by `ShootingEventBuilder`.
             //
             // Passed through WHOLE. It used to be narrowed to the two
