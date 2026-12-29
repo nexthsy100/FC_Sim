@@ -120,7 +120,7 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
         "source_files": source_files,
         "observation_counts": {
             event: len(grouped.get(event, []))
-            for event in ("INPUT", "SAVE", "DEFLECTION", "HANDLING")
+            for event in ("INPUT", "SAVE", "DEFLECTION", "HANDLING", "KEEPER_CONTACT")
         },
         "means": means,
         "average_calculator_inputs": {
