@@ -6459,12 +6459,10 @@ impl ShotBarPopulation {
 /// does not.
 /// How much of the urge a man stretching at full tilt for a ball he has
 /// not got under control gives up. See `poise`.
-const STRETCH_COST: f32 = 0.45;
 /// How much of the urge the hardest ball he could have just received
 /// costs him while it is still fresh. See `Poise::first_time`. Fitted on
 /// `stats 200 14 14`: shots within 15 ticks of the reception 15.0 → 11.0
 /// a match, shots 15.3 → 13.6 a team (master 11.6 and 13.9).
-const FIRST_TIME_COST: f32 = 0.8;
 /// How much of the urge survives a corridor that is completely blocked
 /// by outfield bodies. Not zero: a shot into traffic is a real shot, and
 /// whether the body gets in the way is largely `try_block_shot`'s
@@ -6506,8 +6504,6 @@ const FIRST_TIME_COST: f32 = 0.8;
 /// only obstacle that really counts is the goalkeeper — who is
 /// deliberately excluded from clarity (see `GoalSight`). So traffic
 /// barely discounts a point-blank shot and heavily discounts a long one.
-const CORRIDOR_FLOOR_FAR: f32 = 0.15;
-const CORRIDOR_FLOOR_NEAR: f32 = 0.85;
 
 /// How much of a player's willingness survives being past his own
 /// striking range. See `reach`: at zero, nobody in the engine ever hit a
@@ -6539,7 +6535,6 @@ const REACH_FLOOR: f32 = 0.70;
 /// Range over which the floor falls from its point-blank value to its
 /// long-range one: 22 m, the far edge of the band where shots are
 /// actually worked.
-const CORRIDOR_FLOOR_SPAN: f32 = 176.0;
 /// Exponent on `angle_clarity` — how strongly the SIZE of the visible
 /// goal drives the urge, as against merely being central
 /// (`angle_quality`). This is the decision's distance spine; there is no
@@ -6604,7 +6599,6 @@ const CORRIDOR_FLOOR_SPAN: f32 = 176.0;
 /// against a real 3-8 m, and 48% of attackers in the defensive third have
 /// nobody within 3 m. Do not keep winding this up to chase the shot
 /// count; past ~0.4 it buys mix distortion for almost no volume.
-const TARGET_SIZE_WEIGHT: f32 = 0.33;
 /// How much of the full relief a point-blank chance gets.
 ///
 /// Sized against shot QUALITY, not shot count. At 1.0 the close-range
@@ -6636,7 +6630,6 @@ const TARGET_SIZE_WEIGHT: f32 = 0.33;
 /// See the note at `box_relief`.
 /// How much a clean run at goal (nothing but the keeper left) lifts the
 /// urge. See `clear_run` — `GoalSight::cover` was previously unused.
-const THROUGH_ON_GOAL_LIFT: f32 = 0.45;
 /// Distance over which the close-range bar relief decays, in units
 /// (100u = 12.5 m). An absolute span: point blank is a property of the
 /// pitch, not of the player. See `close_ease`.
