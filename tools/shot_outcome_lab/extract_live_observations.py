@@ -99,12 +99,15 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
     joined_save = [record for record in save_records if shot_key(record) in joined_ids]
     joined_handling = [record for record in handling_records if shot_key(record) in joined_ids]
     input_fields = (
-        "minute", "distance", "condition_pct", "pressure5", "pressure10",
+        "minute", "distance", "condition_pct", "goalkeeper_condition_pct",
+        "goalkeeper_jadedness", "gk_distance", "pressure5", "pressure10",
         "pressure24", "shot_clarity", "finishing_skill", "technique_skill",
         "long_shot_skill", "selection", "execution", "xg",
     )
     save_fields = (
         "reach_ratio", "speed_penalty", "settle", "goalkeeper_skill",
+        "goalkeeper_condition_pct", "goalkeeper_jadedness", "scaled_reflexes",
+        "scaled_handling", "scaled_concentration", "scaled_punching", "scaled_strength",
         "shooter_threat", "environment_handling_delta", "ball_speed",
         "ball_x", "ball_y", "ball_z", "goalkeeper_x", "goalkeeper_y",
         "goalkeeper_z", "goal_x", "goal_y", "strike_x", "strike_y",
