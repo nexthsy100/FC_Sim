@@ -4,7 +4,7 @@ set "LOG=Log\verify_shot_player_decision_lab.txt"
 if not exist Log mkdir Log
 > "%LOG%" echo FC_Sim real-player shot decision lab verification
 
-echo [0/12] FC_Sim real-player skill to SHOOT/PASS/HOLD offline lab
+echo [0/14] FC_Sim real-player skill to SHOOT/PASS/HOLD offline lab
 where py >nul 2>nul
 if errorlevel 1 (
   echo [FAIL] STAGE=PYTHON_LAUNCHER EXIT_CODE=2 CAUSE=Python launcher not found.
@@ -16,8 +16,8 @@ if errorlevel 1 (
   exit /b 2
 )
 
-echo [1/12] Python syntax checks
-py -3 -m py_compile tools\shot_player_skill_lab.py tools\shot_player_decision_corpus.py tools\summarize_shot_player_decision.py tools\shot_player_boundary_corpus.py tools\summarize_shot_player_boundary.py >> "%LOG%" 2>&1
+echo [1/14] Python syntax checks
+py -3 -m py_compile tools\shot_player_skill_lab.py tools\shot_player_decision_corpus.py tools\summarize_shot_player_decision.py tools\shot_player_boundary_corpus.py tools\summarize_shot_player_boundary.py tools\run_shot_player_epl_combo_lab.py tools\compress_shot_player_decision_artifacts.py >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
   echo [FAIL] STAGE=PY_COMPILE EXIT_CODE=!CODE!
@@ -25,7 +25,7 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [2/12] Corrected player-skill formula self-test
+echo [2/14] Corrected player-skill formula self-test
 py -3 tools\shot_player_skill_lab.py --self-test >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -34,7 +34,7 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [3/12] Player-to-decision corpus self-test
+echo [3/14] Player-to-decision corpus self-test
 py -3 tools\shot_player_decision_corpus.py --self-test >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -43,7 +43,7 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [4/12] Regenerate corrected player skill effects
+echo [4/14] Regenerate corrected player skill effects
 py -3 tools\shot_player_skill_lab.py --output Log\shot_player_skill_effects.csv >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -52,7 +52,7 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [5/12] Build controlled opportunity matrix for every real player
+echo [5/14] Build controlled opportunity matrix for every real player
 py -3 tools\shot_player_decision_corpus.py --output Log\shot_player_decision_inputs.jsonl >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -62,7 +62,7 @@ if errorlevel 1 (
 )
 
 
-echo [6/12] Run focused production Rust pass-gate boundary unit tests
+echo [6/14] Run focused production Rust pass-gate boundary unit tests
 cargo test --manifest-path vendor\open-football\src\core\Cargo.toml live_pass_gates_match_strict_better_placed_and_release_boundaries --lib >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -71,7 +71,7 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [7/12] Verify gate-model JSON parsing in the offline Rust runner
+echo [7/14] Verify gate-model JSON parsing in the offline Rust runner
 cargo test --manifest-path tools\shot_decision_lab_rs\Cargo.toml live_gate_model_parses_production_predicates >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -80,7 +80,7 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [8/12] Replay through shared production Rust ShotDecisionMath
+echo [8/14] Replay through shared production Rust ShotDecisionMath
 cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_player_decision_inputs.jsonl --profiles candidate_default,fc_sim_default_reference --require-release-gate true --output Log\shot_player_decision_profiles.csv --effects-output Log\shot_player_decision_parameter_effects.csv --opportunities-output Log\shot_player_decision_opportunities.csv >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -89,7 +89,7 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [9/12] Aggregate per-player and per-position decision results
+echo [9/14] Aggregate per-player and per-position decision results
 py -3 tools\summarize_shot_player_decision.py --input-jsonl Log\shot_player_decision_inputs.jsonl --opportunities Log\shot_player_decision_opportunities.csv --output Log\shot_player_decision_effects.csv --positions-output Log\shot_player_decision_positions.csv >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -99,7 +99,7 @@ if errorlevel 1 (
 )
 
 
-echo [10/12] Build targeted settle/history boundary corpora
+echo [10/14] Build targeted settle/history boundary corpora
 py -3 tools\shot_player_boundary_corpus.py --self-test >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -115,15 +115,15 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [11/12] Replay settle and history boundaries through production Rust math
-cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_player_settle_boundary_inputs.jsonl --profiles candidate_default,fc_sim_default_reference,settle_short,settle_long --output Log\shot_player_settle_boundary_profiles.csv --effects-output Log\shot_player_settle_boundary_parameter_effects.csv --opportunities-output Log\shot_player_settle_boundary_opportunities.csv >> "%LOG%" 2>&1
+echo [11/14] Replay settle and history boundaries through production Rust math
+cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_player_settle_boundary_inputs.jsonl --profiles epl_reference,epl_settle_short,epl_settle_long --baseline-profile epl_reference --skip-parameter-effects true --output Log\shot_player_settle_boundary_profiles.csv --effects-output Log\shot_player_settle_boundary_parameter_effects.csv --opportunities-output Log\shot_player_settle_boundary_opportunities.csv >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
   echo [FAIL] STAGE=SETTLE_BOUNDARY_RUST_REPLAY EXIT_CODE=!CODE!
   powershell -NoProfile -Command "Get-Content '%LOG%' -Tail 60"
   exit /b !CODE!
 )
-cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_player_history_boundary_inputs.jsonl --profiles candidate_default,fc_sim_default_reference,history_light,history_heavy --output Log\shot_player_history_boundary_profiles.csv --effects-output Log\shot_player_history_boundary_parameter_effects.csv --opportunities-output Log\shot_player_history_boundary_opportunities.csv >> "%LOG%" 2>&1
+cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_player_history_boundary_inputs.jsonl --profiles epl_reference,epl_history_light,epl_history_heavy --baseline-profile epl_reference --skip-parameter-effects true --output Log\shot_player_history_boundary_profiles.csv --effects-output Log\shot_player_history_boundary_parameter_effects.csv --opportunities-output Log\shot_player_history_boundary_opportunities.csv >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
   echo [FAIL] STAGE=HISTORY_BOUNDARY_RUST_REPLAY EXIT_CODE=!CODE!
@@ -131,11 +131,29 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [12/12] Summarize isolated boundary effects
+echo [12/14] Summarize isolated boundary effects
 py -3 tools\summarize_shot_player_boundary.py --settle Log\shot_player_settle_boundary_opportunities.csv --history Log\shot_player_history_boundary_opportunities.csv --output Log\shot_player_boundary_summary.csv >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
   echo [FAIL] STAGE=BOUNDARY_SUMMARY EXIT_CODE=!CODE!
+  powershell -NoProfile -Command "Get-Content '%LOG%' -Tail 60"
+  exit /b !CODE!
+)
+
+echo [13/14] EPL 2^4 factorial experiment with player and position breakdown
+py -3 tools\run_shot_player_epl_combo_lab.py --input Log\shot_player_decision_inputs.jsonl --output-dir Log --log Log\shot_player_epl_combo_lab.txt >> "%LOG%" 2>&1
+if errorlevel 1 (
+  set "CODE=!errorlevel!"
+  echo [FAIL] STAGE=EPL_FACTORIAL_COMBINATIONS EXIT_CODE=!CODE!
+  powershell -NoProfile -Command "Get-Content '%LOG%' -Tail 80"
+  exit /b !CODE!
+)
+
+echo [14/14] Losslessly compress large input/opportunity artifacts and verify exact round-trip
+py -3 tools\compress_shot_player_decision_artifacts.py --inputs Log\shot_player_decision_inputs.jsonl --opportunities Log\shot_player_decision_opportunities.csv >> "%LOG%" 2>&1
+if errorlevel 1 (
+  set "CODE=!errorlevel!"
+  echo [FAIL] STAGE=ARTIFACT_COMPRESSION EXIT_CODE=!CODE!
   powershell -NoProfile -Command "Get-Content '%LOG%' -Tail 60"
   exit /b !CODE!
 )
@@ -158,5 +176,11 @@ if errorlevel 1 (
 >> "%LOG%" echo [INFO] EPL_TARGET_STATUS=SHOT_BAR_NUMERICALLY_CALIBRATED_MATCH_OUTPUT_NOT_MEASURED
 >> "%LOG%" echo [INFO] MATCH_SIMULATION=NOT_RUN
 >> "%LOG%" echo [INFO] GAME_SAVE_MUTATION=NONE
+>> "%LOG%" echo [INFO] EPL_COMBO_PROFILES=Log\shot_player_epl_combo_profiles.csv
+>> "%LOG%" echo [INFO] EPL_COMBO_PLAYERS=Log\shot_player_epl_combo_players.csv
+>> "%LOG%" echo [INFO] EPL_COMBO_POSITIONS=Log\shot_player_epl_combo_positions.csv
+>> "%LOG%" echo [INFO] EPL_SINGLE_VARIABLE_EFFECTS=Log\shot_player_epl_single_variable_effects.csv
+>> "%LOG%" echo [INFO] COMPRESSED_INPUT=Log\shot_player_decision_inputs.jsonl.gz
+>> "%LOG%" echo [INFO] COMPRESSED_OPPORTUNITIES=Log\shot_player_decision_opportunities.csv.gz
 type "%LOG%"
 exit /b 0
