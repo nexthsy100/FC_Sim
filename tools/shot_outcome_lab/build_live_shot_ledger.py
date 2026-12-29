@@ -175,8 +175,8 @@ def self_test() -> None:
     with tempfile.TemporaryDirectory() as directory:
         first = Path(directory) / "match_1.txt"
         second = Path(directory) / "match_2.txt"
-        first.write_text("SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\\n", encoding="utf-8")
-        second.write_text("SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\\n", encoding="utf-8")
+        first.write_text("SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\n", encoding="utf-8")
+        second.write_text("SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\n", encoding="utf-8")
         multi_match = build_ledger([first, second])
         assert multi_match["shot_count"] == 2
         assert len({shot["match_key"] for shot in multi_match["shots"]}) == 2
