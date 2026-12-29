@@ -140,7 +140,14 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [13/14] EPL 2^4 factorial experiment with player and position breakdown
+echo [13/14] EPL factorial design self-test and player/position combination replay
+py -3 tools\run_shot_player_epl_combo_lab.py --self-test >> "%LOG%" 2>&1
+if errorlevel 1 (
+  set "CODE=!errorlevel!"
+  echo [FAIL] STAGE=EPL_FACTORIAL_SELF_TEST EXIT_CODE=!CODE!
+  powershell -NoProfile -Command "Get-Content '%LOG%' -Tail 40"
+  exit /b !CODE!
+)
 py -3 tools\run_shot_player_epl_combo_lab.py --input Log\shot_player_decision_inputs.jsonl --output-dir Log --log Log\shot_player_epl_combo_lab.txt >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -149,7 +156,14 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [14/14] Losslessly compress large input/opportunity artifacts and verify exact round-trip
+echo [14/14] Verify lossless compression and compress large input/opportunity artifacts
+py -3 tools\compress_shot_player_decision_artifacts.py --self-test >> "%LOG%" 2>&1
+if errorlevel 1 (
+  set "CODE=!errorlevel!"
+  echo [FAIL] STAGE=ARTIFACT_COMPRESSION_SELF_TEST EXIT_CODE=!CODE!
+  powershell -NoProfile -Command "Get-Content '%LOG%' -Tail 40"
+  exit /b !CODE!
+)
 py -3 tools\compress_shot_player_decision_artifacts.py --inputs Log\shot_player_decision_inputs.jsonl --opportunities Log\shot_player_decision_opportunities.csv >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -165,7 +179,7 @@ if errorlevel 1 (
 >> "%LOG%" echo [INFO] PLAYER_DECISIONS=Log\shot_player_decision_effects.csv
 >> "%LOG%" echo [INFO] POSITION_SUMMARY=Log\shot_player_decision_positions.csv
 >> "%LOG%" echo [INFO] BOUNDARY_SUMMARY=Log\shot_player_boundary_summary.csv
->> "%LOG%" echo [INFO] OPPORTUNITY_DETAIL=Log\shot_player_decision_opportunities.csv
+>> "%LOG%" echo [INFO] OPPORTUNITY_DETAIL=Log\shot_player_decision_opportunities.csv.gz
 >> "%LOG%" echo [INFO] VERIFICATION_LOG=%LOG%
 >> "%LOG%" echo [INFO] EPL_REFERENCE_SEASON=2025-26
 >> "%LOG%" echo [INFO] EPL_REFERENCE_MATCHES=380
