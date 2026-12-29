@@ -481,6 +481,9 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 					return _matchday_failure("native_fixture_begin_failed id=" + fixture_id
 						+ " reason=" + begin_raw.left(1200), fixture_id)
 				var session_id := int(begin_data.get("session_id", 0))
+				print("[FixtureMatchRunner] DATE_FIXTURE_SESSION_READY fixture_id=", fixture_id,
+					" scope=", "CAREER_CLUB" if is_career_fixture else "OTHER_CLUBS",
+					" session_id=", session_id, " initial_clock_ms=", int(begin_data.get("match_clock_ms", 0)))
 				var match_finished := false
 				var match_snapshot: Dictionary = begin_data
 				var advance_calls := 0
@@ -501,6 +504,12 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 							+ " reason=" + advance_raw.left(1200), fixture_id)
 					match_snapshot = advance_data
 					advance_calls += 1
+					if advance_calls == 1 or advance_calls % 10 == 0:
+						print("[FixtureMatchRunner] DATE_FIXTURE_SESSION_PROGRESS fixture_id=", fixture_id,
+							" scope=", "CAREER_CLUB" if is_career_fixture else "OTHER_CLUBS",
+							" advance_calls=", advance_calls,
+							" match_clock_ms=", int(match_snapshot.get("match_clock_ms", 0)),
+							" finished=", bool(match_snapshot.get("is_finished", false)))
 					if bool(match_snapshot.get("half_time_waiting", false)):
 						var movement_raw := str(_runtime.call("advance_half_time_movement", session_id, 10000))
 						var movement_data: Variant = JSON.parse_string(movement_raw)
