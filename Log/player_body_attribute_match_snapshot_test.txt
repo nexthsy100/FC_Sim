@@ -1,120 +1,92 @@
-   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
-   Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
-    Finished `test` profile [optimized + debuginfo] target(s) in 5m 46s
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.78s
      Running unittests src\lib.rs (target\debug\build\fc_sim_native/a2d991a342aa2855\out\fc_sim_native-a2d991a342aa2855.exe)
 
 running 1 test
 test fm_position_mapping_tests::career_player_body_attributes_reach_open_football_match_player_snapshot ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 62 filtered out; finished in 0.06s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 62 filtered out; finished in 0.23s
 
-   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 10m 09s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.82s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
 
-running 89 tests
-test club::player::injury::types::tests::test_injury_body_parts ... ok
-test club::mind::organs::goals::goal::tests::a_goal_nobody_feeds_fades ... ok
-test club::player::injury::types::tests::test_body_part_encoding ... ok
-test club::news::types::tests::a_match_report_is_never_somebody_talking ... ok
-test club::player::mind::anchors::tests::nobody_arrives_from_the_bench ... ok
-test club::player::mind::anchors::tests::nobody_came ... ok
-test club::news::desk::tests::a_paper_never_claims_an_afternoon_played_for_somebody_else ... ok
-test club::player::mind::plan::tests::a_spell_nobody_can_read_leaves_the_plan_where_it_was ... ok
-test club::player::mind::plan::tests::a_squad_nobody_has_ranked_argues_for_nothing ... ok
-test club::player::mind::career::tests::nobody_at_the_top_wants_a_bigger_club ... ok
-test club::player::mind::integration::the_body_and_life_reach_the_faculties_they_actually_land_on ... ok
-test club::player::transfer::stage::tests::nobody_in_the_strongest_league_is_pulled_higher ... ok
-test club::news::desk::rumour::tests::an_approach_with_nobody_behind_it_is_not_printed ... ok
-test club::player::transfer::request::tests::a_man_the_board_keeps_is_a_renewal_like_anybody_else ... ok
-test club::staff::coach::intent::tests::a_player_nobody_has_planned_for_is_owed_nothing ... ok
-test club::staff::coach::standing::evidence::tests::one_good_week_in_the_gym_has_never_got_anybody_into_a_team ... ok
-test club::staff::coach::standing::ladder::tests::a_standing_nobody_adds_to_drifts_back_toward_nothing ... ok
-test club::player::mind::integration::a_promise_from_nobody_in_particular_still_registers_but_files_against_no_one ... ok
-test club::staff::coach::standing::ladder::tests::everybody_starts_neutral_and_a_neutral_standing_changes_nothing ... ok
-test club::staff::coach::standing::outcome::tests::a_man_out_of_favour_is_held_down_only_where_somebody_stands_ahead_of_him ... ok
-test club::staff::mind::judgement::tests::a_coach_who_knows_nobody_has_nothing_to_say_about_the_squad ... ok
-test club::player::transfer::processing::career_desire_tests::nobody_at_the_top_asks_for_a_bigger_stage ... ok
-test club::team::behaviour::morale::tests::listed_final_year_player_knows_why_nobody_called ... ok
-test club::tick::boardroom::option::tests::a_body_for_the_bench_is_not_bought_above_its_cover_price ... ok
-test club::staff::goalkeeping::tests::an_ageing_number_one_with_nobody_behind_him_is_a_critical_succession ... ok
-test club::tick::squad::pathway::tests::a_staged_loan_nobody_took_lapses_when_the_window_shuts ... ok
-test club::staff::coach::plan::tests::nobody_is_planned_for_a_shirt_he_cannot_play ... ok
-test club::tick::squad::pathway::tests::a_standout_nobody_can_get_past_is_cashed_in_by_a_trading_club ... ok
-test club::tick::squad::pathway::tests::a_sale_with_nobody_behind_him_promotes_nobody ... ok
-test club::staff::coach::plan::tests::a_stalled_player_nobody_is_selling_is_not_in_the_shop_window ... ok
-test country::result::end_of_period::tests::ladder_relegates_nobody_without_a_division_below ... ok
-test club::tick::squad::departure::departed::tests::with_nobody_behind_him_the_club_holds_its_first_choice_on_deadline_day ... ok
-test country::result::transfers::free::tests::emergency::an_emergency_depth_slot_cannot_see_a_market_nobody_here_works ... ok
-test club::tick::squad::departure::departed::tests::nobody_reacts_on_the_day_and_the_club_is_given_until_the_window_shuts ... ok
-test club::tick::squad::departure::departed::tests::a_famous_man_planned_as_cover_leaves_and_nobody_reacts ... ok
-test r#match::engine::ball::ball::contest::body::tests::a_ball_over_his_head_is_not_a_body_block ... ok
-test r#match::engine::ball::ball::contest::body::tests::a_ball_wide_of_him_is_not_a_body_block ... ok
-test r#match::engine::ball::ball::contest::pass_block::pass_block_tests::the_contact_takes_a_leg_for_a_lunge_and_a_body_for_a_charge_down ... ok
-test country::result::transfers::listings::tests::a_man_nobody_will_pay_off_stays_through_four_windows ... ok
-test r#match::engine::ball::ball::restarts::offside::offside_snapshot_tests::nobody_in_his_own_half_is_offside ... ok
-test club::staff::mind::organs::judgements::census::a_coach_who_has_watched_nobody_picks_the_same_side_as_before ... ok
-test r#match::engine::flow::touchline::bench::tests::a_held_man_is_not_walked_by_anybody_else ... ok
-test r#match::engine::player::strategies::shared::players::ops::attacking::xg::shot_type_tests::dead_balls_are_exactly_the_two_restarts_somebody_stands_over ... ok
-test r#match::engine::player::player::tests::nobody_jumps_twice_off_the_same_ground ... ok
+running 1 test
 test r#match::engine::player::strategies::shared::players::ops::duels::dribble_duel::tests::body_derived_strength_balance_and_agility_change_live_duel_scores ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7397 filtered out; finished in 0.00s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/d69f03aeaee1e87d\out\function_structure-d69f03aeaee1e87d.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.61s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
+
+running 1 test
 test r#match::engine::player::strategies::shared::players::ops::skill::composite::tests::body_derived_heading_jumping_strength_balance_change_live_aerial_duel_score ... ok
-test r#match::engine::player::strategies::shared::players::ops::skill::composite::tests::body_measurement_ab_changes_aerial_duel_and_header_composites ... ok
-test r#match::engine::player::strategies::shared::states::exertion::movement_effort::body_movement_tests::body_acceleration_ab_changes_standing_start_distance ... ok
-test r#match::engine::player::strategies::shared::states::engagement::closing::tests::with_nobody_in_the_box_he_stands_on_the_line_to_goal ... ok
-test r#match::engine::player::strategies::shared::states::exertion::movement_effort::body_movement_tests::body_agility_ab_changes_braking_and_direction_change ... ok
-test country::result::end_of_period::tests::a_standout_returnee_keeps_his_claim_until_somebody_plays_him ... ok
-test country::result::end_of_period::tests::a_board_does_not_buy_a_body_for_its_bench ... ok
-test club::tick::squad::rotation::tests::a_thin_first_team_playing_the_next_day_releases_nobody_it_would_name ... ok
-test r#match::engine::tests::defender_read_tests::losing_the_ball_sends_nobody_to_cover_by_default ... ok
-test r#match::engine::tests::door_contract_tests::a_returning_midfielder_takes_a_press_nobody_else_is_on ... ok
-test r#match::engine::tests::door_contract_tests::a_lost_race_with_nobody_on_the_ball_is_not_a_press ... ok
-test r#match::engine::tests::defender_read_tests::nobody_marks_or_covers_once_his_side_has_the_ball ... ok
-test r#match::engine::tests::goal_kick_tests::a_goal_kick_is_formed_once_nobody_is_a_stride_inside_the_area ... ok
-test r#match::engine::tests::forward_read_tests::a_ball_nobody_awarded_him_is_not_headed ... ok
-test r#match::engine::tests::forward_read_tests::with_nobody_named_the_best_placed_forward_closes ... ok
-test r#match::engine::tests::forward_read_tests::nobody_goes_on_a_roll ... ok
-test r#match::engine::tests::injury_tests::a_fragile_body_is_hurt_worse_by_the_same_contact ... ok
-test league::simulation::matchday::tests::a_b_team_playing_today_lends_nobody_to_the_first_team ... ok
-test r#match::engine::tests::goal_kick_tests::nobody_may_touch_a_dead_ball_including_its_taker ... ok
-test r#match::engine::tests::keeper_body_tests::a_ball_leaving_his_hands_does_not_bounce_off_him_again ... ok
-test r#match::engine::tests::keeper_body_tests::a_shot_past_his_shoulder_still_goes_in ... ok
-test r#match::engine::tests::keeper_body_tests::a_shot_at_his_chest_does_not_pass_through_him ... ok
-test r#match::engine::tests::keeper_body_tests::a_diving_keeper_blocks_a_low_drive_where_a_standing_one_cannot ... ok
-test r#match::engine::tests::keeper_body_tests::a_shot_off_his_body_comes_to_rest_within_five_metres ... ok
-test r#match::engine::tests::keeper_body_tests::keeper_smother_needs_a_real_glove_body_or_runner_contact ... ok
-test r#match::engine::tests::keeper_body_tests::the_engine_and_the_replay_agree_about_where_a_diving_keeper_is ... ok
-test r#match::engine::tests::keeper_motion_tests::hands_and_body_use_the_pose_at_contact ... ok
-test r#match::engine::tests::kickoff_tests::everybody_stays_in_his_own_half_for_the_kick_off ... ok
-test r#match::engine::tests::midfielder_read_tests::nobody_goes_on_a_clock ... ok
-test r#match::engine::tests::midfielder_law_tests::nobody_to_beat ... ok
-test r#match::engine::tests::midfielder_read_tests::nobody_named_the_best_placed_closes_him ... ok
-test r#match::engine::tests::midfielder_read_tests::the_ball_lost_sends_nobody_on_with_his_attacking_job ... ok
-test r#match::engine::tests::recovering_tests::recovery_times_are_the_ones_a_body_takes ... ok
-test r#match::engine::tests::pass_pressure_tests::closing_body_degrades_execution_monotonically ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7397 filtered out; finished in 0.00s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/d69f03aeaee1e87d\out\function_structure-d69f03aeaee1e87d.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.61s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
+
+running 1 test
 test r#match::engine::player::strategies::shared::players::ops::duels::dribble_duel::tests::body_weight_ab_changes_repeated_live_dribble_duel_success_rate ... ok
-test r#match::engine::tests::throw_in_tests::the_ball_waits_on_the_line_and_nobody_owns_it ... ok
-test transfers::loan::home::tests::a_home_club_sees_its_own_exports_and_nobody_elses ... ok
-test r#match::engine::tests::goal_celebration_tests::somebody_goes_and_fetches_the_ball_out_of_the_goal ... ok
-test r#match::engine::tests::substitution_break_tests::nobody_moves_while_the_picture_is_on_the_men_coming_on ... ok
-test r#match::engine::tests::keeper_release_tests::with_nobody_free_he_goes_long_before_the_count ... ok
-test r#match::engine::tests::run_out_tests::nobody_fetches_a_ball_from_behind_the_goal ... ok
-test r#match::engine::tests::goal_kick_tests::anybody_elses_touch_ends_the_goal_kick ... FAILED
-test r#match::engine::tests::run_out_tests::a_taken_restart_leaves_nobody_holding_a_station ... ok
-test r#match::engine::tests::dead_ball_kick_tests::nobody_but_the_taker_and_the_keeper_is_in_the_area_at_the_kick ... ok
 
-failures:
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7397 filtered out; finished in 0.02s
 
----- r#match::engine::tests::goal_kick_tests::anybody_elses_touch_ends_the_goal_kick stdout ----
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/d69f03aeaee1e87d\out\function_structure-d69f03aeaee1e87d.exe)
 
-thread 'r#match::engine::tests::goal_kick_tests::anybody_elses_touch_ends_the_goal_kick' (9412) panicked at src\core\src\match\engine\tests\goal_kick_tests.rs:732:5:
-the goal kick was never handed over
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+running 0 tests
 
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
 
-failures:
-    r#match::engine::tests::goal_kick_tests::anybody_elses_touch_ends_the_goal_kick
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
 
-test result: FAILED. 88 passed; 1 failed; 0 ignored; 0 measured; 7309 filtered out; finished in 0.67s
+running 1 test
+test r#match::engine::player::strategies::shared::players::ops::skill::composite::tests::body_measurement_ab_changes_aerial_duel_and_header_composites ... ok
 
-error: test failed, to rerun pass `-p core --lib`
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7397 filtered out; finished in 0.00s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/d69f03aeaee1e87d\out\function_structure-d69f03aeaee1e87d.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.57s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
+
+running 1 test
+test r#match::engine::player::strategies::shared::states::exertion::movement_effort::body_movement_tests::body_acceleration_ab_changes_standing_start_distance ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7397 filtered out; finished in 0.00s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/d69f03aeaee1e87d\out\function_structure-d69f03aeaee1e87d.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
+
+running 1 test
+test r#match::engine::player::strategies::shared::states::exertion::movement_effort::body_movement_tests::body_agility_ab_changes_braking_and_direction_change ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7397 filtered out; finished in 0.00s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/d69f03aeaee1e87d\out\function_structure-d69f03aeaee1e87d.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
