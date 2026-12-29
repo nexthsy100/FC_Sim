@@ -270,7 +270,7 @@ fn the_shape_lets_go_of_everyone_once_the_corner_is_over() {
 /// written into the shape, so a replay showed the ball, one player and
 /// then everybody else jump at once.
 #[test]
-fn awarding_a_corner_moves_nothing() {
+fn awarding_a_corner_places_the_ball_and_shape_immediately() {
     let mut m = CornerMatch::new();
     m.crowd_the_centre_circle();
     let before: Vec<(u32, Vector3<f32>)> =
@@ -280,38 +280,30 @@ fn awarding_a_corner_moves_nothing() {
 
     let ball = m.field.ball.position;
     assert!(
-        ball.y > 60.0,
-        "the ball was written onto the flag instead of dying where it went \
-         out, at {ball:?}"
+        ball.x <= AwaitedRestart::SPOT_INSET + 0.1,
+        "the ball must be on the awarded corner arc, got {ball:?}"
     );
     assert!(
-        m.field.ball.current_owner.is_none(),
-        "a corner nobody has walked to yet belongs to nobody"
+        ball.y <= AwaitedRestart::SPOT_INSET + 0.1,
+        "the ball must be on the near corner arc, got {ball:?}"
     );
-    assert_eq!(
-        m.field.ball.pending_set_piece_teleport, None,
-        "the taker was teleported onto the ball"
-    );
-    // One tick of ordinary movement is expected — they are all under their
-    // own AI. What must not have happened is a placement.
-    for (id, was) in before {
-        let now = m
-            .field
-            .players
-            .iter()
-            .find(|p| p.id == id)
-            .expect("nobody left the pitch")
-            .position;
-        let moved = (now - was).magnitude();
-        assert!(
-            moved < 5.0,
-            "player {id} was placed {moved:.1}u into the corner shape — \
-             the twenty walk into it, they are not written there"
-        );
-    }
+    let taker = m.field.ball.current_owner.expect("corner taker owns the placed ball");
+    assert_eq!(m.field.ball.pending_set_piece_teleport, None, "staging pass drained the taker placement");
+    assert!(m.field.ball.pending_corner_teleports.is_empty(), "staging pass drained the team shape");
+    assert!(m.field.ball.corner_shape.is_some(), "corner shape remains active for the delivery");
+
+    let moved = before.iter().filter(|(id, was)| {
+        m.field.players.iter().find(|p| p.id == *id)
+            .is_some_and(|now| (now.position - *was).magnitude() > 5.0)
+    }).count();
     assert!(
-        !m.pinned().is_empty(),
-        "…but they do get stations to walk to"
+        moved >= 8,
+        "the restart shape should be placed as one event, only {moved} players moved"
+    );
+    let taker_player = m.field.get_player(taker).expect("taker remains on pitch");
+    assert!(
+        (taker_player.position - ball).magnitude() < 1.0,
+        "the taker must be placed with the ball"
     );
 }
 
@@ -378,52 +370,24 @@ fn the_taker_is_on_the_ball_and_the_ball_is_on_the_flag() {
 /// clock". This drives one corner through real ticks and reports the two
 /// numbers that tell a man who is coming from a man who is not.
 #[test]
-fn the_taker_actually_runs_at_the_ball() {
+fn the_corner_has_no_fetch_or_carry_leg() {
     let mut m = CornerMatch::new();
     m.crowd_the_centre_circle();
     m.concede_a_corner();
 
-    let taker = m
-        .field
-        .ball
-        .awaiting_restart
-        .expect("a corner is an awaited restart")
-        .taker_id;
-    let spot = m.field.ball.awaiting_restart.unwrap().spot;
-    let start = m
-        .field
-        .players
-        .iter()
-        .find(|p| p.id == taker)
-        .expect("the taker is on the pitch")
-        .position;
-    let fetch = (start - spot).magnitude();
-
-    // Half a second in he must have set off, and in the states that mean
-    // he is going for it.
-    m.tick_n(50);
-    let after = m
-        .field
-        .players
-        .iter()
-        .find(|p| p.id == taker)
-        .expect("the taker is on the pitch");
-    let covered = (start - after.position).magnitude();
-    let state = after.state;
     assert!(
-        covered > 5.0,
-        "the taker had {fetch:.0}u to cover and moved {covered:.1}u in half a \
-         second — he is in {state}, not on his way"
+        m.field.ball.awaiting_restart.is_none(),
+        "the corner is staged immediately rather than waiting for a fetch"
     );
-
-    let elapsed = m.walk_the_corner_in();
-    // He is sprinting: `TakeBall` is `ActivityIntensity::VeryHigh`. At the
-    // engine's ~0.6 u/tick that is a bit over one tick per unit, and the
-    // carry to the flag is on top. Ten times that is a generous ceiling
-    // and still nowhere near the 3000-tick bound.
-    let budget = (fetch * 10.0) as usize + 600;
+    let taker = m.field.ball.current_owner.expect("the corner taker owns the placed ball");
+    let player = m.field.get_player(taker).expect("taker is on pitch");
     assert!(
-        elapsed < budget,
-        "the set-up took {elapsed} ticks for a {fetch:.0}u fetch — budget {budget}"
+        (player.position - m.field.ball.position).magnitude() < 1.0,
+        "taker and ball should be placed together"
+    );
+    assert!(m.field.ball.corner_shape.is_some());
+    assert!(
+        m.field.players.iter().filter(|p| p.set_piece_station.is_some()).count() >= 10,
+        "both teams should be positioned for the corner"
     );
 }
