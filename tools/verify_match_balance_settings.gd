@@ -137,6 +137,8 @@ func _run() -> void:
 	if saved_error == OK:
 		_check(absf(float(saved_config.get_value("balance", "shot_bar_base", 0.0)) - 0.900) < 0.0001,
 			"SETTING_VALUE_PERSISTED")
+		_check(int(saved_config.get_value("balance", "profile_version", 0)) == 2,
+			"EPL_CALIBRATION_PROFILE_VERSION_PERSISTED")
 	var reset_ok: bool = settings.call("reset_defaults")
 	_check(reset_ok, "SETTING_DEFAULTS_RESET_SUCCEEDS")
 	_check(absf(float(settings.call("get_value", "shot_bar_base")) - 0.855) < 0.0001,
