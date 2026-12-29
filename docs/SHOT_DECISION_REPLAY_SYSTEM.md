@@ -154,4 +154,25 @@ Schema-v2 comparisons hold the exact same opportunity inputs fixed across every 
 
 Important scope boundary: this is a replay of opportunities that have already reached the appetite-vs-bar roll. It does not generate new opportunities, reproduce upstream hard/sight rejection gates, compute the geometric sight inputs, or search the match grid for a new pass outlet. better_placed and release_eligible are captured booleans. Therefore this isolates decision-parameter effects on a fixed opportunity set; it is not a substitute for a final full-match validation.
 
-The formulas are currently mirrored in Python from the Rust source constants and equations. A subsequent parity step is still required to extract these pure calculations into a shared Rust implementation so the engine and standalone calculator execute the exact same functions. The Python mirror must not be treated as parity-certified until that step is complete.
+The Python implementation is a legacy provisional mirror and is not the parity authority. The pure calculation path has now been extracted into `vendor/open-football/src/core/src/shot_decision_math.rs`. The live `ForwardShot` adapter and the standalone Rust CLI both call this same `ShotDecisionMath` implementation for poise, urge, appetite, situational/settle factor, desire, shot-history penalty, range relief, threshold, and reached-roll outcome.
+
+The standalone runner is `tools/shot_decision_lab_rs`; it reads schema-v2 JSONL and writes a deterministic candidate matrix CSV without starting a match. It deliberately accepts context values already resolved by the live adapter (for example `boldness`, `reach`, `bar_population`, `better_placed`, and `release_eligible`). It does not invent new opportunities or redo world/grid queries.
+
+Run the combined verification with:
+
+    tools\\verify_shot_decision_lab.bat
+
+The verifier runs the legacy Python syntax/self-test for backwards compatibility, focused Rust unit tests for the shared production math, and the standalone Rust replay against the fixed schema-v2 example. It writes `Log\\shot_decision_shared.csv`. The Rust test/replay steps have not yet been executed on the user's Windows machine, so parity is implemented in source but remains pending runtime verification.
+
+
+## Shared Rust production math — implementation added
+
+The live engine and offline replay now share the same production functions in `core::shot_decision_math::ShotDecisionMath`. The engine retains world/context acquisition; the pure module owns the calculations that can be replayed from a fixed record. The standalone CLI links the same `core` crate instead of reimplementing the formulas in Python.
+
+The schema-v2 Rust replay supports the reached-roll appetite/bar decision and candidate changes to `shot_bar_base` and `shot_settle_ms`. Its input fixture must provide the exact context outputs used by the engine adapter, including the complete release-eligibility boolean. A baseline result in the fixture is used for flip reporting; it is not silently treated as a new engine run.
+
+Completion criteria:
+- focused shared-math Rust tests pass;
+- the standalone Rust CLI compiles and replays the schema-v2 fixture;
+- candidate matrix is written to `Log\\shot_decision_shared.csv`;
+- no match simulation or native DLL rebuild is needed for the offline calculator.
