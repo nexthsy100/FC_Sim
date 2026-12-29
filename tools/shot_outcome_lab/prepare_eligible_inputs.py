@@ -34,7 +34,16 @@ REQUIRED_ATTACKER = {
     "mental": {"composure", "decisions", "concentration"},
     "physical": {"balance", "agility", "strength", "stamina", "natural_fitness"},
 }
-REQUIRED_KEEPER = {"reflexes", "handling", "one_on_ones", "aerial_reach"}
+REQUIRED_KEEPER = {
+    "goalkeeping": {"reflexes", "handling", "one_on_ones", "aerial_reach",
+                   "punching", "kicking", "throwing", "rushing_out",
+                   "command_of_area", "communication", "eccentricity"},
+    "technical": {"passing", "first_touch"},
+    "mental": {"positioning", "anticipation", "concentration", "decisions",
+               "composure", "bravery", "teamwork", "vision", "determination"},
+    "physical": {"agility", "acceleration", "pace", "jumping_reach",
+                 "strength", "balance", "stamina", "natural_fitness"},
+}
 
 
 def present_number(value: object) -> bool:
@@ -149,7 +158,7 @@ def prepare(input_path: Path, joined_path: Path, roster_path: Path,
                 elif str(keeper.get("club_id")) != joined.get("opponent_club_id"):
                     reasons.append("OPPONENT_GOALKEEPER_CLUB_MISMATCH")
                     keeper = None
-                if keeper is not None and skill_missing(keeper.get("source_attributes"), {"goalkeeping": REQUIRED_KEEPER}):
+                if keeper is not None and skill_missing(keeper.get("source_attributes"), REQUIRED_KEEPER):
                     reasons.append("GOALKEEPER_SKILLS_INCOMPLETE")
             context_missing = valid_context(row)
             if context_missing:
@@ -209,9 +218,9 @@ def self_test() -> None:
     }) == []
     missing = valid_context({"distance": 10})
     assert set(missing) == set(REQUIRED_CONTEXT)
-    assert skill_missing({"goalkeeping": {"reflexes": 12}}, {"goalkeeping": REQUIRED_KEEPER})
-    assert not skill_missing({"goalkeeping": {k: 10 for k in REQUIRED_KEEPER}},
-                             {"goalkeeping": REQUIRED_KEEPER})
+    assert skill_missing({"goalkeeping": {"reflexes": 12}}, REQUIRED_KEEPER)
+    complete_keeper = {group: {key: 10 for key in keys} for group, keys in REQUIRED_KEEPER.items()}
+    assert not skill_missing(complete_keeper, REQUIRED_KEEPER)
     print("[PASS] complete context accepted without defaults")
     print("[PASS] missing context rejected with field-level reasons")
     print("[PASS] goalkeeper skill completeness enforced")
