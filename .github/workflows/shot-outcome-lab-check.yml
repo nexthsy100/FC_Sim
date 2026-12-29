@@ -1,0 +1,45 @@
+name: FC_Sim Shot Outcome Input Audit
+
+on:
+  push:
+    branches: [upgrade/open-football-2.0.0]
+    paths:
+      - "tools/shot_player_decision_corpus.py"
+      - "tools/shot_outcome_lab/**"
+      - "data/k_league_2027/runtime_players.json"
+      - ".github/workflows/shot-outcome-lab-check.yml"
+  pull_request:
+    branches: [upgrade/open-football-2.0.0]
+    paths:
+      - "tools/shot_player_decision_corpus.py"
+      - "tools/shot_outcome_lab/**"
+      - "data/k_league_2027/runtime_players.json"
+      - ".github/workflows/shot-outcome-lab-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate corpus generator
+        run: python tools/shot_player_decision_corpus.py --self-test
+      - name: Generate deterministic player opportunity corpus
+        run: python tools/shot_player_decision_corpus.py --output Log/shot_player_decision_inputs.jsonl
+      - name: Audit outcome inputs
+        run: python tools/shot_outcome_lab/audit_inputs.py
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shot-outcome-input-audit
+          path: Log/shot_outcome_input_audit.json
+          if-no-files-found: warn
