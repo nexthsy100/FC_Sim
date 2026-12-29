@@ -4,8 +4,20 @@ extends Node
 
 const CONFIG_PATH := "user://match_balance.cfg"
 const VALUE_EPSILON := 0.00001
+# Completed 2025-26 English Premier League season, 380 matches.
+# Whole-match totals include both teams; conversion is goals / all shots.
+const LEAGUE_REFERENCE_TARGETS := {
+	"competition": "Premier League",
+	"season": "2025-26",
+	"matches": 380,
+	"shots_per_match": 25.01,
+	"shots_per_team_per_match": 12.505,
+	"goals_per_match": 2.75,
+	"goals_per_team_per_match": 1.375,
+	"goals_per_shot": 0.109956
+}
 const DEFAULTS := {
-	"shot_bar_base": 0.820,
+	"shot_bar_base": 0.855,
 	"shot_settle_ms": 900000.0,
 	"box_approach": 0.480,
 	"box_strike": 0.650,
@@ -37,6 +49,10 @@ func get_value(key: String) -> float:
 
 func get_shot_bar_base() -> float:
 	return get_value("shot_bar_base")
+
+
+func get_league_reference_targets() -> Dictionary:
+	return LEAGUE_REFERENCE_TARGETS.duplicate(true)
 
 
 func set_value(key: String, value: float) -> bool:
