@@ -153,17 +153,21 @@ def prepare_shot(shot: dict) -> dict:
         "outcome_roll": save_inputs["physics_roll"],
     }
     goalkeeper_id = shot.get("goalkeeper_id")
-    has_goalkeeper = goalkeeper_id not in (None, "", "0", 0)
+    strike_goalkeeper_id = strike.get("goalkeeper_at_strike")
+    has_strike_goalkeeper = strike_goalkeeper_id not in (None, "", "0", 0)
     return {
         "schema_version": 1,
         "shot_id": shot.get("shot_id"),
         "shooter_id": shot.get("shooter_id"),
         "goalkeeper_id": goalkeeper_id,
+        "goalkeeper_id_at_strike": strike_goalkeeper_id if has_strike_goalkeeper else None,
         "minute": number(strike, "minute"),
         "shot_type": strike.get("shot_type"),
         "attacker_condition_pct": number(strike, "condition_pct"),
-        "goalkeeper_condition_pct": number(strike, "goalkeeper_condition_pct") if has_goalkeeper else None,
-        "goalkeeper_jadedness": number(strike, "goalkeeper_jadedness") if has_goalkeeper else None,
+        "goalkeeper_condition_pct_at_strike": number(strike, "goalkeeper_condition_pct") if has_strike_goalkeeper else None,
+        "goalkeeper_jadedness_at_strike": number(strike, "goalkeeper_jadedness") if has_strike_goalkeeper else None,
+        "goalkeeper_condition_pct_at_save": number(save, "goalkeeper_condition_pct"),
+        "goalkeeper_jadedness_at_save": number(save, "goalkeeper_jadedness"),
         "shot_profile": shot_profile,
         "live_save_model_inputs": save_inputs,
         "live_handling_inputs": handling_inputs if handling else None,
@@ -255,8 +259,10 @@ def self_test() -> None:
     assert incomplete["live_save_model_inputs"]["speed_penalty"] is None
     assert "execution_skill" in incomplete["readiness"]["missing_shot_profile_fields"]
     assert incomplete["live_handling_inputs"] is None
-    assert incomplete["goalkeeper_condition_pct"] is None
-    assert incomplete["goalkeeper_jadedness"] is None
+    assert incomplete["goalkeeper_condition_pct_at_strike"] is None
+    assert incomplete["goalkeeper_jadedness_at_strike"] is None
+    assert incomplete["goalkeeper_condition_pct_at_save"] is None
+    assert incomplete["goalkeeper_jadedness_at_save"] is None
     print("[PASS] full live shooter profile and SaveModel inputs join by shot_id")
     print("[PASS] goalkeeper identity, condition and handling observations are preserved")
     print("[PASS] missing values remain null and block eligibility; no imputation")
