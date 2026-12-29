@@ -1,0 +1,58 @@
+FC_Sim real-player shot decision lab verification
+[PASS] selection responds to player skills
+[PASS] boldness responds to Flair in neutral context
+[PASS] FM source scale conversion matches native 1..20 endpoints
+[PASS] metre-to-engine-unit conversion selects production execution bands
+[PASS] player skills change Selection, Execution and neutral Boldness
+[PASS] engine distance units and player striking-range bounds
+[PASS] 192-case matrix covers distances, pressure, first-time, sprint, gates and settle time
+[PASS] PLAYERS=661
+[PASS] DISTANCE_BANDS=4
+[PASS] ROWS=2644
+[INFO] STATES_OVERRIDE=NO
+[INFO] OUTPUT=Log\shot_player_skill_effects.csv
+[INFO] FATIGUE_TRANSFORM=NOT_SIMULATED
+[INFO] MATCH_SIMULATION=NOT_RUN
+[PASS] REAL_PLAYERS=661
+[PASS] SCENARIOS_PER_PLAYER=192
+[PASS] PLAYER_OPPORTUNITY_ROWS=126912
+[INFO] CAREER_STATE_OVERRIDE=NO
+[INFO] SOURCE=RUNTIME_PLAYER_ATTRIBUTES
+[INFO] MATCH_SIMULATION=NOT_RUN
+[INFO] OUTPUT=Log\shot_player_decision_inputs.jsonl
+warning: function `text` is never used
+  --> src\main.rs:23:4
+   |
+23 | fn text<'a>(row: &'a Value, key: &str) -> Result<&'a str, String> {
+   |    ^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fc_sim_shot_decision_lab` (bin "fc_sim_shot_decision_lab") generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.44s
+     Running `tools\shot_decision_lab_rs\target\debug\fc_sim_shot_decision_lab.exe --input Log\shot_player_decision_inputs.jsonl --profiles candidate_default,fc_sim_default_reference --output Log\shot_player_decision_profiles.csv --effects-output Log\shot_player_decision_parameter_effects.csv --opportunities-output Log\shot_player_decision_opportunities.csv`
+PROFILE=candidate_default CASES=126912 SHOOT=9476 PASS=79870 HOLD=37566 FLIPS=0 SHOOT_RATE=7.47% BASELINE_MISMATCHES=0
+  DISTANCE=CLOSE_LE_100 SHOOT=5274 PASS=18515 HOLD=7939
+  DISTANCE=BOX_101_184 SHOOT=4172 PASS=19066 HOLD=8490
+  DISTANCE=MID_185_230 SHOOT=30 PASS=21137 HOLD=10561
+  DISTANCE=LONG_GT_230 SHOOT=0 PASS=21152 HOLD=10576
+PROFILE=fc_sim_default_reference CASES=126912 SHOOT=8116 PASS=80550 HOLD=38246 FLIPS=1360 SHOOT_RATE=6.39% BASELINE_MISMATCHES=0
+  DISTANCE=CLOSE_LE_100 SHOOT=5114 PASS=18595 HOLD=8019
+  DISTANCE=BOX_101_184 SHOOT=3000 PASS=19652 HOLD=9076
+  DISTANCE=MID_185_230 SHOOT=2 PASS=21151 HOLD=10575
+  DISTANCE=LONG_GT_230 SHOOT=0 PASS=21152 HOLD=10576
+[PASS] PARAMETER_EFFECT_REPORT=Log\shot_player_decision_parameter_effects.csv
+[INFO] EFFECT_METHOD=ONE_PARAMETER_AT_A_TIME_FROM_CANDIDATE_DEFAULT
+[PASS] SHARED_RUST_PROFILE_REPORT=Log\shot_player_decision_profiles.csv
+[PASS] OPPORTUNITY_LEVEL_REPORT=Log\shot_player_decision_opportunities.csv
+[INFO] DATASET_OPPORTUNITIES=126912
+[INFO] PROFILE_OPPORTUNITY_ROWS=1776768
+[INFO] DISTANCE_BANDS=CLOSE<=100;BOX=101..184;MID=185..230;LONG>230
+[PASS] PLAYER_COUNT=661
+[PASS] SCENARIOS_PER_PLAYER=192
+[PASS] RUST_REPLAY_ROWS=253824
+[INFO] SELECTION_VS_SHOOT_RATE_CORRELATION=0.6960
+[INFO] BOLDNESS_VS_SHOOT_RATE_CORRELATION=0.8506
+[INFO] PLAYER_REPORT=Log\shot_player_decision_effects.csv
+[INFO] POSITION_REPORT=Log\shot_player_decision_positions.csv
+[INFO] CONTEXT=CONTROLLED_SYNTHETIC_OPPORTUNITIES_NOT_MATCH_TELEMETRY
