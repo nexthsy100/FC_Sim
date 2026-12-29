@@ -440,4 +440,37 @@ mod tests {
         }
         assert!(solo_wins > cover_wins);
     }
+
+    #[test]
+    fn body_derived_strength_balance_and_agility_change_live_duel_scores() {
+        let attacker = build(14.0, 14.0, 10.0, 13.0, 13.0, 6.0, 8.0, 8.0, vec![]);
+        let baseline_defender = build(8.0, 8.0, 6.0, 10.0, 10.0, 12.0, 12.0, 12.0, vec![]);
+        let mut body_adjusted_defender = baseline_defender.clone();
+
+        // Career body measurements feed these Open Football skills:
+        // weight/build -> strength, balance, agility and acceleration.
+        // This test pins their use in the actual 1v1 duel resolver.
+        body_adjusted_defender.skills.physical.strength = 18.0;
+        body_adjusted_defender.skills.physical.balance = 16.0;
+        body_adjusted_defender.skills.physical.agility = 15.0;
+        body_adjusted_defender.skills.physical.acceleration = 14.0;
+
+        let context = DuelContext::default();
+        let baseline = DribbleDuelResolver::resolve(
+            &attacker, &baseline_defender, context, 0.5
+        );
+        let adjusted = DribbleDuelResolver::resolve(
+            &attacker, &body_adjusted_defender, context, 0.5
+        );
+
+        assert!(
+            adjusted.defender_score > baseline.defender_score,
+            "body-derived physical skills must raise the defender's live duel score"
+        );
+        assert!(
+            adjusted.beat_probability < baseline.beat_probability,
+            "stronger body-derived defensive skills must reduce the attacker's beat probability"
+        );
+    }
+
 }
