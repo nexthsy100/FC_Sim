@@ -51,6 +51,7 @@ def classify(events: list[dict]) -> str:
     misses = [e for e in events if e["event"] == "MISS"]
     blocks = [e for e in events if e["event"] == "BLOCK"]
     handling = [e for e in events if e["event"] == "HANDLING"]
+    contacts = [e for e in events if e["event"] == "KEEPER_CONTACT"]
     fates = [e for e in events if e["event"] == "FATE"]
 
     if any(e.get("outcome") == "goal" for e in fates):
@@ -68,6 +69,12 @@ def classify(events: list[dict]) -> str:
             return "SAVE"
         if disposition == "HOWLER":
             return "GOALKEEPER_ERROR"
+    if contacts:
+        disposition = contacts[-1].get("result", "").upper()
+        if disposition in {"CATCH", "SCOOP", "PUNCH", "PARRY", "TIP", "SPILL", "BLOCK"}:
+            return "SAVE"
+        if disposition in {"DROP", "LOST"}:
+            return "GOALKEEPER_ERROR"
     if any(e.get("outcome") == "keeper" for e in fates):
         return "GOALKEEPER_CONTROL_UNCLASSIFIED"
     if any(e.get("outcome") == "out_of_play" for e in fates):
@@ -81,10 +88,15 @@ def keeper_action(result: str | None) -> str | None:
     return {
         "HELD": "CATCH",
         "CATCH": "CATCH",
+        "SCOOP": "CATCH",
         "PUNCH": "PUNCH",
         "SAFE_PARRY": "SAFE_PARRY",
         "PARRY": "PARRY",
+        "TIP": "TIP",
+        "BLOCK": "BLOCK",
         "SPILL": "SPILL",
+        "DROP": "DROP",
+        "LOST": "LOST",
         "HOWLER": "HOWLER",
     }.get((result or "").upper())
 
@@ -140,13 +152,15 @@ def build_ledger(paths: list[Path]) -> dict:
         inputs = next((e for e in events if e["event"] == "INPUT"), {})
         saves = [e for e in events if e["event"] == "SAVE"]
         handling = [e for e in events if e["event"] == "HANDLING"]
+        contacts = [e for e in events if e["event"] == "KEEPER_CONTACT"]
         fates = [e for e in events if e["event"] == "FATE"]
         blocks = [e for e in events if e["event"] == "BLOCK"]
         misses = [e for e in events if e["event"] == "MISS"]
         save = saves[-1] if saves else {}
         handling_event = handling[-1] if handling else {}
+        contact_event = contacts[-1] if contacts else {}
         fate = fates[-1] if fates else {}
-        goalkeeper_id = resolve_goalkeeper_id(save, handling_event, fate, inputs)
+        goalkeeper_id = resolve_goalkeeper_id(save, handling_event or contact_event, fate, inputs)
         save_goalkeeper_id = save.get("goalkeeper") or None
         handling_goalkeeper_id = handling_event.get("goalkeeper") or None
         identity_consistent = not (
@@ -173,8 +187,10 @@ def build_ledger(paths: list[Path]) -> dict:
             "shot_type": inputs.get("shot_type"),
             "actual_result": classify(events),
             "keeper_handling_result": handling_event.get("result"),
-            "keeper_action": keeper_action(handling_event.get("result")),
+            "keeper_contact_result": contact_event.get("result"),
+            "keeper_action": keeper_action(handling_event.get("result") or contact_event.get("result")),
             "shot_fate": fate.get("outcome"),
+            "keeper_contact_observed": bool(contacts),
             "save_model_observed": bool(saves),
             "save_model_result": save.get("result"),
             "miss_type": miss.get("miss_type"),
@@ -235,6 +251,7 @@ def self_test() -> None:
     assert resolve_goalkeeper_id({}, {}, {}, {"goalkeeper_at_strike": "0"}) is None
     assert keeper_action("HELD") == "CATCH"
     assert keeper_action("PUNCH") == "PUNCH"
+    assert classify([{"event": "KEEPER_CONTACT", "result": "PUNCH"}]) == "SAVE"
     assert classify([{"event": "SAVE", "result": "CONTACT_SAVE"}]) == "SAVE"
     with tempfile.TemporaryDirectory() as directory:
         first = Path(directory) / "match_1.txt"
