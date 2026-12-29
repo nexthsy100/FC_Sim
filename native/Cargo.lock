@@ -155,6 +155,7 @@ dependencies = [
  "chrono",
  "core",
  "godot",
+ "log",
  "serde_json",
 ]
 
