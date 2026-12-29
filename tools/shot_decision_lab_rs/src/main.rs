@@ -12,22 +12,18 @@ fn number(row: &Value, key: &str) -> Result<f32, String> {
     row.get(key).and_then(Value::as_f64).map(|v| v as f32)
         .ok_or_else(|| format!("missing/invalid numeric field: {key}"))
 }
-
 fn integer(row: &Value, key: &str) -> Result<u64, String> {
     row.get(key).and_then(Value::as_u64)
         .ok_or_else(|| format!("missing/invalid integer field: {key}"))
 }
-
 fn boolean(row: &Value, key: &str) -> Result<bool, String> {
     row.get(key).and_then(Value::as_bool)
         .ok_or_else(|| format!("missing/invalid boolean field: {key}"))
 }
-
 fn text<'a>(row: &'a Value, key: &str) -> Result<&'a str, String> {
     row.get(key).and_then(Value::as_str)
         .ok_or_else(|| format!("missing/invalid text field: {key}"))
 }
-
 fn parse_input(row: &Value) -> Result<(ShotDecisionInput, String), String> {
     if integer(row, "schema_version")? != 2 {
         return Err("shared Rust replay currently requires schema_version=2".into());
@@ -38,7 +34,6 @@ fn parse_input(row: &Value) -> Result<(ShotDecisionInput, String), String> {
     }
     let shots_so_far = u32::try_from(integer(row, "shots_so_far")?)
         .map_err(|_| "shots_so_far exceeds u32".to_string())?;
-    let match_time_ms = integer(row, "match_time_ms")?;
     let input = ShotDecisionInput {
         distance: number(row, "distance")?,
         angle_clarity: number(row, "angle_clarity")?,
@@ -57,7 +52,7 @@ fn parse_input(row: &Value) -> Result<(ShotDecisionInput, String), String> {
         shots_so_far,
         spread: number(row, "spread")?,
         bar_population: number(row, "bar_population")?,
-        match_time_ms,
+        match_time_ms: integer(row, "match_time_ms")?,
         opponent_recently_conceded: boolean(row, "opponent_recently_conceded")?,
         own_recently_conceded: boolean(row, "own_recently_conceded")?,
         better_placed: boolean(row, "better_placed")?,
@@ -77,14 +72,6 @@ fn parse_input(row: &Value) -> Result<(ShotDecisionInput, String), String> {
     }
     Ok((input, baseline))
 }
-
-fn parse_list<T: std::str::FromStr>(value: &str, name: &str) -> Result<Vec<T>, String> {
-    let values: Result<Vec<T>, _> = value.split(',').map(str::trim).map(str::parse).collect();
-    let values = values.map_err(|_| format!("invalid {name} list"))?;
-    if values.is_empty() { return Err(format!("empty {name} list")); }
-    Ok(values)
-}
-
 fn outcome_name(outcome: ShotRollOutcome) -> &'static str {
     match outcome {
         ShotRollOutcome::Shoot => "SHOOT",
@@ -92,36 +79,82 @@ fn outcome_name(outcome: ShotRollOutcome) -> &'static str {
         ShotRollOutcome::Hold => "HOLD",
     }
 }
-
 fn csv_escape(value: &str) -> String {
-    format!("\"{}\"", value.replace('"', "\"\""))
+    format!("""{}""", value.replace('"', """"""))
 }
-
+fn distance_band(distance: f32) -> usize {
+    if distance <= 125.0 { 0 } else if distance <= 184.0 { 1 } else { 2 }
+}
+fn band_name(index: usize) -> &'static str {
+    ["CLOSE_0_125", "BOX_125_184", "LONG_GT_184"][index]
+}
+fn profiles() -> Vec<(&'static str, ShotDecisionParameters)> {
+    let common = ShotDecisionParameters::default();
+    let mut open_football = common;
+    open_football.shot_bar_base = 0.785;
+    let mut candidate = common;
+    candidate.shot_bar_base = 0.760;
+    candidate.shot_settle_ms = 600_000;
+    candidate.first_time_cost = 0.600;
+    candidate.stretch_cost = 0.350;
+    candidate.box_relief = 0.260;
+    candidate.close_range_relief = 0.550;
+    candidate.long_range_relief = 0.180;
+    candidate.long_range_floor = 0.150;
+    candidate.history_start_shots = 16;
+    candidate.history_step_penalty = 0.030;
+    candidate.history_floor = 0.450;
+    vec![
+        ("open_football_default", open_football),
+        ("fc_sim_default", common),
+        ("proposed_candidate", candidate),
+    ]
+}
+fn validate_parameters(p: ShotDecisionParameters) -> Result<(), String> {
+    let vals = [
+        p.shot_bar_base, p.first_time_cost, p.stretch_cost, p.box_relief,
+        p.close_range_relief, p.long_range_relief, p.long_range_floor,
+        p.history_step_penalty, p.history_floor,
+    ];
+    if vals.iter().any(|v| !v.is_finite()) { return Err("profile contains non-finite tuning value".into()); }
+    if !(0.5..=1.2).contains(&p.shot_bar_base)
+        || p.shot_settle_ms > 1_800_000
+        || !(0.0..=1.0).contains(&p.first_time_cost)
+        || !(0.0..=1.0).contains(&p.stretch_cost)
+        || !(0.0..=1.0).contains(&p.box_relief)
+        || !(0.0..=1.0).contains(&p.close_range_relief)
+        || !(0.0..=1.0).contains(&p.long_range_relief)
+        || !(0.0..=1.0).contains(&p.long_range_floor)
+        || !(0.0..=1.0).contains(&p.history_step_penalty)
+        || !(0.0..=1.0).contains(&p.history_floor)
+        || p.history_start_shots > 100
+    {
+        return Err("profile value outside allowed range".into());
+    }
+    Ok(())
+}
 fn run() -> Result<(), String> {
     let mut input_path = None;
-    let mut output_path = String::from("Log/shot_decision_shared.csv");
-    let mut bars = String::from("0.760,0.820,0.900");
-    let mut settles = String::from("0,450000,900000,1200000");
+    let mut output_path = String::from("Log/shot_decision_profiles.csv");
+    let mut selected = String::from("all");
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
         let value = args.next().ok_or_else(|| format!("missing value for {arg}"))?;
         match arg.as_str() {
             "--input" => input_path = Some(value),
             "--output" => output_path = value,
-            "--bars" => bars = value,
-            "--settles" => settles = value,
+            "--profiles" => selected = value,
             _ => return Err(format!("unknown argument: {arg}")),
         }
     }
     let input_path = input_path.ok_or("--input is required")?;
-    let bases: Vec<f32> = parse_list(&bars, "shot_bar_base")?;
-    let settle_values: Vec<u64> = parse_list(&settles, "shot_settle_ms")?;
-    if bases.iter().any(|v| !v.is_finite() || !(0.5..=1.2).contains(v)) {
-        return Err("shot_bar_base must be finite and between 0.5 and 1.2".into());
-    }
-    if settle_values.iter().any(|v| *v > 1_800_000) {
-        return Err("shot_settle_ms must be between 0 and 1800000".into());
-    }
+    let all_profiles = profiles();
+    let wanted: Vec<&str> = selected.split(',').map(str::trim).collect();
+    let chosen: Vec<(&str, ShotDecisionParameters)> = all_profiles.into_iter()
+        .filter(|(name, _)| wanted.contains(name) || wanted.contains(&"all"))
+        .collect();
+    if chosen.is_empty() { return Err(format!("no known profiles selected: {selected}")); }
+    for (_, p) in &chosen { validate_parameters(*p)?; }
 
     let file = File::open(&input_path).map_err(|e| format!("{input_path}: {e}"))?;
     let reader = BufReader::new(file);
@@ -131,74 +164,76 @@ fn run() -> Result<(), String> {
         if line.trim().is_empty() { continue; }
         let value: Value = serde_json::from_str(&line)
             .map_err(|e| format!("{input_path}:{}: {e}", index + 1))?;
-        let (input, baseline) = parse_input(&value)
-            .map_err(|e| format!("{input_path}:{}: {e}", index + 1))?;
-        rows.push((input, baseline));
+        rows.push(parse_input(&value).map_err(|e| format!("{input_path}:{}: {e}", index + 1))?);
     }
     if rows.is_empty() { return Err("input contains no opportunity records".into()); }
 
     let output = Path::new(&output_path);
     if let Some(parent) = output.parent() {
-        if !parent.as_os_str().is_empty() {
-            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
+        if !parent.as_os_str().is_empty() { fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
     }
     let file = File::create(output).map_err(|e| e.to_string())?;
     let mut writer = BufWriter::new(file);
-    writeln!(writer, "shot_bar_base,shot_settle_ms,opportunities,shoot,pass,hold,flips,flip_detail,baseline_mismatches,shoot_rate_pct,mean_appetite,mean_threshold")
+    writeln!(writer, "profile,shot_bar_base,shot_settle_ms,first_time_cost,stretch_cost,box_relief,close_range_relief,long_range_relief,long_range_floor,history_start_shots,history_step_penalty,history_floor,opportunities,shoot,pass,hold,flips,flip_detail,baseline_mismatches,shoot_rate_pct,mean_appetite,mean_threshold,close_shoot,close_pass,close_hold,box_shoot,box_pass,box_hold,long_shoot,long_pass,long_hold")
         .map_err(|e| e.to_string())?;
 
-    let mut baseline_mismatch_total = 0u64;
-    for base in bases {
-        for settle in &settle_values {
-            let parameters = ShotDecisionParameters { shot_bar_base: base, shot_settle_ms: *settle };
-            let mut counts = [0u64; 3];
-            let mut flips: BTreeMap<String, u64> = BTreeMap::new();
-            let mut appetite_sum = 0.0_f64;
-            let mut threshold_sum = 0.0_f64;
-            let mut baseline_mismatches = 0u64;
-            let check_baseline = (base - 0.82).abs() < 1e-6 && *settle == 900_000;
-            for (input, baseline) in &rows {
-                let result = ShotDecisionMath::evaluate(*input, parameters);
-                let outcome = outcome_name(result.outcome);
-                match outcome {
-                    "SHOOT" => counts[0] += 1,
-                    "PASS" => counts[1] += 1,
-                    _ => counts[2] += 1,
-                }
-                if outcome != baseline {
-                    *flips.entry(format!("{baseline}->{outcome}")).or_default() += 1;
-                    if check_baseline { baseline_mismatches += 1; }
-                }
-                appetite_sum += f64::from(result.appetite);
-                threshold_sum += f64::from(result.threshold);
+    let mut total_mismatches = 0u64;
+    for (name, parameters) in chosen {
+        let mut counts = [0u64; 3];
+        let mut band_counts = [[0u64; 3]; 3];
+        let mut flips: BTreeMap<String, u64> = BTreeMap::new();
+        let mut appetite_sum = 0.0_f64;
+        let mut threshold_sum = 0.0_f64;
+        let mut mismatches = 0u64;
+        for (input, baseline) in &rows {
+            let result = ShotDecisionMath::evaluate(*input, parameters);
+            let outcome = outcome_name(result.outcome);
+            let oi = match outcome { "SHOOT" => 0, "PASS" => 1, _ => 2 };
+            counts[oi] += 1;
+            band_counts[distance_band(input.distance)][oi] += 1;
+            if outcome != baseline {
+                *flips.entry(format!("{baseline}->{outcome}")).or_default() += 1;
             }
-            baseline_mismatch_total += baseline_mismatches;
-            let flip_count: u64 = flips.values().sum();
-            let details = flips.iter().map(|(key, value)| format!("{key}:{value}"))
-                .collect::<Vec<_>>().join(";");
-            let total = rows.len() as f64;
-            let shoot_rate = counts[0] as f64 * 100.0 / total;
-            writeln!(
-                writer,
-                "{base:.3},{settle},{},{},{},{},{},{},{},{shoot_rate:.2},{:.6},{:.6}",
-                rows.len(), counts[0], counts[1], counts[2], flip_count, csv_escape(&details), baseline_mismatches,
-                appetite_sum / total, threshold_sum / total,
-            ).map_err(|e| e.to_string())?;
-            println!(
-                "BASE={base:.3} SETTLE_MS={settle} CASES={} SHOOT={} PASS={} HOLD={} FLIPS={} SHOOT_RATE={shoot_rate:.2}%",
-                rows.len(), counts[0], counts[1], counts[2], flip_count,
-            );
+            if name == "fc_sim_default" && outcome != baseline { mismatches += 1; }
+            appetite_sum += f64::from(result.appetite);
+            threshold_sum += f64::from(result.threshold);
+        }
+        total_mismatches += mismatches;
+        let flip_count: u64 = flips.values().sum();
+        let details = flips.iter().map(|(key, value)| format!("{key}:{value}")).collect::<Vec<_>>().join(";");
+        let total = rows.len() as f64;
+        let shoot_rate = counts[0] as f64 * 100.0 / total;
+        writeln!(
+            writer,
+            "{},{:.3},{},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{},{:.3},{:.3},{},{},{},{},{},{},{},{:.2},{:.6},{:.6},{},{},{},{},{},{},{},{},{}",
+            name, parameters.shot_bar_base, parameters.shot_settle_ms,
+            parameters.first_time_cost, parameters.stretch_cost, parameters.box_relief,
+            parameters.close_range_relief, parameters.long_range_relief, parameters.long_range_floor,
+            parameters.history_start_shots, parameters.history_step_penalty, parameters.history_floor,
+            rows.len(), counts[0], counts[1], counts[2], flip_count, csv_escape(&details), mismatches,
+            shoot_rate, appetite_sum / total, threshold_sum / total,
+            band_counts[0][0], band_counts[0][1], band_counts[0][2],
+            band_counts[1][0], band_counts[1][1], band_counts[1][2],
+            band_counts[2][0], band_counts[2][1], band_counts[2][2],
+        ).map_err(|e| e.to_string())?;
+        println!(
+            "PROFILE={name} CASES={} SHOOT={} PASS={} HOLD={} FLIPS={} SHOOT_RATE={:.2}% BASELINE_MISMATCHES={}",
+            rows.len(), counts[0], counts[1], counts[2], flip_count, shoot_rate, mismatches,
+        );
+        for band in 0..3 {
+            println!("  DISTANCE={} SHOOT={} PASS={} HOLD={}", band_name(band),
+                band_counts[band][0], band_counts[band][1], band_counts[band][2]);
         }
     }
     writer.flush().map_err(|e| e.to_string())?;
-    if baseline_mismatch_total > 0 {
-        return Err(format!("BASELINE_REPLAY_MISMATCHES={baseline_mismatch_total} at shot_bar_base=0.820 and shot_settle_ms=900000"));
+    if total_mismatches > 0 {
+        return Err(format!("FC_SIM_DEFAULT_BASELINE_REPLAY_MISMATCHES={total_mismatches}"));
     }
-    println!("[PASS] SHARED_RUST_REPORT={output_path}");
+    println!("[PASS] SHARED_RUST_PROFILE_REPORT={output_path}");
+    println!("[INFO] DATASET_OPPORTUNITIES={}", rows.len());
+    println!("[INFO] DISTANCE_BANDS=CLOSE<=125;BOX=125..184;LONG>184");
     Ok(())
 }
-
 fn main() {
     if let Err(error) = run() {
         eprintln!("[FAIL] {error}");
