@@ -6404,10 +6404,11 @@ impl ShotBarPopulation {
 ///
 /// 0.820 rather than 0.840 because the 200-match realism batch read 2.305
 /// goals at 0.840, on the band's floor.
-// FC_Sim restores the Open Football calibration baseline of 0.820.
-// This changes shot selection only; shot accuracy, xG, keeper saves, and
-// goal conversion after launch remain untouched.
-const SHOT_BAR_BASE: f32 = 0.820;
+// EPL 2025-26 target: 12.505 shots per team per match.
+// Existing measured curve: 0.840 -> 13.2 and 0.880 -> 11.5 shots/team.
+// Linear interpolation gives 0.856; slider precision rounds to 0.855.
+// This changes shot selection volume only; execution calibration is separate.
+const SHOT_BAR_BASE: f32 = 0.855;
 const SHOT_BAR_MIN: f32 = 0.500;
 const SHOT_BAR_MAX: f32 = 1.200;
 
