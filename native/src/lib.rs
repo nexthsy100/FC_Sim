@@ -3316,8 +3316,8 @@ fn build_player_metadata_json_with_extra(
                     "position_code": position_code,
                     "fm_positions": fm_positions,
                     "fm_position_levels": fm_position_levels,
-                    "height_cm": career.get("height_cm").and_then(|value| value.as_u64()).unwrap_or(180),
-                    "weight_kg": career.get("weight_kg").and_then(|value| value.as_u64()).unwrap_or(75),
+                    "height_cm": career.get("height_cm").and_then(json_number_to_u64_exact).unwrap_or(180),
+                    "weight_kg": career.get("weight_kg").and_then(json_number_to_u64_exact).unwrap_or(75),
                     "shirt_number": career.get("shirt_number").cloned().unwrap_or(serde_json::Value::Null),
                     "fm_ca": 50,
                     "fm_pa": 60
