@@ -442,8 +442,8 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 				var fixture_id := str(fixture.get("fixture_id", ""))
 				var fixture_home := str(fixture.get("home_club_id", ""))
 				var fixture_away := str(fixture.get("away_club_id", ""))
-				# Let Godot render the latest progress state before entering the
-				# synchronous native calculation for this single fixture.
+				# Let Godot render the latest progress state before creating the
+				# native session and advancing its first bounded tick slice.
 				var home_team: Dictionary = TestDatabase.get_team(fixture_home)
 				var away_team: Dictionary = TestDatabase.get_team(fixture_away)
 				var fixture_label := "%s VS %s · 경기 계산 중" % [
