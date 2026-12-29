@@ -29,6 +29,20 @@ def parse_event(line: str) -> dict | None:
     return {"event": match.group(1), **fields}
 
 
+def resolve_goalkeeper_id(keeper_event: dict, fate: dict, inputs: dict) -> str | None:
+    # Prefer the keeper who actually handled/saved the shot, then the keeper
+    # resolved by the fate event, then the defending keeper recorded at strike.
+    # A zero/missing ID remains unknown; it is never fabricated.
+    for value in (
+        keeper_event.get("goalkeeper"),
+        fate.get("goalkeeper"),
+        inputs.get("goalkeeper_at_strike"),
+    ):
+        if value not in {None, "", "0"}:
+            return value
+    return None
+
+
 def classify(events: list[dict]) -> str:
     names = {event["event"] for event in events}
     misses = [e for e in events if e["event"] == "MISS"]
@@ -84,8 +98,7 @@ def build_ledger(paths: list[Path]) -> dict:
         save = saves[-1] if saves else {}
         keeper_event = handling[-1] if handling else save
         fate = fates[-1] if fates else {}
-        raw_keeper_id = keeper_event.get("goalkeeper") or fate.get("goalkeeper")
-        goalkeeper_id = raw_keeper_id if raw_keeper_id not in {None, "", "0"} else None
+        goalkeeper_id = resolve_goalkeeper_id(keeper_event, fate, inputs)
         block = blocks[-1] if blocks else {}
         miss = misses[-1] if misses else {}
 
@@ -149,7 +162,12 @@ def self_test() -> None:
     assert classify(by_shot["13:130"]) == "BLOCK"
     assert classify(by_shot["14:140"]) == "UNRESOLVED"
     assert classify([{"event": "SAVE", "result": "BEATEN"}]) == "KEEPER_BEATEN_UNRESOLVED"
+    assert resolve_goalkeeper_id({}, {}, {"goalkeeper_at_strike": "92"}) == "92"
+    assert resolve_goalkeeper_id({}, {"goalkeeper": "91"}, {"goalkeeper_at_strike": "92"}) == "91"
+    assert resolve_goalkeeper_id({"goalkeeper": "90"}, {"goalkeeper": "91"}, {"goalkeeper_at_strike": "92"}) == "90"
+    assert resolve_goalkeeper_id({}, {}, {"goalkeeper_at_strike": "0"}) is None
     print("[PASS] shot events joined by stable shot_id")
+    print("[PASS] goalkeeper identity falls back to strike snapshot without overriding actual contact identity")
     print("[PASS] goal/save/off-target/block classified only from explicit events")
     print("[PASS] missing outcomes remain UNRESOLVED; no imputation")
 
