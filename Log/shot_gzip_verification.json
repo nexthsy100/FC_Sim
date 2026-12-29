@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "branch": "generated-by-github-actions",
+  "files": {
+    "shot_player_decision_inputs.jsonl.gz": {
+      "compressed_path": "Log/shot_player_decision_inputs.jsonl.gz",
+      "expanded_name": "shot_player_decision_inputs.jsonl",
+      "compressed_bytes": 3866067,
+      "expanded_bytes": 342875280,
+      "compression_saved_pct": 98.872,
+      "compressed_sha256": "ad71c99530d907ff54ca1de80f4ae6886b57af3c0360695f90b1d5fdc8a9a946",
+      "expanded_sha256": "062ffe6c14c1efec4054ebd1519d387f353cb9ffedd9d8894395fd3b874c38e5",
+      "gzip_integrity": "PASS",
+      "records": 317280,
+      "json_parse": "PASS"
+    },
+    "shot_player_decision_opportunities.csv.gz": {
+      "compressed_path": "Log/shot_player_decision_opportunities.csv.gz",
+      "expanded_name": "shot_player_decision_opportunities.csv",
+      "compressed_bytes": 5923782,
+      "expanded_bytes": 174540931,
+      "compression_saved_pct": 96.606,
+      "compressed_sha256": "efa874ce3850809ff4875836da9190f969196a16fff0cca87cd875f55ecee8dc",
+      "expanded_sha256": "681d019064ddce881383db810d6580bf0c350ea664658633d4ab291787f3aaee",
+      "gzip_integrity": "PASS",
+      "records": 634560,
+      "csv_parse": "PASS",
+      "headers": [
+        "profile",
+        "opportunity_index",
+        "scenario_class",
+        "distance",
+        "angle_clarity",
+        "angle_quality",
+        "corridor_clarity",
+        "reach",
+        "stretched",
+        "physical_balance",
+        "first_time",
+        "sight_cover",
+        "pressure",
+        "selection",
+        "boldness",
+        "risk",
+        "striking_range",
+        "shots_so_far",
+        "spread",
+        "bar_population",
+        "match_time_ms",
+        "better_placed",
+        "release_eligible",
+        "poise",
+        "urge",
+        "desire",
+        "situational",
+        "shot_history",
+        "appetite",
+        "range_ease",
+        "threshold",
+        "outcome",
+        "decision_reason"
+      ],
+      "detected_columns": {
+        "profile": "profile",
+        "player_id": null,
+        "player_name": null,
+        "position": null,
+        "actions": [
+          "outcome"
+        ]
+      },
+      "action_aggregation": "PASS"
+    }
+  },
+  "aggregates": {
+    "profile_summary": {
+      "path": "Log/shot_gzip_profile_summary.csv",
+      "rows": 2
+    },
+    "position_summary": {
+      "path": "Log/shot_gzip_position_summary.csv",
+      "rows": 2
+    },
+    "player_summary": {
+      "path": "Log/shot_gzip_player_summary.csv",
+      "rows": 2
+    }
+  },
+  "status": "PASS",
+  "note": "Synthetic opportunity outcomes are not shots per team per match and must not be compared directly with the EPL 12.505 shots/team/match target."
+}
