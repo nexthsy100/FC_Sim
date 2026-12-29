@@ -12,7 +12,6 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import math
 from pathlib import Path
 
 import shot_player_skill_lab as skill_lab
@@ -67,7 +66,12 @@ def build_scenarios(player: dict, state: dict) -> list[dict]:
             for pressure in PRESSURE:
                 for first_time in FIRST_TIME:
                     for sprint in SPRINT_PACE:
-                        stretched = sprint * (1.0 - skill["body_control"])
+                        raw_body = skill["body_control"]
+                        body_control = (
+                            raw_body * max(0.55, min(1.0, 1.0 - (1.0 - raw_body) * 0.35))
+                            if sprint > 0.0 else raw_body
+                        )
+                        stretched = sprint * (1.0 - body_control)
                         for gate in GATES:
                             for match_time_ms in MATCH_TIMES_MS:
                                 scenario_index += 1
@@ -131,8 +135,6 @@ def load_players(path: str, states_path: str | None) -> tuple[list[dict], dict]:
 def self_test() -> int:
     low = dict(skill_lab.PROFILES["low_allround"])
     high = dict(skill_lab.PROFILES["elite_allround"])
-    low_row = {"player_id": "low", "source_attributes": {}}
-    high_row = {"player_id": "high", "source_attributes": {}}
     # Test the exact player-to-decision composites independently of roster I/O.
     low_skills = {k: float(v) for k, v in low.items()}
     high_skills = {k: float(v) for k, v in high.items()}
