@@ -111,6 +111,12 @@ if errorlevel 1 (
  set "CAUSE=Per-player periodic movement window logging is missing from player.rs."
  goto :failed
 )
+findstr /L /C:"FC_SIM_MOVEMENT_WINDOW_DIAG" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\player.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Verbose per-player movement diagnostics are not protected by the opt-in environment flag."
+ goto :failed
+)
 findstr /L /C:"[LooseBallChaseZeroAimDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\strategies\shared\states\overrides\loose_ball.rs" >nul
 if errorlevel 1 (
  set "EXIT_CODE=1"
