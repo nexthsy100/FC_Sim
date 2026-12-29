@@ -164,6 +164,7 @@ def prepare_shot(shot: dict) -> dict:
             (save_goalkeeper_id, valid_save_goalkeeper),
             (handling_goalkeeper_id, valid_handling_goalkeeper),
             (contact_goalkeeper_id, valid_contact_goalkeeper),
+            (strike_goalkeeper_id, has_strike_goalkeeper),
         ) if valid
     }
     goalkeeper_identity_consistent = len(actual_keeper_ids) <= 1
