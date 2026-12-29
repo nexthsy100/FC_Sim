@@ -46,7 +46,7 @@ if errorlevel 1 (
 )
 
 echo [5/6] Shared production Rust replay: Open Football, FC_Sim and candidate profiles
-cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_decision_synthetic_v2.jsonl --profiles all --output Log\shot_decision_profiles.csv
+cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_decision_synthetic_v2.jsonl --profiles all --output Log\shot_decision_profiles.csv --effects-output Log\shot_decision_parameter_effects.csv
 if errorlevel 1 (
   set "CODE=!errorlevel!"
   echo [FAIL] STAGE=SHARED_RUST_REPLAY EXIT_CODE=!CODE!
@@ -55,6 +55,7 @@ if errorlevel 1 (
 
 echo [6/6] PASS
 echo [INFO] REPORT=Log\shot_decision_profiles.csv
+echo [INFO] PARAMETER_EFFECTS=Log\shot_decision_parameter_effects.csv
 echo [INFO] INPUT=Log\shot_decision_synthetic_v2.jsonl
 echo [INFO] SCENARIOS=1320
 echo [INFO] MATCH_SIMULATION=NOT_RUN
