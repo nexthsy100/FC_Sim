@@ -1091,7 +1091,13 @@ impl log::Log for ShotOutcomeLogBridge {
         if !FC_SIM_QUIET_SCHEDULE_LOGS.with(|quiet| quiet.get())
             && message.starts_with("SHOT_OUTCOME_")
         {
-            println!("[{}] {}", record.level(), message);
+            let stdout = std::io::stdout();
+            let mut output = stdout.lock();
+            let _ = std::io::Write::write_fmt(
+                &mut output,
+                format_args!("[{}] {}\\n", record.level(), message),
+            );
+            let _ = std::io::Write::flush(&mut output);
         }
     }
 
