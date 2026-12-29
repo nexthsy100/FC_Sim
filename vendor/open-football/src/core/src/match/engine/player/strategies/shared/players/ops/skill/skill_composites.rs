@@ -1116,6 +1116,49 @@ mod tests {
         );
     }
 
+
+    #[test]
+    fn body_measurement_ab_changes_aerial_duel_and_header_composites() {
+        let baseline = build_player(10.0, 9000);
+
+        // CareerProfile preview A/B endpoints: at fixed weight, 160cm ->
+        // 200cm produces jumping_reach +8 and heading +3.
+        let mut taller = baseline.clone();
+        taller.skills.physical.jumping += 8.0;
+        taller.skills.technical.heading += 3.0;
+        let aerial_short = sc::aerial_outfield_attacker(&baseline, 30);
+        let aerial_tall = sc::aerial_outfield_attacker(&taller, 30);
+        let header_short = sc::header_finish(&baseline, 30);
+        let header_tall = sc::header_finish(&taller, 30);
+        assert!(
+            aerial_tall > aerial_short,
+            "height-derived jumping/heading must improve aerial duel composite: short={} tall={}",
+            aerial_short, aerial_tall
+        );
+        assert!(
+            header_tall > header_short,
+            "height-derived jumping/heading must improve header finishing composite: short={} tall={}",
+            header_short, header_tall
+        );
+
+        // At fixed height, 55kg -> 110kg produces strength +9,
+        // balance -3, agility -3, acceleration -4. Aerial duel uses
+        // strength and balance; it does not directly use acceleration
+        // or agility in this composite.
+        let mut heavier = baseline.clone();
+        heavier.skills.physical.strength += 9.0;
+        heavier.skills.physical.balance -= 3.0;
+        heavier.skills.physical.agility -= 3.0;
+        heavier.skills.physical.acceleration -= 4.0;
+        let aerial_light = sc::aerial_outfield_attacker(&baseline, 30);
+        let aerial_heavy = sc::aerial_outfield_attacker(&heavier, 30);
+        assert!(
+            aerial_heavy > aerial_light,
+            "weight-derived strength/balance must change aerial duel composite in the expected direction: light={} heavy={}",
+            aerial_light, aerial_heavy
+        );
+    }
+
     #[test]
     fn aerial_attacker_uses_off_the_ball_not_positioning() {
         let mut a = build_player(10.0, 9000);
