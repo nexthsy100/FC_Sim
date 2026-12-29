@@ -62,20 +62,16 @@ def classify(events: list[dict]) -> str:
     if misses:
         return "OFF_TARGET"
     save_results = [e.get("result", "").upper() for e in events if e["event"] == "SAVE"]
+    handling_result = handling[-1].get("result", "").upper() if handling else ""
+    contact_result = contacts[-1].get("result", "").upper() if contacts else ""
+    if handling_result == "HOWLER" or contact_result in {"DROP", "LOST"}:
+        return "GOALKEEPER_ERROR"
     if "CONTACT_SAVE" in save_results:
         return "SAVE"
-    if handling:
-        disposition = handling[-1].get("result", "").upper()
-        if disposition in {"HELD", "CATCH", "PUNCH", "SAFE_PARRY", "PARRY", "SPILL"}:
-            return "SAVE"
-        if disposition == "HOWLER":
-            return "GOALKEEPER_ERROR"
-    if contacts:
-        disposition = contacts[-1].get("result", "").upper()
-        if disposition in {"CATCH", "SCOOP", "PUNCH", "PARRY", "TIP", "SPILL", "BLOCK"}:
-            return "SAVE"
-        if disposition in {"DROP", "LOST"}:
-            return "GOALKEEPER_ERROR"
+    if handling_result in {"HELD", "CATCH", "PUNCH", "SAFE_PARRY", "PARRY", "SPILL"}:
+        return "SAVE"
+    if contact_result in {"CATCH", "SCOOP", "PUNCH", "PARRY", "TIP", "SPILL", "BLOCK"}:
+        return "SAVE"
     if any(e.get("outcome") == "keeper" for e in fates):
         return "GOALKEEPER_CONTROL_UNCLASSIFIED"
     if any(e.get("outcome") == "out_of_play" for e in fates):
@@ -299,6 +295,14 @@ def self_test() -> None:
     assert keeper_action("SAFE_PARRY") == "PARRY"
     assert classify([{"event": "KEEPER_CONTACT", "result": "PUNCH"}]) == "SAVE"
     assert classify([{"event": "SAVE", "result": "CONTACT_SAVE"}]) == "SAVE"
+    assert classify([
+        {"event": "SAVE", "result": "CONTACT_SAVE"},
+        {"event": "HANDLING", "result": "HOWLER"},
+    ]) == "GOALKEEPER_ERROR"
+    assert classify([
+        {"event": "SAVE", "result": "CONTACT_SAVE"},
+        {"event": "KEEPER_CONTACT", "result": "DROP"},
+    ]) == "GOALKEEPER_ERROR"
     sample_player_stats = build_player_outcome_statistics([
         {"shooter_id": "10", "goalkeeper_id": "90", "blocker_id": None,
          "actual_result": "GOAL", "observed_events": ["INPUT"],
