@@ -17,7 +17,7 @@ EVENT_RE = re.compile(
     r"\bSHOT_OUTCOME_(INPUT|SAVE|DEFLECTION|HANDLING|FATE|BLOCK|MISS)\s+(.*)"
 )
 PAIR_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)")
-FIXTURE_RE = re.compile(r"\\[FC_Sim\\]\\[MatchSetup\\]\\s+fixture_id=([^\\s]+)")
+FIXTURE_RE = re.compile(r"\[FC_Sim\]\[MatchSetup\]\s+fixture_id=([^\s]+)")
 
 
 def parse_event(line: str) -> dict | None:
