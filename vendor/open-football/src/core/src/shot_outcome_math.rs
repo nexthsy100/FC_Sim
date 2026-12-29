@@ -378,6 +378,21 @@ mod tests {
     }
 
     #[test]
+    fn actual_goalkeeper_skill_changes_save_probability_with_fixed_live_inputs() {
+        let mut weaker_keeper = input();
+        weaker_keeper.goalkeeper_skill = 0.2;
+        let mut stronger_keeper = input();
+        stronger_keeper.goalkeeper_skill = 0.8;
+
+        let weaker = ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), weaker_keeper).unwrap();
+        let stronger = ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), stronger_keeper).unwrap();
+
+        assert!(stronger.save_probability > weaker.save_probability);
+        assert_eq!(weaker_keeper.outcome_roll, stronger_keeper.outcome_roll);
+        assert_eq!(weaker_keeper.save.reach_ratio, stronger_keeper.save.reach_ratio);
+    }
+
+    #[test]
     fn handling_distribution_uses_shared_live_save_model_formula() {
         let baseline = ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), input()).unwrap();
         let baseline_handling = baseline.handling.unwrap();
