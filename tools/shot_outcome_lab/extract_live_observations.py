@@ -173,8 +173,17 @@ def self_test() -> None:
     assert result["shot_join_coverage"]["shots_with_handling"] == 2
     assert result["result_counts"]["HANDLING"]["HOWLER"] == 1
     assert result["result_counts"]["HANDLING"]["HELD"] == 1
-    print("[PASS] keyed input/save/handling observations joined by shot_id")
-    print("[PASS] numeric means exclude booleans, missing and non-numeric values")
+
+    repeated_id = [
+        parse_line("INFO SHOT_OUTCOME_SAVE shot_id=7:100 goalkeeper=9 result=CONTACT_SAVE", "batch.log", "fixture-a"),
+        parse_line("INFO SHOT_OUTCOME_HANDLING shot_id=7:100 goalkeeper=9 result=HELD", "batch.log", "fixture-b"),
+    ]
+    repeated_result = aggregate([row for row in repeated_id if row], ["batch.log"])
+    assert repeated_result["average_calculator_inputs"]["save_and_handling_same_shots"]["matched_shot_count"] == 0
+    assert repeated_result["shot_join_coverage"]["unique_shots"] == 2
+    print("[PASS] keyed observations join by source_file+fixture_id+shot_id")
+    print("[PASS] repeated shot IDs in different fixtures never cross-join")
+    print("[PASS] numeric means exclude identifiers, booleans, missing and non-numeric values")
     print("[PASS] no observations are imputed")
 
 
