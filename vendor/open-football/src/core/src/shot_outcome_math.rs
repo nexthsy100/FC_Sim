@@ -189,6 +189,31 @@ impl ShotOutcomeMath {
     if !input.outcome_roll.is_finite() || !(0.0..1.0).contains(&input.outcome_roll) {
         return Err(ShotOutcomeError::InvalidOutcomeRoll);
     }
+    if let Some(h) = input.handling {
+        if !h.shot_power_norm.is_finite()
+            || !(-1.0..=1.0).contains(&h.shot_power_norm)
+            || !h.reach_stretch.is_finite()
+            || !(0.0..=1.0).contains(&h.reach_stretch)
+            || !h.scaled_handling.is_finite()
+            || !(0.0..=1.0).contains(&h.scaled_handling)
+            || !h.scaled_concentration.is_finite()
+            || !(0.0..=1.0).contains(&h.scaled_concentration)
+            || !h.scaled_punching.is_finite()
+            || !(0.0..=1.0).contains(&h.scaled_punching)
+            || !h.scaled_strength.is_finite()
+            || !(0.0..=1.0).contains(&h.scaled_strength)
+            || !h.scaled_reflexes.is_finite()
+            || !(0.0..=1.0).contains(&h.scaled_reflexes)
+            || !h.skid.is_finite()
+            || !(0.0..=1.0).contains(&h.skid)
+            || !h.appetite.is_finite()
+            || !h.lapse_probability.is_finite()
+            || !(0.0..=1.0).contains(&h.lapse_probability)
+        {
+            return Err(ShotOutcomeError::InvalidHandlingInputs);
+        }
+    }
+
     let s = input.save;
     if !s.reach_ratio.is_finite()
         || !(0.0..=1.0).contains(&s.reach_ratio)
@@ -352,6 +377,16 @@ mod tests {
         value.handling = None;
         let result = ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), value).unwrap();
         assert_eq!(result.handling, None);
+    }
+
+    #[test]
+    fn rejects_invalid_handling_inputs_without_imputation() {
+        let mut value = input();
+        value.handling.as_mut().unwrap().scaled_handling = f32::NAN;
+        assert_eq!(
+            ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), value),
+            Err(ShotOutcomeError::InvalidHandlingInputs)
+        );
     }
 
     #[test]
