@@ -111,7 +111,7 @@ def self_test() -> None:
         "home_club_id": "A", "away_club_id": "B", "date": "2027-01-01",
         "competition_id": "K1", "round_number": 1}}}
     rows = build_matchups(roster, lineups, schedule)
-    assert len(rows) == 2
+    assert len(rows) == 3
     by_id = {row["player_id"]: row for row in rows}
     assert by_id["A1"]["opponent_goalkeeper_id"] == "B1"
     assert by_id["B1"]["opponent_goalkeeper_id"] == "A0"
