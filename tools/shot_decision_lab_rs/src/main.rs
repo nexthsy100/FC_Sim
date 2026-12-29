@@ -322,6 +322,7 @@ fn run() -> Result<(), String> {
         .filter(|(name, _)| wanted.contains(name) || wanted.contains(&"all"))
         .collect();
     if chosen.is_empty() { return Err(format!("no known profiles selected: {selected}")); }
+    let selected_profile_count = chosen.len();
     for (_, p) in &chosen { validate_parameters(*p)?; }
 
     let file = File::open(&input_path).map_err(|e| format!("{input_path}: {e}"))?;
@@ -421,7 +422,7 @@ fn run() -> Result<(), String> {
     println!("[PASS] SHARED_RUST_PROFILE_REPORT={output_path}");
     println!("[PASS] OPPORTUNITY_LEVEL_REPORT={opportunities_path}");
     println!("[INFO] DATASET_OPPORTUNITIES={}", rows.len());
-    println!("[INFO] PROFILE_OPPORTUNITY_ROWS={}", rows.len() * profiles().len());
+    println!("[INFO] PROFILE_OPPORTUNITY_ROWS={}", rows.len() * selected_profile_count);
     println!("[INFO] DISTANCE_BANDS=CLOSE<=100;BOX=101..184;MID=185..230;LONG>230");
     Ok(())
 }
