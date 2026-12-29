@@ -279,7 +279,7 @@ mod tests {
     #[test]
     fn poise_matches_live_equation() {
         let actual = ShotDecisionMath::poise(0.4, 0.7, 0.2);
-        let expected = ((1.0 - 0.4 * 0.45) * (0.80 + 0.7 * 0.20) * (1.0 - 0.2 * 0.8))
+        let expected: f32 = ((1.0 - 0.4 * 0.45) * (0.80 + 0.7 * 0.20) * (1.0 - 0.2 * 0.8))
             .clamp(0.0, 1.0);
         assert!((actual - expected).abs() < 1e-6);
     }
