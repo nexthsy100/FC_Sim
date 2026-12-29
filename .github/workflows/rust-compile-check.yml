@@ -2,7 +2,7 @@ name: FC_Sim Rust Compile Check
 
 on:
   push:
-    branches: [main]
+    branches: [main, upgrade/open-football-2.0.0]
     paths:
       - "native/**"
       - "vendor/open-football/**"
@@ -57,6 +57,8 @@ jobs:
 
       - name: Compile Open Football unit tests without executing them
         run: cargo test --no-run --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs
+      - name: Run focused production shot-decision math tests
+        run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs shot_decision_math
 
       - name: Run dismissed-player defensive duty regression tests
         run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs dismissed_defender_
