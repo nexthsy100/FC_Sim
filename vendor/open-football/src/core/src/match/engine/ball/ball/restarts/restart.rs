@@ -247,10 +247,8 @@ impl Ball {
         }
     }
 
-    /// Out of play, and nobody's. The taker has to go and get it — see
-    /// [`AwaitedRestart`]. Handing him the ball here and teleporting him
-    /// onto it is what made a player appear on the touchline out of
-    /// nowhere on every throw-in in the match.
+    /// Out of play, and nobody's. The referee has awarded the throw-in;
+    /// the taker and team are staged together at the legal restart spot.
     fn stage_throw_in(
         &mut self,
         context: &MatchContext,
@@ -258,7 +256,7 @@ impl Ball {
         events: &mut EventCollection,
         thrower_id: u32,
         throw_pos: Vector3<f32>,
-        runs_out: bool,
+        _runs_out: bool,
     ) {
         #[cfg(feature = "match-logs")]
         crate::r#match::player::diagnostics::motion_diag::MotionDiagnostics::note_stoppage_event(
@@ -278,7 +276,7 @@ impl Ball {
                 throw_pos.x,
                 throw_pos.y,
                 taker.map(|p| (p.position - throw_pos).norm()).unwrap_or(f32::INFINITY),
-                runs_out,
+                _runs_out,
                 self.last_touch_player_id
                     .or(self.previous_owner)
                     .and_then(|id| players.iter().find(|p| p.id == id))
