@@ -21,7 +21,7 @@ The primary offline experiment now uses population profiles rather than requirin
 - Attacker pool: all real non-GK players with the complete declared shooting/mental/physical skill set.
 - Goalkeeper pool: all real GK players with the complete declared goalkeeper/technical/mental/physical skill set.
 - Each population exports the attribute-wise population mean and median.
-- The lower and upper cohorts are the bottom/top 25% of players ranked by their mean across monotonic ability fields; each output attribute is then averaged within that cohort.
+- The lower and upper cohorts are the bottom/top 25% of players ranked by the mean of domain-relevant ability fields (shooting/technical/mental/physical for attackers; shot-stopping/positioning/reaction-related fields for goalkeepers); each output attribute is then averaged within that cohort.
 - Goalkeeper eccentricity is retained as a descriptive average but excluded from the ability ranking because it is a behavioural tendency, not a monotonic quality measure.
 - Incomplete players are excluded and counted; no missing attribute is imputed.
 
