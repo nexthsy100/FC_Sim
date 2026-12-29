@@ -688,6 +688,11 @@ struct ShotPressure {
 struct ShotSetup {
     minute: u32,
     shot_type: ShotType,
+    condition_pct: f32,
+    shot_clarity: f32,
+    has_clear_shot: bool,
+    is_sprinting_or_recent_sprint: bool,
+    gk_distance: Option<f32>,
     force: f32,
     wall_stopper: Option<u32>,
     shooter_position: Vector3<f32>,
@@ -5545,6 +5550,11 @@ impl PlayerEventDispatcher {
         Some(ShotSetup {
             minute,
             shot_type: shoot_event_model.shot_type,
+            condition_pct,
+            shot_clarity: shoot_event_model.shot_clarity,
+            has_clear_shot: shoot_event_model.has_clear_shot,
+            is_sprinting_or_recent_sprint: shoot_event_model.is_sprinting_or_recent_sprint,
+            gk_distance: pressure.gk_distance,
             force: shoot_event_model.force as f32,
             wall_stopper,
             shooter_position,
@@ -7477,6 +7487,28 @@ impl PlayerEventDispatcher {
         let Some(setup) = Self::shot_setup(&shoot_event_model, field, context) else {
             return;
         };
+        // Structured source observation for the offline Outcome Lab. The
+        // shot key is stable across the strike and later SaveModel resolution.
+        #[cfg(feature = "match-logs")]
+        match_log_info!(
+            "SHOT_OUTCOME_INPUT shot_id={}:{} shooter={} minute={} shot_type={:?} distance={:.4} condition_pct={:.5} pressure5={} pressure10={} shot_clarity={:.5} has_clear_shot={} sprint={} gk_distance={:?} selection={:.5} execution={:.5} xg={:.5}",
+            shoot_event_model.from_player_id,
+            shoot_event_model.tick,
+            shoot_event_model.from_player_id,
+            setup.minute,
+            setup.shot_type,
+            setup.horizontal_distance,
+            setup.condition_pct,
+            setup.pressure_5u,
+            setup.pressure_10u,
+            setup.shot_clarity,
+            setup.has_clear_shot,
+            setup.is_sprinting_or_recent_sprint,
+            setup.gk_distance,
+            setup.profile.selection_skill,
+            setup.profile.execution_skill,
+            setup.profile.expected_xg(setup.horizontal_distance, setup.has_clear_shot),
+        );
         let placement = Self::shot_placement(&shoot_event_model, &setup, field, context);
         let launch = Self::shot_launch(&setup, &placement, field, &context.rng);
         let xg = Self::record_shot_xg(&setup, &shoot_event_model, field);
