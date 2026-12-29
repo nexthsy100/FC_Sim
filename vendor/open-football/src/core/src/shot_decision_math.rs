@@ -432,12 +432,19 @@ mod tests {
     #[test]
     fn live_pass_gates_match_strict_better_placed_and_release_boundaries() {
         assert!(ShotDecisionMath::better_placed_outlet(240.0, Some(120.0), 0.5, true));
+        assert!(!ShotDecisionMath::better_placed_outlet(240.0, Some(144.0), 0.5, true),
+            "the strict 12m margin excludes equality");
+        assert!(!ShotDecisionMath::better_placed_outlet(240.0, Some(204.0), 0.5, true),
+            "the strict Decisions-based ratio excludes equality");
         assert!(!ShotDecisionMath::better_placed_outlet(240.0, Some(145.0), 0.5, true),
             "a target less than 12m closer is not materially better placed");
         assert!(!ShotDecisionMath::better_placed_outlet(240.0, Some(120.0), 0.5, false),
             "a marked outlet is not a better-placed pass");
         assert!(!ShotDecisionMath::better_placed_outlet(240.0, None, 0.5, true));
-        assert!(ShotDecisionMath::release_is_eligible(150.0, 160.0, Some(149.0), true));
+        assert!(ShotDecisionMath::release_is_eligible(150.0, 160.0, Some(150.0), true),
+            "a level outlet is eligible; backwards is not");
+        assert!(ShotDecisionMath::release_is_eligible(150.0, 150.0, Some(149.0), true),
+            "the comfortable-range boundary is inclusive");
         assert!(!ShotDecisionMath::release_is_eligible(132.0, 160.0, Some(120.0), true));
         assert!(!ShotDecisionMath::release_is_eligible(150.0, 149.0, Some(120.0), true));
         assert!(!ShotDecisionMath::release_is_eligible(150.0, 160.0, Some(151.0), true),
