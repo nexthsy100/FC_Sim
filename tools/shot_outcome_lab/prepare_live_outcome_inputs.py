@@ -241,7 +241,7 @@ def prepare_shot(shot: dict) -> dict:
             "handling_event_goalkeeper_id": handling_goalkeeper_id if valid_handling_goalkeeper else None,
             "contact_event_goalkeeper_id": contact_goalkeeper_id if valid_contact_goalkeeper else None,
             "strike_goalkeeper_id": strike_goalkeeper_id if has_strike_goalkeeper else None,
-            "save_handling_identity_consistent": goalkeeper_identity_consistent,
+            "all_observed_goalkeeper_ids_consistent": goalkeeper_identity_consistent,
             "handling_contact_action_consistent": keeper_action_consistent,
         },
         "minute": number(strike, "minute"),
