@@ -79,6 +79,19 @@ impl ShotOutcomeError {
 /// The caller must obtain `LiveSaveModelInputs` from the actual live save path.
 /// In particular, `reach_ratio`, speed penalty and settle are trajectory-derived;
 /// a guessed `shot_difficulty` is deliberately not accepted.
+/// Stable FNV-1a draw for an opportunity key and experiment seed. This keeps
+/// reruns and A/B profiles aligned without depending on row order or thread scheduling.
+pub fn deterministic_outcome_roll(opportunity_key: &str, experiment_seed: u64) -> f32 {
+    let mut hash = 0xcbf29ce484222325u64 ^ experiment_seed;
+    for byte in opportunity_key.as_bytes() {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    // Use 24 high bits so the result is exactly representable as an f32
+    // fraction in [0, 1), independent of platform float formatting.
+    ((hash >> 40) as u32) as f32 / 16_777_216.0
+}
+
 pub fn evaluate_shot_outcome(
     shot_profile: &ShotSkillProfile,
     input: ShotOutcomeInput,
@@ -212,6 +225,18 @@ mod tests {
         value.outcome_roll = 0.999_999;
         let last = evaluate_shot_outcome(&shot_profile(), value).unwrap();
         assert_eq!(last.category, Some(ShotOutcomeCategory::Goal));
+    }
+
+    #[test]
+    fn stable_keyed_draw_is_repeatable_and_order_independent() {
+        let a = deterministic_outcome_roll("player-42-opportunity-7", 2027);
+        let b = deterministic_outcome_roll("player-42-opportunity-7", 2027);
+        let c = deterministic_outcome_roll("player-42-opportunity-8", 2027);
+        let d = deterministic_outcome_roll("player-42-opportunity-7", 2028);
+        assert_eq!(a, b);
+        assert_ne!(a, c);
+        assert_ne!(a, d);
+        assert!((0.0..1.0).contains(&a));
     }
 
     #[test]
