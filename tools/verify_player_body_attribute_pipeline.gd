@@ -54,6 +54,43 @@ func _run() -> void:
 		_fail("profile_attributes_or_game_player_empty")
 		return
 
+	print("[PlayerBodyPipeline] STAGE=BODY_MEASUREMENT_MODIFIER_CHECK")
+	var current_height := int(profile.get("height_cm", 180))
+	var current_weight := int(profile.get("weight_kg", 75))
+	var low_weight_preview: Dictionary = profile_store.call("preview_body_attributes", current_height, 55)
+	var high_weight_preview: Dictionary = profile_store.call("preview_body_attributes", current_height, 110)
+	var low_weight_physical: Dictionary = low_weight_preview.get("physical", {})
+	var high_weight_physical: Dictionary = high_weight_preview.get("physical", {})
+	if low_weight_preview.is_empty() or high_weight_preview.is_empty():
+		_fail("body_weight_preview_unavailable")
+		return
+	if float(high_weight_physical.get("strength", 0.0)) <= float(low_weight_physical.get("strength", 0.0)):
+		_fail("weight_modifier_strength_direction_invalid")
+		return
+	for key in ["acceleration", "agility", "balance"]:
+		if float(high_weight_physical.get(key, 0.0)) >= float(low_weight_physical.get(key, 0.0)):
+			_fail("weight_modifier_direction_invalid:" + key)
+			return
+	if int(high_weight_physical.get("jumping_reach", -1)) != int(low_weight_physical.get("jumping_reach", -2)):
+		_fail("weight_must_not_directly_change_jumping_reach")
+		return
+
+	var short_preview: Dictionary = profile_store.call("preview_body_attributes", 160, current_weight)
+	var tall_preview: Dictionary = profile_store.call("preview_body_attributes", 200, current_weight)
+	var short_physical: Dictionary = short_preview.get("physical", {})
+	var tall_physical: Dictionary = tall_preview.get("physical", {})
+	var short_technical: Dictionary = short_preview.get("technical", {})
+	var tall_technical: Dictionary = tall_preview.get("technical", {})
+	if float(tall_physical.get("jumping_reach", 0.0)) <= float(short_physical.get("jumping_reach", 0.0)):
+		_fail("height_modifier_jumping_direction_invalid")
+		return
+	if float(tall_technical.get("heading", 0.0)) <= float(short_technical.get("heading", 0.0)):
+		_fail("height_modifier_heading_direction_invalid")
+		return
+	print("[PlayerBodyPipeline] BODY_MODIFIERS=PASS height_cm=160..200 weight_kg=55..110",
+		" weight_changes=strength,acceleration,agility,balance",
+		" height_changes=jumping_reach,heading")
+
 	var checked := 0
 	for group_name in BODY_SKILL_MAP:
 		var source_group: Dictionary = source_attributes.get(group_name, {})
