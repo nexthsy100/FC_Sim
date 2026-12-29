@@ -79,3 +79,27 @@ uses the shared production math.
 
 No match is simulated, no Godot project is launched, no native DLL is rebuilt,
 and no career save is modified.
+
+
+## Targeted settle-window and shot-history boundary replay
+
+The player matrix above intentionally holds shots_so_far=0 and uses only
+two match-time samples. It therefore cannot validate the exact settle-window
+boundary or the history penalty threshold. The main verification batch now
+creates two additional small corpora and replays them through the same
+production Rust math:
+
+- Log/shot_player_settle_boundary_inputs.jsonl samples immediately before,
+  at, and after 450,000 / 780,000 / 900,000 / 1,200,000 ms. It compares
+  candidate_default, the FC_Sim reference, and isolated short/long settle
+  profiles.
+- Log/shot_player_history_boundary_inputs.jsonl samples shot counts
+  0, 12, 13, 15, 16, 18, 19, 25 and 40 after the longest settle window,
+  comparing the candidate with isolated light/heavy history profiles.
+- Log/shot_player_boundary_summary.csv reports outcome counts and mean
+  situational, history, appetite and threshold values at each boundary.
+
+These are targeted synthetic boundary tests, not match telemetry. A changed
+appetite or threshold is evidence that a parameter is active; a changed
+SHOOT/PASS/HOLD count is stronger evidence that it changes decisions for the
+tested inputs. Neither alone proves real-match balance.
