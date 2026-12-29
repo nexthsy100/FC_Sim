@@ -151,6 +151,7 @@ fn evaluate_record(record: &Value) -> Result<Value, String> {
     Ok(json!({
         "status": "CALCULATED",
         "match_key": record.get("match_key"),
+        "fixture_id": record.get("fixture_id"),
         "shot_id": record.get("shot_id"),
         "shooter_id": record.get("shooter_id"),
         "goalkeeper_id": record.get("goalkeeper_id"),
