@@ -48,6 +48,6 @@ if errorlevel 1 (
 echo [5/5] PASS
 echo [INFO] REPORT=Log\shot_decision_profiles.csv
 echo [INFO] PROFILE_COUNT=3
- echo [INFO] MATCH_SIMULATION=NOT_RUN
+echo [INFO] MATCH_SIMULATION=NOT_RUN
 echo [INFO] NATIVE_DLL_REBUILD=NOT_REQUIRED
 exit /b 0
