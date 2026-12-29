@@ -8,8 +8,7 @@
 
 use crate::r#match::engine::ball::ball::contest::save::{SaveHandlingInputs, SaveModel};
 use crate::r#match::MatchPlayer;
-use crate::r#match::player::strategies::players::ShotSkillInputs;
-pub use crate::r#match::player::strategies::players::ShotSkillProfile;
+pub use crate::r#match::player::strategies::players::{ShotSkillInputs, ShotSkillProfile};
 pub use crate::r#match::player::strategies::players::ops::xg::ShotType;
 use crate::r#match::player::strategies::players::ops::skill_composites as sc;
 
