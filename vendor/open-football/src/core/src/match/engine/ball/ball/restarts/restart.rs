@@ -308,7 +308,7 @@ impl Ball {
         // point and there is nothing to fetch it from — the old
         // single-leg shape, unchanged.
         #[cfg(feature = "match-logs")]
-        if runs_out {
+        if _runs_out {
             RestartCensus::note_run_out_begun();
         }
         self.pending_restart_stations = RestartShape::plan(
