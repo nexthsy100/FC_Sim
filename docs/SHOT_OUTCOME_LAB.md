@@ -18,6 +18,12 @@ Extend the 661-player / 480-scenario shot-decision experiment into an outcome ex
 
 **Provenance warning:** the lineup file explicitly says `REVIEW_ONLY_NOT_APPLIED_TO_RUNTIME_DATABASE`, and fixture dates are provisional. The mapping is `FIRST_SCHEDULED_FIXTURE_REFERENCE_NOT_LIVE_MATCH`, not a confirmed matchday lineup or an actual keeper faced in a played match. It is a deterministic matchup anchor for controlled experiments only.
 
+The roster/lineup audit also found two unresolved opponent-goalkeeper cases:
+- `PAJU_FRONTIER`: the provisional XI uses synthetic placeholder `test_1`; the runtime roster has real GK candidates but no confirmed starter, so none is selected automatically.
+- `GIMCHEON_SANGMU`: the lineup references GK `2000010877`, but that player is absent from the runtime roster and the club has no runtime GK record.
+
+The builder retains these rows with an explicit unresolved status and an empty runtime goalkeeper ID. It does not substitute a random or highest-rated keeper. The audit reports how many corpus players are affected and keeps Outcome readiness blocked until the lineup/runtime data is resolved.
+
 ## Inputs still unavailable from static roster / fixture data
 
 - Actual shot type at the moment of strike.
