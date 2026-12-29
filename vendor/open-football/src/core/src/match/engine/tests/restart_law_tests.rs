@@ -460,3 +460,38 @@ fn a_hothead_who_argues_is_booked_for_dissent_more_often() {
     assert!(chance(&calm) < chance(&hothead));
     assert!(chance(&hothead) < chance(&arguer));
 }
+
+
+#[test]
+fn restart_side_uses_recorded_team_when_last_touch_player_id_is_stale() {
+    let (field, _) = kickoff();
+    let mut ball = Ball::default();
+    ball.last_touch_player_id = Some(u32::MAX);
+    ball.last_touch_team_id = Some(2);
+
+    assert_eq!(
+        ball.restart_last_touch_side(&field.players),
+        Some(PlayerSide::Right),
+        "the recorded team must survive a missing player lookup"
+    );
+}
+
+#[test]
+fn restart_side_falls_back_to_previous_owner_when_touch_record_is_incomplete() {
+    let (field, _) = kickoff();
+    let previous_owner = field
+        .players
+        .iter()
+        .find(|player| player.side == Some(PlayerSide::Left))
+        .map(|player| player.id)
+        .expect("home player exists");
+    let mut ball = Ball::default();
+    ball.last_touch_player_id = Some(u32::MAX);
+    ball.previous_owner = Some(previous_owner);
+
+    assert_eq!(
+        ball.restart_last_touch_side(&field.players),
+        Some(PlayerSide::Left),
+        "an unresolvable touch ID must not hide a valid previous owner"
+    );
+}
