@@ -26,7 +26,7 @@ REQUIRED_CONTEXT = (
     "is_sprinting_or_recent_sprint", "on_target", "blocked",
 )
 SAVE_MODEL_INPUT_FIELDS = (
-    "reach_ratio", "speed_penalty", "settle", "goalkeeper_skill",
+    "reach_ratio", "speed_penalty", "settle",
     "shooter_threat", "environment_handling_delta",
 )
 SHOT_TYPES = {
@@ -89,7 +89,7 @@ def valid_context(row: dict) -> list[str]:
             value = save_inputs.get(key)
             if not present_number(value):
                 missing.append(f"save_model_inputs.{key}")
-        for key in ("reach_ratio", "goalkeeper_skill", "shooter_threat"):
+        for key in ("reach_ratio", "shooter_threat"):
             value = save_inputs.get(key)
             if present_number(value) and not 0.0 <= float(value) <= 1.0:
                 missing.append(f"save_model_inputs.{key}")
@@ -235,7 +235,7 @@ def self_test() -> None:
         "shot_clarity": 0.8, "has_clear_shot": True,
         "is_sprinting_or_recent_sprint": False, "on_target": True, "blocked": False,
         "save_model_inputs": {"reach_ratio": 0.4, "speed_penalty": 0.08, "settle": 0.02,
-                              "goalkeeper_skill": 0.55, "shooter_threat": 0.5,
+                              "shooter_threat": 0.5,
                               "environment_handling_delta": 0.0},
         "distance": 88.0,
     }) == []
