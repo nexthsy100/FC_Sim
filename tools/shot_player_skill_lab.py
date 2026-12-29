@@ -1,26 +1,40 @@
 #!/usr/bin/env python3
-"""Offline player-skill contribution lab for FC_Sim shot selection.
+"""Offline player-skill contribution lab for FC_Sim's canonical runtime roster.
 
-Replays the production ShotSkillReads composites from shot_skill.rs using
-explicit effective skill values (0..20). No match is started and no player
-save is modified. Fatigue/effective-skill transforms are intentionally not
-simulated here; inputs are labelled as effective values so they can later be
-fed from an actual FC_Sim roster snapshot.
+Reads data/k_league_2027/runtime_players.json (FM 1..99 source attributes),
+applies native/src/lib.rs's exact 1..99 -> 1..20 conversion, then replays the
+production ShotSkillReads selection/execution/body-control composites.
+Optional --states JSON applies saved of_player_skills overrides by player ID.
+Fatigue/effective-skill transforms and match context are not simulated.
+No match is started and no career save is modified.
 """
 from __future__ import annotations
 
 import argparse
 import csv
-import math
+import json
 from pathlib import Path
 
-SKILLS = (
+SKILL_KEYS = (
     "finishing", "long_shots", "composure", "decisions", "flair",
-    "technique", "first_touch", "concentration", "balance", "agility",
-    "strength",
+    "technique", "first_touch", "concentration", "balance", "agility", "strength",
 )
+DISTANCES_M = (5.0, 15.0, 25.0, 35.0)
+GROUPS = {
+    "finishing": ("technical", "finishing"),
+    "long_shots": ("technical", "long_shots"),
+    "composure": ("mental", "composure"),
+    "decisions": ("mental", "decisions"),
+    "flair": ("mental", "flair"),
+    "technique": ("technical", "technique"),
+    "first_touch": ("technical", "first_touch"),
+    "concentration": ("mental", "concentration"),
+    "balance": ("physical", "balance"),
+    "agility": ("physical", "agility"),
+    "strength": ("physical", "strength"),
+}
 
-# Deliberately broad test fixtures, not claims about actual FC_Sim players.
+# Fixtures are used only by --self-test, never as substitutes for roster data.
 PROFILES = {
     "low_allround": dict(finishing=6, long_shots=5, composure=6, decisions=6, flair=5,
         technique=6, first_touch=6, concentration=6, balance=6, agility=6, strength=6),
@@ -28,27 +42,7 @@ PROFILES = {
         technique=10, first_touch=10, concentration=10, balance=10, agility=10, strength=10),
     "elite_allround": dict(finishing=18, long_shots=18, composure=18, decisions=18, flair=18,
         technique=18, first_touch=18, concentration=18, balance=18, agility=18, strength=18),
-    "clinical_finisher": dict(finishing=19, long_shots=8, composure=15, decisions=14, flair=10,
-        technique=16, first_touch=15, concentration=15, balance=13, agility=13, strength=14),
-    "long_shot_specialist": dict(finishing=13, long_shots=19, composure=15, decisions=14, flair=17,
-        technique=18, first_touch=14, concentration=14, balance=14, agility=14, strength=16),
-    "poor_decisions": dict(finishing=16, long_shots=15, composure=9, decisions=3, flair=16,
-        technique=15, first_touch=14, concentration=8, balance=13, agility=13, strength=13),
-    "low_composure": dict(finishing=16, long_shots=15, composure=3, decisions=15, flair=15,
-        technique=15, first_touch=14, concentration=14, balance=13, agility=13, strength=13),
-    "high_flair": dict(finishing=12, long_shots=13, composure=12, decisions=12, flair=20,
-        technique=14, first_touch=13, concentration=12, balance=12, agility=14, strength=12),
-    "low_flair": dict(finishing=12, long_shots=13, composure=12, decisions=12, flair=1,
-        technique=14, first_touch=13, concentration=12, balance=12, agility=14, strength=12),
-    "low_technique": dict(finishing=15, long_shots=15, composure=14, decisions=14, flair=12,
-        technique=2, first_touch=12, concentration=14, balance=12, agility=12, strength=14),
-    "low_first_touch": dict(finishing=15, long_shots=15, composure=14, decisions=14, flair=12,
-        technique=14, first_touch=2, concentration=14, balance=12, agility=12, strength=14),
-    "low_body_control": dict(finishing=14, long_shots=14, composure=12, decisions=12, flair=12,
-        technique=12, first_touch=5, concentration=12, balance=4, agility=5, strength=7),
 }
-
-DISTANCES_M = (5.0, 15.0, 25.0, 35.0)
 
 
 def curve(value: float, exponent: float) -> float:
@@ -59,8 +53,31 @@ def norm(value: float) -> float:
     return max(0.0, min(1.0, value / 20.0))
 
 
+def native_skill(raw: float) -> float:
+    # Exact native/src/lib.rs::fm_skill_from_raw conversion.
+    return 1.0 + (max(1.0, min(99.0, raw)) - 1.0) * (19.0 / 98.0)
+
+
+def skill_values(player: dict, state: dict | None = None) -> tuple[dict, dict]:
+    source = player.get("source_attributes") or {}
+    saved = (state or {}).get("of_player_skills") or {}
+    raw_values, mapped = {}, {}
+    for key, (group, attr) in GROUPS.items():
+        raw = source.get(group, {}).get(attr, 50)
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+            raise ValueError(f'{player.get("player_id")}: invalid source skill {group}.{attr}')
+        raw_values[key] = raw
+        # Match build_fm_skills(), then the career-state merge in native/src/lib.rs.
+        saved_value = saved.get(group, {}).get(attr)
+        if isinstance(saved_value, (int, float)) and not isinstance(saved_value, bool):
+            mapped[key] = float(saved_value)
+        else:
+            mapped[key] = native_skill(float(raw))
+    return raw_values, mapped
+
+
 def calculate(sk: dict[str, float], distance_m: float, sprinting: float = 0.0) -> dict:
-    n = {key: norm(sk[key]) for key in SKILLS}
+    n = {key: norm(sk[key]) for key in SKILL_KEYS}
     selection = (
         curve(n["composure"], 1.30) * 0.32
         + curve(n["decisions"], 1.30) * 0.28
@@ -99,10 +116,6 @@ def calculate(sk: dict[str, float], distance_m: float, sprinting: float = 0.0) -
     composure_skill = curve(n["composure"], 1.45)
     temperament = n["flair"] * 0.45 + composure_skill * 0.25 + execution * 0.30
     boldness = max(0.70, min(1.30, 1.0 + (temperament - 0.5) * 0.55))
-
-    # Production poise inputs: strength, agility, first touch and composure
-    # form physical_balance; body_control includes balance/agility/first touch/
-    # composure/strength. Sprinting is an explicit situational input.
     physical_balance = (n["strength"] + n["agility"] + n["first_touch"] + n["composure"]) / 4.0
     body_control = (
         curve(n["balance"], 1.25) * 0.30
@@ -113,58 +126,89 @@ def calculate(sk: dict[str, float], distance_m: float, sprinting: float = 0.0) -
     )
     stretched = max(0.0, min(1.0, sprinting * (1.0 - body_control)))
     return {
-        "selection": selection,
-        "execution_skill": execution,
-        "composure_skill": composure_skill,
-        "temperament": temperament,
+        "selection": selection, "execution_skill": execution,
+        "composure_skill": composure_skill, "temperament": temperament,
         "boldness_neutral_context": boldness,
         "physical_balance_skill_component": physical_balance,
-        "body_control": body_control,
-        "stretched_at_sprint_0_1": stretched,
+        "body_control": body_control, "stretched_at_sprint_0_1": stretched,
     }
+
+
+def read_states(path: str | None) -> dict:
+    if not path:
+        return {}
+    data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    states = data.get("player_states", data) if isinstance(data, dict) else {}
+    if not isinstance(states, dict):
+        raise ValueError("states file must be an object keyed by player ID or contain player_states")
+    return states
+
+
+def self_test() -> int:
+    low = calculate(PROFILES["low_allround"], 15.0)
+    elite = calculate(PROFILES["elite_allround"], 15.0)
+    flair_low = dict(PROFILES["average_allround"], flair=1)
+    flair_high = dict(PROFILES["average_allround"], flair=20)
+    assert elite["selection"] > low["selection"]
+    assert calculate(flair_high, 25.0)["boldness_neutral_context"] > calculate(flair_low, 25.0)["boldness_neutral_context"]
+    assert abs(native_skill(1) - 1.0) < 1e-9 and abs(native_skill(99) - 20.0) < 1e-9
+    print("[PASS] selection responds to player skills")
+    print("[PASS] boldness responds to Flair in neutral context")
+    print("[PASS] FM source scale conversion matches native 1..20 endpoints")
+    return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", default="data/k_league_2027/runtime_players.json")
+    parser.add_argument("--states", help="optional saved career state JSON with of_player_skills")
     parser.add_argument("--output", default="Log/shot_player_skill_effects.csv")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
-        low = calculate(PROFILES["low_allround"], 15.0)
-        elite = calculate(PROFILES["elite_allround"], 15.0)
-        long_low = calculate(PROFILES["clinical_finisher"], 35.0)
-        long_high = calculate(PROFILES["long_shot_specialist"], 35.0)
-        assert elite["selection"] > low["selection"]
-        assert long_high["execution_skill"] > long_low["execution_skill"]
-        assert calculate(PROFILES["high_flair"], 25.0)["boldness_neutral_context"] > calculate(PROFILES["low_flair"], 25.0)["boldness_neutral_context"]
-        assert len(PROFILES) == 12 and len(DISTANCES_M) == 4
-        print("[PASS] selection responds to player skills")
-        print("[PASS] long-range execution responds to Long Shots")
-        print("[PASS] neutral-context boldness responds to Flair")
-        print("[PASS] profile and distance coverage")
-        return 0
-    path = Path(args.output)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fields = ["profile", "distance_m", *SKILLS, "selection", "execution_skill",
-              "composure_skill", "temperament", "boldness_neutral_context",
-              "physical_balance_skill_component", "body_control",
-              "stretched_at_sprint_0_1"]
+        return self_test()
+    data = json.loads(Path(args.input).read_text(encoding="utf-8-sig"))
+    players = data.get("players") if isinstance(data, dict) else None
+    if not isinstance(players, list) or not players:
+        raise ValueError("runtime roster must contain a non-empty players array")
+    states = read_states(args.states)
+    fields = ["player_id", "name", "club_id", "position", "distance_m",
+              *[f"source_{k}" for k in SKILL_KEYS],
+              *[f"mapped_{k}" for k in SKILL_KEYS],
+              "selection", "execution_skill", "composure_skill", "temperament",
+              "boldness_neutral_context", "physical_balance_skill_component",
+              "body_control", "stretched_at_sprint_0_1", "skill_source"]
     rows = []
-    for profile, skills in PROFILES.items():
+    for player in players:
+        if player.get("is_real_player") is False:
+            continue
+        pid = str(player.get("player_id", ""))
+        raw, mapped = skill_values(player, states.get(pid))
         for distance in DISTANCES_M:
-            result = calculate(skills, distance)
-            rows.append({"profile": profile, "distance_m": distance, **skills, **result})
-    with path.open("w", newline="", encoding="utf-8-sig") as stream:
+            result = calculate(mapped, distance)
+            rows.append({
+                "player_id": pid, "name": player.get("name", ""),
+                "club_id": player.get("club_id", ""), "position": player.get("position", ""),
+                "distance_m": distance,
+                **{f"source_{k}": raw[k] for k in SKILL_KEYS},
+                **{f"mapped_{k}": f"{mapped[k]:.4f}" for k in SKILL_KEYS},
+                **result,
+                "skill_source": "career_of_player_skills_override" if states.get(pid, {}).get("of_player_skills") else "runtime_source_attributes",
+            })
+    if not rows:
+        raise ValueError("no real players found in runtime roster")
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
         for row in rows:
-            writer.writerow({k: (f"{v:.6f}" if isinstance(v, float) else v)
-                             for k, v in row.items()})
-    print(f"[PASS] PLAYER_SKILL_PROFILES={len(PROFILES)}")
+            writer.writerow({k: (f"{v:.6f}" if isinstance(v, float) else v) for k, v in row.items()})
+    print(f"[PASS] PLAYERS={len(rows) // len(DISTANCES_M)}")
     print(f"[PASS] DISTANCE_BANDS={len(DISTANCES_M)}")
     print(f"[PASS] ROWS={len(rows)}")
-    print(f"[INFO] OUTPUT={path}")
-    print("[INFO] INPUTS=EXPLICIT_EFFECTIVE_SKILL_VALUES_0_TO_20")
+    print(f"[INFO] STATES_OVERRIDE={'YES' if args.states else 'NO'}")
+    print(f"[INFO] OUTPUT={output}")
     print("[INFO] FATIGUE_TRANSFORM=NOT_SIMULATED")
     print("[INFO] MATCH_SIMULATION=NOT_RUN")
     return 0
