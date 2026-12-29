@@ -1,0 +1,21 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.64s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
+
+running 1 test
+test r#match::engine::tests::goal_kick_tests::a_goal_kick_is_his_until_he_plays_it ... FAILED
+
+failures:
+
+---- r#match::engine::tests::goal_kick_tests::a_goal_kick_is_his_until_he_plays_it stdout ----
+
+thread 'r#match::engine::tests::goal_kick_tests::a_goal_kick_is_his_until_he_plays_it' (22052) panicked at src\core\src\match\engine\tests\goal_kick_tests.rs:870:5:
+the real match tick never handed the goal kick to its keeper; awaiting_restart=Some(AwaitedRestart { taker_id: 100, spot: [[2.006696, 239.45512, 0.0]], take_from: None, settled: true, carrying: false, origin: GoalKick, awarded_tick: 0, patience_ticks: 766, settled_tick: Some(0), hold: None, quiet: RestartQuiet { marks: [(101, 116.91688, 107.52123), (102, 112.39386, 217.5788), (103, 113.03482, 318.81876), (104, 117.69325, 425.8569), (105, 297.0, 85.0), (106, 297.0, 210.0), (107, 297.0, 330.0), (108, 297.0, 450.0), (109, 395.0, 210.0), (110, 395.0, 330.0), (0, 0.0, 0.0), (0, 0.0, 0.0), (0, 0.0, 0.0), (0, 0.0, 0.0), (0, 0.0, 0.0), (0, 0.0, 0.0)], marked: 10, looked_at: 0, since: None } }), owner=None, goal_kick_taker=None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    r#match::engine::tests::goal_kick_tests::a_goal_kick_is_his_until_he_plays_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7399 filtered out; finished in 3.02s
+
+error: test failed, to rerun pass `-p core --lib`
