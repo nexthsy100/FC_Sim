@@ -52,7 +52,10 @@ pub mod helper_diag {
         bar_shape: f32, bar_level: f32, bar_population: f32, bar_unfloored: f32, threshold_floor: f32,
     }
 
+    /// Bound diagnostic memory use during long league simulations.
+    const MAX_CAPTURED_OPPORTUNITIES: usize = 20_000;
     static OPPORTUNITIES: Mutex<Vec<OpportunityRecord>> = Mutex::new(Vec::new());
+    static OPPORTUNITIES_DROPPED: AtomicU64 = AtomicU64::new(0);
 
     pub static CALLS: AtomicU64 = AtomicU64::new(0);
     pub static HOLD_HARDGATE: AtomicU64 = AtomicU64::new(0);
@@ -158,6 +161,7 @@ pub mod helper_diag {
                 .chain(CALLER_HOLD.iter()) {
                 c.store(0, Ordering::Relaxed);
             }
+            OPPORTUNITIES_DROPPED.store(0, Ordering::Relaxed);
             HOLD_TRACE_SEQUENCE.store(0, Ordering::Relaxed);
             if let Ok(mut rows) = HOLD_TRACE.lock() {
                 rows.clear();
@@ -223,6 +227,10 @@ pub mod helper_diag {
                 }
                 if outcome > 0 { record.outcome = outcome; }
             } else {
+                if records.len() >= MAX_CAPTURED_OPPORTUNITIES {
+                    OPPORTUNITIES_DROPPED.fetch_add(1, Ordering::Relaxed);
+                    return;
+                }
                 records.push(OpportunityRecord {
                     key, player_id, tag, distance,
                     first_ms: time_ms, last_ms: time_ms, samples: 1,
@@ -277,6 +285,33 @@ pub mod helper_diag {
                     r.bar_unfloored=bar_unfloored; r.threshold_floor=threshold_floor;
                 }
             }
+        }
+
+        /// Versioned JSONL snapshot of every captured unique opportunity.
+        /// Includes Shoot, Pass and Hold outcomes; unlike opportunity_trace(),
+        /// this is not a Hold-only diagnostic sample.
+        ///
+        /// Schema v1 is a diagnostic snapshot, not yet a full counterfactual
+        /// replay fixture: raw first-touch/stretch inputs and gate rejections
+        /// are not all available at this aggregation point.
+        pub fn opportunity_jsonl_snapshot() -> Vec<String> {
+            let Ok(records) = OPPORTUNITIES.lock() else { return Vec::new(); };
+            let mut rows = records.clone();
+            rows.sort_by_key(|r| (r.first_ms, r.player_id, r.key));
+            rows.into_iter().map(|r| format!(
+                "{{\\"schema_version\\":1,\\"opportunity_key\\":{},\\"player_id\\":{},\\"caller\\":\\"{}\\",\\"distance\\":{:.6},\\"first_ms\\":{},\\"last_ms\\":{},\\"samples\\":{},\\"better_placed\\":{},\\"better_placed_samples\\":{},\\"outlet_id\\":{},\\"outcome_code\\":{},\\"max_appetite\\":{:.7},\\"min_threshold\\":{:.7},\\"max_gap\\":{:.7},\\"urge\\":{:.7},\\"discernment\\":{:.7},\\"boldness\\":{:.7},\\"situational\\":{:.7},\\"desire\\":{:.7},\\"shot_history\\":{:.7},\\"reach\\":{:.7},\\"poise\\":{:.7},\\"pressure\\":{:.7},\\"selection\\":{:.7},\\"range_ease\\":{:.7},\\"spread\\":{:.7},\\"xg\\":{:.7},\\"bar_shape\\":{:.7},\\"bar_level\\":{:.7},\\"bar_population\\":{:.7},\\"bar_unfloored\\":{:.7},\\"threshold_floor\\":{:.7}}}",
+                r.key, r.player_id, r.tag, r.distance, r.first_ms, r.last_ms,
+                r.samples, r.better_placed, r.better_placed_samples, r.outlet_id,
+                r.outcome, r.max_appetite, r.min_threshold, r.max_gap, r.urge,
+                r.discernment, r.boldness, r.situational, r.desire, r.shot_history,
+                r.reach, r.poise, r.pressure, r.selection, r.range_ease, r.spread,
+                r.xg, r.bar_shape, r.bar_level, r.bar_population, r.bar_unfloored,
+                r.threshold_floor
+            )).collect()
+        }
+
+        pub fn opportunity_capture_dropped() -> u64 {
+            OPPORTUNITIES_DROPPED.load(Ordering::Relaxed)
         }
 
         pub fn opportunity_summary() -> [u64; 5] {
