@@ -87,6 +87,7 @@ def main() -> int:
                 "bands": {name: {"SHOOT": 0, "PASS": 0, "HOLD": 0} for name, _ in BANDS},
                 "appetite_sum": 0.0,
                 "threshold_sum": 0.0,
+                "reasons": {"APPETITE_REACHED_SHOOT": 0, "BETTER_PLACED_PASS": 0, "RELEASE_ELIGIBLE_PASS": 0, "NO_RELEASE_GATE_HOLD": 0},
                 "rows": 0,
             }
             for pid in player_order
@@ -121,6 +122,9 @@ def main() -> int:
                     break
             bucket["appetite_sum"] += float(row["appetite"])
             bucket["threshold_sum"] += float(row["threshold"])
+            reason = row.get("decision_reason", "")
+            if reason in bucket["reasons"]:
+                bucket["reasons"][reason] += 1
             bucket["rows"] += 1
             seen[profile] += 1
 
@@ -136,6 +140,10 @@ def main() -> int:
         "candidate_shoot", "candidate_pass", "candidate_hold", "candidate_shoot_rate_pct",
         "reference_shoot", "reference_pass", "reference_hold", "reference_shoot_rate_pct",
         "shoot_delta", "shoot_rate_delta_pp", "candidate_mean_appetite", "candidate_mean_threshold",
+        "candidate_appetite_reached_shoot", "candidate_better_placed_pass",
+        "candidate_release_eligible_pass", "candidate_no_release_gate_hold",
+        "reference_appetite_reached_shoot", "reference_better_placed_pass",
+        "reference_release_eligible_pass", "reference_no_release_gate_hold",
     ]
     for band_name, _ in BANDS:
         fieldnames.extend([
@@ -174,6 +182,14 @@ def main() -> int:
             "shoot_rate_delta_pp": f'{100.0 * (cs["SHOOT"] - rs["SHOOT"]) / n:.3f}',
             "candidate_mean_appetite": f'{candidate["appetite_sum"] / n:.6f}',
             "candidate_mean_threshold": f'{candidate["threshold_sum"] / n:.6f}',
+            "candidate_appetite_reached_shoot": candidate["reasons"]["APPETITE_REACHED_SHOOT"],
+            "candidate_better_placed_pass": candidate["reasons"]["BETTER_PLACED_PASS"],
+            "candidate_release_eligible_pass": candidate["reasons"]["RELEASE_ELIGIBLE_PASS"],
+            "candidate_no_release_gate_hold": candidate["reasons"]["NO_RELEASE_GATE_HOLD"],
+            "reference_appetite_reached_shoot": reference["reasons"]["APPETITE_REACHED_SHOOT"],
+            "reference_better_placed_pass": reference["reasons"]["BETTER_PLACED_PASS"],
+            "reference_release_eligible_pass": reference["reasons"]["RELEASE_ELIGIBLE_PASS"],
+            "reference_no_release_gate_hold": reference["reasons"]["NO_RELEASE_GATE_HOLD"],
         }
         for band_name, _ in BANDS:
             for outcome in ("SHOOT", "PASS", "HOLD"):
@@ -193,8 +209,8 @@ def main() -> int:
     with pos_path.open("w", encoding="utf-8-sig", newline="") as stream:
         fields = [
             "position", "players", "scenarios", "candidate_shoot", "candidate_pass",
-            "candidate_hold", "candidate_shoot_rate_pct", "reference_shoot",
-            "reference_shoot_rate_pct", "shoot_rate_delta_pp",
+            "candidate_hold", "candidate_shoot_rate_pct", "candidate_no_release_gate_hold", "reference_shoot",
+            "reference_shoot_rate_pct", "reference_no_release_gate_hold", "shoot_rate_delta_pp",
         ]
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
@@ -204,12 +220,16 @@ def main() -> int:
             cpass = sum(int(r["candidate_pass"]) for r in group)
             chold = sum(int(r["candidate_hold"]) for r in group)
             rshoot = sum(int(r["reference_shoot"]) for r in group)
+            c_no_release_hold = sum(int(r["candidate_no_release_gate_hold"]) for r in group)
+            r_no_release_hold = sum(int(r["reference_no_release_gate_hold"]) for r in group)
             writer.writerow({
                 "position": position, "players": len(group), "scenarios": total,
                 "candidate_shoot": cshoot, "candidate_pass": cpass, "candidate_hold": chold,
                 "candidate_shoot_rate_pct": f"{100.0 * cshoot / total:.3f}",
+                "candidate_no_release_gate_hold": c_no_release_hold,
                 "reference_shoot": rshoot,
                 "reference_shoot_rate_pct": f"{100.0 * rshoot / total:.3f}",
+                "reference_no_release_gate_hold": r_no_release_hold,
                 "shoot_rate_delta_pp": f"{100.0 * (cshoot - rshoot) / total:.3f}",
             })
 
