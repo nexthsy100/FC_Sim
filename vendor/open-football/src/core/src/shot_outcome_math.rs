@@ -16,8 +16,6 @@ pub struct LiveSaveModelInputs {
     pub speed_penalty: f32,
     /// Contact settle computed from the shot's observed flight and readiness.
     pub settle: f32,
-    /// Effective `gk_shot_stopping` composite used by the live resolver.
-    pub goalkeeper_skill: f32,
     /// Shooter threat cached on the actual shot target.
     pub shooter_threat: f32,
     /// Match environment goalkeeper-handling modifier.
@@ -37,6 +35,8 @@ pub struct ShotOutcomeInput {
     pub distance: f32,
     pub has_clear_shot: bool,
     pub save: LiveSaveModelInputs,
+    /// Effective `gk_shot_stopping` composite derived from the live goalkeeper.
+    pub goalkeeper_skill: f32,
     /// Must come from the resolved shot trajectory, not the requested aim point.
     pub on_target: Option<bool>,
     /// Must come from the live block resolver when a block occurred.
@@ -84,6 +84,32 @@ impl ShotOutcomeError {
 pub struct ShotOutcomeMath;
 
 impl ShotOutcomeMath {
+    /// Build both production profiles from the actual match players at the
+    /// supplied shot minute. Player skill/condition changes therefore flow
+    /// through the same EffectiveSkill and skill-composite readers as a match.
+    pub fn evaluate_from_players(
+        shooter: &MatchPlayer,
+        goalkeeper: &MatchPlayer,
+        shot_inputs: &ShotSkillInputs,
+        save_inputs: LiveSaveModelInputs,
+        on_target: Option<bool>,
+        blocked: Option<bool>,
+        outcome_roll: f32,
+    ) -> Result<ShotOutcomeResult, ShotOutcomeError> {
+        let shot_profile = ShotSkillProfile::from_player(shooter, shot_inputs);
+        let goalkeeper_skill = sc::gk_shot_stopping(goalkeeper, shot_inputs.minute);
+        let input = ShotOutcomeInput {
+            distance: shot_inputs.distance,
+            has_clear_shot: shot_inputs.has_clear_shot,
+            save: save_inputs,
+            goalkeeper_skill,
+            on_target,
+            blocked,
+            outcome_roll,
+        };
+        Self::evaluate_shot_outcome(&shot_profile, input)
+    }
+
     pub fn deterministic_outcome_roll(opportunity_key: &str, experiment_seed: u64) -> f32 {
     let mut hash = 0xcbf29ce484222325u64 ^ experiment_seed;
     for byte in opportunity_key.as_bytes() {
@@ -110,8 +136,8 @@ impl ShotOutcomeMath {
         || !(0.0..=1.0).contains(&s.reach_ratio)
         || !s.speed_penalty.is_finite()
         || !s.settle.is_finite()
-        || !s.goalkeeper_skill.is_finite()
-        || !(0.0..=1.0).contains(&s.goalkeeper_skill)
+        || !input.goalkeeper_skill.is_finite()
+        || !(0.0..=1.0).contains(&input.goalkeeper_skill)
         || !s.shooter_threat.is_finite()
         || !(0.0..=1.0).contains(&s.shooter_threat)
         || !s.environment_handling_delta.is_finite()
@@ -124,7 +150,7 @@ impl ShotOutcomeMath {
         s.reach_ratio,
         s.speed_penalty,
         s.settle,
-        s.goalkeeper_skill,
+        input.goalkeeper_skill,
         s.shooter_threat,
         s.environment_handling_delta,
     );
@@ -151,7 +177,9 @@ impl ShotOutcomeMath {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::r#match::engine::player::strategies::shared::players::ops::skill::shot_skill::ShotSkillProfile;
+    use crate::r#match::MatchPlayer;
+use crate::r#match::player::strategies::players::{ShotSkillInputs, ShotSkillProfile};
+use crate::r#match::player::strategies::players::ops::skill_composites as sc;
     use crate::r#match::player::strategies::players::ops::xg::ShotType;
 
     fn shot_profile() -> ShotSkillProfile {
@@ -185,10 +213,10 @@ mod tests {
                 reach_ratio: 0.4,
                 speed_penalty: 0.08,
                 settle: 0.02,
-                goalkeeper_skill: 0.55,
                 shooter_threat: 0.5,
                 environment_handling_delta: 0.0,
             },
+            goalkeeper_skill: 0.55,
             on_target: Some(true),
             blocked: Some(false),
             outcome_roll: 0.5,
