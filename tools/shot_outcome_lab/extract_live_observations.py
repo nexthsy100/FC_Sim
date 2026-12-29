@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Extract real shot-time and SaveModel observations from FC_Sim match logs.
+
+This tool only summarizes observations already present in logs. It never runs
+a match, creates synthetic records, or fills missing values.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from collections import Counter, defaultdict
+from pathlib import Path
+
+EVENT_RE = re.compile(r"\bSHOT_OUTCOME_(INPUT|SAVE|DEFLECTION|HANDLING)\s+(.*)")
+PAIR_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)")
+NUMBER_RE = re.compile(r"^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$")
+
+
+def parse_line(line: str) -> dict | None:
+    match = EVENT_RE.search(line)
+    if not match:
+        return None
+    values = dict(PAIR_RE.findall(match.group(2)))
+    if not values.get("shot_id"):
+        return None
+    return {"event": match.group(1), **values}
+
+
+def numeric_values(record: dict) -> dict[str, float]:
+    excluded = {"event", "shot_id", "shooter", "goalkeeper", "result", "shot_type"}
+    output = {}
+    for key, value in record.items():
+        if key in excluded or value in {"true", "false", "None"}:
+            continue
+        if NUMBER_RE.fullmatch(value):
+            output[key] = float(value)
+    return output
+
+
+def aggregate(records: list[dict], source_files: list[str]) -> dict:
+    grouped: dict[str, list[dict]] = defaultdict(list)
+    result_counts: dict[str, Counter] = defaultdict(Counter)
+    shots: dict[str, set[str]] = defaultdict(set)
+    sums: dict[str, Counter] = defaultdict(Counter)
+    counts: dict[str, Counter] = defaultdict(Counter)
+
+    for record in records:
+        event = record["event"]
+        grouped[event].append(record)
+        shots[record["shot_id"]].add(event)
+        if record.get("result"):
+            result_counts[event][record["result"]] += 1
+        for key, value in numeric_values(record).items():
+            sums[event][key] += value
+            counts[event][key] += 1
+
+    means = {
+        event: {
+            key: round(sums[event][key] / counts[event][key], 6)
+            for key in sorted(sums[event])
+            if counts[event][key]
+        }
+        for event in ("INPUT", "SAVE", "DEFLECTION", "HANDLING")
+    }
+    return {
+        "schema_version": 1,
+        "source_files": source_files,
+        "observation_counts": {
+            event: len(grouped.get(event, []))
+            for event in ("INPUT", "SAVE", "DEFLECTION", "HANDLING")
+        },
+        "means": means,
+        "result_counts": {
+            event: dict(sorted(counter.items()))
+            for event, counter in sorted(result_counts.items())
+        },
+        "shot_join_coverage": {
+            "unique_shots": len(shots),
+            "shots_with_input": sum("INPUT" in events for events in shots.values()),
+            "shots_with_save_physics": sum("SAVE" in events for events in shots.values()),
+            "shots_with_handling": sum("HANDLING" in events for events in shots.values()),
+            "input_without_save": sum("INPUT" in events and "SAVE" not in events for events in shots.values()),
+            "save_without_input": sum("SAVE" in events and "INPUT" not in events for events in shots.values()),
+            "handling_without_save": sum("HANDLING" in events and "SAVE" not in events for events in shots.values()),
+        },
+        "missing_value_policy": "OBSERVED_FIELDS_ONLY; NO_IMPUTATION",
+        "status": "PASS" if records else "NO_LIVE_OBSERVATIONS_YET",
+        "match_simulation": "NOT_RUN",
+    }
+
+
+def self_test() -> None:
+    lines = [
+        "INFO SHOT_OUTCOME_INPUT shot_id=7:100 shooter=7 minute=12 shot_type=FootOpenPlay distance=80 condition_pct=0.9 pressure5=1 pressure10=2 shot_clarity=0.8 has_clear_shot=true sprint=false gk_distance=Some(90) selection=0.5 execution=0.6 xg=0.2",
+        "INFO SHOT_OUTCOME_SAVE shot_id=7:100 shooter=7 goalkeeper=9 minute=12 goalkeeper_condition_pct=0.8 goalkeeper_jadedness=0.1 ball_speed=3 reach_gap=2 reach=5 reach_ratio=0.4 ready=0.7 speed_penalty=0.1 settle=0.2 goalkeeper_skill=0.6 shooter_threat=0.5 environment_handling_delta=0 physics_save_probability=0.7 physics_roll=0.4 result=CONTACT_SAVE",
+        "INFO SHOT_OUTCOME_HANDLING shot_id=7:100 goalkeeper=9 result=HELD catch_probability=0.6 safe_parry_probability=0.2 spill_probability=0.2 p_catch=0.6 p_safe=0.8 outcome_roll=0.3",
+    ]
+    records = [record for line in lines if (record := parse_line(line))]
+    result = aggregate(records, ["self-test.log"])
+    assert result["observation_counts"]["INPUT"] == 1
+    assert result["observation_counts"]["SAVE"] == 1
+    assert result["observation_counts"]["HANDLING"] == 1
+    assert result["means"]["SAVE"]["reach_ratio"] == 0.4
+    assert result["shot_join_coverage"]["shots_with_handling"] == 1
+    assert result["result_counts"]["HANDLING"]["HELD"] == 1
+    print("[PASS] keyed input/save/handling observations joined by shot_id")
+    print("[PASS] numeric means exclude booleans, missing and non-numeric values")
+    print("[PASS] no observations are imputed")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", nargs="*", help="log files; defaults to *.txt and *.log in Log/")
+    parser.add_argument("--output", default="Log/shot_outcome_live_observation_averages.json")
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        self_test()
+        return 0
+
+    paths = [Path(value) for value in args.input] if args.input else sorted(
+        list(Path("Log").glob("*.txt")) + list(Path("Log").glob("*.log"))
+    )
+    records = []
+    used_files = []
+    for path in paths:
+        if not path.is_file():
+            continue
+        used_files.append(str(path))
+        with path.open("r", encoding="utf-8-sig", errors="replace") as stream:
+            for line in stream:
+                record = parse_line(line)
+                if record is not None:
+                    records.append(record)
+
+    result = aggregate(records, used_files)
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"[{result['status']}] LIVE_OBSERVATIONS={len(records)}")
+    for event, count in result["observation_counts"].items():
+        print(f"[INFO] {event}={count}")
+    print(f"[INFO] OUTPUT={output}")
+    print("[INFO] MATCH_SIMULATION=NOT_RUN")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
