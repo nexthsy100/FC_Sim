@@ -99,11 +99,12 @@ def build_matchups(roster: dict, lineups: dict, schedule: dict) -> list[dict]:
 
 def self_test() -> None:
     roster = {"players": [
+        {"player_id": "A0", "club_id": "A", "name": "Keeper A", "position": "GK"},
         {"player_id": "A1", "club_id": "A", "name": "Attacker", "position": "FW"},
-        {"player_id": "B1", "club_id": "B", "name": "Keeper", "position": "GK"},
+        {"player_id": "B1", "club_id": "B", "name": "Keeper B", "position": "GK"},
     ]}
     lineups = {"status": "REVIEW_ONLY_NOT_APPLIED_TO_RUNTIME_DATABASE", "teams": [
-        {"club_id": "A", "players": [{"slot": "GK", "player_id": "A1", "name": "Attacker"}]},
+        {"club_id": "A", "players": [{"slot": "GK", "player_id": "A0", "name": "Keeper A"}]},
         {"club_id": "B", "players": [{"slot": "GK", "player_id": "B1", "name": "Keeper"}]},
     ]}
     schedule = {"fixtures": {"F1": {"fixture_id": "F1", "status": "scheduled",
@@ -111,8 +112,9 @@ def self_test() -> None:
         "competition_id": "K1", "round_number": 1}}}
     rows = build_matchups(roster, lineups, schedule)
     assert len(rows) == 2
-    assert rows[0]["opponent_goalkeeper_id"] == "B1"
-    assert rows[1]["opponent_goalkeeper_id"] == "A1"
+    by_id = {row["player_id"]: row for row in rows}
+    assert by_id["A1"]["opponent_goalkeeper_id"] == "B1"
+    assert by_id["B1"]["opponent_goalkeeper_id"] == "A0"
     assert rows[0]["matchup_mode"] == "FIRST_SCHEDULED_FIXTURE_REFERENCE_NOT_LIVE_MATCH"
     print("[PASS] deterministic fixture-to-opponent-GK mapping")
     print("[PASS] lineup review-only provenance retained")
