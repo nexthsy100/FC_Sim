@@ -45,10 +45,10 @@ pub struct ShotHandlingResult {
     pub conditional_catch_probability: f32,
     pub conditional_safe_parry_probability: f32,
     pub conditional_spill_probability: f32,
-    pub expected_held_probability: f32,
-    pub expected_safe_parry_probability: f32,
-    pub expected_spill_probability: f32,
-    pub expected_howler_probability: f32,
+    pub conditional_held_probability: f32,
+    pub conditional_safe_parry_probability: f32,
+    pub conditional_spill_probability: f32,
+    pub conditional_howler_probability: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -270,10 +270,10 @@ impl ShotOutcomeMath {
             conditional_catch_probability: distribution.catch_probability,
             conditional_safe_parry_probability: distribution.safe_parry_probability,
             conditional_spill_probability: distribution.spill_probability,
-            expected_held_probability: distribution.expected_held_probability,
-            expected_safe_parry_probability: distribution.expected_safe_parry_probability,
-            expected_spill_probability: distribution.expected_spill_probability,
-            expected_howler_probability: distribution.howler_probability,
+            conditional_held_probability: distribution.conditional_held_probability,
+            conditional_safe_parry_probability: distribution.conditional_safe_parry_probability,
+            conditional_spill_probability: distribution.conditional_spill_probability,
+            conditional_howler_probability: distribution.howler_probability,
         })
     } else {
         None
@@ -362,10 +362,10 @@ mod tests {
         assert!((result.expected_deflection_probability - (1.0 - result.save_probability) * result.deflection_probability).abs() < 1e-6);
         assert!(matches!(result.category, Some(ShotOutcomeCategory::Save | ShotOutcomeCategory::Goal)));
         let handling = result.handling.unwrap();
-        let total = handling.expected_held_probability
-            + handling.expected_safe_parry_probability
-            + handling.expected_spill_probability
-            + handling.expected_howler_probability;
+        let total = handling.conditional_held_probability
+            + handling.conditional_safe_parry_probability
+            + handling.conditional_spill_probability
+            + handling.conditional_howler_probability;
         assert!((total - 1.0).abs() < 1e-5);
     }
 
@@ -378,7 +378,7 @@ mod tests {
         stronger.handling.as_mut().unwrap().scaled_punching = 0.9;
         let stronger_handling = ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), stronger)
             .unwrap().handling.unwrap();
-        assert!(stronger_handling.expected_held_probability > baseline_handling.expected_held_probability);
+        assert!(stronger_handling.conditional_held_probability > baseline_handling.conditional_held_probability);
         let baseline_safe_share = baseline_handling.conditional_safe_parry_probability
             / (1.0 - baseline_handling.conditional_catch_probability);
         let stronger_safe_share = stronger_handling.conditional_safe_parry_probability
