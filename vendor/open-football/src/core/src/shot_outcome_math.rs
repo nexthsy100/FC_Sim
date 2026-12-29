@@ -243,19 +243,19 @@ mod tests {
         assert_eq!(ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), value).unwrap().category, Some(ShotOutcomeCategory::Block));
         value.blocked = Some(false);
         value.on_target = Some(false);
-        assert_eq!(evaluate_shot_outcome(&shot_profile(), value).unwrap().category, Some(ShotOutcomeCategory::OffTarget));
+        assert_eq!(ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), value).unwrap().category, Some(ShotOutcomeCategory::OffTarget));
     }
 
     #[test]
     fn outcome_sampling_is_reproducible_and_respects_save_probability() {
         let mut value = input();
         value.outcome_roll = 0.0;
-        let first = evaluate_shot_outcome(&shot_profile(), value).unwrap();
-        let second = evaluate_shot_outcome(&shot_profile(), value).unwrap();
+        let first = ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), value).unwrap();
+        let second = ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), value).unwrap();
         assert_eq!(first, second);
         assert_eq!(first.category, Some(ShotOutcomeCategory::Save));
         value.outcome_roll = 0.999_999;
-        let last = evaluate_shot_outcome(&shot_profile(), value).unwrap();
+        let last = ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), value).unwrap();
         assert_eq!(last.category, Some(ShotOutcomeCategory::Goal));
     }
 
@@ -275,12 +275,12 @@ mod tests {
     fn rejects_missing_or_invalid_physics_inputs_instead_of_imputing() {
         let mut value = input();
         value.save.reach_ratio = f32::NAN;
-        assert_eq!(evaluate_shot_outcome(&shot_profile(), value), Err(ShotOutcomeError::InvalidSaveInputs));
+        assert_eq!(ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), value), Err(ShotOutcomeError::InvalidSaveInputs));
         value = input();
         value.outcome_roll = 1.0;
-        assert_eq!(evaluate_shot_outcome(&shot_profile(), value), Err(ShotOutcomeError::InvalidOutcomeRoll));
+        assert_eq!(ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), value), Err(ShotOutcomeError::InvalidOutcomeRoll));
         value = input();
         value.distance = -1.0;
-        assert_eq!(evaluate_shot_outcome(&shot_profile(), value), Err(ShotOutcomeError::InvalidDistance));
+        assert_eq!(ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), value), Err(ShotOutcomeError::InvalidDistance));
     }
 }
