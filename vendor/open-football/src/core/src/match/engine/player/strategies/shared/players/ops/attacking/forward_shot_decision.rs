@@ -40,6 +40,8 @@ pub mod helper_diag {
         max_margin: f32,
         outlet_id: u32,
         outcome: u8,
+        final_appetite: f32,
+        final_threshold: f32,
         caller_samples: [u64; 6],
         urge: f32, urge_target_size: f32, urge_angle_quality: f32, urge_corridor: f32,
         urge_reach: f32, urge_poise: f32, urge_clear_run: f32, urge_pressure: f32,
@@ -225,7 +227,11 @@ pub mod helper_diag {
                         record.outlet_id = outlet_id;
                     }
                 }
-                if outcome > 0 { record.outcome = outcome; }
+                if outcome > 0 {
+                    record.outcome = outcome;
+                    record.final_appetite = appetite;
+                    record.final_threshold = threshold;
+                }
             } else {
                 if records.len() >= MAX_CAPTURED_OPPORTUNITIES {
                     OPPORTUNITIES_DROPPED.fetch_add(1, Ordering::Relaxed);
@@ -241,6 +247,8 @@ pub mod helper_diag {
                     max_margin: if better_placed { margin } else { 0.0 },
                     outlet_id: if better_placed { outlet_id } else { 0 },
                     outcome,
+                    final_appetite: if outcome > 0 { appetite } else { 0.0 },
+                    final_threshold: if outcome > 0 { threshold } else { 0.0 },
                     caller_samples: {
                         let mut counts = [0u64; 6];
                         if outcome == 0 { counts[Self::caller_index(tag)] = 1; }
@@ -302,7 +310,7 @@ pub mod helper_diag {
                 "{{\"schema_version\":1,\"opportunity_key\":{},\"player_id\":{},\"caller\":\"{}\",\"distance\":{:.6},\"first_ms\":{},\"last_ms\":{},\"samples\":{},\"better_placed\":{},\"better_placed_samples\":{},\"outlet_id\":{},\"outcome_code\":{},\"max_appetite\":{:.7},\"min_threshold\":{:.7},\"max_gap\":{:.7},\"urge\":{:.7},\"discernment\":{:.7},\"boldness\":{:.7},\"situational\":{:.7},\"desire\":{:.7},\"shot_history\":{:.7},\"reach\":{:.7},\"poise\":{:.7},\"pressure\":{:.7},\"selection\":{:.7},\"range_ease\":{:.7},\"spread\":{:.7},\"xg\":{:.7},\"bar_shape\":{:.7},\"bar_level\":{:.7},\"bar_population\":{:.7},\"bar_unfloored\":{:.7},\"threshold_floor\":{:.7}}}",
                 r.key, r.player_id, r.tag, r.distance, r.first_ms, r.last_ms,
                 r.samples, r.better_placed, r.better_placed_samples, r.outlet_id,
-                r.outcome, r.max_appetite, r.min_threshold, r.max_gap, r.urge,
+                r.outcome, r.final_appetite, r.final_threshold, r.max_appetite, r.min_threshold, r.max_gap, r.urge,
                 r.discernment, r.boldness, r.situational, r.desire, r.shot_history,
                 r.reach, r.poise, r.pressure, r.selection, r.range_ease, r.spread,
                 r.xg, r.bar_shape, r.bar_level, r.bar_population, r.bar_unfloored,
