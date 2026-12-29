@@ -1012,6 +1012,56 @@ impl SaveModel {
             .clamp(Self::MIN_SAVE, Self::MAX_SAVE)
     }
 
+    /// Shared post-contact handling decomposition. Keep this formula in one
+    /// place so the live match and offline average-profile experiments cannot
+    /// drift apart.
+    #[inline]
+    pub(crate) fn handling_distribution(
+        input: SaveHandlingInputs,
+    ) -> SaveHandlingDistribution {
+        let hold_difficulty =
+            (input.shot_power_norm * 0.55 + input.reach_stretch * 0.45).clamp(0.0, 1.0);
+        let hands = (1.0
+            + (input.scaled_handling - Self::POPULATION_HANDLING) * Self::HANDS_SPREAD
+            + (input.scaled_concentration - 0.5) * 0.24)
+            .max(0.0);
+        let catch_probability = (Self::HOLD_BASE
+            * (1.0 - hold_difficulty * Self::HOLD_DIFFICULTY)
+            * hands
+            * input.skid
+            * KeeperAppetite::hold_share(input.appetite))
+        .clamp(0.05, 0.95);
+        let safe_share = (Self::SAFE_SHARE
+            * (1.0
+                + (input.scaled_punching - Self::POPULATION_HANDLING) * 0.55
+                + (input.scaled_handling - Self::POPULATION_HANDLING) * 0.35
+                + (input.scaled_strength - 0.5) * 0.20
+                + (input.scaled_reflexes - 0.5) * 0.20))
+            .clamp(0.15, 0.95);
+        let safe_parry_probability = (1.0 - catch_probability) * safe_share;
+        let spill_probability = (1.0 - catch_probability - safe_parry_probability).max(0.0);
+        let lapse_probability = input.lapse_probability.clamp(0.0, 1.0);
+        let howler_probability = lapse_probability * ActionLapse::HOWLER_SHARE;
+        let expected_held_probability = (1.0 - lapse_probability) * catch_probability;
+        let expected_safe_parry_probability =
+            (1.0 - lapse_probability) * safe_parry_probability;
+        let expected_spill_probability = lapse_probability
+            * (1.0 - ActionLapse::HOWLER_SHARE)
+            + (1.0 - lapse_probability) * spill_probability;
+        SaveHandlingDistribution {
+            hold_difficulty,
+            hands,
+            catch_probability,
+            safe_share,
+            safe_parry_probability,
+            spill_probability,
+            howler_probability,
+            expected_held_probability,
+            expected_safe_parry_probability,
+            expected_spill_probability,
+        }
+    }
+
     /// Reference point for the spread guard: an ordinary centred shot
     /// from an ordinary striker, no speed penalty, no weather.
     #[cfg(test)]
@@ -1214,6 +1264,39 @@ struct SavePlan {
     outcome_roll: f32,
     p_catch: f32,
     p_safe: f32,
+}
+
+/// Exact post-contact handling inputs shared by the live resolver and the
+/// offline Outcome calculator.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SaveHandlingInputs {
+    pub shot_power_norm: f32,
+    pub reach_stretch: f32,
+    pub scaled_handling: f32,
+    pub scaled_concentration: f32,
+    pub scaled_punching: f32,
+    pub scaled_strength: f32,
+    pub scaled_reflexes: f32,
+    pub skid: f32,
+    pub appetite: f32,
+    pub lapse_probability: f32,
+}
+
+/// Conditional and population-weighted handling outcomes. The four expected
+/// probabilities sum to one and retain the live resolver's single physics
+/// save roll followed by this separate post-contact disposition.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct SaveHandlingDistribution {
+    pub hold_difficulty: f32,
+    pub hands: f32,
+    pub catch_probability: f32,
+    pub safe_share: f32,
+    pub safe_parry_probability: f32,
+    pub spill_probability: f32,
+    pub howler_probability: f32,
+    pub expected_held_probability: f32,
+    pub expected_safe_parry_probability: f32,
+    pub expected_spill_probability: f32,
 }
 
 impl Ball {
@@ -2077,45 +2160,6 @@ impl Ball {
     ) -> Option<SavePlan> {
         let shot_power_norm = SaveModel::strike_power(ball_speed);
         let reach_stretch = (reach.gap / reach.reach).clamp(0.0, 1.0);
-        // **What he DOES with the save, and HANDLING is what decides it.**
-        //
-        // Held, tipped round the post, or spilled back into the six-yard
-        // box: three endings a viewer can tell apart, and the only three
-        // that say whether the man in goal has a pair of hands. This used
-        // to be two additive sums with clamps —
-        //
-        //   catch  = (0.12 + handling·0.26 + positioning·0.10 + …
-        //             − power·0.18 − stretch·0.18).clamp(0.04, 0.62)
-        //   safe   = (0.20 + reflexes·0.10 + handling·0.07 + …).clamp(0.12, 0.52)
-        //
-        // — and both halves of that were wrong in the same way.
-        //
-        // **The clamp-floor ratchet.** An additive skill term inside a
-        // floored expression is RECTIFIED: on a hard shot taken at full
-        // stretch the sum went negative and every keeper alive landed on
-        // the 0.04 floor together, so exactly where handling should matter
-        // most it did not enter at all. The project rule is that a skill
-        // term into a floored expression must be multiplicative; see the
-        // corner `att_win` note in the skill audit.
-        //
-        // **And the population was wrong.** Measured over 300 matches at
-        // `SQUAD_SPREAD=3`: the WORST handler in the game held 22% of his
-        // saves and spilled 45% of them back into danger, the best held
-        // 36% and spilled 27%. Real keepers hold the majority of what they
-        // save and put almost none of it back into the six-yard box.
-        //
-        // Rebuilt as a difficulty and a multiplier, the shape the rest of
-        // this file uses. `hold_difficulty` is the pace on it and how far
-        // out on the edge of his reach he took it — both already signed
-        // against an ordinary strike. `hands` is CENTRED on the measured
-        // population mean of the same scaled value the term reads, so a
-        // median keeper multiplies by exactly 1.0 and the calibrated split
-        // is untouched while the band opens around it.
-        let hold_difficulty = (shot_power_norm * 0.55 + reach_stretch * 0.45).clamp(0.0, 1.0);
-        let hands = (1.0
-            + (reach.scaled_handling - SaveModel::POPULATION_HANDLING) * SaveModel::HANDS_SPREAD
-            + (reach.scaled_concentration - 0.5) * 0.24)
-            .max(0.0);
         // A long shot skidding off a wet surface is the one he spills.
         let skid = if (save.target.struck_from - Vector3::new(save.goal_x, save.goal_y, 0.0)).norm()
             > SaveModel::LONG_RANGE
@@ -2154,31 +2198,23 @@ impl Ball {
             events.add_player_event(PlayerEvent::Howler(save.keeper.id));
             return None;
         }
-        let catch_prob = (SaveModel::HOLD_BASE
-            * (1.0 - hold_difficulty * SaveModel::HOLD_DIFFICULTY)
-            * hands
-            * skid
-            * KeeperAppetite::hold_share(appetite))
-        .clamp(0.05, 0.95);
-        // Of the ones he cannot hold, the share he still puts somewhere
-        // safe — round the post, or wide of it — rather than back off his
-        // palms into the danger area. Expressed as a SHARE of the ones he
-        // does not hold, so the three outcomes are a genuine decomposition
-        // and improving his hands cannot quietly increase the spills.
-        // PUNCHING leads it, and that is the point: getting a ball he
-        // cannot catch AWAY from goal is a strength-and-technique job, not
-        // a reflex one. Handling still carries a share — a keeper with a
-        // pair of hands steers a parry rather than being hit by it — and
-        // strength decides whether it clears the six-yard box at all.
-        // Multiplicative and centred, for the same reason `hands` is.
-        let safe_share = (SaveModel::SAFE_SHARE
-            * (1.0
-                + (reach.scaled_punching - SaveModel::POPULATION_HANDLING) * 0.55
-                + (reach.scaled_handling - SaveModel::POPULATION_HANDLING) * 0.35
-                + (reach.scaled_strength - 0.5) * 0.20
-                + (reach.scaled_reflexes - 0.5) * 0.20))
-            .clamp(0.15, 0.95);
-        let safe_parry_prob = (1.0 - catch_prob) * safe_share;
+        let handling = SaveModel::handling_distribution(SaveHandlingInputs {
+            shot_power_norm,
+            reach_stretch,
+            scaled_handling: reach.scaled_handling,
+            scaled_concentration: reach.scaled_concentration,
+            scaled_punching: reach.scaled_punching,
+            scaled_strength: reach.scaled_strength,
+            scaled_reflexes: reach.scaled_reflexes,
+            skid,
+            appetite,
+            lapse_probability,
+        });
+        let hold_difficulty = handling.hold_difficulty;
+        let hands = handling.hands;
+        let catch_prob = handling.catch_probability;
+        let safe_share = handling.safe_share;
+        let safe_parry_prob = handling.safe_parry_probability;
 
         let outcome_roll = context.rng.unit_f32();
         // A lapse is the save he should have held or pushed clear and
