@@ -17,5 +17,11 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [PlayerBodyPipeline] PLAYER native_id=4294110591 club_id=SUWON_BLUEWINGS height_cm=200 weight_kg=110
 [PlayerBodyPipeline] STAGE=COMPARE_PROFILE_STATE_GAME
 [PlayerBodyPipeline] STAGE=BODY_MEASUREMENT_MODIFIER_CHECK
+[PlayerBodyPipeline] STAGE=BODY_MODIFIER_AB_MATRIX
+[PlayerBodyPipeline] BODY_AB_WEIGHT height_cm=160 weight_55_to_110_delta strength=9.0 acceleration=-4.0 agility=-3.0 balance=-3.0
+[PlayerBodyPipeline] BODY_AB_WEIGHT height_cm=200 weight_55_to_110_delta strength=9.0 acceleration=-4.0 agility=-4.0 balance=-3.0
+[PlayerBodyPipeline] BODY_AB_HEIGHT weight_kg=55 height_160_to_200_delta jumping_reach=8.0 heading=3.0
+[PlayerBodyPipeline] BODY_AB_HEIGHT weight_kg=110 height_160_to_200_delta jumping_reach=8.0 heading=3.0
+[PlayerBodyPipeline] BODY_AB_MATRIX=PASS comparisons=4 profile_mutated=false
 [PlayerBodyPipeline] BODY_MODIFIERS=PASS height_cm=160..200 weight_kg=55..110 weight_changes=strength,acceleration,agility,balance height_changes=jumping_reach,heading
 [PlayerBodyPipeline] RESULT=PASS body_modifier_only=true
