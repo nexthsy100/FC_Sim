@@ -69,7 +69,7 @@ use std::sync::atomic::Ordering;
 /// shows when quality differs — which is the normal case on the live
 /// site, and the reason youth keepers were performing like
 /// internationals.
-pub(crate) struct SaveModel;
+pub(crate) pub struct SaveModel;
 
 impl SaveModel {
     /// Where a parry kept in play is sent to rest, in units from where he met
