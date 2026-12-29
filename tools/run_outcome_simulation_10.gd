@@ -1,0 +1,165 @@
+extends SceneTree
+
+const EXPECTED_BUILD := "FC_SIM_SEASON1_NATIVE_20261229_EPL_2025_26_SHOT_CALIBRATION_01"
+const FIXTURE_COUNT := 10
+const SCHEDULE_PATH := "res://data/k_league_2027/season_schedule_2027.json"
+const OUTPUT_PATH := "res://Log/shot_outcome_simulation_10_results.json"
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _write_failure(reason: String, code: int) -> void:
+	var file := FileAccess.open(OUTPUT_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify({"status": "FAILED", "reason": reason}, "\t") + "\n")
+		file.close()
+	push_error("[FC_SIM_10_MATCH_SIM] FAIL reason=" + reason)
+	quit(code)
+
+func _run() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://Log"))
+	var load_status: int = GDExtensionManager.load_extension("res://dll/fc_sim_native.gdextension")
+	if not ClassDB.class_exists("OpenFootballRuntime"):
+		_write_failure("native_extension_load_failed status=" + str(load_status), 2)
+		return
+
+	var runtime: Object = ClassDB.instantiate("OpenFootballRuntime")
+	if runtime == null:
+		_write_failure("native_runtime_instantiation_failed", 3)
+		return
+	var identity := str(runtime.call("get_build_identity"))
+	if identity != EXPECTED_BUILD:
+		_write_failure("unexpected_native_build expected=" + EXPECTED_BUILD + " actual=" + identity, 4)
+		return
+	print("[FC_SIM_NATIVE_LOAD] status=LOADED build=", identity)
+
+	var schedule_text := FileAccess.get_file_as_string(SCHEDULE_PATH)
+	var schedule_doc: Variant = JSON.parse_string(schedule_text)
+	if not schedule_doc is Dictionary or not schedule_doc.get("fixtures", {}) is Dictionary:
+		_write_failure("invalid_2027_fixture_schedule", 5)
+		return
+	var fixture_map: Dictionary = schedule_doc["fixtures"]
+	var fixture_ids: Array = fixture_map.keys()
+	fixture_ids.sort()
+	var fixtures: Array[Dictionary] = []
+	for fixture_id_variant in fixture_ids:
+		var fixture_id := str(fixture_id_variant)
+		var fixture: Variant = fixture_map[fixture_id]
+		if not fixture is Dictionary or str(fixture.get("status", "")) != "scheduled":
+			continue
+		var home_id := str(fixture.get("home_club_id", ""))
+		var away_id := str(fixture.get("away_club_id", ""))
+		var match_date := str(fixture.get("date", ""))
+		if home_id.is_empty() or away_id.is_empty() or match_date.is_empty() or home_id == away_id:
+			continue
+		fixtures.append({
+			"fixture_id": fixture_id,
+			"date": match_date,
+			"home_club_id": home_id,
+			"away_club_id": away_id
+		})
+		if fixtures.size() == FIXTURE_COUNT:
+			break
+	if fixtures.size() != FIXTURE_COUNT:
+		_write_failure("expected_10_scheduled_fixtures_found=" + str(fixtures.size()), 6)
+		return
+
+	for fixture in fixtures:
+		print("[FC_SIM_10_MATCH_SIM] START fixture=", fixture["fixture_id"],
+			" home=", fixture["home_club_id"], " away=", fixture["away_club_id"],
+			" date=", fixture["date"])
+	print("[FC_SIM_10_MATCH_SIM] INPUT roster=data/k_league_2027/runtime_players.json player_state_payload={} selection=OpenFootball_native_roster")
+	# Empty state means use the committed, frozen runtime player attributes and native GK attributes.
+	# Do not enable the match-stub Cargo feature: native/Cargo.toml enables match-logs only.
+	var raw_result := str(runtime.call(
+		"simulate_fixture_batch_match_data",
+		JSON.stringify(fixtures),
+		"{}"
+	))
+	var batch: Variant = JSON.parse_string(raw_result)
+	if not batch is Dictionary or str(batch.get("status", "")) != "BATCH_MATCH_DATA_OK":
+		_write_failure("native_batch_failed payload=" + raw_result.left(1800), 7)
+		return
+	var results: Variant = batch.get("results", [])
+	if not results is Array or results.size() != FIXTURE_COUNT:
+		_write_failure("batch_result_count_mismatch", 8)
+		return
+
+	var summaries: Array[Dictionary] = []
+	var successful := 0
+	var total_shots := 0
+	var total_saves := 0
+	var total_goals := 0
+	for row in results:
+		if not row is Dictionary:
+			continue
+		var match_data: Variant = row.get("match_data", {})
+		if not match_data is Dictionary or str(match_data.get("status", "")) != "MATCH_DATA_OK":
+			_write_failure("fixture_failed id=" + str(row.get("fixture_id", "")) +
+				" error=" + str(row.get("error", match_data.get("error", "unknown"))), 9)
+			return
+		successful += 1
+		var fixture_id := str(row.get("fixture_id", ""))
+		var fixture: Dictionary = {}
+		for candidate in fixtures:
+			if str(candidate["fixture_id"]) == fixture_id:
+				fixture = candidate
+				break
+		var player_stats: Variant = match_data.get("player_match_stats", [])
+		var match_shots := 0
+		var match_saves := 0
+		var match_goals := int(match_data.get("home_score", 0)) + int(match_data.get("away_score", 0))
+		if player_stats is Array:
+			for player in player_stats:
+				if player is Dictionary:
+					match_shots += int(player.get("shots", 0))
+					match_saves += int(player.get("saves", 0))
+		total_shots += match_shots
+		total_saves += match_saves
+		total_goals += match_goals
+		summaries.append({
+			"fixture_id": fixture_id,
+			"date": fixture.get("date", ""),
+			"home_club_id": fixture.get("home_club_id", ""),
+			"away_club_id": fixture.get("away_club_id", ""),
+			"home_score": int(match_data.get("home_score", 0)),
+			"away_score": int(match_data.get("away_score", 0)),
+			"duration_ms": int(match_data.get("duration_ms", 0)),
+			"player_count": player_stats.size() if player_stats is Array else 0,
+			"shots_from_player_stats": match_shots,
+			"saves_from_player_stats": match_saves,
+			"goals": match_goals
+		})
+		print("[FC_SIM_10_MATCH_SIM] COMPLETE fixture=", fixture_id,
+			" score=", match_data.get("home_score", 0), "-", match_data.get("away_score", 0),
+			" players=", player_stats.size() if player_stats is Array else 0,
+			" shots=", match_shots, " saves=", match_saves)
+
+	if successful != FIXTURE_COUNT:
+		_write_failure("successful_matches=" + str(successful), 10)
+		return
+	var output := {
+		"status": "PASS",
+		"build_identity": identity,
+		"simulation_mode": "REAL_OPEN_FOOTBALL_ENGINE_NO_MATCH_STUB",
+		"player_source": "data/k_league_2027/runtime_players.json",
+		"team_source": "data/k_league_2027/runtime_teams.json",
+		"goalkeeper_skills_source": "runtime_players.source_attributes.goalkeeping",
+		"player_state_policy": "empty_state_uses_frozen_runtime_attributes",
+		"fixture_count": FIXTURE_COUNT,
+		"successful_matches": successful,
+		"total_goals": total_goals,
+		"player_stat_shots": total_shots,
+		"player_stat_saves": total_saves,
+		"fixtures": summaries
+	}
+	var output_file := FileAccess.open(OUTPUT_PATH, FileAccess.WRITE)
+	if output_file == null:
+		_write_failure("cannot_write_results_file", 11)
+		return
+	output_file.store_string(JSON.stringify(output, "\t") + "\n")
+	output_file.close()
+	print("[FC_SIM_10_MATCH_SIM] PASS matches=", successful,
+		" goals=", total_goals, " player_stat_shots=", total_shots,
+		" player_stat_saves=", total_saves, " output=", OUTPUT_PATH)
+	quit(0)
