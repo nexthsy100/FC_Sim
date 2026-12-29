@@ -47,6 +47,22 @@ The source and numeric defaults are updated, but the actual match-level
 outputs (25.01 shots and 2.75 goals) are **not claimed as achieved**. The
 0.855 value is an interpolation from previously recorded shot-volume
 measurements; the 1.10x and 1.0749x execution factors are numeric
-calibrations, not newly measured match outcomes. Verification must be limited
-to Rust unit tests, Godot settings smoke checks and a native Release build.
-Do not run a match simulation for this task.
+calibrations, not newly measured match outcomes. The real-player offline decision lab uses the same EPL-calibrated FC_Sim
+default (0.855) as its reference profile. Its candidate profile is a separate
+experimental comparison and must not be described as the shipped EPL setting.
+The lab's synthetic opportunity share is not a shots-per-team-per-match rate:
+there is no defensible conversion without real match opportunity frequency and
+distribution. The EPL target is therefore retained as an explicit reference,
+not inferred from the 317,280 controlled opportunities.
+
+The player corpus now constructs release-gate cases inside the production
+predicate's valid interval (132 engine units < distance <= comfortable range),
+and the Rust replay refuses to pass if zero release-eligible inputs are present.
+Players whose comfortable range does not exceed 132 units correctly cannot
+produce a valid release case. The runner reports eligible gate input counts.
+
+Verification must be limited
+to Python corpus/self-tests, Rust unit tests and offline replay, Godot settings
+smoke checks and a native Release build. Do not run a match simulation for this
+task. The EPL match averages remain targets until actual match telemetry is
+explicitly authorized and collected.
