@@ -367,6 +367,43 @@ mod tests {
     }
 
     #[test]
+    fn tunable_parameters_change_only_their_shared_formula_terms() {
+        let defaults = super::ShotDecisionParameters::default();
+        let mut candidate = defaults;
+        candidate.first_time_cost = 0.60;
+        candidate.stretch_cost = 0.35;
+        candidate.box_relief = 0.26;
+        candidate.close_range_relief = 0.55;
+        candidate.long_range_relief = 0.18;
+        candidate.long_range_floor = 0.15;
+        candidate.history_start_shots = 16;
+        candidate.history_step_penalty = 0.03;
+        candidate.history_floor = 0.45;
+
+        assert_eq!(
+            ShotDecisionMath::poise(0.5, 0.8, 0.5),
+            ShotDecisionMath::poise_with_parameters(0.5, 0.8, 0.5, defaults)
+        );
+        assert!(
+            ShotDecisionMath::poise_with_parameters(0.5, 0.8, 0.5, candidate)
+                > ShotDecisionMath::poise_with_parameters(0.5, 0.8, 0.5, defaults)
+        );
+        assert!(
+            ShotDecisionMath::range_ease_with_parameters(160.0, false, candidate)
+                > ShotDecisionMath::range_ease_with_parameters(160.0, false, defaults)
+        );
+        assert_eq!(ShotDecisionMath::shot_history_with_parameters(16, candidate), 1.0);
+        assert!(
+            ShotDecisionMath::shot_history_with_parameters(17, candidate)
+                > ShotDecisionMath::shot_history_with_parameters(17, defaults)
+        );
+        assert!(
+            ShotDecisionMath::threshold_floor_with_parameters(0.82, 1.0, candidate)
+                < ShotDecisionMath::threshold_floor_with_parameters(0.82, 1.0, defaults)
+        );
+    }
+
+    #[test]
     fn outcome_preserves_shoot_pass_hold_order() {
         assert_eq!(ShotDecisionMath::outcome(0.9, 0.8, true, true), ShotRollOutcome::Shoot);
         assert_eq!(ShotDecisionMath::outcome(0.7, 0.8, true, false), ShotRollOutcome::Pass);
