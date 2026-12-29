@@ -769,7 +769,20 @@ func advance_career_until_match(progress_callback: Callable = Callable()) -> Dic
 		var current_date := GameState.get_current_date()
 		var process_date := _next_calendar_date(cursor_date)
 		if process_date > current_date:
-			return _matchday_failure("daily_progress_cursor_ahead_of_current_date", "")
+			# The schedule screen can simulate through the current date without
+			# advancing the career clock. In that case the progress cursor is
+			# authoritative: every date through cursor_date is already committed,
+			# so resume from the next unprocessed date instead of failing.
+			var previous_current_date := current_date
+			if not GameState.set_current_date(process_date):
+				return _matchday_failure("daily_progress_cursor_sync_failed process_date=" + process_date
+					+ " current_date=" + current_date
+					+ " progressed_through=" + cursor_date
+					+ " reason=" + GameState.load_error, "")
+			current_date = GameState.get_current_date()
+			print("[FixtureMatchRunner] DAILY_PROGRESS_CURSOR_SYNC previous_current_date=",
+				previous_current_date, " progressed_through=", cursor_date,
+				" next_process_date=", process_date)
 		var day_fixtures: Array[Dictionary] = []
 		var own_fixture: Dictionary = {}
 		for fixture in SeasonSchedule.get_fixtures(2027):
