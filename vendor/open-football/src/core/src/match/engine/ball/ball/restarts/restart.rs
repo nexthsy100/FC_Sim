@@ -102,7 +102,7 @@ impl Ball {
         // until the hoardings stop it — and the thrower fetches it from
         // wherever that leaves it and brings it back to `throw_pos`. See
         // [`RunOff`]; `OF_RUN_OUT=off` restores the snap.
-        let runs_out = RunOff::armed();
+        let runs_out = false; // the awarded throw-in is placed at its legal spot immediately.
         #[cfg(feature = "match-logs")]
         FrameTrace::note(format!(
             "check_throw_in: THROW-IN, ball ({:.1}, {:.1}, {:.2}) {} ({:.1}, {:.1}) taker {thrower_id}",
@@ -329,12 +329,13 @@ impl Ball {
                 .map(|station| station.player_id)
                 .collect();
         }
+        self.pending_set_piece_teleport = Some((thrower_id, throw_pos));
         self.awaiting_restart = Some(AwaitedRestart {
-            take_from: runs_out.then_some(throw_pos),
-            settled: !runs_out,
+            take_from: None,
+            settled: true,
             carrying: false,
             taker_id: thrower_id,
-            spot: if runs_out { self.position } else { throw_pos },
+            spot: throw_pos,
             origin: PassOriginRestart::ThrowIn,
             awarded_tick: context.current_tick(),
             patience_ticks: AwaitedRestart::PATIENCE_TICKS,
@@ -342,10 +343,8 @@ impl Ball {
             hold: None,
             quiet: RestartQuiet::default(),
         });
-        // Send him. `TakeMe` is the engine's existing "go and get the
-        // ball" signal (`MatchPlayer::run_for_ball`), so the taker runs
-        // there under ordinary AI and ordinary stamina rather than being
-        // placed there by a set-piece teleport.
+        // The referee has assigned the throw. Place the taker at the
+        // touchline with the ball instead of asking him to fetch it.
         events.add_ball_event(BallEvent::TakeMe(thrower_id));
     }
 
