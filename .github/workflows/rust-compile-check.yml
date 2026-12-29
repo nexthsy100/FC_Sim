@@ -93,8 +93,9 @@ jobs:
           $godot = Get-ChildItem -LiteralPath $destination -Filter "Godot_v4.7.2-stable_win64.exe" -Recurse | Select-Object -First 1
           if (-not $godot) { throw "Godot 4.7.2 stable executable was not found in the official archive." }
           "GODOT_EXE=$($godot.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          & $godot.FullName --version
-          if ($LASTEXITCODE -ne 0) { throw "Godot 4.7.2 version probe failed." }
+          $version = (& $godot.FullName --version 2>&1 | Out-String).Trim()
+          Write-Output "GODOT_VERSION=$version"
+          if ($version -notmatch '^4\.7\.2\.stable\.official\.') { throw "Expected Godot 4.7.2 stable, received: $version" }
 
       - name: Build Windows native RELEASE DLL
         shell: cmd
