@@ -33,6 +33,8 @@ def numeric_values(record: dict) -> dict[str, float]:
     for key, value in record.items():
         if key in excluded or value in {"true", "false", "None"}:
             continue
+        if value.startswith("Some(") and value.endswith(")"):
+            value = value[5:-1]
         if NUMBER_RE.fullmatch(value):
             output[key] = float(value)
     return output
