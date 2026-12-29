@@ -200,6 +200,15 @@ def run(args: argparse.Namespace) -> int:
                     f"[PASS] PROFILE={profile} MASK={mask} "
                     f"SHOOT={summary['shoot']} PASS={summary['pass']} HOLD={summary['hold']}\n"
                 )
+        reference_summary = summaries[0]
+        for summary in summaries:
+            for outcome in ("shoot", "pass", "hold"):
+                summary[f"{outcome}_delta_vs_epl_reference"] = (
+                    int(summary[outcome]) - int(reference_summary[outcome])
+                )
+            summary["shoot_rate_delta_pp"] = (
+                float(summary["shoot_rate_pct"]) - float(reference_summary["shoot_rate_pct"])
+            )
         reference_players = per_profile_players["epl_reference"]
         player_rows = []
         for profile, _mask in PROFILES:
