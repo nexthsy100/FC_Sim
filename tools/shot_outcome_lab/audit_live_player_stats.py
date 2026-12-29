@@ -44,11 +44,13 @@ def compare(ledger: dict, match_stats: dict) -> dict:
                         "event_derived": event_value,
                         "open_football": native_value,
                     })
-    status = "INCOMPLETE" if not fixture_ids else ("PASS" if not mismatches else "MISMATCH")
+    unknown_fixture_events = "UNKNOWN_FIXTURE" in event_by_fixture
+    status = "INCOMPLETE" if not fixture_ids or unknown_fixture_events else ("PASS" if not mismatches else "MISMATCH")
     return {
         "schema_version": 1,
         "status": status,
         "fixtures_checked": len(fixture_ids),
+        "unknown_fixture_events": unknown_fixture_events,
         "players_checked": compared_players,
         "stat_values_compared": compared_values,
         "stat_fields": list(STAT_FIELDS),
