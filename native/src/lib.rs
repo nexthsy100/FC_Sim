@@ -3580,37 +3580,42 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
             return Err(format!("Open Football panic during session.advance chunk=1: {message}"));
         }
     };
+    // Scheduled fixtures do not produce a live timeline, so advance them in
+    // bounded batches. This preserves every engine tick and RNG decision while
+    // avoiding hundreds of thousands of one-tick Rust calls for a full match.
+    // Live/recorded matches retain the one-tick diagnostic boundary.
+    let advance_tick_budget: usize = if include_recording { 1 } else { 100 };
     let mut engine_chunks: u64 = 1;
     fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_RETURN fixture_id={} chunk=1 tick_budget=1 finished={} elapsed_ms={}",
         fixture_id, finished, engine_started.elapsed().as_millis());
     fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_PROGRESS fixture_id={} chunk={} tick_budget=1 elapsed_ms={}",
         fixture_id, engine_chunks, engine_started.elapsed().as_millis());
-    fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_LOOP_ENTER fixture_id={} finished={} next_chunk={}",
-        fixture_id, finished, engine_chunks + 1);
+    fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_LOOP_ENTER fixture_id={} finished={} next_chunk={} next_tick_budget={}",
+        fixture_id, finished, engine_chunks + 1, advance_tick_budget);
     while !finished {
         let next_chunk = engine_chunks + 1;
         if include_recording && (next_chunk <= 3 || (801..=900).contains(&next_chunk) || next_chunk % 100 == 0) {
-            fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_BEGIN fixture_id={} chunk={} tick_budget=1",
-                fixture_id, next_chunk);
+            fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_BEGIN fixture_id={} chunk={} tick_budget={}",
+                fixture_id, next_chunk, advance_tick_budget);
         }
-        finished = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| session.advance(1))) {
+        finished = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| session.advance(advance_tick_budget))) {
             Ok(value) => value,
             Err(payload) => {
                 let message = payload.downcast_ref::<&str>().copied()
                     .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
                     .unwrap_or("non-string Rust panic");
-                fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_PANIC fixture_id={} chunk={} message={}",
-                    fixture_id, next_chunk, message);
+                fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_PANIC fixture_id={} chunk={} tick_budget={} message={}",
+                    fixture_id, next_chunk, advance_tick_budget, message);
                 MatchRuntime::set_events_mode(previous_events_mode);
-                return Err(format!("Open Football panic during session.advance chunk={next_chunk}: {message}"));
+                return Err(format!("Open Football panic during session.advance chunk={next_chunk} tick_budget={advance_tick_budget}: {message}"));
             }
         };
         engine_chunks = next_chunk;
         if include_recording && (engine_chunks <= 3 || (801..=900).contains(&engine_chunks) || engine_chunks % 100 == 0) {
-            fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_RETURN fixture_id={} chunk={} tick_budget=1 finished={} elapsed_ms={}",
-                fixture_id, engine_chunks, finished, engine_started.elapsed().as_millis());
-            fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_PROGRESS fixture_id={} chunk={} tick_budget=1 elapsed_ms={}",
-                fixture_id, engine_chunks, engine_started.elapsed().as_millis());
+            fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_RETURN fixture_id={} chunk={} tick_budget={} finished={} elapsed_ms={}",
+                fixture_id, engine_chunks, advance_tick_budget, finished, engine_started.elapsed().as_millis());
+            fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_PROGRESS fixture_id={} chunk={} tick_budget={} elapsed_ms={}",
+                fixture_id, engine_chunks, advance_tick_budget, engine_started.elapsed().as_millis());
         }
     }
     let result = session.into_result();
