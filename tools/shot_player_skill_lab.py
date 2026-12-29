@@ -150,7 +150,7 @@ def self_test() -> int:
     flair_low = dict(PROFILES["average_allround"], flair=1)
     flair_high = dict(PROFILES["average_allround"], flair=20)
     assert elite["selection"] > low["selection"]
-    assert calculate(flair_high, 25.0)["boldness_neutral_context"] > calculate(flair_low, 25.0)["boldness_neutral_context"]
+    assert calculate(flair_high, 25.0 * 8.0)["boldness_neutral_context"] > calculate(flair_low, 25.0 * 8.0)["boldness_neutral_context"]
     assert abs(native_skill(1) - 1.0) < 1e-9 and abs(native_skill(99) - 20.0) < 1e-9
     # Engine distances are 1/8 metre. The production composites branch at 30u/80u.
     assert calculate(PROFILES["average_allround"], 5.0 * 8.0)["execution_skill"] != calculate(PROFILES["average_allround"], 15.0 * 8.0)["execution_skill"]
@@ -189,7 +189,8 @@ def main() -> int:
         state = states.get(pid) or {}
         raw, mapped = skill_values(player, state)
         for distance in DISTANCES_M:
-            engine_distance = distance * 8.0  # Open Football: 1 engine unit = 0.125 m\n            result = calculate(mapped, engine_distance)
+            engine_distance = distance * 8.0  # Open Football: 1 engine unit = 0.125 m
+            result = calculate(mapped, engine_distance)
             rows.append({
                 "player_id": pid, "name": player.get("name", ""),
                 "club_id": player.get("club_id", ""), "position": player.get("position", ""),
