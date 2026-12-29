@@ -336,7 +336,7 @@ def self_test() -> None:
         assert multi_match["shot_count"] == 3
         assert len({shot["match_key"] for shot in multi_match["shots"]}) == 3
         assert {shot["fixture_id"] for shot in multi_match["shots"] if shot["source_file"] == str(first)} == {"fixture-1", "fixture-2"}
-    print("[PASS] shot events joined by shot_id within each source match log")
+    print("[PASS] shot events joined by source_file+fixture_id+shot_id")
     print("[PASS] goalkeeper identity falls back to strike snapshot without overriding actual contact identity")
     print("[PASS] goal/save/off-target/block classified only from explicit events")
     print("[PASS] missing outcomes remain UNRESOLVED; no imputation")
