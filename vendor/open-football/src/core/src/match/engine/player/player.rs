@@ -2230,6 +2230,10 @@ impl MatchPlayer {
                 t.win_still,
                 t.win_ticks,
             );
+            // Full per-player movement windows are extremely verbose (one
+            // record per player per match-clock second). Keep the counters and
+            // aggregates active, but emit raw rows only when explicitly requested.
+            if std::env::var_os("FC_SIM_MOVEMENT_WINDOW_DIAG").is_some() {
             // Emit the player's actual match-clock interval alongside the
             // time-based window. Sample counts can vary with Full-AI cadence.
             println!(
@@ -2307,6 +2311,7 @@ impl MatchPlayer {
                     ball_gap, t.win_still, t.win_pre_move_velocity_still,
                     t.win_low_pre_move_velocity_still, t.win_path, net
                 );
+            }
             }
             t.win_start = pos;
             t.win_start_t_ms = t_ms;
