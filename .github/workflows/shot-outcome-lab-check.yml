@@ -44,6 +44,18 @@ jobs:
         run: python tools/shot_outcome_lab/build_reference_matchups.py --self-test
       - name: Build deterministic fixture and opponent goalkeeper mapping
         run: python tools/shot_outcome_lab/build_reference_matchups.py
+      - name: Run keyed Rust shot-decision replay
+        run: >-
+          cargo run --manifest-path tools/shot_decision_lab_rs/Cargo.toml --locked --
+          --input Log/shot_player_decision_inputs.jsonl
+          --profiles epl_reference
+          --baseline-profile epl_reference
+          --output Log/shot_outcome_decision_profile.csv
+          --effects-output Log/shot_outcome_decision_effects.csv
+          --opportunities-output Log/shot_outcome_decision_opportunities.csv
+          --skip-parameter-effects true
+      - name: Join decision outputs to source players and opponent goalkeepers by opportunity_key
+        run: python tools/shot_outcome_lab/join_decision_matchups.py
       - name: Audit outcome inputs
         run: python tools/shot_outcome_lab/audit_inputs.py
       - name: Upload audit report
@@ -54,4 +66,7 @@ jobs:
           path: |
             Log/shot_outcome_input_audit.json
             Log/shot_outcome_reference_matchups.csv
+            Log/shot_outcome_decision_profile.csv
+            Log/shot_outcome_decision_opportunities.csv
+            Log/shot_outcome_joined_opportunities.csv
           if-no-files-found: warn
