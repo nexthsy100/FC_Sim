@@ -744,6 +744,59 @@ fn team_of(field: &MatchField, id: u32) -> u32 {
     field.get_player(id).expect("on the pitch").team_id
 }
 
+/// The goal-kick restraint plan must move every opponent out of the
+/// penalty area and produce a shape the restart gate accepts.
+#[test]
+fn a_goal_kick_stations_opponents_outside_the_penalty_area() {
+    let (mut field, context) = kickoff();
+    let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
+    shoot_wide(&mut field, &context, 240.0);
+    let restart = field
+        .ball
+        .awaiting_restart
+        .expect("the wide shot awards a goal kick");
+    assert_eq!(restart.taker_id, gk);
+
+    let stations = RestartShape::restraint(
+        PassOriginRestart::GoalKick,
+        &field.players,
+        gk,
+        restart.spot,
+        840.0,
+        545.0,
+    );
+    let opponent_count = field
+        .players
+        .iter()
+        .filter(|p| p.team_id != team_of(&field, gk) && !p.off_pitch)
+        .count();
+    assert_eq!(
+        stations.len(),
+        opponent_count,
+        "every on-pitch opponent inside the goal area must receive a retreat station"
+    );
+
+    for station in &stations {
+        let opponent = field
+            .get_player_mut(station.player_id)
+            .expect("the restraint station references a player");
+        opponent.position = station.position;
+        opponent.set_piece_station = Some(station.position);
+    }
+    let keeper = field.get_player(gk).expect("goalkeeper remains on pitch");
+    assert!(
+        RestartShape::formed(
+            PassOriginRestart::GoalKick,
+            &field.players,
+            keeper,
+            restart.spot,
+            0.0,
+            545.0,
+        ),
+        "the goal-kick shape must be formed after applying its restraint stations"
+    );
+}
+
 #[test]
 fn a_goal_kick_is_his_until_he_plays_it() {
     // Exercise the real match tick: the earlier ball-only driver teleported
@@ -768,6 +821,38 @@ fn a_goal_kick_is_his_until_he_plays_it() {
         keeper_at(&mut field, restart_spot),
         gk,
         "the restart taker remains the same goalkeeper"
+    );
+
+    // Match the normal restart-shape contract: opponents are assigned
+    // stations outside the goal area before the keeper may take the kick.
+    // Without this, the fixture leaves the opposition in their open-play
+    // positions and tests an unrelated failure to form the restart.
+    let stations = RestartShape::restraint(
+        PassOriginRestart::GoalKick,
+        &field.players,
+        gk,
+        restart_spot,
+        840.0,
+        545.0,
+    );
+    for station in &stations {
+        let opponent = field
+            .get_player_mut(station.player_id)
+            .expect("every goal-kick restraint station belongs to a player");
+        opponent.position = station.position;
+        opponent.set_piece_station = Some(station.position);
+    }
+    let keeper = field.get_player(gk).expect("goalkeeper remains on pitch");
+    assert!(
+        RestartShape::formed(
+            PassOriginRestart::GoalKick,
+            &field.players,
+            keeper,
+            restart_spot,
+            0.0,
+            545.0,
+        ),
+        "the fixture must begin the live-tick test with a legally formed goal-kick shape"
     );
 
     let mut handed = false;
