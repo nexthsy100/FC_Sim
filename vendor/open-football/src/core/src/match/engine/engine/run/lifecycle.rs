@@ -1618,7 +1618,7 @@ mod halftime_relocation_tests {
 
     #[test]
     fn recovery_possession_uses_saved_owner_without_saved_ball_coordinates() {
-        let mut session = LiveMatchSession::new(
+        let mut session = LiveMatchSession::<840, 545>::new(
             test_squad(1, 100),
             test_squad(2, 200),
             MatchEngineConfig::seeded(0x504F_5353_4553_53),
@@ -1636,7 +1636,7 @@ mod halftime_relocation_tests {
 
     #[test]
     fn recovery_possession_falls_back_to_an_active_teammate_when_last_owner_is_off_pitch() {
-        let mut session = LiveMatchSession::new(
+        let mut session = LiveMatchSession::<840, 545>::new(
             test_squad(1, 100),
             test_squad(2, 200),
             MatchEngineConfig::seeded(0x5445_414D_4F57_4E52),
