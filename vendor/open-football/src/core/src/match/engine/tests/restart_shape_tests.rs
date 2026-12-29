@@ -286,6 +286,10 @@ fn a_goal_kick_stations_opponents_outside_the_penalty_area() {
         "the goal kick becomes ready once opponents are moved outside the area"
     );
     assert!(
+        PassOriginRestart::GoalKick.keeps_opponents_off(),
+        "goal kicks must enter the opponent-restriction lifecycle"
+    );
+    assert!(
         RestartShape::is_shaped(PassOriginRestart::GoalKick),
         "goal-kick retreat stations must remain held while the restart waits"
     );
