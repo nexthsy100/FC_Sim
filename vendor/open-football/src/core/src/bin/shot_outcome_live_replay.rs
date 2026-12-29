@@ -108,7 +108,49 @@ fn save_physics_category(result: &str) -> Option<&'static str> {
     }
 }
 
+fn observed_category(record: &Value) -> Option<&'static str> {
+    match record.get("observed_outcome")
+        .and_then(|value| value.get("actual_result"))
+        .and_then(Value::as_str)?
+    {
+        "GOAL" => Some("GOAL"),
+        "SAVE" => Some("SAVE"),
+        "BLOCK" => Some("BLOCK"),
+        "OFF_TARGET" => Some("OFF_TARGET"),
+        "GOALKEEPER_ERROR" => Some("GOALKEEPER_ERROR"),
+        _ => None,
+    }
+}
+
 fn evaluate_record(record: &Value) -> Result<Value, String> {
+    if record.get("readiness")
+        .and_then(|value| value.get("ready_for_save_model_audit"))
+        .and_then(Value::as_bool) == Some(false)
+    {
+        if let Some(category) = observed_category(record) {
+            let readiness = record.get("readiness").unwrap_or(&Value::Null);
+            return Ok(json!({
+                "status": "OBSERVED_ONLY",
+                "match_key": record.get("match_key"),
+                "fixture_id": record.get("fixture_id"),
+                "shot_id": record.get("shot_id"),
+                "shooter_id": record.get("shooter_id"),
+                "goalkeeper_id": record.get("goalkeeper_id"),
+                "observed_category": category,
+                "category_source": "explicit_match_event",
+                "save_model_calculation": "NOT_READY",
+                "missing_shot_profile_fields": readiness.get("missing_shot_profile_fields"),
+                "missing_shot_context_fields": readiness.get("missing_shot_context_fields"),
+                "missing_shot_identity_fields": readiness.get("missing_shot_identity_fields"),
+                "missing_save_model_fields": readiness.get("missing_save_model_fields"),
+                "missing_goalkeeper_profile_fields": readiness.get("missing_goalkeeper_profile_fields"),
+                "actual_keeper_handling_result": record.get("observed_outcome")
+                    .and_then(|value| value.get("keeper_handling_result")),
+                "actual_keeper_contact_result": record.get("observed_outcome")
+                    .and_then(|value| value.get("keeper_contact_result")),
+            }));
+        }
+    }
     let profile_value = record.get("rust_shot_outcome_profile")
         .ok_or_else(|| "missing:rust_shot_outcome_profile".to_string())?;
     let input_value = record.get("rust_shot_outcome_input")
@@ -219,6 +261,22 @@ fn self_test() -> Result<(), String> {
         "live_save_model_inputs": {"physics_save_probability": 0.5},
         "observed_outcome": {"actual_result": "SAVE"}
     });
+    let observed_only = evaluate_record(&json!({
+        "fixture_id": "fixture-block",
+        "shot_id": "8:200",
+        "shooter_id": "8",
+        "goalkeeper_id": "90",
+        "observed_outcome": {"actual_result": "BLOCK"},
+        "readiness": {
+            "ready_for_save_model_audit": false,
+            "missing_save_model_fields": ["goalkeeper_skill"]
+        }
+    }))?;
+    if observed_only.get("status").and_then(Value::as_str) != Some("OBSERVED_ONLY")
+        || observed_only.get("observed_category").and_then(Value::as_str) != Some("BLOCK")
+    {
+        return Err("resolved block must remain an observed-only category, not an ineligible save audit".to_string());
+    }
     let result = evaluate_record(&record)?;
     if result.get("status").and_then(Value::as_str) != Some("CALCULATED") {
         return Err("self-test result status mismatch".to_string());
@@ -229,6 +287,7 @@ fn self_test() -> Result<(), String> {
     if result.get("calculated_save_probability").and_then(Value::as_f64).is_none() {
         return Err("self-test did not produce save probability".to_string());
     }
+    println!("[PASS] resolved block/miss/goal categories remain available when SaveModel inputs are ineligible");
     println!("[PASS] observed SaveModel CONTACT_SAVE/BEATEN results map to physics-stage categories");
     println!("[PASS] observed shot profile and live SaveModel inputs call production ShotOutcomeMath");
     println!("[PASS] fixed observed outcome roll is reused; match RNG is not consumed");
@@ -261,6 +320,7 @@ fn main() -> Result<(), String> {
     let mut writer = BufWriter::new(output);
     let mut total = 0usize;
     let mut calculated = 0usize;
+    let mut observed_only = 0usize;
     let mut ineligible = 0usize;
 
     for (index, line) in reader.lines().enumerate() {
@@ -273,7 +333,11 @@ fn main() -> Result<(), String> {
             .map_err(|error| format!("invalid JSON on line {}: {error}", index + 1))?;
         let result = match evaluate_record(&record) {
             Ok(result) => {
-                calculated += 1;
+                match result.get("status").and_then(Value::as_str) {
+                    Some("CALCULATED") => calculated += 1,
+                    Some("OBSERVED_ONLY") => observed_only += 1,
+                    _ => ineligible += 1,
+                }
                 result
             }
             Err(reason) => {
@@ -294,6 +358,7 @@ fn main() -> Result<(), String> {
     writer.flush().map_err(|error| format!("cannot flush output: {error}"))?;
     println!("[INFO] INPUT_SHOTS={total}");
     println!("[INFO] CALCULATED={calculated}");
+    println!("[INFO] OBSERVED_ONLY={observed_only}");
     println!("[INFO] INELIGIBLE={ineligible}");
     println!("[INFO] OUTPUT={}", output_path.display());
     println!("[INFO] MATCH_SIMULATION=NOT_RUN");
