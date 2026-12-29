@@ -6661,7 +6661,6 @@ const REACH_FLOOR: f32 = 0.70;
 /// square ball this tolerance allowed is one of the balls the "he passes
 /// backwards instead of shooting" report is about, and with the shot bar
 /// down there is no longer a reason to keep the escape hatch open.
-const RELEASE_BACKWARD_TOLERANCE: f32 = 0.0;
 
 pub struct StrikingRange;
 
@@ -7569,7 +7568,6 @@ impl<'a> ForwardShot<'a> {
         // margin on top of the ratio: four metres is the difference that
         // makes somebody genuinely better placed; below that the two of you
         // are in the same position and the man with the ball shoots.
-        const BETTER_PLACED_MARGIN: f32 = 96.0; // 12 m
         let better_placed = outlet.is_some_and(|target| {
             let their_distance = (opp_goal - target.position).magnitude();
             their_distance < self.distance * generosity
