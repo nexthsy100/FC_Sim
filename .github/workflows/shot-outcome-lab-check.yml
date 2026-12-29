@@ -85,6 +85,14 @@ jobs:
         run: python tools/shot_outcome_lab/prepare_live_outcome_inputs.py --self-test
       - name: Prepare actual per-shot Outcome Lab inputs without imputation
         run: python tools/shot_outcome_lab/prepare_live_outcome_inputs.py
+      - name: Validate Rust production Outcome replay integration
+        run: cargo run --locked --manifest-path vendor/open-football/src/core/Cargo.toml --bin shot_outcome_live_replay -- --self-test
+      - name: Calculate Outcome Lab results from observed live shot inputs
+        run: >-
+          cargo run --locked --manifest-path vendor/open-football/src/core/Cargo.toml
+          --bin shot_outcome_live_replay --
+          --input Log/shot_outcome_live_calculation_inputs.jsonl
+          --output Log/shot_outcome_live_calculation_results.jsonl
       - name: Validate pre-shot and post-shot audit contract
         run: python tools/shot_outcome_lab/audit_inputs.py --self-test
       - name: Audit outcome inputs
@@ -100,6 +108,7 @@ jobs:
             Log/shot_outcome_live_observation_averages.json
             Log/shot_outcome_live_shot_ledger.json
             Log/shot_outcome_live_calculation_inputs.jsonl
+            Log/shot_outcome_live_calculation_results.jsonl
             Log/shot_outcome_reference_matchups.csv
             Log/shot_outcome_decision_profile.csv
             Log/shot_outcome_decision_opportunities.csv
