@@ -30,6 +30,7 @@ use crate::r#match::engine::ball::ball::ownership::reception_diag::SHOT_WIDE;
 use crate::r#match::engine::ball::ball::runoff::ExitAxis;
 use crate::r#match::engine::ball::ball::{AwaitedRestart, Ball, CornerWalk, RestartQuiet, RunOff};
 use crate::r#match::engine::corner_shape::{CornerShape, CornerShapeHold};
+use crate::r#match::engine::officiating::restart_shape::RestartShape;
 use crate::r#match::engine::goal::GOAL_WIDTH;
 use crate::r#match::engine::set_pieces::CornerRoutine;
 use crate::r#match::engine::set_pieces::SetPieces;
@@ -484,30 +485,18 @@ impl Ball {
         )
     }
 
-    /// Award a goal kick to `gk_id` — **without handing him the ball.**
+    /// Award a goal kick as an immediate dead-ball placement.
     ///
-    /// The two things this used to do are the two halves of the report
-    /// *"a player shoots and misses and the ball instantly ends up in the
-    /// hands of a prone or falling goalkeeper"*. It wrote the ball onto
-    /// the goal-kick spot and made the keeper its owner on the same tick,
-    /// and then staged `pending_set_piece_teleport` to put HIM on the ball
-    /// as well. Traced on a shot that went 84 cm wide of the post
-    /// (`dev_match gather`): the ball jumped 50 units — 6.3 m — from
-    /// beside the post into the six-yard box in one tick, the keeper went
-    /// with it while still airborne from a dive, and two ticks later it
-    /// was in his gloves without him ever having moved a step for it.
+    /// Once the referee has decided that the restart is a goal kick, the
+    /// out-of-play ball is no longer a live object to chase. Place the ball
+    /// on the legal goal-kick spot, place the goalkeeper there, and stage
+    /// both teams from the same restart geometry. This avoids the old
+    /// fetch/carry/settle chain, whose movement and timeout states could
+    /// leave the keeper chasing a dead ball indefinitely.
     ///
-    /// A goal kick is a DEAD BALL, so it waits for him. Same
-    /// [`AwaitedRestart`] the throw-in has used since it stopped
-    /// teleporting its thrower: he is sent for it with `TakeMe`, walks
-    /// there under ordinary AI and ordinary stamina, and takes possession
-    /// when he arrives. From there `GoalkeeperHoldingState` already
-    /// carries it out towards the edge of the area and picks the
-    /// distribution, which is the "get up, go and get it, kick it away
-    /// from the goal" the report asks for.
-    ///
-    /// `spot` differs between the two callers and the difference is real:
-    /// see each of them.
+    /// The normal awaited-restart routine still controls the legal setup,
+    /// opponent clearance, keeper run-up and actual kick. Only the
+    /// unnecessary trip to collect the ball is removed.
     fn award_goal_kick(
         &mut self,
         gk_id: u32,
@@ -552,28 +541,13 @@ impl Ball {
         #[cfg(feature = "match-logs")]
         RestartCensus::note_goal_kick(walk);
 
-        // **Nothing is written at all when the ball runs out.** It has
-        // just crossed the byline and it goes on going — behind the goal,
-        // across the run-off, until the hoardings stop it — and the keeper
-        // fetches it from there and brings it back to `spot`. That is the
-        // reported *"the ball must go beyond the goal, and the goalkeeper
-        // must put it into play"*. See [`RunOff`];
-        // `OF_RUN_OUT=off` restores the snap below.
-        //
-        // Switched off — or refused by the caller, which is the ball that
-        // crossed BETWEEN THE POSTS and hit the netting — only the
-        // horizontal axes are written. `tick_awaited_restart` settles the
-        // height at 10 cm a tick, which matters for the over-the-bar
-        // caller: its ball is three metres up when the restart is awarded,
-        // and writing `spot.z` in here would drop it to the grass in a
-        // single tick — the same teleport, on the axis where it always
-        // shows.
-        if !runs_out {
-            self.position.x = spot.x;
-            self.position.y = spot.y;
-            self.velocity = Vector3::zeros();
-            self.spin = Vector3::zeros();
-        }
+        // The referee has awarded the dead ball: discard the remaining
+        // out-of-play trajectory and place it at the legal restart spot.
+        // A restart is not a loose-ball chase; both axes and height are
+        // resolved together before any player movement resumes.
+        self.position = Vector3::new(spot.x, spot.y, 0.0);
+        self.velocity = Vector3::zeros();
+        self.spin = Vector3::zeros();
 
         // Out of play and NOBODY'S. Ownership is what `move_to` tracks the
         // ball by, so granting it here is what dragged the ball across the
@@ -599,30 +573,33 @@ impl Ball {
         // waits. Same reason `check_throw_in` does it.
         self.tick_carry_tracker(events);
 
-        #[cfg(feature = "match-logs")]
-        if runs_out {
-            RestartCensus::note_run_out_begun();
-        }
+        // All players receive their restart stations together. The
+        // designated goalkeeper is placed on the ball by the engine's
+        // mutable-player staging pass; the ball layer itself only has an
+        // immutable view of the players.
+        self.pending_restart_stations = RestartShape::plan(
+            PassOriginRestart::GoalKick,
+            players,
+            gk_id,
+            spot,
+            self.field_width,
+            self.field_height,
+        );
+        self.pending_set_piece_teleport = Some((gk_id, Vector3::new(spot.x, spot.y, 0.0)));
         self.awaiting_restart = Some(AwaitedRestart {
-            // `spot` follows the ball out and is latched when it stops;
-            // `take_from` is the goal-area point the kick is taken from and
-            // is fixed here. See `AwaitedRestart::take_from`.
-            take_from: runs_out.then_some(spot),
-            settled: !runs_out,
+            take_from: None,
+            settled: true,
             carrying: false,
             taker_id: gk_id,
-            spot: if runs_out { self.position } else { spot },
+            spot,
             origin: PassOriginRestart::GoalKick,
             awarded_tick: context.current_tick(),
-            // The keeper is not chosen for being near it — see
-            // `AwaitedRestart::patience_ticks`. Recomputed against the real
-            // distance once the ball comes to rest, because until it does
-            // this is measured against a spot the ball is not on.
-            patience_ticks: AwaitedRestart::patience_for(walk),
+            patience_ticks: AwaitedRestart::patience_for(0.0),
             settled_tick: None,
             hold: None,
             quiet: RestartQuiet::default(),
         });
+        // Retain the normal keeper restart state transition/run-up path.
         events.add_ball_event(BallEvent::TakeMe(gk_id));
     }
 
