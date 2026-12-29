@@ -88,13 +88,7 @@ pub struct ShotDecisionMath;
 
 impl ShotDecisionMath {
     const RELIEF_REFERENCE_BASE: f32 = 0.520;
-    const STRETCH_COST: f32 = 0.45;
-    const FIRST_TIME_COST: f32 = 0.8;
-    const LONG_RANGE_RELIEF: f32 = 0.14;
-    const LONG_RANGE_FLOOR: f32 = 0.20;
-    const CLOSE_RANGE_RELIEF: f32 = 0.45;
     const THROUGH_ON_GOAL_LIFT: f32 = 0.45;
-    const BOX_RELIEF: f32 = 0.22;
     const TARGET_SIZE_WEIGHT: f32 = 0.33;
     const CORRIDOR_FLOOR_FAR: f32 = 0.15;
     const CORRIDOR_FLOOR_NEAR: f32 = 0.85;
