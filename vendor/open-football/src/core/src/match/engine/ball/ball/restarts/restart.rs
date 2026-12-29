@@ -25,7 +25,7 @@ use crate::r#match::engine::ball::ball::{
 use crate::r#match::engine::corner_shape::CornerShape;
 use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
 use crate::r#match::engine::officiating::management::TimeWastingRestart;
-use crate::r#match::engine::officiating::restart_shape::RestartShape;
+use crate::r#match::engine::officiating::restart_shape::{RestartShape, RestartStation};
 use crate::r#match::engine::player::events::players::FoulSource;
 use crate::r#match::engine::result::DeadTime;
 use crate::r#match::engine::set_pieces::ThrowAppetite;
@@ -321,6 +321,21 @@ impl Ball {
             self.field_width,
             self.field_height,
         );
+        // The planner gives two short options their specialist positions.
+        // Everybody else is also frozen at their current position so the
+        // full team layout changes atomically with the thrower and ball.
+        for player in players.iter().filter(|player| {
+            player.id != thrower_id
+                && !player.off_pitch
+                && !self.pending_restart_stations
+                    .iter()
+                    .any(|station| station.player_id == player.id)
+        }) {
+            self.pending_restart_stations.push(RestartStation {
+                player_id: player.id,
+                position: player.position,
+            });
+        }
         #[cfg(feature = "match-logs")]
         {
             self.throw_in_options = self
