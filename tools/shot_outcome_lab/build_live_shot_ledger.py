@@ -53,7 +53,7 @@ def classify(events: list[dict]) -> str:
     if any(e.get("outcome") == "out_of_play" for e in fates):
         return "OUT_OF_PLAY_UNCLASSIFIED"
     if "SAVE" in names and any(e.get("result") == "BEATEN" for e in events):
-        return "BEATEN_KEEPER"
+        return "KEEPER_BEATEN_UNRESOLVED"
     return "UNRESOLVED"
 
 
@@ -83,6 +83,8 @@ def build_ledger(paths: list[Path]) -> dict:
         misses = [e for e in events if e["event"] == "MISS"]
         save = saves[-1] if saves else {}
         keeper_event = handling[-1] if handling else save
+        raw_keeper_id = keeper_event.get("goalkeeper") or fate.get("goalkeeper")
+        goalkeeper_id = raw_keeper_id if raw_keeper_id not in {None, "", "0"} else None
         fate = fates[-1] if fates else {}
         block = blocks[-1] if blocks else {}
         miss = misses[-1] if misses else {}
@@ -90,7 +92,7 @@ def build_ledger(paths: list[Path]) -> dict:
         shots.append({
             "shot_id": shot_id,
             "shooter_id": inputs.get("shooter") or save.get("shooter") or fate.get("shooter"),
-            "goalkeeper_id": keeper_event.get("goalkeeper") or fate.get("goalkeeper"),
+            "goalkeeper_id": goalkeeper_id,
             "blocker_id": block.get("blocker"),
             "minute": inputs.get("minute") or fate.get("minute") or miss.get("minute"),
             "shot_type": inputs.get("shot_type"),
@@ -146,6 +148,7 @@ def self_test() -> None:
     assert classify(by_shot["12:120"]) == "OFF_TARGET"
     assert classify(by_shot["13:130"]) == "BLOCK"
     assert classify(by_shot["14:140"]) == "UNRESOLVED"
+    assert classify([{"event": "SAVE", "result": "BEATEN"}]) == "KEEPER_BEATEN_UNRESOLVED"
     print("[PASS] shot events joined by stable shot_id")
     print("[PASS] goal/save/off-target/block classified only from explicit events")
     print("[PASS] missing outcomes remain UNRESOLVED; no imputation")
