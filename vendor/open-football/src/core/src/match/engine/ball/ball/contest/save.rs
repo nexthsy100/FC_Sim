@@ -1288,9 +1288,9 @@ pub(crate) struct SaveHandlingInputs {
     pub lapse_probability: f32,
 }
 
-/// Conditional and population-weighted handling outcomes. The four expected
-/// probabilities sum to one and retain the live resolver's single physics
-/// save roll followed by this separate post-contact disposition.
+/// Conditional and population-weighted handling outcomes. The four conditional
+/// probabilities sum to one after a physics contact and retain the live
+/// resolver's single physics save roll followed by this disposition.
 #[cfg_attr(not(feature = "match-logs"), allow(dead_code))]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct SaveHandlingDistribution {
