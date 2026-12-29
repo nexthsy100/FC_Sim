@@ -18,6 +18,8 @@ on:
       - "docs/data/k_league_2027/provisional_team_lineups_review.json"
       - "data/k_league_2027/season_schedule_2027.json"
       - "tools/shot_outcome_lab/**"
+      - "tools/shot_outcome_lab/prepare_live_outcome_inputs.py"
+      - "tools/shot_outcome_lab/build_live_shot_ledger.py"
       - "data/k_league_2027/runtime_players.json"
       - ".github/workflows/shot-outcome-lab-check.yml"
   pull_request:
