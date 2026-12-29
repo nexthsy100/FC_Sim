@@ -164,12 +164,7 @@ impl Ball {
         }
 
         // Last toucher's side decides which team gets the throw-in.
-        let last_toucher_side = self
-            .last_touch_player_id
-            .or(self.previous_owner)
-            .or(self.current_owner)
-            .and_then(|pid| players.iter().find(|p| p.id == pid))
-            .and_then(|p| p.side);
+        let last_toucher_side = self.restart_last_touch_side(players);
 
         let throwing_side = match last_toucher_side {
             Some(PlayerSide::Left) => PlayerSide::Right,
