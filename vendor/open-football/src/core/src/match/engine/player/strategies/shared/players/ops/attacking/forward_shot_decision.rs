@@ -7558,7 +7558,6 @@ impl<'a> ForwardShot<'a> {
             .passing()
             .find_best_pass_option_with_distance(140.0)
             .map(|(target, _)| target);
-        let generosity = (0.78 + self.decisions * 0.14).clamp(0.78, 0.92);
         let opp_goal = self.ctx.player().opponent_goal_position();
         // "Free" at 12u is 1.5 m — a team-mate with a defender two metres off
         // him failed it. 24u (3 m) is the distance at which a pass is
@@ -7568,18 +7567,13 @@ impl<'a> ForwardShot<'a> {
         // margin on top of the ratio: four metres is the difference that
         // makes somebody genuinely better placed; below that the two of you
         // are in the same position and the man with the ball shoots.
-        let better_placed = outlet.is_some_and(|target| {
-            let their_distance = (opp_goal - target.position).magnitude();
-            their_distance < self.distance * generosity
-                && their_distance < self.distance - BETTER_PLACED_MARGIN
-                && self
-                    .ctx
-                    .tick_context
-                    .grid
-                    .opponents(target.id, 24.0)
-                    .next()
-                    .is_none()
+        let outlet_goal_distance = outlet.as_ref().map(|target| (opp_goal - target.position).magnitude());
+        let outlet_unmarked = outlet.as_ref().is_some_and(|target| {
+            self.ctx.tick_context.grid.opponents(target.id, 24.0).next().is_none()
         });
+        let better_placed = ShotDecisionMath::better_placed_outlet(
+            self.distance, outlet_goal_distance, self.decisions, outlet_unmarked,
+        );
         (outlet, better_placed)
     }
 
@@ -7829,20 +7823,13 @@ impl<'a> ForwardShot<'a> {
         // And a release is never backwards. A team-mate materially further
         // from goal than the carrier is a recycle, not a lay-off.
         let outlet = bar.outlet;
-        let releasable = outlet.is_some_and(|target| {
+        let outlet_goal_distance = outlet.as_ref().map(|target| {
             (self.ctx.player().opponent_goal_position() - target.position).magnitude()
-                <= self.distance + RELEASE_BACKWARD_TOLERANCE
         });
-        // 2026-08-16: …and never from inside the penalty area. A player
-        // closed down in the box shoots — being pressed there is the normal
-        // condition of a shooting position, not a reason to give the ball
-        // away.
-        const NEVER_RELEASE_INSIDE: f32 = 132.0; // penalty-area depth
         let immediate_pressure = self.ctx.player().pressure().is_under_immediate_pressure();
-        let release_eligible = self.distance > NEVER_RELEASE_INSIDE
-            && self.distance <= self.comfortable
-            && releasable
-            && immediate_pressure;
+        let release_eligible = ShotDecisionMath::release_is_eligible(
+            self.distance, self.comfortable, outlet_goal_distance, immediate_pressure,
+        );
         if ShotDecisionMath::outcome(appetite.value, bar.threshold, false, release_eligible)
             == ShotRollOutcome::Pass
         {
