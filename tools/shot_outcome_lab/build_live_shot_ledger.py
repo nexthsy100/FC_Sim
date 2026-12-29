@@ -141,7 +141,7 @@ def build_player_outcome_statistics(shots: list[dict]) -> dict:
             action = shot.get("keeper_action")
             if action:
                 stats[str(keeper)][action.lower()] += 1
-            stats[str(keeper)]["goalkeeper_errors"] += int(action == "HOWLER")
+            stats[str(keeper)]["goalkeeper_errors"] += int(action in {"HOWLER", "LOST"})
     return {player_id: dict(sorted(counter.items())) for player_id, counter in sorted(stats.items())}
 
 
