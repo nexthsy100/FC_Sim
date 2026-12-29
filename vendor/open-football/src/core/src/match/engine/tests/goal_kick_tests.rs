@@ -28,7 +28,7 @@
 
 use super::goal_celebration_tests::squad;
 use crate::r#match::engine::ball::ball::{
-    AwaitedRestart, HandlingVerdict, PassOriginRestart, RestartQuiet, RunOff, RunUpPhase,
+    AwaitedRestart, HandlingVerdict, PassOriginRestart, RestartQuiet, RunUpPhase,
 };
 use crate::r#match::engine::engine::FootballEngine;
 use crate::r#match::engine::officiating::restart_shape::RestartShape;
