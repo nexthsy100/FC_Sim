@@ -40,6 +40,18 @@ def numeric_values(record: dict) -> dict[str, float]:
     return output
 
 
+def field_means(records: list[dict], fields: tuple[str, ...]) -> dict:
+    rows = [numeric_values(record) for record in records]
+    complete = [row for row in rows if all(field in row for field in fields)]
+    return {
+        "sample_count": len(complete),
+        "means": {
+            field: round(sum(row[field] for row in complete) / len(complete), 6)
+            for field in fields
+        } if complete else {},
+    }
+
+
 def aggregate(records: list[dict], source_files: list[str]) -> dict:
     grouped: dict[str, list[dict]] = defaultdict(list)
     result_counts: dict[str, Counter] = defaultdict(Counter)
@@ -65,6 +77,27 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
         }
         for event in ("INPUT", "SAVE", "DEFLECTION", "HANDLING")
     }
+    save_records = grouped.get("SAVE", [])
+    handling_records = grouped.get("HANDLING", [])
+    save_ids = {record["shot_id"] for record in save_records}
+    handling_ids = {record["shot_id"] for record in handling_records}
+    joined_ids = save_ids.intersection(handling_ids)
+    joined_save = [record for record in save_records if record["shot_id"] in joined_ids]
+    joined_handling = [record for record in handling_records if record["shot_id"] in joined_ids]
+    input_fields = (
+        "minute", "distance", "condition_pct", "pressure5", "pressure10",
+        "pressure24", "shot_clarity", "finishing_skill", "technique_skill",
+        "long_shot_skill", "selection", "execution", "xg",
+    )
+    save_fields = (
+        "reach_ratio", "speed_penalty", "settle", "goalkeeper_skill",
+        "shooter_threat", "environment_handling_delta",
+    )
+    handling_fields = (
+        "shot_power_norm", "reach_stretch", "scaled_handling",
+        "scaled_concentration", "scaled_punching", "scaled_strength",
+        "scaled_reflexes", "skid", "appetite", "lapse_probability",
+    )
     return {
         "schema_version": 1,
         "source_files": source_files,
@@ -73,6 +106,16 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
             for event in ("INPUT", "SAVE", "DEFLECTION", "HANDLING")
         },
         "means": means,
+        "average_calculator_inputs": {
+            "shot_context": field_means(grouped.get("INPUT", []), input_fields),
+            "save_model_all_save_attempts": field_means(save_records, save_fields),
+            "handling_all_contact_outcomes": field_means(handling_records, handling_fields),
+            "save_and_handling_same_shots": {
+                "matched_shot_count": len(joined_ids),
+                "save_model": field_means(joined_save, save_fields),
+                "handling": field_means(joined_handling, handling_fields),
+            },
+        },
         "result_counts": {
             event: dict(sorted(counter.items()))
             for event, counter in sorted(result_counts.items())
@@ -104,6 +147,9 @@ def self_test() -> None:
     assert result["observation_counts"]["SAVE"] == 1
     assert result["observation_counts"]["HANDLING"] == 1
     assert result["means"]["SAVE"]["reach_ratio"] == 0.4
+    assert result["average_calculator_inputs"]["save_model_all_save_attempts"]["sample_count"] == 1
+    assert result["average_calculator_inputs"]["handling_all_contact_outcomes"]["sample_count"] == 1
+    assert result["average_calculator_inputs"]["save_and_handling_same_shots"]["matched_shot_count"] == 1
     assert result["shot_join_coverage"]["shots_with_handling"] == 1
     assert result["result_counts"]["HANDLING"]["HELD"] == 1
     print("[PASS] keyed input/save/handling observations joined by shot_id")
