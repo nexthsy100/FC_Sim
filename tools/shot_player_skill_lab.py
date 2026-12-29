@@ -127,7 +127,22 @@ def calculate(sk: dict[str, float], distance_m: float, sprinting: float = 0.0) -
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", default="Log/shot_player_skill_effects.csv")
+    parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
+    if args.self_test:
+        low = calculate(PROFILES["low_allround"], 15.0)
+        elite = calculate(PROFILES["elite_allround"], 15.0)
+        long_low = calculate(PROFILES["clinical_finisher"], 35.0)
+        long_high = calculate(PROFILES["long_shot_specialist"], 35.0)
+        assert elite["selection"] > low["selection"]
+        assert long_high["execution_skill"] > long_low["execution_skill"]
+        assert calculate(PROFILES["high_flair"], 25.0)["boldness_neutral_context"] > calculate(PROFILES["low_flair"], 25.0)["boldness_neutral_context"]
+        assert len(PROFILES) == 12 and len(DISTANCES_M) == 4
+        print("[PASS] selection responds to player skills")
+        print("[PASS] long-range execution responds to Long Shots")
+        print("[PASS] neutral-context boldness responds to Flair")
+        print("[PASS] profile and distance coverage")
+        return 0
     path = Path(args.output)
     path.parent.mkdir(parents=True, exist_ok=True)
     fields = ["profile", "distance_m", *SKILLS, "selection", "execution_skill",
