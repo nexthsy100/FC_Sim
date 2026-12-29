@@ -79,6 +79,13 @@ if errorlevel 1 (
   powershell -NoProfile -Command "Get-Content '%LOG%' -Tail 60"
   exit /b !CODE!
 )
+cargo test --manifest-path tools\shot_decision_lab_rs\Cargo.toml epl_ >> "%LOG%" 2>&1
+if errorlevel 1 (
+  set "CODE=!errorlevel!"
+  echo [FAIL] STAGE=EPL_PROFILE_UNIT_TEST EXIT_CODE=!CODE!
+  powershell -NoProfile -Command "Get-Content '%LOG%' -Tail 60"
+  exit /b !CODE!
+)
 
 echo [8/14] Replay through shared production Rust ShotDecisionMath
 cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_player_decision_inputs.jsonl --profiles candidate_default,fc_sim_default_reference --require-release-gate true --output Log\shot_player_decision_profiles.csv --effects-output Log\shot_player_decision_parameter_effects.csv --opportunities-output Log\shot_player_decision_opportunities.csv >> "%LOG%" 2>&1
