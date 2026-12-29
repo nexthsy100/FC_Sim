@@ -15,7 +15,7 @@ from pathlib import Path
 EVENT_RE = re.compile(r"\bSHOT_OUTCOME_(INPUT|SAVE|DEFLECTION|HANDLING)\s+(.*)")
 PAIR_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)")
 NUMBER_RE = re.compile(r"^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$")
-FIXTURE_RE = re.compile(r"\\[FC_Sim\\]\\[MatchSetup\\]\\s+fixture_id=([^\\s]+)")
+FIXTURE_RE = re.compile(r"\[FC_Sim\]\[MatchSetup\]\s+fixture_id=([^\s]+)")
 
 
 def parse_line(line: str, source_file: str = "", fixture_id: str | None = None) -> dict | None:
