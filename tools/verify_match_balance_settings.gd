@@ -95,6 +95,12 @@ func _run() -> void:
 	# temporary user-data directory is supplied by the batch runner.
 	var defaults_reset: bool = settings.call("reset_defaults")
 	_check(defaults_reset, "VERIFY_PROFILE_RESET_TO_CODE_DEFAULTS")
+	var league_targets: Dictionary = settings.call("get_league_reference_targets")
+	_check(league_targets.get("season") == "2025-26", "EPL_REFERENCE_SEASON")
+	_check(int(league_targets.get("matches", 0)) == 380, "EPL_REFERENCE_MATCH_COUNT")
+	_check(absf(float(league_targets.get("shots_per_match", 0.0)) - 25.01) < 0.0001, "EPL_SHOTS_PER_MATCH_TARGET")
+	_check(absf(float(league_targets.get("goals_per_match", 0.0)) - 2.75) < 0.0001, "EPL_GOALS_PER_MATCH_TARGET")
+	_check(absf(float(league_targets.get("goals_per_shot", 0.0)) - 0.109956) < 0.0001, "EPL_GOALS_PER_SHOT_TARGET")
 	var payload: Dictionary = settings.call("get_native_payload")
 	var expected_keys: Array[String] = [
 		"shot_bar_base",
@@ -107,7 +113,7 @@ func _run() -> void:
 	]
 	_check(payload.size() == expected_keys.size(), "SEVEN_SETTINGS_IN_NATIVE_PAYLOAD")
 	var expected_defaults := {
-		"shot_bar_base": 0.820,
+		"shot_bar_base": 0.855,
 		"shot_settle_ms": 900000.0,
 		"box_approach": 0.480,
 		"box_strike": 0.650,
@@ -133,7 +139,7 @@ func _run() -> void:
 			"SETTING_VALUE_PERSISTED")
 	var reset_ok: bool = settings.call("reset_defaults")
 	_check(reset_ok, "SETTING_DEFAULTS_RESET_SUCCEEDS")
-	_check(absf(float(settings.call("get_value", "shot_bar_base")) - 0.820) < 0.0001,
+	_check(absf(float(settings.call("get_value", "shot_bar_base")) - 0.855) < 0.0001,
 		"SETTING_DEFAULT_VALUE_RESTORED")
 	var box_max_saved: bool = settings.call("set_value", "box_approach", 0.480)
 	_check(box_max_saved, "BOX_APPROACH_MAXIMUM_SAVES")
