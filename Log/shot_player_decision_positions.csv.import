@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cttytvx1svvpk"
+
+[deps]
+
+files=["res://Log/shot_player_decision_positions.players.translation", "res://Log/shot_player_decision_positions.scenarios.translation", "res://Log/shot_player_decision_positions.candidate.translation", "res://Log/shot_player_decision_positions.candidate.translation", "res://Log/shot_player_decision_positions.candidate.translation", "res://Log/shot_player_decision_positions.candidate.translation", "res://Log/shot_player_decision_positions.candidate.translation", "res://Log/shot_player_decision_positions.reference.translation", "res://Log/shot_player_decision_positions.reference.translation", "res://Log/shot_player_decision_positions.reference.translation", "res://Log/shot_player_decision_positions.shoot.translation"]
+
+source_file="res://Log/shot_player_decision_positions.csv"
+dest_files=["res://Log/shot_player_decision_positions.players.translation", "res://Log/shot_player_decision_positions.scenarios.translation", "res://Log/shot_player_decision_positions.candidate.translation", "res://Log/shot_player_decision_positions.candidate.translation", "res://Log/shot_player_decision_positions.candidate.translation", "res://Log/shot_player_decision_positions.candidate.translation", "res://Log/shot_player_decision_positions.candidate.translation", "res://Log/shot_player_decision_positions.reference.translation", "res://Log/shot_player_decision_positions.reference.translation", "res://Log/shot_player_decision_positions.reference.translation", "res://Log/shot_player_decision_positions.shoot.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

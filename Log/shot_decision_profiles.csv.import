@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bynt6cymulry4"
+
+[deps]
+
+files=["res://Log/shot_decision_profiles.shot.translation", "res://Log/shot_decision_profiles.shot.translation", "res://Log/shot_decision_profiles.first.translation", "res://Log/shot_decision_profiles.stretch.translation", "res://Log/shot_decision_profiles.box.translation", "res://Log/shot_decision_profiles.close.translation", "res://Log/shot_decision_profiles.long.translation", "res://Log/shot_decision_profiles.long.translation", "res://Log/shot_decision_profiles.history.translation", "res://Log/shot_decision_profiles.history.translation", "res://Log/shot_decision_profiles.history.translation", "res://Log/shot_decision_profiles.opportunities.translation", "res://Log/shot_decision_profiles.shoot.translation", "res://Log/shot_decision_profiles.pass.translation", "res://Log/shot_decision_profiles.hold.translation", "res://Log/shot_decision_profiles.flips.translation", "res://Log/shot_decision_profiles.flip.translation", "res://Log/shot_decision_profiles.baseline.translation", "res://Log/shot_decision_profiles.shoot.translation", "res://Log/shot_decision_profiles.mean.translation", "res://Log/shot_decision_profiles.mean.translation", "res://Log/shot_decision_profiles.close.translation", "res://Log/shot_decision_profiles.close.translation", "res://Log/shot_decision_profiles.close.translation", "res://Log/shot_decision_profiles.box.translation", "res://Log/shot_decision_profiles.box.translation", "res://Log/shot_decision_profiles.box.translation", "res://Log/shot_decision_profiles.mid.translation", "res://Log/shot_decision_profiles.mid.translation", "res://Log/shot_decision_profiles.mid.translation", "res://Log/shot_decision_profiles.long.translation", "res://Log/shot_decision_profiles.long.translation", "res://Log/shot_decision_profiles.long.translation"]
+
+source_file="res://Log/shot_decision_profiles.csv"
+dest_files=["res://Log/shot_decision_profiles.shot.translation", "res://Log/shot_decision_profiles.shot.translation", "res://Log/shot_decision_profiles.first.translation", "res://Log/shot_decision_profiles.stretch.translation", "res://Log/shot_decision_profiles.box.translation", "res://Log/shot_decision_profiles.close.translation", "res://Log/shot_decision_profiles.long.translation", "res://Log/shot_decision_profiles.long.translation", "res://Log/shot_decision_profiles.history.translation", "res://Log/shot_decision_profiles.history.translation", "res://Log/shot_decision_profiles.history.translation", "res://Log/shot_decision_profiles.opportunities.translation", "res://Log/shot_decision_profiles.shoot.translation", "res://Log/shot_decision_profiles.pass.translation", "res://Log/shot_decision_profiles.hold.translation", "res://Log/shot_decision_profiles.flips.translation", "res://Log/shot_decision_profiles.flip.translation", "res://Log/shot_decision_profiles.baseline.translation", "res://Log/shot_decision_profiles.shoot.translation", "res://Log/shot_decision_profiles.mean.translation", "res://Log/shot_decision_profiles.mean.translation", "res://Log/shot_decision_profiles.close.translation", "res://Log/shot_decision_profiles.close.translation", "res://Log/shot_decision_profiles.close.translation", "res://Log/shot_decision_profiles.box.translation", "res://Log/shot_decision_profiles.box.translation", "res://Log/shot_decision_profiles.box.translation", "res://Log/shot_decision_profiles.mid.translation", "res://Log/shot_decision_profiles.mid.translation", "res://Log/shot_decision_profiles.mid.translation", "res://Log/shot_decision_profiles.long.translation", "res://Log/shot_decision_profiles.long.translation", "res://Log/shot_decision_profiles.long.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

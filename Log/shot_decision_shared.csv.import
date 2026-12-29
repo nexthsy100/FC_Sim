@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cx05gh7p8rjew"
+
+[deps]
+
+files=["res://Log/shot_decision_shared.shot.translation", "res://Log/shot_decision_shared.opportunities.translation", "res://Log/shot_decision_shared.shoot.translation", "res://Log/shot_decision_shared.pass.translation", "res://Log/shot_decision_shared.hold.translation", "res://Log/shot_decision_shared.flips.translation", "res://Log/shot_decision_shared.flip.translation", "res://Log/shot_decision_shared.baseline.translation", "res://Log/shot_decision_shared.shoot.translation", "res://Log/shot_decision_shared.mean.translation", "res://Log/shot_decision_shared.mean.translation"]
+
+source_file="res://Log/shot_decision_shared.csv"
+dest_files=["res://Log/shot_decision_shared.shot.translation", "res://Log/shot_decision_shared.opportunities.translation", "res://Log/shot_decision_shared.shoot.translation", "res://Log/shot_decision_shared.pass.translation", "res://Log/shot_decision_shared.hold.translation", "res://Log/shot_decision_shared.flips.translation", "res://Log/shot_decision_shared.flip.translation", "res://Log/shot_decision_shared.baseline.translation", "res://Log/shot_decision_shared.shoot.translation", "res://Log/shot_decision_shared.mean.translation", "res://Log/shot_decision_shared.mean.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

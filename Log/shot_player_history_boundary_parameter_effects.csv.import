@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dfg3fcolp8p62"
+
+[deps]
+
+files=["res://Log/shot_player_history_boundary_parameter_effects.comparison.translation", "res://Log/shot_player_history_boundary_parameter_effects.opportunities.translation", "res://Log/shot_player_history_boundary_parameter_effects.shoot.translation", "res://Log/shot_player_history_boundary_parameter_effects.pass.translation", "res://Log/shot_player_history_boundary_parameter_effects.hold.translation", "res://Log/shot_player_history_boundary_parameter_effects.decision.translation", "res://Log/shot_player_history_boundary_parameter_effects.mean.translation", "res://Log/shot_player_history_boundary_parameter_effects.mean.translation"]
+
+source_file="res://Log/shot_player_history_boundary_parameter_effects.csv"
+dest_files=["res://Log/shot_player_history_boundary_parameter_effects.comparison.translation", "res://Log/shot_player_history_boundary_parameter_effects.opportunities.translation", "res://Log/shot_player_history_boundary_parameter_effects.shoot.translation", "res://Log/shot_player_history_boundary_parameter_effects.pass.translation", "res://Log/shot_player_history_boundary_parameter_effects.hold.translation", "res://Log/shot_player_history_boundary_parameter_effects.decision.translation", "res://Log/shot_player_history_boundary_parameter_effects.mean.translation", "res://Log/shot_player_history_boundary_parameter_effects.mean.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
