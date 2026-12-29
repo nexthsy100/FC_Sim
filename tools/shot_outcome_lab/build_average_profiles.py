@@ -35,6 +35,26 @@ GOALKEEPER_SKILLS = {
 }
 
 
+ATTACKER_RANKING_FIELDS = (
+    ("technical", "finishing"), ("technical", "technique"),
+    ("technical", "long_shots"), ("technical", "first_touch"),
+    ("mental", "composure"), ("mental", "decisions"),
+    ("mental", "concentration"), ("physical", "balance"),
+    ("physical", "agility"), ("physical", "strength"),
+)
+GOALKEEPER_RANKING_FIELDS = (
+    ("goalkeeping", "reflexes"), ("goalkeeping", "handling"),
+    ("goalkeeping", "one_on_ones"), ("goalkeeping", "aerial_reach"),
+    ("goalkeeping", "punching"), ("goalkeeping", "rushing_out"),
+    ("goalkeeping", "command_of_area"), ("goalkeeping", "communication"),
+    ("mental", "positioning"), ("mental", "anticipation"),
+    ("mental", "concentration"), ("mental", "decisions"),
+    ("mental", "composure"), ("mental", "bravery"),
+    ("physical", "agility"), ("physical", "jumping_reach"),
+    ("physical", "strength"), ("physical", "balance"),
+)
+
+
 def flatten_skills(spec: dict[str, tuple[str, ...]]) -> tuple[tuple[str, str], ...]:
     return tuple((group, name) for group, names in spec.items() for name in names)
 
@@ -52,15 +72,10 @@ def valid_player(player: dict, spec: dict[str, tuple[str, ...]]) -> bool:
     )
 
 
-def make_profile(players: list[dict], spec: dict[str, tuple[str, ...]], excluded_incomplete_players: int = 0) -> dict:
+def make_profile(players: list[dict], spec: dict[str, tuple[str, ...]],
+                 ranking_fields: tuple[tuple[str, str], ...],
+                 excluded_incomplete_players: int = 0) -> dict:
     fields = flatten_skills(spec)
-    # Eccentricity is a behavioural tendency, not a monotonic goalkeeper
-    # quality attribute; retain its population average but exclude it from
-    # ranking players into upper/lower ability cohorts.
-    ranking_fields = tuple(
-        field for field in fields
-        if field != ("goalkeeping", "eccentricity")
-    )
     ranked = []
     for player in players:
         values = {f"{group}.{name}": float(player["source_attributes"][group][name])
@@ -102,7 +117,7 @@ def make_profile(players: list[dict], spec: dict[str, tuple[str, ...]], excluded
     }
     return {
         "player_count": len(ranked),
-        "ranking": "MEAN_OF_MONOTONIC_ABILITY_FIELDS_PER_PLAYER",
+        "ranking": "MEAN_OF_DECLARED_DOMAIN_SPECIFIC_ABILITY_FIELDS_PER_PLAYER",
         "ranking_skill_fields": [f"{group}.{name}" for group, name in ranking_fields],
         "quartile_cohort_size": cohort_size,
         "source_scale_1_to_99": source_profiles,
@@ -123,10 +138,12 @@ def build(roster_path: Path, output_path: Path) -> dict:
     complete_attackers = [p for p in attackers if valid_player(p, ATTACKER_SKILLS)]
     complete_keepers = [p for p in keepers if valid_player(p, GOALKEEPER_SKILLS)]
     attacker_profile = make_profile(
-        complete_attackers, ATTACKER_SKILLS, len(attackers) - len(complete_attackers)
+        complete_attackers, ATTACKER_SKILLS, ATTACKER_RANKING_FIELDS,
+        len(attackers) - len(complete_attackers)
     )
     goalkeeper_profile = make_profile(
-        complete_keepers, GOALKEEPER_SKILLS, len(keepers) - len(complete_keepers)
+        complete_keepers, GOALKEEPER_SKILLS, GOALKEEPER_RANKING_FIELDS,
+        len(keepers) - len(complete_keepers)
     )
     result = {
         "schema_version": 1,
@@ -172,8 +189,8 @@ def self_test() -> None:
         }
     attackers = [player(f"A{i}", float(i)) for i in range(1, 9)]
     keepers = [player(f"G{i}", float(i), "GK") for i in range(1, 9)]
-    ap = make_profile(attackers, ATTACKER_SKILLS)
-    kp = make_profile(keepers, GOALKEEPER_SKILLS)
+    ap = make_profile(attackers, ATTACKER_SKILLS, ATTACKER_RANKING_FIELDS)
+    kp = make_profile(keepers, GOALKEEPER_SKILLS, GOALKEEPER_RANKING_FIELDS)
     assert ap["player_count"] == 8 and kp["player_count"] == 8
     assert ap["source_scale_1_to_99"]["upper_quartile_mean"]["technical.finishing"] > ap["source_scale_1_to_99"]["mean"]["technical.finishing"]
     assert ap["source_scale_1_to_99"]["mean"]["technical.finishing"] > ap["source_scale_1_to_99"]["lower_quartile_mean"]["technical.finishing"]
