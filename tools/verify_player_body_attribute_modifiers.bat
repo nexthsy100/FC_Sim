@@ -26,6 +26,8 @@ set "VERIFY_RC=%ERRORLEVEL%"
 if not "%VERIFY_RC%"=="0" goto verify_failed
 findstr /C:"BODY_MODIFIERS=PASS" "%LOG%" >nul
 if errorlevel 1 goto marker_failed
+findstr /C:"BODY_AB_MATRIX=PASS comparisons=4 profile_mutated=false" "%LOG%" >nul
+if errorlevel 1 goto marker_failed
 findstr /C:"RESULT=PASS body_modifier_only=true" "%LOG%" >nul
 if errorlevel 1 goto marker_failed
 
@@ -34,6 +36,7 @@ echo [100%%] PASS: BODY_MEASUREMENT_MODIFIERS_VERIFIED
 echo [PASS] weight affects strength/acceleration/agility/balance
 echo [PASS] weight does not directly alter jumping reach
 echo [PASS] height affects jumping reach and heading
+echo [PASS] two-axis A/B matrix reports four endpoint comparisons without changing saved profile
 echo [INFO] DLL_REBUILD=NOT_REQUIRED MATCH_SIMULATION=NOT_EXECUTED
 echo LOG=%LOG%
 exit /b 0
