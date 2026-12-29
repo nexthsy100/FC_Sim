@@ -39,12 +39,24 @@ HANDLING_FIELDS = (
     "scaled_concentration", "scaled_punching", "scaled_strength",
     "scaled_reflexes", "skid", "appetite", "lapse_probability",
 )
+SAVE_OBSERVATION_NUMERIC_FIELDS = (
+    "goalkeeper_condition_pct", "goalkeeper_jadedness", "ball_speed",
+    "ball_x", "ball_y", "ball_z", "goalkeeper_x", "goalkeeper_y",
+    "goalkeeper_z", "goal_x", "goal_y", "strike_x", "strike_y",
+    "strike_z", "seen_x", "seen_y", "seen_z", "reach_gap", "reach",
+    "reach_ratio", "ready", "scaled_reflexes", "scaled_handling",
+    "scaled_concentration", "scaled_punching", "scaled_strength",
+    "speed_penalty", "settle", "goalkeeper_skill", "shooter_threat",
+    "environment_handling_delta", "physics_save_probability", "physics_roll",
+)
 
 
 def number(event: dict, key: str) -> float | None:
     value = event.get(key)
     if value in (None, "", "None"):
         return None
+    if isinstance(value, str) and value.startswith("Some(") and value.endswith(")"):
+        value = value[5:-1]
     try:
         return float(value)
     except (TypeError, ValueError):
@@ -102,6 +114,15 @@ def prepare_shot(shot: dict) -> dict:
         name: number(handling, name)
         for name in HANDLING_FIELDS
     }
+    save_observations = {
+        name: number(save, name)
+        for name in SAVE_OBSERVATION_NUMERIC_FIELDS
+    }
+    save_observations.update({
+        "on_frame": boolean(save, "on_frame"),
+        "deflected": boolean(save, "deflected"),
+        "result": save.get("result"),
+    })
     handling_inputs.update({
         "result": handling.get("result"),
         "lapsed": boolean(handling, "lapsed"),
@@ -178,6 +199,21 @@ def prepare_shot(shot: dict) -> dict:
         "goalkeeper_id_at_strike": strike_goalkeeper_id if has_strike_goalkeeper else None,
         "minute": number(strike, "minute"),
         "shot_type": strike.get("shot_type"),
+        "live_shot_context": {
+            "distance": number(strike, "distance"),
+            "condition_pct": number(strike, "condition_pct"),
+            "pressure5": number(strike, "pressure5"),
+            "pressure10": number(strike, "pressure10"),
+            "pressure24": number(strike, "pressure24"),
+            "shot_clarity": number(strike, "shot_clarity"),
+            "has_clear_shot": boolean(strike, "has_clear_shot"),
+            "sprint": boolean(strike, "sprint"),
+            "gk_distance": number(strike, "gk_distance"),
+            "finishing_skill": number(strike, "finishing_skill"),
+            "technique_skill": number(strike, "technique_skill"),
+            "long_shot_skill": number(strike, "long_shot_skill"),
+        },
+        "live_save_observations": save_observations if save else None,
         "attacker_condition_pct": number(strike, "condition_pct"),
         "attacker_source_skills": {
             "finishing": number(strike, "finishing_skill"),
