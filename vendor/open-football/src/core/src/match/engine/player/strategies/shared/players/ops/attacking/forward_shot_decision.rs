@@ -7564,7 +7564,7 @@ impl<'a> ForwardShot<'a> {
         // actually playable.
         //
         // ⚠ "BETTER PLACED" HAS TO MEAN BETTER, NOT A RATIO. An absolute
-        // margin on top of the ratio: four metres is the difference that
+        // margin on top of the ratio: twelve metres is the difference that
         // makes somebody genuinely better placed; below that the two of you
         // are in the same position and the man with the ball shoots.
         let outlet_goal_distance = outlet.as_ref().map(|target| (opp_goal - target.position).magnitude());
