@@ -7868,6 +7868,7 @@ impl<'a> ForwardShot<'a> {
             );
             helper_diag::HelperDiag::note_hold_trace(|| {
                 let outlet_id = bar.outlet.as_ref().map(|target| target.id).unwrap_or(0);
+                let outlet_available = bar.outlet.is_some();
                 let outlet_goal_distance = bar.outlet.as_ref()
                     .map(|target| (self.ctx.player().opponent_goal_position() - target.position).magnitude())
                     .unwrap_or(-1.0);
@@ -7907,7 +7908,7 @@ impl<'a> ForwardShot<'a> {
                 ).abs();
                 let outlet_margin_ok = outlet_goal_distance < self.distance - 96.0;
                 format!(
-                    "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} role={:?} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} releasable={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                    "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} role={:?} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} outlet_available={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
                     self.ctx.context.total_match_time, self.ctx.player.id,
                     self.ctx.current_tick().saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64),
                     self.ctx.tick_context.ball.ownership_duration, self.tag,
@@ -7933,7 +7934,7 @@ impl<'a> ForwardShot<'a> {
                     diag_first_time, diag_first_time_factor,
                     self.sight_angle_clarity, diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset,
                     bar.better_placed, outlet_id, outlet_goal_distance, outlet_goal_margin,
-                    outlet_ratio_ok, outlet_margin_ok, outlet_unmarked, releasable,
+                    outlet_ratio_ok, outlet_margin_ok, outlet_unmarked, outlet_available,
                     self.ctx.player.position.x, self.ctx.player.position.y, self.ctx.player.position.z,
                     self.ctx.tick_context.positions.ball.position.x,
                     self.ctx.tick_context.positions.ball.position.y,
