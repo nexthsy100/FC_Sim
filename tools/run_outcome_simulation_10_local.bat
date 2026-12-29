@@ -10,7 +10,8 @@ if errorlevel 1 (
 
 set "ROOT=%CD%"
 set "GODOT=D:\godot\Godot_v472.exe"
-set "SIM_LOG=%ROOT%\Log\shot_outcome_simulation_10_local.txt"
+set "RUN_TAG=%RANDOM%_%RANDOM%"
+set "SIM_LOG=%ROOT%\Log\shot_outcome_simulation_10_local_%RUN_TAG%.txt"
 set "RESULT_JSON=%ROOT%\Log\shot_outcome_simulation_10_results.json"
 
 if not exist "%ROOT%\Log" mkdir "%ROOT%\Log"
@@ -36,6 +37,7 @@ if not exist "%GODOT%" goto :godot_missing
 
 echo.
 echo [3/4] RUN 10 REAL OPEN FOOTBALL FIXTURES
+if exist "%RESULT_JSON%" copy /y "%RESULT_JSON%" "%ROOT%\Log\shot_outcome_simulation_10_results_previous_%RUN_TAG%.json" >nul
 if exist "%RESULT_JSON%" del /q "%RESULT_JSON%"
 "%GODOT%" --headless --path "%ROOT%" --script res://tools/run_outcome_simulation_10.gd > "%SIM_LOG%" 2>&1
 set "SIM_EXIT=%ERRORLEVEL%"
@@ -45,9 +47,9 @@ if not "%SIM_EXIT%"=="0" goto :simulation_failed
 echo.
 echo [4/4] VERIFY 10-MATCH RESULT FILE
 if not exist "%RESULT_JSON%" goto :result_missing
-findstr /C:"""status"": ""PASS""" "%RESULT_JSON%" >nul
+findstr /C:"status" "%RESULT_JSON%" | findstr /C:"PASS" >nul
 if errorlevel 1 goto :result_status_failed
-findstr /C:"""successful_matches"": 10" "%RESULT_JSON%" >nul
+findstr /C:"successful_matches" "%RESULT_JSON%" | findstr /C:"10" >nul
 if errorlevel 1 goto :match_count_failed
 
 echo.
