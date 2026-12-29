@@ -1101,7 +1101,11 @@ impl Ball {
                 if progress.range > KeeperGoalKick::STRIKE_REACH
                     && progress.now.saturating_sub(run_up.since) < KeeperGoalKick::RUN_IN_CEILING
                 {
-                    await_state.awarded_tick = progress.now;
+                    // Keep the run-start timestamp in awarded_tick. The
+                    // ordinary arrival/patience path runs after the run-up
+                    // ceiling; refreshing this timestamp every tick would
+                    // make its patience gate permanently read zero when the
+                    // keeper never reaches the ball.
                     self.awaiting_restart = Some(*await_state);
                     return true;
                 }
