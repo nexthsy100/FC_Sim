@@ -27,7 +27,7 @@ The primary offline experiment now uses population profiles rather than requirin
 
 This means the baseline, stronger-player and weaker-player profiles can be combined without mapping each attacker to one of the 21 unresolved provisional opponent-GK cases. Those unresolved mappings still matter for individual-player / individual-matchup analysis, but do not block population-profile construction.
 
-**Important scale boundary:** the exported source attributes remain on the roster's FM Blog 1–99 scale. They must not be passed directly into Open Football's 0–20 effective-skill readers. A verified conversion/adapter is required before the aggregate profile is consumed by production Rust shot math. The current profile builder is data aggregation, not a completed Outcome calculation.
+**Scale boundary:** the builder exports both the original FM Blog 1–99 values and an engine-scale 1–20 version using the exact `fm_skill_from_raw` conversion already used by `tools/shot_player_skill_lab.py` / native player construction. The converted attributes are safe as skill inputs at that scale, but they are not yet a complete `MatchPlayer`: production `EffectiveSkill` condition transforms and the goalkeeper `gk_shot_stopping` composite still need a shared Rust adapter before the aggregate profile can enter `ShotOutcomeMath`. The profile builder is data aggregation, not a completed Outcome calculation.
 
 The mean-profile result is also not identical to the average of all individual player outcomes because the production shot and save formulas are nonlinear. The lab therefore treats the mean profile as the fast baseline and upper/lower quartile cohort profiles as sensitivity experiments. It does not claim that the baseline equals the population's mean conversion rate.
 
