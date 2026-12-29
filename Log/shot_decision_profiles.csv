@@ -1,4 +1,4 @@
 profile,shot_bar_base,shot_settle_ms,first_time_cost,stretch_cost,box_relief,close_range_relief,long_range_relief,long_range_floor,history_start_shots,history_step_penalty,history_floor,opportunities,shoot,pass,hold,flips,flip_detail,baseline_mismatches,shoot_rate_pct,mean_appetite,mean_threshold,close_shoot,close_pass,close_hold,box_shoot,box_pass,box_hold,long_shoot,long_pass,long_hold
-open_football_default,0.785,900000,0.800,0.450,0.220,0.450,0.140,0.200,14,0.040,0.350,2,1,0,1,0,"",0,50.00,0.615050,0.754808,0,0,0,1,0,1,0,0,0
-fc_sim_default,0.820,900000,0.800,0.450,0.220,0.450,0.140,0.200,14,0.040,0.350,2,1,0,1,0,"",0,50.00,0.615050,0.788462,0,0,0,1,0,1,0,0,0
-proposed_candidate,0.760,600000,0.600,0.350,0.260,0.550,0.180,0.150,16,0.030,0.450,2,1,0,1,0,"",0,50.00,0.659880,0.701538,0,0,0,1,0,1,0,0,0
+open_football_default,0.785,900000,0.800,0.450,0.220,0.450,0.140,0.200,14,0.040,0.350,1320,4,206,1110,0,"",0,0.30,0.101613,0.721306,4,77,399,0,73,407,0,56,304
+fc_sim_default,0.820,900000,0.800,0.450,0.220,0.450,0.140,0.200,14,0.040,0.350,1320,4,206,1110,0,"",0,0.30,0.101613,0.753466,4,77,399,0,73,407,0,56,304
+proposed_candidate,0.760,600000,0.600,0.350,0.260,0.550,0.180,0.150,16,0.030,0.450,1320,13,205,1102,9,"HOLD->SHOOT:8;PASS->SHOOT:1",0,0.98,0.144646,0.647041,10,76,394,1,73,406,2,56,302
