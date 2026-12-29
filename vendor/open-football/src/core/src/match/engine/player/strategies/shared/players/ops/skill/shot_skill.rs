@@ -294,15 +294,21 @@ impl ShotSkillReads {
         // 0.50-anchor with a tighter linear shape pulls the avg-tier
         // population xG into the 0.10/shot real-football band while
         // preserving the elite/poor spread.
-        let shot_quality_multiplier = (0.50 + execution_skill * 0.85).clamp(0.50, 1.30);
+        // EPL 2025-26 benchmark: 2.75 goals / 25.01 shots = 11.00%.
+        // The existing reference profile was centred around ~0.10 xG/shot;
+        // apply the 1.10 quality scale without changing player-skill ordering.
+        const EPL_SHOT_QUALITY_SCALE: f32 = 1.10;
+        const EPL_ON_TARGET_RATE_SCALE: f32 = 33.0 / 30.7;
+        let shot_quality_multiplier = ((0.50 + execution_skill * 0.85)
+            * EPL_SHOT_QUALITY_SCALE).clamp(0.50, 1.30);
         // Anchor lifted 0.55 → 0.62: population accuracy measured 30.7%
         // of shots on target against a real ~33%, which held conversion
         // at 10.0% vs real 11% and left strikers on 0.34 goals/app
         // against the 0.44 the FM season fixtures are built around —
         // i.e. the forward RATING shortfall was a goals shortfall, not a
         // rating-model problem.
-        let on_target_skill_multiplier = (0.80 + execution_skill * 0.85 - poor_penalty * 0.20
-            + elite_lift * 0.05)
+        let on_target_skill_multiplier = ((0.80 + execution_skill * 0.85 - poor_penalty * 0.20
+            + elite_lift * 0.05) * EPL_ON_TARGET_RATE_SCALE)
             .clamp(0.42, 1.30);
         // Aim error trimmed alongside the on-target anchor: measured
         // accuracy was 26.8% of shots on target vs a real ~33%, which
@@ -557,5 +563,29 @@ impl ShotSkillProfile {
             xg = xg.min(0.30);
         }
         xg.clamp(0.005, 0.82)
+    }
+}
+
+
+#[cfg(test)]
+mod epl_numeric_calibration_tests {
+    use super::ShotSkillReads;
+
+    #[test]
+    fn epl_quality_and_on_target_scales_are_applied_without_changing_random_error() {
+        let reads = ShotSkillReads {
+            finishing01: 0.5, technique01: 0.5, first_touch01: 0.5,
+            long_shots01: 0.5, composure01: 0.5, decisions01: 0.5,
+            concentration01: 0.5, balance01: 0.5, agility01: 0.5,
+            strength01: 0.5, stamina01: 0.5, nat_fit01: 0.5,
+        };
+        let execution = 0.5_f32;
+        let (quality, on_target, random_error) = reads.multipliers(execution, 0.0, 0.0);
+        let expected_quality = ((0.50 + execution * 0.85) * 1.10).clamp(0.50, 1.30);
+        let expected_on_target = ((0.80 + execution * 0.85) * (33.0 / 30.7)).clamp(0.42, 1.30);
+        let expected_random_error = 0.98 - execution * 0.85;
+        assert!((quality - expected_quality).abs() < 1e-6);
+        assert!((on_target - expected_on_target).abs() < 1e-6);
+        assert!((random_error - expected_random_error).abs() < 1e-6);
     }
 }
