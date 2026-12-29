@@ -37,17 +37,26 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [4/5] Shared Rust replay: Open Football, FC_Sim and proposed candidate profiles
-cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input tools\examples\shot_decision_inputs_v2.example.jsonl --profiles all --output Log\shot_decision_profiles.csv
+echo [4/6] Generate deterministic synthetic opportunity corpus
+py -3 tools\generate_shot_decision_scenarios.py --count 1320 --output Log\shot_decision_synthetic_v2.jsonl
+if errorlevel 1 (
+  set "CODE=!errorlevel!"
+  echo [FAIL] STAGE=SCENARIO_GENERATION EXIT_CODE=!CODE!
+  exit /b !CODE!
+)
+
+echo [5/6] Shared production Rust replay: Open Football, FC_Sim and candidate profiles
+cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_decision_synthetic_v2.jsonl --profiles all --output Log\shot_decision_profiles.csv
 if errorlevel 1 (
   set "CODE=!errorlevel!"
   echo [FAIL] STAGE=SHARED_RUST_REPLAY EXIT_CODE=!CODE!
   exit /b !CODE!
 )
 
-echo [5/5] PASS
+echo [6/6] PASS
 echo [INFO] REPORT=Log\shot_decision_profiles.csv
-echo [INFO] PROFILE_COUNT=3
+echo [INFO] INPUT=Log\shot_decision_synthetic_v2.jsonl
+echo [INFO] SCENARIOS=1320
 echo [INFO] MATCH_SIMULATION=NOT_RUN
 echo [INFO] NATIVE_DLL_REBUILD=NOT_REQUIRED
 exit /b 0
