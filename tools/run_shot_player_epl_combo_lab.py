@@ -163,6 +163,7 @@ def run(args: argparse.Namespace) -> int:
     args.players = read_player_index(Path(args.input))
     output = Path(args.output_dir)
     output.mkdir(parents=True, exist_ok=True)
+    args.effects_output = output / "shot_player_epl_single_variable_effects.csv"
     log_path = Path(args.log)
     log_path.parent.mkdir(parents=True, exist_ok=True)
     temp_dir = output / ".epl_combo_work"
