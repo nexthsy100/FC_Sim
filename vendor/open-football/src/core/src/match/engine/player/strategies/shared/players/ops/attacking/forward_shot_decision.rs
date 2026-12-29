@@ -7679,7 +7679,7 @@ impl<'a> ForwardShot<'a> {
                 1.0
             };
             let mut range_ease = self.range_ease();
-            if ShotDecisionMath::outcome(appetite.value, bar.threshold, bar.better_placed, false) == ShotRollOutcome::Pass {
+            if bar.better_placed {
                 range_ease = 0.0;
             }
             let spread = self.spread();
@@ -7788,7 +7788,7 @@ impl<'a> ForwardShot<'a> {
         // nobody is on him. Or: he is ALREADY in a position to shoot from and
         // has decided against it — then he releases, because taking it nearer
         // only narrows the angle.
-        if bar.better_placed {
+        if ShotDecisionMath::outcome(appetite.value, bar.threshold, bar.better_placed, false) == ShotRollOutcome::Pass {
             #[cfg(feature = "match-logs")]
             helper_diag::PASS_DEFERRAL.fetch_add(1, Ordering::Relaxed);
             #[cfg(feature = "match-logs")]
