@@ -129,6 +129,26 @@ def self_test() -> None:
     assert by_id["A1"]["opponent_goalkeeper_status"] == "MATCHED_RUNTIME_ROSTER_GK"
     assert by_id["B1"]["opponent_goalkeeper_id"] == "A0"
     assert rows[0]["matchup_mode"] == "FIRST_SCHEDULED_FIXTURE_REFERENCE_NOT_LIVE_MATCH"
+
+    placeholder_roster = {"players": [
+        {"player_id": "A0", "club_id": "A", "name": "Keeper A", "position": "GK"},
+        {"player_id": "A1", "club_id": "A", "name": "Attacker A", "position": "FW"},
+        {"player_id": "B1", "club_id": "B", "name": "Attacker B", "position": "FW"},
+    ]}
+    placeholder_lineups = {"status": "REVIEW_ONLY_NOT_APPLIED_TO_RUNTIME_DATABASE", "teams": [
+        {"club_id": "A", "players": [{"slot": "GK", "player_id": "A0", "name": "Keeper A"}]},
+        {"club_id": "B", "players": [{"slot": "GK", "player_id": "test_1", "name": "test_1",
+            "fit": "SYNTHETIC_PLACEHOLDER", "is_real_player": False}]},
+    ]}
+    placeholder_schedule = {"fixtures": {"F1": {"fixture_id": "F1", "status": "scheduled",
+        "home_club_id": "A", "away_club_id": "B", "date": "2027-01-01",
+        "competition_id": "K1", "round_number": 1}}}
+    unresolved = build_matchups(placeholder_roster, placeholder_lineups, placeholder_schedule)
+    unresolved_by_id = {row["player_id"]: row for row in unresolved}
+    assert unresolved_by_id["A1"]["opponent_goalkeeper_id"] == ""
+    assert unresolved_by_id["A1"]["opponent_goalkeeper_status"] == "UNRESOLVED_SYNTHETIC_PLACEHOLDER"
+    assert unresolved_by_id["B1"]["opponent_goalkeeper_id"] == "A0"
+    print("[PASS] unresolved placeholder goalkeeper is not fabricated")
     print("[PASS] deterministic fixture-to-opponent-GK mapping")
     print("[PASS] lineup review-only provenance retained")
 
