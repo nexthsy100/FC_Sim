@@ -174,7 +174,7 @@ def self_test() -> None:
         return {
             "player_id": pid, "position": position, "is_real_player": True,
             "source_attributes": {
-                "technical": {"finishing": base, "technique": base, "long_shots": base, "first_touch": base},
+                "technical": {"finishing": base, "technique": base, "long_shots": base, "first_touch": base, "passing": base},
                 "mental": {"composure": base, "decisions": base, "concentration": base,
                            "positioning": base, "anticipation": base, "bravery": base,
                            "teamwork": base, "vision": base, "determination": base},
