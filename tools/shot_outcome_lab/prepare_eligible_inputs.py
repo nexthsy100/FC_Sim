@@ -20,7 +20,7 @@ DEFAULT_OUTPUT = "Log/shot_outcome_eligible_inputs.jsonl"
 DEFAULT_REPORT = "Log/shot_outcome_eligibility_report.json"
 
 REQUIRED_CONTEXT = (
-    "shot_type", "minute", "condition_pct",
+    "shot_type", "minute", "condition_pct", "goalkeeper_condition_pct", "goalkeeper_jadedness",
     "pressure_count_5u", "pressure_count_10u",
     "shot_clarity", "has_clear_shot",
     "is_sprinting_or_recent_sprint", "shot_difficulty",
@@ -52,8 +52,11 @@ def valid_context(row: dict) -> list[str]:
         elif key in {"minute", "pressure_count_5u", "pressure_count_10u"}:
             if not present_number(value) or float(value) < 0:
                 missing.append(key)
-        elif key in {"condition_pct", "shot_clarity", "shot_difficulty"}:
+        elif key in {"condition_pct", "goalkeeper_condition_pct", "shot_clarity", "shot_difficulty"}:
             if not present_number(value) or not 0.0 <= float(value) <= 1.0:
+                missing.append(key)
+        elif key == "goalkeeper_jadedness":
+            if not present_number(value) or not 0.0 <= float(value) <= 10000.0:
                 missing.append(key)
         elif key in {"has_clear_shot", "is_sprinting_or_recent_sprint"}:
             if not isinstance(value, bool):
@@ -198,6 +201,7 @@ def prepare(input_path: Path, joined_path: Path, roster_path: Path,
 def self_test() -> None:
     assert valid_context({
         "shot_type": "FootOpenPlay", "minute": 20, "condition_pct": 0.9,
+        "goalkeeper_condition_pct": 0.88, "goalkeeper_jadedness": 0,
         "pressure_count_5u": 1, "pressure_count_10u": 2,
         "shot_clarity": 0.8, "has_clear_shot": True,
         "is_sprinting_or_recent_sprint": False, "shot_difficulty": 0.4,
