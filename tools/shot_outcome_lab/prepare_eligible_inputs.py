@@ -128,6 +128,9 @@ def prepare(input_path: Path, joined_path: Path, roster_path: Path,
                 attacker_missing = skill_missing(attacker.get("source_attributes"), REQUIRED_ATTACKER)
                 if attacker_missing:
                     reasons.append("ATTACKER_SKILLS_INCOMPLETE")
+            corpus_skills = row.get("attacker_source_skills")
+            if not isinstance(corpus_skills, dict) or not REQUIRED_ATTACKER["technical"].issubset(corpus_skills) or not REQUIRED_ATTACKER["mental"].issubset(corpus_skills) or not REQUIRED_ATTACKER["physical"].issubset(corpus_skills):
+                reasons.append("ATTACKER_CORPUS_SKILL_SNAPSHOT_INCOMPLETE")
             if joined["opponent_goalkeeper_status"] != "MATCHED_RUNTIME_ROSTER_GK" or not joined["opponent_goalkeeper_id"]:
                 reasons.append("OPPONENT_GOALKEEPER_UNRESOLVED")
                 keeper = None
@@ -157,6 +160,7 @@ def prepare(input_path: Path, joined_path: Path, roster_path: Path,
                 "player_id": joined["player_id"],
                 "decision_outcome": joined["decision_outcome"],
                 "attacker_source_attributes": attacker["source_attributes"],
+                "attacker_corpus_skill_snapshot": row["attacker_source_skills"],
                 "goalkeeper_id": joined["opponent_goalkeeper_id"],
                 "goalkeeper_source_attributes": keeper["source_attributes"],
                 "context": {name: row[name] for name in REQUIRED_CONTEXT},
