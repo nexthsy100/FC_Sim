@@ -94,9 +94,9 @@ def self_test() -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ledger", default="Log/shot_outcome_live_shot_ledger.json")
-    parser.add_argument("--stats", default="Log/shot_outcome_simulation_10_results.json")
-    parser.add_argument("--output", default="Log/shot_outcome_live_player_stats_audit.json")
+    parser.add_argument("--ledger", default="Log/shot_outcome_live_shot_ledger_log_bridge.json")
+    parser.add_argument("--stats", default="Log/shot_outcome_simulation_10_results_log_bridge.json")
+    parser.add_argument("--output", default="Log/shot_outcome_live_player_stats_audit_log_bridge.json")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
