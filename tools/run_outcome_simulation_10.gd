@@ -89,6 +89,8 @@ func _run() -> void:
 	var successful := 0
 	var total_shots := 0
 	var total_saves := 0
+	var total_shots_faced := 0
+	var total_blocks := 0
 	var total_goals := 0
 	for row in results:
 		if not row is Dictionary:
@@ -109,6 +111,8 @@ func _run() -> void:
 		var match_shots := 0
 		var match_shots_on_target := 0
 		var match_saves := 0
+		var match_shots_faced := 0
+		var match_blocks := 0
 		var match_player_goals := 0
 		var match_goals := int(match_data.get("home_score", 0)) + int(match_data.get("away_score", 0))
 		var player_stat_rows: Array[Dictionary] = []
@@ -121,12 +125,17 @@ func _run() -> void:
 					var player_shots := int(player.get("shots_total", player.get("shots", 0)))
 					var player_sot := int(player.get("shots_on_target", 0))
 					var player_saves := int(player.get("saves", 0))
+					var player_shots_faced := int(player.get("shots_faced", 0))
+					var player_blocks := int(player.get("blocks", 0))
+					var player_clearances := int(player.get("clearances", 0))
 					var player_goals := int(player.get("goals", 0))
 					match_shots += player_shots
 					match_shots_on_target += player_sot
 					match_saves += player_saves
+					match_shots_faced += player_shots_faced
+					match_blocks += player_blocks
 					match_player_goals += player_goals
-					if player_shots > 0 or player_sot > 0 or player_saves > 0 or player_goals > 0:
+					if player_shots > 0 or player_sot > 0 or player_saves > 0 or player_shots_faced > 0 or player_blocks > 0 or player_clearances > 0 or player_goals > 0:
 						player_stat_rows.append({
 							"native_id": int(player.get("native_id", 0)),
 							"team_id": int(player.get("team_id", 0)),
@@ -134,11 +143,16 @@ func _run() -> void:
 							"shots_on_target": player_sot,
 							"goals": player_goals,
 							"saves": player_saves,
+							"shots_faced": player_shots_faced,
+							"blocks": player_blocks,
+							"clearances": player_clearances,
 							"match_rating": float(player.get("match_rating", 0.0)),
 							"xg": float(player.get("xg", 0.0))
 						})
 		total_shots += match_shots
 		total_saves += match_saves
+		total_shots_faced += match_shots_faced
+		total_blocks += match_blocks
 		total_goals += match_goals
 		summaries.append({
 			"fixture_id": fixture_id,
@@ -152,6 +166,8 @@ func _run() -> void:
 			"shots_from_player_stats": match_shots,
 			"shots_on_target_from_player_stats": match_shots_on_target,
 			"saves_from_player_stats": match_saves,
+			"shots_faced_from_player_stats": match_shots_faced,
+			"blocks_from_player_stats": match_blocks,
 			"goals_from_player_stats": match_player_goals,
 			"player_stat_rows_with_shot_or_goal_or_save": player_stat_rows,
 			"goals": match_goals
@@ -159,7 +175,8 @@ func _run() -> void:
 		print("[FC_SIM_10_MATCH_SIM] COMPLETE fixture=", fixture_id,
 			" score=", match_data.get("home_score", 0), "-", match_data.get("away_score", 0),
 			" players=", player_stats.size() if player_stats is Array else 0,
-			" shots=", match_shots, " saves=", match_saves)
+			" shots=", match_shots, " saves=", match_saves,
+			" shots_faced=", match_shots_faced, " blocks=", match_blocks)
 
 	if successful != FIXTURE_COUNT:
 		_write_failure("successful_matches=" + str(successful), 10)
@@ -177,8 +194,10 @@ func _run() -> void:
 		"total_goals": total_goals,
 		"player_stat_shots": total_shots,
 		"player_stat_saves": total_saves,
+		"player_stat_shots_faced": total_shots_faced,
+		"player_stat_blocks": total_blocks,
 		"player_stat_schema": "OpenFootball.PlayerMatchStats.shots_total",
-		"player_stat_note": "shots_total is the authoritative native field; legacy shots alias accepted",
+		"player_stat_note": "shots_total is authoritative; saves, shots_faced and blocks are exported from Open Football player match stats",
 		"fixtures": summaries
 	}
 	var output_file := FileAccess.open(OUTPUT_PATH, FileAccess.WRITE)
