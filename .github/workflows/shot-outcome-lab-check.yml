@@ -9,6 +9,9 @@ on:
       - "vendor/open-football/src/core/src/match/engine/player/strategies/shared/players/ops/skill/**"
       - "vendor/open-football/src/core/src/match/engine/player/events/models/shooting.rs"
       - "vendor/open-football/src/core/src/match/engine/player/events/players.rs"
+      - "vendor/open-football/src/core/src/match/engine/ball/ball/contest/save.rs"
+      - "vendor/open-football/src/core/src/shot_outcome_math.rs"
+      - "vendor/open-football/src/core/src/lib.rs"
       - "docs/data/k_league_2027/provisional_team_lineups_review.json"
       - "data/k_league_2027/season_schedule_2027.json"
       - "tools/shot_outcome_lab/**"
@@ -42,6 +45,8 @@ jobs:
         run: cargo test --manifest-path tools/shot_decision_lab_rs/Cargo.toml --locked
       - name: Compile and run focused production shot-profile unit test
         run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --lib epl_quality_and_on_target_scales_are_applied_without_changing_random_error
+      - name: Run production Rust Outcome calculator unit tests
+        run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --lib shot_outcome_math::tests
       - name: Generate deterministic player opportunity corpus
         run: python tools/shot_player_decision_corpus.py --output Log/shot_player_decision_inputs.jsonl
       - name: Validate reference matchup builder
