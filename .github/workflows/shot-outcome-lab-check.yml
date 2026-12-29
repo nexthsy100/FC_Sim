@@ -54,8 +54,12 @@ jobs:
           --effects-output Log/shot_outcome_decision_effects.csv
           --opportunities-output Log/shot_outcome_decision_opportunities.csv
           --skip-parameter-effects true
+      - name: Validate strict Outcome input eligibility filter
+        run: python tools/shot_outcome_lab/prepare_eligible_inputs.py --self-test
       - name: Join decision outputs to source players and opponent goalkeepers by opportunity_key
         run: python tools/shot_outcome_lab/join_decision_matchups.py
+      - name: Exclude incomplete Outcome opportunities without imputing values
+        run: python tools/shot_outcome_lab/prepare_eligible_inputs.py
       - name: Audit outcome inputs
         run: python tools/shot_outcome_lab/audit_inputs.py
       - name: Upload audit report
@@ -69,4 +73,6 @@ jobs:
             Log/shot_outcome_decision_profile.csv
             Log/shot_outcome_decision_opportunities.csv
             Log/shot_outcome_joined_opportunities.csv
+            Log/shot_outcome_eligible_inputs.jsonl
+            Log/shot_outcome_eligibility_report.json
           if-no-files-found: warn
