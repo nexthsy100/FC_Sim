@@ -754,6 +754,22 @@ fn a_goal_kick_is_his_until_he_plays_it() {
     short_kicker(&mut field, gk);
     shoot_wide(&mut field, &context, 240.0);
 
+    // This test covers the full match-tick restart handover, not the
+    // goalkeeper's approach steering. Start the taker on the awarded spot
+    // so the real engine can exercise the routine, setup, possession and
+    // goal-kick ownership transition without depending on unrelated keeper
+    // movement AI in the fixture.
+    let restart_spot = field
+        .ball
+        .awaiting_restart
+        .expect("the wide shot awards a goal kick")
+        .spot;
+    assert_eq!(
+        keeper_at(&mut field, restart_spot),
+        gk,
+        "the restart taker remains the same goalkeeper"
+    );
+
     let mut handed = false;
     for _ in 0..6000 {
         tick(&mut field, &mut context);
