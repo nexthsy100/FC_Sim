@@ -543,7 +543,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_input, validate_release_gate_coverage};
+    use super::{epl_factorial_profiles, parse_input, profiles, validate_release_gate_coverage};
     use serde_json::json;
 
     fn gate_row(distance: f64, outlet_distance: f64, unmarked: bool, comfortable: f64, pressure: bool) -> serde_json::Value {
@@ -579,6 +579,44 @@ mod tests {
             "better_placed": false,
             "release_eligible": false
         })
+    }
+
+    #[test]
+    fn epl_factorial_profiles_cover_full_two_to_four_design() {
+        let items = epl_factorial_profiles();
+        assert_eq!(items.len(), 16);
+        assert_eq!(items[0].0, "epl_reference");
+        let baseline = items[0].1;
+        assert!((baseline.shot_bar_base - 0.855).abs() < 1e-6);
+        assert_eq!(baseline.box_relief, 0.220);
+        assert_eq!(baseline.stretch_cost, 0.450);
+        assert_eq!(baseline.first_time_cost, 0.800);
+        for (mask, (_, p)) in items.iter().enumerate() {
+            assert_eq!(p.shot_bar_base, if mask & 1 != 0 { 0.840 } else { 0.855 });
+            assert_eq!(p.box_relief, if mask & 2 != 0 { 0.260 } else { 0.220 });
+            assert_eq!(p.stretch_cost, if mask & 4 != 0 { 0.350 } else { 0.450 });
+            assert_eq!(p.first_time_cost, if mask & 8 != 0 { 0.600 } else { 0.800 });
+        }
+    }
+
+    #[test]
+    fn epl_settle_and_history_profiles_keep_other_defaults() {
+        let all = profiles();
+        let get = |name: &str| all.iter().find(|(n, _)| *n == name).unwrap().1;
+        let baseline = get("epl_reference");
+        let short = get("epl_settle_short");
+        let long = get("epl_settle_long");
+        let light = get("epl_history_light");
+        let heavy = get("epl_history_heavy");
+        assert_eq!(baseline.shot_settle_ms, 900_000);
+        assert_eq!(short.shot_settle_ms, 450_000);
+        assert_eq!(long.shot_settle_ms, 1_200_000);
+        assert_eq!(short.shot_bar_base, baseline.shot_bar_base);
+        assert_eq!(long.first_time_cost, baseline.first_time_cost);
+        assert_eq!(light.history_start_shots, 18);
+        assert_eq!(heavy.history_start_shots, 12);
+        assert_eq!(light.shot_bar_base, baseline.shot_bar_base);
+        assert_eq!(heavy.box_relief, baseline.box_relief);
     }
 
     #[test]
