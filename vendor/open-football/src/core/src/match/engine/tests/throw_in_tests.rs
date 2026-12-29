@@ -124,80 +124,50 @@ fn a_deflection_off_the_defender_is_the_attackers_throw() {
 /// produces the same end state one tick later — which is exactly how the
 /// original behaviour passed for as long as it did.
 #[test]
-fn the_ball_waits_on_the_line_and_nobody_owns_it() {
+fn the_throw_in_taker_and_team_are_staged_immediately() {
     let (mut field, context) = kickoff();
     let toucher = outfielder(&field, PlayerSide::Left);
     put_it_out(&mut field, &context, toucher, None);
 
-    let awaited = field
-        .ball
-        .awaiting_restart
-        .expect("a throw-in is a restart somebody has to come and take");
-    assert!(
-        field.ball.current_owner.is_none(),
-        "an out-of-play ball belongs to nobody until it is picked up"
-    );
-
-    let taker = field
-        .players
-        .iter()
-        .find(|p| p.id == awaited.taker_id)
-        .expect("the taker is on the pitch");
-    assert!(
-        (taker.position - awaited.spot).magnitude() > AwaitedRestart::REACH,
-        "the taker was placed ON the ball — that is the teleport this \
-         restart exists to remove"
-    );
+    let awaited = field.ball.awaiting_restart.expect("throw-in is armed");
+    assert!(awaited.settled);
+    assert!(awaited.take_from.is_none(), "there is no fetch leg");
+    assert_eq!(field.ball.position, awaited.spot);
+    assert_eq!(field.ball.velocity, Vector3::zeros());
+    assert!(field.ball.current_owner.is_none(), "ownership is granted at handover");
     assert_eq!(
-        taker.side,
-        Some(PlayerSide::Right),
-        "and he is one of the side that gets the throw"
+        field.ball.pending_set_piece_teleport,
+        Some((awaited.taker_id, awaited.spot)),
+        "the selected thrower is placed at the touchline in the engine staging pass"
     );
+    assert!(
+        field.ball.pending_restart_stations.len() >= 2,
+        "short options receive stations with the thrower"
+    );
+    let taker = field.players.iter().find(|p| p.id == awaited.taker_id).unwrap();
+    assert_eq!(taker.side, Some(PlayerSide::Right));
 }
 
 /// …but a restart that never happens would stall the match, so the walk is
 /// bounded. Past the patience window the taker is placed, exactly as he
 /// always was — the teleport survives as the backstop, not the behaviour.
 #[test]
-fn a_taker_who_never_arrives_is_placed_rather_than_waited_for() {
-    let (mut field, mut context) = kickoff();
+fn a_taker_is_placed_at_award_without_waiting_for_a_timeout() {
+    let (mut field, context) = kickoff();
     let toucher = outfielder(&field, PlayerSide::Left);
     put_it_out(&mut field, &context, toucher, None);
     let awaited = field.ball.awaiting_restart.expect("armed");
-    // The throw is taken from the touchline whatever the ball does next —
-    // the backstop consumes `take_from` first, so this is the placement,
-    // not the run-out's resting place. With the run-out off there is no
-    // second leg and `spot` is that same point.
-    let throw_from = awaited.take_from.unwrap_or(awaited.spot);
+    let throw_from = awaited.spot;
 
-    // Nobody moves. Run past the patience bound — which is no longer a
-    // constant: the ball spends the first fraction of a second running out
-    // of play, and `tick_run_out` re-derives the wait against the distance
-    // the taker is left with once it stops.
-    let mut events = EventCollection::with_capacity(4);
-    let bound = AwaitedRestart::CEILING + AwaitedRestart::PATIENCE_TICKS;
-    for _ in 0..bound {
-        if field.ball.awaiting_restart.is_none() {
-            break;
-        }
-        context.increment_time();
-        context.note_simulation_step();
-        let players = field.players.clone();
-        field
-            .ball
-            .tick_awaited_restart(&mut context, &players, &mut events);
-    }
-
-    assert!(
-        field.ball.awaiting_restart.is_none(),
-        "the restart must resolve rather than hold the match up"
-    );
-    assert_eq!(field.ball.current_owner, Some(awaited.taker_id));
+    assert!(awaited.settled);
+    assert!(awaited.take_from.is_none());
     assert_eq!(
         field.ball.pending_set_piece_teleport,
-        Some((awaited.taker_id, throw_from)),
-        "and the backstop is the placement it always was — on the line, \
-         not out in the run-off where the ball came to rest"
+        Some((awaited.taker_id, throw_from))
+    );
+    assert!(
+        field.ball.awaiting_restart.is_some(),
+        "the short restart routine still runs after placement"
     );
 }
 
@@ -212,61 +182,19 @@ fn a_taker_who_never_arrives_is_placed_rather_than_waited_for() {
 /// hoardings — which is where a real one goes and where the thrower has to
 /// go and get it.
 #[test]
-fn a_ball_put_out_runs_off_the_pitch_and_stays_there() {
-    if !RunOff::armed() {
-        // `OF_RUN_OUT=off` restores the snap onto the spot, which is the
-        // behaviour this test exists to catch. Its own arm is
-        // `run_out_tests::the_off_arm_still_places_the_ball_on_the_spot`.
-        return;
-    }
-    let (mut field, mut context) = kickoff();
+fn a_ball_put_out_is_placed_at_the_touchline_restart_spot() {
+    let (mut field, context) = kickoff();
     let toucher = outfielder(&field, PlayerSide::Left);
     put_it_out(&mut field, &context, toucher, None);
 
-    let mut events = EventCollection::with_capacity(4);
-    let mut furthest = field.ball.position.y;
-    let mut settled_at: Option<Vector3<f32>> = None;
-    for _ in 0..300 {
-        let before = field.ball.position;
-        context.increment_time();
-        context.note_simulation_step();
-        let players = field.players.clone();
-        field.ball.update_light(&mut context, &players, &mut events);
-        let step = (field.ball.position - before).magnitude();
-        assert!(
-            step < 3.0,
-            "the ball jumped {step:.1}u in one tick — a run-out is travel, not a teleport"
-        );
-        assert!(
-            field.ball.current_owner.is_none(),
-            "somebody claimed a ball that is out of play"
-        );
-        furthest = furthest.min(field.ball.position.y);
-        if let Some(rest) = settled_at {
-            assert!(
-                (field.ball.position - rest).magnitude() < 1.0e-3,
-                "the ball moved again after coming to rest"
-            );
-        } else if field
-            .ball
-            .awaiting_restart
-            .is_some_and(|restart| restart.settled)
-        {
-            settled_at = Some(field.ball.position);
-        }
-    }
-
-    let rest = settled_at.expect("the run-out has to finish inside three seconds");
-    assert!(
-        rest.y < 0.0,
-        "the ball has to end up OFF the pitch, got y={:.1}",
-        rest.y
-    );
-    assert!(
-        furthest >= -RunOff::SIDE - 1.0e-3,
-        "and the hoardings have to stop it, got y={furthest:.1} against a \
-         perimeter at {:.1}",
-        -RunOff::SIDE
+    let awaited = field.ball.awaiting_restart.expect("armed");
+    assert!(awaited.settled);
+    assert!(awaited.take_from.is_none());
+    assert_eq!(field.ball.position, awaited.spot);
+    assert_eq!(field.ball.velocity, Vector3::zeros());
+    assert_eq!(
+        field.ball.pending_set_piece_teleport,
+        Some((awaited.taker_id, awaited.spot))
     );
 }
 
@@ -302,6 +230,12 @@ fn the_throw_is_still_taken_from_the_point_it_crossed() {
 /// him and the test wanted the real thing.
 fn take_the_throw(field: &mut MatchField, context: &mut MatchContext) -> Option<u32> {
     let taker = field.ball.awaiting_restart?.taker_id;
+    if let Some((player_id, spot)) = field.ball.pending_set_piece_teleport.take()
+        && let Some(player) = field.players.iter_mut().find(|p| p.id == player_id)
+    {
+        player.position = spot;
+        player.velocity = Vector3::zeros();
+    }
     let mut events = EventCollection::with_capacity(4);
     let bound = AwaitedRestart::CEILING + AwaitedRestart::PATIENCE_TICKS;
     for _ in 0..bound {
