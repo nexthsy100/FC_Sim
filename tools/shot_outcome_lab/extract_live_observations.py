@@ -17,14 +17,27 @@ PAIR_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)")
 NUMBER_RE = re.compile(r"^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$")
 
 
-def parse_line(line: str) -> dict | None:
+def parse_line(line: str, source_file: str = "", fixture_id: str | None = None) -> dict | None:
     match = EVENT_RE.search(line)
     if not match:
         return None
     values = dict(PAIR_RE.findall(match.group(2)))
     if not values.get("shot_id"):
         return None
-    return {"event": match.group(1), **values}
+    return {
+        "event": match.group(1),
+        "source_file": source_file,
+        "fixture_id": fixture_id,
+        **values,
+    }
+
+
+def shot_key(record: dict) -> tuple[str, str, str]:
+    return (
+        str(record.get("source_file") or ""),
+        str(record.get("fixture_id") or ""),
+        str(record["shot_id"]),
+    )
 
 
 def numeric_values(record: dict) -> dict[str, float]:
@@ -55,14 +68,14 @@ def field_means(records: list[dict], fields: tuple[str, ...]) -> dict:
 def aggregate(records: list[dict], source_files: list[str]) -> dict:
     grouped: dict[str, list[dict]] = defaultdict(list)
     result_counts: dict[str, Counter] = defaultdict(Counter)
-    shots: dict[str, set[str]] = defaultdict(set)
+    shots: dict[tuple[str, str, str], set[str]] = defaultdict(set)
     sums: dict[str, Counter] = defaultdict(Counter)
     counts: dict[str, Counter] = defaultdict(Counter)
 
     for record in records:
         event = record["event"]
         grouped[event].append(record)
-        shots[record["shot_id"]].add(event)
+        shots[shot_key(record)].add(event)
         if record.get("result"):
             result_counts[event][record["result"]] += 1
         for key, value in numeric_values(record).items():
@@ -79,11 +92,11 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
     }
     save_records = grouped.get("SAVE", [])
     handling_records = grouped.get("HANDLING", [])
-    save_ids = {record["shot_id"] for record in save_records}
-    handling_ids = {record["shot_id"] for record in handling_records}
+    save_ids = {shot_key(record) for record in save_records}
+    handling_ids = {shot_key(record) for record in handling_records}
     joined_ids = save_ids.intersection(handling_ids)
-    joined_save = [record for record in save_records if record["shot_id"] in joined_ids]
-    joined_handling = [record for record in handling_records if record["shot_id"] in joined_ids]
+    joined_save = [record for record in save_records if shot_key(record) in joined_ids]
+    joined_handling = [record for record in handling_records if shot_key(record) in joined_ids]
     input_fields = (
         "minute", "distance", "condition_pct", "pressure5", "pressure10",
         "pressure24", "shot_clarity", "finishing_skill", "technique_skill",
@@ -125,6 +138,7 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
         },
         "shot_join_coverage": {
             "unique_shots": len(shots),
+            "join_key": "source_file+fixture_id+shot_id",
             "shots_with_input": sum("INPUT" in events for events in shots.values()),
             "shots_with_save_physics": sum("SAVE" in events for events in shots.values()),
             "shots_with_handling": sum("HANDLING" in events for events in shots.values()),
@@ -146,7 +160,7 @@ def self_test() -> None:
         "INFO SHOT_OUTCOME_SAVE shot_id=7:101 shooter=8 goalkeeper=10 minute=20 goalkeeper_condition_pct=0.75 goalkeeper_jadedness=0.2 ball_speed=3 ball_x=1 ball_y=2 ball_z=0 goalkeeper_x=3 goalkeeper_y=4 goalkeeper_z=0 goal_x=100 goal_y=0 strike_x=10 strike_y=20 strike_z=0 seen_x=12 seen_y=22 seen_z=0 reach_gap=2 reach=5 reach_ratio=0.4 ready=0.7 scaled_reflexes=0.6 scaled_handling=0.55 scaled_concentration=0.6 scaled_punching=0.5 scaled_strength=0.55 speed_penalty=0.1 settle=0.2 goalkeeper_skill=0.6 shooter_threat=0.5 environment_handling_delta=0 on_frame=true deflected=false physics_save_probability=0.7 physics_roll=0.2 result=CONTACT_SAVE",
         "INFO SHOT_OUTCOME_HANDLING shot_id=7:101 goalkeeper=10 result=HOWLER shot_power_norm=0.2 reach_stretch=0.4 hands=1 skid=1 hold_difficulty=0.3 scaled_handling=0.55 scaled_concentration=0.6 scaled_punching=0.5 scaled_strength=0.55 scaled_reflexes=0.6 appetite=0 lapse_probability=0.05 lapse_roll=0.01 lapsed=true howler_roll=0.01 catch_probability=0.6 safe_share=0.7 safe_parry_probability=0.2 spill_probability=0.2 p_catch=0.0 p_safe=0.0",
     ]
-    records = [record for line in lines if (record := parse_line(line))]
+    records = [record for line in lines if (record := parse_line(line, "self-test.log", "fixture-1"))]
     result = aggregate(records, ["self-test.log"])
     assert result["observation_counts"]["INPUT"] == 1
     assert result["observation_counts"]["SAVE"] == 2
@@ -182,9 +196,13 @@ def main() -> int:
         if not path.is_file():
             continue
         used_files.append(str(path))
+        current_fixture_id = None
         with path.open("r", encoding="utf-8-sig", errors="replace") as stream:
             for line in stream:
-                record = parse_line(line)
+                fixture_match = FIXTURE_RE.search(line)
+                if fixture_match:
+                    current_fixture_id = fixture_match.group(1)
+                record = parse_line(line, str(path), current_fixture_id)
                 if record is not None:
                     records.append(record)
 
