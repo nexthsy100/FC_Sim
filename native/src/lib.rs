@@ -1088,7 +1088,9 @@ impl log::Log for ShotOutcomeLogBridge {
             return;
         }
         let message = record.args().to_string();
-        if message.starts_with("SHOT_OUTCOME_") {
+        if !FC_SIM_QUIET_SCHEDULE_LOGS.with(|quiet| quiet.get())
+            && message.starts_with("SHOT_OUTCOME_")
+        {
             println!("[{}] {}", record.level(), message);
         }
     }
