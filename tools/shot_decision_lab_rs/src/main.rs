@@ -661,21 +661,21 @@ mod tests {
 
     #[test]
     fn live_gate_model_parses_production_predicates() {
-        let (better, _, _) = parse_input(&gate_row(240.0, 120.0, true, 160.0, false))
+        let (better, _, _, _) = parse_input(&gate_row(240.0, 120.0, true, 160.0, false))
             .expect("better-placed scenario parses");
         assert!(better.better_placed);
         assert!(!better.release_eligible);
 
-        let (marked, _, _) = parse_input(&gate_row(240.0, 120.0, false, 160.0, false))
+        let (marked, _, _, _) = parse_input(&gate_row(240.0, 120.0, false, 160.0, false))
             .expect("marked-outlet scenario parses");
         assert!(!marked.better_placed);
 
-        let (release, _, _) = parse_input(&gate_row(150.0, 150.0, false, 160.0, true))
+        let (release, _, _, _) = parse_input(&gate_row(150.0, 150.0, false, 160.0, true))
             .expect("pressured release scenario parses");
         assert!(!release.better_placed);
         assert!(release.release_eligible);
 
-        let (backward, _, _) = parse_input(&gate_row(150.0, 174.0, false, 160.0, true))
+        let (backward, _, _, _) = parse_input(&gate_row(150.0, 174.0, false, 160.0, true))
             .expect("backward outlet scenario parses");
         assert!(!backward.release_eligible);
     }
