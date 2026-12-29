@@ -30,7 +30,7 @@ if errorlevel 1 (
 )
 
 echo [3/5] Shared production Rust math unit tests
-cargo test --manifest-path vendor\open-football\Cargo.toml -p core shot_decision_math
+cargo test --manifest-path vendor\open-football\Cargo.toml -p core --features match-logs shot_decision_math
 if errorlevel 1 (
   set "CODE=!errorlevel!"
   echo [FAIL] STAGE=SHARED_RUST_UNIT_TESTS EXIT_CODE=!CODE!
