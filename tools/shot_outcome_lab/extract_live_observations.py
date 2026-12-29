@@ -194,7 +194,7 @@ def self_test() -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", nargs="*", help="log files; defaults to *.txt and *.log in Log/")
-    parser.add_argument("--output", default="Log/shot_outcome_live_observation_averages.json")
+    parser.add_argument("--output", default="Log/shot_outcome_live_observation_averages_log_bridge.json")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
