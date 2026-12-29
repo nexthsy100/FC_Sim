@@ -177,11 +177,25 @@ impl ShotDecisionMath {
     }
 
     #[inline]
+    pub fn bar_shape(spread: f32, range_ease: f32) -> f32 {
+        Self::RELIEF_REFERENCE_BASE + spread * 0.24 - range_ease
+    }
+
+    #[inline]
+    pub fn bar_level(shot_bar_base: f32) -> f32 {
+        shot_bar_base / Self::RELIEF_REFERENCE_BASE
+    }
+
+    #[inline]
+    pub fn threshold_floor(shot_bar_base: f32, population: f32) -> f32 {
+        Self::LONG_RANGE_FLOOR * Self::bar_level(shot_bar_base) * population
+    }
+
+    #[inline]
     pub fn threshold(spread: f32, range_ease: f32, shot_bar_base: f32, population: f32) -> f32 {
-        let shape = Self::RELIEF_REFERENCE_BASE + spread * 0.24 - range_ease;
-        let level = shot_bar_base / Self::RELIEF_REFERENCE_BASE;
-        (shape * level * population)
-            .max(Self::LONG_RANGE_FLOOR * level * population)
+        let shape = Self::bar_shape(spread, range_ease);
+        let level = Self::bar_level(shot_bar_base);
+        (shape * level * population).max(Self::threshold_floor(shot_bar_base, population))
     }
 
     #[inline]
