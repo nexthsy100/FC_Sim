@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from collections import Counter
 
 DISTANCE_BANDS = (
     ("CLOSE", (42.0, 62.0, 82.0, 98.0)),
@@ -74,6 +75,9 @@ def main() -> int:
         for row in rows:
             stream.write(json.dumps(row, separators=(",", ":"), sort_keys=True) + "\n")
     print(f"[PASS] SYNTHETIC_SCENARIOS={len(rows)}")
+    print(f"[INFO] RELEASE_ELIGIBLE={sum(row['release_eligible'] for row in rows)}")
+    print(f"[INFO] BETTER_PLACED={sum(row['better_placed'] for row in rows)}")
+    print(f"[INFO] SCENARIO_CLASSES={dict(sorted(Counter(row['scenario_class'] for row in rows).items()))}")
     print("[INFO] SOURCE=DETERMINISTIC_SYNTHETIC_NOT_MATCH_TELEMETRY")
     print("[INFO] STRATA=DISTANCExRELEASE_GATExQUALITYxPRESSURExCOMPOSURE")
     print(f"[INFO] INPUT={path}")
