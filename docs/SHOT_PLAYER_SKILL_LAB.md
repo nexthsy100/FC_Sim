@@ -57,8 +57,9 @@ Outputs:
 
 The opportunity matrix is deliberately synthetic and controlled, not
 match telemetry. It isolates how actual player attributes change decisions
-under the same geometry, pressure, first-time, sprint, release-gate and
-match-settle conditions. The Rust Appetite/bar/outcome calculation and pure pass-gate predicates use
+under the same geometry, pressure, first-time, sprint, live pass-gate inputs
+and match-settle conditions. The 480 cases include a 20m sample to exercise
+the pressured-release distance window. The Rust Appetite/bar/outcome calculation and pure pass-gate predicates use
 the shared production math.
 
 ## Limits
