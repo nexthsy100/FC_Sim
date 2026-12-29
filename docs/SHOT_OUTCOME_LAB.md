@@ -39,6 +39,10 @@ These must be captured from a real engine state snapshot or built through a dete
 
 The Rust decision replay carries each source `opportunity_key` into `shot_decision_opportunities.csv`, rejecting missing or duplicate keys. The input audit also checks uniqueness before outcome processing.
 
+The CI workflow runs a focused `epl_reference` replay over the generated corpus and then executes `join_decision_matchups.py`. The join uses `opportunity_key` to recover the source player, then attaches the player's reference fixture and opponent-GK row. It verifies exact key coverage and never uses CSV row order. If multiple profiles are exported, the natural key is `(profile, opportunity_key)`.
+
+The resulting `shot_outcome_joined_opportunities.csv` contains the decision result, player/team identity, fixture, opponent club, and goalkeeper identity/status. Unresolved keeper statuses remain explicit; they are not replaced with a guessed player.
+
 ## Outcome semantics
 
 Keep expected goals (xG) separate from sampled goals. A Bernoulli draw from xG may be used only as a labelled population-conversion proxy; it is not an engine-equivalent save / block / off-target classification. A genuine engine-equivalent replay must call production shooter and goalkeeper profiles with required match context.
