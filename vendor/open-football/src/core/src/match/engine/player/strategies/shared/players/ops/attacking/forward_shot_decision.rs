@@ -7626,7 +7626,7 @@ impl<'a> ForwardShot<'a> {
                 self.ctx.player.id, self.tag, self.distance, appetite.value,
                 bar.threshold, bar.better_placed, outlet_id, margin, 0,
             );
-            let diag_range_ease = if bar.better_placed { 0.0 } else { self.speculative_ease().max(self.close_ease()) };
+            let diag_range_ease = if bar.better_placed { 0.0 } else { self.range_ease() };
             let desire = self.desire();
             let shots_so_far = self.ctx.memory().shots_taken;
             let shot_history = if shots_so_far > 14 {
@@ -7678,7 +7678,7 @@ impl<'a> ForwardShot<'a> {
             } else {
                 1.0
             };
-            let mut range_ease = self.speculative_ease().max(self.close_ease());
+            let mut range_ease = self.range_ease();
             if ShotDecisionMath::outcome(appetite.value, bar.threshold, bar.better_placed, false) == ShotRollOutcome::Pass {
                 range_ease = 0.0;
             }
@@ -7922,7 +7922,7 @@ impl<'a> ForwardShot<'a> {
                         (1.0 - (self.ctx.memory().shots_taken - 14) as f32 * 0.04).clamp(0.35, 1.0)
                     } else { 1.0 },
                     self.spread(),
-                    if bar.better_placed { 0.0 } else { self.speculative_ease().max(self.close_ease()) },
+                    if bar.better_placed { 0.0 } else { self.range_ease() },
                     bar.threshold, appetite.value - bar.threshold,
                     self.profile.expected_xg(self.distance, self.ctx.player().has_clear_shot()),
                     self.pressure, immediate_pressure, self.sight_angle_quality,
