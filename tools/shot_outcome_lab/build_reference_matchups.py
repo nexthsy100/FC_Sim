@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Build deterministic player-to-opponent-GK reference matchups from FC_Sim data.
+
+The source lineups are explicitly review-only/provisional. These are reference
+fixture assignments for offline experiments, not confirmed matchday lineups.
+No shot geometry, pressure, fatigue, or keeper position is inferred here.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+from pathlib import Path
+
+DEFAULT_ROSTER = "data/k_league_2027/runtime_players.json"
+DEFAULT_LINEUPS = "docs/data/k_league_2027/provisional_team_lineups_review.json"
+DEFAULT_SCHEDULE = "data/k_league_2027/season_schedule_2027.json"
+DEFAULT_OUTPUT = "Log/shot_outcome_reference_matchups.csv"
+FIELDS = [
+    "player_id", "player_name", "player_position", "attacking_club_id",
+    "reference_fixture_id", "fixture_date", "competition_id", "round_number",
+    "opponent_club_id", "opponent_goalkeeper_id", "opponent_goalkeeper_name",
+    "matchup_source_status", "matchup_mode",
+]
+
+
+def build_matchups(roster: dict, lineups: dict, schedule: dict) -> list[dict]:
+    players = roster.get("players")
+    teams = lineups.get("teams")
+    fixtures = schedule.get("fixtures")
+    if not isinstance(players, list) or not isinstance(teams, list) or not isinstance(fixtures, dict):
+        raise ValueError("roster, lineup review, or schedule schema is invalid")
+    status = lineups.get("status", "")
+    if status != "REVIEW_ONLY_NOT_APPLIED_TO_RUNTIME_DATABASE":
+        raise ValueError(f"unexpected lineup status; refusing to treat as reviewed reference data: {status!r}")
+
+    team_by_id = {}
+    for team in teams:
+        club_id = str(team.get("club_id", ""))
+        if not club_id or club_id in team_by_id:
+            raise ValueError(f"missing or duplicate lineup club_id: {club_id!r}")
+        keepers = [p for p in team.get("players", []) if p.get("slot") == "GK"]
+        if len(keepers) != 1:
+            raise ValueError(f"{club_id}: expected exactly one provisional GK, found {len(keepers)}")
+        team_by_id[club_id] = (team, keepers[0])
+
+    scheduled = [f for f in fixtures.values() if f.get("status") == "scheduled"]
+    first_fixture = {}
+    for fixture in sorted(scheduled, key=lambda f: (
+        int(f.get("round_number", 9999)), str(f.get("date", "")), str(f.get("fixture_id", ""))
+    )):
+        for club_id, opponent_id in (
+            (fixture.get("home_club_id"), fixture.get("away_club_id")),
+            (fixture.get("away_club_id"), fixture.get("home_club_id")),
+        ):
+            if club_id and club_id not in first_fixture:
+                first_fixture[club_id] = (fixture, opponent_id)
+
+    roster_by_id = {str(p.get("player_id")): p for p in players if p.get("player_id") is not None}
+    rows = []
+    seen = set()
+    for player in sorted(players, key=lambda p: str(p.get("player_id", ""))):
+        player_id = str(player.get("player_id", ""))
+        club_id = str(player.get("club_id", ""))
+        if not player_id or player_id in seen:
+            raise ValueError(f"missing or duplicate roster player_id: {player_id!r}")
+        seen.add(player_id)
+        if club_id not in team_by_id:
+            raise ValueError(f"{player_id}: no provisional lineup for club {club_id!r}")
+        if club_id not in first_fixture:
+            raise ValueError(f"{club_id}: no scheduled fixture found")
+        fixture, opponent_id = first_fixture[club_id]
+        if opponent_id not in team_by_id:
+            raise ValueError(f"{fixture.get('fixture_id')}: no lineup for opponent {opponent_id!r}")
+        opponent_team, keeper = team_by_id[opponent_id]
+        keeper_id = str(keeper.get("player_id", ""))
+        roster_keeper = roster_by_id.get(keeper_id)
+        if not keeper_id or roster_keeper is None:
+            raise ValueError(f"{opponent_id}: provisional GK {keeper_id!r} is not in runtime roster")
+        if str(roster_keeper.get("club_id")) != opponent_id or str(roster_keeper.get("position", "")).upper() != "GK":
+            raise ValueError(f"{opponent_id}: lineup GK {keeper_id} does not match runtime roster club/position")
+        rows.append({
+            "player_id": player_id,
+            "player_name": player.get("name", ""),
+            "player_position": player.get("position", ""),
+            "attacking_club_id": club_id,
+            "reference_fixture_id": fixture.get("fixture_id", ""),
+            "fixture_date": fixture.get("date", ""),
+            "competition_id": fixture.get("competition_id", ""),
+            "round_number": fixture.get("round_number", ""),
+            "opponent_club_id": opponent_id,
+            "opponent_goalkeeper_id": keeper_id,
+            "opponent_goalkeeper_name": keeper.get("name", ""),
+            "matchup_source_status": status,
+            "matchup_mode": "FIRST_SCHEDULED_FIXTURE_REFERENCE_NOT_LIVE_MATCH",
+        })
+    return rows
+
+
+def self_test() -> None:
+    roster = {"players": [
+        {"player_id": "A1", "club_id": "A", "name": "Attacker", "position": "FW"},
+        {"player_id": "B1", "club_id": "B", "name": "Keeper", "position": "GK"},
+    ]}
+    lineups = {"status": "REVIEW_ONLY_NOT_APPLIED_TO_RUNTIME_DATABASE", "teams": [
+        {"club_id": "A", "players": [{"slot": "GK", "player_id": "A1", "name": "Attacker"}]},
+        {"club_id": "B", "players": [{"slot": "GK", "player_id": "B1", "name": "Keeper"}]},
+    ]}
+    schedule = {"fixtures": {"F1": {"fixture_id": "F1", "status": "scheduled",
+        "home_club_id": "A", "away_club_id": "B", "date": "2027-01-01",
+        "competition_id": "K1", "round_number": 1}}}
+    rows = build_matchups(roster, lineups, schedule)
+    assert len(rows) == 2
+    assert rows[0]["opponent_goalkeeper_id"] == "B1"
+    assert rows[1]["opponent_goalkeeper_id"] == "A1"
+    assert rows[0]["matchup_mode"] == "FIRST_SCHEDULED_FIXTURE_REFERENCE_NOT_LIVE_MATCH"
+    print("[PASS] deterministic fixture-to-opponent-GK mapping")
+    print("[PASS] lineup review-only provenance retained")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--roster", default=DEFAULT_ROSTER)
+    parser.add_argument("--lineups", default=DEFAULT_LINEUPS)
+    parser.add_argument("--schedule", default=DEFAULT_SCHEDULE)
+    parser.add_argument("--output", default=DEFAULT_OUTPUT)
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        self_test()
+        return 0
+    roster = json.loads(Path(args.roster).read_text(encoding="utf-8-sig"))
+    lineups = json.loads(Path(args.lineups).read_text(encoding="utf-8-sig"))
+    schedule = json.loads(Path(args.schedule).read_text(encoding="utf-8-sig"))
+    rows = build_matchups(roster, lineups, schedule)
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+    print(f"[PASS] ROSTER_PLAYERS={len(roster['players'])}")
+    print(f"[PASS] MATCHUP_ROWS={len(rows)}")
+    print(f"[PASS] CLUBS={len({r['attacking_club_id'] for r in rows})}")
+    print("[INFO] MATCHUP_MODE=FIRST_SCHEDULED_FIXTURE_REFERENCE_NOT_LIVE_MATCH")
+    print(f"[INFO] LINEUP_STATUS={lineups['status']}")
+    print("[INFO] SHOT_GEOMETRY_PRESSURE_CONDITION=NOT_INFERRED")
+    print("[INFO] MATCH_SIMULATION=NOT_RUN")
+    print(f"[PASS] OUTPUT={output}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
