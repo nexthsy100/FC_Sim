@@ -3602,12 +3602,13 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         // repositioning gate used by the live UI is completed. Batch/offline
         // fixtures must drive that gate explicitly or they remain at 45'.
         let snapshot_before_advance = session.snapshot();
-        if !halftime_transition_complete
-            && snapshot_before_advance.match_clock_ms
-                >= open_football_core::r#match::engine::MATCH_HALF_TIME_MS
-        {
-            fc_print!("[FC_Sim][NativeEngineStage] stage=HALFTIME_MOVEMENT_BEGIN fixture_id={} match_clock_ms={} period={}",
-                fixture_id, snapshot_before_advance.match_clock_ms, snapshot_before_advance.period);
+        // The clock can reach 45' before PeriodRunner has finalized the
+        // first half and LiveMatchSession has swapped ends/set its halftime
+        // gate. Only half_time_waiting is the authoritative transition signal.
+        if !halftime_transition_complete && snapshot_before_advance.half_time_waiting {
+            fc_print!("[FC_Sim][NativeEngineStage] stage=HALFTIME_MOVEMENT_BEGIN fixture_id={} match_clock_ms={} period={} half_time_waiting={}",
+                fixture_id, snapshot_before_advance.match_clock_ms, snapshot_before_advance.period,
+                snapshot_before_advance.half_time_waiting);
             let mut movement_complete = false;
             while !movement_complete {
                 halftime_movement_chunks = halftime_movement_chunks.saturating_add(1);
