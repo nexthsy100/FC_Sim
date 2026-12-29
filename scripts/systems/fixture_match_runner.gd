@@ -51,6 +51,7 @@ func configure(runtime: Object) -> bool:
 	var required_methods := [
 		"preview_fixture_lineup",
 		"simulate_fixture_match_data",
+		"simulate_scheduled_fixture_match_data",
 		"begin_live_fixture",
 		"advance_live_fixture",
 		"advance_half_time_movement",
