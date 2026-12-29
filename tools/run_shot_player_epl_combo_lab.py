@@ -61,13 +61,14 @@ def read_player_index(path: Path) -> list[dict]:
     players: list[dict] = []
     current_id = None
     row_count = 0
+    row_index = 0
     with path.open("r", encoding="utf-8-sig") as stream:
         for line_no, line in enumerate(stream, 1):
             if not line.strip():
                 continue
             row = json.loads(line)
             pid = str(row.get("player_id", ""))
-            if (line_no - 1) % SCENARIOS_PER_PLAYER == 0:
+            if row_index % SCENARIOS_PER_PLAYER == 0:
                 if current_id is not None and row_count != SCENARIOS_PER_PLAYER:
                     raise ValueError(f"{current_id}: expected {SCENARIOS_PER_PLAYER} input rows, got {row_count}")
                 players.append({
@@ -78,6 +79,7 @@ def read_player_index(path: Path) -> list[dict]:
             elif pid != current_id:
                 raise ValueError("input rows must be grouped in contiguous 480-row player blocks")
             row_count += 1
+            row_index += 1
     if not players or row_count != SCENARIOS_PER_PLAYER:
         raise ValueError("input corpus has an incomplete final player block")
     return players
