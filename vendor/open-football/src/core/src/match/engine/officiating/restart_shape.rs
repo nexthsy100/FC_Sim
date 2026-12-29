@@ -217,6 +217,9 @@ impl RestartShape {
                 Self::free_kick(players, taker, spot, goal, field_height)
             }
             PassOriginRestart::Penalty => Self::penalty(players, taker, spot, goal, field_height),
+            PassOriginRestart::GoalKick => {
+                Self::goal_kick(players, taker, spot, goal, field_width, field_height)
+            }
             PassOriginRestart::ThrowIn => {
                 Self::throw_in(players, taker, spot, goal, field_width, field_height)
             }
@@ -231,6 +234,50 @@ impl RestartShape {
         players
             .iter()
             .filter(move |p| p.team_id != taker.team_id && !p.off_pitch)
+    }
+
+    /// A goal kick is staged as one dead-ball picture: every on-pitch
+    /// player is held at a deterministic station, while opponents still
+    /// inside the defending goal area are moved beyond its front edge.
+    /// The taker is placed separately by the engine's restart teleport.
+    fn goal_kick(
+        players: &[MatchPlayer],
+        taker: &MatchPlayer,
+        _spot: Vector3<f32>,
+        goal: Vector3<f32>,
+        field_width: f32,
+        field_height: f32,
+    ) -> Vec<RestartStation> {
+        let own_goal_x = if goal.x > field_width * 0.5 {
+            0.0
+        } else {
+            field_width
+        };
+        players
+            .iter()
+            .filter(|p| p.id != taker.id && !p.off_pitch)
+            .map(|p| {
+                let position = if p.team_id != taker.team_id {
+                    Self::outside_goal_area(
+                        p.position,
+                        own_goal_x,
+                        field_width,
+                        field_height,
+                    )
+                    .unwrap_or(p.position)
+                } else {
+                    p.position
+                };
+                RestartStation {
+                    player_id: p.id,
+                    position: Vector3::new(
+                        position.x.clamp(0.0, field_width),
+                        position.y.clamp(0.0, field_height),
+                        0.0,
+                    ),
+                }
+            })
+            .collect()
     }
 
     fn free_kick(
