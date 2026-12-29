@@ -1,6 +1,7 @@
 #[cfg(feature = "match-logs")]
 use self::time_band_diag::TimeBandDiag;
 use crate::r#match::MatchPlayerLite;
+use crate::shot_decision_math::{ShotDecisionMath, ShotRollOutcome};
 use crate::r#match::PlayerSide;
 use crate::r#match::StateProcessingContext;
 use crate::r#match::engine::goal::GOAL_WIDTH;
@@ -7401,10 +7402,7 @@ impl<'a> ForwardShot<'a> {
         // …and a ball he has only just received, struck before it is under
         // control. See `Poise::first_time`.
         let first_time = Poise::first_time(ctx);
-        ((1.0 - stretched * STRETCH_COST)
-            * (0.80 + physical_balance * 0.20)
-            * (1.0 - first_time * FIRST_TIME_COST))
-            .clamp(0.0, 1.0)
+        ShotDecisionMath::poise(stretched, physical_balance, first_time)
     }
 
     /// How big the goal looks, what is in the way, and the through-on-goal
@@ -7421,40 +7419,16 @@ impl<'a> ForwardShot<'a> {
         // inside the player's comfortable range, so distance was handled
         // NOWHERE inside it, and the only term left with any range in it was
         // the corridor, which gets WORSE the closer you are to goal.
-        let target_size = self
-            .sight_angle_clarity
-            .clamp(0.0, 1.0)
-            .powf(TARGET_SIZE_WEIGHT);
-        // Bodies in the corridor are a DISCOUNT, not a veto.
-        //
-        // A shot through traffic is a worse choice than a shot at an open
-        // net, and the model should say so — but as `lane^0.55` it said far
-        // more than that: corridor clarity measures 0.380 at <6 m against
-        // 0.935 beyond 30 m, so the term swung the appetite by 2.5× in the
-        // direction of shooting from range.
-        // …and the size of the discount depends on how long the ball is in
-        // front of the bodies. See `CORRIDOR_FLOOR_NEAR`.
-        let corridor_floor = {
-            let near = 1.0 - (self.distance / CORRIDOR_FLOOR_SPAN).clamp(0.0, 1.0);
-            CORRIDOR_FLOOR_FAR + (CORRIDOR_FLOOR_NEAR - CORRIDOR_FLOOR_FAR) * near
-        };
-        let corridor = corridor_floor + (1.0 - corridor_floor) * self.sight_corridor_clarity;
-
-        // ── HE IS THROUGH ON GOAL ─────────────────────────────────────────
-        //
-        // `GoalSight::cover` answers "has the defence been beaten" — 0.0 when
-        // nothing but the goalkeeper stands between this player and the net.
-        // It is computed on every tick of every possession and, until now,
-        // **read by nothing at all**.
-        let clear_run = 1.0 + (1.0 - self.sight_cover).clamp(0.0, 1.0) * THROUGH_ON_GOAL_LIFT;
-        (target_size
-            * self.sight_angle_quality.powf(0.45)
-            * corridor
-            * self.reach
-            * self.poise
-            * clear_run
-            * (1.0 + self.pressure * 0.30))
-            .clamp(0.0, 1.0)
+        ShotDecisionMath::urge(
+            self.distance,
+            self.sight_angle_clarity,
+            self.sight_angle_quality,
+            self.sight_corridor_clarity,
+            self.reach,
+            self.poise,
+            self.sight_cover,
+            self.pressure,
+        )
     }
 
     /// Whether he fancies it: flair, composure and execution, centred on 1.0.
@@ -7479,59 +7453,53 @@ impl<'a> ForwardShot<'a> {
     /// game at kick-off.
     fn situational(&self) -> f32 {
         // ── The state of the game ─────────────────────────────────────────
-        let mut situational = 1.0_f32;
-        if let Some(side) = self.ctx.player.side {
-            let opp_side = match side {
-                PlayerSide::Left => PlayerSide::Right,
-                PlayerSide::Right => PlayerSide::Left,
+        let (opponent_recently_conceded, own_recently_conceded) =
+            if let Some(side) = self.ctx.player.side {
+                let opponent_side = match side {
+                    PlayerSide::Left => PlayerSide::Right,
+                    PlayerSide::Right => PlayerSide::Left,
+                };
+                (
+                    self.ctx.context.conceded_recently(opponent_side, 333),
+                    self.ctx.context.conceded_recently(side, 250),
+                )
+            } else {
+                (false, false)
             };
-            // Match-clock ticks are 180 ms each: 333 ticks ≈ 60 s,
-            // and 250 ticks = 45 s, preserving the original reset windows.
-            if self.ctx.context.conceded_recently(opp_side, 333) {
-                situational *= 0.85;
-            }
-            if self.ctx.context.conceded_recently(side, 250) {
-                situational *= 0.78;
-            }
-        }
-        let settle_window: u64 = ShotBarPopulation::fc_sim_live_shot_settle_ms();
-        if self.ctx.context.total_match_time < settle_window {
-            let progress = self.ctx.context.total_match_time as f32 / settle_window.max(1) as f32;
-            situational *= 0.55 + 0.45 * progress;
-        }
-        situational
+        ShotDecisionMath::situational_factor(
+            self.ctx.context.total_match_time,
+            ShotBarPopulation::fc_sim_live_shot_settle_ms(),
+            opponent_recently_conceded,
+            own_recently_conceded,
+        )
     }
 
     /// The plan's appetite — protecting a lead never changes whether a
     /// chance is taken.
     fn desire(&self) -> f32 {
         // ── Do we want a goal? ────────────────────────────────────────────
-        let risk = self.ctx.team().plan_risk().clamp(0.0, 1.0);
-        let speculative = (self.distance / self.striking_range.max(1.0)).clamp(0.0, 1.0);
-        (1.0 + (risk - 0.5) * (DESIRE_NEAR + (DESIRE_FAR - DESIRE_NEAR) * speculative))
-            .clamp(0.55, 1.45)
+        ShotDecisionMath::desire(
+            self.distance,
+            self.striking_range,
+            self.ctx.team().plan_risk(),
+        )
     }
 
     fn appetite(&self) -> ShotAppetite {
         let urge = self.urge();
-        // Selection SHARPENS rather than shifts. A discerning forward's
-        // appetite falls away faster on a poor look and holds up on a good
-        // one; a rash one is flatter across the board.
-        let discernment = (1.0 + (self.selection - 0.5) * 0.9).clamp(0.55, 1.45);
-        let mut appetite = urge.powf(discernment);
         let boldness = self.temperament();
-        appetite *= boldness;
         let situational = self.situational();
-        appetite *= situational;
-        appetite *= self.desire();
-
-        // ── Team-mates demand the ball ────────────────────────────────────
-        // A social force, not a quality filter: defenders key on the man who
-        // has shot all afternoon and his own side stop giving it to him.
+        let desire = self.desire();
         let shots_so_far = self.ctx.memory().shots_taken;
-        if shots_so_far > 14 {
-            appetite *= (1.0 - (shots_so_far - 14) as f32 * 0.04).clamp(0.35, 1.0);
-        }
+        let shot_history = ShotDecisionMath::shot_history(shots_so_far);
+        let appetite = ShotDecisionMath::appetite(
+            urge,
+            self.selection,
+            boldness,
+            situational,
+            desire,
+            shot_history,
+        );
 
         ShotAppetite {
             value: appetite,
@@ -7664,14 +7632,12 @@ impl<'a> ForwardShot<'a> {
         // reliefs carries its own magnitude — so it is subtracted directly
         // rather than scaled by a shared constant. The whole assembled bar is
         // then scaled, and that is what makes `SHOT_BAR_BASE` a usable knob.
-        let shape = RELIEF_REFERENCE_BASE + spread * 0.24 - range_ease;
-        let level = ShotBarPopulation::base() / RELIEF_REFERENCE_BASE;
-        // …and the whole thing is then priced against the standard of
-        // football being played, so the bar means the same thing in the
-        // fourth tier as it does in the Champions League. See
-        // `ShotBarPopulation`, which is where the divisional spread lives.
-        let population = ShotBarPopulation::scale(self.ctx);
-        (shape * level * population).max(LONG_RANGE_FLOOR * level * population)
+        ShotDecisionMath::threshold(
+            spread,
+            range_ease,
+            ShotBarPopulation::base(),
+            ShotBarPopulation::scale(self.ctx),
+        )
     }
 
     fn decide(&self) -> ShotDecision {
