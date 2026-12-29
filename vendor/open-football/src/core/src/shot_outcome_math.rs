@@ -5,7 +5,7 @@
 //! the exact save-model terms measured by the live trajectory/reach path; it
 //! never invents a scalar `shot_difficulty` from distance or player ratings.
 
-use crate::r#match::engine::ball::ball::contest::save::SaveModel;
+use crate::r#match::engine::ball::ball::contest::save::{SaveHandlingInputs, SaveModel};
 use crate::r#match::MatchPlayer;
 use crate::r#match::player::strategies::players::{ShotSkillInputs, ShotSkillProfile};
 use crate::r#match::player::strategies::players::ops::skill_composites as sc;
@@ -22,6 +22,33 @@ pub struct LiveSaveModelInputs {
     pub shooter_threat: f32,
     /// Match environment goalkeeper-handling modifier.
     pub environment_handling_delta: f32,
+}
+
+/// Observed post-contact inputs. These are averages of actual SaveModel
+/// observations, not guessed values from player ratings.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LiveHandlingInputs {
+    pub shot_power_norm: f32,
+    pub reach_stretch: f32,
+    pub scaled_handling: f32,
+    pub scaled_concentration: f32,
+    pub scaled_punching: f32,
+    pub scaled_strength: f32,
+    pub scaled_reflexes: f32,
+    pub skid: f32,
+    pub appetite: f32,
+    pub lapse_probability: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ShotHandlingResult {
+    pub conditional_catch_probability: f32,
+    pub conditional_safe_parry_probability: f32,
+    pub conditional_spill_probability: f32,
+    pub expected_held_probability: f32,
+    pub expected_safe_parry_probability: f32,
+    pub expected_spill_probability: f32,
+    pub expected_howler_probability: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,6 +70,8 @@ pub struct ShotOutcomeInput {
     pub on_target: Option<bool>,
     /// Must come from the live block resolver when a block occurred.
     pub blocked: Option<bool>,
+    /// Missing handling observations remain None; they are never imputed.
+    pub handling: Option<LiveHandlingInputs>,
     /// Controlled [0, 1) draw supplied by the caller for reproducibility.
     pub outcome_roll: f32,
 }
@@ -57,6 +86,8 @@ pub struct ShotOutcomeResult {
     pub goal_probability_on_target: f32,
     /// None when trajectory/block facts were not supplied.
     pub category: Option<ShotOutcomeCategory>,
+    /// None until real post-contact SaveModel inputs are supplied.
+    pub handling: Option<ShotHandlingResult>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,6 +95,7 @@ pub enum ShotOutcomeError {
     InvalidDistance,
     InvalidOutcomeRoll,
     InvalidSaveInputs,
+    InvalidHandlingInputs,
 }
 
 impl ShotOutcomeError {
@@ -72,6 +104,7 @@ impl ShotOutcomeError {
             Self::InvalidDistance => "distance must be finite and non-negative",
             Self::InvalidOutcomeRoll => "outcome_roll must be finite and in [0, 1)",
             Self::InvalidSaveInputs => "live save-model inputs are outside valid finite ranges",
+            Self::InvalidHandlingInputs => "live handling inputs are outside valid finite ranges",
         }
     }
 }
@@ -98,6 +131,28 @@ impl ShotOutcomeMath {
         blocked: Option<bool>,
         outcome_roll: f32,
     ) -> Result<ShotOutcomeResult, ShotOutcomeError> {
+        Self::evaluate_from_players_with_handling(
+            shooter,
+            goalkeeper,
+            shot_inputs,
+            save_inputs,
+            None,
+            on_target,
+            blocked,
+            outcome_roll,
+        )
+    }
+
+    pub fn evaluate_from_players_with_handling(
+        shooter: &MatchPlayer,
+        goalkeeper: &MatchPlayer,
+        shot_inputs: &ShotSkillInputs,
+        save_inputs: LiveSaveModelInputs,
+        handling_inputs: Option<LiveHandlingInputs>,
+        on_target: Option<bool>,
+        blocked: Option<bool>,
+        outcome_roll: f32,
+    ) -> Result<ShotOutcomeResult, ShotOutcomeError> {
         let shot_profile = ShotSkillProfile::from_player(shooter, shot_inputs);
         let goalkeeper_skill = sc::gk_shot_stopping(goalkeeper, shot_inputs.minute);
         let input = ShotOutcomeInput {
@@ -107,6 +162,7 @@ impl ShotOutcomeMath {
             goalkeeper_skill,
             on_target,
             blocked,
+            handling: handling_inputs,
             outcome_roll,
         };
         Self::evaluate_shot_outcome(&shot_profile, input)
@@ -166,12 +222,38 @@ impl ShotOutcomeMath {
         }),
         _ => None,
     };
+    let handling = if let Some(h) = input.handling {
+        let distribution = SaveModel::handling_distribution(SaveHandlingInputs {
+            shot_power_norm: h.shot_power_norm,
+            reach_stretch: h.reach_stretch,
+            scaled_handling: h.scaled_handling,
+            scaled_concentration: h.scaled_concentration,
+            scaled_punching: h.scaled_punching,
+            scaled_strength: h.scaled_strength,
+            scaled_reflexes: h.scaled_reflexes,
+            skid: h.skid,
+            appetite: h.appetite,
+            lapse_probability: h.lapse_probability,
+        });
+        Some(ShotHandlingResult {
+            conditional_catch_probability: distribution.catch_probability,
+            conditional_safe_parry_probability: distribution.safe_parry_probability,
+            conditional_spill_probability: distribution.spill_probability,
+            expected_held_probability: distribution.expected_held_probability,
+            expected_safe_parry_probability: distribution.expected_safe_parry_probability,
+            expected_spill_probability: distribution.expected_spill_probability,
+            expected_howler_probability: distribution.howler_probability,
+        })
+    } else {
+        None
+    };
 
     Ok(ShotOutcomeResult {
         xg,
         save_probability,
         goal_probability_on_target: 1.0 - save_probability,
         category,
+        handling,
     })
     }
 }
@@ -219,6 +301,18 @@ mod tests {
             goalkeeper_skill: 0.55,
             on_target: Some(true),
             blocked: Some(false),
+            handling: Some(LiveHandlingInputs {
+                shot_power_norm: 0.2,
+                reach_stretch: 0.4,
+                scaled_handling: 0.55,
+                scaled_concentration: 0.6,
+                scaled_punching: 0.5,
+                scaled_strength: 0.55,
+                scaled_reflexes: 0.6,
+                skid: 1.0,
+                appetite: 0.0,
+                lapse_probability: 0.05,
+            }),
             outcome_roll: 0.5,
         }
     }
@@ -231,6 +325,33 @@ mod tests {
         assert!((0.0..=1.0).contains(&result.goal_probability_on_target));
         assert!((result.save_probability + result.goal_probability_on_target - 1.0).abs() < 1e-6);
         assert!(matches!(result.category, Some(ShotOutcomeCategory::Save | ShotOutcomeCategory::Goal)));
+        let handling = result.handling.unwrap();
+        let total = handling.expected_held_probability
+            + handling.expected_safe_parry_probability
+            + handling.expected_spill_probability
+            + handling.expected_howler_probability;
+        assert!((total - 1.0).abs() < 1e-5);
+    }
+
+    #[test]
+    fn handling_distribution_uses_shared_live_save_model_formula() {
+        let baseline = ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), input()).unwrap();
+        let baseline_handling = baseline.handling.unwrap();
+        let mut stronger = input();
+        stronger.handling.as_mut().unwrap().scaled_handling = 0.9;
+        stronger.handling.as_mut().unwrap().scaled_punching = 0.9;
+        let stronger_handling = ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), stronger)
+            .unwrap().handling.unwrap();
+        assert!(stronger_handling.expected_held_probability > baseline_handling.expected_held_probability);
+        assert!(stronger_handling.expected_safe_parry_probability > baseline_handling.expected_safe_parry_probability);
+    }
+
+    #[test]
+    fn missing_handling_inputs_remain_missing_without_imputation() {
+        let mut value = input();
+        value.handling = None;
+        let result = ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), value).unwrap();
+        assert_eq!(result.handling, None);
     }
 
     #[test]
