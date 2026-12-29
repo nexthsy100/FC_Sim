@@ -23,7 +23,11 @@ REQUIRED_CONTEXT = (
     "shot_type", "minute", "condition_pct", "goalkeeper_condition_pct", "goalkeeper_jadedness",
     "pressure_count_5u", "pressure_count_10u",
     "shot_clarity", "has_clear_shot",
-    "is_sprinting_or_recent_sprint", "shot_difficulty",
+    "is_sprinting_or_recent_sprint", "on_target", "blocked",
+)
+SAVE_MODEL_INPUT_FIELDS = (
+    "reach_ratio", "speed_penalty", "settle", "goalkeeper_skill",
+    "shooter_threat", "environment_handling_delta",
 )
 SHOT_TYPES = {
     "FootOpenPlay", "Header", "Volley", "OneVOne", "Cutback",
@@ -61,8 +65,11 @@ def valid_context(row: dict) -> list[str]:
         elif key in {"minute", "pressure_count_5u", "pressure_count_10u"}:
             if not present_number(value) or float(value) < 0:
                 missing.append(key)
-        elif key in {"condition_pct", "goalkeeper_condition_pct", "shot_clarity", "shot_difficulty"}:
+        elif key in {"condition_pct", "goalkeeper_condition_pct", "shot_clarity"}:
             if not present_number(value) or not 0.0 <= float(value) <= 1.0:
+                missing.append(key)
+        elif key in {"on_target", "blocked"}:
+            if not isinstance(value, bool):
                 missing.append(key)
         elif key == "goalkeeper_jadedness":
             if not present_number(value) or not 0.0 <= float(value) <= 10000.0:
@@ -74,6 +81,18 @@ def valid_context(row: dict) -> list[str]:
             missing.append(key)
     if not present_number(row.get("distance")) or float(row.get("distance", -1)) < 0:
         missing.append("distance")
+    save_inputs = row.get("save_model_inputs")
+    if not isinstance(save_inputs, dict):
+        missing.append("save_model_inputs")
+    else:
+        for key in SAVE_MODEL_INPUT_FIELDS:
+            value = save_inputs.get(key)
+            if not present_number(value):
+                missing.append(f"save_model_inputs.{key}")
+        for key in ("reach_ratio", "goalkeeper_skill", "shooter_threat"):
+            value = save_inputs.get(key)
+            if present_number(value) and not 0.0 <= float(value) <= 1.0:
+                missing.append(f"save_model_inputs.{key}")
     return sorted(set(missing))
 
 
@@ -180,6 +199,7 @@ def prepare(input_path: Path, joined_path: Path, roster_path: Path,
                 "goalkeeper_id": joined["opponent_goalkeeper_id"],
                 "goalkeeper_source_attributes": keeper["source_attributes"],
                 "context": {name: row[name] for name in REQUIRED_CONTEXT},
+                "save_model_inputs": row["save_model_inputs"],
                 "distance": row["distance"],
                 "gk_distance": row.get("gk_distance"),
                 "matchup_provenance": "PROVISIONAL_REFERENCE_FIXTURE",
@@ -213,16 +233,29 @@ def self_test() -> None:
         "goalkeeper_condition_pct": 0.88, "goalkeeper_jadedness": 0,
         "pressure_count_5u": 1, "pressure_count_10u": 2,
         "shot_clarity": 0.8, "has_clear_shot": True,
-        "is_sprinting_or_recent_sprint": False, "shot_difficulty": 0.4,
+        "is_sprinting_or_recent_sprint": False, "on_target": True, "blocked": False,
+        "save_model_inputs": {"reach_ratio": 0.4, "speed_penalty": 0.08, "settle": 0.02,
+                              "goalkeeper_skill": 0.55, "shooter_threat": 0.5,
+                              "environment_handling_delta": 0.0},
         "distance": 88.0,
     }) == []
     missing = valid_context({"distance": 10})
-    assert set(missing) == set(REQUIRED_CONTEXT)
+    assert set(missing) == set(REQUIRED_CONTEXT) | {"distance", "save_model_inputs"}
+    invalid_physics = valid_context({
+        "shot_type": "FootOpenPlay", "minute": 20, "condition_pct": 0.9,
+        "goalkeeper_condition_pct": 0.88, "goalkeeper_jadedness": 0,
+        "pressure_count_5u": 1, "pressure_count_10u": 2,
+        "shot_clarity": 0.8, "has_clear_shot": True,
+        "is_sprinting_or_recent_sprint": False, "on_target": True, "blocked": False,
+        "distance": 88.0, "save_model_inputs": {"reach_ratio": 0.4},
+    })
+    assert "save_model_inputs.speed_penalty" in invalid_physics
     assert skill_missing({"goalkeeping": {"reflexes": 12}}, REQUIRED_KEEPER)
     complete_keeper = {group: {key: 10 for key in keys} for group, keys in REQUIRED_KEEPER.items()}
     assert not skill_missing(complete_keeper, REQUIRED_KEEPER)
     print("[PASS] complete context accepted without defaults")
     print("[PASS] missing context rejected with field-level reasons")
+    print("[PASS] live trajectory/save-model inputs required without imputation")
     print("[PASS] goalkeeper skill completeness enforced")
 
 
