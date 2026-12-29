@@ -123,14 +123,14 @@ if errorlevel 1 (
 )
 
 echo [11/14] Replay settle and history boundaries through production Rust math
-cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_player_settle_boundary_inputs.jsonl --profiles epl_reference,epl_settle_short,epl_settle_long --baseline-profile epl_reference --skip-parameter-effects true --output Log\shot_player_settle_boundary_profiles.csv --effects-output Log\shot_player_settle_boundary_parameter_effects.csv --opportunities-output Log\shot_player_settle_boundary_opportunities.csv >> "%LOG%" 2>&1
+cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_player_settle_boundary_inputs.jsonl --profiles epl_reference,epl_settle_short,epl_settle_long,epl_all_four,epl_all_four_settle_short,epl_all_four_settle_long --baseline-profile epl_reference --skip-parameter-effects true --output Log\shot_player_settle_boundary_profiles.csv --effects-output Log\shot_player_settle_boundary_parameter_effects.csv --opportunities-output Log\shot_player_settle_boundary_opportunities.csv >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
   echo [FAIL] STAGE=SETTLE_BOUNDARY_RUST_REPLAY EXIT_CODE=!CODE!
   powershell -NoProfile -Command "Get-Content '%LOG%' -Tail 60"
   exit /b !CODE!
 )
-cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_player_history_boundary_inputs.jsonl --profiles epl_reference,epl_history_light,epl_history_heavy --baseline-profile epl_reference --skip-parameter-effects true --output Log\shot_player_history_boundary_profiles.csv --effects-output Log\shot_player_history_boundary_parameter_effects.csv --opportunities-output Log\shot_player_history_boundary_opportunities.csv >> "%LOG%" 2>&1
+cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_player_history_boundary_inputs.jsonl --profiles epl_reference,epl_history_light,epl_history_heavy,epl_all_four,epl_all_four_history_light,epl_all_four_history_heavy --baseline-profile epl_reference --skip-parameter-effects true --output Log\shot_player_history_boundary_profiles.csv --effects-output Log\shot_player_history_boundary_parameter_effects.csv --opportunities-output Log\shot_player_history_boundary_opportunities.csv >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
   echo [FAIL] STAGE=HISTORY_BOUNDARY_RUST_REPLAY EXIT_CODE=!CODE!
