@@ -145,9 +145,10 @@ fn run() -> Result<(), String> {
     }
     let file = File::create(output).map_err(|e| e.to_string())?;
     let mut writer = BufWriter::new(file);
-    writeln!(writer, "shot_bar_base,shot_settle_ms,opportunities,shoot,pass,hold,flips,flip_detail,shoot_rate_pct,mean_appetite,mean_threshold")
+    writeln!(writer, "shot_bar_base,shot_settle_ms,opportunities,shoot,pass,hold,flips,flip_detail,baseline_mismatches,shoot_rate_pct,mean_appetite,mean_threshold")
         .map_err(|e| e.to_string())?;
 
+    let mut baseline_mismatch_total = 0u64;
     for base in bases {
         for settle in &settle_values {
             let parameters = ShotDecisionParameters { shot_bar_base: base, shot_settle_ms: *settle };
@@ -155,6 +156,8 @@ fn run() -> Result<(), String> {
             let mut flips: BTreeMap<String, u64> = BTreeMap::new();
             let mut appetite_sum = 0.0_f64;
             let mut threshold_sum = 0.0_f64;
+            let mut baseline_mismatches = 0u64;
+            let check_baseline = (base - 0.82).abs() < 1e-6 && *settle == 900_000;
             for (input, baseline) in &rows {
                 let result = ShotDecisionMath::evaluate(*input, parameters);
                 let outcome = outcome_name(result.outcome);
@@ -165,10 +168,12 @@ fn run() -> Result<(), String> {
                 }
                 if outcome != baseline {
                     *flips.entry(format!("{baseline}->{outcome}")).or_default() += 1;
+                    if check_baseline { baseline_mismatches += 1; }
                 }
                 appetite_sum += f64::from(result.appetite);
                 threshold_sum += f64::from(result.threshold);
             }
+            baseline_mismatch_total += baseline_mismatches;
             let flip_count: u64 = flips.values().sum();
             let details = flips.iter().map(|(key, value)| format!("{key}:{value}"))
                 .collect::<Vec<_>>().join(";");
@@ -176,8 +181,8 @@ fn run() -> Result<(), String> {
             let shoot_rate = counts[0] as f64 * 100.0 / total;
             writeln!(
                 writer,
-                "{base:.3},{settle},{},{},{},{},{},{},{shoot_rate:.2},{:.6},{:.6}",
-                rows.len(), counts[0], counts[1], counts[2], flip_count, csv_escape(&details),
+                "{base:.3},{settle},{},{},{},{},{},{},{},{shoot_rate:.2},{:.6},{:.6}",
+                rows.len(), counts[0], counts[1], counts[2], flip_count, csv_escape(&details), baseline_mismatches,
                 appetite_sum / total, threshold_sum / total,
             ).map_err(|e| e.to_string())?;
             println!(
@@ -187,6 +192,9 @@ fn run() -> Result<(), String> {
         }
     }
     writer.flush().map_err(|e| e.to_string())?;
+    if baseline_mismatch_total > 0 {
+        return Err(format!("BASELINE_REPLAY_MISMATCHES={baseline_mismatch_total} at shot_bar_base=0.820 and shot_settle_ms=900000"));
+    }
     println!("[PASS] SHARED_RUST_REPORT={output_path}");
     Ok(())
 }
