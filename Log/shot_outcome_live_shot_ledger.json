@@ -1,0 +1,1093 @@
+{
+  "schema_version": 1,
+  "source_files": [
+    "Log\\shot_outcome_simulation_10_local.txt"
+  ],
+  "shot_count": 24,
+  "result_counts": {
+    "BLOCK": 3,
+    "GOAL": 3,
+    "OFF_TARGET": 17,
+    "OUT_OF_PLAY_UNCLASSIFIED": 1
+  },
+  "shots": [
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "0:0",
+      "shooter_id": "0",
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "82",
+      "shot_type": null,
+      "actual_result": "OUT_OF_PLAY_UNCLASSIFIED",
+      "keeper_handling_result": null,
+      "shot_fate": "out_of_play",
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": null,
+      "observed_events": [
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE",
+        "FATE"
+      ],
+      "raw_events": [
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "3859",
+          "minute": "11",
+          "outcome": "out_of_play",
+          "distance_m": "9.67",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "23394",
+          "minute": "70",
+          "outcome": "out_of_play",
+          "distance_m": "10.88",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "27468",
+          "minute": "82",
+          "outcome": "timed_out",
+          "distance_m": "16.43",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "28117",
+          "minute": "84",
+          "outcome": "out_of_play",
+          "distance_m": "5.01",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "17695",
+          "minute": "53",
+          "outcome": "out_of_play",
+          "distance_m": "22.62",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "22683",
+          "minute": "68",
+          "outcome": "out_of_play",
+          "distance_m": "25.70",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "6829",
+          "minute": "20",
+          "outcome": "claimed_defence",
+          "distance_m": "10.98",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "9883",
+          "minute": "29",
+          "outcome": "timed_out",
+          "distance_m": "12.27",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "11973",
+          "minute": "35",
+          "outcome": "out_of_play",
+          "distance_m": "20.71",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "28055",
+          "minute": "84",
+          "outcome": "out_of_play",
+          "distance_m": "17.41",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "30477",
+          "minute": "91",
+          "outcome": "timed_out",
+          "distance_m": "20.94",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "9727",
+          "minute": "29",
+          "outcome": "out_of_play",
+          "distance_m": "19.90",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "14251",
+          "minute": "42",
+          "outcome": "claimed_defence",
+          "distance_m": "11.02",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "27661",
+          "minute": "82",
+          "outcome": "out_of_play",
+          "distance_m": "8.37",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "4380",
+          "minute": "13",
+          "outcome": "claimed_defence",
+          "distance_m": "11.00",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "23461",
+          "minute": "70",
+          "outcome": "out_of_play",
+          "distance_m": "21.93",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "23904",
+          "minute": "71",
+          "outcome": "claimed_defence",
+          "distance_m": "18.83",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "24795",
+          "minute": "74",
+          "outcome": "out_of_play",
+          "distance_m": "15.68",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "11357",
+          "minute": "34",
+          "outcome": "out_of_play",
+          "distance_m": "10.83",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "24716",
+          "minute": "74",
+          "outcome": "out_of_play",
+          "distance_m": "15.44",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "25722",
+          "minute": "77",
+          "outcome": "out_of_play",
+          "distance_m": "13.84",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "4861",
+          "minute": "14",
+          "outcome": "out_of_play",
+          "distance_m": "17.84",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "6995",
+          "minute": "20",
+          "outcome": "out_of_play",
+          "distance_m": "19.43",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "0:0",
+          "shooter": "0",
+          "goalkeeper": "0",
+          "tick": "27484",
+          "minute": "82",
+          "outcome": "out_of_play",
+          "distance_m": "22.85",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "206685333:11911",
+      "shooter_id": null,
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "35",
+      "shot_type": null,
+      "actual_result": "OFF_TARGET",
+      "keeper_handling_result": null,
+      "shot_fate": null,
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": "WIDE",
+      "observed_events": [
+        "MISS"
+      ],
+      "raw_events": [
+        {
+          "event": "MISS",
+          "shot_id": "206685333:11911",
+          "shooter": "206685333",
+          "tick": "11973",
+          "minute": "35",
+          "result": "OFF_TARGET",
+          "miss_type": "WIDE",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "1296201246:0",
+      "shooter_id": "1296201246",
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "41",
+      "shot_type": null,
+      "actual_result": "GOAL",
+      "keeper_handling_result": null,
+      "shot_fate": "goal",
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": null,
+      "observed_events": [
+        "FATE"
+      ],
+      "raw_events": [
+        {
+          "event": "FATE",
+          "shot_id": "1296201246:0",
+          "shooter": "1296201246",
+          "goalkeeper": "0",
+          "tick": "13965",
+          "minute": "41",
+          "outcome": "goal",
+          "distance_m": "8.43",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "1296201246:23395",
+      "shooter_id": null,
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "70",
+      "shot_type": null,
+      "actual_result": "OFF_TARGET",
+      "keeper_handling_result": null,
+      "shot_fate": null,
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": "WIDE",
+      "observed_events": [
+        "MISS"
+      ],
+      "raw_events": [
+        {
+          "event": "MISS",
+          "shot_id": "1296201246:23395",
+          "shooter": "1296201246",
+          "tick": "23460",
+          "minute": "70",
+          "result": "OFF_TARGET",
+          "miss_type": "WIDE",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "1328332724:3845",
+      "shooter_id": null,
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "11",
+      "shot_type": null,
+      "actual_result": "OFF_TARGET",
+      "keeper_handling_result": null,
+      "shot_fate": null,
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": "WIDE",
+      "observed_events": [
+        "MISS"
+      ],
+      "raw_events": [
+        {
+          "event": "MISS",
+          "shot_id": "1328332724:3845",
+          "shooter": "1328332724",
+          "tick": "3859",
+          "minute": "11",
+          "result": "OFF_TARGET",
+          "miss_type": "WIDE",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "1361072961:6927",
+      "shooter_id": null,
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "20",
+      "shot_type": null,
+      "actual_result": "OFF_TARGET",
+      "keeper_handling_result": null,
+      "shot_fate": null,
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": "WIDE",
+      "observed_events": [
+        "MISS"
+      ],
+      "raw_events": [
+        {
+          "event": "MISS",
+          "shot_id": "1361072961:6927",
+          "shooter": "1361072961",
+          "tick": "6994",
+          "minute": "20",
+          "result": "OFF_TARGET",
+          "miss_type": "WIDE",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "1361072961:29372",
+      "shooter_id": "1361072961",
+      "goalkeeper_id": null,
+      "blocker_id": "673922617",
+      "minute": "88",
+      "shot_type": null,
+      "actual_result": "BLOCK",
+      "keeper_handling_result": null,
+      "shot_fate": "stopped",
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": null,
+      "observed_events": [
+        "BLOCK",
+        "FATE"
+      ],
+      "raw_events": [
+        {
+          "event": "BLOCK",
+          "shot_id": "1361072961:29372",
+          "shooter": "1361072961",
+          "blocker": "673922617",
+          "tick": "29403",
+          "minute": "88",
+          "result": "BLOCK",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "1361072961:29372",
+          "shooter": "1361072961",
+          "goalkeeper": "0",
+          "tick": "29404",
+          "minute": "88",
+          "outcome": "stopped",
+          "distance_m": "21.78",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "1490757383:11317",
+      "shooter_id": null,
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "34",
+      "shot_type": null,
+      "actual_result": "OFF_TARGET",
+      "keeper_handling_result": null,
+      "shot_fate": null,
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": "WIDE",
+      "observed_events": [
+        "MISS"
+      ],
+      "raw_events": [
+        {
+          "event": "MISS",
+          "shot_id": "1490757383:11317",
+          "shooter": "1490757383",
+          "tick": "11356",
+          "minute": "34",
+          "result": "OFF_TARGET",
+          "miss_type": "WIDE",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "1490757383:23374",
+      "shooter_id": null,
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "70",
+      "shot_type": null,
+      "actual_result": "OFF_TARGET",
+      "keeper_handling_result": null,
+      "shot_fate": null,
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": "WIDE",
+      "observed_events": [
+        "MISS"
+      ],
+      "raw_events": [
+        {
+          "event": "MISS",
+          "shot_id": "1490757383:23374",
+          "shooter": "1490757383",
+          "tick": "23393",
+          "minute": "70",
+          "result": "OFF_TARGET",
+          "miss_type": "WIDE",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "1490757383:25670",
+      "shooter_id": null,
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "77",
+      "shot_type": null,
+      "actual_result": "OFF_TARGET",
+      "keeper_handling_result": null,
+      "shot_fate": null,
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": "WIDE",
+      "observed_events": [
+        "MISS"
+      ],
+      "raw_events": [
+        {
+          "event": "MISS",
+          "shot_id": "1490757383:25670",
+          "shooter": "1490757383",
+          "tick": "25721",
+          "minute": "77",
+          "result": "OFF_TARGET",
+          "miss_type": "WIDE",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "1511030533:9633",
+      "shooter_id": null,
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "29",
+      "shot_type": null,
+      "actual_result": "OFF_TARGET",
+      "keeper_handling_result": null,
+      "shot_fate": null,
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": "OVER_BAR",
+      "observed_events": [
+        "MISS"
+      ],
+      "raw_events": [
+        {
+          "event": "MISS",
+          "shot_id": "1511030533:9633",
+          "shooter": "1511030533",
+          "tick": "9726",
+          "minute": "29",
+          "result": "OFF_TARGET",
+          "miss_type": "OVER_BAR",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "1699259878:0",
+      "shooter_id": "1699259878",
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "57",
+      "shot_type": null,
+      "actual_result": "GOAL",
+      "keeper_handling_result": null,
+      "shot_fate": "goal",
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": null,
+      "observed_events": [
+        "FATE",
+        "FATE"
+      ],
+      "raw_events": [
+        {
+          "event": "FATE",
+          "shot_id": "1699259878:0",
+          "shooter": "1699259878",
+          "goalkeeper": "0",
+          "tick": "2553",
+          "minute": "7",
+          "outcome": "goal",
+          "distance_m": "22.95",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "1699259878:0",
+          "shooter": "1699259878",
+          "goalkeeper": "0",
+          "tick": "19225",
+          "minute": "57",
+          "outcome": "goal",
+          "distance_m": "17.68",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "1699259878:4805",
+      "shooter_id": null,
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "14",
+      "shot_type": null,
+      "actual_result": "OFF_TARGET",
+      "keeper_handling_result": null,
+      "shot_fate": null,
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": "WIDE",
+      "observed_events": [
+        "MISS"
+      ],
+      "raw_events": [
+        {
+          "event": "MISS",
+          "shot_id": "1699259878:4805",
+          "shooter": "1699259878",
+          "tick": "4861",
+          "minute": "14",
+          "result": "OFF_TARGET",
+          "miss_type": "WIDE",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "1827832066:3055",
+      "shooter_id": "1827832066",
+      "goalkeeper_id": null,
+      "blocker_id": "2987239697",
+      "minute": "9",
+      "shot_type": null,
+      "actual_result": "BLOCK",
+      "keeper_handling_result": null,
+      "shot_fate": "claimed_defence",
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": null,
+      "observed_events": [
+        "BLOCK",
+        "FATE"
+      ],
+      "raw_events": [
+        {
+          "event": "BLOCK",
+          "shot_id": "1827832066:3055",
+          "shooter": "1827832066",
+          "blocker": "2987239697",
+          "tick": "3100",
+          "minute": "9",
+          "result": "BLOCK",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "1827832066:3055",
+          "shooter": "1827832066",
+          "goalkeeper": "0",
+          "tick": "3111",
+          "minute": "9",
+          "outcome": "claimed_defence",
+          "distance_m": "18.25",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "2584752588:0",
+      "shooter_id": "2584752588",
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "87",
+      "shot_type": null,
+      "actual_result": "GOAL",
+      "keeper_handling_result": null,
+      "shot_fate": "goal",
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": null,
+      "observed_events": [
+        "FATE"
+      ],
+      "raw_events": [
+        {
+          "event": "FATE",
+          "shot_id": "2584752588:0",
+          "shooter": "2584752588",
+          "goalkeeper": "0",
+          "tick": "29145",
+          "minute": "87",
+          "outcome": "goal",
+          "distance_m": "9.76",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "2584752588:27643",
+      "shooter_id": null,
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "82",
+      "shot_type": null,
+      "actual_result": "OFF_TARGET",
+      "keeper_handling_result": null,
+      "shot_fate": null,
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": "WIDE",
+      "observed_events": [
+        "MISS"
+      ],
+      "raw_events": [
+        {
+          "event": "MISS",
+          "shot_id": "2584752588:27643",
+          "shooter": "2584752588",
+          "tick": "27660",
+          "minute": "82",
+          "result": "OFF_TARGET",
+          "miss_type": "WIDE",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "2667383070:17619",
+      "shooter_id": null,
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "53",
+      "shot_type": null,
+      "actual_result": "OFF_TARGET",
+      "keeper_handling_result": null,
+      "shot_fate": null,
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": "WIDE",
+      "observed_events": [
+        "MISS"
+      ],
+      "raw_events": [
+        {
+          "event": "MISS",
+          "shot_id": "2667383070:17619",
+          "shooter": "2667383070",
+          "tick": "17694",
+          "minute": "53",
+          "result": "OFF_TARGET",
+          "miss_type": "WIDE",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "2771027400:22565",
+      "shooter_id": null,
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "68",
+      "shot_type": null,
+      "actual_result": "OFF_TARGET",
+      "keeper_handling_result": null,
+      "shot_fate": null,
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": "WIDE",
+      "observed_events": [
+        "MISS"
+      ],
+      "raw_events": [
+        {
+          "event": "MISS",
+          "shot_id": "2771027400:22565",
+          "shooter": "2771027400",
+          "tick": "22683",
+          "minute": "68",
+          "result": "OFF_TARGET",
+          "miss_type": "WIDE",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "2877602260:28040",
+      "shooter_id": null,
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "84",
+      "shot_type": null,
+      "actual_result": "OFF_TARGET",
+      "keeper_handling_result": null,
+      "shot_fate": null,
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": "WIDE",
+      "observed_events": [
+        "MISS"
+      ],
+      "raw_events": [
+        {
+          "event": "MISS",
+          "shot_id": "2877602260:28040",
+          "shooter": "2877602260",
+          "tick": "28067",
+          "minute": "84",
+          "result": "OFF_TARGET",
+          "miss_type": "WIDE",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "2934686947:27424",
+      "shooter_id": null,
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "82",
+      "shot_type": null,
+      "actual_result": "OFF_TARGET",
+      "keeper_handling_result": null,
+      "shot_fate": null,
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": "WIDE",
+      "observed_events": [
+        "MISS"
+      ],
+      "raw_events": [
+        {
+          "event": "MISS",
+          "shot_id": "2934686947:27424",
+          "shooter": "2934686947",
+          "tick": "27483",
+          "minute": "82",
+          "result": "OFF_TARGET",
+          "miss_type": "WIDE",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "3038651042:27959",
+      "shooter_id": null,
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "84",
+      "shot_type": null,
+      "actual_result": "OFF_TARGET",
+      "keeper_handling_result": null,
+      "shot_fate": null,
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": "WIDE",
+      "observed_events": [
+        "MISS"
+      ],
+      "raw_events": [
+        {
+          "event": "MISS",
+          "shot_id": "3038651042:27959",
+          "shooter": "3038651042",
+          "tick": "28010",
+          "minute": "84",
+          "result": "OFF_TARGET",
+          "miss_type": "WIDE",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "3138258876:13525",
+      "shooter_id": "3138258876",
+      "goalkeeper_id": null,
+      "blocker_id": "278140801",
+      "minute": "40",
+      "shot_type": null,
+      "actual_result": "BLOCK",
+      "keeper_handling_result": null,
+      "shot_fate": "claimed_defence",
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": null,
+      "observed_events": [
+        "BLOCK",
+        "FATE"
+      ],
+      "raw_events": [
+        {
+          "event": "BLOCK",
+          "shot_id": "3138258876:13525",
+          "shooter": "3138258876",
+          "blocker": "278140801",
+          "tick": "13555",
+          "minute": "40",
+          "result": "BLOCK",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        },
+        {
+          "event": "FATE",
+          "shot_id": "3138258876:13525",
+          "shooter": "3138258876",
+          "goalkeeper": "0",
+          "tick": "13555",
+          "minute": "40",
+          "outcome": "claimed_defence",
+          "distance_m": "16.35",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "3138258876:24759",
+      "shooter_id": null,
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "74",
+      "shot_type": null,
+      "actual_result": "OFF_TARGET",
+      "keeper_handling_result": null,
+      "shot_fate": null,
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": "WIDE",
+      "observed_events": [
+        "MISS"
+      ],
+      "raw_events": [
+        {
+          "event": "MISS",
+          "shot_id": "3138258876:24759",
+          "shooter": "3138258876",
+          "tick": "24795",
+          "minute": "74",
+          "result": "OFF_TARGET",
+          "miss_type": "WIDE",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    },
+    {
+      "match_key": "Log\\shot_outcome_simulation_10_local.txt",
+      "source_file": "Log\\shot_outcome_simulation_10_local.txt",
+      "shot_id": "3575826914:24670",
+      "shooter_id": null,
+      "goalkeeper_id": null,
+      "blocker_id": null,
+      "minute": "74",
+      "shot_type": null,
+      "actual_result": "OFF_TARGET",
+      "keeper_handling_result": null,
+      "shot_fate": null,
+      "save_model_observed": false,
+      "save_model_result": null,
+      "miss_type": "WIDE",
+      "observed_events": [
+        "MISS"
+      ],
+      "raw_events": [
+        {
+          "event": "MISS",
+          "shot_id": "3575826914:24670",
+          "shooter": "3575826914",
+          "tick": "24716",
+          "minute": "74",
+          "result": "OFF_TARGET",
+          "miss_type": "WIDE",
+          "source_file": "Log\\shot_outcome_simulation_10_local.txt"
+        }
+      ]
+    }
+  ],
+  "data_policy": {
+    "join_key": "shot_id",
+    "missing_values": "preserved_as_null",
+    "imputation": "none",
+    "source": "actual_match_log_events_only"
+  }
+}

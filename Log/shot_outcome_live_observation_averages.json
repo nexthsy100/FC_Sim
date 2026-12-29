@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "source_files": [
+    "Log\\shot_outcome_simulation_10_local.txt"
+  ],
+  "observation_counts": {
+    "INPUT": 0,
+    "SAVE": 0,
+    "DEFLECTION": 0,
+    "HANDLING": 0
+  },
+  "means": {
+    "INPUT": {},
+    "SAVE": {},
+    "DEFLECTION": {},
+    "HANDLING": {}
+  },
+  "average_calculator_inputs": {
+    "shot_context": {
+      "sample_count": 0,
+      "means": {}
+    },
+    "save_model_all_save_attempts": {
+      "sample_count": 0,
+      "means": {}
+    },
+    "handling_all_contact_outcomes": {
+      "sample_count": 0,
+      "means": {}
+    },
+    "save_and_handling_same_shots": {
+      "matched_shot_count": 0,
+      "save_model": {
+        "sample_count": 0,
+        "means": {}
+      },
+      "handling": {
+        "sample_count": 0,
+        "means": {}
+      }
+    }
+  },
+  "result_counts": {},
+  "shot_join_coverage": {
+    "unique_shots": 0,
+    "shots_with_input": 0,
+    "shots_with_save_physics": 0,
+    "shots_with_handling": 0,
+    "input_without_save": 0,
+    "save_without_input": 0,
+    "handling_without_save": 0
+  },
+  "missing_value_policy": "OBSERVED_FIELDS_ONLY; NO_IMPUTATION",
+  "status": "NO_LIVE_OBSERVATIONS_YET",
+  "match_simulation": "NOT_RUN"
+}
