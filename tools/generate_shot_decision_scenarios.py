@@ -53,9 +53,9 @@ def main() -> int:
     path = Path(args.output)
     path.parent.mkdir(parents=True, exist_ok=True)
     rows = build(args.count)
-    with path.open("w", encoding="utf-8", newline="\\n") as stream:
+    with path.open("w", encoding="utf-8", newline="\n") as stream:
         for row in rows:
-            stream.write(json.dumps(row, separators=(",", ":"), sort_keys=True) + "\\n")
+            stream.write(json.dumps(row, separators=(",", ":"), sort_keys=True) + "\n")
     print(f"[PASS] SYNTHETIC_SCENARIOS={len(rows)}")
     print("[INFO] SOURCE=DETERMINISTIC_SYNTHETIC_NOT_MATCH_TELEMETRY")
     print(f"[INFO] INPUT={path}")
