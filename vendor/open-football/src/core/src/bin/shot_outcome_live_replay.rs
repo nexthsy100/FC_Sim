@@ -158,6 +158,7 @@ fn evaluate_record(record: &Value) -> Result<Value, String> {
         "shot_type": record.get("shot_type"),
         "actual_result": observed.get("actual_result"),
         "actual_keeper_handling_result": observed.get("keeper_handling_result"),
+        "actual_keeper_contact_result": observed.get("keeper_contact_result"),
         "observed_xg": observed_xg,
         "calculated_xg": result.xg,
         "xg_delta": observed_xg.map(|value| result.xg as f64 - value),
