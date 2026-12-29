@@ -324,13 +324,18 @@ impl Ball {
         // The planner gives two short options their specialist positions.
         // Everybody else is also frozen at their current position so the
         // full team layout changes atomically with the thrower and ball.
-        for player in players.iter().filter(|player| {
-            player.id != thrower_id
-                && !player.off_pitch
-                && !self.pending_restart_stations
-                    .iter()
-                    .any(|station| station.player_id == player.id)
-        }) {
+        let specially_staged: Vec<u32> = self
+            .pending_restart_stations
+            .iter()
+            .map(|station| station.player_id)
+            .collect();
+        for player in players.iter() {
+            if player.id == thrower_id
+                || player.off_pitch
+                || specially_staged.contains(&player.id)
+            {
+                continue;
+            }
             self.pending_restart_stations.push(RestartStation {
                 player_id: player.id,
                 position: player.position,
