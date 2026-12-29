@@ -36,17 +36,20 @@ The next-stage tool is:
 tools\verify_shot_player_decision_lab.bat
 ```
 
-It creates a controlled opportunity matrix for every real runtime player,
+It creates 192 controlled opportunities for every real runtime player,
 then sends each player's derived Selection, Execution/Boldness, striking
 range, reach, balance and body-control inputs through the shared production
-Rust `ShotDecisionMath`. The same opportunity matrix is replayed against
+Rust `ShotDecisionMath`. The runtime roster contains 679 records: 661 real
+players are included and 18 `is_real_player=false` test entries are excluded.
+The same opportunity matrix is replayed against
 `candidate_default` and `fc_sim_default_reference`.
 
 Outputs:
 
 - `Log/shot_player_skill_effects.csv`: corrected skill audit.
-- `Log/shot_player_decision_effects.csv`: per-player SHOOT/PASS/HOLD totals
-  and candidate-vs-reference differences.
+- `Log/shot_player_decision_effects.csv`: per-player SHOOT/PASS/HOLD totals,
+  candidate-vs-reference differences, and explicit `NO_RELEASE_GATE_HOLD`
+  counts.
 - `Log/shot_player_decision_positions.csv`: position-level aggregates.
 - `Log/shot_player_decision_opportunities.csv`: detailed Rust replay rows.
 - `Log/shot_player_decision_profiles.csv`: profile-level totals.
