@@ -99,17 +99,17 @@ jobs:
           "GODOT_EXE=$($godot.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           $version = (& $godot.FullName --version 2>&1 | Out-String).Trim()
           Write-Output "GODOT_VERSION=$version"
-          if ($version -notmatch '^4\\.7\\.2\\.stable\\.official\\.') { throw "Expected Godot 4.7.2 stable, received: $version" }
+          if ($version -notmatch '^4\.7\.2\.stable\.official\.') { throw "Expected Godot 4.7.2 stable, received: $version" }
 
       - name: Build Windows native RELEASE DLL
         shell: cmd
-        run: native\\build_windows.bat
+        run: native\build_windows.bat
 
       - name: Verify native DLL loads in Godot 4.7.2
         shell: cmd
         run: |
           set GODOT_EXE=%GODOT_EXE%
-          tools\\verify_native_dll_runtime.bat
+          tools\verify_native_dll_runtime.bat
 
       - name: Upload Windows native build and runtime logs
         if: always()
