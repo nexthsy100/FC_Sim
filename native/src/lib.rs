@@ -93,7 +93,7 @@ mod fm_position_mapping_tests {
     }
 
     #[test]
-    fn saved_attribute_snapshot_cannot_override_current_career_body_measurements() {
+    fn saved_body_attribute_snapshot_cannot_override_current_career_measurements() {
         use super::build_fm_player_for_selection;
         let player_doc: serde_json::Value = serde_json::from_str(super::KLEAGUE_PLAYERS_JSON)
             .expect("runtime player DB parses");
