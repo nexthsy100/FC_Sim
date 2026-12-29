@@ -21,7 +21,7 @@ ANGLE_QUALITY = (0.35, 0.90)
 PRESSURE = (0.05, 0.65)
 FIRST_TIME = (0.0, 0.65)
 SPRINT_PACE = (0.80,)
-GATES = ("NO_RELEASE", "RELEASE_ELIGIBLE", "BETTER_PLACED")
+GATES = ("NO_OUTLET", "BETTER_PLACED", "MARKED_OUTLET", "RELEASE_ELIGIBLE", "BACKWARD_OUTLET", "NO_PRESSURE")
 MATCH_TIMES_MS = (0, 900_000)
 
 
@@ -62,6 +62,7 @@ def build_scenarios(player: dict, state: dict) -> list[dict]:
     for distance_m in DISTANCES_M:
         distance_units = distance_m * 8.0  # Open Football: 1u = 0.125m.
         skill = skill_lab.calculate(skills, distance_units, 0.0)
+        comfortable = derived["striking_range"] * 0.45
         for angle in ANGLE_QUALITY:
             for pressure in PRESSURE:
                 for first_time in FIRST_TIME:
@@ -73,6 +74,18 @@ def build_scenarios(player: dict, state: dict) -> list[dict]:
                         )
                         stretched = sprint * (1.0 - body_control)
                         for gate in GATES:
+                            if gate == "NO_OUTLET":
+                                outlet_available, outlet_goal_distance, outlet_unmarked, immediate_pressure = False, -1.0, False, False
+                            elif gate == "BETTER_PLACED":
+                                outlet_available, outlet_goal_distance, outlet_unmarked, immediate_pressure = True, max(0.0, distance_units * 0.50), True, False
+                            elif gate == "MARKED_OUTLET":
+                                outlet_available, outlet_goal_distance, outlet_unmarked, immediate_pressure = True, max(0.0, distance_units * 0.50), False, False
+                            elif gate == "RELEASE_ELIGIBLE":
+                                outlet_available, outlet_goal_distance, outlet_unmarked, immediate_pressure = True, max(0.0, distance_units - 1.0), False, True
+                            elif gate == "BACKWARD_OUTLET":
+                                outlet_available, outlet_goal_distance, outlet_unmarked, immediate_pressure = True, distance_units + 24.0, False, True
+                            else:  # NO_PRESSURE
+                                outlet_available, outlet_goal_distance, outlet_unmarked, immediate_pressure = True, max(0.0, distance_units - 1.0), False, False
                             for match_time_ms in MATCH_TIMES_MS:
                                 scenario_index += 1
                                 rows.append({
@@ -114,8 +127,15 @@ def build_scenarios(player: dict, state: dict) -> list[dict]:
                                     "match_time_ms": match_time_ms,
                                     "opponent_recently_conceded": False,
                                     "own_recently_conceded": False,
-                                    "better_placed": gate == "BETTER_PLACED",
-                                    "release_eligible": gate == "RELEASE_ELIGIBLE",
+                                    "gate_model_version": 1,
+                                    "outlet_available": outlet_available,
+                                    "outlet_goal_distance": outlet_goal_distance,
+                                    "outlet_unmarked": outlet_unmarked,
+                                    "decisions": 0.5,
+                                    "comfortable": comfortable,
+                                    "immediate_pressure": immediate_pressure,
+                                    "better_placed": False,
+                                    "release_eligible": False,
                                 })
     return rows
 
@@ -148,14 +168,14 @@ def self_test() -> int:
     ) <= 390.0
     fake_player = {"player_id": "self-test", "name": "Self Test", "club_id": "TEST", "position": "FW", "source_attributes": {"technical": {}, "mental": {}, "physical": {}}}
     scenarios = build_scenarios(fake_player, {})
-    assert len(scenarios) == 192
+    assert len(scenarios) == 480
     assert all(row["distance"] == row["distance_m"] * 8.0 for row in scenarios)
-    assert sum(row["better_placed"] for row in scenarios) == 64
-    assert sum(row["release_eligible"] for row in scenarios) == 64
-    assert sum(not row["better_placed"] and not row["release_eligible"] for row in scenarios) == 64
+    assert {row["gate_model_version"] for row in scenarios} == {1}
+    assert {row["outlet_available"] for row in scenarios} == {False, True}
+    assert {row["immediate_pressure"] for row in scenarios} == {False, True}
     print("[PASS] player skills change Selection, Execution and neutral Boldness")
     print("[PASS] engine distance units and player striking-range bounds")
-    print("[PASS] 192-case matrix covers distances, pressure, first-time, sprint, gates and settle time")
+    print("[PASS] 480-case matrix covers distances, pressure, first-time, sprint, gates and settle time")
     return 0
 
 
