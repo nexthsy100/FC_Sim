@@ -20,7 +20,7 @@ fn boolean(row: &Value, key: &str) -> Result<bool, String> {
     row.get(key).and_then(Value::as_bool)
         .ok_or_else(|| format!("missing/invalid boolean field: {key}"))
 }
-fn parse_input(row: &Value) -> Result<(ShotDecisionInput, String, String), String> {
+fn parse_input(row: &Value) -> Result<(ShotDecisionInput, String, String, String), String> {
     if integer(row, "schema_version")? != 2 {
         return Err("shared Rust replay currently requires schema_version=2".into());
     }
@@ -90,7 +90,8 @@ fn parse_input(row: &Value) -> Result<(ShotDecisionInput, String, String), Strin
         .unwrap_or_else(|| if input.better_placed { "BETTER_PLACED".into() }
             else if input.release_eligible { "RELEASE_ELIGIBLE".into() }
             else { "NO_RELEASE".into() });
-    Ok((input, baseline, gate_case))
+    let opportunity_key = row.get("opportunity_key").and_then(Value::as_str).unwrap_or("").to_string();
+    Ok((input, baseline, gate_case, opportunity_key))
 }
 fn validate_release_gate_coverage(release_gate_inputs: usize, required: bool) -> Result<(), String> {
     if required && release_gate_inputs == 0 {
@@ -331,7 +332,7 @@ fn validate_parameters(p: ShotDecisionParameters) -> Result<(), String> {
     }
     Ok(())
 }
-fn run_parameter_effects(rows: &[(ShotDecisionInput, String, String)], path: &str, baseline_parameters: ShotDecisionParameters) -> Result<(), String> {
+fn run_parameter_effects(rows: &[(ShotDecisionInput, String, String, String)], path: &str, baseline_parameters: ShotDecisionParameters) -> Result<(), String> {
     let (shot_bar_value, shot_bar_change): (f32, fn(ShotDecisionParameters) -> ShotDecisionParameters) =
         if baseline_parameters.shot_bar_base >= 0.850 {
             (0.840, |mut p| { p.shot_bar_base = 0.840; p })
@@ -367,7 +368,7 @@ fn run_parameter_effects(rows: &[(ShotDecisionInput, String, String)], path: &st
         let mut flips = 0u64;
         let mut appetite_delta = 0.0f64;
         let mut threshold_delta = 0.0f64;
-        for (input, _, _) in rows {
+        for (input, _, _, _) in rows {
             let base = ShotDecisionMath::evaluate(*input, baseline_parameters);
             let next = ShotDecisionMath::evaluate(*input, candidate);
             let bi = match base.outcome { ShotRollOutcome::Shoot => 0, ShotRollOutcome::Pass => 1, ShotRollOutcome::Hold => 2 };
@@ -447,9 +448,14 @@ fn run() -> Result<(), String> {
         rows.push(parse_input(&value).map_err(|e| format!("{input_path}:{}: {e}", index + 1))?);
     }
     if rows.is_empty() { return Err("input contains no opportunity records".into()); }
-    let release_gate_inputs = rows.iter().filter(|(input, _, _)| input.release_eligible).count();
-    let better_placed_gate_inputs = rows.iter().filter(|(input, _, _)| input.better_placed).count();
-    let any_pass_gate_inputs = rows.iter().filter(|(input, _, _)| input.better_placed || input.release_eligible).count();
+    let mut opportunity_keys = std::collections::BTreeSet::new();
+    for (_, _, _, key) in &rows {
+        if key.trim().is_empty() { return Err("input row is missing opportunity_key; stable outcome join is required".into()); }
+        if !opportunity_keys.insert(key.clone()) { return Err(format!("duplicate opportunity_key: {key}")); }
+    }
+    let release_gate_inputs = rows.iter().filter(|(input, _, _, _)| input.release_eligible).count();
+    let better_placed_gate_inputs = rows.iter().filter(|(input, _, _, _)| input.better_placed).count();
+    let any_pass_gate_inputs = rows.iter().filter(|(input, _, _, _)| input.better_placed || input.release_eligible).count();
     validate_release_gate_coverage(release_gate_inputs, require_release_gate)?;
     println!("[INFO] RELEASE_GATE_COVERAGE_REQUIRED={require_release_gate}");
     if require_release_gate {
@@ -471,7 +477,7 @@ fn run() -> Result<(), String> {
 
     let opportunity_file = File::create(&opportunities_path).map_err(|e| e.to_string())?;
     let mut opportunity_writer = BufWriter::new(opportunity_file);
-    writeln!(opportunity_writer, "profile,opportunity_index,scenario_class,distance,angle_clarity,angle_quality,corridor_clarity,reach,stretched,physical_balance,first_time,sight_cover,pressure,selection,boldness,risk,striking_range,shots_so_far,spread,bar_population,match_time_ms,better_placed,release_eligible,poise,urge,desire,situational,shot_history,appetite,range_ease,threshold,outcome,decision_reason")
+    writeln!(opportunity_writer, "profile,opportunity_key,opportunity_index,scenario_class,distance,angle_clarity,angle_quality,corridor_clarity,reach,stretched,physical_balance,first_time,sight_cover,pressure,selection,boldness,risk,striking_range,shots_so_far,spread,bar_population,match_time_ms,better_placed,release_eligible,poise,urge,desire,situational,shot_history,appetite,range_ease,threshold,outcome,decision_reason")
         .map_err(|e| e.to_string())?;
 
     let mut total_mismatches = 0u64;
@@ -482,12 +488,12 @@ fn run() -> Result<(), String> {
         let mut appetite_sum = 0.0_f64;
         let mut threshold_sum = 0.0_f64;
         let mut mismatches = 0u64;
-        for (opportunity_index, (input, baseline, gate_case)) in rows.iter().enumerate() {
+        for (opportunity_index, (input, baseline, gate_case, opportunity_key)) in rows.iter().enumerate() {
             let result = ShotDecisionMath::evaluate(*input, parameters);
             let outcome = outcome_name(result.outcome);
             writeln!(opportunity_writer,
-                "{},{},{},{:.1},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.1},{},{:.4},{:.4},{},{},{},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{},{}",
-                name, opportunity_index + 1, scenario_class(*input, gate_case), input.distance,
+                "{},{},{},{},{:.1},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.1},{},{:.4},{:.4},{},{},{},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{},{}",
+                name, csv_escape(opportunity_key), opportunity_index + 1, scenario_class(*input, gate_case), input.distance,
                 input.angle_clarity, input.angle_quality, input.corridor_clarity,
                 input.reach, input.stretched, input.physical_balance, input.first_time,
                 input.sight_cover, input.pressure, input.selection, input.boldness, input.risk,
