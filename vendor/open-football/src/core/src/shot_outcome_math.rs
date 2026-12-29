@@ -368,7 +368,11 @@ mod tests {
         let stronger_handling = ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), stronger)
             .unwrap().handling.unwrap();
         assert!(stronger_handling.expected_held_probability > baseline_handling.expected_held_probability);
-        assert!(stronger_handling.expected_safe_parry_probability > baseline_handling.expected_safe_parry_probability);
+        let baseline_safe_share = baseline_handling.conditional_safe_parry_probability
+            / (1.0 - baseline_handling.conditional_catch_probability);
+        let stronger_safe_share = stronger_handling.conditional_safe_parry_probability
+            / (1.0 - stronger_handling.conditional_catch_probability);
+        assert!(stronger_safe_share > baseline_safe_share);
     }
 
     #[test]
