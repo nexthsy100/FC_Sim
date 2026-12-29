@@ -68,12 +68,14 @@ impl PassOriginRestart {
         )
     }
 
-    /// Restarts the opponents must stand off until the ball is kicked: the
-    /// free kicks, the penalty and the corner.
+    /// Restarts whose opponents must obey a positioning restriction until
+    /// the ball is kicked: retreat from free kicks and corners, or leave
+    /// the penalty area for a goal kick.
     pub fn keeps_opponents_off(self) -> bool {
         matches!(
             self,
-            PassOriginRestart::DirectFreeKick
+            PassOriginRestart::GoalKick
+                | PassOriginRestart::DirectFreeKick
                 | PassOriginRestart::IndirectFreeKick
                 | PassOriginRestart::Penalty
                 | PassOriginRestart::Corner
