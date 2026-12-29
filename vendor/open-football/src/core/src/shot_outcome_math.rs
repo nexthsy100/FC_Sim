@@ -81,7 +81,10 @@ impl ShotOutcomeError {
 /// a guessed `shot_difficulty` is deliberately not accepted.
 /// Stable FNV-1a draw for an opportunity key and experiment seed. This keeps
 /// reruns and A/B profiles aligned without depending on row order or thread scheduling.
-pub fn deterministic_outcome_roll(opportunity_key: &str, experiment_seed: u64) -> f32 {
+pub struct ShotOutcomeMath;
+
+impl ShotOutcomeMath {
+    pub fn deterministic_outcome_roll(opportunity_key: &str, experiment_seed: u64) -> f32 {
     let mut hash = 0xcbf29ce484222325u64 ^ experiment_seed;
     for byte in opportunity_key.as_bytes() {
         hash ^= u64::from(*byte);
@@ -89,10 +92,10 @@ pub fn deterministic_outcome_roll(opportunity_key: &str, experiment_seed: u64) -
     }
     // Use 24 high bits so the result is exactly representable as an f32
     // fraction in [0, 1), independent of platform float formatting.
-    ((hash >> 40) as u32) as f32 / 16_777_216.0
-}
+        ((hash >> 40) as u32) as f32 / 16_777_216.0
+    }
 
-pub fn evaluate_shot_outcome(
+    pub fn evaluate_shot_outcome(
     shot_profile: &ShotSkillProfile,
     input: ShotOutcomeInput,
 ) -> Result<ShotOutcomeResult, ShotOutcomeError> {
@@ -142,6 +145,7 @@ pub fn evaluate_shot_outcome(
         goal_probability_on_target: 1.0 - save_probability,
         category,
     })
+    }
 }
 
 #[cfg(test)]
@@ -193,7 +197,7 @@ mod tests {
 
     #[test]
     fn uses_production_xg_and_live_save_probability_within_probability_bounds() {
-        let result = evaluate_shot_outcome(&shot_profile(), input()).unwrap();
+        let result = ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), input()).unwrap();
         assert!((0.0..=1.0).contains(&result.xg));
         assert!((0.0..=1.0).contains(&result.save_probability));
         assert!((0.0..=1.0).contains(&result.goal_probability_on_target));
@@ -206,7 +210,7 @@ mod tests {
         let mut value = input();
         value.on_target = None;
         value.blocked = None;
-        assert_eq!(evaluate_shot_outcome(&shot_profile(), value).unwrap().category, None);
+        assert_eq!(ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), value).unwrap().category, None);
         value.blocked = Some(true);
         assert_eq!(evaluate_shot_outcome(&shot_profile(), value).unwrap().category, Some(ShotOutcomeCategory::Block));
         value.blocked = Some(false);
@@ -229,10 +233,10 @@ mod tests {
 
     #[test]
     fn stable_keyed_draw_is_repeatable_and_order_independent() {
-        let a = deterministic_outcome_roll("player-42-opportunity-7", 2027);
+        let a = ShotOutcomeMath::deterministic_outcome_roll("player-42-opportunity-7", 2027);
         let b = deterministic_outcome_roll("player-42-opportunity-7", 2027);
-        let c = deterministic_outcome_roll("player-42-opportunity-8", 2027);
-        let d = deterministic_outcome_roll("player-42-opportunity-7", 2028);
+        let c = ShotOutcomeMath::deterministic_outcome_roll("player-42-opportunity-8", 2027);
+        let d = ShotOutcomeMath::deterministic_outcome_roll("player-42-opportunity-7", 2028);
         assert_eq!(a, b);
         assert_ne!(a, c);
         assert_ne!(a, d);
