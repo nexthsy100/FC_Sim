@@ -1164,6 +1164,8 @@ fn log_live_shot_diagnostics(fixture_id: &str, session_id: u64, phase: &str) {
 }
 
 
+const NATIVE_BUILD_IDENTITY: &str = "FC_SIM_SEASON1_NATIVE_20261229_DEAD_BALL_RESTART_01";
+
 struct FcSimExtension;
 
 #[gdextension]
@@ -1179,7 +1181,7 @@ struct OpenFootballRuntime {
 impl OpenFootballRuntime {
     #[func]
     fn get_build_identity(&self) -> GString {
-        GString::from("FC_SIM_SEASON1_NATIVE_20261229_DEAD_BALL_RESTART_01")
+        GString::from(NATIVE_BUILD_IDENTITY)
     }
 
     #[func]
@@ -3520,7 +3522,8 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
     let career_metadata_id = extra_player_metadata
         .and_then(|career| career.get("native_id"))
         .and_then(json_number_to_u64_exact);
-    fc_print!("[FC_Sim][MetadataInput] build=FC_SIM_SEASON1_NATIVE_20261222_SESSION_TRACE_01 requested_ids={} career_metadata_present={} career_metadata_id={:?} career_id_requested={}",
+    fc_print!("[FC_Sim][MetadataInput] build={} requested_ids={} career_metadata_present={} career_metadata_id={:?} career_id_requested={}",
+        NATIVE_BUILD_IDENTITY,
         player_ids.iter().collect::<std::collections::HashSet<_>>().len(),
         extra_player_metadata.is_some(), career_metadata_id,
         career_metadata_id.map(|id| id <= u32::MAX as u64 && player_ids.contains(&(id as u32))).unwrap_or(false));
