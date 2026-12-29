@@ -172,6 +172,7 @@ def self_test() -> int:
     assert len(scenarios) == 480
     assert all(row["distance"] == row["distance_m"] * 8.0 for row in scenarios)
     assert {row["gate_model_version"] for row in scenarios} == {1}
+    assert {row["gate_case"] for row in scenarios} == set(GATES)
     assert {row["outlet_available"] for row in scenarios} == {False, True}
     assert {row["immediate_pressure"] for row in scenarios} == {False, True}
     print("[PASS] player skills change Selection, Execution and neutral Boldness")
