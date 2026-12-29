@@ -1095,7 +1095,7 @@ impl log::Log for ShotOutcomeLogBridge {
             let mut output = stdout.lock();
             let _ = std::io::Write::write_fmt(
                 &mut output,
-                format_args!("[{}] {}\\n", record.level(), message),
+                format_args!("[{}] {}\n", record.level(), message),
             );
             let _ = std::io::Write::flush(&mut output);
         }
