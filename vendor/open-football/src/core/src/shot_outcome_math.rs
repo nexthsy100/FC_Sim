@@ -6,7 +6,7 @@
 //! never invents a scalar `shot_difficulty` from distance or player ratings.
 
 use crate::r#match::engine::ball::ball::contest::save::SaveModel;
-use crate::r#match::engine::player::strategies::shared::players::ops::skill::shot_skill::ShotSkillProfile;
+use crate::r#match::player::strategies::players::ShotSkillProfile;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LiveSaveModelInputs {
@@ -152,7 +152,7 @@ impl ShotOutcomeMath {
 mod tests {
     use super::*;
     use crate::r#match::engine::player::strategies::shared::players::ops::skill::shot_skill::ShotSkillProfile;
-    use crate::r#match::engine::player::strategies::shared::players::ops::xg::ShotType;
+    use crate::r#match::player::strategies::players::ops::xg::ShotType;
 
     fn shot_profile() -> ShotSkillProfile {
         ShotSkillProfile {
