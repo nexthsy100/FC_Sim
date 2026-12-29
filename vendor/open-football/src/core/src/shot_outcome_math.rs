@@ -378,7 +378,7 @@ mod tests {
         stronger.handling.as_mut().unwrap().scaled_punching = 0.9;
         let stronger_handling = ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), stronger)
             .unwrap().handling.unwrap();
-        assert!(stronger_handling.conditional_held_probability > baseline_handling.conditional_held_probability);
+        assert!(stronger_handling.held_probability_after_lapse > baseline_handling.held_probability_after_lapse);
         let baseline_safe_share = baseline_handling.safe_parry_probability_if_no_lapse
             / (1.0 - baseline_handling.catch_probability_if_no_lapse);
         let stronger_safe_share = stronger_handling.safe_parry_probability_if_no_lapse
