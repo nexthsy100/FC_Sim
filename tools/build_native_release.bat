@@ -10,6 +10,7 @@ set "NATIVE=%PROJECT%\native\Cargo.toml"
 set "DLL_DIR=%PROJECT%\dll"
 set "LOG_DIR=%PROJECT%\Log"
 set "LOG=%LOG_DIR%\native_release_build.txt"
+set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20261229_EPL_2025_26_SHOT_CALIBRATION_01"
 set "STAGE=INITIALIZE"
 set "EXIT_CODE=1"
 set "CAUSE=Not started"
@@ -25,6 +26,7 @@ if exist "%LOG%" del "%LOG%" >nul 2>&1
 echo [0%%] FC_Sim focused checks and Release DLL build
 echo [INFO] PROJECT=%PROJECT%
 echo [INFO] LOG=%LOG%
+echo [INFO] EXPECTED_BUILD=%EXPECTED_BUILD%
 
 set "STAGE=CHECK_TOOLCHAIN"
 where cargo >nul 2>&1
@@ -38,12 +40,12 @@ if errorlevel 1 (
   goto :failed
 )
 
-echo [8%%] STAGE=VERIFY_GOAL_KICK_DIAGNOSTIC_SOURCE
-set "STAGE=VERIFY_GOAL_KICK_DIAGNOSTIC_SOURCE"
-findstr /L /C:"FC_SIM_SEASON1_NATIVE_20261227_GOAL_KICK_DIAG_01" "%PROJECT%\native\src\lib.rs" >nul
+echo [8%%] STAGE=VERIFY_NATIVE_SOURCE_IDENTITY_AND_GOAL_KICK_DIAGNOSTICS
+set "STAGE=VERIFY_NATIVE_SOURCE_IDENTITY_AND_GOAL_KICK_DIAGNOSTICS"
+findstr /L /C:"%EXPECTED_BUILD%" "%PROJECT%\native\src\lib.rs" >nul
 if errorlevel 1 (
   set "EXIT_CODE=1"
-  set "CAUSE=Native source build identity does not match the current goal-kick diagnostic revision"
+  set "CAUSE=Native source build identity does not match the current EPL 2025-26 shot calibration revision"
   goto :failed
 )
 findstr /L /C:"[GoalKickPhaseDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\ball\ball\restarts\restart.rs" >nul
