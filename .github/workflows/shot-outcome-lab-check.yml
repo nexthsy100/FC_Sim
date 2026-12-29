@@ -5,6 +5,8 @@ on:
     branches: [upgrade/open-football-2.0.0]
     paths:
       - "tools/shot_player_decision_corpus.py"
+      - "docs/data/k_league_2027/provisional_team_lineups_review.json"
+      - "data/k_league_2027/season_schedule_2027.json"
       - "tools/shot_outcome_lab/**"
       - "data/k_league_2027/runtime_players.json"
       - ".github/workflows/shot-outcome-lab-check.yml"
@@ -34,6 +36,10 @@ jobs:
         run: python tools/shot_player_decision_corpus.py --self-test
       - name: Generate deterministic player opportunity corpus
         run: python tools/shot_player_decision_corpus.py --output Log/shot_player_decision_inputs.jsonl
+      - name: Validate reference matchup builder
+        run: python tools/shot_outcome_lab/build_reference_matchups.py --self-test
+      - name: Build deterministic fixture and opponent goalkeeper mapping
+        run: python tools/shot_outcome_lab/build_reference_matchups.py
       - name: Audit outcome inputs
         run: python tools/shot_outcome_lab/audit_inputs.py
       - name: Upload audit report
