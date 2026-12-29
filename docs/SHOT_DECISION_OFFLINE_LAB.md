@@ -37,7 +37,7 @@ situations. It is useful for identifying formula direction, parameter
 sensitivity, and interactions under controlled inputs. It cannot by itself
 establish realistic match shot rates or prove an optimal balance.
 
-The profile comparison tests combined settings. The parameter-effects report
+The profile comparison tests exactly three settings groups and excludes Open Football entirely. The midpoint values are arithmetic means of the prior FC_Sim defaults and prior candidate values. The new proposed candidate is a conservative experiment proposal, not an empirically optimized setting. The parameter-effects report
 isolates one parameter at a time; it does not measure higher-order interactions.
 The next calibration step is to refine scenario weights and add targeted
 interaction sweeps using approved assumptions, while retaining the synthetic
