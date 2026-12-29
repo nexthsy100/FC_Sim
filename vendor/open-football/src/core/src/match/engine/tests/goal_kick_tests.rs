@@ -775,8 +775,15 @@ fn a_goal_kick_is_his_until_he_plays_it() {
 
 #[test]
 fn anybody_elses_touch_ends_the_goal_kick() {
-    let (mut field, mut context) = kickoff();
-    hand_over_goal_kick(&mut field, &mut context);
+    // This test is about the second-touch rule, not the keeper's walk,
+    // run-up or restart routine. Those are covered by the integration
+    // tests below. Arm the marker directly so this assertion cannot fail
+    // because a separate restart setup never reaches hand-over.
+    let (mut field, context) = kickoff();
+    let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
+    field.ball.goal_kick_taker = Some(gk);
+    assert_eq!(field.ball.goal_kick_taker, Some(gk));
+
     let (other, team) = attacker(&field);
     field
         .ball
