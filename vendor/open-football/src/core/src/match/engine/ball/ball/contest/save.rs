@@ -1958,7 +1958,7 @@ impl Ball {
         let physics_roll = context.rng.unit_f32();
         #[cfg(feature = "match-logs")]
         match_log_info!(
-            "SHOT_OUTCOME_SAVE shot_id={}:{} shooter={} goalkeeper={} minute={} goalkeeper_condition_pct={:.5} goalkeeper_jadedness={:.5} ball_speed={:.5} reach_gap={:.5} reach={:.5} reach_ratio={:.5} ready={:.5} speed_penalty={:.5} settle={:.5} goalkeeper_skill={:.5} shooter_threat={:.5} environment_handling_delta={:.5} on_frame={} deflected={} physics_save_probability={:.6} physics_roll={:.6} result={}",
+            "SHOT_OUTCOME_SAVE shot_id={}:{} shooter={} goalkeeper={} minute={} goalkeeper_condition_pct={:.5} goalkeeper_jadedness={:.5} ball_speed={:.5} reach_gap={:.5} reach={:.5} reach_ratio={:.5} ready={:.5} scaled_reflexes={:.5} scaled_handling={:.5} scaled_concentration={:.5} scaled_punching={:.5} scaled_strength={:.5} speed_penalty={:.5} settle={:.5} goalkeeper_skill={:.5} shooter_threat={:.5} environment_handling_delta={:.5} on_frame={} deflected={} physics_save_probability={:.6} physics_roll={:.6} result={}",
             self.last_shot_shooter_id.unwrap_or(0),
             self.last_shot_struck_tick,
             self.last_shot_shooter_id.unwrap_or(0),
@@ -1971,6 +1971,11 @@ impl Ball {
             reach.reach,
             reach_ratio,
             reach.ready,
+            reach.scaled_reflexes,
+            reach.scaled_handling,
+            reach.scaled_concentration,
+            reach.scaled_punching,
+            reach.scaled_strength,
             speed_penalty,
             settle,
             skill,
