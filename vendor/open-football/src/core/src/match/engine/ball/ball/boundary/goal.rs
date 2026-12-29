@@ -1122,12 +1122,7 @@ impl Ball {
         // recognisable save in the sport was being rewarded with a goal
         // kick against the side he made it against. Same last-toucher
         // test `check_wide_of_goal` has always used, and the same award.
-        let last_toucher_side: Option<PlayerSide> = self
-            .last_touch_player_id
-            .or(self.previous_owner)
-            .or(self.current_owner)
-            .and_then(|pid| players.iter().find(|p| p.id == pid))
-            .and_then(|p| p.side);
+        let last_toucher_side = self.restart_last_touch_side(players);
         if last_toucher_side == Some(defending_side) {
             let attacking_side = match defending_side {
                 PlayerSide::Left => PlayerSide::Right,
