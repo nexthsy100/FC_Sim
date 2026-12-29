@@ -4,7 +4,7 @@ set "LOG=Log\verify_shot_player_decision_lab.txt"
 if not exist Log mkdir Log
 > "%LOG%" echo FC_Sim real-player shot decision lab verification
 
-echo [0/7] FC_Sim real-player skill to SHOOT/PASS/HOLD offline lab
+echo [0/10] FC_Sim real-player skill to SHOOT/PASS/HOLD offline lab
 where py >nul 2>nul
 if errorlevel 1 (
   echo [FAIL] STAGE=PYTHON_LAUNCHER EXIT_CODE=2 CAUSE=Python launcher not found.
@@ -16,7 +16,7 @@ if errorlevel 1 (
   exit /b 2
 )
 
-echo [1/7] Python syntax checks
+echo [1/10] Python syntax checks
 py -3 -m py_compile tools\shot_player_skill_lab.py tools\shot_player_decision_corpus.py tools\summarize_shot_player_decision.py tools\shot_player_boundary_corpus.py tools\summarize_shot_player_boundary.py >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -25,7 +25,7 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [2/7] Corrected player-skill formula self-test
+echo [2/10] Corrected player-skill formula self-test
 py -3 tools\shot_player_skill_lab.py --self-test >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -34,7 +34,7 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [3/7] Player-to-decision corpus self-test
+echo [3/10] Player-to-decision corpus self-test
 py -3 tools\shot_player_decision_corpus.py --self-test >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -43,7 +43,7 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [4/7] Regenerate corrected player skill effects
+echo [4/10] Regenerate corrected player skill effects
 py -3 tools\shot_player_skill_lab.py --output Log\shot_player_skill_effects.csv >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -52,7 +52,7 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [5/7] Build controlled opportunity matrix for every real player
+echo [5/10] Build controlled opportunity matrix for every real player
 py -3 tools\shot_player_decision_corpus.py --output Log\shot_player_decision_inputs.jsonl >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -61,7 +61,7 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [6/7] Replay through shared production Rust ShotDecisionMath
+echo [6/10] Replay through shared production Rust ShotDecisionMath
 cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_player_decision_inputs.jsonl --profiles candidate_default,fc_sim_default_reference --output Log\shot_player_decision_profiles.csv --effects-output Log\shot_player_decision_parameter_effects.csv --opportunities-output Log\shot_player_decision_opportunities.csv >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -70,7 +70,7 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [7/7] Aggregate per-player and per-position decision results
+echo [7/10] Aggregate per-player and per-position decision results
 py -3 tools\summarize_shot_player_decision.py --input-jsonl Log\shot_player_decision_inputs.jsonl --opportunities Log\shot_player_decision_opportunities.csv --output Log\shot_player_decision_effects.csv --positions-output Log\shot_player_decision_positions.csv >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
