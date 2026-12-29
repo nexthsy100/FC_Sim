@@ -42,13 +42,13 @@ pub struct LiveHandlingInputs {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ShotHandlingResult {
-    pub conditional_catch_probability: f32,
-    pub conditional_safe_parry_probability: f32,
-    pub conditional_spill_probability: f32,
-    pub conditional_held_probability: f32,
-    pub conditional_safe_parry_probability: f32,
-    pub conditional_spill_probability: f32,
-    pub conditional_howler_probability: f32,
+    pub catch_probability_if_no_lapse: f32,
+    pub safe_parry_probability_if_no_lapse: f32,
+    pub spill_probability_if_no_lapse: f32,
+    pub held_probability_after_lapse: f32,
+    pub safe_parry_probability_after_lapse: f32,
+    pub spill_probability_after_lapse: f32,
+    pub howler_probability_after_lapse: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -267,13 +267,13 @@ impl ShotOutcomeMath {
             lapse_probability: h.lapse_probability,
         });
         Some(ShotHandlingResult {
-            conditional_catch_probability: distribution.catch_probability,
-            conditional_safe_parry_probability: distribution.safe_parry_probability,
-            conditional_spill_probability: distribution.spill_probability,
-            conditional_held_probability: distribution.conditional_held_probability,
-            conditional_safe_parry_probability: distribution.conditional_safe_parry_probability,
-            conditional_spill_probability: distribution.conditional_spill_probability,
-            conditional_howler_probability: distribution.howler_probability,
+            catch_probability_if_no_lapse: distribution.catch_probability,
+            safe_parry_probability_if_no_lapse: distribution.safe_parry_probability,
+            spill_probability_if_no_lapse: distribution.spill_probability,
+            held_probability_after_lapse: distribution.conditional_held_probability,
+            safe_parry_probability_after_lapse: distribution.conditional_safe_parry_probability,
+            spill_probability_after_lapse: distribution.conditional_spill_probability,
+            howler_probability_after_lapse: distribution.conditional_howler_probability,
         })
     } else {
         None
@@ -362,10 +362,10 @@ mod tests {
         assert!((result.expected_deflection_probability - (1.0 - result.save_probability) * result.deflection_probability).abs() < 1e-6);
         assert!(matches!(result.category, Some(ShotOutcomeCategory::Save | ShotOutcomeCategory::Goal)));
         let handling = result.handling.unwrap();
-        let total = handling.conditional_held_probability
-            + handling.conditional_safe_parry_probability
-            + handling.conditional_spill_probability
-            + handling.conditional_howler_probability;
+        let total = handling.held_probability_after_lapse
+            + handling.safe_parry_probability_after_lapse
+            + handling.spill_probability_after_lapse
+            + handling.howler_probability_after_lapse;
         assert!((total - 1.0).abs() < 1e-5);
     }
 
@@ -379,10 +379,10 @@ mod tests {
         let stronger_handling = ShotOutcomeMath::evaluate_shot_outcome(&shot_profile(), stronger)
             .unwrap().handling.unwrap();
         assert!(stronger_handling.conditional_held_probability > baseline_handling.conditional_held_probability);
-        let baseline_safe_share = baseline_handling.conditional_safe_parry_probability
-            / (1.0 - baseline_handling.conditional_catch_probability);
-        let stronger_safe_share = stronger_handling.conditional_safe_parry_probability
-            / (1.0 - stronger_handling.conditional_catch_probability);
+        let baseline_safe_share = baseline_handling.safe_parry_probability_if_no_lapse
+            / (1.0 - baseline_handling.catch_probability_if_no_lapse);
+        let stronger_safe_share = stronger_handling.safe_parry_probability_if_no_lapse
+            / (1.0 - stronger_handling.catch_probability_if_no_lapse);
         assert!(stronger_safe_share > baseline_safe_share);
     }
 
