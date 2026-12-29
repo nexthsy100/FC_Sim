@@ -91,7 +91,7 @@ def build_scenarios(player: dict, state: dict) -> list[dict]:
                                 rows.append({
                                     "schema_version": 2,
                                     "opportunity_key": f'{player.get("player_id","")}-{scenario_index:03d}',
-                                    "scenario_source": "controlled_real_player_skill_matrix_v1",
+                                    "scenario_source": "controlled_real_player_skill_matrix_v2_live_pass_gates",
                                     "player_id": str(player.get("player_id", "")),
                                     "player_name": player.get("name", ""),
                                     "club_id": player.get("club_id", ""),
