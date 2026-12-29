@@ -1164,7 +1164,7 @@ fn log_live_shot_diagnostics(fixture_id: &str, session_id: u64, phase: &str) {
 }
 
 
-const NATIVE_BUILD_IDENTITY: &str = "FC_SIM_SEASON1_NATIVE_20261229_DEAD_BALL_RESTART_01";
+const NATIVE_BUILD_IDENTITY: &str = "FC_SIM_SEASON1_NATIVE_20261229_SHOT_PASS_GATES_01";
 
 struct FcSimExtension;
 
