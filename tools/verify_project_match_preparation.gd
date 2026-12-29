@@ -60,6 +60,14 @@ func _run() -> void:
 		return
 	# Set the in-memory selection only. Do not write user://selected_career_fixture.json.
 	season_schedule.set("selected_fixture_id", fixture_id)
+	# MatchPreparation correctly requires the selected fixture to be today.
+	# For this read-only smoke test, advance only the in-memory GameState copy;
+	# never call set_current_date() because that persists the user career save.
+	var original_game_data: Dictionary = game_state.get("_data").duplicate(true)
+	var smoke_game_data: Dictionary = original_game_data.duplicate(true)
+	smoke_game_data["current_date"] = str(fixture.get("date", ""))
+	game_state.set("_data", smoke_game_data)
+	print("[PROJECT_SMOKE] IN_MEMORY_MATCH_DATE_OVERRIDE date=", smoke_game_data["current_date"], " persisted=false")
 	var packed := load("res://scenes/match_preparation.tscn") as PackedScene
 	if packed == null:
 		_fail("MATCH_PREPARATION_SCENE", "match_preparation.tscn을 불러오지 못했습니다.")
