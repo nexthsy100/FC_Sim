@@ -5,6 +5,7 @@ on:
     branches: [upgrade/open-football-2.0.0]
     paths:
       - "tools/shot_outcome_lab/build_average_profiles.py"
+      - "tools/shot_outcome_lab/extract_live_observations.py"
       - "tools/shot_player_skill_lab.py"
       - "data/k_league_2027/runtime_players.json"
       - ".github/workflows/shot-outcome-average-profiles.yml"
@@ -32,9 +33,15 @@ jobs:
         run: python tools/shot_outcome_lab/build_average_profiles.py --self-test
       - name: Build attacker and goalkeeper population profiles
         run: python tools/shot_outcome_lab/build_average_profiles.py
-      - name: Upload average player profiles
+      - name: Validate live observation extraction
+        run: python tools/shot_outcome_lab/extract_live_observations.py --self-test
+      - name: Extract observed averages from existing match logs
+        run: python tools/shot_outcome_lab/extract_live_observations.py
+      - name: Upload average player profiles and live observation report
         uses: actions/upload-artifact@v4
         with:
           name: shot-outcome-average-profiles
-          path: Log/shot_outcome_average_profiles.json
+          path: |
+            Log/shot_outcome_average_profiles.json
+            Log/shot_outcome_live_observation_averages.json
           if-no-files-found: error
