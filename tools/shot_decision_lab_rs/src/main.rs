@@ -24,7 +24,7 @@ fn text<'a>(row: &'a Value, key: &str) -> Result<&'a str, String> {
     row.get(key).and_then(Value::as_str)
         .ok_or_else(|| format!("missing/invalid text field: {key}"))
 }
-fn parse_input(row: &Value) -> Result<(ShotDecisionInput, String), String> {
+fn parse_input(row: &Value) -> Result<(ShotDecisionInput, String, String), String> {
     if integer(row, "schema_version")? != 2 {
         return Err("shared Rust replay currently requires schema_version=2".into());
     }
@@ -90,7 +90,11 @@ fn parse_input(row: &Value) -> Result<(ShotDecisionInput, String), String> {
     let baseline = baseline_value.unwrap_or_else(|| {
         outcome_name(ShotDecisionMath::evaluate(input, ShotDecisionParameters::default()).outcome).to_string()
     });
-    Ok((input, baseline))
+    let gate_case = row.get("gate_case").and_then(Value::as_str).map(str::to_string)
+        .unwrap_or_else(|| if input.better_placed { "BETTER_PLACED".into() }
+            else if input.release_eligible { "RELEASE_ELIGIBLE".into() }
+            else { "NO_RELEASE".into() });
+    Ok((input, baseline, gate_case))
 }
 fn outcome_name(outcome: ShotRollOutcome) -> &'static str {
     match outcome {
@@ -115,15 +119,12 @@ fn decision_reason(input: ShotDecisionInput, appetite: f32, threshold: f32) -> &
     else if input.release_eligible { "RELEASE_ELIGIBLE_PASS" }
     else { "NO_RELEASE_GATE_HOLD" }
 }
-fn scenario_class(input: ShotDecisionInput) -> String {
+fn scenario_class(input: ShotDecisionInput, gate_case: &str) -> String {
     let distance = if input.distance <= 100.0 { "CLOSE" }
         else if input.distance <= 184.0 { "BOX" }
         else if input.distance <= 230.0 { "MID_RANGE" }
         else { "LONG_RANGE" };
-    let gate = if input.better_placed { "BETTER_PLACED" }
-        else if input.release_eligible { "RELEASE_ELIGIBLE" }
-        else { "NO_RELEASE" };
-    format!("{distance}_{gate}")
+    format!("{distance}_{gate_case}")
 }
 fn candidate_default() -> ShotDecisionParameters {
     let mut p = ShotDecisionParameters::default();
@@ -255,7 +256,7 @@ fn validate_parameters(p: ShotDecisionParameters) -> Result<(), String> {
     }
     Ok(())
 }
-fn run_parameter_effects(rows: &[(ShotDecisionInput, String)], path: &str) -> Result<(), String> {
+fn run_parameter_effects(rows: &[(ShotDecisionInput, String, String)], path: &str) -> Result<(), String> {
     let cases: [(&str, f32, fn(ShotDecisionParameters) -> ShotDecisionParameters); 11] = [
         ("shot_bar_base", 0.760, |mut p| { p.shot_bar_base = 0.760; p }),
         ("shot_settle_ms", 600000.0, |mut p| { p.shot_settle_ms = 600000; p }),
@@ -286,7 +287,7 @@ fn run_parameter_effects(rows: &[(ShotDecisionInput, String)], path: &str) -> Re
         let mut flips = 0u64;
         let mut appetite_delta = 0.0f64;
         let mut threshold_delta = 0.0f64;
-        for (input, _) in rows {
+        for (input, _, _) in rows {
             let base = ShotDecisionMath::evaluate(*input, baseline_parameters);
             let next = ShotDecisionMath::evaluate(*input, candidate);
             let bi = match base.outcome { ShotRollOutcome::Shoot => 0, ShotRollOutcome::Pass => 1, ShotRollOutcome::Hold => 2 };
@@ -373,12 +374,12 @@ fn run() -> Result<(), String> {
         let mut appetite_sum = 0.0_f64;
         let mut threshold_sum = 0.0_f64;
         let mut mismatches = 0u64;
-        for (opportunity_index, (input, baseline)) in rows.iter().enumerate() {
+        for (opportunity_index, (input, baseline, gate_case)) in rows.iter().enumerate() {
             let result = ShotDecisionMath::evaluate(*input, parameters);
             let outcome = outcome_name(result.outcome);
             writeln!(opportunity_writer,
                 "{},{},{},{:.1},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.1},{},{:.4},{:.4},{},{},{},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{},{}",
-                name, opportunity_index + 1, scenario_class(*input), input.distance,
+                name, opportunity_index + 1, scenario_class(*input, gate_case), input.distance,
                 input.angle_clarity, input.angle_quality, input.corridor_clarity,
                 input.reach, input.stretched, input.physical_balance, input.first_time,
                 input.sight_cover, input.pressure, input.selection, input.boldness, input.risk,
@@ -490,21 +491,21 @@ mod tests {
 
     #[test]
     fn live_gate_model_parses_production_predicates() {
-        let (better, _) = parse_input(&gate_row(240.0, 120.0, true, 160.0, false))
+        let (better, _, _) = parse_input(&gate_row(240.0, 120.0, true, 160.0, false))
             .expect("better-placed scenario parses");
         assert!(better.better_placed);
         assert!(!better.release_eligible);
 
-        let (marked, _) = parse_input(&gate_row(240.0, 120.0, false, 160.0, false))
+        let (marked, _, _) = parse_input(&gate_row(240.0, 120.0, false, 160.0, false))
             .expect("marked-outlet scenario parses");
         assert!(!marked.better_placed);
 
-        let (release, _) = parse_input(&gate_row(150.0, 150.0, false, 160.0, true))
+        let (release, _, _) = parse_input(&gate_row(150.0, 150.0, false, 160.0, true))
             .expect("pressured release scenario parses");
         assert!(!release.better_placed);
         assert!(release.release_eligible);
 
-        let (backward, _) = parse_input(&gate_row(150.0, 174.0, false, 160.0, true))
+        let (backward, _, _) = parse_input(&gate_row(150.0, 174.0, false, 160.0, true))
             .expect("backward outlet scenario parses");
         assert!(!backward.release_eligible);
     }
