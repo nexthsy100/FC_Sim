@@ -167,6 +167,7 @@ def prepare_shot(shot: dict) -> dict:
         ) if valid
     }
     goalkeeper_identity_consistent = len(actual_keeper_ids) <= 1
+    keeper_action_consistent = shot.get("keeper_action_consistent", True)
     missing_shot_identity = []
     if shot.get("shooter_id") in (None, "", "0", 0):
         missing_shot_identity.append("shooter_id")
@@ -191,6 +192,8 @@ def prepare_shot(shot: dict) -> dict:
         missing_handling.append("goalkeeper_id")
     if handling and not goalkeeper_identity_consistent:
         missing_handling.append("goalkeeper_identity_mismatch")
+    if handling and not keeper_action_consistent:
+        missing_handling.append("keeper_action_mismatch")
     resolved_on_target = bool(
         save or handling or contact or fate.get("outcome") in {"keeper", "goal"}
     )
@@ -237,6 +240,7 @@ def prepare_shot(shot: dict) -> dict:
             "contact_event_goalkeeper_id": contact_goalkeeper_id if valid_contact_goalkeeper else None,
             "strike_goalkeeper_id": strike_goalkeeper_id if has_strike_goalkeeper else None,
             "save_handling_identity_consistent": goalkeeper_identity_consistent,
+            "handling_contact_action_consistent": keeper_action_consistent,
         },
         "minute": number(strike, "minute"),
         "shot_type": strike.get("shot_type"),
@@ -309,7 +313,7 @@ def prepare_shot(shot: dict) -> dict:
             "ready_for_handling_audit": (
                 bool(save) and bool(handling) and valid_save_goalkeeper
                 and valid_handling_goalkeeper and goalkeeper_identity_consistent
-                and not missing_goalkeeper_profile and not missing_handling
+                and keeper_action_consistent and not missing_goalkeeper_profile and not missing_handling
             ),
         },
         "source": "actual_match_log_events",
