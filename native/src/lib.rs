@@ -3595,7 +3595,75 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         fixture_id, engine_chunks, engine_started.elapsed().as_millis());
     fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_LOOP_ENTER fixture_id={} finished={} next_chunk={} next_tick_budget={}",
         fixture_id, finished, engine_chunks + 1, advance_tick_budget);
+    let mut halftime_transition_complete = false;
+    let mut halftime_movement_chunks = 0_u32;
     while !finished {
+        // LiveMatchSession intentionally pauses at halftime until the same
+        // repositioning gate used by the live UI is completed. Batch/offline
+        // fixtures must drive that gate explicitly or they remain at 45'.
+        let snapshot_before_advance = session.snapshot();
+        if !halftime_transition_complete
+            && snapshot_before_advance.match_clock_ms
+                >= open_football_core::r#match::engine::MATCH_HALF_TIME_MS
+        {
+            fc_print!("[FC_Sim][NativeEngineStage] stage=HALFTIME_MOVEMENT_BEGIN fixture_id={} match_clock_ms={} period={}",
+                fixture_id, snapshot_before_advance.match_clock_ms, snapshot_before_advance.period);
+            let mut movement_complete = false;
+            while !movement_complete {
+                halftime_movement_chunks = halftime_movement_chunks.saturating_add(1);
+                if halftime_movement_chunks > 100 {
+                    MatchRuntime::set_events_mode(previous_events_mode);
+                    return Err(format!(
+                        "Halftime movement did not complete within 100 chunks for fixture {fixture_id}"
+                    ));
+                }
+                movement_complete = match std::panic::catch_unwind(
+                    std::panic::AssertUnwindSafe(|| session.advance_half_time_movement(10_000))
+                ) {
+                    Ok(value) => value,
+                    Err(payload) => {
+                        let message = payload.downcast_ref::<&str>().copied()
+                            .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                            .unwrap_or("non-string Rust panic");
+                        MatchRuntime::set_events_mode(previous_events_mode);
+                        return Err(format!(
+                            "Open Football panic during halftime movement for fixture {fixture_id}: {message}"
+                        ));
+                    }
+                };
+            }
+            fc_print!("[FC_Sim][NativeEngineStage] stage=HALFTIME_MOVEMENT_COMPLETE fixture_id={} chunks={}",
+                fixture_id, halftime_movement_chunks);
+            let second_half_started = match std::panic::catch_unwind(
+                std::panic::AssertUnwindSafe(|| session.start_second_half())
+            ) {
+                Ok(value) => value,
+                Err(payload) => {
+                    let message = payload.downcast_ref::<&str>().copied()
+                        .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                        .unwrap_or("non-string Rust panic");
+                    MatchRuntime::set_events_mode(previous_events_mode);
+                    return Err(format!(
+                        "Open Football panic starting second half for fixture {fixture_id}: {message}"
+                    ));
+                }
+            };
+            if !second_half_started {
+                MatchRuntime::set_events_mode(previous_events_mode);
+                return Err(format!(
+                    "Open Football rejected second-half start after completed halftime movement for fixture {fixture_id}"
+                ));
+            }
+            halftime_transition_complete = true;
+            fc_print!("[FC_Sim][NativeEngineStage] stage=SECOND_HALF_STARTED fixture_id={} match_clock_ms={}",
+                fixture_id, session.snapshot().match_clock_ms);
+        }
+        if engine_chunks >= 20_000 {
+            MatchRuntime::set_events_mode(previous_events_mode);
+            return Err(format!(
+                "Open Football match exceeded 20000 advance chunks for fixture {fixture_id}; refusing an infinite batch loop"
+            ));
+        }
         let next_chunk = engine_chunks + 1;
         if include_recording && (next_chunk <= 3 || (801..=900).contains(&next_chunk) || next_chunk % 100 == 0) {
             fc_print!("[FC_Sim][NativeEngineStage] stage=ENGINE_ADVANCE_BEGIN fixture_id={} chunk={} tick_budget={}",
