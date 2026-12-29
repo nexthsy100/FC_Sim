@@ -374,11 +374,38 @@ impl MovementEffort {
         let budget =
             Self::accel_budget(player, minute, speeding_up) * if speeding_up { grip } else { 1.0 };
 
-        if delta_sq > budget * budget {
+        Self::ramp_velocity(current, desired, budget, athletic_ceiling)
+    }
+
+    /// Applies one bounded velocity step. Kept separate so the same
+    /// integrator used by live matches can be exercised with deterministic
+    /// acceleration/agility A/B inputs without constructing a full match.
+    fn ramp_velocity(
+        current: Vector3<f32>,
+        desired: Vector3<f32>,
+        budget: f32,
+        athletic_ceiling: f32,
+    ) -> Vector3<f32> {
+        let delta = desired - current;
+        let delta_sq = delta.norm_squared();
+        if delta_sq > budget * budget && delta_sq > 0.0 {
             let ramped = current + delta * (budget / delta_sq.sqrt());
             Self::cap(ramped, ramped.norm_squared(), athletic_ceiling)
         } else {
-            Self::cap(desired, desired_sq, athletic_ceiling)
+            Self::cap(desired, desired.norm_squared(), athletic_ceiling)
+        }
+    }
+
+    /// Converts fatigue-adjusted acceleration and raw agility into the
+    /// exact per-AI-tick velocity budget used by the live integrator.
+    fn budget_from_attributes(accel_eff: f32, agility: f32, speeding_up: bool) -> f32 {
+        let accel01 = (accel_eff / 20.0).clamp(0.0, 1.0);
+        let peak_ms2 = ACCEL_PEAK_FLOOR_MS2 + accel01 * ACCEL_PEAK_SPAN_MS2;
+        if speeding_up {
+            peak_ms2 * MS2_TO_DV
+        } else {
+            let agility01 = (agility / 20.0).clamp(0.0, 1.0);
+            peak_ms2 * (BRAKE_BASE + agility01 * BRAKE_AGILITY_SPAN) * MS2_TO_DV
         }
     }
 
@@ -392,14 +419,11 @@ impl MovementEffort {
             player.skills.physical.acceleration,
             ActionContext::explosive(minute),
         );
-        let accel01 = (accel_eff / 20.0).clamp(0.0, 1.0);
-        let peak_ms2 = ACCEL_PEAK_FLOOR_MS2 + accel01 * ACCEL_PEAK_SPAN_MS2;
-        if speeding_up {
-            peak_ms2 * MS2_TO_DV
-        } else {
-            let agility01 = (player.skills.physical.agility / 20.0).clamp(0.0, 1.0);
-            peak_ms2 * (BRAKE_BASE + agility01 * BRAKE_AGILITY_SPAN) * MS2_TO_DV
-        }
+        Self::budget_from_attributes(
+            accel_eff,
+            player.skills.physical.agility,
+            speeding_up,
+        )
     }
 
     /// `OF_RAMP_LEGACY=1` reverts the velocity integrator to the
@@ -476,4 +500,61 @@ impl MovementEffort {
     /// the knee just inside the first half, where real legs start being
     /// chosen between rather than spent freely.
     const PACING_KNEE: f32 = 80.0;
+}
+
+#[cfg(test)]
+mod body_movement_tests {
+    use super::MovementEffort;
+    use nalgebra::Vector3;
+
+    #[test]
+    fn body_acceleration_ab_changes_standing_start_distance() {
+        let low_budget = MovementEffort::budget_from_attributes(6.0, 12.0, true);
+        let high_budget = MovementEffort::budget_from_attributes(18.0, 12.0, true);
+        assert!(high_budget > low_budget, "18 acceleration must produce a larger live ramp budget");
+
+        let target = Vector3::new(0.8, 0.0, 0.0);
+        let mut low_velocity = Vector3::zeros();
+        let mut high_velocity = Vector3::zeros();
+        let mut low_distance = 0.0;
+        let mut high_distance = 0.0;
+
+        for _ in 0..50 {
+            low_velocity = MovementEffort::ramp_velocity(low_velocity, target, low_budget, 1.0);
+            high_velocity = MovementEffort::ramp_velocity(high_velocity, target, high_budget, 1.0);
+            low_distance += low_velocity.x;
+            high_distance += high_velocity.x;
+        }
+
+        assert!(
+            high_distance > low_distance + 1.0,
+            "18 acceleration should cover materially more ground in the first second: low={low_distance:.4}, high={high_distance:.4}"
+        );
+    }
+
+    #[test]
+    fn body_agility_ab_changes_braking_and_direction_change() {
+        let low_agility_budget = MovementEffort::budget_from_attributes(12.0, 6.0, false);
+        let high_agility_budget = MovementEffort::budget_from_attributes(12.0, 18.0, false);
+        assert!(
+            high_agility_budget > low_agility_budget,
+            "18 agility must produce a larger braking/turning budget"
+        );
+
+        let current = Vector3::new(0.5, 0.0, 0.0);
+        let desired = Vector3::new(0.0, 0.5, 0.0);
+        let low_result =
+            MovementEffort::ramp_velocity(current, desired, low_agility_budget, 1.0);
+        let high_result =
+            MovementEffort::ramp_velocity(current, desired, high_agility_budget, 1.0);
+
+        assert!(
+            high_result.y > low_result.y && high_result.x < low_result.x,
+            "18 agility should redirect velocity further toward the new heading: low=({:.4},{:.4}), high=({:.4},{:.4})",
+            low_result.x,
+            low_result.y,
+            high_result.x,
+            high_result.y
+        );
+    }
 }
