@@ -1,6 +1,0 @@
-[FC_Sim] Live match freeze diagnostic session
-[INFO] This launcher does NOT start a match automatically.
-[INFO] Start exactly one match manually, observe it, then close the game.
-[INFO] Expected branch: upgrade/open-football-2.0.0
-[INFO] Capture scope: first half only; close the game at halftime.
-[FAIL] STAGE=NATIVE_DIAGNOSTIC_BUILD EXIT_CODE=1 CAUSE=Native diagnostic DLL build failed. Review Log\native_build_windows.txt and the build output above.
