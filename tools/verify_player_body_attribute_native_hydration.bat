@@ -8,6 +8,7 @@ set "LOG=%CD%\Log\player_body_attribute_native_hydration_verify.txt"
 set "VERIFY_LOG=%CD%\Log\player_body_attribute_native_hydration_headless.txt"
 set "NATIVE_TEST_LOG=%CD%\Log\player_body_attribute_native_hydration_test.txt"
 set "NATIVE_BUILD_LOG=%CD%\Log\player_body_attribute_native_hydration_build.txt"
+set "BODY_CHECK_LOG=%CD%\Log\player_body_attribute_native_hydration_body_check.txt"
 if exist "%LOG%" del "%LOG%" >nul 2>&1
 
 echo [0%%] Native career body hydration verification
@@ -68,6 +69,9 @@ echo [INFO] TEST_EXIT_CODE=%TEST_RC%
   echo.
   echo ==================== RUST BODY ATTRIBUTE TESTS ====================
   type "%NATIVE_TEST_LOG%"
+  echo.
+  echo ==================== SAVED PROFILE VS NATIVE PLAYER BODY CHECK ====================
+  if exist "%BODY_CHECK_LOG%" type "%BODY_CHECK_LOG%"
 ) > "%LOG%"
 
 if not "%VERIFY_RC%"=="0" goto verify_failed
@@ -76,7 +80,8 @@ findstr /C:"NATIVE_PAYLOAD_BODY_MATCH=PASS" "%VERIFY_LOG%" >nul
 if errorlevel 1 goto payload_body_marker_failed
 findstr /C:"CareerBodySkillRuntimeObject" "%VERIFY_LOG%" >nul
 if errorlevel 1 goto native_object_marker_failed
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$raw=Get-Content -LiteralPath '%VERIFY_LOG%' -Raw; $expected=[regex]::Match($raw,'\[PlayerBodyPipeline\] PLAYER .*?height_cm=(\d+) weight_kg=(\d+)'); $actual=[regex]::Match($raw,'\[FC_Sim\]\[CareerBodySkillRuntimeObject\] .*?height_cm=(\d+) weight_kg=(\d+)'); if (!$expected.Success -or !$actual.Success -or $expected.Groups[1].Value -ne $actual.Groups[1].Value -or $expected.Groups[2].Value -ne $actual.Groups[2].Value) { exit 1 }"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$raw=Get-Content -LiteralPath '%VERIFY_LOG%' -Raw; $expected=[regex]::Match($raw,'\[PlayerBodyPipeline\] PLAYER .*?height_cm=(\d+) weight_kg=(\d+)'); $actual=[regex]::Match($raw,'\[FC_Sim\]\[CareerBodySkillRuntimeObject\] .*?height_cm=(\d+) weight_kg=(\d+)'); if (($expected.Success -eq $false) -or ($actual.Success -eq $false) -or ($expected.Groups[1].Value -ne $actual.Groups[1].Value) -or ($expected.Groups[2].Value -ne $actual.Groups[2].Value)) { Write-Output 'BODY_MEASUREMENT_MATCH=FAIL'; exit 1 }; Write-Output ('BODY_MEASUREMENT_MATCH=PASS height_cm=' + $actual.Groups[1].Value + ' weight_kg=' + $actual.Groups[2].Value)" > "%BODY_CHECK_LOG%" 2>&1
+findstr /C:"BODY_MEASUREMENT_MATCH=PASS" "%BODY_CHECK_LOG%" >nul
 if errorlevel 1 goto body_measurement_mismatch
 findstr /C:"career_player_body_attribute_float_values_survive_native_roster_injection ... ok" "%NATIVE_TEST_LOG%" >nul
 if errorlevel 1 goto integration_test_missing
