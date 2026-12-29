@@ -6539,8 +6539,6 @@ const REACH_FLOOR: f32 = 0.70;
 /// Weighted toward range because that is where wanting a goal actually
 /// changes a decision: nobody declines a tap-in for want of urgency, and
 /// nobody hits one from thirty yards without it.
-const DESIRE_NEAR: f32 = 0.08;
-const DESIRE_FAR: f32 = 0.70;
 /// Range over which the floor falls from its point-blank value to its
 /// long-range one: 22 m, the far edge of the band where shots are
 /// actually worked.
@@ -7530,34 +7528,9 @@ impl<'a> ForwardShot<'a> {
         ((opportunity >> 40) as f32) / ((1u32 << 24) as f32)
     }
 
-    /// Relief for a speculative effort: the lane and range make it cheap.
-    fn speculative_ease(&self) -> f32 {
-        // ── The bar is not the same at 30 m as at 12 m ────────────────────
-        //
-        // A single absolute bar treats every strike as the same decision, and
-        // it isn't. Close in, both answers are expensive: a declined look
-        // wastes a big chance and so does a bad shot, so the bar is high and
-        // only a good look clears it. From range the arithmetic inverts — the
-        // shot is low-percentage, but so is everything else available.
-        //
-        // Keyed to ABSOLUTE distance, not to the fraction of the player's own
-        // range. Whether you can HIT it from there is the part that varies by
-        // player, and `reach` already carries it.
-        let speculative = ((self.distance - 88.0) / 212.0).clamp(0.0, 1.0);
-        let box_relief = BOX_RELIEF
-            * if self.distance <= 184.0 {
-                // The box edge. See `BOX_RELIEF`.
-                1.0
-            } else {
-                0.0
-            };
-        (speculative * LONG_RANGE_RELIEF).max(box_relief)
-    }
-
-    /// Point blank is a fact about the pitch, not about the man.
-    fn close_ease(&self) -> f32 {
-        // ── …and it eases CLOSE IN too, for the opposite reason ───────────
-        (1.0 - self.distance / POINT_BLANK_SPAN).clamp(0.0, 1.0) * CLOSE_RANGE_RELIEF
+    /// Absolute range relief shared with the offline shot-decision evaluator.
+    fn range_ease(&self) -> f32 {
+        ShotDecisionMath::range_ease(self.distance, false)
     }
 
     /// Who else could take it, and whether he is genuinely better placed.
@@ -7607,7 +7580,7 @@ impl<'a> ForwardShot<'a> {
 
     fn bar(&self) -> ShotBar {
         let spread = self.spread();
-        let mut range_ease = self.speculative_ease().max(self.close_ease());
+        let mut range_ease = self.range_ease();
         let (outlet, better_placed) = self.alternative();
         if better_placed {
             range_ease = 0.0;
@@ -7712,7 +7685,7 @@ impl<'a> ForwardShot<'a> {
                 1.0
             };
             let mut range_ease = self.speculative_ease().max(self.close_ease());
-            if bar.better_placed {
+            if ShotDecisionMath::outcome(appetite.value, bar.threshold, bar.better_placed, false) == ShotRollOutcome::Pass {
                 range_ease = 0.0;
             }
             let spread = self.spread();
@@ -7786,7 +7759,7 @@ impl<'a> ForwardShot<'a> {
             time_band_diag::ROLL_REACHED_BY_BAND[band].fetch_add(1, Ordering::Relaxed);
         }
 
-        if appetite.value >= bar.threshold {
+        if ShotDecisionMath::outcome(appetite.value, bar.threshold, false, false) == ShotRollOutcome::Shoot {
             #[cfg(feature = "match-logs")]
             helper_diag::ROLL_PASSED.fetch_add(1, Ordering::Relaxed);
             #[cfg(feature = "match-logs")]
@@ -7861,10 +7834,12 @@ impl<'a> ForwardShot<'a> {
         // away.
         const NEVER_RELEASE_INSIDE: f32 = 132.0; // penalty-area depth
         let immediate_pressure = self.ctx.player().pressure().is_under_immediate_pressure();
-        if self.distance > NEVER_RELEASE_INSIDE
+        let release_eligible = self.distance > NEVER_RELEASE_INSIDE
             && self.distance <= self.comfortable
             && releasable
-            && immediate_pressure
+            && immediate_pressure;
+        if ShotDecisionMath::outcome(appetite.value, bar.threshold, false, release_eligible)
+            == ShotRollOutcome::Pass
         {
             #[cfg(feature = "match-logs")]
             helper_diag::PASS_DEFERRAL.fetch_add(1, Ordering::Relaxed);
