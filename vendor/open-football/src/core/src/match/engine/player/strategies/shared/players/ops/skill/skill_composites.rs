@@ -1100,6 +1100,23 @@ mod tests {
     }
 
     #[test]
+    fn body_derived_heading_jumping_strength_balance_change_live_aerial_duel_score() {
+        let baseline = build_player(10.0, 9000);
+        let mut body_adjusted = baseline.clone();
+        body_adjusted.skills.technical.heading = 18.0;
+        body_adjusted.skills.physical.jumping = 18.0;
+        body_adjusted.skills.physical.strength = 18.0;
+        body_adjusted.skills.physical.balance = 16.0;
+
+        let baseline_score = sc::aerial_outfield_attacker(&baseline, 30);
+        let adjusted_score = sc::aerial_outfield_attacker(&body_adjusted, 30);
+        assert!(
+            adjusted_score > baseline_score,
+            "body-derived heading/jumping/strength/balance must improve the live aerial duel composite"
+        );
+    }
+
+    #[test]
     fn aerial_attacker_uses_off_the_ball_not_positioning() {
         let mut a = build_player(10.0, 9000);
         a.skills.mental.positioning = 18.0;
