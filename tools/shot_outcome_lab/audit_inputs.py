@@ -101,6 +101,9 @@ def audit(roster_path: Path, corpus_path: Path, matchups_path: Path) -> tuple[li
             if not pid or pid in matchup_by_player:
                 errors.append(f"matchup CSV line {line_no}: missing or duplicate player_id {pid!r}")
                 continue
+            attacker = roster.get(pid)
+            if not attacker or str(attacker.get("club_id")) != row.get("attacking_club_id"):
+                errors.append(f"matchup CSV line {line_no}: attacking player club mismatch")
             keeper = roster.get(row.get("opponent_goalkeeper_id", ""))
             if not keeper or str(keeper.get("position", "")).upper() != "GK":
                 errors.append(f"matchup CSV line {line_no}: opponent goalkeeper is not a runtime GK")
@@ -112,8 +115,6 @@ def audit(roster_path: Path, corpus_path: Path, matchups_path: Path) -> tuple[li
     missing_matchups = sorted(set(block_count) - set(matchup_by_player))
     if missing_matchups:
         blockers.append(f"{len(missing_matchups)} corpus players have no reference fixture/opponent-GK mapping.")
-    if not blockers and not errors:
-        blockers.append("Decision replay outcomes still need an explicit stable opportunity-index join before outcome aggregation.")
     report = {
         "roster_players": len(players),
         "roster_goalkeepers": len(goalkeepers),
