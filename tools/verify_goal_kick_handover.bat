@@ -6,7 +6,7 @@ if not exist "Log" mkdir "Log"
 set "LOG=%CD%\Log\goal_kick_handover_verify.txt"
 set "TEST_LOG=%CD%\Log\goal_kick_handover_test.txt"
 set "AREA_LOG=%CD%\Log\goal_kick_area_retreat_test.txt"
-set "BOUND_LOG=%CD%\Log\goal_kick_setup_ceiling_test.txt"
+set "BOUND_LOG=%CD%\Log\goal_kick_immediate_placement_test.txt"
 set "RELEASE_LOG=%CD%\Log\goal_kick_release_test.txt"
 if exist "%LOG%" del "%LOG%" >nul 2>&1
 if exist "%TEST_LOG%" del "%TEST_LOG%" >nul 2>&1
@@ -35,12 +35,12 @@ if errorlevel 1 goto area_marker_failed
 
 echo.
 echo ============================================================
-echo [50%%] STAGE=GOAL_KICK_SETUP_CEILING
+echo [50%%] STAGE=GOAL_KICK_IMMEDIATE_PLACEMENT
 echo ============================================================
-cargo test --manifest-path "vendor\open-football\Cargo.toml" -p core a_goal_kick_whose_side_never_settles_is_taken_at_the_ceiling > "%BOUND_LOG%" 2>&1
+cargo test --manifest-path "vendor\open-football\Cargo.toml" -p core a_shot_that_goes_wide_is_staged_at_the_goal_kick_spot > "%BOUND_LOG%" 2>&1
 set "BOUND_RC=%ERRORLEVEL%"
 if not "%BOUND_RC%"=="0" goto bound_test_failed
-findstr /C:"a_goal_kick_whose_side_never_settles_is_taken_at_the_ceiling ... ok" "%BOUND_LOG%" >nul
+findstr /C:"a_shot_that_goes_wide_is_staged_at_the_goal_kick_spot ... ok" "%BOUND_LOG%" >nul
 if errorlevel 1 goto bound_marker_failed
 
 echo.
@@ -95,7 +95,7 @@ echo.
 echo [100%%] PASS: GOAL_KICK_REAL_MATCH_HANDOVER_VERIFIED
 echo [PASS] Opponents are moved outside the goal-kick penalty area
 echo [PASS] Goal-kick retreat stations produce a legally formed restart
-echo [PASS] Goal-kick setup fallback releases after the six-second ceiling
+echo [PASS] Goal-kick ball and keeper are queued at the legal restart spot
 echo [PASS] Full match tick hands the goal kick to its keeper
 echo [PASS] Keeper's own touch preserves the unplayed marker
 echo [PASS] Releasing the kick clears the marker
@@ -130,18 +130,18 @@ exit /b %FAIL_RC%
 
 :bound_test_failed
 set "FAIL_RC=%BOUND_RC%"
-echo FAILED STAGE: GOAL_KICK_SETUP_CEILING
+echo FAILED STAGE: GOAL_KICK_IMMEDIATE_PLACEMENT
 echo EXIT_CODE: %BOUND_RC%
-echo CAUSE: Goal-kick setup did not release at the six-second ceiling.
+echo CAUSE: Goal-kick immediate placement test failed.
 echo LOG: %BOUND_LOG%
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%BOUND_LOG%' -Tail 120"
 exit /b %FAIL_RC%
 
 :bound_marker_failed
 set "FAIL_RC=1"
-echo FAILED STAGE: GOAL_KICK_SETUP_CEILING_MARKER
+echo FAILED STAGE: GOAL_KICK_IMMEDIATE_PLACEMENT_MARKER
 echo EXIT_CODE: 1
-echo CAUSE: Expected setup-ceiling PASS marker is missing.
+echo CAUSE: Expected immediate-placement PASS marker is missing.
 echo LOG: %BOUND_LOG%
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%BOUND_LOG%' -Tail 120"
 exit /b %FAIL_RC%
