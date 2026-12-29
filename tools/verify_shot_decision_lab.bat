@@ -13,7 +13,7 @@ if errorlevel 1 (
   exit /b 2
 )
 
-echo [1/5] Python syntax check
+echo [1/6] Python syntax check
 py -3 -m py_compile tools\shot_decision_lab.py tools\generate_shot_decision_scenarios.py
 if errorlevel 1 (
   set "CODE=!errorlevel!"
@@ -29,7 +29,7 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [3/5] Shared production Rust math unit tests
+echo [3/6] Shared production Rust math unit tests
 cargo test --manifest-path vendor\open-football\Cargo.toml -p core --features match-logs shot_decision_math
 if errorlevel 1 (
   set "CODE=!errorlevel!"
