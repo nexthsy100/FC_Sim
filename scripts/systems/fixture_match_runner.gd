@@ -455,8 +455,11 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 					progress_callback.call(completed + 1, total, fixture_label)
 				await get_tree().process_frame
 				var fixture_started_ms := Time.get_ticks_msec()
+				var is_career_fixture := fixture_home == career_club_id or fixture_away == career_club_id
 				print("[FixtureMatchRunner] DATE_FIXTURE_SIMULATION_START fixture_id=", fixture_id,
-					" date=", target_date, " home=", fixture_home, " away=", fixture_away)
+					" date=", target_date, " scope=", "CAREER_CLUB" if is_career_fixture else "OTHER_CLUBS",
+					" career_club_id=", career_club_id, " home=", fixture_home, " away=", fixture_away,
+					" log_profile=", "DETAILED" if is_career_fixture else "COMPACT")
 				var fixture_state_payload := PlayerCareerState.get_native_state_payload([fixture_home, fixture_away])
 				if fixture_home != career_club_id and fixture_away != career_club_id:
 					# Other clubs do not need the player's live-session timeline.
@@ -471,7 +474,9 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 						return _matchday_failure("native_scheduled_fixture_failed id=" + fixture_id
 							+ " reason=" + scheduled_raw.left(1200), fixture_id)
 					print("[FixtureMatchRunner] DATE_FIXTURE_SIMULATION_END fixture_id=", fixture_id,
-						" mode=SCHEDULE_FAST elapsed_ms=", scheduled_elapsed_ms)
+						" scope=OTHER_CLUBS mode=SCHEDULE_FAST log_profile=COMPACT elapsed_ms=", scheduled_elapsed_ms,
+						" result_players=", scheduled_data.get("player_match_stats", []).size(),
+						" result_events=", scheduled_data.get("events", []).size())
 					result_by_id[fixture_id] = {"fixture_id": fixture_id, "match_data": scheduled_data}
 				else:
 					# The career club keeps the full live path so its physical-state chain
@@ -536,7 +541,8 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 					var raw := str(_runtime.call("finish_live_fixture", session_id))
 					var fixture_elapsed_ms := maxi(1, Time.get_ticks_msec() - fixture_started_ms)
 					print("[FixtureMatchRunner] DATE_FIXTURE_SIMULATION_END fixture_id=", fixture_id,
-						" elapsed_ms=", fixture_elapsed_ms, " advance_calls=", advance_calls)
+						" scope=CAREER_CLUB mode=LIVE_SESSION log_profile=DETAILED elapsed_ms=", fixture_elapsed_ms,
+						" advance_calls=", advance_calls)
 					var match_data: Variant = JSON.parse_string(raw)
 					result_by_id[fixture_id] = {"fixture_id": fixture_id, "match_data": match_data}
 
