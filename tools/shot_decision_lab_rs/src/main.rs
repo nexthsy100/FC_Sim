@@ -247,11 +247,32 @@ fn profiles() -> Vec<(&'static str, ShotDecisionParameters)> {
     epl_history_heavy.history_start_shots = 12;
     epl_history_heavy.history_step_penalty = 0.055;
     epl_history_heavy.history_floor = 0.250;
+    let mut epl_all_four = fc;
+    epl_all_four.shot_bar_base = 0.840;
+    epl_all_four.box_relief = 0.260;
+    epl_all_four.stretch_cost = 0.350;
+    epl_all_four.first_time_cost = 0.600;
+    let mut epl_all_four_settle_short = epl_all_four;
+    epl_all_four_settle_short.shot_settle_ms = 450_000;
+    let mut epl_all_four_settle_long = epl_all_four;
+    epl_all_four_settle_long.shot_settle_ms = 1_200_000;
+    let mut epl_all_four_history_light = epl_all_four;
+    epl_all_four_history_light.history_start_shots = 18;
+    epl_all_four_history_light.history_step_penalty = 0.025;
+    epl_all_four_history_light.history_floor = 0.500;
+    let mut epl_all_four_history_heavy = epl_all_four;
+    epl_all_four_history_heavy.history_start_shots = 12;
+    epl_all_four_history_heavy.history_step_penalty = 0.055;
+    epl_all_four_history_heavy.history_floor = 0.250;
     result.extend([
         ("epl_settle_short", epl_settle_short),
         ("epl_settle_long", epl_settle_long),
         ("epl_history_light", epl_history_light),
         ("epl_history_heavy", epl_history_heavy),
+        ("epl_all_four_settle_short", epl_all_four_settle_short),
+        ("epl_all_four_settle_long", epl_all_four_settle_long),
+        ("epl_all_four_history_light", epl_all_four_history_light),
+        ("epl_all_four_history_heavy", epl_all_four_history_heavy),
     ]);
     result
 }
@@ -617,6 +638,12 @@ mod tests {
         assert_eq!(heavy.history_start_shots, 12);
         assert_eq!(light.shot_bar_base, baseline.shot_bar_base);
         assert_eq!(heavy.box_relief, baseline.box_relief);
+        let combined_short = get("epl_all_four_settle_short");
+        let combined_heavy = get("epl_all_four_history_heavy");
+        assert_eq!(combined_short.shot_bar_base, 0.840);
+        assert_eq!(combined_short.shot_settle_ms, 450_000);
+        assert_eq!(combined_heavy.box_relief, 0.260);
+        assert_eq!(combined_heavy.history_start_shots, 12);
     }
 
     #[test]
