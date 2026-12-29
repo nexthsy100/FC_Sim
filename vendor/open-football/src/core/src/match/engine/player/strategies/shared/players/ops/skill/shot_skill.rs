@@ -579,7 +579,7 @@ mod epl_numeric_calibration_tests {
             concentration01: 0.5, balance01: 0.5, agility01: 0.5,
             strength01: 0.5, stamina01: 0.5, nat_fit01: 0.5,
         };
-        let execution = 0.5_f32;
+        let execution = 0.2_f32;
         let (quality, on_target, random_error) = reads.multipliers(execution, 0.0, 0.0);
         let expected_quality = ((0.50 + execution * 0.85) * 1.10).clamp(0.50, 1.30);
         let expected_on_target = ((0.80 + execution * 0.85) * (33.0 / 30.7)).clamp(0.42, 1.30);
