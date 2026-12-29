@@ -99,10 +99,17 @@ The production match path now emits structured `match-logs` observations without
 - `SHOT_OUTCOME_SAVE`: the actual SaveModel physics inputs and draw, including goalkeeper ID, condition, jadedness, effective handling/reflexes/concentration/punching/strength, ball speed, reach geometry, reach ratio, speed penalty, settle, goalkeeper skill composite, shooter threat and environment handling delta.
 - `SHOT_OUTCOME_DEFLECTION`: the actual deflection probability, draw and result when the physics roll is beaten.
 - `SHOT_OUTCOME_HANDLING`: the lapse/howler and post-contact held / safe-parry / spill probabilities and draw.
+- `SHOT_OUTCOME_KEEPER_CONTACT`: the goalkeeper action actually committed by the engine (catch, scoop, punch, parry, tip, spill, block, etc.), keyed to the same shot ID.
 
-`tools/shot_outcome_lab/extract_live_observations.py` joins records by `shot_id` and produces observed means and outcome counts. It exports separate mean input sets for all shot contexts, all SaveModel attempts, complete post-contact handling observations, and SaveModel/handling records from the same shots, each with its own sample count. It reads only existing text logs; missing observations remain missing. With no instrumented match log it reports `NO_LIVE_OBSERVATIONS_YET` rather than creating defaults. Its self-test is included in the Outcome audit workflow.
+The native extension installs a narrowly filtered `log` facade bridge for `SHOT_OUTCOME_*` records. This is required because the structured input/save/handling events use `log::info!`, while several older outcome records use direct stdout printing. The bridge emits only shot-outcome records and does not change the match RNG or decision path.
 
-This is passive instrumentation. It does not start a match or run a simulation. A normal game played with the `match-logs` build is needed before actual shot-time and SaveModel context averages can be calculated. Player ability averages can be generated immediately from the runtime roster, independently of these live observations.
+`tools/shot_outcome_lab/build_live_shot_ledger.py` scopes each event by `source_file+fixture_id+shot_id`. Fixture IDs are read from the native `[FC_Sim][MatchSetup]` marker because shot ticks restart for every match and a single batch log can contain repeated `shooter_id:struck_tick` keys. `extract_live_observations.py` uses the same composite key; it must never join SAVE and HANDLING records from different fixtures.
+
+The ledger also emits explicit per-player event-derived counts for shooter goals / off-target / blocked shots, blocker actions, goalkeeper saves, catches, punches, parries, spills and errors. These are audit counts from logged events, not replacements for Open Football's authoritative `PlayerMatchEndStats`. Keeper identity is resolved from the actual SaveModel/contact events first; missing IDs remain null, and disagreements between SAVE, HANDLING and committed contact events are flagged.
+
+`prepare_live_outcome_inputs.py` now blocks SaveModel readiness unless the actual SAVE event contains a goalkeeper ID, the shooter ID is known, the keeper's condition/jadedness and condition-scaled handling/reflexes/concentration/punching/strength snapshots are present, and SAVE/HANDLING/contact identities agree. The Rust replay reports observed-versus-calculated SaveModel result parity, save-probability delta and xG delta. It remains an audit replay and does not run or mutate a match.
+
+This is passive instrumentation. It does not start a match or run a simulation. A match played with the native `match-logs` build is needed before actual shot-time and SaveModel context averages can be calculated. Player ability averages can be generated immediately from the runtime roster, independently of these live observations.
 
 ## Actual live save resolution — important distinction
 
