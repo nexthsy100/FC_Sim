@@ -446,3 +446,66 @@ fn main() {
         std::process::exit(2);
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::parse_input;
+    use serde_json::json;
+
+    fn gate_row(distance: f64, outlet_distance: f64, unmarked: bool, comfortable: f64, pressure: bool) -> serde_json::Value {
+        json!({
+            "schema_version": 2,
+            "distance": distance,
+            "angle_clarity": 0.8,
+            "angle_quality": 0.8,
+            "corridor_clarity": 0.8,
+            "reach": 1.0,
+            "stretched": 0.1,
+            "physical_balance": 0.8,
+            "first_time": 0.0,
+            "sight_cover": 0.1,
+            "pressure": 0.2,
+            "selection": 0.8,
+            "boldness": 1.0,
+            "risk": 0.5,
+            "striking_range": 360.0,
+            "shots_so_far": 0,
+            "spread": 0.5,
+            "bar_population": 1.0,
+            "match_time_ms": 900000,
+            "opponent_recently_conceded": false,
+            "own_recently_conceded": false,
+            "gate_model_version": 1,
+            "outlet_available": true,
+            "outlet_goal_distance": outlet_distance,
+            "outlet_unmarked": unmarked,
+            "decisions": 0.5,
+            "comfortable": comfortable,
+            "immediate_pressure": pressure,
+            "better_placed": false,
+            "release_eligible": false
+        })
+    }
+
+    #[test]
+    fn live_gate_model_parses_production_predicates() {
+        let (better, _) = parse_input(&gate_row(240.0, 120.0, true, 160.0, false))
+            .expect("better-placed scenario parses");
+        assert!(better.better_placed);
+        assert!(!better.release_eligible);
+
+        let (marked, _) = parse_input(&gate_row(240.0, 120.0, false, 160.0, false))
+            .expect("marked-outlet scenario parses");
+        assert!(!marked.better_placed);
+
+        let (release, _) = parse_input(&gate_row(150.0, 150.0, false, 160.0, true))
+            .expect("pressured release scenario parses");
+        assert!(!release.better_placed);
+        assert!(release.release_eligible);
+
+        let (backward, _) = parse_input(&gate_row(150.0, 174.0, false, 160.0, true))
+            .expect("backward outlet scenario parses");
+        assert!(!backward.release_eligible);
+    }
+}
