@@ -66,8 +66,12 @@ the shared production math.
 
 - Earlier live gates (team/player shooting permission, absolute range cap,
   and real GoalSight lane/angle rejection) are held open in this experiment.
-- Pass availability and better-placed alternatives are controlled scenario
-  flags, not spatially discovered teammates.
+- Pass availability is controlled geometry rather than spatial teammate
+  discovery. The version-1 gate model replays the production predicates:
+  outlet existence, Decisions-based better-position ratio, strict 12m margin,
+  unmarked outlet, the 132u inside-box exclusion, forward-only release,
+  comfortable range and immediate pressure. World-space teammate discovery
+  and pass-option search remain represented by explicit controlled inputs.
 - Risk appetite and bar population are held neutral to isolate player skills.
 - Neutral skill calculations assume fresh condition and neutral initiative;
   actual match fatigue, crowd arousal, settledness, form, injury and psychology
