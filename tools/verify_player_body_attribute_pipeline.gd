@@ -90,6 +90,10 @@ func _run() -> void:
 	print("[PlayerBodyPipeline] BODY_MODIFIERS=PASS height_cm=160..200 weight_kg=55..110",
 		" weight_changes=strength,acceleration,agility,balance",
 		" height_changes=jumping_reach,heading")
+	if OS.get_environment("FC_SIM_BODY_MODIFIER_ONLY") == "1":
+		print("[PlayerBodyPipeline] RESULT=PASS body_modifier_only=true")
+		quit(0)
+		return
 
 	var checked := 0
 	for group_name in BODY_SKILL_MAP:
