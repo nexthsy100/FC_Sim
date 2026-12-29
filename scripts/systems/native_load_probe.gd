@@ -1,8 +1,9 @@
 extends Node
 
 func _ready() -> void:
+	var load_status: int = GDExtensionManager.load_extension("res://dll/fc_sim_native.gdextension")
 	if not ClassDB.class_exists("OpenFootballRuntime"):
-		push_error("[FC_SIM_NATIVE_LOAD] status=NOT_LOADED class=OpenFootballRuntime")
+		push_error("[FC_SIM_NATIVE_LOAD] status=LOAD_FAILED load_status=%s class=OpenFootballRuntime" % str(load_status))
 		return
 
 	var runtime: Object = ClassDB.instantiate("OpenFootballRuntime")
