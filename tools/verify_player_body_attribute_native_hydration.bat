@@ -83,6 +83,7 @@ if errorlevel 1 goto native_object_marker_failed
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$raw=Get-Content -LiteralPath '%VERIFY_LOG%' -Raw; $expected=[regex]::Match($raw,'\[PlayerBodyPipeline\] PLAYER .*?height_cm=(\d+) weight_kg=(\d+)'); $actual=[regex]::Match($raw,'\[FC_Sim\]\[CareerBodySkillRuntimeObject\] .*?height_cm=(\d+) weight_kg=(\d+)'); if (($expected.Success -eq $false) -or ($actual.Success -eq $false) -or ($expected.Groups[1].Value -ne $actual.Groups[1].Value) -or ($expected.Groups[2].Value -ne $actual.Groups[2].Value)) { Write-Output 'BODY_MEASUREMENT_MATCH=FAIL'; exit 1 }; Write-Output ('BODY_MEASUREMENT_MATCH=PASS height_cm=' + $actual.Groups[1].Value + ' weight_kg=' + $actual.Groups[2].Value)" > "%BODY_CHECK_LOG%" 2>&1
 findstr /C:"BODY_MEASUREMENT_MATCH=PASS" "%BODY_CHECK_LOG%" >nul
 if errorlevel 1 goto body_measurement_mismatch
+type "%BODY_CHECK_LOG%" >> "%LOG%"
 findstr /C:"career_player_body_attribute_float_values_survive_native_roster_injection ... ok" "%NATIVE_TEST_LOG%" >nul
 if errorlevel 1 goto integration_test_missing
 findstr /C:"RESULT=PASS" "%VERIFY_LOG%" >nul
