@@ -190,6 +190,25 @@ fn evaluate_record(record: &Value) -> Result<Value, String> {
     let save_physics_category_match = observed_save_physics_result
         .and_then(save_physics_category)
         .map(|expected| calculated_category == Some(expected));
+    let observed_handling = record.get("live_handling_inputs").unwrap_or(&Value::Null);
+    let handling_probability_deltas = result.handling.as_ref().map(|handling| json!({
+        "catch": observed_handling.get("catch_probability").and_then(Value::as_f64)
+            .map(|value| handling.catch_probability_if_no_lapse as f64 - value),
+        "safe_parry": observed_handling.get("safe_parry_probability").and_then(Value::as_f64)
+            .map(|value| handling.safe_parry_probability_if_no_lapse as f64 - value),
+        "spill": observed_handling.get("spill_probability").and_then(Value::as_f64)
+            .map(|value| handling.spill_probability_if_no_lapse as f64 - value),
+    }));
+    let handling_probability_match = result.handling.as_ref().and_then(|handling| {
+        let catch = observed_handling.get("catch_probability").and_then(Value::as_f64)?;
+        let safe_parry = observed_handling.get("safe_parry_probability").and_then(Value::as_f64)?;
+        let spill = observed_handling.get("spill_probability").and_then(Value::as_f64)?;
+        Some(
+            (handling.catch_probability_if_no_lapse as f64 - catch).abs() <= 0.00001
+                && (handling.safe_parry_probability_if_no_lapse as f64 - safe_parry).abs() <= 0.00001
+                && (handling.spill_probability_if_no_lapse as f64 - spill).abs() <= 0.00001
+        )
+    });
     Ok(json!({
         "status": "CALCULATED",
         "match_key": record.get("match_key"),
@@ -210,6 +229,8 @@ fn evaluate_record(record: &Value) -> Result<Value, String> {
         "save_probability_delta": observed_save_probability.map(|value| result.save_probability as f64 - value),
         "observed_save_physics_result": observed_save_physics_result,
         "save_physics_category_match": save_physics_category_match,
+        "handling_probability_deltas": handling_probability_deltas,
+        "handling_probability_match": handling_probability_match,
         "calculated_conditional_category": calculated_category,
         "deflection_probability": result.deflection_probability,
         "expected_deflection_probability": result.expected_deflection_probability,
