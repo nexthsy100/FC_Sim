@@ -94,12 +94,24 @@ fn distance_band(distance: f32) -> usize {
 fn band_name(index: usize) -> &'static str {
     ["CLOSE_0_125", "BOX_125_184", "LONG_GT_184"][index]
 }
+fn candidate_default() -> ShotDecisionParameters {
+    let mut p = ShotDecisionParameters::default();
+    p.shot_bar_base = 0.800;
+    p.shot_settle_ms = 780_000;
+    p.first_time_cost = 0.740;
+    p.stretch_cost = 0.420;
+    p.box_relief = 0.235;
+    p.close_range_relief = 0.480;
+    p.long_range_relief = 0.155;
+    p.long_range_floor = 0.190;
+    p.history_start_shots = 15;
+    p.history_step_penalty = 0.037;
+    p.history_floor = 0.375;
+    p
+}
 fn profiles() -> Vec<(&'static str, ShotDecisionParameters)> {
-    let common = ShotDecisionParameters::default();
-    // Midpoint is the exact arithmetic mean of FC_Sim defaults and the
-    // previous proposed candidate. The new candidate is a conservative,
-    // independently chosen tuning proposal, not an optimized value.
-    let mut midpoint = common;
+    let fc = ShotDecisionParameters::default();
+    let mut midpoint = fc;
     midpoint.shot_bar_base = 0.790;
     midpoint.shot_settle_ms = 750_000;
     midpoint.first_time_cost = 0.700;
@@ -112,22 +124,81 @@ fn profiles() -> Vec<(&'static str, ShotDecisionParameters)> {
     midpoint.history_step_penalty = 0.035;
     midpoint.history_floor = 0.400;
 
-    let mut candidate = common;
-    candidate.shot_bar_base = 0.800;
-    candidate.shot_settle_ms = 780_000;
-    candidate.first_time_cost = 0.740;
-    candidate.stretch_cost = 0.420;
-    candidate.box_relief = 0.235;
-    candidate.close_range_relief = 0.480;
-    candidate.long_range_relief = 0.155;
-    candidate.long_range_floor = 0.190;
-    candidate.history_start_shots = 15;
-    candidate.history_step_penalty = 0.037;
-    candidate.history_floor = 0.375;
+    let base = candidate_default();
+    let mut balanced_relaxed = base;
+    balanced_relaxed.shot_bar_base = 0.780;
+    balanced_relaxed.first_time_cost = 0.680;
+    balanced_relaxed.stretch_cost = 0.380;
+    balanced_relaxed.box_relief = 0.255;
+    balanced_relaxed.close_range_relief = 0.520;
+    balanced_relaxed.long_range_relief = 0.175;
+
+    let mut balanced_strict = base;
+    balanced_strict.shot_bar_base = 0.830;
+    balanced_strict.first_time_cost = 0.800;
+    balanced_strict.stretch_cost = 0.470;
+    balanced_strict.box_relief = 0.210;
+    balanced_strict.close_range_relief = 0.440;
+    balanced_strict.long_range_relief = 0.130;
+
+    let mut release_friendly = base;
+    release_friendly.shot_bar_base = 0.770;
+    release_friendly.box_relief = 0.285;
+    release_friendly.close_range_relief = 0.580;
+    release_friendly.long_range_relief = 0.200;
+    release_friendly.long_range_floor = 0.160;
+
+    let mut release_conservative = base;
+    release_conservative.shot_bar_base = 0.840;
+    release_conservative.box_relief = 0.200;
+    release_conservative.close_range_relief = 0.400;
+    release_conservative.long_range_relief = 0.120;
+    release_conservative.long_range_floor = 0.230;
+
+    let mut composure_friendly = base;
+    composure_friendly.first_time_cost = 0.600;
+    composure_friendly.stretch_cost = 0.320;
+
+    let mut composure_strict = base;
+    composure_strict.first_time_cost = 0.880;
+    composure_strict.stretch_cost = 0.520;
+
+    let mut settle_short = base;
+    settle_short.shot_settle_ms = 450_000;
+    let mut settle_long = base;
+    settle_long.shot_settle_ms = 1_200_000;
+
+    let mut history_light = base;
+    history_light.history_start_shots = 18;
+    history_light.history_step_penalty = 0.025;
+    history_light.history_floor = 0.500;
+    let mut history_heavy = base;
+    history_heavy.history_start_shots = 12;
+    history_heavy.history_step_penalty = 0.055;
+    history_heavy.history_floor = 0.250;
+
+    let mut pressure_responsive = base;
+    pressure_responsive.shot_bar_base = 0.790;
+    pressure_responsive.first_time_cost = 0.700;
+    pressure_responsive.stretch_cost = 0.390;
+    pressure_responsive.close_range_relief = 0.520;
+    pressure_responsive.long_range_relief = 0.170;
+
     vec![
-        ("fc_sim_default", common),
+        ("candidate_default", base),
+        ("fc_sim_default_reference", fc),
         ("fc_sim_candidate_midpoint", midpoint),
-        ("proposed_candidate", candidate),
+        ("balanced_relaxed", balanced_relaxed),
+        ("balanced_strict", balanced_strict),
+        ("release_friendly", release_friendly),
+        ("release_conservative", release_conservative),
+        ("composure_friendly", composure_friendly),
+        ("composure_strict", composure_strict),
+        ("settle_short", settle_short),
+        ("settle_long", settle_long),
+        ("history_light", history_light),
+        ("history_heavy", history_heavy),
+        ("pressure_responsive", pressure_responsive),
     ]
 }
 fn validate_parameters(p: ShotDecisionParameters) -> Result<(), String> {
@@ -175,7 +246,7 @@ fn run_parameter_effects(rows: &[(ShotDecisionInput, String)], path: &str) -> Re
     let mut writer = BufWriter::new(file);
     writeln!(writer, "parameter,candidate_value,opportunities,shoot_delta,pass_delta,hold_delta,decision_flips,mean_appetite_delta,mean_threshold_delta")
         .map_err(|e| e.to_string())?;
-    let baseline_parameters = ShotDecisionParameters::default();
+    let baseline_parameters = candidate_default();
     for (name, value, change) in cases {
         let candidate = change(baseline_parameters);
         validate_parameters(candidate)?;
@@ -269,10 +340,11 @@ fn run() -> Result<(), String> {
             let oi = match outcome { "SHOOT" => 0, "PASS" => 1, _ => 2 };
             counts[oi] += 1;
             band_counts[distance_band(input.distance)][oi] += 1;
-            if outcome != baseline {
-                *flips.entry(format!("{baseline}->{outcome}")).or_default() += 1;
+            let candidate_outcome = outcome_name(ShotDecisionMath::evaluate(*input, candidate_default()).outcome);
+            if outcome != candidate_outcome {
+                *flips.entry(format!("{candidate_outcome}->{outcome}")).or_default() += 1;
             }
-            if name == "fc_sim_default" && outcome != baseline { mismatches += 1; }
+            if name == "fc_sim_default_reference" && outcome != baseline { mismatches += 1; }
             appetite_sum += f64::from(result.appetite);
             threshold_sum += f64::from(result.threshold);
         }
@@ -306,7 +378,7 @@ fn run() -> Result<(), String> {
     writer.flush().map_err(|e| e.to_string())?;
     run_parameter_effects(&rows, &effects_path)?;
     if total_mismatches > 0 {
-        return Err(format!("FC_SIM_DEFAULT_BASELINE_REPLAY_MISMATCHES={total_mismatches}"));
+        return Err(format!("FC_SIM_DEFAULT_REFERENCE_REPLAY_MISMATCHES={total_mismatches}"));
     }
     println!("[PASS] SHARED_RUST_PROFILE_REPORT={output_path}");
     println!("[INFO] DATASET_OPPORTUNITIES={}", rows.len());
