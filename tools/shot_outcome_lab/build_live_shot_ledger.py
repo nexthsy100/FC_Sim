@@ -51,12 +51,12 @@ def classify(events: list[dict]) -> str:
     handling = [e for e in events if e["event"] == "HANDLING"]
     fates = [e for e in events if e["event"] == "FATE"]
 
-    if misses:
-        return "OFF_TARGET"
-    if blocks:
-        return "BLOCK"
     if any(e.get("outcome") == "goal" for e in fates):
         return "GOAL"
+    if blocks:
+        return "BLOCK"
+    if misses:
+        return "OFF_TARGET"
     if handling:
         disposition = handling[-1].get("result", "").upper()
         if disposition in {"HELD", "SAFE_PARRY", "SPILL"}:
@@ -166,6 +166,8 @@ def self_test() -> None:
     assert classify(by_shot["11:110"]) == "GOAL"
     assert classify(by_shot["12:120"]) == "OFF_TARGET"
     assert classify(by_shot["13:130"]) == "BLOCK"
+    assert classify([{"event": "MISS"}, {"event": "BLOCK"}]) == "BLOCK"
+    assert classify([{"event": "BLOCK"}, {"event": "FATE", "outcome": "goal"}]) == "GOAL"
     assert classify(by_shot["14:140"]) == "UNRESOLVED"
     assert classify([{"event": "SAVE", "result": "BEATEN"}]) == "KEEPER_BEATEN_UNRESOLVED"
     assert resolve_goalkeeper_id({}, {}, {"goalkeeper_at_strike": "92"}) == "92"
