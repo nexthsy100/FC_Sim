@@ -127,6 +127,31 @@ def prepare_shot(shot: dict) -> dict:
         [name for name in HANDLING_FIELDS if handling_inputs[name] is None]
         if handling else list(HANDLING_FIELDS)
     )
+    blocked_fact = True if block else (False if save or miss or fate.get("outcome") == "goal" else None)
+    on_target_fact = (
+        boolean(save, "on_frame") if save
+        else (False if miss else (True if fate.get("outcome") == "goal" else None))
+    )
+    rust_handling = (
+        {name: handling_inputs[name] for name in HANDLING_FIELDS}
+        if handling and not missing_handling else None
+    )
+    rust_outcome_input = {
+        "distance": shot_profile["distance"],
+        "has_clear_shot": shot_profile["has_clear_shot"],
+        "save": {
+            "reach_ratio": save_inputs["reach_ratio"],
+            "speed_penalty": save_inputs["speed_penalty"],
+            "settle": save_inputs["settle"],
+            "shooter_threat": save_inputs["shooter_threat"],
+            "environment_handling_delta": save_inputs["environment_handling_delta"],
+        },
+        "goalkeeper_skill": save_inputs["goalkeeper_skill"],
+        "on_target": on_target_fact,
+        "blocked": blocked_fact,
+        "handling": rust_handling,
+        "outcome_roll": save_inputs["physics_roll"],
+    }
     goalkeeper_id = shot.get("goalkeeper_id")
     has_goalkeeper = goalkeeper_id not in (None, "", "0", 0)
     return {
@@ -142,6 +167,8 @@ def prepare_shot(shot: dict) -> dict:
         "shot_profile": shot_profile,
         "live_save_model_inputs": save_inputs,
         "live_handling_inputs": handling_inputs if handling else None,
+        "rust_shot_outcome_profile": shot_profile,
+        "rust_shot_outcome_input": rust_outcome_input,
         "observed_outcome": {
             "actual_result": shot.get("actual_result"),
             "shot_fate": fate.get("outcome"),
@@ -207,6 +234,11 @@ def self_test() -> None:
     assert row["readiness"]["ready_for_handling_audit"]
     assert row["shot_profile"]["composure_skill"] == 0.5
     assert row["live_save_model_inputs"]["physics_roll"] == 0.32
+    assert row["rust_shot_outcome_input"]["outcome_roll"] == 0.32
+    assert row["rust_shot_outcome_input"]["save"]["reach_ratio"] == 0.4
+    assert row["rust_shot_outcome_input"]["on_target"] is True
+    assert row["rust_shot_outcome_input"]["blocked"] is False
+    assert row["rust_shot_outcome_input"]["handling"]["scaled_handling"] == 0.55
     assert row["observed_outcome"]["actual_result"] == "SAVE"
 
     # Missing facts must remain missing and prevent false eligibility.
