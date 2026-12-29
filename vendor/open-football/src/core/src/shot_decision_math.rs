@@ -258,6 +258,38 @@ impl ShotDecisionMath {
         )
     }
 
+    /// Mirrors the live adapter's "genuinely better placed" outlet test.
+    /// Distances are measured from the same opponent goal in engine units.
+    #[inline]
+    pub fn better_placed_outlet(
+        carrier_goal_distance: f32,
+        outlet_goal_distance: Option<f32>,
+        decisions: f32,
+        outlet_unmarked: bool,
+    ) -> bool {
+        let Some(outlet_distance) = outlet_goal_distance else { return false; };
+        let generosity = (0.78 + decisions * 0.14).clamp(0.78, 0.92);
+        outlet_unmarked
+            && outlet_distance < carrier_goal_distance * generosity
+            && outlet_distance < carrier_goal_distance - 96.0
+    }
+
+    /// Mirrors the live adapter's pressured release gate. A release is never
+    /// backwards and is forbidden inside the penalty area (132 engine units).
+    #[inline]
+    pub fn release_is_eligible(
+        distance: f32,
+        comfortable: f32,
+        outlet_goal_distance: Option<f32>,
+        immediate_pressure: bool,
+    ) -> bool {
+        let Some(outlet_distance) = outlet_goal_distance else { return false; };
+        distance > 132.0
+            && distance <= comfortable
+            && outlet_distance <= distance
+            && immediate_pressure
+    }
+
     #[inline]
     pub fn outcome(
         appetite: f32,
@@ -395,6 +427,23 @@ mod tests {
             ShotDecisionMath::threshold_floor_with_parameters(0.82, 1.0, candidate)
                 < ShotDecisionMath::threshold_floor_with_parameters(0.82, 1.0, defaults)
         );
+    }
+
+    #[test]
+    fn live_pass_gates_match_strict_better_placed_and_release_boundaries() {
+        assert!(ShotDecisionMath::better_placed_outlet(240.0, Some(120.0), 0.5, true));
+        assert!(!ShotDecisionMath::better_placed_outlet(240.0, Some(145.0), 0.5, true),
+            "a target less than 12m closer is not materially better placed");
+        assert!(!ShotDecisionMath::better_placed_outlet(240.0, Some(120.0), 0.5, false),
+            "a marked outlet is not a better-placed pass");
+        assert!(!ShotDecisionMath::better_placed_outlet(240.0, None, 0.5, true));
+        assert!(ShotDecisionMath::release_is_eligible(150.0, 160.0, Some(149.0), true));
+        assert!(!ShotDecisionMath::release_is_eligible(132.0, 160.0, Some(120.0), true));
+        assert!(!ShotDecisionMath::release_is_eligible(150.0, 149.0, Some(120.0), true));
+        assert!(!ShotDecisionMath::release_is_eligible(150.0, 160.0, Some(151.0), true),
+            "a backwards outlet cannot receive a release");
+        assert!(!ShotDecisionMath::release_is_eligible(150.0, 160.0, Some(120.0), false));
+        assert!(!ShotDecisionMath::release_is_eligible(150.0, 160.0, None, true));
     }
 
     #[test]
