@@ -58,8 +58,22 @@ fn parse_input(row: &Value) -> Result<(ShotDecisionInput, String), String> {
         match_time_ms: integer(row, "match_time_ms")?,
         opponent_recently_conceded: boolean(row, "opponent_recently_conceded")?,
         own_recently_conceded: boolean(row, "own_recently_conceded")?,
-        better_placed: boolean(row, "better_placed")?,
-        release_eligible: boolean(row, "release_eligible")?,
+        better_placed: if row.get("gate_model_version").and_then(Value::as_u64) == Some(1) {
+            ShotDecisionMath::better_placed_outlet(
+                number(row, "distance")?,
+                if boolean(row, "outlet_available")? { Some(number(row, "outlet_goal_distance")?) } else { None },
+                number(row, "decisions")?,
+                boolean(row, "outlet_unmarked")?,
+            )
+        } else { boolean(row, "better_placed")? },
+        release_eligible: if row.get("gate_model_version").and_then(Value::as_u64) == Some(1) {
+            ShotDecisionMath::release_is_eligible(
+                number(row, "distance")?,
+                number(row, "comfortable")?,
+                if boolean(row, "outlet_available")? { Some(number(row, "outlet_goal_distance")?) } else { None },
+                boolean(row, "immediate_pressure")?,
+            )
+        } else { boolean(row, "release_eligible")? },
     };
     let numeric = [
         input.distance, input.angle_clarity, input.angle_quality, input.corridor_clarity,
