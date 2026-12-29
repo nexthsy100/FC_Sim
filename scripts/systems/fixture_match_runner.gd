@@ -461,90 +461,93 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 					" career_club_id=", career_club_id, " home=", fixture_home, " away=", fixture_away,
 					" log_profile=", "DETAILED" if is_career_fixture else "COMPACT")
 				var fixture_state_payload := PlayerCareerState.get_native_state_payload([fixture_home, fixture_away])
-				if fixture_home != career_club_id and fixture_away != career_club_id:
-					# Other clubs do not need the player's live-session timeline.
-					# Keep their scheduled results on the original one-call native fast path.
-					var scheduled_raw := str(_runtime.call("simulate_scheduled_fixture_match_data",
-						fixture_id, str(fixture.get("date", "")), fixture_home, fixture_away,
-						fixture_state_payload))
-					var scheduled_data: Variant = JSON.parse_string(scheduled_raw)
-					var scheduled_elapsed_ms := maxi(1, Time.get_ticks_msec() - fixture_started_ms)
-					if not scheduled_data is Dictionary or str(scheduled_data.get("status", "")) != "MATCH_DATA_OK":
-						_flush_simulation_saves()
-						return _matchday_failure("native_scheduled_fixture_failed id=" + fixture_id
-							+ " reason=" + scheduled_raw.left(1200), fixture_id)
-					print("[FixtureMatchRunner] DATE_FIXTURE_SIMULATION_END fixture_id=", fixture_id,
-						" scope=OTHER_CLUBS mode=SCHEDULE_FAST log_profile=COMPACT elapsed_ms=", scheduled_elapsed_ms,
-						" result_players=", scheduled_data.get("player_match_stats", []).size(),
-						" result_events=", scheduled_data.get("events", []).size())
-					result_by_id[fixture_id] = {"fixture_id": fixture_id, "match_data": scheduled_data}
-				else:
-					# The career club keeps the full live path so its physical-state chain
-					# and match records remain authoritative.
-					# Advance a bounded native tick slice, then yield so Godot can render progress.
-					var begin_raw := str(_runtime.call("begin_live_fixture",
-						fixture_id, str(fixture.get("date", "")), fixture_home, fixture_away,
-						fixture_state_payload, ""))
-					var begin_data: Variant = JSON.parse_string(begin_raw)
-					if not begin_data is Dictionary or int(begin_data.get("session_id", 0)) <= 0:
-						print("[FixtureMatchRunner] NATIVE_SESSION_CONFLICT fixture_id=", fixture_id,
-							" active_date_simulation=", _date_simulation_in_progress,
-							" reason=", begin_raw.left(1200))
-						_flush_simulation_saves()
-						return _matchday_failure("native_fixture_begin_failed id=" + fixture_id
-							+ " reason=" + begin_raw.left(1200), fixture_id)
-					var session_id := int(begin_data.get("session_id", 0))
-					var match_finished := false
-					var match_snapshot: Dictionary = begin_data
-					var advance_calls := 0
-					var tick_budget := SCHEDULE_MOBILE_TICK_BUDGET if OS.has_feature("mobile") else SCHEDULE_DESKTOP_TICK_BUDGET
-					print("[FixtureMatchRunner] SCHEDULE_TICK_BUDGET platform=", "MOBILE" if OS.has_feature("mobile") else "DESKTOP", " tick_budget=", tick_budget)
-					while not match_finished and advance_calls < 20000:
-						var advance_raw := str(_runtime.call("advance_live_fixture", session_id, tick_budget))
-						var advance_data: Variant = JSON.parse_string(advance_raw)
-						if not advance_data is Dictionary or str(advance_data.get("status", "")) == "LIVE_MATCH_FAILED":
-							_runtime.call("cancel_live_fixture", session_id)
-							_flush_simulation_saves()
-							return _matchday_failure("native_fixture_advance_failed id=" + fixture_id
-								+ " reason=" + advance_raw.left(1200), fixture_id)
-						match_snapshot = advance_data
-						advance_calls += 1
-						if bool(match_snapshot.get("half_time_waiting", false)):
-							var movement_raw := str(_runtime.call("advance_half_time_movement", session_id, 10000))
-							var movement_data: Variant = JSON.parse_string(movement_raw)
-							if not movement_data is Dictionary or not bool(movement_data.get("half_time_movement_complete", false)):
-								_runtime.call("cancel_live_fixture", session_id)
-								return _matchday_failure("native_halftime_reposition_failed id=" + fixture_id
-									+ " reason=" + movement_raw.left(1200), fixture_id)
-							var second_half_raw := str(_runtime.call("start_second_half", session_id))
-							var second_half_data: Variant = JSON.parse_string(second_half_raw)
-							if not second_half_data is Dictionary or str(second_half_data.get("status", "")) == "LIVE_MATCH_FAILED":
-								_runtime.call("cancel_live_fixture", session_id)
-								return _matchday_failure("native_second_half_start_failed id=" + fixture_id
-									+ " reason=" + second_half_raw.left(1200), fixture_id)
-							match_snapshot = second_half_data
-						match_finished = bool(match_snapshot.get("is_finished", false))
-						var match_clock_ms := int(match_snapshot.get("match_clock_ms", 0))
-						var match_fraction := clampf(float(match_clock_ms) / 5400000.0, 0.0, 0.995)
-						if progress_callback.is_valid():
-							progress_callback.call(float(completed) + match_fraction, total,
-								"%s VS %s · 경기 진행 %d분" % [
-									str(home_team.get("name", fixture_home)),
-									str(away_team.get("name", fixture_away)),
-									int(float(match_clock_ms) / 60000.0)])
-						if not match_finished:
-							await get_tree().process_frame
-					if not match_finished:
+				# Use the resumable native session API for every fixture. The former
+				# OTHER_CLUBS fast path ran an entire 90-minute match inside one
+				# synchronous GDExtension call and froze the Godot main thread.
+				# A stable fixture-derived seed keeps non-career schedule results
+				# reproducible while the career fixture retains its fresh live seed.
+				var is_career_fixture := fixture_home == career_club_id or fixture_away == career_club_id
+				var schedule_seed := "" if is_career_fixture else str(abs(fixture_id.hash()))
+				var begin_raw := str(_runtime.call("begin_live_fixture",
+					fixture_id, str(fixture.get("date", "")), fixture_home, fixture_away,
+					fixture_state_payload, schedule_seed))
+				var begin_data: Variant = JSON.parse_string(begin_raw)
+				if not begin_data is Dictionary or int(begin_data.get("session_id", 0)) <= 0:
+					print("[FixtureMatchRunner] NATIVE_SESSION_CONFLICT fixture_id=", fixture_id,
+						" active_date_simulation=", _date_simulation_in_progress,
+						" scope=", "CAREER_CLUB" if is_career_fixture else "OTHER_CLUBS",
+						" reason=", begin_raw.left(1200))
+					_flush_simulation_saves()
+					return _matchday_failure("native_fixture_begin_failed id=" + fixture_id
+						+ " reason=" + begin_raw.left(1200), fixture_id)
+				var session_id := int(begin_data.get("session_id", 0))
+				var match_finished := false
+				var match_snapshot: Dictionary = begin_data
+				var advance_calls := 0
+				var tick_budget := SCHEDULE_MOBILE_TICK_BUDGET if OS.has_feature("mobile") else SCHEDULE_DESKTOP_TICK_BUDGET
+				print("[FixtureMatchRunner] SCHEDULE_TICK_BUDGET fixture_id=", fixture_id,
+					" scope=", "CAREER_CLUB" if is_career_fixture else "OTHER_CLUBS",
+					" platform=", "MOBILE" if OS.has_feature("mobile") else "DESKTOP",
+					" tick_budget=", tick_budget, " seed_mode=", "LIVE_FRESH" if is_career_fixture else "FIXTURE_STABLE")
+				while not match_finished and advance_calls < 20000:
+					var advance_started_ms := Time.get_ticks_msec()
+					var advance_raw := str(_runtime.call("advance_live_fixture", session_id, tick_budget))
+					var advance_elapsed_ms := maxi(1, Time.get_ticks_msec() - advance_started_ms)
+					var advance_data: Variant = JSON.parse_string(advance_raw)
+					if not advance_data is Dictionary or str(advance_data.get("status", "")) == "LIVE_MATCH_FAILED":
 						_runtime.call("cancel_live_fixture", session_id)
 						_flush_simulation_saves()
-						return _matchday_failure("native_fixture_advance_limit_exceeded id=" + fixture_id, fixture_id)
-					var raw := str(_runtime.call("finish_live_fixture", session_id))
-					var fixture_elapsed_ms := maxi(1, Time.get_ticks_msec() - fixture_started_ms)
-					print("[FixtureMatchRunner] DATE_FIXTURE_SIMULATION_END fixture_id=", fixture_id,
-						" scope=CAREER_CLUB mode=LIVE_SESSION log_profile=DETAILED elapsed_ms=", fixture_elapsed_ms,
-						" advance_calls=", advance_calls)
-					var match_data: Variant = JSON.parse_string(raw)
-					result_by_id[fixture_id] = {"fixture_id": fixture_id, "match_data": match_data}
+						return _matchday_failure("native_fixture_advance_failed id=" + fixture_id
+							+ " reason=" + advance_raw.left(1200), fixture_id)
+					match_snapshot = advance_data
+					advance_calls += 1
+					if bool(match_snapshot.get("half_time_waiting", false)):
+						var movement_raw := str(_runtime.call("advance_half_time_movement", session_id, 10000))
+						var movement_data: Variant = JSON.parse_string(movement_raw)
+						if not movement_data is Dictionary or not bool(movement_data.get("half_time_movement_complete", false)):
+							_runtime.call("cancel_live_fixture", session_id)
+							return _matchday_failure("native_halftime_reposition_failed id=" + fixture_id
+								+ " reason=" + movement_raw.left(1200), fixture_id)
+						var second_half_raw := str(_runtime.call("start_second_half", session_id))
+						var second_half_data: Variant = JSON.parse_string(second_half_raw)
+						if not second_half_data is Dictionary or str(second_half_data.get("status", "")) == "LIVE_MATCH_FAILED":
+							_runtime.call("cancel_live_fixture", session_id)
+							return _matchday_failure("native_second_half_start_failed id=" + fixture_id
+								+ " reason=" + second_half_raw.left(1200), fixture_id)
+						match_snapshot = second_half_data
+					match_finished = bool(match_snapshot.get("is_finished", false))
+					var match_clock_ms := int(match_snapshot.get("match_clock_ms", 0))
+					var match_fraction := clampf(float(match_clock_ms) / 5400000.0, 0.0, 0.995)
+					if progress_callback.is_valid():
+						progress_callback.call(float(completed) + match_fraction, total,
+							"%s VS %s · 경기 진행 %d분" % [
+								str(home_team.get("name", fixture_home)),
+								str(away_team.get("name", fixture_away)),
+								int(float(match_clock_ms) / 60000.0)])
+					if advance_elapsed_ms >= 100:
+						print("[FixtureMatchRunner] SCHEDULE_ADVANCE_SLOW fixture_id=", fixture_id,
+							" elapsed_ms=", advance_elapsed_ms, " tick_budget=", tick_budget,
+							" match_clock_ms=", match_clock_ms)
+					if not match_finished:
+						await get_tree().process_frame
+				if not match_finished:
+					_runtime.call("cancel_live_fixture", session_id)
+					_flush_simulation_saves()
+					return _matchday_failure("native_fixture_advance_limit_exceeded id=" + fixture_id, fixture_id)
+				var raw := str(_runtime.call("finish_live_fixture", session_id))
+				var fixture_elapsed_ms := maxi(1, Time.get_ticks_msec() - fixture_started_ms)
+				var match_data: Variant = JSON.parse_string(raw)
+				if not match_data is Dictionary or str(match_data.get("status", "")) != "MATCH_DATA_OK":
+					_flush_simulation_saves()
+					return _matchday_failure("native_fixture_finish_failed id=" + fixture_id
+						+ " reason=" + raw.left(1200), fixture_id)
+				print("[FixtureMatchRunner] DATE_FIXTURE_SIMULATION_END fixture_id=", fixture_id,
+					" scope=", "CAREER_CLUB" if is_career_fixture else "OTHER_CLUBS",
+					" mode=RESUMABLE_LIVE_SESSION log_profile=", "DETAILED" if is_career_fixture else "COMPACT",
+					" elapsed_ms=", fixture_elapsed_ms, " advance_calls=", advance_calls,
+					" result_players=", match_data.get("player_match_stats", []).size(),
+					" result_events=", match_data.get("events", []).size())
+				result_by_id[fixture_id] = {"fixture_id": fixture_id, "match_data": match_data}
 
 		for fixture in due_fixtures.slice(batch_start, batch_end):
 			var fixture_id := str(fixture.get("fixture_id", ""))
