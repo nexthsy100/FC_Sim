@@ -227,6 +227,71 @@ fn penalty_stations_stay_snapped_through_light_tick_movement() {
 }
 
 #[test]
+fn a_goal_kick_stations_opponents_outside_the_penalty_area() {
+    let (mut field, _) = pitch();
+    let taker = field
+        .players
+        .iter()
+        .find(|p| {
+            p.side == Some(PlayerSide::Left)
+                && p.tactical_position.current_position.is_goalkeeper()
+        })
+        .map(|p| p.id)
+        .unwrap();
+    let spot = Vector3::new(2.0, H * 0.5, 0.0);
+
+    // Put every opposing outfielder deep in the left penalty area, but not
+    // necessarily within the 9.15 m circle around the goal-kick spot.
+    for player in field.players.iter_mut().filter(|p| {
+        p.side == Some(PlayerSide::Right)
+            && !p.tactical_position.current_position.is_goalkeeper()
+    }) {
+        player.position = Vector3::new(40.0, H * 0.5, 0.0);
+    }
+
+    assert!(
+        !RestartShape::formed(
+            PassOriginRestart::GoalKick,
+            &field.players,
+            field.get_player(taker).unwrap(),
+            spot,
+            0.0,
+            H,
+        ),
+        "the goal kick is not ready while opponents remain in the area"
+    );
+
+    let stations = RestartShape::restraint(
+        PassOriginRestart::GoalKick,
+        &field.players,
+        taker,
+        spot,
+        W,
+        H,
+    );
+    assert!(!stations.is_empty(), "opponents inside the area need stations");
+    for station in stations {
+        field.get_player_mut(station.player_id).unwrap().position = station.position;
+    }
+
+    assert!(
+        RestartShape::formed(
+            PassOriginRestart::GoalKick,
+            &field.players,
+            field.get_player(taker).unwrap(),
+            spot,
+            0.0,
+            H,
+        ),
+        "the goal kick becomes ready once opponents are moved outside the area"
+    );
+    assert!(
+        RestartShape::is_shaped(PassOriginRestart::GoalKick),
+        "goal-kick retreat stations must remain held while the restart waits"
+    );
+}
+
+#[test]
 fn a_throw_in_gets_two_short_options() {
     let (field, _) = pitch();
     let taker = left_outfielder(&field);
