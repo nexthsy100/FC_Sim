@@ -106,6 +106,7 @@ def build_scenarios(player: dict, state: dict) -> list[dict]:
                                     "club_id": player.get("club_id", ""),
                                     "position": player.get("position", ""),
                                     "skill_source": derived["skill_source"],
+                                    "attacker_source_skills": {key: float(value) for key, value in skills.items()},
                                     "distance": gate_distance_units,
                                     "distance_m": gate_distance_units / 8.0,
                                     "angle_clarity": angle,
@@ -189,6 +190,7 @@ def self_test() -> int:
     assert len(scenarios) == 480
     assert all(row["distance"] == row["distance_m"] * 8.0 for row in scenarios)
     assert {row["gate_model_version"] for row in scenarios} == {1}
+    assert all("finishing" in row["attacker_source_skills"] for row in scenarios)
     assert {row["gate_case"] for row in scenarios} == set(GATES)
     assert {row["outlet_available"] for row in scenarios} == {False, True}
     assert {row["immediate_pressure"] for row in scenarios} == {False, True}
