@@ -1,22 +1,52 @@
 @echo off
-setlocal
-echo [0/3] FC_Sim shot decision lab verification
+setlocal EnableExtensions EnableDelayedExpansion
+echo [0/5] FC_Sim shared Rust shot decision lab verification
+
 where py >nul 2>nul
 if errorlevel 1 (
-  echo [FAIL] Python launcher "py" was not found.
+  echo [FAIL] STAGE=PYTHON_LAUNCHER EXIT_CODE=2 CAUSE=Python launcher "py" was not found.
   exit /b 2
 )
-echo [1/3] Python syntax check
+where cargo >nul 2>nul
+if errorlevel 1 (
+  echo [FAIL] STAGE=RUST_TOOLCHAIN EXIT_CODE=2 CAUSE=Cargo was not found.
+  exit /b 2
+)
+
+echo [1/5] Python syntax check
 py -3 -m py_compile tools\shot_decision_lab.py
 if errorlevel 1 (
-  echo [FAIL] STAGE=PY_COMPILE EXIT_CODE=%ERRORLEVEL%
-  exit /b %ERRORLEVEL%
+  set "CODE=!errorlevel!"
+  echo [FAIL] STAGE=PY_COMPILE EXIT_CODE=!CODE!
+  exit /b !CODE!
 )
-echo [2/3] Offline calculation self-test
+
+echo [2/5] Legacy Python calculator self-test
 py -3 tools\shot_decision_lab.py --self-test
 if errorlevel 1 (
-  echo [FAIL] STAGE=SHOT_DECISION_SELF_TEST EXIT_CODE=%ERRORLEVEL%
-  exit /b %ERRORLEVEL%
+  set "CODE=!errorlevel!"
+  echo [FAIL] STAGE=PY_SELF_TEST EXIT_CODE=!CODE!
+  exit /b !CODE!
 )
-echo [3/3] PASS
+
+echo [3/5] Shared production Rust math unit tests
+cargo test --manifest-path vendor\open-football\Cargo.toml -p core shot_decision_math
+if errorlevel 1 (
+  set "CODE=!errorlevel!"
+  echo [FAIL] STAGE=SHARED_RUST_UNIT_TESTS EXIT_CODE=!CODE!
+  exit /b !CODE!
+)
+
+echo [4/5] Standalone Rust replay against fixed schema-v2 fixture
+cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input tools\examples\shot_decision_inputs_v2.example.jsonl --bars 0.760,0.820,0.900 --settles 0,450000,900000,1200000 --output Log\shot_decision_shared.csv
+if errorlevel 1 (
+  set "CODE=!errorlevel!"
+  echo [FAIL] STAGE=SHARED_RUST_REPLAY EXIT_CODE=!CODE!
+  exit /b !CODE!
+)
+
+echo [5/5] PASS
+echo [INFO] REPORT=Log\shot_decision_shared.csv
+echo [INFO] MATCH_SIMULATION=NOT_RUN
+echo [INFO] NATIVE_DLL_REBUILD=NOT_REQUIRED
 exit /b 0
