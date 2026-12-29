@@ -94,6 +94,22 @@ fn distance_band(distance: f32) -> usize {
 fn band_name(index: usize) -> &'static str {
     ["CLOSE_0_125", "BOX_125_184", "LONG_GT_184"][index]
 }
+fn decision_reason(input: ShotDecisionInput, appetite: f32, threshold: f32) -> &'static str {
+    if appetite >= threshold { "APPETITE_REACHED_SHOOT" }
+    else if input.better_placed { "BETTER_PLACED_PASS" }
+    else if input.release_eligible { "RELEASE_ELIGIBLE_PASS" }
+    else { "NO_RELEASE_GATE_HOLD" }
+}
+fn scenario_class(input: ShotDecisionInput) -> String {
+    let distance = if input.distance <= 100.0 { "CLOSE" }
+        else if input.distance <= 184.0 { "BOX" }
+        else if input.distance <= 230.0 { "MID_RANGE" }
+        else { "LONG_RANGE" };
+    let gate = if input.better_placed { "BETTER_PLACED" }
+        else if input.release_eligible { "RELEASE_ELIGIBLE" }
+        else { "NO_RELEASE" };
+    format!("{distance}_{gate}")
+}
 fn candidate_default() -> ShotDecisionParameters {
     let mut p = ShotDecisionParameters::default();
     p.shot_bar_base = 0.800;
@@ -284,6 +300,7 @@ fn run() -> Result<(), String> {
     let mut input_path = None;
     let mut output_path = String::from("Log/shot_decision_profiles.csv");
     let mut effects_path = String::from("Log/shot_decision_parameter_effects.csv");
+    let mut opportunities_path = String::from("Log/shot_decision_opportunities.csv");
     let mut selected = String::from("all");
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -292,6 +309,7 @@ fn run() -> Result<(), String> {
             "--input" => input_path = Some(value),
             "--output" => output_path = value,
             "--effects-output" => effects_path = value,
+            "--opportunities-output" => opportunities_path = value,
             "--profiles" => selected = value,
             _ => return Err(format!("unknown argument: {arg}")),
         }
@@ -326,6 +344,11 @@ fn run() -> Result<(), String> {
     writeln!(writer, "profile,shot_bar_base,shot_settle_ms,first_time_cost,stretch_cost,box_relief,close_range_relief,long_range_relief,long_range_floor,history_start_shots,history_step_penalty,history_floor,opportunities,shoot,pass,hold,flips,flip_detail,baseline_mismatches,shoot_rate_pct,mean_appetite,mean_threshold,close_shoot,close_pass,close_hold,box_shoot,box_pass,box_hold,long_shoot,long_pass,long_hold")
         .map_err(|e| e.to_string())?;
 
+    let opportunity_file = File::create(&opportunities_path).map_err(|e| e.to_string())?;
+    let mut opportunity_writer = BufWriter::new(opportunity_file);
+    writeln!(opportunity_writer, "profile,opportunity_index,scenario_class,distance,angle_clarity,angle_quality,corridor_clarity,reach,stretched,physical_balance,first_time,sight_cover,pressure,selection,boldness,risk,striking_range,shots_so_far,spread,bar_population,match_time_ms,better_placed,release_eligible,poise,urge,desire,situational,shot_history,appetite,range_ease,threshold,outcome,decision_reason")
+        .map_err(|e| e.to_string())?;
+
     let mut total_mismatches = 0u64;
     for (name, parameters) in chosen {
         let mut counts = [0u64; 3];
@@ -334,9 +357,21 @@ fn run() -> Result<(), String> {
         let mut appetite_sum = 0.0_f64;
         let mut threshold_sum = 0.0_f64;
         let mut mismatches = 0u64;
-        for (input, baseline) in &rows {
+        for (opportunity_index, (input, baseline)) in rows.iter().enumerate() {
             let result = ShotDecisionMath::evaluate(*input, parameters);
             let outcome = outcome_name(result.outcome);
+            writeln!(opportunity_writer,
+                "{},{},{},{:.1},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.1},{},{:.4},{:.4},{},{},{},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{},{}",
+                name, opportunity_index + 1, scenario_class(*input), input.distance,
+                input.angle_clarity, input.angle_quality, input.corridor_clarity,
+                input.reach, input.stretched, input.physical_balance, input.first_time,
+                input.sight_cover, input.pressure, input.selection, input.boldness, input.risk,
+                input.striking_range, input.shots_so_far, input.spread, input.bar_population,
+                input.match_time_ms, input.better_placed, input.release_eligible,
+                result.poise, result.urge, result.desire, result.situational,
+                result.shot_history, result.appetite, result.range_ease, result.threshold,
+                outcome, decision_reason(*input, result.appetite, result.threshold),
+            ).map_err(|e| e.to_string())?;
             let oi = match outcome { "SHOOT" => 0, "PASS" => 1, _ => 2 };
             counts[oi] += 1;
             band_counts[distance_band(input.distance)][oi] += 1;
@@ -376,12 +411,15 @@ fn run() -> Result<(), String> {
         }
     }
     writer.flush().map_err(|e| e.to_string())?;
+    opportunity_writer.flush().map_err(|e| e.to_string())?;
     run_parameter_effects(&rows, &effects_path)?;
     if total_mismatches > 0 {
         return Err(format!("FC_SIM_DEFAULT_REFERENCE_REPLAY_MISMATCHES={total_mismatches}"));
     }
     println!("[PASS] SHARED_RUST_PROFILE_REPORT={output_path}");
+    println!("[PASS] OPPORTUNITY_LEVEL_REPORT={opportunities_path}");
     println!("[INFO] DATASET_OPPORTUNITIES={}", rows.len());
+    println!("[INFO] PROFILE_OPPORTUNITY_ROWS={}", rows.len() * profiles().len());
     println!("[INFO] DISTANCE_BANDS=CLOSE<=125;BOX=125..184;LONG>184");
     Ok(())
 }
