@@ -336,7 +336,7 @@ def main() -> int:
     mode.add_argument("--input", help="schema-v1 snapshot or schema-v2 raw-input JSONL")
     mode.add_argument("--interactive", action="store_true", help="calculate one manually entered case")
     mode.add_argument("--self-test", action="store_true", help="run built-in calculation checks")
-    parser.add_argument("--bars", default="0.760,0.820,0.900",
+    parser.add_argument("--bars", default="0.760,0.855,0.900",
                         help="comma-separated candidate shot_bar_base values")
     parser.add_argument("--settles", default="900000",
                         help="comma-separated shot_settle_ms candidates (schema-v2 only)")
