@@ -91,6 +91,7 @@ def prepare_shot(shot: dict) -> dict:
     strike = latest(shot, "INPUT")
     save = latest(shot, "SAVE")
     handling = latest(shot, "HANDLING")
+    contact = latest(shot, "KEEPER_CONTACT")
     block = latest(shot, "BLOCK")
     fate = latest(shot, "FATE")
     miss = latest(shot, "MISS")
@@ -153,13 +154,19 @@ def prepare_shot(shot: dict) -> dict:
     strike_goalkeeper_id = strike.get("goalkeeper_at_strike")
     save_goalkeeper_id = save.get("goalkeeper")
     handling_goalkeeper_id = handling.get("goalkeeper")
+    contact_goalkeeper_id = contact.get("goalkeeper")
+    valid_contact_goalkeeper = contact_goalkeeper_id not in (None, "", "0", 0)
     valid_save_goalkeeper = save_goalkeeper_id not in (None, "", "0", 0)
     valid_handling_goalkeeper = handling_goalkeeper_id not in (None, "", "0", 0)
     has_strike_goalkeeper = strike_goalkeeper_id not in (None, "", "0", 0)
-    goalkeeper_identity_consistent = not (
-        valid_save_goalkeeper and valid_handling_goalkeeper
-        and str(save_goalkeeper_id) != str(handling_goalkeeper_id)
-    )
+    actual_keeper_ids = {
+        str(value) for value, valid in (
+            (save_goalkeeper_id, valid_save_goalkeeper),
+            (handling_goalkeeper_id, valid_handling_goalkeeper),
+            (contact_goalkeeper_id, valid_contact_goalkeeper),
+        ) if valid
+    }
+    goalkeeper_identity_consistent = len(actual_keeper_ids) <= 1
     missing_shot_identity = []
     if shot.get("shooter_id") in (None, "", "0", 0):
         missing_shot_identity.append("shooter_id")
@@ -185,10 +192,10 @@ def prepare_shot(shot: dict) -> dict:
     if handling and not goalkeeper_identity_consistent:
         missing_handling.append("goalkeeper_identity_mismatch")
     resolved_on_target = bool(
-        save or handling or fate.get("outcome") in {"keeper", "goal"}
+        save or handling or contact or fate.get("outcome") in {"keeper", "goal"}
     )
     blocked_fact = True if block else (
-        False if save or handling or miss or fate.get("outcome") in {"keeper", "goal"}
+        False if save or handling or contact or miss or fate.get("outcome") in {"keeper", "goal"}
         else None
     )
     on_target_fact = (
@@ -227,6 +234,7 @@ def prepare_shot(shot: dict) -> dict:
             "ledger_goalkeeper_id": goalkeeper_id,
             "save_event_goalkeeper_id": save_goalkeeper_id if valid_save_goalkeeper else None,
             "handling_event_goalkeeper_id": handling_goalkeeper_id if valid_handling_goalkeeper else None,
+            "contact_event_goalkeeper_id": contact_goalkeeper_id if valid_contact_goalkeeper else None,
             "strike_goalkeeper_id": strike_goalkeeper_id if has_strike_goalkeeper else None,
             "save_handling_identity_consistent": goalkeeper_identity_consistent,
         },
@@ -276,11 +284,13 @@ def prepare_shot(shot: dict) -> dict:
             "blocker_id": block.get("blocker"),
             "miss_type": miss.get("miss_type"),
             "keeper_handling_result": handling.get("result"),
+            "keeper_contact_result": contact.get("result"),
         },
         "readiness": {
             "has_strike_event": bool(strike),
             "has_save_model_event": bool(save),
             "has_handling_event": bool(handling),
+            "has_keeper_contact_event": bool(contact),
             "missing_shot_profile_fields": missing_profile,
             "missing_shot_context_fields": missing_shot_context,
             "missing_shot_identity_fields": missing_shot_identity,
@@ -293,7 +303,7 @@ def prepare_shot(shot: dict) -> dict:
                 and not missing_shot_context and not missing_shot_identity
                 and not missing_goalkeeper_profile and not missing_save
             ),
-            "ready_for_outcome_category": bool(save or block or miss or handling or fate) and (
+            "ready_for_outcome_category": bool(save or block or miss or handling or contact or fate) and (
                 blocked_fact is True or (blocked_fact is False and on_target_fact is not None)
             ),
             "ready_for_handling_audit": (
