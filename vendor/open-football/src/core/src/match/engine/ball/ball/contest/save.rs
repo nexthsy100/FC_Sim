@@ -2210,9 +2210,12 @@ impl Ball {
             appetite,
             lapse_probability,
         });
+        #[cfg(feature = "match-logs")]
         let hold_difficulty = handling.hold_difficulty;
+        #[cfg(feature = "match-logs")]
         let hands = handling.hands;
         let catch_prob = handling.catch_probability;
+        #[cfg(feature = "match-logs")]
         let safe_share = handling.safe_share;
         let safe_parry_prob = handling.safe_parry_probability;
 
