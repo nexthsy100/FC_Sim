@@ -195,6 +195,56 @@ mod fm_position_mapping_tests {
     }
 
     #[test]
+    fn career_player_body_attributes_reach_open_football_match_player_snapshot() {
+        use super::{build_kleague_squad_with_states_and_players, KLEAGUE_PLAYERS_JSON};
+        use chrono::NaiveDate;
+        use open_football_core::r#match::MatchPlayer;
+
+        let player_doc: serde_json::Value =
+            serde_json::from_str(KLEAGUE_PLAYERS_JSON).expect("runtime player DB parses");
+        let source = player_doc["players"].as_array().unwrap().iter()
+            .find(|row| row.get("club_id").and_then(|v| v.as_str()) == Some("SUWON_BLUEWINGS")
+                && row.get("source_attributes").is_some()
+                && row.get("position").and_then(|v| v.as_str()) != Some("GK"))
+            .expect("Suwon outfield source profile exists");
+        let career = serde_json::json!({
+            "native_id": 4_294_110_591_u32,
+            "club_id": "SUWON_BLUEWINGS",
+            "name": "Match Snapshot Body Test",
+            "position": "FW",
+            "position_code": "ST",
+            "fm_positions": ["ST"],
+            "fm_position_levels": {"ST": 20},
+            "height_cm": 200.0,
+            "weight_kg": 110.0,
+            "age": 18.0,
+            "shirt_number": 99.0,
+            "source_attributes": source["source_attributes"].clone()
+        });
+        let states = serde_json::json!({"__career_player": career});
+        let date = NaiveDate::from_ymd_opt(2027, 3, 1).unwrap();
+        let (_, players) = build_kleague_squad_with_states_and_players(
+            "SUWON_BLUEWINGS", 1, date, &states
+        ).expect("career player roster injection succeeds");
+        let player = players.get(&4_294_110_591_u32)
+            .expect("career player exists in native match roster");
+
+        // This is the exact Player -> MatchPlayer conversion used by the match engine.
+        // No match clock is advanced and no simulation is started.
+        let match_player = MatchPlayer::from_player(
+            1, player, PlayerPositionType::Striker, false, None
+        );
+        assert_eq!(match_player.player_attributes.height, 200);
+        assert_eq!(match_player.player_attributes.weight, 110);
+        assert_eq!(match_player.skills.physical.acceleration, player.skills.physical.acceleration);
+        assert_eq!(match_player.skills.physical.agility, player.skills.physical.agility);
+        assert_eq!(match_player.skills.physical.balance, player.skills.physical.balance);
+        assert_eq!(match_player.skills.physical.jumping, player.skills.physical.jumping);
+        assert_eq!(match_player.skills.physical.strength, player.skills.physical.strength);
+        assert_eq!(match_player.skills.technical.heading, player.skills.technical.heading);
+    }
+
+    #[test]
     fn body_attribute_source_values_map_to_open_football_native_skills() {
         use super::build_fm_skills;
 
