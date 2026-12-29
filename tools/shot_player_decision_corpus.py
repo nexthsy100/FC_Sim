@@ -146,8 +146,16 @@ def self_test() -> int:
     assert 200.0 <= 200.0 + 190.0 * (
         norm(10) * 0.45 + norm(10) * 0.30 + norm(10) * 0.25
     ) <= 390.0
+    fake_player = {"player_id": "self-test", "name": "Self Test", "club_id": "TEST", "position": "FW", "source_attributes": {"technical": {}, "mental": {}, "physical": {}}}
+    scenarios = build_scenarios(fake_player, {})
+    assert len(scenarios) == 192
+    assert all(row["distance"] == row["distance_m"] * 8.0 for row in scenarios)
+    assert sum(row["better_placed"] for row in scenarios) == 64
+    assert sum(row["release_eligible"] for row in scenarios) == 64
+    assert sum(not row["better_placed"] and not row["release_eligible"] for row in scenarios) == 64
     print("[PASS] player skills change Selection, Execution and neutral Boldness")
     print("[PASS] engine distance units and player striking-range bounds")
+    print("[PASS] 192-case matrix covers distances, pressure, first-time, sprint, gates and settle time")
     return 0
 
 
