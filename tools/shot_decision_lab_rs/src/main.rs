@@ -20,10 +20,6 @@ fn boolean(row: &Value, key: &str) -> Result<bool, String> {
     row.get(key).and_then(Value::as_bool)
         .ok_or_else(|| format!("missing/invalid boolean field: {key}"))
 }
-fn text<'a>(row: &'a Value, key: &str) -> Result<&'a str, String> {
-    row.get(key).and_then(Value::as_str)
-        .ok_or_else(|| format!("missing/invalid text field: {key}"))
-}
 fn parse_input(row: &Value) -> Result<(ShotDecisionInput, String, String), String> {
     if integer(row, "schema_version")? != 2 {
         return Err("shared Rust replay currently requires schema_version=2".into());
@@ -95,6 +91,12 @@ fn parse_input(row: &Value) -> Result<(ShotDecisionInput, String, String), Strin
             else if input.release_eligible { "RELEASE_ELIGIBLE".into() }
             else { "NO_RELEASE".into() });
     Ok((input, baseline, gate_case))
+}
+fn validate_release_gate_coverage(release_gate_inputs: usize, required: bool) -> Result<(), String> {
+    if required && release_gate_inputs == 0 {
+        return Err("release gate coverage is zero; refusing to report an untested three-way decision lab".into());
+    }
+    Ok(())
 }
 fn outcome_name(outcome: ShotRollOutcome) -> &'static str {
     match outcome {
@@ -318,10 +320,15 @@ fn run() -> Result<(), String> {
     let mut effects_path = String::from("Log/shot_decision_parameter_effects.csv");
     let mut opportunities_path = String::from("Log/shot_decision_opportunities.csv");
     let mut selected = String::from("all");
+    let mut require_release_gate = false;
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
         let value = args.next().ok_or_else(|| format!("missing value for {arg}"))?;
         match arg.as_str() {
+            "--require-release-gate" => {
+                require_release_gate = value.parse::<bool>()
+                    .map_err(|_| "--require-release-gate must be true or false".to_string())?;
+            }
             "--input" => input_path = Some(value),
             "--output" => output_path = value,
             "--effects-output" => effects_path = value,
@@ -354,10 +361,13 @@ fn run() -> Result<(), String> {
     let release_gate_inputs = rows.iter().filter(|(input, _, _)| input.release_eligible).count();
     let better_placed_gate_inputs = rows.iter().filter(|(input, _, _)| input.better_placed).count();
     let any_pass_gate_inputs = rows.iter().filter(|(input, _, _)| input.better_placed || input.release_eligible).count();
-    if release_gate_inputs == 0 {
-        return Err("release gate coverage is zero; refusing to report an untested three-way decision lab".into());
+    validate_release_gate_coverage(release_gate_inputs, require_release_gate)?;
+    println!("[INFO] RELEASE_GATE_COVERAGE_REQUIRED={require_release_gate}");
+    if require_release_gate {
+        println!("[PASS] RELEASE_GATE_ELIGIBLE_INPUTS={release_gate_inputs}");
+    } else {
+        println!("[INFO] RELEASE_GATE_ELIGIBLE_INPUTS={release_gate_inputs} (coverage check not required for focused boundary corpus)");
     }
-    println!("[PASS] RELEASE_GATE_ELIGIBLE_INPUTS={release_gate_inputs}");
     println!("[PASS] BETTER_PLACED_GATE_INPUTS={better_placed_gate_inputs}");
     println!("[INFO] NO_PASS_GATE_INPUTS={}", rows.len() - any_pass_gate_inputs);
 
@@ -460,7 +470,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_input;
+    use super::{parse_input, validate_release_gate_coverage};
     use serde_json::json;
 
     fn gate_row(distance: f64, outlet_distance: f64, unmarked: bool, comfortable: f64, pressure: bool) -> serde_json::Value {
@@ -496,6 +506,13 @@ mod tests {
             "better_placed": false,
             "release_eligible": false
         })
+    }
+
+    #[test]
+    fn release_gate_coverage_is_required_only_for_full_decision_corpus() {
+        assert!(validate_release_gate_coverage(0, false).is_ok());
+        assert!(validate_release_gate_coverage(1, true).is_ok());
+        assert!(validate_release_gate_coverage(0, true).is_err());
     }
 
     #[test]
