@@ -84,6 +84,10 @@ pub struct ShotOutcomeResult {
     /// keeper contact. It is not GoalkeeperSkillProfile::save_probability.
     pub save_probability: f32,
     pub goal_probability_on_target: f32,
+    /// Deflection chance conditional on the physics roll being beaten.
+    pub deflection_probability: f32,
+    /// Overall chance of a deflection after accounting for the save roll.
+    pub expected_deflection_probability: f32,
     /// None when trajectory/block facts were not supplied.
     pub category: Option<ShotOutcomeCategory>,
     /// None until real post-contact SaveModel inputs are supplied.
@@ -237,6 +241,8 @@ impl ShotOutcomeMath {
         s.shooter_threat,
         s.environment_handling_delta,
     );
+    let deflection_probability = SaveModel::deflection_probability(s.reach_ratio);
+    let expected_deflection_probability = (1.0 - save_probability) * deflection_probability;
     let category = match (input.blocked, input.on_target) {
         (Some(true), _) => Some(ShotOutcomeCategory::Block),
         (Some(false), Some(false)) => Some(ShotOutcomeCategory::OffTarget),
@@ -277,6 +283,8 @@ impl ShotOutcomeMath {
         xg,
         save_probability,
         goal_probability_on_target: 1.0 - save_probability,
+        deflection_probability,
+        expected_deflection_probability,
         category,
         handling,
     })
@@ -348,7 +356,10 @@ mod tests {
         assert!((0.0..=1.0).contains(&result.xg));
         assert!((0.0..=1.0).contains(&result.save_probability));
         assert!((0.0..=1.0).contains(&result.goal_probability_on_target));
+        assert!((0.0..=1.0).contains(&result.deflection_probability));
+        assert!((0.0..=1.0).contains(&result.expected_deflection_probability));
         assert!((result.save_probability + result.goal_probability_on_target - 1.0).abs() < 1e-6);
+        assert!((result.expected_deflection_probability - (1.0 - result.save_probability) * result.deflection_probability).abs() < 1e-6);
         assert!(matches!(result.category, Some(ShotOutcomeCategory::Save | ShotOutcomeCategory::Goal)));
         let handling = result.handling.unwrap();
         let total = handling.expected_held_probability
