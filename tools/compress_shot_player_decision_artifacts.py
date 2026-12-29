@@ -42,7 +42,8 @@ def compress_one(source: Path, kind: str, remove_source: bool = True) -> dict:
     if not source.is_file():
         raise FileNotFoundError(source)
     target = Path(str(source) + ".gz")
-    source_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+    with source.open("rb") as source_stream:
+        source_hash = sha256_stream(source_stream)
     source_rows, source_header = count_records(source, kind)
     with source.open("rb") as src, target.open("wb") as raw_target:
         with gzip.GzipFile(fileobj=raw_target, mode="wb", compresslevel=9, mtime=0) as gz:
