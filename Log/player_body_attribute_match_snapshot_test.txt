@@ -1,9 +1,170 @@
+   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
    Compiling fc_sim_native v0.1.0 (D:\FC\FC_Sim\native)
-    Finished `test` profile [optimized + debuginfo] target(s) in 34.27s
+    Finished `test` profile [optimized + debuginfo] target(s) in 5m 37s
      Running unittests src\lib.rs (target\debug\build\fc_sim_native/a2d991a342aa2855\out\fc_sim_native-a2d991a342aa2855.exe)
 
 running 1 test
 test fm_position_mapping_tests::career_player_body_attributes_reach_open_football_match_player_snapshot ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 62 filtered out; finished in 0.05s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 62 filtered out; finished in 0.07s
 
+   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
+error[E0284]: type annotations needed for `r#match::engine::engine::run::lifecycle::LiveMatchSession<_, _>`
+    --> src\core\src\match\engine\engine\run\lifecycle.rs:1621:13
+     |
+1621 |         let mut session = LiveMatchSession::new(
+     |             ^^^^^^^^^^^   ---------------- type must be known at this point
+     |
+note: required by a const generic parameter in `r#match::engine::engine::run::lifecycle::LiveMatchSession`
+    --> src\core\src\match\engine\engine\run\lifecycle.rs:929:29
+     |
+ 929 | pub struct LiveMatchSession<const W: usize, const H: usize> {
+     |                             ^^^^^^^^^^^^^^ required by this const generic parameter in `LiveMatchSession`
+help: consider giving `session` an explicit type, where the value of const parameter `W` is specified
+     |
+1621 |         let mut session: r#match::engine::engine::run::lifecycle::LiveMatchSession<W, H> = LiveMatchSession::new(
+     |                        +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+error[E0284]: type annotations needed for `r#match::engine::engine::run::lifecycle::LiveMatchSession<_, _>`
+    --> src\core\src\match\engine\engine\run\lifecycle.rs:1621:13
+     |
+1621 |         let mut session = LiveMatchSession::new(
+     |             ^^^^^^^^^^^   ---------------- type must be known at this point
+     |
+note: required by a const generic parameter in `r#match::engine::engine::run::lifecycle::LiveMatchSession`
+    --> src\core\src\match\engine\engine\run\lifecycle.rs:929:45
+     |
+ 929 | pub struct LiveMatchSession<const W: usize, const H: usize> {
+     |                                             ^^^^^^^^^^^^^^ required by this const generic parameter in `LiveMatchSession`
+help: consider giving `session` an explicit type, where the value of const parameter `H` is specified
+     |
+1621 |         let mut session: r#match::engine::engine::run::lifecycle::LiveMatchSession<W, H> = LiveMatchSession::new(
+     |                        +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+error[E0284]: type annotations needed for `r#match::engine::engine::run::lifecycle::LiveMatchSession<_, _>`
+    --> src\core\src\match\engine\engine\run\lifecycle.rs:1621:13
+     |
+1621 |           let mut session = LiveMatchSession::new(
+     |  _____________^^^^^^^^^^^___-
+1622 | |             test_squad(1, 100),
+1623 | |             test_squad(2, 200),
+1624 | |             MatchEngineConfig::seeded(0x504F_5353_4553_53),
+1625 | |         );
+     | |_________- type must be known at this point
+     |
+note: required by a const generic parameter in `r#match::engine::engine::run::lifecycle::LiveMatchSession::<W, H>::new`
+    --> src\core\src\match\engine\engine\run\lifecycle.rs:942:6
+     |
+ 942 | impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
+     |      ^^^^^^^^^^^^^^ required by this const generic parameter in `LiveMatchSession::<W, H>::new`
+ 943 |     pub fn new(
+     |
+help: consider giving `session` an explicit type, where the value of const parameter `W` is specified
+     |
+1621 |         let mut session: r#match::engine::engine::run::lifecycle::LiveMatchSession<W, H> = LiveMatchSession::new(
+     |                        +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+error[E0284]: type annotations needed for `r#match::engine::engine::run::lifecycle::LiveMatchSession<_, _>`
+    --> src\core\src\match\engine\engine\run\lifecycle.rs:1621:13
+     |
+1621 |           let mut session = LiveMatchSession::new(
+     |  _____________^^^^^^^^^^^___-
+1622 | |             test_squad(1, 100),
+1623 | |             test_squad(2, 200),
+1624 | |             MatchEngineConfig::seeded(0x504F_5353_4553_53),
+1625 | |         );
+     | |_________- type must be known at this point
+     |
+note: required by a const generic parameter in `r#match::engine::engine::run::lifecycle::LiveMatchSession::<W, H>::new`
+    --> src\core\src\match\engine\engine\run\lifecycle.rs:942:22
+     |
+ 942 | impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
+     |                      ^^^^^^^^^^^^^^ required by this const generic parameter in `LiveMatchSession::<W, H>::new`
+ 943 |     pub fn new(
+     |
+help: consider giving `session` an explicit type, where the value of const parameter `H` is specified
+     |
+1621 |         let mut session: r#match::engine::engine::run::lifecycle::LiveMatchSession<W, H> = LiveMatchSession::new(
+     |                        +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+error[E0284]: type annotations needed for `r#match::engine::engine::run::lifecycle::LiveMatchSession<_, _>`
+    --> src\core\src\match\engine\engine\run\lifecycle.rs:1639:13
+     |
+1639 |         let mut session = LiveMatchSession::new(
+     |             ^^^^^^^^^^^   ---------------- type must be known at this point
+     |
+note: required by a const generic parameter in `r#match::engine::engine::run::lifecycle::LiveMatchSession`
+    --> src\core\src\match\engine\engine\run\lifecycle.rs:929:29
+     |
+ 929 | pub struct LiveMatchSession<const W: usize, const H: usize> {
+     |                             ^^^^^^^^^^^^^^ required by this const generic parameter in `LiveMatchSession`
+help: consider giving `session` an explicit type, where the value of const parameter `W` is specified
+     |
+1639 |         let mut session: r#match::engine::engine::run::lifecycle::LiveMatchSession<W, H> = LiveMatchSession::new(
+     |                        +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+error[E0284]: type annotations needed for `r#match::engine::engine::run::lifecycle::LiveMatchSession<_, _>`
+    --> src\core\src\match\engine\engine\run\lifecycle.rs:1639:13
+     |
+1639 |         let mut session = LiveMatchSession::new(
+     |             ^^^^^^^^^^^   ---------------- type must be known at this point
+     |
+note: required by a const generic parameter in `r#match::engine::engine::run::lifecycle::LiveMatchSession`
+    --> src\core\src\match\engine\engine\run\lifecycle.rs:929:45
+     |
+ 929 | pub struct LiveMatchSession<const W: usize, const H: usize> {
+     |                                             ^^^^^^^^^^^^^^ required by this const generic parameter in `LiveMatchSession`
+help: consider giving `session` an explicit type, where the value of const parameter `H` is specified
+     |
+1639 |         let mut session: r#match::engine::engine::run::lifecycle::LiveMatchSession<W, H> = LiveMatchSession::new(
+     |                        +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+error[E0284]: type annotations needed for `r#match::engine::engine::run::lifecycle::LiveMatchSession<_, _>`
+    --> src\core\src\match\engine\engine\run\lifecycle.rs:1639:13
+     |
+1639 |           let mut session = LiveMatchSession::new(
+     |  _____________^^^^^^^^^^^___-
+1640 | |             test_squad(1, 100),
+1641 | |             test_squad(2, 200),
+1642 | |             MatchEngineConfig::seeded(0x5445_414D_4F57_4E52),
+1643 | |         );
+     | |_________- type must be known at this point
+     |
+note: required by a const generic parameter in `r#match::engine::engine::run::lifecycle::LiveMatchSession::<W, H>::new`
+    --> src\core\src\match\engine\engine\run\lifecycle.rs:942:6
+     |
+ 942 | impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
+     |      ^^^^^^^^^^^^^^ required by this const generic parameter in `LiveMatchSession::<W, H>::new`
+ 943 |     pub fn new(
+     |
+help: consider giving `session` an explicit type, where the value of const parameter `W` is specified
+     |
+1639 |         let mut session: r#match::engine::engine::run::lifecycle::LiveMatchSession<W, H> = LiveMatchSession::new(
+     |                        +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+error[E0284]: type annotations needed for `r#match::engine::engine::run::lifecycle::LiveMatchSession<_, _>`
+    --> src\core\src\match\engine\engine\run\lifecycle.rs:1639:13
+     |
+1639 |           let mut session = LiveMatchSession::new(
+     |  _____________^^^^^^^^^^^___-
+1640 | |             test_squad(1, 100),
+1641 | |             test_squad(2, 200),
+1642 | |             MatchEngineConfig::seeded(0x5445_414D_4F57_4E52),
+1643 | |         );
+     | |_________- type must be known at this point
+     |
+note: required by a const generic parameter in `r#match::engine::engine::run::lifecycle::LiveMatchSession::<W, H>::new`
+    --> src\core\src\match\engine\engine\run\lifecycle.rs:942:22
+     |
+ 942 | impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
+     |                      ^^^^^^^^^^^^^^ required by this const generic parameter in `LiveMatchSession::<W, H>::new`
+ 943 |     pub fn new(
+     |
+help: consider giving `session` an explicit type, where the value of const parameter `H` is specified
+     |
+1639 |         let mut session: r#match::engine::engine::run::lifecycle::LiveMatchSession<W, H> = LiveMatchSession::new(
+     |                        +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+For more information about this error, try `rustc --explain E0284`.
+error: could not compile `core` (lib test) due to 8 previous errors
+warning: build failed, waiting for other jobs to finish...
