@@ -144,7 +144,7 @@ def build_ledger(paths: list[Path]) -> dict:
         blocks = [e for e in events if e["event"] == "BLOCK"]
         misses = [e for e in events if e["event"] == "MISS"]
         save = saves[-1] if saves else {}
-        keeper_event = handling[-1] if handling else save
+        handling_event = handling[-1] if handling else {}
         fate = fates[-1] if fates else {}
         goalkeeper_id = resolve_goalkeeper_id(save, handling_event, fate, inputs)
         save_goalkeeper_id = save.get("goalkeeper") or None
@@ -239,7 +239,13 @@ def self_test() -> None:
     with tempfile.TemporaryDirectory() as directory:
         first = Path(directory) / "match_1.txt"
         second = Path(directory) / "match_2.txt"
-        first.write_text("SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\n", encoding="utf-8")
+        first.write_text(
+            "[FC_Sim][MatchSetup] fixture_id=fixture-1\n"
+            "SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\n"
+            "[FC_Sim][MatchSetup] fixture_id=fixture-2\n"
+            "SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\n",
+            encoding="utf-8",
+        )
         second.write_text("SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\n", encoding="utf-8")
         multi_match = build_ledger([first, second])
         assert multi_match["shot_count"] == 3
