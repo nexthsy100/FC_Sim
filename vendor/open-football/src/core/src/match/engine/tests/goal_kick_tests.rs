@@ -746,9 +746,32 @@ fn team_of(field: &MatchField, id: u32) -> u32 {
 
 #[test]
 fn a_goal_kick_is_his_until_he_plays_it() {
+    // Exercise the real match tick: the earlier ball-only driver teleported
+    // the keeper but never ran the keeper state machine, so it could not
+    // prove that a real match hands the restart over.
     let (mut field, mut context) = kickoff();
-    let gk = hand_over_goal_kick(&mut field, &mut context);
-    let tick = context.current_tick();
+    let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
+    short_kicker(&mut field, gk);
+    shoot_wide(&mut field, &context, 240.0);
+
+    let mut handed = false;
+    for _ in 0..6000 {
+        tick(&mut field, &mut context);
+        if field.ball.awaiting_restart.is_none()
+            && field.ball.current_owner == Some(gk)
+            && field.ball.goal_kick_taker == Some(gk)
+        {
+            handed = true;
+            break;
+        }
+    }
+    assert!(
+        handed,
+        "the real match tick never handed the goal kick to its keeper; awaiting_restart={:?}, owner={:?}, goal_kick_taker={:?}",
+        field.ball.awaiting_restart,
+        field.ball.current_owner,
+        field.ball.goal_kick_taker
+    );
     assert_eq!(
         field.ball.current_owner,
         Some(gk),
@@ -759,6 +782,8 @@ fn a_goal_kick_is_his_until_he_plays_it() {
         Some(gk),
         "…and it is a goal kick he has not kicked yet"
     );
+
+    let tick = context.current_tick();
     field.ball.record_touch(gk, team_of(&field, gk), tick, true);
     assert_eq!(
         field.ball.goal_kick_taker,
