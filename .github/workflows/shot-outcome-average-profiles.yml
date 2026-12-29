@@ -8,6 +8,7 @@ on:
       - "tools/shot_outcome_lab/extract_live_observations.py"
       - "tools/shot_player_skill_lab.py"
       - "data/k_league_2027/runtime_players.json"
+      - "Log/**"
       - ".github/workflows/shot-outcome-average-profiles.yml"
   pull_request:
     branches: [upgrade/open-football-2.0.0]
