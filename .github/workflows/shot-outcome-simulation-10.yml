@@ -1,0 +1,159 @@
+name: FC_Sim 10 Real Match Outcome Lab
+
+on:
+  push:
+    branches: [upgrade/open-football-2.0.0]
+    paths:
+      - "tools/run_outcome_simulation_10.gd"
+      - ".github/workflows/shot-outcome-simulation-10.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fc-sim-outcome-simulation-10
+  cancel-in-progress: false
+
+jobs:
+  simulate-and-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout project and pinned Open Football source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build real Linux Release GDExtension (match-logs only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import tomllib
+          from pathlib import Path
+          native = tomllib.loads(Path("native/Cargo.toml").read_text())
+          features = native["dependencies"]["open_football_core"].get("features", [])
+          assert "match-logs" in features, features
+          assert "match-stub" not in features, features
+          assert "match" not in features, features
+          print("[PASS] REAL_ENGINE_FEATURES match-logs only; match-stub disabled")
+          PY
+          cargo build --locked --release --manifest-path native/Cargo.toml
+          test -s native/target/release/libfc_sim_native.so
+          mkdir -p dll Log
+          cp native/target/release/libfc_sim_native.so dll/libfc_sim_native.so
+          cat > dll/fc_sim_native.gdextension <<'EOF'
+          [configuration]
+          entry_symbol = "gdext_rust_init"
+          compatibility_minimum = "4.2"
+          reloadable = false
+
+          [libraries]
+          linux.debug.x86_64 = "./libfc_sim_native.so"
+          linux.release.x86_64 = "./libfc_sim_native.so"
+          EOF
+          echo "[PASS] Linux Release GDExtension ready"
+
+      - name: Download and verify official Godot 4.7.2 Linux
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -fsSL "https://downloads.godotengine.org/?flavor=stable&platform=linux.64&slug=linux.x86_64.zip&version=4.7.2" -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          GODOT="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v4.7.2-stable_linux.x86_64' -print -quit)"
+          test -n "$GODOT"
+          chmod +x "$GODOT"
+          VERSION="$("$GODOT" --headless --version)"
+          echo "GODOT_VERSION=$VERSION"
+          [[ "$VERSION" == 4.7.2.stable.official.* ]]
+          echo "GODOT_EXE=$GODOT" >> "$GITHUB_ENV"
+
+      - name: Run 10 actual Open Football fixtures through the latest Native Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p Log
+          "$GODOT_EXE" --headless --path . --script res://tools/run_outcome_simulation_10.gd --verbose 2>&1 | tee Log/shot_outcome_simulation_10_godot.log
+          test -s Log/shot_outcome_simulation_10_results.json
+          grep -F "[FC_SIM_10_MATCH_SIM] PASS matches=10" Log/shot_outcome_simulation_10_godot.log
+
+      - name: Validate real match result bundle
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("Log/shot_outcome_simulation_10_results.json").read_text())
+          assert data["status"] == "PASS", data
+          assert data["simulation_mode"] == "REAL_OPEN_FOOTBALL_ENGINE_NO_MATCH_STUB", data
+          assert data["fixture_count"] == 10 and data["successful_matches"] == 10, data
+          assert len(data["fixtures"]) == 10, data
+          assert all(row["player_count"] >= 22 for row in data["fixtures"]), data["fixtures"]
+          print("[PASS] TEN_REAL_MATCH_RESULTS")
+          print("[INFO] GOALS", data["total_goals"])
+          print("[INFO] PLAYER_STAT_SHOTS", data["player_stat_shots"])
+          print("[INFO] PLAYER_STAT_SAVES", data["player_stat_saves"])
+          for row in data["fixtures"]:
+              print("[MATCH]", row["fixture_id"], row["home_score"], "-", row["away_score"],
+                    "players=", row["player_count"], "shots=", row["shots_from_player_stats"],
+                    "saves=", row["saves_from_player_stats"])
+          PY
+
+      - name: Validate and build the live shot ledger from the 10-match engine log
+        run: |
+          python tools/shot_outcome_lab/build_live_shot_ledger.py --self-test
+          python tools/shot_outcome_lab/build_live_shot_ledger.py --input Log/shot_outcome_simulation_10_godot.log --output Log/shot_outcome_simulation_10_ledger.json
+          python tools/shot_outcome_lab/prepare_live_outcome_inputs.py --self-test
+          python tools/shot_outcome_lab/prepare_live_outcome_inputs.py --input Log/shot_outcome_simulation_10_ledger.json --output Log/shot_outcome_simulation_10_inputs.jsonl
+
+      - name: Calculate outcomes with the production Rust Outcome Lab
+        run: |
+          cargo run --locked --manifest-path vendor/open-football/src/core/Cargo.toml --bin shot_outcome_live_replay -- --self-test
+          cargo run --locked --manifest-path vendor/open-football/src/core/Cargo.toml --bin shot_outcome_live_replay -- --input Log/shot_outcome_simulation_10_inputs.jsonl --output Log/shot_outcome_simulation_10_calculations.jsonl
+
+      - name: Verify actual shot, goalkeeper, and outcome coverage
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          ledger = json.loads(Path("Log/shot_outcome_simulation_10_ledger.json").read_text())
+          inputs = [json.loads(line) for line in Path("Log/shot_outcome_simulation_10_inputs.jsonl").read_text().splitlines() if line.strip()]
+          calculations = [json.loads(line) for line in Path("Log/shot_outcome_simulation_10_calculations.jsonl").read_text().splitlines() if line.strip()]
+          assert ledger["shot_count"] > 0, "No actual SHOT_OUTCOME events found in the 10-match log"
+          assert len(inputs) == ledger["shot_count"], (len(inputs), ledger["shot_count"])
+          assert calculations, "Rust Outcome Lab produced no calculation rows"
+          assert all(row.get("shooter_id") for row in inputs), "A logged shot has no shooter ID"
+          assert all(row.get("actual_result") for row in ledger["shots"]), "A logged shot has no classified actual result"
+          counts = ledger["result_counts"]
+          print("[PASS] ACTUAL_SHOT_EVENTS", ledger["shot_count"])
+          print("[INFO] ACTUAL_RESULTS", json.dumps(counts, sort_keys=True))
+          print("[INFO] OUTCOME_CALCULATIONS", len(calculations))
+          print("[INFO] GK_ID_PRESENT", sum(bool(row.get("goalkeeper_id")) for row in inputs), "/", len(inputs))
+          print("[INFO] SAVE_MODEL_READY", sum(bool(row["readiness"]["ready_for_save_model_audit"]) for row in inputs))
+          print("[INFO] HANDLING_READY", sum(bool(row["readiness"]["ready_for_handling_audit"]) for row in inputs))
+          print("[INFO] NO_IMPUTATION=true")
+          PY
+
+      - name: Upload all 10-match logs and Outcome Lab outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fc-sim-10-real-matches-outcome-lab
+          path: |
+            Log/shot_outcome_simulation_10_godot.log
+            Log/shot_outcome_simulation_10_results.json
+            Log/shot_outcome_simulation_10_ledger.json
+            Log/shot_outcome_simulation_10_inputs.jsonl
+            Log/shot_outcome_simulation_10_calculations.jsonl
+          if-no-files-found: warn
