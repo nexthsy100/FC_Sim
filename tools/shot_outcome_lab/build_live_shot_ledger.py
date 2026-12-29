@@ -83,9 +83,9 @@ def build_ledger(paths: list[Path]) -> dict:
         misses = [e for e in events if e["event"] == "MISS"]
         save = saves[-1] if saves else {}
         keeper_event = handling[-1] if handling else save
+        fate = fates[-1] if fates else {}
         raw_keeper_id = keeper_event.get("goalkeeper") or fate.get("goalkeeper")
         goalkeeper_id = raw_keeper_id if raw_keeper_id not in {None, "", "0"} else None
-        fate = fates[-1] if fates else {}
         block = blocks[-1] if blocks else {}
         miss = misses[-1] if misses else {}
 
