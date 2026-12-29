@@ -344,6 +344,9 @@ def self_test() -> None:
         "reach_ratio": "0.4", "speed_penalty": "0.08", "settle": "0.02",
         "goalkeeper_skill": "0.61", "shooter_threat": "0.55",
         "environment_handling_delta": "0.0",
+        "goalkeeper_condition_pct": "0.82", "goalkeeper_jadedness": "0.12",
+        "scaled_reflexes": "0.6", "scaled_handling": "0.55",
+        "scaled_concentration": "0.6", "scaled_punching": "0.5", "scaled_strength": "0.55",
         "physics_save_probability": "0.68", "physics_roll": "0.32", "ball_speed": "3.2", "reach_gap": "2.0",
         "on_frame": "true", "deflected": "false", "result": "CONTACT_SAVE",
     }
