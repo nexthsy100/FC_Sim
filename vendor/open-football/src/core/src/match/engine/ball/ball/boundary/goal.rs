@@ -28,7 +28,7 @@ use crate::r#match::engine::ball::ball::ownership::reception_diag::SHOT_OVER;
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::ball::ball::ownership::reception_diag::SHOT_WIDE;
 use crate::r#match::engine::ball::ball::runoff::ExitAxis;
-use crate::r#match::engine::ball::ball::{AwaitedRestart, Ball, CornerWalk, RestartQuiet, RunOff};
+use crate::r#match::engine::ball::ball::{AwaitedRestart, Ball, RestartQuiet, RunOff};
 use crate::r#match::engine::corner_shape::{CornerShape, CornerShapeHold};
 use crate::r#match::engine::officiating::restart_shape::RestartShape;
 use crate::r#match::engine::goal::GOAL_WIDTH;
@@ -758,7 +758,7 @@ impl Ball {
         // the ball died, he carries it to the arc. See
         // [`AwaitedRestart::take_from`]; the two legs are what removes the
         // 27.5 m the ball used to jump.
-        let walked = CornerWalk::armed();
+        let walked = false; // dead-ball ownership is known: stage the corner immediately.
         let arc = Vector3::new(corner_x, corner_y, 0.0);
         // ⚠ **The run-out is tied to the WALK, not to `RunOff` alone.**
         // With `OF_CORNER_WALK` off — the default — the ball is placed on
