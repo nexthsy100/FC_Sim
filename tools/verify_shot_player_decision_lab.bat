@@ -17,7 +17,7 @@ if errorlevel 1 (
 )
 
 echo [1/7] Python syntax checks
-py -3 -m py_compile tools\shot_player_skill_lab.py tools\shot_player_decision_corpus.py tools\summarize_shot_player_decision.py >> "%LOG%" 2>&1
+py -3 -m py_compile tools\shot_player_skill_lab.py tools\shot_player_decision_corpus.py tools\summarize_shot_player_decision.py tools\shot_player_boundary_corpus.py tools\summarize_shot_player_boundary.py >> "%LOG%" 2>&1
 if errorlevel 1 (
   set "CODE=!errorlevel!"
   echo [FAIL] STAGE=PY_COMPILE EXIT_CODE=!CODE!
@@ -79,10 +79,53 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
+
+echo [8/10] Build targeted settle/history boundary corpora
+py -3 tools\shot_player_boundary_corpus.py --self-test >> "%LOG%" 2>&1
+if errorlevel 1 (
+  set "CODE=!errorlevel!"
+  echo [FAIL] STAGE=BOUNDARY_CORPUS_SELF_TEST EXIT_CODE=!CODE!
+  powershell -NoProfile -Command "Get-Content '%LOG%' -Tail 40"
+  exit /b !CODE!
+)
+py -3 tools\shot_player_boundary_corpus.py --settle-output Log\shot_player_settle_boundary_inputs.jsonl --history-output Log\shot_player_history_boundary_inputs.jsonl >> "%LOG%" 2>&1
+if errorlevel 1 (
+  set "CODE=!errorlevel!"
+  echo [FAIL] STAGE=BOUNDARY_CORPUS_GENERATION EXIT_CODE=!CODE!
+  powershell -NoProfile -Command "Get-Content '%LOG%' -Tail 40"
+  exit /b !CODE!
+)
+
+echo [9/10] Replay settle and history boundaries through production Rust math
+cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_player_settle_boundary_inputs.jsonl --profiles candidate_default,fc_sim_default_reference,settle_short,settle_long --output Log\shot_player_settle_boundary_profiles.csv --effects-output Log\shot_player_settle_boundary_parameter_effects.csv --opportunities-output Log\shot_player_settle_boundary_opportunities.csv >> "%LOG%" 2>&1
+if errorlevel 1 (
+  set "CODE=!errorlevel!"
+  echo [FAIL] STAGE=SETTLE_BOUNDARY_RUST_REPLAY EXIT_CODE=!CODE!
+  powershell -NoProfile -Command "Get-Content '%LOG%' -Tail 60"
+  exit /b !CODE!
+)
+cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_player_history_boundary_inputs.jsonl --profiles candidate_default,fc_sim_default_reference,history_light,history_heavy --output Log\shot_player_history_boundary_profiles.csv --effects-output Log\shot_player_history_boundary_parameter_effects.csv --opportunities-output Log\shot_player_history_boundary_opportunities.csv >> "%LOG%" 2>&1
+if errorlevel 1 (
+  set "CODE=!errorlevel!"
+  echo [FAIL] STAGE=HISTORY_BOUNDARY_RUST_REPLAY EXIT_CODE=!CODE!
+  powershell -NoProfile -Command "Get-Content '%LOG%' -Tail 60"
+  exit /b !CODE!
+)
+
+echo [10/10] Summarize isolated boundary effects
+py -3 tools\summarize_shot_player_boundary.py --settle Log\shot_player_settle_boundary_opportunities.csv --history Log\shot_player_history_boundary_opportunities.csv --output Log\shot_player_boundary_summary.csv >> "%LOG%" 2>&1
+if errorlevel 1 (
+  set "CODE=!errorlevel!"
+  echo [FAIL] STAGE=BOUNDARY_SUMMARY EXIT_CODE=!CODE!
+  powershell -NoProfile -Command "Get-Content '%LOG%' -Tail 60"
+  exit /b !CODE!
+)
+
 echo [PASS] FC_SIM_PLAYER_SHOT_DECISION_LAB
 echo [INFO] PLAYER_SKILLS=Log\shot_player_skill_effects.csv
 echo [INFO] PLAYER_DECISIONS=Log\shot_player_decision_effects.csv
 echo [INFO] POSITION_SUMMARY=Log\shot_player_decision_positions.csv
+echo [INFO] BOUNDARY_SUMMARY=Log\shot_player_boundary_summary.csv
 echo [INFO] OPPORTUNITY_DETAIL=Log\shot_player_decision_opportunities.csv
 echo [INFO] VERIFICATION_LOG=%LOG%
 echo [INFO] MATCH_SIMULATION=NOT_RUN
