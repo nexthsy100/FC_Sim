@@ -12,7 +12,7 @@ set "GODOT="
 set "DLL=%ROOT%\dll\fc_sim_native.dll"
 set "GDEXT=%ROOT%\dll\fc_sim_native.gdextension"
 set "PROBE=%ROOT%\scripts\systems\native_extension_smoke.gd"
-set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20261229_EPL_2025_26_SHOT_CALIBRATION_01"
+set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20261230_SHOT_OUTCOME_LOG_BRIDGE_01"
 
 cd /d "%ROOT%" || (
  set "STAGE=ENTER_PROJECT"
@@ -33,7 +33,6 @@ echo LOG=%LOG%
 set "STAGE=CHECK_GODOT"
 echo [10%%] CHECK_GODOT
 if defined GODOT_EXE if exist "%GODOT_EXE%" set "GODOT=%GODOT_EXE%"
-if not defined GODOT if exist "D:\Godot_v472.exe" set "GODOT=D:\Godot_v472.exe"
 if not defined GODOT if exist "D:\godot\Godot_v472.exe" set "GODOT=D:\godot\Godot_v472.exe"
 if not defined GODOT (
  set "CAUSE=Godot 4.7.2 executable not found. Set GODOT_EXE to its full path."
