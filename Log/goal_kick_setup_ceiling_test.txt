@@ -1,0 +1,21 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.65s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
+
+running 1 test
+test r#match::engine::tests::goal_kick_tests::a_goal_kick_whose_side_never_settles_is_taken_at_the_ceiling ... FAILED
+
+failures:
+
+---- r#match::engine::tests::goal_kick_tests::a_goal_kick_whose_side_never_settles_is_taken_at_the_ceiling stdout ----
+
+thread 'r#match::engine::tests::goal_kick_tests::a_goal_kick_whose_side_never_settles_is_taken_at_the_ceiling' (2312) panicked at src\core\src\match\engine\tests\goal_kick_tests.rs:732:5:
+the goal kick was never handed over
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    r#match::engine::tests::goal_kick_tests::a_goal_kick_whose_side_never_settles_is_taken_at_the_ceiling
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7399 filtered out; finished in 0.18s
+
+error: test failed, to rerun pass `-p core --lib`
