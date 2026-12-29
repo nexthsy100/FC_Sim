@@ -6,6 +6,9 @@ on:
     paths:
       - "tools/shot_player_decision_corpus.py"
       - "tools/shot_decision_lab_rs/**"
+      - "tools/shot_decision_lab_rs/Cargo.lock"
+      - "vendor/open-football/src/core/Cargo.toml"
+      - "vendor/open-football/src/core/src/bin/shot_outcome_live_replay.rs"
       - "vendor/open-football/src/core/src/match/engine/player/strategies/shared/players/ops/skill/**"
       - "vendor/open-football/src/core/src/match/engine/player/events/models/shooting.rs"
       - "vendor/open-football/src/core/src/match/engine/player/events/players.rs"
@@ -21,6 +24,9 @@ on:
     branches: [upgrade/open-football-2.0.0]
     paths:
       - "tools/shot_player_decision_corpus.py"
+      - "tools/shot_decision_lab_rs/Cargo.lock"
+      - "vendor/open-football/src/core/Cargo.toml"
+      - "vendor/open-football/src/core/src/bin/shot_outcome_live_replay.rs"
       - "tools/shot_outcome_lab/**"
       - "data/k_league_2027/runtime_players.json"
       - ".github/workflows/shot-outcome-lab-check.yml"
