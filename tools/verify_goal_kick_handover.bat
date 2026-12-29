@@ -24,11 +24,11 @@ echo.
 echo ============================================================
 echo [30%%] STAGE=GOAL_KICK_AREA_RETREAT
 echo ============================================================
-cargo test --manifest-path "vendor\open-football\Cargo.toml" -p core a_goal_kick_stations_opponents_outside_the_penalty_area > "%AREA_LOG%" 2>&1
+cargo test --manifest-path "vendor\open-football\Cargo.toml" -p core a_goal_kick_shape_is_formed_after_retreat_stations > "%AREA_LOG%" 2>&1
 set "AREA_RC=%ERRORLEVEL%"
 if not "%AREA_RC%"=="0" goto area_test_failed
 
-findstr /C:"a_goal_kick_stations_opponents_outside_the_penalty_area ... ok" "%AREA_LOG%" >nul
+findstr /C:"a_goal_kick_shape_is_formed_after_retreat_stations ... ok" "%AREA_LOG%" >nul
 if errorlevel 1 goto area_marker_failed
 
 echo.
