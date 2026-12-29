@@ -208,7 +208,7 @@ def prepare(input_path: Path, joined_path: Path, roster_path: Path,
                 "distance": row["distance"],
                 "gk_distance": row.get("gk_distance"),
                 "matchup_provenance": "PROVISIONAL_REFERENCE_FIXTURE",
-                "outcome_calculation_status": "INPUT_GATE_ONLY_CORE_MATCHPLAYER_CALCULATOR_AVAILABLE",
+                "outcome_calculation_status": "INPUT_GATE_ONLY_PHYSICS_STAGE_AVAILABLE_HANDLING_STAGE_PENDING",
             }
             target.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
             eligible += 1
@@ -224,7 +224,7 @@ def prepare(input_path: Path, joined_path: Path, roster_path: Path,
         "exclusion_reason_counts": dict(sorted(exclusions.items())),
         "eligible_output": str(output_path),
         "calculation_performed": False,
-        "production_profile_adapter": "CORE_EVALUATE_FROM_PLAYERS_AVAILABLE_REQUIRES_LIVE_MATCHPLAYER_AND_SAVE_PHYSICS_INPUTS",
+        "production_profile_adapter": "PHYSICS_SAVE_STAGE_ONLY_HANDLING_DISPOSITION_STAGE_NOT_IMPLEMENTED_REQUIRES_LIVE_MATCHPLAYER_AND_SAVE_SNAPSHOT",
         "match_simulation": "NOT_RUN",
     }
     report_path.parent.mkdir(parents=True, exist_ok=True)
