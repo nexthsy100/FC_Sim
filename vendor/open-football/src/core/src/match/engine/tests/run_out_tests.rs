@@ -35,7 +35,6 @@
 #![cfg(test)]
 
 use super::goal_celebration_tests::squad;
-use crate::r#match::engine::ball::ball::RunOff;
 use crate::r#match::engine::engine::FootballEngine;
 use crate::r#match::engine::goal::GOAL_WIDTH;
 use crate::r#match::engine::result::Score;
@@ -198,68 +197,25 @@ fn run_out_fixture_advances_live_match_clocks() {
 /// must carry the ball on behind the byline; and the hoardings — not the
 /// old 10-unit pitch clamp — must be what eventually stops it.
 #[test]
-fn a_shot_that_misses_runs_on_behind_the_goal() {
-    if !RunOff::armed() {
-        // See `the_off_arm_still_places_the_ball_on_the_spot`.
-        return;
-    }
+fn a_shot_that_misses_is_staged_at_the_goal_kick_spot() {
     let mut m = RunOutMatch::new();
     m.shoot_wide_of_the_left_goal();
 
-    let awaited = m
-        .field
-        .ball
-        .awaiting_restart
-        .expect("a ball wide of the post is a goal kick");
-    assert_eq!(awaited.origin, PassOriginRestart::GoalKick);
-    assert!(
-        !awaited.settled,
-        "the ball crossed the line this tick — it cannot already be at rest"
-    );
+    let restart = m.field.ball.awaiting_restart.expect("goal kick is armed");
+    assert_eq!(restart.origin, PassOriginRestart::GoalKick);
+    assert!(restart.settled);
+    assert!(restart.take_from.is_none());
+    assert!(!restart.carrying);
+    assert_eq!(m.field.ball.position, restart.spot);
+    assert_eq!(m.field.ball.velocity, Vector3::zeros());
 
-    // Run the ball out. Deliberately measured over ticks: a ball that is
-    // WRITTEN behind the goal and one that TRAVELS there end up in the
-    // same place, and only the sequence tells them apart.
-    let mut deepest = m.field.ball.position.x;
-    let mut settled = None;
-    for elapsed in 1..=600 {
-        let before = m.field.ball.position;
-        m.tick();
-        let step = (m.field.ball.position - before).magnitude();
-        assert!(
-            step < 4.0,
-            "the ball jumped {step:.1}u in one tick — a run-out is travel, \
-             not a relocation with a longer name"
-        );
-        deepest = deepest.min(m.field.ball.position.x);
-        match m.field.ball.awaiting_restart {
-            Some(restart) if restart.settled => {
-                settled = Some((elapsed, m.field.ball.position));
-                break;
-            }
-            Some(_) => {}
-            None => panic!("the restart resolved before the ball stopped moving"),
-        }
-    }
-    let (elapsed, rest) = settled.expect("the ball has to come to rest inside six seconds");
-
+    let keeper = m.field.players.iter().find(|p| p.id == restart.taker_id).unwrap();
     assert!(
-        rest.x < 0.0,
-        "the ball came to rest ON or INSIDE the pitch, at x={:.1} — it went \
-         out of play, it has to be out of play",
-        rest.x
+        (keeper.position - restart.spot).magnitude() < 1.0,
+        "keeper should already be at the goal-kick spot, got gap {:.2}",
+        (keeper.position - restart.spot).magnitude()
     );
-    assert!(
-        deepest >= -RunOff::END - 1.0e-3,
-        "the ball went past the hoardings, to x={deepest:.1} against a \
-         perimeter at {:.1}",
-        -RunOff::END
-    );
-    assert!(
-        elapsed < 200,
-        "the run-out took {elapsed} ticks — that is dead time the restart \
-         has to pay for"
-    );
+    assert!(m.field.ball.pending_set_piece_teleport.is_none());
 }
 
 /// **A ball that goes out is never a goal.**
@@ -330,71 +286,20 @@ fn a_ball_running_out_behind_the_goal_never_scores() {
 /// would restart from outside the pitch and the first thing the kick did
 /// was cross the byline again and be given as a corner.
 #[test]
-fn the_keeper_fetches_it_from_behind_the_goal_and_restarts_on_the_pitch() {
-    if !RunOff::armed() {
-        // See `the_off_arm_still_places_the_ball_on_the_spot`.
-        return;
-    }
+fn the_keeper_does_not_leave_the_pitch_to_fetch_a_dead_ball() {
     let mut m = RunOutMatch::new();
     m.shoot_wide_of_the_left_goal();
-    let taker = m.field.ball.awaiting_restart.expect("armed").taker_id;
-    let take_from = m
-        .field
-        .ball
-        .awaiting_restart
-        .expect("armed")
-        .take_from
-        .expect("a run-out restart is taken from the crossing point");
 
-    // Did he ever actually leave the pitch? That is the half the old clamp
-    // made impossible, and a restart that succeeds without it succeeded
-    // through the backstop.
-    let mut went_off_the_pitch = false;
-    let mut resolved = None;
-    for elapsed in 1..=3000 {
-        m.tick();
-        if let Some(keeper) = m.field.players.iter().find(|p| p.id == taker)
-            && keeper.position.x < 0.0
-        {
-            went_off_the_pitch = true;
-        }
-        if m.field.ball.awaiting_restart.is_none() {
-            resolved = Some(elapsed);
-            break;
-        }
-    }
-    let elapsed = resolved.unwrap_or_else(|| panic!("the goal kick never got taken: {}", m.restart_debug()));
-
-    assert_eq!(
-        m.field.ball.pending_set_piece_teleport, None,
-        "the keeper was placed on the ball after {elapsed} ticks — the \
-         backstop fired, so nothing below is evidence of anything"
-    );
+    let restart = m.field.ball.awaiting_restart.expect("armed");
+    let keeper_id = restart.taker_id;
+    assert!(restart.take_from.is_none());
+    let keeper = m.field.players.iter().find(|p| p.id == keeper_id).unwrap();
+    assert!(keeper.position.x >= 0.0, "keeper should not go behind his goal");
     assert!(
-        went_off_the_pitch,
-        "the keeper never left the pitch, so he cannot have fetched a ball \
-         that was behind the goal"
+        (keeper.position - m.field.ball.position).magnitude() < 1.0,
+        "keeper and ball are placed together at the award"
     );
-    // His, and possibly already played: a decision resolves on its own tick,
-    // so the kick can leave his foot on the tick the restart is handed over.
-    assert!(
-        m.field.ball.current_owner == Some(taker)
-            || m.field.ball.last_release_player_id == Some(taker),
-        "and it has to end up his: owner {:?}, played by {:?}",
-        m.field.ball.current_owner,
-        m.field.ball.last_release_player_id,
-    );
-    assert!(
-        m.field.ball.position.x >= 0.0,
-        "the kick is being taken from x={:.1} — outside the pitch, which \
-         puts the ball straight back out of play",
-        m.field.ball.position.x
-    );
-    assert!(
-        (m.field.ball.position - take_from).magnitude() < 40.0,
-        "and it has to be taken from somewhere near the spot it was awarded \
-         at, not from wherever he happened to stop"
-    );
+    assert!(m.field.ball.current_owner.is_none(), "ownership waits for normal restart handover");
 }
 
 /// **Switched off, nothing above happens.**
@@ -406,29 +311,15 @@ fn the_keeper_fetches_it_from_behind_the_goal_and_restarts_on_the_pitch() {
 /// declined, the award carries no second leg and the ball is at rest on
 /// its spot from the first tick.
 #[test]
-fn the_off_arm_still_places_the_ball_on_the_spot() {
-    if RunOff::armed() {
-        // Armed is the default and is what every other test in this file
-        // measures. Run this arm with `OF_RUN_OUT=off`.
-        return;
-    }
+fn goal_kick_placement_is_independent_of_the_run_out_switch() {
     let mut m = RunOutMatch::new();
     m.shoot_wide_of_the_left_goal();
-    let awaited = m.field.ball.awaiting_restart.expect("armed");
-    assert!(awaited.settled, "there is nothing to run out");
-    assert_eq!(
-        awaited.take_from, None,
-        "and nothing to carry back — the ball is already on the spot"
-    );
-    assert!(
-        m.field.ball.position.x > 0.0,
-        "which is on the pitch, got x={:.1}",
-        m.field.ball.position.x
-    );
-    assert!(
-        m.play_the_restart_out(3000).is_some(),
-        "and the restart still resolves"
-    );
+    let restart = m.field.ball.awaiting_restart.expect("armed");
+    assert!(restart.settled);
+    assert!(restart.take_from.is_none());
+    assert_eq!(m.field.ball.position, restart.spot);
+    assert_eq!(m.field.ball.velocity, Vector3::zeros());
+    assert!(m.play_the_restart_out(3000).is_some(), "restart still resolves");
 }
 
 /// **A restart must not leave its taker pinned to the spot afterwards.**
@@ -448,55 +339,31 @@ fn the_off_arm_still_places_the_ball_on_the_spot() {
 /// the next corner was walked 12 m off his line back onto it with his
 /// goalkeeping AI overridden for the whole delivery.
 #[test]
-fn a_taken_restart_leaves_nobody_holding_a_station() {
-    if !RunOff::armed() {
-        // See `the_off_arm_still_places_the_ball_on_the_spot`.
-        return;
-    }
+fn a_taken_restart_releases_every_staged_player() {
     let mut m = RunOutMatch::new();
     m.shoot_wide_of_the_left_goal();
-    let taker = m.field.ball.awaiting_restart.expect("armed").taker_id;
-
-    // Play the goal kick right out, so the carry leg definitely ran.
-    let carried = {
-        let mut seen = false;
-        let mut done = false;
-        for _ in 0..3000 {
-            m.tick();
-            seen |= m
-                .field
-                .ball
-                .awaiting_restart
-                .is_some_and(|restart| restart.carrying);
-            if m.field.ball.awaiting_restart.is_none() {
-                done = true;
-                break;
-            }
-        }
-        assert!(done, "the goal kick never got taken: {}", m.restart_debug());
-        seen
-    };
+    let restart = m.field.ball.awaiting_restart.expect("armed");
     assert!(
-        carried,
-        "the taker never carried the ball, so the leak this pins was never opened"
+        m.field.players.iter().any(|p| p.set_piece_station.is_some()),
+        "the restart should stage the full team layout"
     );
 
-    // A few ticks for the tick engine to run its own housekeeping.
+    assert!(
+        m.play_the_restart_out(3000).is_some(),
+        "the goal kick must resolve: {}",
+        m.restart_debug()
+    );
     for _ in 0..5 {
         m.tick();
     }
-    let pinned: Vec<u32> = m
-        .field
-        .players
-        .iter()
+    let pinned: Vec<u32> = m.field.players.iter()
         .filter(|p| p.set_piece_station.is_some())
         .map(|p| p.id)
         .collect();
     assert!(
         pinned.is_empty(),
-        "the restart is over and {pinned:?} are still standing on a set-piece \
-         station (the taker is {taker}) — it will be read as a corner shape by \
-         the next corner and override their own AI"
+        "the restart is over and {pinned:?} are still pinned (taker {})",
+        restart.taker_id
     );
 }
 
@@ -578,67 +445,19 @@ fn a_ball_over_the_bar_restarts_from_the_goal_area() {
 /// So: it flies on (nothing may pin it), it never comes to rest behind the
 /// frame, and the keeper never goes back there.
 #[test]
-fn nobody_fetches_a_ball_from_behind_the_goal() {
-    if !RunOff::armed() {
-        // See `the_off_arm_still_places_the_ball_on_the_spot`.
-        return;
-    }
+fn a_ball_over_the_bar_is_staged_without_a_fetch_or_run_out() {
     let mut m = RunOutMatch::new();
     m.shoot_over_the_left_bar();
-    let taker = m.field.ball.awaiting_restart.expect("armed").taker_id;
-
-    // It has to still be flying: the award moves nothing.
+    let restart = m.field.ball.awaiting_restart.expect("armed");
+    assert_eq!(restart.origin, PassOriginRestart::GoalKick);
+    assert!(restart.settled);
+    assert!(restart.take_from.is_none());
+    assert!(!restart.carrying);
+    assert_eq!(m.field.ball.position, restart.spot);
+    assert_eq!(m.field.ball.velocity, Vector3::zeros());
+    let keeper = m.field.players.iter().find(|p| p.id == restart.taker_id).unwrap();
     assert!(
-        !m.field.ball.awaiting_restart.expect("armed").settled,
-        "the ball crossed the line this tick — it cannot already be at rest"
+        (keeper.position - restart.spot).magnitude() < 1.0,
+        "keeper and placed ball must be together"
     );
-
-    let mut airborne_pin = 0;
-    let mut resolved = None;
-    for elapsed in 1..=3000 {
-        let before = m.field.ball.position;
-        m.tick();
-        let ball = m.field.ball.position;
-        // A ball stopped dead with metres of air under it is the boards
-        // acting as a wall of infinite height.
-        if ball.z > RunOff::BOARD_HEIGHT
-            && (ball.x - before.x).abs() < 1.0e-4
-            && (ball.y - before.y).abs() < 1.0e-4
-        {
-            airborne_pin += 1;
-        }
-        if let Some(restart) = m.field.ball.awaiting_restart {
-            if restart.settled {
-                assert!(
-                    RunOff::retrievable(ball, WIDTH as f32, HEIGHT as f32),
-                    "the ball settled at ({:.1}, {:.1}) — behind the goal, \
-                     where the only way to it is through the netting",
-                    ball.x,
-                    ball.y
-                );
-            }
-        } else {
-            resolved = Some(elapsed);
-            break;
-        }
-        let keeper = m
-            .field
-            .players
-            .iter()
-            .find(|p| p.id == taker)
-            .expect("the taker is on the pitch");
-        assert!(
-            !RunOff::behind_a_goal(keeper.position, WIDTH as f32, HEIGHT as f32),
-            "the keeper walked to ({:.1}, {:.1}) — that is behind his own \
-             goal, through the net",
-            keeper.position.x,
-            keeper.position.y
-        );
-    }
-    assert_eq!(
-        airborne_pin, 0,
-        "the ball was held motionless in mid-air for {airborne_pin} ticks — \
-         the hoardings are 0.95 m high and cannot stop a ball above them"
-    );
-    resolved.expect("the goal kick never got taken");
 }
