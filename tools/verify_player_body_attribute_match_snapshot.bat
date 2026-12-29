@@ -31,14 +31,18 @@ if errorlevel 1 goto snapshot_marker_failed
 echo.
 echo ============================================================
 echo [55%%] STAGE=OPEN_FOOTBALL_LIVE_DUEL_BODY_SKILL_TEST
-echo [INFO] 체격 변화로 조정된 근력/균형/민첩성/가속도가 실제 1v1 경합 점수에 반영되는지 검사합니다.
+echo [INFO] 신체 A/B 조건에서 실제 드리블 성공 빈도와 공중볼/헤딩 composite 변화를 반복 측정합니다.
 echo ============================================================
-cargo test --manifest-path "vendor\open-football\Cargo.toml" -p core body_derived >> "%TEST_LOG%" 2>&1
+cargo test --manifest-path "vendor\open-football\Cargo.toml" -p core body_ >> "%TEST_LOG%" 2>&1
 set "DUEL_RC=%ERRORLEVEL%"
 if not "%DUEL_RC%"=="0" goto duel_failed
 findstr /C:"body_derived_strength_balance_and_agility_change_live_duel_scores ... ok" "%TEST_LOG%" >nul
 if errorlevel 1 goto duel_marker_failed
 findstr /C:"body_derived_heading_jumping_strength_balance_change_live_aerial_duel_score ... ok" "%TEST_LOG%" >nul
+if errorlevel 1 goto duel_marker_failed
+findstr /C:"body_weight_ab_changes_repeated_live_dribble_duel_success_rate ... ok" "%TEST_LOG%" >nul
+if errorlevel 1 goto duel_marker_failed
+findstr /C:"body_measurement_ab_changes_aerial_duel_and_header_composites ... ok" "%TEST_LOG%" >nul
 if errorlevel 1 goto duel_marker_failed
 
 (
@@ -60,6 +64,8 @@ echo [PASS] height_cm=200 weight_kg=110 retained in MatchPlayer
 echo [PASS] body-adjusted jumping changes live aerial reach ceiling
 echo [PASS] body-derived strength/balance/agility/acceleration change live 1v1 duel score and beat probability
 echo [PASS] body-derived heading/jumping/strength/balance change live aerial duel score
+echo [PASS] 10,000 paired rolls measure body-weight impact on dribble attacker-win frequency
+echo [PASS] height/weight A/B deltas change aerial-duel and header-finish composites
 echo [INFO] MATCH_SIMULATION=NOT_EXECUTED
 echo LOG=%LOG%
 echo TEST_LOG=%TEST_LOG%
