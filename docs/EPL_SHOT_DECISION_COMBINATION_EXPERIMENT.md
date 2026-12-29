@@ -31,8 +31,9 @@ The single-factor rows measure each variable's isolated effect from the same 0.8
 
 Settle and history are deliberately excluded from the 2^4 factorial matrix.
 
-- Settle is replayed against the EPL baseline at 450,000ms, 900,000ms and 1,200,000ms using the targeted boundary corpus.
-- History is replayed against the EPL baseline with the light and heavy history settings using the targeted history corpus.
+- Settle is replayed at 450,000ms, 900,000ms and 1,200,000ms on both the EPL baseline and the all-four-factor profile using the targeted settle corpus.
+- History is replayed with the light and heavy history settings on both the EPL baseline and the all-four-factor profile using the targeted history corpus.
+- This keeps settle/history effects isolated while checking whether their direction changes after the four primary factors are combined.
 - The boundary corpora are small, targeted synthetic cases. Their output is not a full-corpus frequency estimate.
 
 ## Reports
