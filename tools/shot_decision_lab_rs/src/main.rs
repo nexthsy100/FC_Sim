@@ -218,7 +218,7 @@ fn profiles() -> Vec<(&'static str, ShotDecisionParameters)> {
     pressure_responsive.close_range_relief = 0.520;
     pressure_responsive.long_range_relief = 0.170;
 
-    vec![
+    let mut result = vec![
         ("candidate_default", base),
         ("fc_sim_default_reference", fc),
         ("fc_sim_candidate_midpoint", midpoint),
@@ -233,7 +233,59 @@ fn profiles() -> Vec<(&'static str, ShotDecisionParameters)> {
         ("history_light", history_light),
         ("history_heavy", history_heavy),
         ("pressure_responsive", pressure_responsive),
-    ]
+    ];
+    result.extend(epl_factorial_profiles());
+    let mut epl_settle_short = fc;
+    epl_settle_short.shot_settle_ms = 450_000;
+    let mut epl_settle_long = fc;
+    epl_settle_long.shot_settle_ms = 1_200_000;
+    let mut epl_history_light = fc;
+    epl_history_light.history_start_shots = 18;
+    epl_history_light.history_step_penalty = 0.025;
+    epl_history_light.history_floor = 0.500;
+    let mut epl_history_heavy = fc;
+    epl_history_heavy.history_start_shots = 12;
+    epl_history_heavy.history_step_penalty = 0.055;
+    epl_history_heavy.history_floor = 0.250;
+    result.extend([
+        ("epl_settle_short", epl_settle_short),
+        ("epl_settle_long", epl_settle_long),
+        ("epl_history_light", epl_history_light),
+        ("epl_history_heavy", epl_history_heavy),
+    ]);
+    result
+}
+
+fn epl_factorial_profiles() -> Vec<(&'static str, ShotDecisionParameters)> {
+    // 2^4 controlled design around the production EPL baseline.
+    // Bit 0: shot_bar_base .840; bit 1: box_relief .260;
+    // bit 2: stretch_cost .350; bit 3: first_time_cost .600.
+    let combinations: [(&str, u8); 16] = [
+        ("epl_reference", 0),
+        ("epl_shot_bar", 1),
+        ("epl_box_relief", 2),
+        ("epl_shot_bar_box_relief", 3),
+        ("epl_stretch_cost", 4),
+        ("epl_shot_bar_stretch_cost", 5),
+        ("epl_box_relief_stretch_cost", 6),
+        ("epl_shot_bar_box_relief_stretch_cost", 7),
+        ("epl_first_time_cost", 8),
+        ("epl_shot_bar_first_time_cost", 9),
+        ("epl_box_relief_first_time_cost", 10),
+        ("epl_shot_bar_box_relief_first_time_cost", 11),
+        ("epl_stretch_cost_first_time_cost", 12),
+        ("epl_shot_bar_stretch_cost_first_time_cost", 13),
+        ("epl_box_relief_stretch_cost_first_time_cost", 14),
+        ("epl_all_four", 15),
+    ];
+    combinations.iter().map(|(name, mask)| {
+        let mut p = ShotDecisionParameters::default();
+        if mask & 1 != 0 { p.shot_bar_base = 0.840; }
+        if mask & 2 != 0 { p.box_relief = 0.260; }
+        if mask & 4 != 0 { p.stretch_cost = 0.350; }
+        if mask & 8 != 0 { p.first_time_cost = 0.600; }
+        (*name, p)
+    }).collect()
 }
 fn validate_parameters(p: ShotDecisionParameters) -> Result<(), String> {
     let vals = [
@@ -258,9 +310,9 @@ fn validate_parameters(p: ShotDecisionParameters) -> Result<(), String> {
     }
     Ok(())
 }
-fn run_parameter_effects(rows: &[(ShotDecisionInput, String, String)], path: &str) -> Result<(), String> {
+fn run_parameter_effects(rows: &[(ShotDecisionInput, String, String)], path: &str, baseline_parameters: ShotDecisionParameters) -> Result<(), String> {
     let cases: [(&str, f32, fn(ShotDecisionParameters) -> ShotDecisionParameters); 11] = [
-        ("shot_bar_base", 0.760, |mut p| { p.shot_bar_base = 0.760; p }),
+        ("shot_bar_base", 0.840, |mut p| { p.shot_bar_base = 0.840; p }),
         ("shot_settle_ms", 600000.0, |mut p| { p.shot_settle_ms = 600000; p }),
         ("first_time_cost", 0.600, |mut p| { p.first_time_cost = 0.600; p }),
         ("stretch_cost", 0.350, |mut p| { p.stretch_cost = 0.350; p }),
@@ -280,7 +332,6 @@ fn run_parameter_effects(rows: &[(ShotDecisionInput, String, String)], path: &st
     let mut writer = BufWriter::new(file);
     writeln!(writer, "parameter,comparison_value,opportunities,shoot_delta,pass_delta,hold_delta,decision_flips,mean_appetite_delta,mean_threshold_delta")
         .map_err(|e| e.to_string())?;
-    let baseline_parameters = candidate_default();
     for (name, value, change) in cases {
         let candidate = change(baseline_parameters);
         validate_parameters(candidate)?;
@@ -321,6 +372,8 @@ fn run() -> Result<(), String> {
     let mut opportunities_path = String::from("Log/shot_decision_opportunities.csv");
     let mut selected = String::from("all");
     let mut require_release_gate = false;
+    let mut baseline_profile = String::from("candidate_default");
+    let mut skip_parameter_effects = false;
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
         let value = args.next().ok_or_else(|| format!("missing value for {arg}"))?;
@@ -328,6 +381,11 @@ fn run() -> Result<(), String> {
             "--require-release-gate" => {
                 require_release_gate = value.parse::<bool>()
                     .map_err(|_| "--require-release-gate must be true or false".to_string())?;
+            }
+            "--baseline-profile" => baseline_profile = value,
+            "--skip-parameter-effects" => {
+                skip_parameter_effects = value.parse::<bool>()
+                    .map_err(|_| "--skip-parameter-effects must be true or false".to_string())?;
             }
             "--input" => input_path = Some(value),
             "--output" => output_path = value,
@@ -339,6 +397,10 @@ fn run() -> Result<(), String> {
     }
     let input_path = input_path.ok_or("--input is required")?;
     let all_profiles = profiles();
+    let baseline_parameters = all_profiles.iter()
+        .find(|(name, _)| *name == baseline_profile)
+        .map(|(_, parameters)| *parameters)
+        .ok_or_else(|| format!("unknown baseline profile: {baseline_profile}"))?;
     let wanted: Vec<&str> = selected.split(',').map(str::trim).collect();
     let chosen: Vec<(&str, ShotDecisionParameters)> = all_profiles.into_iter()
         .filter(|(name, _)| wanted.contains(name) || wanted.contains(&"all"))
@@ -411,7 +473,7 @@ fn run() -> Result<(), String> {
             let oi = match outcome { "SHOOT" => 0, "PASS" => 1, _ => 2 };
             counts[oi] += 1;
             band_counts[distance_band(input.distance)][oi] += 1;
-            let candidate_outcome = outcome_name(ShotDecisionMath::evaluate(*input, candidate_default()).outcome);
+            let candidate_outcome = outcome_name(ShotDecisionMath::evaluate(*input, baseline_parameters).outcome);
             if outcome != candidate_outcome {
                 *flips.entry(format!("{candidate_outcome}->{outcome}")).or_default() += 1;
             }
@@ -449,7 +511,12 @@ fn run() -> Result<(), String> {
     }
     writer.flush().map_err(|e| e.to_string())?;
     opportunity_writer.flush().map_err(|e| e.to_string())?;
-    run_parameter_effects(&rows, &effects_path)?;
+    if !skip_parameter_effects {
+        run_parameter_effects(&rows, &effects_path, baseline_parameters)?;
+        println!("[INFO] PARAMETER_EFFECT_BASELINE={baseline_profile}");
+    } else {
+        println!("[INFO] PARAMETER_EFFECTS=SKIPPED");
+    }
     if total_mismatches > 0 {
         return Err(format!("FC_SIM_DEFAULT_REFERENCE_REPLAY_MISMATCHES={total_mismatches}"));
     }
