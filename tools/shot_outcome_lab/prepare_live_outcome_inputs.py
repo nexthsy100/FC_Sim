@@ -34,6 +34,10 @@ SAVE_FIELDS = (
     "reach_ratio", "speed_penalty", "settle", "goalkeeper_skill",
     "shooter_threat", "environment_handling_delta",
 )
+SAVE_GOALKEEPER_PROFILE_FIELDS = (
+    "goalkeeper_condition_pct", "goalkeeper_jadedness", "scaled_reflexes",
+    "scaled_handling", "scaled_concentration", "scaled_punching", "scaled_strength",
+)
 HANDLING_FIELDS = (
     "shot_power_norm", "reach_stretch", "scaled_handling",
     "scaled_concentration", "scaled_punching", "scaled_strength",
@@ -160,6 +164,10 @@ def prepare_shot(shot: dict) -> dict:
     if shot.get("shooter_id") in (None, "", "0", 0):
         missing_shot_identity.append("shooter_id")
 
+    missing_goalkeeper_profile = [
+        name for name in SAVE_GOALKEEPER_PROFILE_FIELDS
+        if number(save, name) is None
+    ] if save else list(SAVE_GOALKEEPER_PROFILE_FIELDS)
     missing_save = [name for name in SAVE_FIELDS if save_inputs[name] is None]
     if save and not valid_save_goalkeeper:
         missing_save.append("goalkeeper_id")
@@ -250,6 +258,10 @@ def prepare_shot(shot: dict) -> dict:
         "goalkeeper_jadedness_at_strike": number(strike, "goalkeeper_jadedness") if has_strike_goalkeeper else None,
         "goalkeeper_condition_pct_at_save": number(save, "goalkeeper_condition_pct"),
         "goalkeeper_jadedness_at_save": number(save, "goalkeeper_jadedness"),
+        "goalkeeper_attributes_at_save": {
+            name: number(save, name)
+            for name in SAVE_GOALKEEPER_PROFILE_FIELDS
+        } if save else None,
         "shot_profile": shot_profile,
         "live_save_model_inputs": save_inputs,
         "live_handling_inputs": handling_inputs if handling else None,
@@ -273,18 +285,21 @@ def prepare_shot(shot: dict) -> dict:
             "missing_shot_context_fields": missing_shot_context,
             "missing_shot_identity_fields": missing_shot_identity,
             "missing_save_model_fields": missing_save,
+            "missing_goalkeeper_profile_fields": missing_goalkeeper_profile,
             "missing_handling_fields": missing_handling,
             "ready_for_save_model_audit": (
                 bool(save) and bool(shot.get("shooter_id")) and valid_save_goalkeeper
                 and goalkeeper_identity_consistent and not missing_profile
-                and not missing_shot_context and not missing_shot_identity and not missing_save
+                and not missing_shot_context and not missing_shot_identity
+                and not missing_goalkeeper_profile and not missing_save
             ),
             "ready_for_outcome_category": bool(save or block or miss or handling or fate) and (
                 blocked_fact is True or (blocked_fact is False and on_target_fact is not None)
             ),
             "ready_for_handling_audit": (
-                bool(handling) and valid_handling_goalkeeper
-                and goalkeeper_identity_consistent and not missing_handling
+                bool(save) and bool(handling) and valid_save_goalkeeper
+                and valid_handling_goalkeeper and goalkeeper_identity_consistent
+                and not missing_goalkeeper_profile and not missing_handling
             ),
         },
         "source": "actual_match_log_events",
