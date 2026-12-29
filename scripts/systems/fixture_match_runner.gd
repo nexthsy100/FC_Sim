@@ -459,7 +459,7 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 				print("[FixtureMatchRunner] DATE_FIXTURE_SIMULATION_START fixture_id=", fixture_id,
 					" date=", target_date, " scope=", "CAREER_CLUB" if is_career_fixture else "OTHER_CLUBS",
 					" career_club_id=", career_club_id, " home=", fixture_home, " away=", fixture_away,
-					" log_profile=", "DETAILED" if is_career_fixture else "COMPACT")
+					" log_profile=", "LIVE_DETAILED" if is_career_fixture else "SESSION_PROGRESS")
 				var fixture_state_payload := PlayerCareerState.get_native_state_payload([fixture_home, fixture_away])
 				# Use the resumable native session API for every fixture. The former
 				# OTHER_CLUBS fast path ran an entire 90-minute match inside one
@@ -552,7 +552,7 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 						+ " reason=" + raw.left(1200), fixture_id)
 				print("[FixtureMatchRunner] DATE_FIXTURE_SIMULATION_END fixture_id=", fixture_id,
 					" scope=", "CAREER_CLUB" if is_career_fixture else "OTHER_CLUBS",
-					" mode=RESUMABLE_LIVE_SESSION log_profile=", "DETAILED" if is_career_fixture else "COMPACT",
+					" mode=RESUMABLE_LIVE_SESSION log_profile=", "LIVE_DETAILED" if is_career_fixture else "SESSION_PROGRESS",
 					" elapsed_ms=", fixture_elapsed_ms, " advance_calls=", advance_calls,
 					" result_players=", match_data.get("player_match_stats", []).size(),
 					" result_events=", match_data.get("events", []).size())
