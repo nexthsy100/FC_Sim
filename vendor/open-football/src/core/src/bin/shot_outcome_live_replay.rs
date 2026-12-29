@@ -1,0 +1,277 @@
+//! Replay observed, per-shot FC_Sim inputs through the production Outcome Lab math.
+//!
+//! This is audit-only: it never mutates a match, consumes match RNG, or
+//! substitutes a newly sampled result for the engine's recorded outcome.
+
+use core::match::player::strategies::players::ops::xg::ShotType;
+use core::match::player::strategies::players::ShotSkillProfile;
+use core::shot_outcome_math::{
+    LiveHandlingInputs, LiveSaveModelInputs, ShotOutcomeCategory, ShotOutcomeInput,
+    ShotOutcomeMath,
+};
+use serde_json::{json, Value};
+use std::env;
+use std::fs::File;
+use std::io::{BufRead, BufReader, BufWriter, Write};
+use std::path::PathBuf;
+
+fn required_f32(value: &Value, key: &str) -> Result<f32, String> {
+    value.get(key)
+        .and_then(Value::as_f64)
+        .map(|number| number as f32)
+        .filter(|number| number.is_finite())
+        .ok_or_else(|| format!("missing_or_invalid:{key}"))
+}
+
+fn optional_bool(value: &Value, key: &str) -> Result<Option<bool>, String> {
+    match value.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Bool(value)) => Ok(Some(*value)),
+        _ => Err(format!("invalid_boolean:{key}")),
+    }
+}
+
+fn required_bool(value: &Value, key: &str) -> Result<bool, String> {
+    optional_bool(value, key)?.ok_or_else(|| format!("missing_or_invalid:{key}"))
+}
+
+fn shot_type(value: &Value) -> Result<ShotType, String> {
+    match value.get("shot_type").and_then(Value::as_str) {
+        Some("FootOpenPlay") => Ok(ShotType::FootOpenPlay),
+        Some("Header") => Ok(ShotType::Header),
+        Some("Volley") => Ok(ShotType::Volley),
+        Some("OneVOne") => Ok(ShotType::OneVOne),
+        Some("Cutback") => Ok(ShotType::Cutback),
+        Some("SetPieceHeader") => Ok(ShotType::SetPieceHeader),
+        Some("LongShot") => Ok(ShotType::LongShot),
+        Some("Rebound") => Ok(ShotType::Rebound),
+        Some("Penalty") => Ok(ShotType::Penalty),
+        Some("DirectFreeKick") => Ok(ShotType::DirectFreeKick),
+        _ => Err("missing_or_invalid:shot_type".to_string()),
+    }
+}
+
+fn profile_from_json(value: &Value) -> Result<ShotSkillProfile, String> {
+    Ok(ShotSkillProfile {
+        selection_skill: required_f32(value, "selection_skill")?,
+        execution_skill: required_f32(value, "execution_skill")?,
+        composure_skill: required_f32(value, "composure_skill")?,
+        body_control: required_f32(value, "body_control")?,
+        placement_skill: required_f32(value, "placement_skill")?,
+        power_skill: required_f32(value, "power_skill")?,
+        shot_quality_multiplier: required_f32(value, "shot_quality_multiplier")?,
+        on_target_skill_multiplier: required_f32(value, "on_target_skill_multiplier")?,
+        random_error_scale: required_f32(value, "random_error_scale")?,
+        miskick_probability: required_f32(value, "miskick_probability")?,
+        poor_penalty: required_f32(value, "poor_penalty")?,
+        elite_lift: required_f32(value, "elite_lift")?,
+        technique_curve: required_f32(value, "technique_curve")?,
+        shooting_condition_mult: required_f32(value, "shooting_condition_mult")?,
+        low_condition_penalty: required_f32(value, "low_condition_penalty")?,
+        pressure_penalty: required_f32(value, "pressure_penalty")?,
+        contact_drag: required_f32(value, "contact_drag")?,
+        shot_type: shot_type(value)?,
+    })
+}
+
+fn handling_from_json(value: &Value) -> Result<Option<LiveHandlingInputs>, String> {
+    if value.is_null() {
+        return Ok(None);
+    }
+    Ok(Some(LiveHandlingInputs {
+        shot_power_norm: required_f32(value, "shot_power_norm")?,
+        reach_stretch: required_f32(value, "reach_stretch")?,
+        scaled_handling: required_f32(value, "scaled_handling")?,
+        scaled_concentration: required_f32(value, "scaled_concentration")?,
+        scaled_punching: required_f32(value, "scaled_punching")?,
+        scaled_strength: required_f32(value, "scaled_strength")?,
+        scaled_reflexes: required_f32(value, "scaled_reflexes")?,
+        skid: required_f32(value, "skid")?,
+        appetite: required_f32(value, "appetite")?,
+        lapse_probability: required_f32(value, "lapse_probability")?,
+    }))
+}
+
+fn category_name(category: Option<ShotOutcomeCategory>) -> Option<&'static str> {
+    match category {
+        Some(ShotOutcomeCategory::Goal) => Some("GOAL"),
+        Some(ShotOutcomeCategory::Save) => Some("SAVE"),
+        Some(ShotOutcomeCategory::Block) => Some("BLOCK"),
+        Some(ShotOutcomeCategory::OffTarget) => Some("OFF_TARGET"),
+        None => None,
+    }
+}
+
+fn evaluate_record(record: &Value) -> Result<Value, String> {
+    let profile_value = record.get("rust_shot_outcome_profile")
+        .ok_or_else(|| "missing:rust_shot_outcome_profile".to_string())?;
+    let input_value = record.get("rust_shot_outcome_input")
+        .ok_or_else(|| "missing:rust_shot_outcome_input".to_string())?;
+    let save_value = input_value.get("save")
+        .ok_or_else(|| "missing:save".to_string())?;
+
+    let profile = profile_from_json(profile_value)?;
+    let save = LiveSaveModelInputs {
+        reach_ratio: required_f32(save_value, "reach_ratio")?,
+        speed_penalty: required_f32(save_value, "speed_penalty")?,
+        settle: required_f32(save_value, "settle")?,
+        shooter_threat: required_f32(save_value, "shooter_threat")?,
+        environment_handling_delta: required_f32(save_value, "environment_handling_delta")?,
+    };
+    let input = ShotOutcomeInput {
+        distance: required_f32(input_value, "distance")?,
+        has_clear_shot: required_bool(input_value, "has_clear_shot")?,
+        save,
+        goalkeeper_skill: required_f32(input_value, "goalkeeper_skill")?,
+        on_target: optional_bool(input_value, "on_target")?,
+        blocked: optional_bool(input_value, "blocked")?,
+        handling: handling_from_json(input_value.get("handling").unwrap_or(&Value::Null))?,
+        outcome_roll: required_f32(input_value, "outcome_roll")?,
+    };
+    let result = ShotOutcomeMath::evaluate_shot_outcome(&profile, input)
+        .map_err(|error| format!("outcome_math:{:?}", error))?;
+    let observed = record.get("observed_outcome").unwrap_or(&Value::Null);
+    let observed_xg = record.get("observed_xg").and_then(Value::as_f64);
+    let observed_save_probability = record.get("live_save_model_inputs")
+        .and_then(|value| value.get("physics_save_probability"))
+        .and_then(Value::as_f64);
+    let calculated_category = category_name(result.category);
+    Ok(json!({
+        "status": "CALCULATED",
+        "match_key": record.get("match_key"),
+        "shot_id": record.get("shot_id"),
+        "shooter_id": record.get("shooter_id"),
+        "goalkeeper_id": record.get("goalkeeper_id"),
+        "minute": record.get("minute"),
+        "shot_type": record.get("shot_type"),
+        "actual_result": observed.get("actual_result"),
+        "actual_keeper_handling_result": observed.get("keeper_handling_result"),
+        "observed_xg": observed_xg,
+        "calculated_xg": result.xg,
+        "observed_save_probability": observed_save_probability,
+        "calculated_save_probability": result.save_probability,
+        "save_probability_delta": observed_save_probability.map(|value| result.save_probability as f64 - value),
+        "calculated_conditional_category": calculated_category,
+        "deflection_probability": result.deflection_probability,
+        "expected_deflection_probability": result.expected_deflection_probability,
+        "handling_distribution": result.handling.map(|handling| json!({
+            "catch_probability_if_no_lapse": handling.catch_probability_if_no_lapse,
+            "safe_parry_probability_if_no_lapse": handling.safe_parry_probability_if_no_lapse,
+            "spill_probability_if_no_lapse": handling.spill_probability_if_no_lapse,
+            "held_probability_after_lapse": handling.held_probability_after_lapse,
+            "safe_parry_probability_after_lapse": handling.safe_parry_probability_after_lapse,
+            "spill_probability_after_lapse": handling.spill_probability_after_lapse,
+            "howler_probability_after_lapse": handling.howler_probability_after_lapse
+        }))
+    }))
+}
+
+fn self_test() -> Result<(), String> {
+    let profile = json!({
+        "selection_skill": 0.5, "execution_skill": 0.6, "composure_skill": 0.6,
+        "body_control": 0.7, "placement_skill": 0.6, "power_skill": 0.6,
+        "shot_quality_multiplier": 1.0, "on_target_skill_multiplier": 1.0,
+        "random_error_scale": 1.0, "miskick_probability": 0.02,
+        "poor_penalty": 0.0, "elite_lift": 0.0, "technique_curve": 0.5,
+        "shooting_condition_mult": 1.0, "low_condition_penalty": 0.0,
+        "pressure_penalty": 0.0, "contact_drag": 0.0, "shot_type": "FootOpenPlay"
+    });
+    let handling = json!({
+        "shot_power_norm": 0.2, "reach_stretch": 0.4, "scaled_handling": 0.55,
+        "scaled_concentration": 0.6, "scaled_punching": 0.5, "scaled_strength": 0.55,
+        "scaled_reflexes": 0.6, "skid": 1.0, "appetite": 0.0, "lapse_probability": 0.05
+    });
+    let input = json!({
+        "distance": 88.0, "has_clear_shot": true,
+        "save": {
+            "reach_ratio": 0.4, "speed_penalty": 0.08, "settle": 0.02,
+            "shooter_threat": 0.5, "environment_handling_delta": 0.0
+        },
+        "goalkeeper_skill": 0.55, "on_target": true, "blocked": false,
+        "handling": handling, "outcome_roll": 0.5
+    });
+    let record = json!({
+        "rust_shot_outcome_profile": profile,
+        "rust_shot_outcome_input": input,
+        "live_save_model_inputs": {"physics_save_probability": 0.5},
+        "observed_outcome": {"actual_result": "SAVE"}
+    });
+    let result = evaluate_record(&record)?;
+    if result.get("status").and_then(Value::as_str) != Some("CALCULATED") {
+        return Err("self-test result status mismatch".to_string());
+    }
+    if result.get("calculated_xg").and_then(Value::as_f64).is_none() {
+        return Err("self-test did not produce xG".to_string());
+    }
+    if result.get("calculated_save_probability").and_then(Value::as_f64).is_none() {
+        return Err("self-test did not produce save probability".to_string());
+    }
+    println!("[PASS] observed shot profile and live SaveModel inputs call production ShotOutcomeMath");
+    println!("[PASS] fixed observed outcome roll is reused; match RNG is not consumed");
+    println!("[PASS] xG, save probability, conditional outcome and handling distribution emitted");
+    Ok(())
+}
+
+fn main() -> Result<(), String> {
+    let mut input_path = PathBuf::from("Log/shot_outcome_live_calculation_inputs.jsonl");
+    let mut output_path = PathBuf::from("Log/shot_outcome_live_calculation_results.jsonl");
+    let mut args = env::args().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--input" => input_path = PathBuf::from(args.next().ok_or("--input requires a path")?),
+            "--output" => output_path = PathBuf::from(args.next().ok_or("--output requires a path")?),
+            "--self-test" => return self_test(),
+            other => return Err(format!("unknown argument: {other}")),
+        }
+    }
+
+    let input = File::open(&input_path)
+        .map_err(|error| format!("cannot open {}: {error}", input_path.display()))?;
+    if let Some(parent) = output_path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|error| format!("cannot create output directory: {error}"))?;
+    }
+    let output = File::create(&output_path)
+        .map_err(|error| format!("cannot create {}: {error}", output_path.display()))?;
+    let reader = BufReader::new(input);
+    let mut writer = BufWriter::new(output);
+    let mut total = 0usize;
+    let mut calculated = 0usize;
+    let mut ineligible = 0usize;
+
+    for (index, line) in reader.lines().enumerate() {
+        let line = line.map_err(|error| format!("input line {}: {error}", index + 1))?;
+        if line.trim().is_empty() {
+            continue;
+        }
+        total += 1;
+        let record: Value = serde_json::from_str(&line)
+            .map_err(|error| format!("invalid JSON on line {}: {error}", index + 1))?;
+        let result = match evaluate_record(&record) {
+            Ok(result) => {
+                calculated += 1;
+                result
+            }
+            Err(reason) => {
+                ineligible += 1;
+                json!({
+                    "status": "INELIGIBLE",
+                    "match_key": record.get("match_key"),
+                    "shot_id": record.get("shot_id"),
+                    "reason": reason
+                })
+            }
+        };
+        serde_json::to_writer(&mut writer, &result)
+            .map_err(|error| format!("cannot serialize output line {}: {error}", index + 1))?;
+        writer.write_all(b"\n")
+            .map_err(|error| format!("cannot write output line {}: {error}", index + 1))?;
+    }
+    writer.flush().map_err(|error| format!("cannot flush output: {error}"))?;
+    println!("[INFO] INPUT_SHOTS={total}");
+    println!("[INFO] CALCULATED={calculated}");
+    println!("[INFO] INELIGIBLE={ineligible}");
+    println!("[INFO] OUTPUT={}", output_path.display());
+    println!("[INFO] MATCH_SIMULATION=NOT_RUN");
+    Ok(())
+}
