@@ -301,7 +301,14 @@ fn epl_factorial_profiles() -> Vec<(&'static str, ShotDecisionParameters)> {
         ("epl_all_four", 15),
     ];
     combinations.iter().map(|(name, mask)| {
+        // Pin the EPL reference independently of the current FC_Sim production default.
+        // Production currently uses box_relief=0.260 / stretch_cost=0.350;
+        // the EPL comparison baseline remains 0.220 / 0.450.
         let mut p = ShotDecisionParameters::default();
+        p.shot_bar_base = 0.855;
+        p.box_relief = 0.220;
+        p.stretch_cost = 0.450;
+        p.first_time_cost = 0.800;
         if mask & 1 != 0 { p.shot_bar_base = 0.840; }
         if mask & 2 != 0 { p.box_relief = 0.260; }
         if mask & 4 != 0 { p.stretch_cost = 0.350; }
