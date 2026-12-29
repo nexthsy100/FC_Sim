@@ -112,7 +112,7 @@ Therefore “two-stage reproduction” in this lab means (1) reproduce the live 
 
 ## Shared handling calculation status
 
-The post-contact probability decomposition now lives in `SaveModel::handling_distribution` and is called by both the live `save_handling_plan` and `ShotOutcomeMath`. The output separates conditional catch / safe-parry / spill probabilities from the expected population probabilities after lapse/howler risk. The expected four-way distribution (held, safe parry, spill, howler) must sum to 1.
+The post-contact probability decomposition now lives in `SaveModel::handling_distribution` and is called by both the live `save_handling_plan` and `ShotOutcomeMath`. The output separates catch / safe-parry / spill probabilities conditional on no lapse from the four-way population distribution conditional on a physics contact after lapse/howler risk. The conditional four-way distribution (held, safe parry, spill, howler) must sum to 1.
 
 The offline calculator also uses the shared live deflection-probability helper and reports both conditional and overall deflection probability. It accepts handling inputs as an optional, explicit snapshot. If they are absent, `ShotOutcomeResult.handling` remains `None`; the calculator does not infer them from the keeper's rating. Invalid or non-finite handling inputs are rejected. This makes the handling formula reusable now, while actual average handling inputs still depend on the passive match-log observations described above.
 
