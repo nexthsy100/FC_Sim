@@ -30,12 +30,13 @@ def parse_event(line: str) -> dict | None:
     return {"event": match.group(1), **fields}
 
 
-def resolve_goalkeeper_id(keeper_event: dict, fate: dict, inputs: dict) -> str | None:
-    # Prefer the keeper who actually handled/saved the shot, then the keeper
-    # resolved by the fate event, then the defending keeper recorded at strike.
+def resolve_goalkeeper_id(save: dict, handling: dict, fate: dict, inputs: dict) -> str | None:
+    # The SaveModel contact identifies the keeper who actually contested the
+    # shot. Handling must agree with that identity; strike/fate IDs are fallbacks.
     # A zero/missing ID remains unknown; it is never fabricated.
     for value in (
-        keeper_event.get("goalkeeper"),
+        save.get("goalkeeper"),
+        handling.get("goalkeeper"),
         fate.get("goalkeeper"),
         inputs.get("goalkeeper_at_strike"),
     ):
@@ -57,9 +58,12 @@ def classify(events: list[dict]) -> str:
         return "BLOCK"
     if misses:
         return "OFF_TARGET"
+    save_results = [e.get("result", "").upper() for e in events if e["event"] == "SAVE"]
+    if "CONTACT_SAVE" in save_results:
+        return "SAVE"
     if handling:
         disposition = handling[-1].get("result", "").upper()
-        if disposition in {"HELD", "SAFE_PARRY", "SPILL"}:
+        if disposition in {"HELD", "CATCH", "PUNCH", "SAFE_PARRY", "PARRY", "SPILL"}:
             return "SAVE"
         if disposition == "HOWLER":
             return "GOALKEEPER_ERROR"
@@ -72,27 +76,66 @@ def classify(events: list[dict]) -> str:
     return "UNRESOLVED"
 
 
+def keeper_action(result: str | None) -> str | None:
+    return {
+        "HELD": "CATCH",
+        "CATCH": "CATCH",
+        "PUNCH": "PUNCH",
+        "SAFE_PARRY": "SAFE_PARRY",
+        "PARRY": "PARRY",
+        "SPILL": "SPILL",
+        "HOWLER": "HOWLER",
+    }.get((result or "").upper())
+
+
+def build_player_outcome_statistics(shots: list[dict]) -> dict:
+    stats: dict[str, Counter] = defaultdict(Counter)
+    for shot in shots:
+        shooter = shot.get("shooter_id")
+        keeper = shot.get("goalkeeper_id")
+        blocker = shot.get("blocker_id")
+        if shooter:
+            stats[str(shooter)]["shots_total"] += int("INPUT" in shot["observed_events"])
+            stats[str(shooter)]["goals"] += int(shot["actual_result"] == "GOAL")
+            stats[str(shooter)]["off_target"] += int(shot["actual_result"] == "OFF_TARGET")
+            stats[str(shooter)]["shots_blocked"] += int(shot["actual_result"] == "BLOCK")
+        if blocker and shot["actual_result"] == "BLOCK":
+            stats[str(blocker)]["blocks"] += 1
+        if keeper:
+            stats[str(keeper)]["saves"] += int(shot["actual_result"] == "SAVE")
+            action = shot.get("keeper_action")
+            if action:
+                stats[str(keeper)][action.lower()] += 1
+            stats[str(keeper)]["goalkeeper_errors"] += int(action == "HOWLER")
+    return {player_id: dict(sorted(counter.items())) for player_id, counter in sorted(stats.items())}
+
+
 def build_ledger(paths: list[Path]) -> dict:
-    by_shot: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    by_shot: dict[tuple[str, str, str], list[dict]] = defaultdict(list)
     used_files = []
     for path in paths:
         if not path.is_file():
             continue
         source_file = str(path)
         used_files.append(source_file)
+        current_fixture_id = None
         with path.open("r", encoding="utf-8-sig", errors="replace") as stream:
             for line in stream:
+                fixture_match = FIXTURE_RE.search(line)
+                if fixture_match:
+                    current_fixture_id = fixture_match.group(1)
                 event = parse_event(line)
                 if event is not None:
                     event["source_file"] = source_file
-                    by_shot[(source_file, event["shot_id"])].append(event)
+                    event["fixture_id"] = current_fixture_id
+                    by_shot[(source_file, current_fixture_id or "", event["shot_id"])].append(event)
 
     shots = []
-    for source_file, shot_id in sorted(by_shot, key=lambda item: (
-        item[0],
-        tuple(int(part) if part.isdigit() else part for part in item[1].split(":")),
+    for source_file, fixture_id, shot_id in sorted(by_shot, key=lambda item: (
+        item[0], item[1],
+        tuple(int(part) if part.isdigit() else part for part in item[2].split(":")),
     )):
-        events = by_shot[(source_file, shot_id)]
+        events = by_shot[(source_file, fixture_id, shot_id)]
         inputs = next((e for e in events if e["event"] == "INPUT"), {})
         saves = [e for e in events if e["event"] == "SAVE"]
         handling = [e for e in events if e["event"] == "HANDLING"]
@@ -102,21 +145,34 @@ def build_ledger(paths: list[Path]) -> dict:
         save = saves[-1] if saves else {}
         keeper_event = handling[-1] if handling else save
         fate = fates[-1] if fates else {}
-        goalkeeper_id = resolve_goalkeeper_id(keeper_event, fate, inputs)
+        goalkeeper_id = resolve_goalkeeper_id(save, handling_event, fate, inputs)
+        save_goalkeeper_id = save.get("goalkeeper") or None
+        handling_goalkeeper_id = handling_event.get("goalkeeper") or None
+        identity_consistent = not (
+            save_goalkeeper_id not in (None, "", "0")
+            and handling_goalkeeper_id not in (None, "", "0")
+            and save_goalkeeper_id != handling_goalkeeper_id
+        )
         block = blocks[-1] if blocks else {}
         miss = misses[-1] if misses else {}
 
         shots.append({
-            "match_key": source_file,
+            "match_key": f"{source_file}::{fixture_id or 'UNKNOWN_FIXTURE'}",
             "source_file": source_file,
+            "fixture_id": fixture_id or None,
             "shot_id": shot_id,
             "shooter_id": inputs.get("shooter") or save.get("shooter") or fate.get("shooter"),
             "goalkeeper_id": goalkeeper_id,
+            "goalkeeper_id_at_strike": inputs.get("goalkeeper_at_strike"),
+            "save_goalkeeper_id": save_goalkeeper_id,
+            "handling_goalkeeper_id": handling_goalkeeper_id,
+            "goalkeeper_identity_consistent": identity_consistent,
             "blocker_id": block.get("blocker"),
             "minute": inputs.get("minute") or fate.get("minute") or miss.get("minute"),
             "shot_type": inputs.get("shot_type"),
             "actual_result": classify(events),
-            "keeper_handling_result": handling[-1].get("result") if handling else None,
+            "keeper_handling_result": handling_event.get("result"),
+            "keeper_action": keeper_action(handling_event.get("result")),
             "shot_fate": fate.get("outcome"),
             "save_model_observed": bool(saves),
             "save_model_result": save.get("result"),
@@ -132,8 +188,10 @@ def build_ledger(paths: list[Path]) -> dict:
         "shot_count": len(shots),
         "result_counts": dict(sorted(result_counts.items())),
         "shots": shots,
+        "player_outcome_statistics": build_player_outcome_statistics(shots),
         "data_policy": {
-            "join_key": "shot_id",
+            "join_key": "source_file+fixture_id+shot_id",
+            "fixture_id_source": "[FC_Sim][MatchSetup] fixture_id marker in the original match log",
             "missing_values": "preserved_as_null",
             "imputation": "none",
             "source": "actual_match_log_events_only",
@@ -170,18 +228,22 @@ def self_test() -> None:
     assert classify([{"event": "BLOCK"}, {"event": "FATE", "outcome": "goal"}]) == "GOAL"
     assert classify(by_shot["14:140"]) == "UNRESOLVED"
     assert classify([{"event": "SAVE", "result": "BEATEN"}]) == "KEEPER_BEATEN_UNRESOLVED"
-    assert resolve_goalkeeper_id({}, {}, {"goalkeeper_at_strike": "92"}) == "92"
-    assert resolve_goalkeeper_id({}, {"goalkeeper": "91"}, {"goalkeeper_at_strike": "92"}) == "91"
-    assert resolve_goalkeeper_id({"goalkeeper": "90"}, {"goalkeeper": "91"}, {"goalkeeper_at_strike": "92"}) == "90"
-    assert resolve_goalkeeper_id({}, {}, {"goalkeeper_at_strike": "0"}) is None
+    assert resolve_goalkeeper_id({}, {}, {}, {"goalkeeper_at_strike": "92"}) == "92"
+    assert resolve_goalkeeper_id({}, {"goalkeeper": "91"}, {}, {"goalkeeper_at_strike": "92"}) == "91"
+    assert resolve_goalkeeper_id({"goalkeeper": "90"}, {"goalkeeper": "91"}, {}, {"goalkeeper_at_strike": "92"}) == "90"
+    assert resolve_goalkeeper_id({}, {}, {}, {"goalkeeper_at_strike": "0"}) is None
+    assert keeper_action("HELD") == "CATCH"
+    assert keeper_action("PUNCH") == "PUNCH"
+    assert classify([{"event": "SAVE", "result": "CONTACT_SAVE"}]) == "SAVE"
     with tempfile.TemporaryDirectory() as directory:
         first = Path(directory) / "match_1.txt"
         second = Path(directory) / "match_2.txt"
         first.write_text("SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\n", encoding="utf-8")
         second.write_text("SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\n", encoding="utf-8")
         multi_match = build_ledger([first, second])
-        assert multi_match["shot_count"] == 2
-        assert len({shot["match_key"] for shot in multi_match["shots"]}) == 2
+        assert multi_match["shot_count"] == 3
+        assert len({shot["match_key"] for shot in multi_match["shots"]}) == 3
+        assert {shot["fixture_id"] for shot in multi_match["shots"] if shot["source_file"] == str(first)} == {"fixture-1", "fixture-2"}
     print("[PASS] shot events joined by shot_id within each source match log")
     print("[PASS] goalkeeper identity falls back to strike snapshot without overriding actual contact identity")
     print("[PASS] goal/save/off-target/block classified only from explicit events")
