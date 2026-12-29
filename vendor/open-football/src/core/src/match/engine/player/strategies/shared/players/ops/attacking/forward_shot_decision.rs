@@ -6006,7 +6006,6 @@ pub enum ShotDecision {
 /// all shot rolls, so any bar it can clear it clears constantly. The
 /// relief still exists and still ramps with distance; it simply no longer
 /// has to carry the 0.38 of headroom the base was holding.
-const LONG_RANGE_RELIEF: f32 = 0.14;
 /// The bar never falls below this, so a hopeful from 40 m is still a
 /// decision and not a reflex.
 ///
@@ -6014,7 +6013,6 @@ const LONG_RANGE_RELIEF: f32 = 0.14;
 /// the close-in relief feeds the same `range_ease`, so it was also
 /// capping how far the bar could fall for a striker inside the six-yard
 /// box — the one look in football that should be close to automatic.
-const LONG_RANGE_FLOOR: f32 = 0.20;
 /// **The bar, priced against the standard of football being played.**
 ///
 /// # The defect this fixes
@@ -6459,7 +6457,6 @@ impl ShotBarPopulation {
  /// The base the three reliefs, the spread and the floor were all sized
 /// against. Changing this re-shapes the bar; changing `SHOT_BAR_BASE`
 /// does not.
-const RELIEF_REFERENCE_BASE: f32 = 0.520;
 /// How much of the urge a man stretching at full tilt for a ball he has
 /// not got under control gives up. See `poise`.
 const STRETCH_COST: f32 = 0.45;
@@ -6635,7 +6632,6 @@ const TARGET_SIZE_WEIGHT: f32 = 0.33;
 /// close-in gradient. Before that the bar was the only thing that knew a
 /// five-metre chance is different from an eighteen-metre one; with both
 /// carrying it the six-yard box was being paid twice.
-const CLOSE_RANGE_RELIEF: f32 = 0.45;
 /// Bar units of relief at the peak of the normal-shooting band (~14 m).
 /// See the note at `box_relief`.
 /// How much a clean run at goal (nothing but the keeper left) lifts the
@@ -6644,8 +6640,6 @@ const THROUGH_ON_GOAL_LIFT: f32 = 0.45;
 /// Distance over which the close-range bar relief decays, in units
 /// (100u = 12.5 m). An absolute span: point blank is a property of the
 /// pitch, not of the player. See `close_ease`.
-const POINT_BLANK_SPAN: f32 = 100.0;
-const BOX_RELIEF: f32 = 0.22;
 /// How much further from goal than the carrier a lay-off target may be
 /// and still count as a release rather than a recycle.
 ///
@@ -7639,11 +7633,11 @@ impl<'a> ForwardShot<'a> {
                 (1.0 - (shots_so_far - 14) as f32 * 0.04).clamp(0.35, 1.0)
             } else { 1.0 };
             let spread = self.spread();
-            let bar_shape = RELIEF_REFERENCE_BASE + spread * 0.24 - diag_range_ease;
-            let bar_level = ShotBarPopulation::base() / RELIEF_REFERENCE_BASE;
+            let bar_shape = ShotDecisionMath::bar_shape(spread, diag_range_ease);
+            let bar_level = ShotDecisionMath::bar_level(ShotBarPopulation::base());
             let bar_population = ShotBarPopulation::scale(self.ctx);
             let bar_unfloored = bar_shape * bar_level * bar_population;
-            let threshold_floor = LONG_RANGE_FLOOR * bar_level * bar_population;
+            let threshold_floor = ShotDecisionMath::threshold_floor(ShotBarPopulation::base(), bar_population);
             let diag_urge_target_size = self.sight_angle_clarity.clamp(0.0, 1.0).powf(TARGET_SIZE_WEIGHT);
             let diag_urge_angle_quality = self.sight_angle_quality.powf(0.45);
             let diag_urge_corridor_floor = {
@@ -7689,11 +7683,11 @@ impl<'a> ForwardShot<'a> {
                 range_ease = 0.0;
             }
             let spread = self.spread();
-            let bar_shape = RELIEF_REFERENCE_BASE + spread * 0.24 - range_ease;
-            let bar_level = ShotBarPopulation::base() / RELIEF_REFERENCE_BASE;
+            let bar_shape = ShotDecisionMath::bar_shape(spread, range_ease);
+            let bar_level = ShotDecisionMath::bar_level(ShotBarPopulation::base());
             let bar_population = ShotBarPopulation::scale(self.ctx);
             let bar_unfloored = bar_shape * bar_level * bar_population;
-            let threshold_floor = LONG_RANGE_FLOOR * bar_level * bar_population;
+            let threshold_floor = ShotDecisionMath::threshold_floor(ShotBarPopulation::base(), bar_population);
             let target_size = self.sight_angle_clarity.clamp(0.0, 1.0).powf(TARGET_SIZE_WEIGHT);
             let angle_term = self.sight_angle_quality.powf(0.45);
             let corridor_floor = {
