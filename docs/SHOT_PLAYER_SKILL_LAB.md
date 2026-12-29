@@ -19,7 +19,7 @@ composure, temperament, boldness and body-control components.
 - Selection, execution, body-control and boldness composites follow
   `ShotSkillReads` in
   `vendor/open-football/.../ops/skill/shot_skill.rs`.
-- The CSV's distance column is in metres. Before execution-band selection,
+- The skill-audit CSV's distance column is in metres. Before execution-band selection,
   the tool converts it to engine units: 1u = 0.125m. Thus 5/15/25/35m
   exercise 40/120/200/280u. Production execution branches are at 30u and 80u.
 - Neutral-context boldness holds initiative at 1.0 and the low-condition
@@ -58,8 +58,8 @@ Outputs:
 The opportunity matrix is deliberately synthetic and controlled, not
 match telemetry. It isolates how actual player attributes change decisions
 under the same geometry, pressure, first-time, sprint, release-gate and
-match-settle conditions. The Rust Appetite/bar/outcome calculation and the pure pass-gate predicates themselves
-uses the shared production math.
+match-settle conditions. The Rust Appetite/bar/outcome calculation and pure pass-gate predicates use
+the shared production math.
 
 ## Limits
 
