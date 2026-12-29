@@ -3,6 +3,7 @@ extends Node
 ## Values are snapshotted into the live fixture payload at kickoff.
 
 const CONFIG_PATH := "user://match_balance.cfg"
+const PROFILE_VERSION := 2
 const VALUE_EPSILON := 0.00001
 # Completed 2025-26 English Premier League season, 380 matches.
 # Whole-match totals include both teams; conversion is goals / all shots.
@@ -105,6 +106,7 @@ func _save_settings() -> bool:
 	var config := ConfigFile.new()
 	for key in DEFAULTS.keys():
 		config.set_value("balance", key, _values[key])
+	config.set_value("balance", "profile_version", PROFILE_VERSION)
 	var error := config.save(CONFIG_PATH)
 	if error != OK:
 		push_error("[MatchBalanceSettings] SAVE_FAILED error=%s" % error_string(error))
@@ -115,6 +117,7 @@ func _save_settings() -> bool:
 func _load_settings() -> void:
 	var config := ConfigFile.new()
 	var error := config.load(CONFIG_PATH)
+	var saved_profile_version := int(config.get_value("balance", "profile_version", 0))
 	if error == OK:
 		for key in DEFAULTS.keys():
 			var raw: Variant = config.get_value("balance", key, DEFAULTS[key])
@@ -132,5 +135,9 @@ func _load_settings() -> void:
 				push_warning("[MatchBalanceSettings] INVALID_SAVED_VALUE key=%s fallback=%s" % [key, DEFAULTS[key]])
 	elif error != ERR_FILE_NOT_FOUND:
 		push_warning("[MatchBalanceSettings] LOAD_FAILED error=%s fallback=CODE_DEFAULTS" % error_string(error))
+	if saved_profile_version < PROFILE_VERSION:
+		_values["shot_bar_base"] = DEFAULTS["shot_bar_base"]
+		if _save_settings():
+			print("[MatchBalanceSettings] EPL_CALIBRATION_MIGRATED version=%s shot_bar_base=%.3f" % [PROFILE_VERSION, _values["shot_bar_base"]])
 	print("[MatchBalanceSettings] READY values=", JSON.stringify(_values),
 		" source=", "USER_CONFIG" if error == OK else "CODE_DEFAULT")
