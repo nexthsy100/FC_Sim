@@ -620,6 +620,14 @@ mod tests {
     }
 
     #[test]
+    fn parse_input_preserves_source_opportunity_key() {
+        let mut row = gate_row(150.0, 150.0, false, 160.0, true);
+        row["opportunity_key"] = json!("stable-player-001");
+        let (_, _, _, key) = parse_input(&row).expect("keyed opportunity parses");
+        assert_eq!(key, "stable-player-001");
+    }
+
+    #[test]
     fn epl_factorial_profiles_cover_full_two_to_four_design() {
         let items = epl_factorial_profiles();
         assert_eq!(items.len(), 16);
