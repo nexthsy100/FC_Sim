@@ -1,0 +1,89 @@
+# FC_Sim Shot Decision Replay System
+
+## Purpose
+
+Provide a deterministic, offline way to compare shot-decision parameter values against the same captured in-match opportunities. A parameter experiment must not require another full match.
+
+This system is diagnostic/test-only. It must not change production match decisions, player state, ball state, RNG state, or match timing.
+
+## Current source baseline
+
+The current decision path is in
+`vendor/open-football/src/core/src/match/engine/player/strategies/shared/players/ops/attacking/forward_shot_decision.rs`.
+
+The live decision is not just `shot_bar_base`: it includes hard gates, sight gates, appetite factors, distance relief, a possession-stable spread, and the better-placed teammate/pass path. Existing `HelperDiag` already groups repeated ticks into possession opportunities and records appetite, threshold, factors, and outcomes in memory. Its current trace is Hold-focused and does not yet provide a durable, complete replay dataset.
+
+## Required architecture
+
+### A. Capture (one real baseline match)
+
+At the actual decision point, capture one record per unique possession opportunity. Repeated per-tick evaluations update the same record; they must not create extra test cases.
+
+Each record must contain:
+- stable opportunity key, match/session identifier, timestamp, player/caller identifiers;
+- decision eligibility and rejection reason, so hard-gate/sight-gate cases are not mistaken for appetite-vs-threshold suppression;
+- immutable decision inputs needed to recompute the supported formulas (not only their already-multiplied result);
+- baseline parameter values and the exact baseline intermediate values;
+- baseline final outcome: Shoot, Pass, or Hold, plus whether a better-placed outlet existed;
+- source/build identity and schema version.
+
+Capture must be bounded and deterministic. It must include Shoot, Pass, and Hold outcomes, not only the most suppressed cases. Export must be machine-readable JSONL (one complete record per line) to the existing `Log` directory at match end. No per-tick verbose dump.
+
+### B. Pure replay evaluator
+
+The replay evaluator accepts a captured record plus an explicit parameter set and returns:
+- recomputed appetite and threshold;
+- each contributing factor and the before/after delta;
+- decision outcome under the same recorded outlet/gate conditions;
+- whether the decision changed relative to the baseline.
+
+It must use the same production calculation functions as the live decision path. Do not maintain a second copy of the formula in a test-only implementation. Refactor only pure math into shared functions; keep context reads and world queries in the live adapter.
+
+### C. Batch comparison
+
+Run every record against:
+1. captured baseline values (must reproduce the recorded baseline result);
+2. one or more candidate parameter sets.
+
+Report counts and rates for unique opportunities, with breakdowns by distance band, caller/role, and outcome:
+- Shoot / Pass / Hold counts;
+- decision flips (Hold→Shoot, Pass→Shoot, Shoot→Hold, etc.);
+- mean and percentile appetite/threshold/gap;
+- opportunities excluded by hard gates or sight gates;
+- candidate impact by parameter and by context.
+
+The report must distinguish a changed numeric threshold from an actual outcome flip. It must never count repeated ticks as independent opportunities.
+
+### D. Regression guarantees
+
+- Baseline replay must reproduce every captured baseline numeric result within a documented floating-point tolerance and exactly reproduce the baseline outcome.
+- Replaying the same fixture twice must produce byte-stable ordered results.
+- Changing a parameter must not mutate the fixture or affect another case.
+- Invalid/out-of-range parameter values must fail validation rather than silently becoming defaults.
+- The test harness must not start a match, advance the match clock, or save career/match results.
+
+## Parameter coverage
+
+Initial supported live settings:
+- `shot_bar_base`
+- `shot_settle_ms`
+
+Before claiming a further internal constant is replayable, capture every raw input required to recompute its formula. In particular, a composite `poise` value alone is insufficient to test `FIRST_TIME_COST` or `STRETCH_COST`; the fixture must preserve first-time, stretched, and physical-balance inputs. Likewise, `situational` alone is insufficient to test the settle window unless the pre-settle value and elapsed-time progress are captured.
+
+Extend coverage only when the live and replay paths share the same pure calculation.
+
+## Implementation stages
+
+1. **Capture schema and exporter:** versioned JSONL, one record per unique opportunity, all three outcomes, bounded collection.
+2. **Shared pure evaluator:** extract production appetite/threshold calculations without changing their formulas or call order.
+3. **Fixture replay tests:** load a committed, anonymized baseline fixture; assert baseline identity and deterministic replay.
+4. **Parameter matrix report:** compare candidate values without a match run; output a concise report to `Log`.
+5. **Runtime verification:** run focused Rust tests and native checks. A real match is needed only once to capture/refresh the baseline fixture and once for final gameplay validation after a meaningful change.
+
+## Non-goals
+
+- No automatic tuning or automatic selection of a “best” value.
+- No changing balance defaults as part of building the harness.
+- No full-match simulation for each candidate.
+- No gameplay behavior change from diagnostic capture or replay.
+- No GitHub Actions unless explicitly approved.
