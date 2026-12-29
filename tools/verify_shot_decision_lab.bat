@@ -45,8 +45,8 @@ if errorlevel 1 (
   exit /b !CODE!
 )
 
-echo [5/6] Shared production Rust replay: FC_Sim, midpoint and proposed candidate profiles
-cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_decision_synthetic_v2.jsonl --profiles fc_sim_default,fc_sim_candidate_midpoint,proposed_candidate --output Log\shot_decision_profiles.csv --effects-output Log\shot_decision_parameter_effects.csv
+echo [5/6] Shared production Rust replay: candidate default plus 13 comparison profiles
+cargo run --manifest-path tools\shot_decision_lab_rs\Cargo.toml -- --input Log\shot_decision_synthetic_v2.jsonl --profiles all --output Log\shot_decision_profiles.csv --effects-output Log\shot_decision_parameter_effects.csv
 if errorlevel 1 (
   set "CODE=!errorlevel!"
   echo [FAIL] STAGE=SHARED_RUST_REPLAY EXIT_CODE=!CODE!
@@ -57,6 +57,8 @@ echo [6/6] PASS
 echo [INFO] REPORT=Log\shot_decision_profiles.csv
 echo [INFO] PARAMETER_EFFECTS=Log\shot_decision_parameter_effects.csv
 echo [INFO] INPUT=Log\shot_decision_synthetic_v2.jsonl
+echo [INFO] PROFILE_COUNT=14
+echo [INFO] COMPARISON_BASELINE=candidate_default
 echo [INFO] SCENARIOS=1320
 echo [INFO] MATCH_SIMULATION=NOT_RUN
 echo [INFO] NATIVE_DLL_REBUILD=NOT_REQUIRED
