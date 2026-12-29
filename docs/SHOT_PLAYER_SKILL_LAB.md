@@ -1,42 +1,78 @@
 # FC_Sim Player Skill → Shot Decision Lab
 
-Run from the repository root:
+Run the skill-only audit from the repository root:
 
 ```cmd
 tools\verify_shot_player_skill_lab.bat
 ```
 
-The lab reads `data/k_league_2027/runtime_players.json` and processes each real
-player at 5, 15, 25 and 35 metres. It records the source FM Blog 1–99 values,
-the mapped Open Football 1–20 values, and the skill-derived shot-selection,
-execution, composure, temperament, boldness and body-control components.
+The lab reads `data/k_league_2027/runtime_players.json` and processes each
+real player at 5, 15, 25 and 35 metres. It records source FM 1–99 values,
+mapped Open Football 1–20 values, and the skill-derived selection, execution,
+composure, temperament, boldness and body-control components.
 
 ## Source parity
 
-- FM source conversion is copied from `native/src/lib.rs::fm_skill_from_raw`:
+- FM source conversion follows `native/src/lib.rs::fm_skill_from_raw`:
   `1 + (clamp(raw, 1, 99) - 1) * (19 / 98)`.
 - Attribute-to-Open-Football field mapping follows `build_fm_skills`.
 - Selection, execution, body-control and boldness composites follow
-  `ShotSkillReads` in `vendor/open-football/.../ops/skill/shot_skill.rs`.
-- The execution composite uses the production engine distance units; the 5/15/25/35m\nrows therefore exercise 40/120/200/280u respectively. The neutral-context\nboldness calculation holds initiative at 1.0 and
-  low-condition penalty at 0. It is not a live match psychology snapshot.
-- The output is a skill-contribution audit, not a complete Appetite or
-  SHOOT/PASS/HOLD replay. Actual urge, situation, release gate, opportunity
-  spread and team risk are contextual inputs and are not fabricated here.
+  `ShotSkillReads` in
+  `vendor/open-football/.../ops/skill/shot_skill.rs`.
+- The CSV's distance column is in metres. Before execution-band selection,
+  the tool converts it to engine units: 1u = 0.125m. Thus 5/15/25/35m
+  exercise 40/120/200/280u. Production execution branches are at 30u and 80u.
+- Neutral-context boldness holds initiative at 1.0 and the low-condition
+  penalty at zero. It is not a live match psychology snapshot.
 
-## Career-save overrides
+This is a skill-contribution audit only. It does not calculate the full
+Appetite or final SHOOT/PASS/HOLD decision.
 
-To inspect career players using saved Open Football skills rather than only
-the canonical roster source attributes, pass a JSON file whose root is either
-the player-state map keyed by player ID or an object containing
-`player_states`. Each player's `of_player_skills` object overrides the
-source-derived technical/mental/physical values, matching the merge order in
-`build_fm_player_for_selection`.
+## Full player-to-decision replay
+
+The next-stage tool is:
 
 ```cmd
-py -3 tools\shot_player_skill_lab.py --states path\to\career_state.json --output Log\shot_player_skill_effects.csv
+tools\verify_shot_player_decision_lab.bat
 ```
 
-Fatigue/effective-skill transforms are not applied by this offline audit.
+It creates a controlled opportunity matrix for every real runtime player,
+then sends each player's derived Selection, Execution/Boldness, striking
+range, reach, balance and body-control inputs through the shared production
+Rust `ShotDecisionMath`. The same opportunity matrix is replayed against
+`candidate_default` and `fc_sim_default_reference`.
+
+Outputs:
+
+- `Log/shot_player_skill_effects.csv`: corrected skill audit.
+- `Log/shot_player_decision_effects.csv`: per-player SHOOT/PASS/HOLD totals
+  and candidate-vs-reference differences.
+- `Log/shot_player_decision_positions.csv`: position-level aggregates.
+- `Log/shot_player_decision_opportunities.csv`: detailed Rust replay rows.
+- `Log/shot_player_decision_profiles.csv`: profile-level totals.
+- `Log/shot_player_decision_parameter_effects.csv`: one-parameter effects.
+
+The opportunity matrix is deliberately synthetic and controlled, not
+match telemetry. It isolates how actual player attributes change decisions
+under the same geometry, pressure, first-time, sprint, release-gate and
+match-settle conditions. The Rust Appetite/bar/outcome calculation itself
+uses the shared production math.
+
+## Limits
+
+- Earlier live gates (team/player shooting permission, absolute range cap,
+  and real GoalSight lane/angle rejection) are held open in this experiment.
+- Pass availability and better-placed alternatives are controlled scenario
+  flags, not spatially discovered teammates.
+- Risk appetite and bar population are held neutral to isolate player skills.
+- Neutral skill calculations assume fresh condition and neutral initiative;
+  actual match fatigue, crowd arousal, settledness, form, injury and psychology
+  can change effective skills and boldness.
+- A saved career state can be supplied to the skill audit with
+  `--states path\to\career_state.json`; it must contain a player-ID map or
+  `player_states` object with each player's `of_player_skills` overrides.
+  The verification batch currently uses the canonical runtime roster unless
+  the user explicitly supplies a career-state file.
+
 No match is simulated, no Godot project is launched, no native DLL is rebuilt,
 and no career save is modified.
