@@ -74,6 +74,7 @@ impl RestartShape {
                 | PassOriginRestart::IndirectFreeKick
                 | PassOriginRestart::Penalty
                 | PassOriginRestart::ThrowIn
+                | PassOriginRestart::GoalKick
         )
     }
 
@@ -122,6 +123,22 @@ impl RestartShape {
         let Some(taker) = players.iter().find(|p| p.id == taker_id) else {
             return Vec::new();
         };
+        if origin == PassOriginRestart::GoalKick {
+            let goal_x = match taker.side {
+                Some(PlayerSide::Left) => 0.0,
+                Some(PlayerSide::Right) => field_width,
+                None => return Vec::new(),
+            };
+            return Self::opponents(players, taker)
+                .filter_map(|p| {
+                    Self::outside_goal_area(p.position, goal_x, field_width, field_height)
+                        .map(|position| RestartStation {
+                            player_id: p.id,
+                            position,
+                        })
+                })
+                .collect();
+        }
         Self::opponents(players, taker)
             .filter(|p| !p.tactical_position.current_position.is_goalkeeper())
             .filter_map(|p| {
@@ -435,6 +452,29 @@ impl RestartShape {
 
     /// Where a man inside the restraining distance steps back to, or
     /// `None` when he is already outside it.
+    /// A goal kick cannot be taken until every opponent is outside the
+    /// penalty area. Move anyone still inside straight beyond its front
+    /// edge; measuring only the 9.15 m circle around the ball leaves players
+    /// deeper in the area untouched and makes the readiness check wait
+    /// forever.
+    fn outside_goal_area(
+        at: Vector3<f32>,
+        goal_x: f32,
+        field_width: f32,
+        field_height: f32,
+    ) -> Option<Vector3<f32>> {
+        if Self::inside_area_by(at, goal_x, field_height) <= Self::LINE_TOLERANCE {
+            return None;
+        }
+        let direction = if goal_x <= 0.0 { 1.0 } else { -1.0 };
+        Some(Vector3::new(
+            (goal_x + direction * (Self::AREA_DEPTH + Self::MARGIN))
+                .clamp(0.0, field_width),
+            at.y,
+            0.0,
+        ))
+    }
+
     fn outside_retreat(at: Vector3<f32>, spot: Vector3<f32>) -> Option<Vector3<f32>> {
         let from = Vector3::new(at.x - spot.x, at.y - spot.y, 0.0);
         let gap = from.norm();
