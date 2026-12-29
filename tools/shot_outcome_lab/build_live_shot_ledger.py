@@ -91,7 +91,7 @@ def keeper_action(result: str | None) -> str | None:
         "CATCH": "CATCH",
         "SCOOP": "CATCH",
         "PUNCH": "PUNCH",
-        "SAFE_PARRY": "SAFE_PARRY",
+        "SAFE_PARRY": "PARRY",
         "PARRY": "PARRY",
         "TIP": "TIP",
         "BLOCK": "BLOCK",
@@ -170,6 +170,11 @@ def build_ledger(paths: list[Path]) -> dict:
             if value not in (None, "", "0")
         }
         identity_consistent = len(actual_keeper_ids) <= 1
+        handling_action = keeper_action(handling_event.get("result"))
+        contact_action = keeper_action(contact_event.get("result"))
+        keeper_action_consistent = not (
+            handling_action and contact_action and handling_action != contact_action
+        )
         block = blocks[-1] if blocks else {}
         miss = misses[-1] if misses else {}
 
@@ -185,13 +190,14 @@ def build_ledger(paths: list[Path]) -> dict:
             "handling_goalkeeper_id": handling_goalkeeper_id,
             "contact_goalkeeper_id": contact_goalkeeper_id,
             "goalkeeper_identity_consistent": identity_consistent,
+            "keeper_action_consistent": keeper_action_consistent,
             "blocker_id": block.get("blocker"),
             "minute": inputs.get("minute") or fate.get("minute") or miss.get("minute"),
             "shot_type": inputs.get("shot_type"),
             "actual_result": classify(events),
             "keeper_handling_result": handling_event.get("result"),
             "keeper_contact_result": contact_event.get("result"),
-            "keeper_action": keeper_action(handling_event.get("result") or contact_event.get("result")),
+            "keeper_action": contact_action or handling_action,
             "shot_fate": fate.get("outcome"),
             "keeper_contact_observed": bool(contacts),
             "save_model_observed": bool(saves),
@@ -255,6 +261,7 @@ def self_test() -> None:
     assert resolve_goalkeeper_id({}, {}, {}, {}, {"goalkeeper_at_strike": "0"}) is None
     assert keeper_action("HELD") == "CATCH"
     assert keeper_action("PUNCH") == "PUNCH"
+    assert keeper_action("SAFE_PARRY") == "PARRY"
     assert classify([{"event": "KEEPER_CONTACT", "result": "PUNCH"}]) == "SAVE"
     assert classify([{"event": "SAVE", "result": "CONTACT_SAVE"}]) == "SAVE"
     with tempfile.TemporaryDirectory() as directory:
