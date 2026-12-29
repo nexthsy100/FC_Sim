@@ -50,11 +50,20 @@ def valid_player(player: dict, spec: dict[str, tuple[str, ...]]) -> bool:
 
 def make_profile(players: list[dict], spec: dict[str, tuple[str, ...]], excluded_incomplete_players: int = 0) -> dict:
     fields = flatten_skills(spec)
+    # Eccentricity is a behavioural tendency, not a monotonic goalkeeper
+    # quality attribute; retain its population average but exclude it from
+    # ranking players into upper/lower ability cohorts.
+    ranking_fields = tuple(
+        field for field in fields
+        if field != ("goalkeeping", "eccentricity")
+    )
     ranked = []
     for player in players:
         values = {f"{group}.{name}": float(player["source_attributes"][group][name])
                   for group, name in fields}
-        ranked.append((mean(values.values()), str(player.get("player_id", "")), values))
+        score = mean(float(player["source_attributes"][group][name])
+                     for group, name in ranking_fields)
+        ranked.append((score, str(player.get("player_id", "")), values))
     ranked.sort(key=lambda item: (item[0], item[1]))
     if not ranked:
         raise ValueError("no players have complete required skill attributes")
@@ -73,7 +82,8 @@ def make_profile(players: list[dict], spec: dict[str, tuple[str, ...]], excluded
     all_values = [entry[2] for entry in ranked]
     return {
         "player_count": len(ranked),
-        "ranking": "MEAN_OF_DECLARED_SKILLS_PER_PLAYER",
+        "ranking": "MEAN_OF_MONOTONIC_ABILITY_FIELDS_PER_PLAYER",
+        "ranking_skill_fields": [f"{group}.{name}" for group, name in ranking_fields],
         "quartile_cohort_size": cohort_size,
         "mean": averages(ranked),
         "median": {
