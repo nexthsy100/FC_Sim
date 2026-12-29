@@ -7491,7 +7491,7 @@ impl PlayerEventDispatcher {
         // shot key is stable across the strike and later SaveModel resolution.
         #[cfg(feature = "match-logs")]
         match_log_info!(
-            "SHOT_OUTCOME_INPUT shot_id={}:{} shooter={} minute={} shot_type={:?} distance={:.4} condition_pct={:.5} pressure5={} pressure10={} shot_clarity={:.5} has_clear_shot={} sprint={} gk_distance={:?} selection={:.5} execution={:.5} xg={:.5}",
+            "SHOT_OUTCOME_INPUT shot_id={}:{} shooter={} minute={} shot_type={:?} distance={:.4} condition_pct={:.5} pressure5={} pressure10={} pressure24={} shot_clarity={:.5} has_clear_shot={} sprint={} gk_distance={:?} finishing_skill={:.5} technique_skill={:.5} long_shot_skill={:.5} selection={:.5} execution={:.5} xg={:.5}",
             shoot_event_model.from_player_id,
             shoot_event_model.tick,
             shoot_event_model.from_player_id,
@@ -7501,10 +7501,14 @@ impl PlayerEventDispatcher {
             setup.condition_pct,
             setup.pressure_5u,
             setup.pressure_10u,
+            setup.pressure_24u,
             setup.shot_clarity,
             setup.has_clear_shot,
             setup.is_sprinting_or_recent_sprint,
             setup.gk_distance,
+            setup.finishing_skill,
+            setup.technique_skill,
+            setup.long_shot_skill,
             setup.profile.selection_skill,
             setup.profile.execution_skill,
             setup.profile.expected_xg(setup.horizontal_distance, setup.has_clear_shot),
