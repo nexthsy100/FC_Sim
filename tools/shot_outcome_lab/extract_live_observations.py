@@ -137,9 +137,9 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
 
 def self_test() -> None:
     lines = [
-        "INFO SHOT_OUTCOME_INPUT shot_id=7:100 shooter=7 minute=12 shot_type=FootOpenPlay distance=80 condition_pct=0.9 pressure5=1 pressure10=2 shot_clarity=0.8 has_clear_shot=true sprint=false gk_distance=Some(90) selection=0.5 execution=0.6 xg=0.2",
+        "INFO SHOT_OUTCOME_INPUT shot_id=7:100 shooter=7 minute=12 shot_type=FootOpenPlay distance=80 condition_pct=0.9 pressure5=1 pressure10=2 pressure24=3 shot_clarity=0.8 has_clear_shot=true sprint=false gk_distance=Some(90) finishing_skill=0.7 technique_skill=0.6 long_shot_skill=0.5 selection=0.5 execution=0.6 xg=0.2",
         "INFO SHOT_OUTCOME_SAVE shot_id=7:100 shooter=7 goalkeeper=9 minute=12 goalkeeper_condition_pct=0.8 goalkeeper_jadedness=0.1 ball_speed=3 reach_gap=2 reach=5 reach_ratio=0.4 ready=0.7 speed_penalty=0.1 settle=0.2 goalkeeper_skill=0.6 shooter_threat=0.5 environment_handling_delta=0 physics_save_probability=0.7 physics_roll=0.4 result=CONTACT_SAVE",
-        "INFO SHOT_OUTCOME_HANDLING shot_id=7:100 goalkeeper=9 result=HELD catch_probability=0.6 safe_parry_probability=0.2 spill_probability=0.2 p_catch=0.6 p_safe=0.8 outcome_roll=0.3",
+        "INFO SHOT_OUTCOME_HANDLING shot_id=7:100 goalkeeper=9 result=HELD shot_power_norm=0.2 reach_stretch=0.4 scaled_handling=0.55 scaled_concentration=0.6 scaled_punching=0.5 scaled_strength=0.55 scaled_reflexes=0.6 skid=1 appetite=0 lapse_probability=0.05 catch_probability=0.6 safe_parry_probability=0.2 spill_probability=0.2 p_catch=0.6 p_safe=0.8 outcome_roll=0.3",
     ]
     records = [record for line in lines if (record := parse_line(line))]
     result = aggregate(records, ["self-test.log"])
