@@ -93,6 +93,15 @@ func _run() -> void:
 	if not native_state is Dictionary:
 		_fail("native_payload_player_state_missing")
 		return
+	var expected_height := int(profile.get("height_cm", -1))
+	var expected_weight := int(profile.get("weight_kg", -1))
+	var payload_height := int(career_payload.get("height_cm", -1))
+	var payload_weight := int(career_payload.get("weight_kg", -1))
+	if payload_height != expected_height or payload_weight != expected_weight:
+		_fail("native_payload_body_measurement_mismatch")
+		return
+	print("[PlayerBodyPipeline] NATIVE_PAYLOAD_BODY_MATCH=PASS height_cm=", payload_height,
+		" weight_kg=", payload_weight)
 	var payload_skills: Dictionary = native_state.get("of_player_skills", {})
 	for group_name in skills:
 		if skills[group_name] is Dictionary:
@@ -153,7 +162,7 @@ func _run() -> void:
 		_fail("career_player_not_in_native_starting_xi")
 		return
 	print("[PlayerBodyPipeline] NATIVE_LINEUP_ACCEPTED=PASS career_player_selected=true simulation_started=false")
-	print("[PlayerBodyPipeline] NOTE native lineup preview confirms career identity and payload acceptance; it does not export Rust's final in-memory skill values.")
+	print("[PlayerBodyPipeline] NOTE native runtime emits CareerBodySkillRuntimeObject with final in-memory body values; verifier compares them against the saved profile.")
 	print("[PlayerBodyPipeline] RESULT=PASS skills_checked=", checked, " match_simulation=NOT_EXECUTED",
 		" training=NOT_EXECUTED persistent_player_state_mutated=false")
 	quit(0)
