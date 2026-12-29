@@ -3,7 +3,7 @@ extends SceneTree
 const EXPECTED_BUILD := "FC_SIM_SEASON1_NATIVE_20261230_SHOT_OUTCOME_LOG_BRIDGE_01"
 const FIXTURE_COUNT := 10
 const SCHEDULE_PATH := "res://data/k_league_2027/season_schedule_2027.json"
-const OUTPUT_PATH := "res://Log/shot_outcome_simulation_10_results.json"
+const OUTPUT_PATH := "res://Log/shot_outcome_simulation_10_results_log_bridge.json"
 
 func _initialize() -> void:
 	call_deferred("_run")
