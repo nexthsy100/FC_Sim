@@ -95,6 +95,7 @@ def audit(roster_path: Path, corpus_path: Path, matchups_path: Path) -> tuple[li
     if not goalkeepers:
         errors.append("runtime roster contains no goalkeepers")
     matchup_by_player = {}
+    unresolved_keeper_players = set()
     with matchups_path.open("r", encoding="utf-8-sig", newline="") as stream:
         for line_no, row in enumerate(csv.DictReader(stream), 2):
             pid = row.get("player_id", "")
@@ -104,17 +105,26 @@ def audit(roster_path: Path, corpus_path: Path, matchups_path: Path) -> tuple[li
             attacker = roster.get(pid)
             if not attacker or str(attacker.get("club_id")) != row.get("attacking_club_id"):
                 errors.append(f"matchup CSV line {line_no}: attacking player club mismatch")
-            keeper = roster.get(row.get("opponent_goalkeeper_id", ""))
-            if not keeper or str(keeper.get("position", "")).upper() != "GK":
-                errors.append(f"matchup CSV line {line_no}: opponent goalkeeper is not a runtime GK")
-            elif str(keeper.get("club_id")) != row.get("opponent_club_id"):
-                errors.append(f"matchup CSV line {line_no}: opponent goalkeeper club mismatch")
+            keeper_status = row.get("opponent_goalkeeper_status", "")
+            keeper_id = row.get("opponent_goalkeeper_id", "")
+            if keeper_status == "MATCHED_RUNTIME_ROSTER_GK":
+                keeper = roster.get(keeper_id)
+                if not keeper or str(keeper.get("position", "")).upper() != "GK":
+                    errors.append(f"matchup CSV line {line_no}: matched opponent goalkeeper is not a runtime GK")
+                elif str(keeper.get("club_id")) != row.get("opponent_club_id"):
+                    errors.append(f"matchup CSV line {line_no}: opponent goalkeeper club mismatch")
+            elif keeper_status in {"UNRESOLVED_SYNTHETIC_PLACEHOLDER", "LINEUP_GK_NOT_IN_RUNTIME_ROSTER"} and not keeper_id:
+                unresolved_keeper_players.add(pid)
+            else:
+                errors.append(f"matchup CSV line {line_no}: invalid goalkeeper status/id combination")
             if row.get("matchup_mode") != "FIRST_SCHEDULED_FIXTURE_REFERENCE_NOT_LIVE_MATCH":
                 errors.append(f"matchup CSV line {line_no}: unexpected matchup provenance")
             matchup_by_player[pid] = row
     missing_matchups = sorted(set(block_count) - set(matchup_by_player))
     if missing_matchups:
         blockers.append(f"{len(missing_matchups)} corpus players have no reference fixture/opponent-GK mapping.")
+    if unresolved_keeper_players.intersection(block_count):
+        blockers.append(f"{len(unresolved_keeper_players.intersection(block_count))} corpus players have an unresolved opponent goalkeeper in the provisional lineup/runtime roster.")
     report = {
         "roster_players": len(players),
         "roster_goalkeepers": len(goalkeepers),
@@ -123,6 +133,7 @@ def audit(roster_path: Path, corpus_path: Path, matchups_path: Path) -> tuple[li
         "unique_opportunity_keys": len(opportunity_keys),
         "reference_matchup_players": len(matchup_by_player),
         "corpus_players_missing_reference_matchup": len(missing_matchups),
+        "corpus_players_missing_reference_goalkeeper": len(unresolved_keeper_players.intersection(block_count)),
         "reference_matchup_mode": "FIRST_SCHEDULED_FIXTURE_REFERENCE_NOT_LIVE_MATCH",
         "expected_rows": len(block_count) * SCENARIOS_PER_PLAYER,
         "attacker_skill_missing_counts": dict(sorted(missing_skill_fields.items())),
