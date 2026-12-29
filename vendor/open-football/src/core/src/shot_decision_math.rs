@@ -31,8 +31,8 @@ impl Default for ShotDecisionParameters {
             shot_bar_base: 0.855,
             shot_settle_ms: 900_000,
             first_time_cost: 0.800,
-            stretch_cost: 0.450,
-            box_relief: 0.220,
+            stretch_cost: 0.350,
+            box_relief: 0.260,
             close_range_relief: 0.450,
             long_range_relief: 0.140,
             long_range_floor: 0.200,
@@ -370,7 +370,7 @@ mod tests {
     #[test]
     fn poise_matches_live_equation() {
         let actual = ShotDecisionMath::poise(0.4, 0.7, 0.2);
-        let expected = ((1.0_f32 - 0.4_f32 * 0.45_f32)
+        let expected = ((1.0_f32 - 0.4_f32 * 0.35_f32)
             * (0.80_f32 + 0.7_f32 * 0.20_f32)
             * (1.0_f32 - 0.2_f32 * 0.8_f32))
             .clamp(0.0_f32, 1.0_f32);
@@ -397,8 +397,8 @@ mod tests {
         let defaults = super::ShotDecisionParameters::default();
         let mut candidate = defaults;
         candidate.first_time_cost = 0.60;
-        candidate.stretch_cost = 0.35;
-        candidate.box_relief = 0.26;
+        candidate.stretch_cost = 0.30;
+        candidate.box_relief = 0.30;
         candidate.close_range_relief = 0.55;
         candidate.long_range_relief = 0.18;
         candidate.long_range_floor = 0.15;
