@@ -150,6 +150,60 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         let Some((origin, taker_id, spot)) = field.ball.untaken_set_piece() else {
             return;
         };
+        // Stage the complete dead-ball picture once, not just the
+        // opponents who violate a retreat rule. The shape planner chooses
+        // specialist stations (wall, penalty-area runners, throw options,
+        // goal-kick clearance); everyone without a special job holds the
+        // position they occupied when the whistle stopped play.
+        //
+        // Corners have their own role-aware planner above: its BoxAttacker
+        // stations intentionally transition into a run and must not be
+        // converted into static holds here.
+        if origin != PassOriginRestart::Corner {
+            let mut layout = RestartShape::plan(
+                origin,
+                &field.players,
+                taker_id,
+                spot,
+                field.size.width as f32,
+                field.size.height as f32,
+            );
+            for player in field.players.iter().filter(|player| {
+                player.id != taker_id
+                    && !player.off_pitch
+                    && player.set_piece_station.is_none()
+            }) {
+                if !layout.iter().any(|station| station.player_id == player.id) {
+                    layout.push(RestartStation {
+                        player_id: player.id,
+                        position: player.position,
+                    });
+                }
+            }
+            for station in layout {
+                if let Some(idx) = field.player_index(station.player_id) {
+                    let player = &mut field.players[idx];
+                    if player.set_piece_station.is_some() {
+                        continue;
+                    }
+                    let from = player.position;
+                    Self::snap_to_station(
+                        &mut player.position,
+                        &mut player.velocity,
+                        station.position,
+                    );
+                    player.set_piece_station = Some(station.position);
+                    #[cfg(feature = "match-logs")]
+                    println!(
+                        "[FC_Sim][RESTART_POSITION] event=SNAPPED origin={:?} player_id={} from_x={:.2} from_y={:.2} to_x={:.2} to_y={:.2}",
+                        origin, player.id, from.x, from.y, station.position.x, station.position.y,
+                    );
+                    #[cfg(not(feature = "match-logs"))]
+                    let _ = from;
+                }
+            }
+        }
+
         let mut stations = RestartShape::restraint(
             origin,
             &field.players,
