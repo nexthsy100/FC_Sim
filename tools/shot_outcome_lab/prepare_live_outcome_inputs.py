@@ -117,6 +117,13 @@ def prepare_shot(shot: dict) -> dict:
         name for name in SHOT_PROFILE_FIELDS
         if shot_profile[name] is None
     ]
+    missing_shot_context = []
+    if shot_profile["distance"] is None:
+        missing_shot_context.append("distance")
+    if shot_profile["has_clear_shot"] is None:
+        missing_shot_context.append("has_clear_shot")
+    if not shot_profile["shot_type"]:
+        missing_shot_context.append("shot_type")
     missing_save = [name for name in SAVE_FIELDS if save_inputs[name] is None]
     if save_inputs["physics_save_probability"] is None:
         missing_save.append("physics_save_probability")
@@ -202,9 +209,13 @@ def prepare_shot(shot: dict) -> dict:
             "has_save_model_event": bool(save),
             "has_handling_event": bool(handling),
             "missing_shot_profile_fields": missing_profile,
+            "missing_shot_context_fields": missing_shot_context,
             "missing_save_model_fields": missing_save,
             "missing_handling_fields": missing_handling,
-            "ready_for_save_model_audit": bool(save) and not missing_profile and not missing_save,
+            "ready_for_save_model_audit": bool(save) and not missing_profile and not missing_shot_context and not missing_save,
+            "ready_for_outcome_category": bool(save or block or miss or handling or fate) and (
+                blocked_fact is True or (blocked_fact is False and on_target_fact is not None)
+            ),
             "ready_for_handling_audit": bool(handling) and not missing_handling,
         },
         "source": "actual_match_log_events",
@@ -270,6 +281,8 @@ def self_test() -> None:
         ],
     })
     assert not incomplete["readiness"]["ready_for_save_model_audit"]
+    assert "distance" in incomplete["readiness"]["missing_shot_context_fields"]
+    assert not incomplete["readiness"]["ready_for_outcome_category"]
     assert incomplete["live_save_model_inputs"]["speed_penalty"] is None
     assert "execution_skill" in incomplete["readiness"]["missing_shot_profile_fields"]
     assert incomplete["live_handling_inputs"] is None
