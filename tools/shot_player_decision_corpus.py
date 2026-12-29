@@ -74,6 +74,15 @@ def build_scenarios(player: dict, state: dict) -> list[dict]:
                         )
                         stretched = sprint * (1.0 - body_control)
                         for gate in GATES:
+                            # Exercise the production release predicate with a physically
+                            # valid range. It requires 132u < distance <= comfortable.
+                            gate_distance_units = distance_units
+                            if gate == "RELEASE_ELIGIBLE" and comfortable > 132.0:
+                                gate_distance_units = min(max(distance_units, 133.0), comfortable)
+                            gate_skill = (
+                                skill if gate_distance_units == distance_units
+                                else skill_lab.calculate(skills, gate_distance_units, 0.0)
+                            )
                             if gate == "NO_OUTLET":
                                 outlet_available, outlet_goal_distance, outlet_unmarked, immediate_pressure = False, -1.0, False, False
                             elif gate == "BETTER_PLACED":
@@ -81,7 +90,7 @@ def build_scenarios(player: dict, state: dict) -> list[dict]:
                             elif gate == "MARKED_OUTLET":
                                 outlet_available, outlet_goal_distance, outlet_unmarked, immediate_pressure = True, max(0.0, distance_units * 0.50), False, False
                             elif gate == "RELEASE_ELIGIBLE":
-                                outlet_available, outlet_goal_distance, outlet_unmarked, immediate_pressure = True, max(0.0, distance_units - 1.0), False, True
+                                outlet_available, outlet_goal_distance, outlet_unmarked, immediate_pressure = True, gate_distance_units, False, True
                             elif gate == "BACKWARD_OUTLET":
                                 outlet_available, outlet_goal_distance, outlet_unmarked, immediate_pressure = True, distance_units + 24.0, False, True
                             else:  # NO_PRESSURE
@@ -97,16 +106,16 @@ def build_scenarios(player: dict, state: dict) -> list[dict]:
                                     "club_id": player.get("club_id", ""),
                                     "position": player.get("position", ""),
                                     "skill_source": derived["skill_source"],
-                                    "distance": distance_units,
-                                    "distance_m": distance_m,
+                                    "distance": gate_distance_units,
+                                    "distance_m": gate_distance_units / 8.0,
                                     "angle_clarity": angle,
                                     "angle_quality": 0.30 + 0.70 * angle,
                                     "corridor_clarity": 0.15 + 0.85 * angle,
                                     "reach": (
-                                        1.0 if distance_units <= derived["striking_range"] * 0.45
+                                        1.0 if gate_distance_units <= derived["striking_range"] * 0.45
                                         else max(
                                             1.0 - (
-                                                (distance_units - derived["striking_range"] * 0.45)
+                                                (gate_distance_units - derived["striking_range"] * 0.45)
                                                 / max(derived["striking_range"] * 0.55, 1.0)
                                             ) ** 1.6,
                                             0.70,
@@ -117,8 +126,8 @@ def build_scenarios(player: dict, state: dict) -> list[dict]:
                                     "first_time": first_time,
                                     "sight_cover": 1.0 - angle,
                                     "pressure": pressure,
-                                    "selection": skill["selection"],
-                                    "boldness": skill["boldness_neutral_context"],
+                                    "selection": gate_skill["selection"],
+                                    "boldness": gate_skill["boldness_neutral_context"],
                                     "risk": 0.50,
                                     "striking_range": derived["striking_range"],
                                     "shots_so_far": 0,
@@ -137,6 +146,14 @@ def build_scenarios(player: dict, state: dict) -> list[dict]:
                                     "immediate_pressure": immediate_pressure,
                                     "better_placed": False,
                                     "release_eligible": False,
+                                    "expected_release_eligible": (
+                                        gate == "RELEASE_ELIGIBLE"
+                                        and gate_distance_units > 132.0
+                                        and gate_distance_units <= comfortable
+                                        and immediate_pressure
+                                        and outlet_available
+                                        and outlet_goal_distance <= gate_distance_units
+                                    ),
                                 })
     return rows
 
@@ -175,6 +192,30 @@ def self_test() -> int:
     assert {row["gate_case"] for row in scenarios} == set(GATES)
     assert {row["outlet_available"] for row in scenarios} == {False, True}
     assert {row["immediate_pressure"] for row in scenarios} == {False, True}
+    release_rows = [row for row in scenarios if row["gate_case"] == "RELEASE_ELIGIBLE"]
+    assert any(row["expected_release_eligible"] for row in release_rows), (
+        "release-gate corpus must contain at least one physically eligible case"
+    )
+    assert all(
+        row["expected_release_eligible"] == (
+            row["distance"] > 132.0
+            and row["distance"] <= row["comfortable"]
+            and row["outlet_available"]
+            and row["outlet_goal_distance"] <= row["distance"]
+            and row["immediate_pressure"]
+        )
+        for row in release_rows
+    )
+    elite_source = {
+        "technical": {"finishing": 99, "long_shots": 99, "technique": 99, "first_touch": 99},
+        "mental": {"composure": 99, "decisions": 99, "flair": 99, "concentration": 99},
+        "physical": {"balance": 99, "agility": 99, "strength": 99},
+    }
+    elite_rows = build_scenarios({
+        "player_id": "release-self-test", "name": "Release Self Test",
+        "club_id": "TEST", "position": "FW", "source_attributes": elite_source,
+    }, {})
+    assert any(row["expected_release_eligible"] for row in elite_rows)
     print("[PASS] player skills change Selection, Execution and neutral Boldness")
     print("[PASS] engine distance units and player striking-range bounds")
     print("[PASS] 480-case matrix covers distances, pressure, first-time, sprint, gates and settle time")
@@ -207,10 +248,24 @@ def main() -> int:
             for row in rows:
                 stream.write(json.dumps(row, separators=(",", ":"), sort_keys=True) + "\n")
                 total += 1
+    release_rows = [row for row in []]
+    # Count gate eligibility from the generated corpus without retaining the full matrix.
+    release_eligible_count = 0
+    release_gate_count = 0
+    with output.open("r", encoding="utf-8") as verify_stream:
+        for line in verify_stream:
+            row = json.loads(line)
+            if row.get("gate_case") == "RELEASE_ELIGIBLE":
+                release_gate_count += 1
+                release_eligible_count += int(bool(row.get("expected_release_eligible")))
+    if release_eligible_count == 0:
+        raise ValueError("release-gate corpus contains no physically eligible opportunities")
     print(f"[PASS] REAL_PLAYERS={len(players)}")
     print(f"[PASS] SCENARIOS_PER_PLAYER={per_player}")
     print(f"[PASS] PLAYER_OPPORTUNITY_ROWS={total}")
     print(f"[INFO] CAREER_STATE_OVERRIDE={'YES' if args.states else 'NO'}")
+    print(f"[PASS] RELEASE_GATE_CASES={release_gate_count}")
+    print(f"[PASS] RELEASE_ELIGIBLE_CASES={release_eligible_count}")
     print(f"[INFO] SOURCE=RUNTIME_PLAYER_ATTRIBUTES")
     print(f"[INFO] MATCH_SIMULATION=NOT_RUN")
     print(f"[INFO] OUTPUT={output}")
