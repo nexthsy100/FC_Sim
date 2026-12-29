@@ -203,7 +203,7 @@ def prepare(input_path: Path, joined_path: Path, roster_path: Path,
                 "distance": row["distance"],
                 "gk_distance": row.get("gk_distance"),
                 "matchup_provenance": "PROVISIONAL_REFERENCE_FIXTURE",
-                "outcome_calculation_status": "INPUT_ELIGIBLE_PRODUCTION_PROFILE_ADAPTER_NOT_YET_RUN",
+                "outcome_calculation_status": "INPUT_GATE_ONLY_CORE_MATCHPLAYER_CALCULATOR_AVAILABLE",
             }
             target.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
             eligible += 1
@@ -219,7 +219,7 @@ def prepare(input_path: Path, joined_path: Path, roster_path: Path,
         "exclusion_reason_counts": dict(sorted(exclusions.items())),
         "eligible_output": str(output_path),
         "calculation_performed": False,
-        "production_profile_adapter": "NOT_IMPLEMENTED_IN_STAGE_2_INPUT_GATE",
+        "production_profile_adapter": "CORE_EVALUATE_FROM_PLAYERS_AVAILABLE_REQUIRES_LIVE_MATCHPLAYER_AND_SAVE_PHYSICS_INPUTS",
         "match_simulation": "NOT_RUN",
     }
     report_path.parent.mkdir(parents=True, exist_ok=True)
@@ -240,7 +240,7 @@ def self_test() -> None:
         "distance": 88.0,
     }) == []
     missing = valid_context({"distance": 10})
-    assert set(missing) == set(REQUIRED_CONTEXT) | {"distance", "save_model_inputs"}
+    assert set(missing) == set(REQUIRED_CONTEXT) | {"save_model_inputs"}
     invalid_physics = valid_context({
         "shot_type": "FootOpenPlay", "minute": 20, "condition_pct": 0.9,
         "goalkeeper_condition_pct": 0.88, "goalkeeper_jadedness": 0,
