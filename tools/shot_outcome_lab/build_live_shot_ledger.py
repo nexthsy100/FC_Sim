@@ -101,18 +101,21 @@ def keeper_action(result: str | None) -> str | None:
 def shot_is_on_target(shot: dict) -> bool:
     events = shot.get("raw_events", [])
     if any(
-        event.get("event") == "FATE" and event.get("outcome") in {"goal", "keeper"}
+        event.get("event") == "FATE" and event.get("outcome") == "goal"
         for event in events
     ):
         return True
+    save_events = [event for event in events if event.get("event") == "SAVE"]
+    if save_events and save_events[-1].get("on_frame") in {"true", "false"}:
+        return save_events[-1].get("on_frame") == "true"
     if any(
-        event.get("event") == "SAVE" and event.get("on_frame") == "true"
+        event.get("event") == "KEEPER_CONTACT"
+        and event.get("result", "").upper() in {"CATCH", "SCOOP", "PUNCH", "PARRY", "TIP", "SPILL", "BLOCK"}
         for event in events
     ):
         return True
     return any(
-        event.get("event") == "KEEPER_CONTACT"
-        and event.get("result", "").upper() in {"CATCH", "SCOOP", "PUNCH", "PARRY", "TIP", "SPILL", "BLOCK"}
+        event.get("event") == "FATE" and event.get("outcome") == "keeper"
         for event in events
     )
 
