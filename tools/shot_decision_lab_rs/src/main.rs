@@ -351,6 +351,14 @@ fn run() -> Result<(), String> {
         rows.push(parse_input(&value).map_err(|e| format!("{input_path}:{}: {e}", index + 1))?);
     }
     if rows.is_empty() { return Err("input contains no opportunity records".into()); }
+    let release_gate_inputs = rows.iter().filter(|(input, _, _)| input.release_eligible).count();
+    let better_placed_gate_inputs = rows.iter().filter(|(input, _, _)| input.better_placed).count();
+    if release_gate_inputs == 0 {
+        return Err("release gate coverage is zero; refusing to report an untested three-way decision lab".into());
+    }
+    println!("[PASS] RELEASE_GATE_ELIGIBLE_INPUTS={release_gate_inputs}");
+    println!("[PASS] BETTER_PLACED_GATE_INPUTS={better_placed_gate_inputs}");
+    println!("[INFO] HOLD_INPUTS={}", rows.len() - release_gate_inputs - better_placed_gate_inputs);
 
     let output = Path::new(&output_path);
     if let Some(parent) = output.parent() {
