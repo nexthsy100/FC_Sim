@@ -391,7 +391,7 @@ fn run() -> Result<(), String> {
         let shoot_rate = counts[0] as f64 * 100.0 / total;
         writeln!(
             writer,
-            "{},{:.3},{},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{},{:.3},{:.3},{},{},{},{},{},{},{},{:.2},{:.6},{:.6},{},{},{},{},{},{},{},{},{}",
+            "{},{:.3},{},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{},{:.3},{:.3},{},{},{},{},{},{},{},{:.2},{:.6},{:.6},{},{},{},{},{},{},{},{},{},{},{}",
             name, parameters.shot_bar_base, parameters.shot_settle_ms,
             parameters.first_time_cost, parameters.stretch_cost, parameters.box_relief,
             parameters.close_range_relief, parameters.long_range_relief, parameters.long_range_floor,
