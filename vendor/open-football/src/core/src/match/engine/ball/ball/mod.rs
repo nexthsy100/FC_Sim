@@ -1605,6 +1605,37 @@ impl Ball {
             .unwrap_or_default()
     }
 
+    /// Resolve the team side entitled to the next boundary restart.
+    ///
+    /// The recorded team ID is authoritative: it survives ownership release
+    /// and remains useful even when the touching player is no longer present
+    /// in the active player list. Player IDs and ownership are fallbacks for
+    /// older/incomplete touch records. Do not use Option::or on IDs before
+    /// resolving them: a stale Some(player_id) must not hide a valid fallback.
+    pub(crate) fn restart_last_touch_side(
+        &self,
+        players: &[MatchPlayer],
+    ) -> Option<PlayerSide> {
+        self.last_touch_team_id
+            .and_then(|team_id| players.iter().find(|p| p.team_id == team_id))
+            .and_then(|p| p.side)
+            .or_else(|| {
+                self.last_touch_player_id
+                    .and_then(|id| players.iter().find(|p| p.id == id))
+                    .and_then(|p| p.side)
+            })
+            .or_else(|| {
+                self.previous_owner
+                    .and_then(|id| players.iter().find(|p| p.id == id))
+                    .and_then(|p| p.side)
+            })
+            .or_else(|| {
+                self.current_owner
+                    .and_then(|id| players.iter().find(|p| p.id == id))
+                    .and_then(|p| p.side)
+            })
+    }
+
     /// Record a meaningful touch. Drives restart resolution. `controlled`
     /// distinguishes a clean reception from a deflection / failed save.
     pub fn record_touch(&mut self, player_id: u32, team_id: u32, tick: u64, controlled: bool) {
