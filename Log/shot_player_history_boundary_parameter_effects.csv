@@ -1,0 +1,12 @@
+parameter,comparison_value,opportunities,shoot_delta,pass_delta,hold_delta,decision_flips,mean_appetite_delta,mean_threshold_delta
+shot_bar_base,0.760,162,7,0,-7,7,0.000000,-0.037043
+shot_settle_ms,600000.000,162,0,0,0,0,0.000000,0.000000
+first_time_cost,0.600,162,5,0,-5,5,0.014147,0.000000
+stretch_cost,0.350,162,0,0,0,0,0.004459,0.000000
+box_relief,0.260,162,1,0,-1,1,0.000000,-0.019231
+close_range_relief,0.550,162,0,0,0,0,0.000000,0.000000
+long_range_relief,0.180,162,1,0,-1,1,0.000000,-0.010160
+long_range_floor,0.150,162,0,0,0,0,0.000000,0.000000
+history_start_shots,16.000,162,3,0,-3,3,0.013598,0.000000
+history_step_penalty,0.030,162,0,0,0,0,0.011577,0.000000
+history_floor,0.450,162,1,0,-1,1,0.006891,0.000000
