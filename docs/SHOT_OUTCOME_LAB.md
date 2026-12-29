@@ -12,6 +12,27 @@ Extend the 661-player / 480-scenario shot-decision experiment into an outcome ex
 - `ShootingEventBuilder::classify` / `open_play_kind` classify the actual strike using restart origin, rebound timing, ball height, goal distance, cutback state, opponent pressure and goal-lane raycast.
 - `ShotType::xg_multiplier` distinguishes headers, volleys, one-v-ones, cutbacks, rebounds, long shots and dead balls.
 
+## Average player profiles — faster population-level experiments
+
+The primary offline experiment now uses population profiles rather than requiring every shot opportunity to be paired with one specific attacker and one specific opponent goalkeeper.
+
+`tools/shot_outcome_lab/build_average_profiles.py` reads only the frozen runtime roster's real-player source attributes and creates separate attacker and goalkeeper populations:
+
+- Attacker pool: all real non-GK players with the complete declared shooting/mental/physical skill set.
+- Goalkeeper pool: all real GK players with the complete declared goalkeeper/technical/mental/physical skill set.
+- Each population exports the attribute-wise population mean and median.
+- The lower and upper cohorts are the bottom/top 25% of players ranked by their mean across monotonic ability fields; each output attribute is then averaged within that cohort.
+- Goalkeeper eccentricity is retained as a descriptive average but excluded from the ability ranking because it is a behavioural tendency, not a monotonic quality measure.
+- Incomplete players are excluded and counted; no missing attribute is imputed.
+
+This means the baseline, stronger-player and weaker-player profiles can be combined without mapping each attacker to one of the 21 unresolved provisional opponent-GK cases. Those unresolved mappings still matter for individual-player / individual-matchup analysis, but do not block population-profile construction.
+
+**Important scale boundary:** the exported source attributes remain on the roster's FM Blog 1–99 scale. They must not be passed directly into Open Football's 0–20 effective-skill readers. A verified conversion/adapter is required before the aggregate profile is consumed by production Rust shot math. The current profile builder is data aggregation, not a completed Outcome calculation.
+
+The mean-profile result is also not identical to the average of all individual player outcomes because the production shot and save formulas are nonlinear. The lab therefore treats the mean profile as the fast baseline and upper/lower quartile cohort profiles as sensitivity experiments. It does not claim that the baseline equals the population's mean conversion rate.
+
+The roster does not contain actual shot-time condition, pressure, trajectory, keeper reach, or SaveModel snapshots. Those context variables cannot be manufactured from player skill averages. They remain a separate live-input capture requirement; the old 317,280-row corpus is not backfilled with estimates.
+
 ## Reference fixture / goalkeeper mapping
 
 `tools/shot_outcome_lab/build_reference_matchups.py` maps every runtime roster player to the opponent goalkeeper in that club's first scheduled 2027 fixture, using `season_schedule_2027.json` and `provisional_team_lineups_review.json`.
@@ -22,7 +43,7 @@ The roster/lineup audit also found two unresolved opponent-goalkeeper cases:
 - `PAJU_FRONTIER`: the provisional XI uses synthetic placeholder `test_1`; the runtime roster has real GK candidates but no confirmed starter, so none is selected automatically.
 - `GIMCHEON_SANGMU`: the lineup references GK `2000010877`, but that player is absent from the runtime roster and the club has no runtime GK record.
 
-The builder retains these rows with an explicit unresolved status and an empty runtime goalkeeper ID. It does not substitute a random or highest-rated keeper. The audit reports how many corpus players are affected and keeps Outcome readiness blocked until the lineup/runtime data is resolved.
+The builder retains these rows with an explicit unresolved status and an empty runtime goalkeeper ID. It does not substitute a random or highest-rated keeper. The audit reports these as individual-matchup blockers. They do not block the average attacker/goalkeeper population profiles described above.
 
 ## Inputs still unavailable from static roster / fixture data
 
@@ -90,4 +111,4 @@ python tools/shot_outcome_lab/build_reference_matchups.py
 python tools/shot_outcome_lab/audit_inputs.py
 ```
 
-Missing live context is reported as `OUTCOME_READY=NO` / `BLOCKED`, not disguised as successful outcome simulation. No full match simulation, Godot launch, native rebuild, or main-branch merge is performed.
+Missing live context is reported as `OUTCOME_READY=NO` / `BLOCKED` for opportunity-level Outcome calculation. Average-profile readiness is reported separately and does not imply that an Outcome calculation has run. No full match simulation, Godot launch, native rebuild, or main-branch merge is performed.
