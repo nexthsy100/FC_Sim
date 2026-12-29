@@ -2199,26 +2199,6 @@ impl Ball {
         let lapsed = lapse_roll < lapse_probability;
         let howler_roll = context.rng.unit_f32();
         let howled = howler_roll < ActionLapse::HOWLER_SHARE;
-        // The one he should have saved and did not: the shot goes on,
-        // through him, and the error is his.
-        if lapsed && howled {
-            #[cfg(feature = "match-logs")]
-            match_log_info!(
-                "SHOT_OUTCOME_HANDLING shot_id={}:{} goalkeeper={} result=HOWLER lapse_probability={:.6} lapse_roll={:.6} howler_roll={:.6} appetite={:.5}",
-                self.last_shot_shooter_id.unwrap_or(0),
-                self.last_shot_struck_tick,
-                save.keeper.id,
-                lapse_probability,
-                lapse_roll,
-                howler_roll,
-                appetite,
-            );
-            #[cfg(feature = "match-logs")]
-            KeeperCensus::note_physics(SaveSettlement::Howler);
-            self.keeper_contact(save.keeper.id, KeeperResult::Miss);
-            events.add_player_event(PlayerEvent::Howler(save.keeper.id));
-            return None;
-        }
         let handling = SaveModel::handling_distribution(SaveHandlingInputs {
             shot_power_norm,
             reach_stretch,
@@ -2239,6 +2219,44 @@ impl Ball {
         #[cfg(feature = "match-logs")]
         let safe_share = handling.safe_share;
         let safe_parry_prob = handling.safe_parry_probability;
+
+        // The one he should have saved and did not: the shot goes on,
+        // through him, and the error is his. Capture the full handling
+        // input snapshot even for a howler so population averages are not
+        // biased by excluding lapse events.
+        if lapsed && howled {
+            #[cfg(feature = "match-logs")]
+            match_log_info!(
+                "SHOT_OUTCOME_HANDLING shot_id={}:{} goalkeeper={} result=HOWLER shot_power_norm={:.5} reach_stretch={:.5} hands={:.5} skid={:.5} hold_difficulty={:.5} scaled_handling={:.5} scaled_concentration={:.5} scaled_punching={:.5} scaled_strength={:.5} scaled_reflexes={:.5} appetite={:.5} lapse_probability={:.6} lapse_roll={:.6} lapsed={} howler_roll={:.6} catch_probability={:.6} safe_share={:.6} safe_parry_probability={:.6} spill_probability={:.6} p_catch=0.0 p_safe=0.0",
+                self.last_shot_shooter_id.unwrap_or(0),
+                self.last_shot_struck_tick,
+                save.keeper.id,
+                shot_power_norm,
+                reach_stretch,
+                hands,
+                skid,
+                hold_difficulty,
+                reach.scaled_handling,
+                reach.scaled_concentration,
+                reach.scaled_punching,
+                reach.scaled_strength,
+                reach.scaled_reflexes,
+                appetite,
+                lapse_probability,
+                lapse_roll,
+                lapsed,
+                howler_roll,
+                catch_prob,
+                safe_share,
+                safe_parry_prob,
+                handling.spill_probability,
+            );
+            #[cfg(feature = "match-logs")]
+            KeeperCensus::note_physics(SaveSettlement::Howler);
+            self.keeper_contact(save.keeper.id, KeeperResult::Miss);
+            events.add_player_event(PlayerEvent::Howler(save.keeper.id));
+            return None;
+        }
 
         let outcome_roll = context.rng.unit_f32();
         // A lapse is the save he should have held or pushed clear and
