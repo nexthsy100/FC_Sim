@@ -1,1 +1,9 @@
    Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 27s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/d1edf4bd296e4174\out\core-d1edf4bd296e4174.exe)
+
+running 1 test
+test r#match::engine::tests::goal_kick_tests::a_shot_that_goes_wide_is_staged_at_the_goal_kick_spot ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7399 filtered out; finished in 0.00s
+
