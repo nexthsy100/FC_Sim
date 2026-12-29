@@ -201,7 +201,9 @@ def evaluate_v2(row: dict, shot_bar_base: float, settle_ms: int) -> dict:
         "opportunity_key": row.get("opportunity_key", ""),
         "player_id": row.get("player_id", ""),
         "distance": distance,
+        "baseline_outcome": baseline_outcome,
         "outcome": outcome,
+        "flipped": outcome != baseline_outcome,
         "appetite": appetite,
         "threshold": threshold,
         "gap": appetite - threshold,
@@ -329,7 +331,7 @@ def run_interactive(_: argparse.Namespace) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--input", help="schema-v1 opportunity JSONL")
+    mode.add_argument("--input", help="schema-v1 snapshot or schema-v2 raw-input JSONL")
     mode.add_argument("--interactive", action="store_true", help="calculate one manually entered case")
     mode.add_argument("--self-test", action="store_true", help="run built-in calculation checks")
     parser.add_argument("--bars", default="0.760,0.820,0.900",
@@ -361,7 +363,7 @@ def main() -> int:
                 pass
             # Schema-v2 formula check: low poise / early-settle context.
             raw = {
-                "schema_version": 2, "distance": 120.0,
+                "schema_version": 2, "baseline_outcome": "HOLD", "distance": 120.0,
                 "angle_clarity": 0.8, "angle_quality": 0.8,
                 "corridor_clarity": 0.7, "reach": 1.0,
                 "stretched": 0.0, "physical_balance": 1.0,
