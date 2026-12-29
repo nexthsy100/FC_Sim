@@ -1053,13 +1053,27 @@ use open_football_core::{
 };
 use open_football_core::{forward_census::ForwardCensus, helper_diag, midfielder_census::MidfielderCensus, mid_run_diag::KeeperChaseDiag, time_band_diag};
 
+// Schedule-only fixture simulation does not need the per-player mapping and
+// runtime diagnostic stream. Keep those diagnostics enabled for live matches.
+thread_local! {
+    static FC_SIM_QUIET_SCHEDULE_LOGS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 #[cfg(any(feature = "standalone", test))]
 macro_rules! fc_print {
-    ($($arg:tt)*) => { println!($($arg)*); };
+    ($($arg:tt)*) => {
+        if !FC_SIM_QUIET_SCHEDULE_LOGS.with(|quiet| quiet.get()) {
+            println!($($arg)*);
+        }
+    };
 }
 #[cfg(not(any(feature = "standalone", test)))]
 macro_rules! fc_print {
-    ($($arg:tt)*) => { godot_print!($($arg)*); };
+    ($($arg:tt)*) => {
+        if !FC_SIM_QUIET_SCHEDULE_LOGS.with(|quiet| quiet.get()) {
+            godot_print!($($arg)*);
+        }
+    };
 }
 
 
@@ -3305,7 +3319,16 @@ fn run_scheduled_fixture_match_data(fixture_id: &str, match_date: &str, home_clu
     if !player_states.is_object() {
         return Err(String::from("Invalid FC_Sim player state payload: expected JSON object"));
     }
-    run_fixture_match_data_with_states(fixture_id, match_date, home_club_id, away_club_id, &player_states, false)
+    let previous_quiet = FC_SIM_QUIET_SCHEDULE_LOGS.with(|quiet| {
+        let previous = quiet.get();
+        quiet.set(true);
+        previous
+    });
+    let result = run_fixture_match_data_with_states(
+        fixture_id, match_date, home_club_id, away_club_id, &player_states, false
+    );
+    FC_SIM_QUIET_SCHEDULE_LOGS.with(|quiet| quiet.set(previous_quiet));
+    result
 }
 
 fn run_fixture_batch_match_data(fixtures_json: &str, player_states_json: &str) -> Result<String, String> {
