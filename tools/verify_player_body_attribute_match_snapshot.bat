@@ -18,7 +18,7 @@ echo [INFO] MATCH_SIMULATION=NOT_EXECUTED
 echo.
 echo ============================================================
 echo [20%%] STAGE=NATIVE_MATCH_PLAYER_SNAPSHOT_TEST
-echo [INFO] Career Player -> MatchPlayer 전달 및 실제 공중볼 도달 높이 계산을 검사합니다.
+echo [INFO] Career Player -> MatchPlayer 전달 및 실제 공중볼 도달 높이를 검사합니다.
 echo ============================================================
 pushd "%CD%\native"
 cargo test --lib career_player_body_attributes_reach_open_football_match_player_snapshot > "%TEST_LOG%" 2>&1
@@ -30,24 +30,15 @@ if errorlevel 1 goto snapshot_marker_failed
 
 echo.
 echo ============================================================
-echo [55%%] STAGE=OPEN_FOOTBALL_LIVE_DUEL_BODY_SKILL_TEST
-echo [INFO] 신체 A/B 조건에서 드리블, 공중볼/헤딩, 출발 가속 및 방향 전환 이동을 검증합니다.
+echo [55%%] STAGE=OPEN_FOOTBALL_LIVE_BODY_SKILL_TESTS
+echo [INFO] 신체 A/B 테스트만 각각 지정해 실행합니다. 관련 없는 테스트는 포함하지 않습니다.
 echo ============================================================
-cargo test --manifest-path "vendor\open-football\Cargo.toml" -p core body_ >> "%TEST_LOG%" 2>&1
-set "DUEL_RC=%ERRORLEVEL%"
-if not "%DUEL_RC%"=="0" goto duel_failed
-findstr /C:"body_derived_strength_balance_and_agility_change_live_duel_scores ... ok" "%TEST_LOG%" >nul
-if errorlevel 1 goto duel_marker_failed
-findstr /C:"body_derived_heading_jumping_strength_balance_change_live_aerial_duel_score ... ok" "%TEST_LOG%" >nul
-if errorlevel 1 goto duel_marker_failed
-findstr /C:"body_weight_ab_changes_repeated_live_dribble_duel_success_rate ... ok" "%TEST_LOG%" >nul
-if errorlevel 1 goto duel_marker_failed
-findstr /C:"body_measurement_ab_changes_aerial_duel_and_header_composites ... ok" "%TEST_LOG%" >nul
-if errorlevel 1 goto duel_marker_failed
-findstr /C:"body_acceleration_ab_changes_standing_start_distance ... ok" "%TEST_LOG%" >nul
-if errorlevel 1 goto duel_marker_failed
-findstr /C:"body_agility_ab_changes_braking_and_direction_change ... ok" "%TEST_LOG%" >nul
-if errorlevel 1 goto duel_marker_failed
+call :run_body_test body_derived_strength_balance_and_agility_change_live_duel_scores || goto duel_failed
+call :run_body_test body_derived_heading_jumping_strength_balance_change_live_aerial_duel_score || goto duel_failed
+call :run_body_test body_weight_ab_changes_repeated_live_dribble_duel_success_rate || goto duel_failed
+call :run_body_test body_measurement_ab_changes_aerial_duel_and_header_composites || goto duel_failed
+call :run_body_test body_acceleration_ab_changes_standing_start_distance || goto duel_failed
+call :run_body_test body_agility_ab_changes_braking_and_direction_change || goto duel_failed
 
 (
   echo FC_SIM CAREER BODY MATCH DECISION VERIFICATION
@@ -56,8 +47,9 @@ if errorlevel 1 goto duel_marker_failed
   echo RELEASE_DLL_REBUILD=NOT_REQUIRED
   echo GODOT_LAUNCH=NOT_REQUIRED
   echo MATCH_SIMULATION=NOT_EXECUTED
+  echo FILTER=EXACT_BODY_TEST_NAMES_ONLY
   echo SNAPSHOT_TEST_EXIT_CODE=%SNAPSHOT_RC%
-  echo LIVE_DUEL_TEST_EXIT_CODE=%DUEL_RC%
+  echo BODY_TESTS_EXIT_CODE=0
   echo.
   type "%TEST_LOG%"
 ) > "%LOG%"
@@ -66,15 +58,27 @@ echo.
 echo [100%%] PASS: CAREER_BODY_MATCH_DECISION_PATH_VERIFIED
 echo [PASS] height_cm=200 weight_kg=110 retained in MatchPlayer
 echo [PASS] body-adjusted jumping changes live aerial reach ceiling
-echo [PASS] body-derived strength/balance/agility/acceleration change live 1v1 duel score and beat probability
+echo [PASS] body-derived strength/balance/agility change live 1v1 duel score and beat probability
 echo [PASS] body-derived heading/jumping/strength/balance change live aerial duel score
 echo [PASS] 10,000 paired rolls measure body-weight impact on dribble attacker-win frequency
 echo [PASS] height/weight A/B deltas change aerial-duel and header-finish composites
 echo [PASS] acceleration 6 vs 18 changes first-second standing-start distance
 echo [PASS] agility 6 vs 18 changes braking and direction-change response
+echo [INFO] unrelated goal-kick tests are excluded from this focused body test batch
+echo [INFO] RELEASE_DLL_REBUILD=NOT_REQUIRED
 echo [INFO] MATCH_SIMULATION=NOT_EXECUTED
 echo LOG=%LOG%
 echo TEST_LOG=%TEST_LOG%
+exit /b 0
+
+:run_body_test
+set "BODY_TEST=%~1"
+echo [RUN] %BODY_TEST%
+cargo test --manifest-path "vendor\open-football\Cargo.toml" -p core "%BODY_TEST%" >> "%TEST_LOG%" 2>&1
+if errorlevel 1 exit /b 1
+findstr /C:"%BODY_TEST% ... ok" "%TEST_LOG%" >nul
+if errorlevel 1 exit /b 1
+echo [PASS] %BODY_TEST%
 exit /b 0
 
 :snapshot_failed
@@ -92,17 +96,10 @@ echo CAUSE: Expected MatchPlayer snapshot PASS marker is missing.
 goto show_failure
 
 :duel_failed
-set "FAIL_RC=%DUEL_RC%"
-echo FAILED STAGE: OPEN_FOOTBALL_LIVE_DUEL_BODY_SKILL_TEST
-echo EXIT_CODE: %DUEL_RC%
-echo CAUSE: Body-derived physical skills did not pass the Open Football live duel test.
-goto show_failure
-
-:duel_marker_failed
 set "FAIL_RC=1"
-echo FAILED STAGE: LIVE_DUEL_RESULT_MARKER
+echo FAILED STAGE: OPEN_FOOTBALL_LIVE_BODY_SKILL_TESTS
 echo EXIT_CODE: 1
-echo CAUSE: Expected live duel PASS marker is missing.
+echo CAUSE: An explicitly selected body A/B test failed or its PASS marker is missing.
 goto show_failure
 
 :show_failure
