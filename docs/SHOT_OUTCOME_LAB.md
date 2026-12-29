@@ -49,8 +49,8 @@ The resulting `shot_outcome_joined_opportunities.csv` contains the decision resu
 
 - The decision result is `SHOOT`; PASS/hold/non-shot decisions are not Outcome attempts.
 - The attacker exists in the runtime roster and has the required technical, mental and physical source attributes, plus the corpus skill snapshot.
-- The reference opponent goalkeeper is explicitly resolved to a runtime-roster GK on the opposing club, with the required goalkeeping attributes.
-- Shot distance and every required shot-time input are present and valid: shot type, minute, shooter condition, 5u/10u pressure counts, shot clarity, clear-shot flag, sprint/recent-sprint flag, and shot difficulty.
+- The reference opponent goalkeeper is explicitly resolved to a runtime-roster GK on the opposing club, with every source attribute read by `GoalkeeperSkillProfile` (goalkeeping, technical, mental and physical groups).
+- Shot distance and every required shot-time input are present and valid: shot type, minute, separate shooter and goalkeeper condition, goalkeeper jadedness, 5u/10u pressure counts, shot clarity, clear-shot flag, sprint/recent-sprint flag, and shot difficulty.
 - `gk_distance` is optional because `ShotSkillInputs` represents it as `Option<f32>`; it is preserved when supplied and is never invented.
 
 Every rejected opportunity is excluded individually. The report records counts by exact exclusion reason; a missing field does not cause a fallback value to be inserted. The output keeps both runtime source attributes and the per-opportunity attacker skill snapshot so a later production adapter can respect player-skill changes.
