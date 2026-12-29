@@ -52,6 +52,22 @@ def evaluate(row: dict, shot_bar_base: float) -> dict:
     if baseline_code not in OUTCOMES:
         raise ValueError(f"invalid outcome_code: {baseline_code!r}")
     appetite = number(row, "final_appetite")
+    # Reject mixed-tick aggregates: components must reconstruct the terminal
+    # threshold recorded for this exact opportunity before counterfactual use.
+    if "bar_level" in row and "final_threshold" in row:
+        baseline_level = number(row, "bar_level")
+        baseline_population = number(row, "bar_population")
+        baseline_shape = number(row, "bar_shape")
+        reconstructed = max(
+            baseline_shape * baseline_level * baseline_population,
+            LONG_RANGE_FLOOR * baseline_level * baseline_population,
+        )
+        terminal = number(row, "final_threshold")
+        if abs(reconstructed - terminal) > 0.00015:
+            raise ValueError(
+                "record is not replay-safe: captured bar components do not "
+                "reconstruct final_threshold (components may be from another tick)"
+            )
     threshold = threshold_for(row, shot_bar_base)
 
     # The shot-bar change only changes the appetite-vs-bar comparison.
@@ -156,6 +172,9 @@ def run_interactive(_: argparse.Namespace) -> int:
         "final_appetite": appetite,
         "bar_shape": shape,
         "bar_population": population,
+        "bar_level": DEFAULT_BASE / REFERENCE_BASE,
+        "final_threshold": max(shape * DEFAULT_BASE / REFERENCE_BASE * population,
+                               LONG_RANGE_FLOOR * DEFAULT_BASE / REFERENCE_BASE * population),
         "outcome_code": {v: k for k, v in OUTCOMES.items()}[baseline],
         "distance": 0.0,
     }
@@ -174,12 +193,34 @@ def main() -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--input", help="schema-v1 opportunity JSONL")
     mode.add_argument("--interactive", action="store_true", help="calculate one manually entered case")
+    mode.add_argument("--self-test", action="store_true", help="run built-in calculation checks")
     parser.add_argument("--bars", default="0.760,0.820,0.900",
                         help="comma-separated candidate shot_bar_base values")
     parser.add_argument("--output", default="Log/shot_decision_compare.csv",
                         help="CSV report path")
     args = parser.parse_args()
     try:
+        if args.self_test:
+            row = {
+                "schema_version": 1, "final_appetite": 0.50,
+                "bar_shape": 0.52, "bar_population": 1.0,
+                "bar_level": DEFAULT_BASE / REFERENCE_BASE,
+                "final_threshold": 0.82,
+                "outcome_code": 3, "distance": 80.0,
+            }
+            baseline = evaluate(row, DEFAULT_BASE)
+            assert baseline["outcome"] == "HOLD"
+            lower = evaluate(row, 0.760)
+            assert lower["outcome"] == "SHOOT" and lower["flipped"]
+            higher = evaluate(row, 0.900)
+            assert higher["outcome"] == "HOLD"
+            try:
+                validate_base(1.21)
+                raise AssertionError("out-of-range base was accepted")
+            except ValueError:
+                pass
+            print("[PASS] shot-bar formula, outcome flip, bounds")
+            return 0
         return run_interactive(args) if args.interactive else run_batch(args)
     except (OSError, ValueError, TypeError) as exc:
         print(f"[FAIL] {exc}", file=sys.stderr)
