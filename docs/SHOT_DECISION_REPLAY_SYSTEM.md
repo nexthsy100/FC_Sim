@@ -64,13 +64,13 @@ The report must distinguish a changed numeric threshold from an actual outcome f
 
 ## Parameter coverage
 
-Initial supported live settings:
-- `shot_bar_base`
-- `shot_settle_ms`
+Supported replay settings (schema v2):
+- `shot_bar_base`, `shot_settle_ms`
+- `first_time_cost`, `stretch_cost`
+- `box_relief`, `close_range_relief`, `long_range_relief`, `long_range_floor`
+- shot-history start count, per-shot penalty, and floor
 
-Before claiming a further internal constant is replayable, capture every raw input required to recompute its formula. In particular, a composite `poise` value alone is insufficient to test `FIRST_TIME_COST` or `STRETCH_COST`; the fixture must preserve first-time, stretched, and physical-balance inputs. Likewise, `situational` alone is insufficient to test the settle window unless the pre-settle value and elapsed-time progress are captured.
-
-Extend coverage only when the live and replay paths share the same pure calculation.
+Schema v2 already carries the raw first-time, stretched, physical-balance, distance, clock, and shots-so-far inputs. The Rust replay now passes profile values into the same pure production functions used by the live adapter. The adapter's current defaults remain unchanged; candidate profiles are offline counterfactuals only.
 
 ## Implementation stages
 
@@ -153,9 +153,9 @@ Schema-v2 comparisons hold the exact same opportunity inputs fixed across every 
 
 Important scope boundary: this is a replay of opportunities that have already reached the appetite-vs-bar roll. It does not generate new opportunities, reproduce upstream hard/sight rejection gates, compute the geometric sight inputs, or search the match grid for a new pass outlet. better_placed and release_eligible are captured booleans. Therefore this isolates decision-parameter effects on a fixed opportunity set; it is not a substitute for a final full-match validation.
 
-The Python implementation is a legacy provisional mirror and is not the parity authority. The pure calculation path has now been extracted into `vendor/open-football/src/core/src/shot_decision_math.rs`. The live `ForwardShot` adapter and the standalone Rust CLI both call this same `ShotDecisionMath` implementation for poise, urge, appetite, situational/settle factor, desire, shot-history penalty, range relief, threshold, and reached-roll outcome.
+The Python implementation is a legacy provisional mirror and is not the parity authority. The authoritative profile comparison is the Rust runner and its shared production math. The pure calculation path has now been extracted into `vendor/open-football/src/core/src/shot_decision_math.rs`. The live `ForwardShot` adapter and the standalone Rust CLI both call this same `ShotDecisionMath` implementation for poise, urge, appetite, situational/settle factor, desire, shot-history penalty, range relief, threshold, and reached-roll outcome.
 
-The standalone runner is `tools/shot_decision_lab_rs`; it reads schema-v2 JSONL and writes a deterministic candidate matrix CSV without starting a match. It deliberately accepts context values already resolved by the live adapter (for example `boldness`, `reach`, `bar_population`, `better_placed`, and `release_eligible`). It does not invent new opportunities or redo world/grid queries.
+The standalone runner is `tools/shot_decision_lab_rs`; it reads schema-v2 JSONL and writes a deterministic three-profile comparison CSV without starting a match. Run it with `--profiles all` to include all named profiles. It deliberately accepts context values already resolved by the live adapter (for example `boldness`, `reach`, `bar_population`, `better_placed`, and `release_eligible`). It does not invent new opportunities or redo world/grid queries.
 
 Run the combined verification with:
 
@@ -168,10 +168,29 @@ The verifier runs the legacy Python syntax/self-test for backwards compatibility
 
 The live engine and offline replay now share the same production functions in `core::shot_decision_math::ShotDecisionMath`. The engine retains world/context acquisition; the pure module owns the calculations that can be replayed from a fixed record. The standalone CLI links the same `core` crate instead of reimplementing the formulas in Python.
 
-The schema-v2 Rust replay supports the reached-roll appetite/bar decision and candidate changes to `shot_bar_base` and `shot_settle_ms`. Its input fixture must provide the exact context outputs used by the engine adapter, including the complete release-eligibility boolean. A baseline result in the fixture is used for flip reporting; it is not silently treated as a new engine run.
+The schema-v2 Rust replay supports all nine tuning groups above. The CLI compares three named profiles against the exact same opportunity rows: Open Football baseline (`0.785` shot bar), FC_Sim baseline (`0.820`), and the proposed candidate profile. It reports overall Shoot/Pass/Hold counts, flip types, baseline mismatches, mean appetite/threshold, and three distance bands. The FC_Sim profile is checked against each fixture's recorded baseline outcome. The candidate profile is an experimental hypothesis, not an automatically selected optimum.
 
 Completion criteria:
 - focused shared-math Rust tests pass;
 - the standalone Rust CLI compiles and replays the schema-v2 fixture;
 - candidate matrix is written to `Log\\shot_decision_shared.csv`;
 - no match simulation or native DLL rebuild is needed for the offline calculator.
+
+
+## Three-profile comparison — expanded tuning
+
+The Rust profile matrix applies these profiles to every row in the same fixture:
+
+| Parameter | Open Football | FC_Sim | Proposed candidate |
+|---|---:|---:|---:|
+| SHOT_BAR_BASE | 0.785 | 0.820 | 0.760 |
+| SHOT_SETTLE_MS | 900000 | 900000 | 600000 |
+| FIRST_TIME_COST | 0.800 | 0.800 | 0.600 |
+| STRETCH_COST | 0.450 | 0.450 | 0.350 |
+| BOX_RELIEF | 0.220 | 0.220 | 0.260 |
+| CLOSE_RANGE_RELIEF | 0.450 | 0.450 | 0.550 |
+| LONG_RANGE_RELIEF | 0.140 | 0.140 | 0.180 |
+| LONG_RANGE_FLOOR | 0.200 | 0.200 | 0.150 |
+| history start / step / floor | 14 / 0.040 / 0.350 | 14 / 0.040 / 0.350 | 16 / 0.030 / 0.450 |
+
+The candidate values are a first controlled experiment, not a claim that these settings are optimal. The example fixture currently contains only two synthetic opportunities; its CSV is a pipeline smoke-test result, not match-level evidence. Use a real captured match fixture before drawing conclusions about actual shot frequency.
