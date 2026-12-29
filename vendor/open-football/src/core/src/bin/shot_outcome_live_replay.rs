@@ -100,6 +100,14 @@ fn category_name(category: Option<ShotOutcomeCategory>) -> Option<&'static str> 
     }
 }
 
+fn save_physics_category(result: &str) -> Option<&'static str> {
+    match result {
+        "CONTACT_SAVE" => Some("SAVE"),
+        "BEATEN" => Some("GOAL"),
+        _ => None,
+    }
+}
+
 fn evaluate_record(record: &Value) -> Result<Value, String> {
     let profile_value = record.get("rust_shot_outcome_profile")
         .ok_or_else(|| "missing:rust_shot_outcome_profile".to_string())?;
@@ -133,7 +141,13 @@ fn evaluate_record(record: &Value) -> Result<Value, String> {
     let observed_save_probability = record.get("live_save_model_inputs")
         .and_then(|value| value.get("physics_save_probability"))
         .and_then(Value::as_f64);
+    let observed_save_physics_result = record.get("live_save_model_inputs")
+        .and_then(|value| value.get("save_result"))
+        .and_then(Value::as_str);
     let calculated_category = category_name(result.category);
+    let save_physics_category_match = observed_save_physics_result
+        .and_then(save_physics_category)
+        .map(|expected| calculated_category == Some(expected));
     Ok(json!({
         "status": "CALCULATED",
         "match_key": record.get("match_key"),
@@ -146,9 +160,12 @@ fn evaluate_record(record: &Value) -> Result<Value, String> {
         "actual_keeper_handling_result": observed.get("keeper_handling_result"),
         "observed_xg": observed_xg,
         "calculated_xg": result.xg,
+        "xg_delta": observed_xg.map(|value| result.xg as f64 - value),
         "observed_save_probability": observed_save_probability,
         "calculated_save_probability": result.save_probability,
         "save_probability_delta": observed_save_probability.map(|value| result.save_probability as f64 - value),
+        "observed_save_physics_result": observed_save_physics_result,
+        "save_physics_category_match": save_physics_category_match,
         "calculated_conditional_category": calculated_category,
         "deflection_probability": result.deflection_probability,
         "expected_deflection_probability": result.expected_deflection_probability,
@@ -165,6 +182,12 @@ fn evaluate_record(record: &Value) -> Result<Value, String> {
 }
 
 fn self_test() -> Result<(), String> {
+    if save_physics_category("CONTACT_SAVE") != Some("SAVE")
+        || save_physics_category("BEATEN") != Some("GOAL")
+        || save_physics_category("UNKNOWN").is_some()
+    {
+        return Err("observed SaveModel result mapping failed".to_string());
+    }
     let profile = json!({
         "selection_skill": 0.5, "execution_skill": 0.6, "composure_skill": 0.6,
         "body_control": 0.7, "placement_skill": 0.6, "power_skill": 0.6,
@@ -204,6 +227,7 @@ fn self_test() -> Result<(), String> {
     if result.get("calculated_save_probability").and_then(Value::as_f64).is_none() {
         return Err("self-test did not produce save probability".to_string());
     }
+    println!("[PASS] observed SaveModel CONTACT_SAVE/BEATEN results map to physics-stage categories");
     println!("[PASS] observed shot profile and live SaveModel inputs call production ShotOutcomeMath");
     println!("[PASS] fixed observed outcome roll is reused; match RNG is not consumed");
     println!("[PASS] xG, save probability, conditional outcome and handling distribution emitted");
