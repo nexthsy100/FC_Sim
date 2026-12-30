@@ -1,4 +1,4 @@
-name: FC_Sim 30 Real Match Outcome Lab
+name: FC_Sim 90 Real Match Outcome Lab
 
 on:
   push:
@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: fc-sim-outcome-simulation-30
+  group: fc-sim-outcome-simulation-90
   cancel-in-progress: false
 
 jobs:
@@ -134,7 +134,7 @@ jobs:
           first_path.write_text(json.dumps(combined, indent="\t") + "\n")
           print("[PASS] NINETY_DISTINCT_REAL_FIXTURES offsets=0,30,60")
           PY
-                    HALFTIME_COUNT="$(grep -c "stage=HALFTIME_MOVEMENT_COMPLETE" Log/shot_outcome_simulation_30_godot.log || true)"
+          HALFTIME_COUNT="$(grep -c "stage=HALFTIME_MOVEMENT_COMPLETE" Log/shot_outcome_simulation_30_godot.log || true)"
           SECOND_HALF_COUNT="$(grep -c "stage=SECOND_HALF_STARTED" Log/shot_outcome_simulation_30_godot.log || true)"
           FINISHED_COUNT="$(grep -c "stage=ENGINE_PLAY_RETURN" Log/shot_outcome_simulation_30_godot.log || true)"
           echo "[INFO] HALFTIME_COMPLETE=$HALFTIME_COUNT SECOND_HALF_STARTED=$SECOND_HALF_COUNT MATCH_ENGINE_RETURN=$FINISHED_COUNT"
