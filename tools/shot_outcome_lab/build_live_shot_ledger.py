@@ -14,8 +14,9 @@ from pathlib import Path
 import tempfile
 
 EVENT_RE = re.compile(
-    r"\bSHOT_OUTCOME_(INPUT|SAVE|DEFLECTION|HANDLING|KEEPER_CONTACT|FATE|BLOCK|MISS)\s+(.*)"
+    r"\bSHOT_OUTCOME_(INPUT|SAVE|DEFLECTION|HANDLING|KEEPER_CONTACT|FATE|BLOCK|MISS|CREDIT|KEEPER_FACED)\s+(.*)"
 )
+BLOCK_CREDIT_RE = re.compile(r"\bSHOT_OUTCOME_BLOCK_CREDIT\s+(.*)")
 PAIR_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)")
 FIXTURE_RE = re.compile(r"\[FC_Sim\]\[MatchSetup\]\s+fixture_id=([^\s]+)")
 
@@ -29,6 +30,16 @@ def parse_event(line: str) -> dict | None:
     if not shot_id:
         return None
     return {"event": match.group(1), **fields}
+
+
+def parse_block_credit(line: str) -> dict | None:
+    match = BLOCK_CREDIT_RE.search(line)
+    if not match:
+        return None
+    fields = dict(PAIR_RE.findall(match.group(1)))
+    if not fields.get("player"):
+        return None
+    return {"event": "BLOCK_CREDIT", **fields}
 
 
 def resolve_goalkeeper_id(save: dict, handling: dict, contact: dict, fate: dict, inputs: dict) -> str | None:
@@ -49,6 +60,11 @@ def resolve_goalkeeper_id(save: dict, handling: dict, contact: dict, fate: dict,
 
 def classify(events: list[dict]) -> str:
     names = {event["event"] for event in events}
+    credits = [e for e in events if e["event"] == "CREDIT"]
+    if any(e.get("outcome") == "GOAL" for e in credits):
+        return "GOAL"
+    if any(e.get("outcome") == "SAVE" for e in credits):
+        return "SAVE"
     misses = [e for e in events if e["event"] == "MISS"]
     blocks = [e for e in events if e["event"] == "BLOCK"]
     handling = [e for e in events if e["event"] == "HANDLING"]
@@ -100,6 +116,9 @@ def keeper_action(result: str | None) -> str | None:
 
 def shot_is_on_target(shot: dict) -> bool:
     events = shot.get("raw_events", [])
+    credits = [event for event in events if event.get("event") == "CREDIT"]
+    if credits:
+        return any(event.get("outcome") in {"GOAL", "SAVE"} for event in credits)
     if any(
         event.get("event") == "FATE" and event.get("outcome") == "goal"
         for event in events
@@ -127,17 +146,38 @@ def build_player_outcome_statistics(shots: list[dict]) -> dict:
         keeper = shot.get("goalkeeper_id")
         blocker = shot.get("blocker_id")
         on_target = shot_is_on_target(shot)
+        credits = [event for event in shot.get("raw_events", []) if event.get("event") == "CREDIT"]
+        faced_events = [event for event in shot.get("raw_events", []) if event.get("event") == "KEEPER_FACED"]
         if shooter:
             stats[str(shooter)]["shots_total"] += int("INPUT" in shot["observed_events"])
             stats[str(shooter)]["shots_on_target"] += int(on_target)
             stats[str(shooter)]["goals"] += int(shot["actual_result"] == "GOAL")
             stats[str(shooter)]["off_target"] += int(shot["actual_result"] == "OFF_TARGET")
             stats[str(shooter)]["shots_blocked"] += int(shot["actual_result"] == "BLOCK")
-        if blocker and shot["actual_result"] == "BLOCK":
-            stats[str(blocker)]["blocks"] += 1
-        if keeper:
+        # Explicit credit events are the authoritative source for SOT,
+        # goals, saves and keeper-facing counts. Keep legacy inference only
+        # for historical logs that predate the credit bridge.
+        if credits:
+            for credit in credits:
+                credit_shooter = credit.get("shooter")
+                credit_keeper = credit.get("goalkeeper")
+                if credit.get("outcome") == "GOAL" and credit_shooter not in (None, "", "0"):
+                    stats[str(credit_shooter)]["shots_on_target"] += 1
+                    stats[str(credit_shooter)]["goals"] += 1
+                elif credit.get("outcome") == "SAVE":
+                    if credit_shooter not in (None, "", "0"):
+                        stats[str(credit_shooter)]["shots_on_target"] += 1
+                    if credit_keeper not in (None, "", "0"):
+                        stats[str(credit_keeper)]["shots_faced"] += 1
+                        stats[str(credit_keeper)]["saves"] += 1
+        elif keeper:
             stats[str(keeper)]["shots_faced"] += int(on_target)
             stats[str(keeper)]["saves"] += int(shot["actual_result"] == "SAVE")
+        for faced in faced_events:
+            faced_keeper = faced.get("goalkeeper")
+            if faced_keeper not in (None, "", "0"):
+                stats[str(faced_keeper)]["shots_faced"] += 1
+        if keeper:
             action = shot.get("keeper_action")
             if action:
                 stats[str(keeper)][action.lower()] += 1
@@ -156,6 +196,7 @@ def build_player_outcome_statistics_by_fixture(shots: list[dict]) -> dict:
 
 def build_ledger(paths: list[Path]) -> dict:
     by_shot: dict[tuple[str, str, str], list[dict]] = defaultdict(list)
+    player_blocks_by_fixture: dict[str, Counter] = defaultdict(Counter)
     used_files = []
     for path in paths:
         if not path.is_file():
@@ -168,6 +209,11 @@ def build_ledger(paths: list[Path]) -> dict:
                 fixture_match = FIXTURE_RE.search(line)
                 if fixture_match:
                     current_fixture_id = fixture_match.group(1)
+                block_credit = parse_block_credit(line)
+                if block_credit is not None:
+                    block_credit["source_file"] = source_file
+                    block_credit["fixture_id"] = current_fixture_id
+                    player_blocks_by_fixture[str(current_fixture_id or "UNKNOWN_FIXTURE")][str(block_credit["player"])] += 1
                 event = parse_event(line)
                 if event is not None:
                     event["source_file"] = source_file
@@ -184,6 +230,8 @@ def build_ledger(paths: list[Path]) -> dict:
         saves = [e for e in events if e["event"] == "SAVE"]
         handling = [e for e in events if e["event"] == "HANDLING"]
         contacts = [e for e in events if e["event"] == "KEEPER_CONTACT"]
+        credits = [e for e in events if e["event"] == "CREDIT"]
+        keeper_faced = [e for e in events if e["event"] == "KEEPER_FACED"]
         fates = [e for e in events if e["event"] == "FATE"]
         blocks = [e for e in events if e["event"] == "BLOCK"]
         misses = [e for e in events if e["event"] == "MISS"]
@@ -192,6 +240,9 @@ def build_ledger(paths: list[Path]) -> dict:
         contact_event = contacts[-1] if contacts else {}
         fate = fates[-1] if fates else {}
         goalkeeper_id = resolve_goalkeeper_id(save, handling_event, contact_event, fate, inputs)
+        if not goalkeeper_id:
+            goalkeeper_id = next((e.get("goalkeeper") for e in reversed(credits + keeper_faced)
+                                  if e.get("goalkeeper") not in (None, "", "0")), None)
         save_goalkeeper_id = save.get("goalkeeper") or None
         handling_goalkeeper_id = handling_event.get("goalkeeper") or None
         contact_goalkeeper_id = contact_event.get("goalkeeper") or None
@@ -241,14 +292,30 @@ def build_ledger(paths: list[Path]) -> dict:
         })
 
     result_counts = Counter(shot["actual_result"] for shot in shots)
+    player_stats_by_fixture = build_player_outcome_statistics_by_fixture(shots)
+    for fixture_id, block_counts in player_blocks_by_fixture.items():
+        fixture_stats = player_stats_by_fixture.setdefault(fixture_id, {})
+        for player_id, count in block_counts.items():
+            player_stats = fixture_stats.setdefault(player_id, {})
+            player_stats["blocks"] = count
+    player_stats_all = build_player_outcome_statistics(shots)
+    all_block_counts: Counter = Counter()
+    for block_counts in player_blocks_by_fixture.values():
+        all_block_counts.update(block_counts)
+    for player_id, count in all_block_counts.items():
+        player_stats_all.setdefault(player_id, {})["blocks"] = count
     return {
         "schema_version": 1,
         "source_files": used_files,
         "shot_count": len(shots),
         "result_counts": dict(sorted(result_counts.items())),
         "shots": shots,
-        "player_outcome_statistics": build_player_outcome_statistics(shots),
-        "player_outcome_statistics_by_fixture": build_player_outcome_statistics_by_fixture(shots),
+        "player_outcome_statistics": player_stats_all,
+        "player_outcome_statistics_by_fixture": player_stats_by_fixture,
+        "player_block_credit_counts_by_fixture": {
+            fixture_id: dict(sorted(counts.items()))
+            for fixture_id, counts in sorted(player_blocks_by_fixture.items())
+        },
         "data_policy": {
             "join_key": "source_file+fixture_id+shot_id",
             "fixture_id_source": "[FC_Sim][MatchSetup] fixture_id marker in the original match log",
@@ -265,6 +332,9 @@ def self_test() -> None:
         "INFO SHOT_OUTCOME_SAVE shot_id=10:100 shooter=10 goalkeeper=90 minute=12 result=CONTACT_SAVE",
         "INFO SHOT_OUTCOME_HANDLING shot_id=10:100 goalkeeper=90 result=HELD",
         "INFO SHOT_OUTCOME_FATE shot_id=10:100 shooter=10 goalkeeper=90 tick=180 minute=12 outcome=keeper",
+        "INFO SHOT_OUTCOME_CREDIT shot_id=11:110 shooter=11 goalkeeper=90 outcome=GOAL source=GOAL_STAT_CREDIT",
+        "INFO SHOT_OUTCOME_KEEPER_FACED shot_id=11:110 shooter=11 goalkeeper=90 outcome=GOAL_CONCEDED",
+        "INFO SHOT_OUTCOME_BLOCK_CREDIT player=91 tick=480 x=2.0 y=3.0",
         "INFO SHOT_OUTCOME_INPUT shot_id=11:110 shooter=11 minute=20 shot_type=Header",
         "INFO SHOT_OUTCOME_FATE shot_id=11:110 shooter=11 goalkeeper=0 tick=250 minute=20 outcome=goal",
         "INFO SHOT_OUTCOME_INPUT shot_id=12:120 shooter=12 minute=30 shot_type=Volley",
@@ -282,6 +352,9 @@ def self_test() -> None:
             by_shot[event["shot_id"]].append(event)
     assert classify(by_shot["10:100"]) == "SAVE"
     assert classify(by_shot["11:110"]) == "GOAL"
+    assert classify([{"event": "CREDIT", "outcome": "GOAL"}]) == "GOAL"
+    assert classify([{"event": "CREDIT", "outcome": "SAVE"}]) == "SAVE"
+    assert parse_block_credit("INFO SHOT_OUTCOME_BLOCK_CREDIT player=91 tick=480 x=2 y=3")["player"] == "91"
     assert classify(by_shot["12:120"]) == "OFF_TARGET"
     assert classify(by_shot["13:130"]) == "BLOCK"
     assert classify([{"event": "MISS"}, {"event": "BLOCK"}]) == "BLOCK"
@@ -321,6 +394,19 @@ def self_test() -> None:
     assert sample_player_stats["90"]["shots_faced"] == 2
     assert sample_player_stats["90"]["saves"] == 1
     assert sample_player_stats["90"]["punch"] == 1
+    explicit_credit_stats = build_player_outcome_statistics([{
+        "shooter_id": "11", "goalkeeper_id": "90",
+        "actual_result": "GOAL", "observed_events": ["INPUT"],
+        "raw_events": [
+            {"event": "INPUT"},
+            {"event": "CREDIT", "outcome": "GOAL", "shooter": "11", "goalkeeper": "0"},
+            {"event": "KEEPER_FACED", "outcome": "GOAL_CONCEDED", "goalkeeper": "90"},
+        ],
+        "keeper_action": None,
+    }])
+    assert explicit_credit_stats["11"]["shots_on_target"] == 1
+    assert explicit_credit_stats["11"]["goals"] == 1
+    assert explicit_credit_stats["90"]["shots_faced"] == 1
     with tempfile.TemporaryDirectory() as directory:
         first = Path(directory) / "match_1.txt"
         second = Path(directory) / "match_2.txt"
