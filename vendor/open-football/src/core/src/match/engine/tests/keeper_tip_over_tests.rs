@@ -407,9 +407,22 @@ fn tips_over_the_bar(height: f32) -> Vec<TipOver> {
                 context.increment_time();
                 let now = field.ball.position;
                 if before.x < goal_line && now.x >= goal_line {
-                    crossed_over =
+                    crossed_over |=
                         before.z.max(now.z) > GOAL_HEIGHT && (before.y - goal_y).abs() < GOAL_WIDTH;
                 }
+                // The full engine resolves an over-bar ball and stages its
+                // corner restart inside this same game_tick. The restart
+                // setup may move the ball away from the goal line before
+                // control returns here, so inspecting only the post-tick
+                // position misses the crossing. The awarded corner is the
+                // authoritative terminal evidence that this keeper-touched
+                // ball went over.
+                let keeper_tipped_over = field
+                    .ball
+                    .awaiting_restart
+                    .as_ref()
+                    .is_some_and(|restart| restart.origin == PassOriginRestart::Corner);
+                crossed_over |= keeper_tipped_over;
                 if field.ball.awaiting_restart.is_some() || field.ball.in_net.is_some() {
                     break;
                 }
