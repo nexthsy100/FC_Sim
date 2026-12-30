@@ -101,6 +101,7 @@ def prepare_shot(shot: dict) -> dict:
     deflection = latest(shot, "DEFLECTION")
     handling = latest(shot, "HANDLING")
     contact = latest(shot, "KEEPER_CONTACT")
+    save_path_event = latest(shot, "SAVE_PATH")
     block = latest(shot, "BLOCK")
     fate = latest(shot, "FATE")
     miss = latest(shot, "MISS")
@@ -301,6 +302,7 @@ def prepare_shot(shot: dict) -> dict:
         "live_save_observations": save_observations if save else None,
         "live_body_save_observations": body_save_observations,
         "live_deflection_observations": deflection_observations,
+        "live_save_path_observation": save_path_event or None,
         "attacker_condition_pct": number(strike, "condition_pct"),
         "attacker_source_skills": {
             "finishing": number(strike, "finishing_skill"),
@@ -357,6 +359,7 @@ def prepare_shot(shot: dict) -> dict:
             "has_deflection_event": bool(deflection),
             "has_handling_event": bool(handling),
             "has_keeper_contact_event": bool(contact),
+            "has_save_path_event": bool(save_path_event),
             "missing_shot_profile_fields": missing_profile,
             "missing_shot_context_fields": missing_shot_context,
             "missing_shot_identity_fields": missing_shot_identity,
