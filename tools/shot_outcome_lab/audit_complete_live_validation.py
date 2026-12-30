@@ -194,6 +194,12 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
                 if body_shooter not in (None, "", "0") and str(body_shooter) != str(shot.get("shooter_id")):
                     errors.append(f"KeeperBody save shooter ID differs from the original strike: {k}")
                 body_observations = input_row.get("live_body_save_observations") or {}
+                body_replay = replay_row.get("keeper_body_replay") or {}
+                if body_replay.get("status") != "MATCH":
+                    errors.append(
+                        f"KeeperBody physical replay did not match the captured rebound snapshot: "
+                        f"{body_replay.get('status')!r}: {k}"
+                    )
                 for field in BODY_SAVE_NUMERIC_FIELDS:
                     if body_observations.get(field) is None:
                         errors.append(f"KeeperBody save is missing observed contact/profile field {field}: {k}")
@@ -417,6 +423,7 @@ def self_test() -> None:
     replay.append({
         "match_key": f"{body_source}::{body_fixture}", "fixture_id": body_fixture,
         "shot_id": body_shot_id, "status": "OBSERVED_ONLY",
+        "keeper_body_replay": {"status": "MATCH", "position_delta": 0.0, "velocity_delta": 0.0},
     })
     # A SaveModel roll may be BEATEN and the later KeeperBody collision may
     # still keep the on-frame shot out. Preserve both facts and replay only
@@ -450,6 +457,7 @@ def self_test() -> None:
     replay.append({
         "match_key": f"{mixed_source}::{mixed_fixture}", "fixture_id": mixed_fixture,
         "shot_id": mixed_shot_id, "status": "CALCULATED",
+        "keeper_body_replay": {"status": "MATCH", "position_delta": 0.0, "velocity_delta": 0.0},
         "save_physics_category_match": True, "save_probability_delta": 0.000001, "xg_delta": 0.000001,
         "deflection_probability": 0.2,
     })
