@@ -518,15 +518,22 @@ pub struct Ball {
     /// label. Carrying the outcome makes the table say what happened.
     pub pending_save_site: u8,
 
-    /// Exact save-path observation retained until the save credit is
-    /// delivered. This is either the SaveModel roll or an independent
-    /// KeeperBody contact record; it is emitted again at credit time so the
-    /// ledger cannot lose the evidence if the match-log stream drops a line.
+    /// Exact SaveModel roll retained until a credited save is delivered.
+    /// Re-emitted at credit time so the ledger can recover a dropped log line.
     #[cfg(feature = "match-logs")]
     pub pending_save_observation_log: Option<String>,
-    /// Original strike key paired with the retained save-path observation.
+    /// Exact independent KeeperBody contact observation, if that path saved it.
+    #[cfg(feature = "match-logs")]
+    pub pending_save_body_log: Option<String>,
+    /// Original strike key paired with the retained save-path observations.
     #[cfg(feature = "match-logs")]
     pub pending_save_observation_shot_id: Option<(u32, u64)>,
+    /// Handling decision made by the SaveModel path, retained for credit-time recovery.
+    #[cfg(feature = "match-logs")]
+    pub pending_save_handling_log: Option<String>,
+    /// Deflection roll/result retained when a beaten shot is later credited as a save.
+    #[cfg(feature = "match-logs")]
+    pub pending_save_deflection_log: Option<String>,
     /// Committed keeper contact paired with the pending save-path observation.
     #[cfg(feature = "match-logs")]
     pub pending_save_contact_log: Option<String>,
@@ -1918,6 +1925,18 @@ impl Ball {
         // ball starts it from scratch.
         self.goal_kick_run_up = None;
         self.goal_kick_long = false;
+        #[cfg(feature = "match-logs")]
+        if self.pending_save_credit.is_none() {
+            // A save-path observation may outlive the in-flight shot only
+            // while a credit is waiting for apply_pending_save_credit.
+            // Without a pending credit, this dead-ball boundary retires it.
+            self.pending_save_observation_log = None;
+            self.pending_save_body_log = None;
+            self.pending_save_observation_shot_id = None;
+            self.pending_save_handling_log = None;
+            self.pending_save_deflection_log = None;
+            self.pending_save_contact_log = None;
+        }
     }
 
     /// Soft invariant check on the ball's lifecycle flags. Returns the
@@ -2242,6 +2261,15 @@ impl Ball {
         self.last_release_from_hands = false;
         self.held_in_hands = false;
         self.last_touch_was_deliberate_kick = false;
+        #[cfg(feature = "match-logs")]
+        if self.pending_save_credit.is_none() {
+            self.pending_save_observation_log = None;
+            self.pending_save_body_log = None;
+            self.pending_save_observation_shot_id = None;
+            self.pending_save_handling_log = None;
+            self.pending_save_deflection_log = None;
+            self.pending_save_contact_log = None;
+        }
     }
 }
 
