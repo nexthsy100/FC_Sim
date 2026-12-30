@@ -148,12 +148,12 @@ def self_test() -> None:
             ],
         }]
     }
-    result = compare(ledger, native)
     ledger["goal_score_by_fixture"] = {"fixture-1": {"home_score": 0, "away_score": 1}}
     ledger["goal_events"] = [{"fixture_id": "fixture-1", "event": "OWN_GOAL", "scorer_id": "90", "goal_side": "Home"}]
     ledger["goal_event_counts"] = {"GOAL": 0, "OWN_GOAL": 1}
     native["fixtures"][0]["home_score"] = 0
     native["fixtures"][0]["away_score"] = 1
+    result = compare(ledger, native)
     assert result["status"] == "PASS"
     assert result["scoreline_mismatch_count"] == 0
     assert result["goal_event_counts"]["OWN_GOAL"] == 1
