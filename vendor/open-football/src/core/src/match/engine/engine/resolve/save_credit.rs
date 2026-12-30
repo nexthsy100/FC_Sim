@@ -37,8 +37,8 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         #[cfg(feature = "match-logs")]
         {
             if let Some(snapshot) = field.ball.pending_save_observation_log.take() {
-                // Re-emit the exact physics snapshot at credit delivery. This
-                // is the original shot key and values, never a reconstruction.
+                // Re-emit the exact save-path observation at credit delivery.
+                // It retains the original shot key and values, never a reconstruction.
                 match_log_info!("{}", snapshot);
             } else {
                 let (missing_shooter, missing_tick) = observation_shot_id
