@@ -394,6 +394,10 @@ fn tips_over_the_bar(height: f32) -> Vec<TipOver> {
             });
 
             let mut crossed_over = false;
+            // Restart setup may clear or replace the ball's last-touch
+            // identity in the same tick that awards the corner. Preserve
+            // the keeper-touch evidence before that transition.
+            let mut keeper_touched = false;
             for _ in 0..300 {
                 let before = field.ball.position;
                 let mut data = ResultMatchPositionData::empty();
@@ -405,6 +409,7 @@ fn tips_over_the_bar(height: f32) -> Vec<TipOver> {
                     &mut tick,
                 );
                 context.increment_time();
+                keeper_touched |= field.ball.last_touch_player_id == Some(keeper);
                 let now = field.ball.position;
                 if before.x < goal_line && now.x >= goal_line {
                     crossed_over |=
@@ -427,7 +432,7 @@ fn tips_over_the_bar(height: f32) -> Vec<TipOver> {
                     break;
                 }
             }
-            if !crossed_over || field.ball.last_touch_player_id != Some(keeper) {
+            if !crossed_over || !keeper_touched {
                 return None;
             }
             let gk = field.players.iter().find(|p| p.id == keeper)?;
