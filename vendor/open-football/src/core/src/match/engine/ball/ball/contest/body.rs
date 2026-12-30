@@ -640,7 +640,15 @@ impl KeeperBody {
         let v = Self::metric(step);
         let t = (-d.dot(&v) / v.norm_squared().max(1.0e-6)).clamp(0.0, 1.0);
         let at = d + v * t;
-        let over = a.extension(m.now);
+        // GettingUp is still a grounded, fully toppled posture. Its
+        // keeper_motion may retain the preceding dive action, but that
+        // action's extension clock must not shrink the body back to an
+        // airborne sliver while he is lying on the turf.
+        let grounded = matches!(
+            player.state,
+            PlayerState::Goalkeeper(GoalkeeperState::GettingUp) | PlayerState::Injured
+        );
+        let over = if grounded { 1.0 } else { a.extension(m.now) };
         let along = at.dot(&a.axis);
         let side = at.x * a.axis.y - at.y * a.axis.x;
         let width = 0.95 + 0.55 * over;
