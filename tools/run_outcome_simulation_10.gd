@@ -5,13 +5,15 @@ const FIXTURE_COUNT := 10
 const SCHEDULE_PATH := "res://data/k_league_2027/season_schedule_2027.json"
 const OUTPUT_PATH := "res://Log/shot_outcome_simulation_10_results_stat_credit_bridge.json"
 var output_path := OUTPUT_PATH
+var fixture_offset := 0
 
 func _initialize() -> void:
 	var user_args := OS.get_cmdline_user_args()
 	for index in range(user_args.size() - 1):
 		if user_args[index] == "--output":
 			output_path = str(user_args[index + 1])
-			break
+		elif user_args[index] == "--fixture-offset":
+			fixture_offset = maxi(0, int(user_args[index + 1]))
 	call_deferred("_run")
 
 func _write_failure(reason: String, code: int) -> void:
@@ -48,6 +50,7 @@ func _run() -> void:
 	var fixture_ids: Array = fixture_map.keys()
 	fixture_ids.sort()
 	var fixtures: Array[Dictionary] = []
+	var eligible_fixture_index := 0
 	for fixture_id_variant in fixture_ids:
 		var fixture_id := str(fixture_id_variant)
 		var fixture: Variant = fixture_map[fixture_id]
@@ -58,6 +61,10 @@ func _run() -> void:
 		var match_date := str(fixture.get("date", ""))
 		if home_id.is_empty() or away_id.is_empty() or match_date.is_empty() or home_id == away_id:
 			continue
+		if eligible_fixture_index < fixture_offset:
+			eligible_fixture_index += 1
+			continue
+		eligible_fixture_index += 1
 		fixtures.append({
 			"fixture_id": fixture_id,
 			"date": match_date,
@@ -196,6 +203,7 @@ func _run() -> void:
 		"goalkeeper_skills_source": "runtime_players.source_attributes.goalkeeping",
 		"player_state_policy": "empty_state_uses_frozen_runtime_attributes",
 		"fixture_count": FIXTURE_COUNT,
+		"fixture_offset": fixture_offset,
 		"successful_matches": successful,
 		"total_goals": total_goals,
 		"player_stat_shots": total_shots,
@@ -212,7 +220,7 @@ func _run() -> void:
 		return
 	output_file.store_string(JSON.stringify(output, "\t") + "\n")
 	output_file.close()
-	print("[FC_SIM_10_MATCH_SIM] PASS matches=", successful,
+	print("[FC_SIM_10_MATCH_SIM] PASS offset=", fixture_offset, " matches=", successful,
 		" goals=", total_goals, " player_stat_shots=", total_shots,
 		" player_stat_saves=", total_saves, " output=", output_path)
 	quit(0)
