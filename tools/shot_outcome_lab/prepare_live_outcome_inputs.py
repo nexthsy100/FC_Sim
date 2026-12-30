@@ -171,7 +171,10 @@ def prepare_shot(shot: dict) -> dict:
               for value in shot.get("goalkeeper_faced_credit_ids", [])],
         ) if valid
     }
-    goalkeeper_identity_consistent = len(actual_keeper_ids) <= 1
+    goalkeeper_identity_consistent = (
+        shot.get("goalkeeper_identity_consistent", True) is not False
+        and len(actual_keeper_ids) <= 1
+    )
     keeper_action_consistent = shot.get("keeper_action_consistent", True)
     missing_shot_identity = []
     if shot.get("shooter_id") in (None, "", "0", 0):
