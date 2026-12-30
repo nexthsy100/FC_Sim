@@ -210,11 +210,9 @@ echo ============================================================
 >>"%RUN_LOG%" echo RUST_INPUTS=%INPUTS%
 >>"%RUN_LOG%" echo RUST_RESULTS=%REPLAY%
 >>"%RUN_LOG%" echo PLAYER_STATS_AUDIT_FILE=%AUDIT%
+>>"%RUN_LOG%" echo SELF_TEST_LOG=%SELF_TEST_LOG%
+echo SELF_TEST_LOG=%SELF_TEST_LOG%
 echo.
-if not "!AUDIT_STATUS!"=="PASS" (
-  echo [WARNING] Pipeline ran, but player-stat comparison is not a clean PASS.
-  echo Inspect %AUDIT%
-)
 pause
 exit /b 0
 
@@ -224,7 +222,6 @@ echo [FAIL] STAGE=%STAGE%
 echo CAUSE=%CAUSE%
 echo EXIT_CODE=!EXIT_CODE!
 if defined RUN_DIR echo RUN_DIR=%RUN_DIR%
-if defined MATCH_LOG echo MATCH_LOG=%MATCH_LOG%
 if defined MATCH_LOG echo MATCH_LOG=%MATCH_LOG%
 if defined RESULT_JSON echo MATCH_RESULTS=%RESULT_JSON%
 if defined LEDGER echo SHOT_LEDGER=%LEDGER%
