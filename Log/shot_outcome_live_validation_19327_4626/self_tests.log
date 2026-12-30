@@ -1,0 +1,65 @@
+[PASS] keyed save paths are joined; unkeyed diagnostics are retained separately
+[PASS] KeeperBody saves and missing-snapshot diagnostics are parsed by original shot key
+[PASS] shot events and goal stat credits join on source_file+fixture_id+shot_id
+[PASS] goalkeeper identity falls back to strike snapshot without overriding actual contact identity
+[PASS] SAFE_PARRY and committed TIP are treated as compatible keeper actions
+[PASS] FATE-only lifecycle records are excluded from the shot ledger
+[PASS] goal/save/off-target/block classified only from explicit events
+[PASS] missing outcomes remain UNRESOLVED; no imputation
+[PASS] KeeperBody observations are retained separately from SaveModel rolls
+[PASS] keyed observations join by source_file+fixture_id+shot_id
+[PASS] repeated shot IDs in different fixtures never cross-join
+[PASS] numeric means exclude identifiers, booleans, missing and non-numeric values
+[PASS] no observations are imputed
+[PASS] full live shooter profile and SaveModel inputs join by fixture-scoped shot key
+[PASS] goalkeeper identity, condition and handling observations are preserved
+[PASS] missing values remain null and block eligibility; no imputation
+[PASS] event-derived player stats match authoritative Open Football stats
+[PASS] player/stat mismatches are reported without filling missing event values
+[PASS] every credited SAVE requires one keyed, classified physical save path
+[PASS] complete 10-fixture ledger/input/replay acceptance path
+[PASS] KeeperBody save remains OBSERVED_ONLY without fabricated SaveModel values
+[PASS] zero-shot completed fixtures are permitted; unknown fixture IDs are rejected
+[PASS] credited SAVE without a SaveModel or KeeperBody observation is a hard failure
+[PASS] observed inputs are preserved without imputation; CALCULATED and OBSERVED_ONLY paths remain distinct
+   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
+error: unused variable: `incoming_ball_position`
+   --> src\core\src\match\engine\ball\ball\contest\body.rs:835:13
+    |
+835 |         let incoming_ball_position = self.position;
+    |             ^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_incoming_ball_position`
+    |
+    = note: `-D unused-variables` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(unused_variables)]`
+
+error: unused variable: `incoming_ball_velocity`
+   --> src\core\src\match\engine\ball\ball\contest\body.rs:836:13
+    |
+836 |         let incoming_ball_velocity = self.velocity;
+    |             ^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_incoming_ball_velocity`
+
+error: unused variable: `contact_normal`
+   --> src\core\src\match\engine\ball\ball\contest\body.rs:837:13
+    |
+837 |         let contact_normal = hit.normal;
+    |             ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_contact_normal`
+
+error: unused variable: `contact_travel`
+   --> src\core\src\match\engine\ball\ball\contest\body.rs:838:13
+    |
+838 |         let contact_travel = hit.travel;
+    |             ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_contact_travel`
+
+error: unused variable: `rebound_ball_position`
+   --> src\core\src\match\engine\ball\ball\contest\body.rs:840:13
+    |
+840 |         let rebound_ball_position = self.position;
+    |             ^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_rebound_ball_position`
+
+error: unused variable: `rebound_ball_velocity`
+   --> src\core\src\match\engine\ball\ball\contest\body.rs:841:13
+    |
+841 |         let rebound_ball_velocity = self.velocity;
+    |             ^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_rebound_ball_velocity`
+
+error: could not compile `core` (lib) due to 6 previous errors
