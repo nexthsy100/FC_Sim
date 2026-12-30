@@ -474,7 +474,9 @@ impl Ball {
             ));
         }
         let origin = self.goal_origin(auto_goal);
-        self.clear_for_dead_ball();
+        // Publish the in-net state before the dead-ball cleanup so it can
+        // preserve last_shot_struck_tick for the immediately following
+        // PlayerEvent::Goal credit dispatch.
         self.in_net = Some(BallInNet {
             side,
             scorer_id,
@@ -484,6 +486,7 @@ impl Ball {
             give_side: None,
             give_roof: None,
         });
+        self.clear_for_dead_ball();
     }
 
     /// One tick of a ball that is in the goal: its own physics, then the
