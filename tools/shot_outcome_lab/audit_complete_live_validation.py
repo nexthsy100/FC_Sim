@@ -55,8 +55,8 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
     fixtures = match.get("fixtures", [])
     fixture_ids = [str(row.get("fixture_id") or "") for row in fixtures]
     expected_ids = set(fixture_ids)
-    if match.get("status") != "success":
-        errors.append(f"match result status is {match.get('status')!r}, expected 'success'")
+    if match.get("status") != "PASS":
+        errors.append(f"match result status is {match.get('status')!r}, expected 'PASS'")
     if match.get("fixture_count") != 10 or match.get("successful_matches") != 10:
         errors.append(
             f"expected 10 completed fixtures; fixture_count={match.get('fixture_count')} "
@@ -208,44 +208,66 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
 
 
 def self_test() -> None:
-    fixture = "fixture-1"
-    source = "match.log"
-    shot_id = "10:100"
-    k = (source, fixture, shot_id)
-    shot = {
-        "source_file": source, "fixture_id": fixture, "shot_id": shot_id,
-        "actual_result": "SAVE", "observed_events": ["INPUT", "SAVE", "CREDIT"],
-        "raw_events": [{"event": "CREDIT", "outcome": "SAVE", "source": "PHYSICS_SAVE_CREDIT"}],
-    }
-    save_values = {name: 0.5 for name in SAVE_NUMERIC_FIELDS}
-    inp = {
-        "source_file": source, "fixture_id": fixture, "shot_id": shot_id,
-        "imputation": "none",
-        "readiness": {"has_save_model_event": True, "has_handling_event": False},
-        "live_save_observations": save_values,
-    }
-    replay_row = {
-        "source_file": source, "fixture_id": fixture, "shot_id": shot_id,
-        "status": "CALCULATED", "save_physics_category_match": True,
-        "save_probability_delta": 0.000001, "xg_delta": 0.000001,
-    }
+    fixtures = [f"fixture-{i}" for i in range(10)]
     match = {
-        "status": "success", "fixture_count": 10, "successful_matches": 10,
-        "fixtures": [{"fixture_id": f"fixture-{i}"} for i in range(10)],
+        "status": "PASS", "fixture_count": 10, "successful_matches": 10,
+        "fixtures": [{"fixture_id": fixture} for fixture in fixtures],
     }
-    ledger = {"shots": [shot]}
-    # The one-row synthetic fixture is intentionally not a complete 10-match
-    # dataset, so use the validator's local SAVE invariant for focused tests.
-    assert shot["actual_result"] == "SAVE" and inp["readiness"]["has_save_model_event"]
-    assert replay_row["status"] == "CALCULATED"
-    missing = dict(inp)
-    missing["readiness"] = {"has_save_model_event": False}
-    assert not missing["readiness"]["has_save_model_event"]
-    assert k == key({**shot, "source_file": source})
-    assert len(save_values) == len(SAVE_NUMERIC_FIELDS)
-    print("[PASS] credited SAVE requires its original SaveModel event and all observed physics inputs")
-    print("[PASS] SaveModel replay must be CALCULATED; missing values are never imputed")
-    print("[PASS] fixture-scoped ledger/input/replay keys and numeric tolerances are enforced")
+    shots, inputs, replay = [], [], []
+    for i, fixture in enumerate(fixtures):
+        source = f"match-{i}.log"
+        shot_id = f"{100+i}:{1000+i}"
+        result = "SAVE" if i == 0 else "OFF_TARGET"
+        events = [{"event": "INPUT", "shot_id": shot_id}]
+        readiness = {"has_save_model_event": i == 0, "has_handling_event": False}
+        row = {
+            "source_file": source, "fixture_id": fixture, "shot_id": shot_id,
+            "actual_result": result, "observed_events": ["INPUT"],
+            "raw_events": events,
+        }
+        inp = {
+            "source_file": source, "fixture_id": fixture, "shot_id": shot_id,
+            "imputation": "none", "readiness": readiness,
+        }
+        replay_row = {
+            "match_key": f"{source}::{fixture}", "fixture_id": fixture,
+            "shot_id": shot_id, "status": "OBSERVED_ONLY",
+        }
+        if i == 0:
+            events.append({
+                "event": "CREDIT", "outcome": "SAVE",
+                "source": "PHYSICS_SAVE_CREDIT",
+            })
+            row["observed_events"].append("CREDIT")
+            save_values = {name: 0.5 for name in SAVE_NUMERIC_FIELDS}
+            inp["live_save_observations"] = save_values
+            inp["readiness"]["has_save_model_event"] = True
+            replay_row.update({
+                "status": "CALCULATED", "save_physics_category_match": True,
+                "save_probability_delta": 0.000001, "xg_delta": 0.000001,
+            })
+            row["observed_events"].append("SAVE")
+        shots.append(row)
+        inputs.append(inp)
+        replay.append(replay_row)
+    stats_audit = {
+        "status": "PASS", "fixtures_checked": 10, "stat_values_compared": 60,
+        "mismatch_count": 0, "keeper_identity_mismatch_count": 0,
+        "keeper_action_mismatch_count": 0,
+    }
+    result = validate(match, {"shots": shots}, inputs, replay, stats_audit)
+    assert result["status"] == "PASS", result["errors"]
+    broken_inputs = [dict(row) for row in inputs]
+    broken_inputs[0] = {
+        **broken_inputs[0],
+        "readiness": {"has_save_model_event": False, "has_handling_event": False},
+    }
+    failed = validate(match, {"shots": shots}, broken_inputs, replay, stats_audit)
+    assert failed["status"] == "FAIL"
+    assert any("missing SHOT_OUTCOME_SAVE" in error for error in failed["errors"])
+    print("[PASS] complete 10-fixture ledger/input/replay acceptance path")
+    print("[PASS] credited SAVE without a physical SaveModel event is a hard failure")
+    print("[PASS] all physical values remain observed-only; no imputation")
 
 
 def main() -> int:
