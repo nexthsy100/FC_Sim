@@ -1,0 +1,33 @@
+[PASS] keyed save paths are joined; unkeyed diagnostics are retained separately
+[PASS] KeeperBody saves and missing-snapshot diagnostics are parsed by original shot key
+[PASS] shot events and goal stat credits join on source_file+fixture_id+shot_id
+[PASS] goalkeeper identity falls back to strike snapshot without overriding actual contact identity
+[PASS] SAFE_PARRY and committed TIP are treated as compatible keeper actions
+[PASS] FATE-only lifecycle records are excluded from the shot ledger
+[PASS] goal/save/off-target/block classified only from explicit events
+[PASS] missing outcomes remain UNRESOLVED; no imputation
+[PASS] KeeperBody observations are retained separately from SaveModel rolls
+[PASS] keyed observations join by source_file+fixture_id+shot_id
+[PASS] repeated shot IDs in different fixtures never cross-join
+[PASS] numeric means exclude identifiers, booleans, missing and non-numeric values
+[PASS] no observations are imputed
+[PASS] full live shooter profile and SaveModel inputs join by fixture-scoped shot key
+[PASS] goalkeeper identity, condition and handling observations are preserved
+[PASS] missing values remain null and block eligibility; no imputation
+[PASS] event-derived player stats match authoritative Open Football stats
+[PASS] player/stat mismatches are reported without filling missing event values
+[PASS] every credited SAVE requires one keyed, classified physical save path
+[PASS] complete 10-fixture ledger/input/replay acceptance path
+[PASS] KeeperBody save remains OBSERVED_ONLY without fabricated SaveModel values
+[PASS] zero-shot completed fixtures are permitted; unknown fixture IDs are rejected
+[PASS] credited SAVE without a SaveModel or KeeperBody observation is a hard failure
+[PASS] observed inputs are preserved without imputation; CALCULATED and OBSERVED_ONLY paths remain distinct
+   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 57s
+     Running `vendor\open-football\target\debug\shot_outcome_live_replay.exe --self-test`
+[PASS] resolved block/miss/goal categories remain available when SaveModel inputs are ineligible
+[PASS] shots without a SaveModel contact are OBSERVED_ONLY, not INELIGIBLE
+[PASS] observed SaveModel CONTACT_SAVE/BEATEN results map to physics-stage categories
+[PASS] observed shot profile and live SaveModel inputs call production ShotOutcomeMath
+[PASS] fixed observed outcome roll is reused; match RNG is not consumed
+[PASS] xG, save probability, conditional outcome and handling distribution emitted
