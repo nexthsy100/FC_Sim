@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "status": "FAIL",
+  "fixtures_expected": 10,
+  "fixtures_completed": 10,
+  "shots": 31,
+  "outcome_counts": {
+    "BLOCK": 3,
+    "GOAL": 8,
+    "OFF_TARGET": 17,
+    "SAVE": 3
+  },
+  "replay_status_counts": {
+    "CALCULATED": 3,
+    "OBSERVED_ONLY": 28
+  },
+  "actual_save_count": 3,
+  "actual_saves_with_save_model_calculation": 2,
+  "handling_events_checked": 2,
+  "official_player_stats_audit": {
+    "status": "PASS",
+    "fixtures_checked": 10,
+    "stat_values_compared": 486,
+    "mismatch_count": 0,
+    "keeper_identity_mismatch_count": 0,
+    "keeper_action_mismatch_count": 0
+  },
+  "tolerance": 0.0001,
+  "imputation": "none",
+  "error_count": 3,
+  "errors": [
+    "ledger fixture set differs from match results: ledger=9 results=10",
+    "credited actual SAVE is missing SHOT_OUTCOME_SAVE physics input: ('Log\\\\shot_outcome_live_validation_15017_32214\\\\match_10.log', '2027:K1:R01:GWANGJU_FC:INCHEON_UNITED', '206685333:30435')",
+    "actual SAVE has no committed keeper contact event: ('Log\\\\shot_outcome_live_validation_15017_32214\\\\match_10.log', '2027:K1:R01:GWANGJU_FC:INCHEON_UNITED', '206685333:30435')"
+  ]
+}
