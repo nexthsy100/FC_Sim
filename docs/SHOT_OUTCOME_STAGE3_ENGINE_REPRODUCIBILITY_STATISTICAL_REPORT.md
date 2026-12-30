@@ -97,6 +97,7 @@ Rust replay self-test에서 다음 항목이 PASS로 기록됐다.
 - 검증 BAT는 첫 번째 인자로 fixture offset을 받는다.
 - `tools\\run_shot_outcome_live_validation.bat 0`은 기존 첫 10개 fixture를 새 물리 로그 포맷으로 재실행한다.
 - `tools\\run_shot_outcome_live_validation.bat 10`은 다음 10개 fixture를 별도 실행 폴더에 저장한다.
+- 두 배치를 연속 실행하는 통합 진입점은 `tools\\run_shot_outcome_stage3_full_batch.bat`이다. 첫 10개와 다음 10개를 각각 독립 로그 폴더에 보존한다.
 - 두 배치의 실제 SaveModel 계산 연결 수를 합산해 표본 확대 여부를 평가한다. KeeperBody-only는 별도 집계하며 SaveModel 표본에 합산하지 않는다.
 
 ### 이번 코드 반영 이후 완료 판정
