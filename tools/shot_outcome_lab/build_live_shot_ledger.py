@@ -19,6 +19,8 @@ EVENT_RE = re.compile(
 BLOCK_CREDIT_RE = re.compile(r"\bSHOT_OUTCOME_BLOCK_CREDIT\s+(.*)")
 PAIR_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)")
 FIXTURE_RE = re.compile(r"\[FC_Sim\]\[MatchSetup\]\s+fixture_id=([^\s]+)")
+ENGINE_PLAY_RETURN_RE = re.compile(r"\[FC_Sim\]\[NativeEngineStage\]\s+stage=ENGINE_PLAY_RETURN\s+fixture_id=([^\s]+).*?match_time_ms=(\d+)")
+TICK_DURATION_MS = 180.0
 
 
 def parse_event(line: str) -> dict | None:
@@ -231,6 +233,8 @@ def build_ledger(paths: list[Path]) -> dict:
     used_files = []
     unkeyed_save_path_diagnostics = []
     unkeyed_credit_diagnostics = []
+    unkeyed_fate_diagnostics = []
+    match_end_ticks: dict[tuple[str, str], int] = {}
     for path in paths:
         if not path.is_file():
             continue
@@ -242,6 +246,11 @@ def build_ledger(paths: list[Path]) -> dict:
                 fixture_match = FIXTURE_RE.search(line)
                 if fixture_match:
                     current_fixture_id = fixture_match.group(1)
+                engine_return = ENGINE_PLAY_RETURN_RE.search(line)
+                if engine_return:
+                    returned_fixture = engine_return.group(1)
+                    match_time_ms = int(engine_return.group(2))
+                    match_end_ticks[(source_file, returned_fixture)] = round(match_time_ms / TICK_DURATION_MS)
                 block_credit = parse_block_credit(line)
                 if block_credit is not None:
                     block_credit["source_file"] = source_file
@@ -251,6 +260,9 @@ def build_ledger(paths: list[Path]) -> dict:
                 if event is not None:
                     event["source_file"] = source_file
                     event["fixture_id"] = current_fixture_id
+                    if event["event"] == "FATE" and event.get("shot_id") in (None, "", "0:0"):
+                        unkeyed_fate_diagnostics.append(event)
+                        continue
                     if not event.get("shot_id"):
                         if event["event"] == "SAVE_PATH_UNKEYED":
                             unkeyed_save_path_diagnostics.append(event)
@@ -315,6 +327,33 @@ def build_ledger(paths: list[Path]) -> dict:
             ) if value not in (None, "", "0")
         }
         actual_result = classify(events)
+        if fate.get("outcome"):
+            terminal_state = str(fate["outcome"]).upper()
+            terminal_state_source = "SHOT_OUTCOME_FATE"
+        elif actual_result == "UNRESOLVED":
+            strike_tick = inputs.get("event_tick")
+            try:
+                strike_tick = int(strike_tick)
+            except (TypeError, ValueError):
+                strike_tick = None
+            match_end_tick = match_end_ticks.get((source_file, fixture_id))
+            if strike_tick is not None and match_end_tick is not None and 0 <= match_end_tick - strike_tick <= 5:
+                terminal_state = "MATCH_END_IN_FLIGHT"
+                terminal_state_source = "ENGINE_PLAY_RETURN_BOUNDARY"
+            else:
+                terminal_state = "NO_TERMINAL_EVENT"
+                terminal_state_source = "MISSING_EVENT"
+        else:
+            terminal_state = None
+            terminal_state_source = None
+        unresolved_reason = None
+        if actual_result == "UNRESOLVED":
+            unresolved_reason = {
+                "CLAIMED_DEFENCE": "DEFENDING_TEAM_RECOVERED_BUT_SHOT_OUTCOME_NOT_PROVEN",
+                "CLAIMED_ATTACK": "ATTACKING_TEAM_RECOVERED_BUT_SHOT_OUTCOME_NOT_PROVEN",
+                "MATCH_END_IN_FLIGHT": "MATCH_ENDED_BEFORE_SHOT_TERMINAL_EVENT",
+                "NO_TERMINAL_EVENT": "NO_KEYED_TERMINAL_EVENT_OBSERVED",
+            }.get(terminal_state, "TERMINAL_STATE_DOES_NOT_PROVE_SHOT_OUTCOME")
         goalkeeper_required = actual_result in {
             "GOAL", "SAVE", "GOALKEEPER_CONTROL_UNCLASSIFIED",
         }
@@ -363,6 +402,9 @@ def build_ledger(paths: list[Path]) -> dict:
             "minute": inputs.get("minute") or fate.get("minute") or miss.get("minute"),
             "shot_type": inputs.get("shot_type"),
             "actual_result": actual_result,
+            "terminal_state": terminal_state,
+            "terminal_state_source": terminal_state_source,
+            "unresolved_reason": unresolved_reason,
             "keeper_handling_result": handling_event.get("result"),
             "keeper_contact_result": contact_event.get("result"),
             "keeper_handling_action": handling_action,
@@ -398,6 +440,7 @@ def build_ledger(paths: list[Path]) -> dict:
         "shots": shots,
         "unkeyed_save_path_diagnostics": unkeyed_save_path_diagnostics,
         "unkeyed_credit_diagnostics": unkeyed_credit_diagnostics,
+        "unkeyed_fate_diagnostics": unkeyed_fate_diagnostics,
         "player_outcome_statistics": player_stats_all,
         "player_outcome_statistics_by_fixture": player_stats_by_fixture,
         "player_block_credit_counts_by_fixture": {
@@ -544,6 +587,19 @@ def self_test() -> None:
         )
         fate_filtered = build_ledger([fate_only])
         assert fate_filtered["shot_count"] == 0
+        assert len(fate_filtered["unkeyed_fate_diagnostics"]) == 1
+        assert fate_filtered["unkeyed_fate_diagnostics"][0]["shot_id"] == "0:0"
+        match_end = Path(directory) / "match_end_in_flight.txt"
+        match_end.write_text(
+            "[FC_Sim][MatchSetup] fixture_id=fixture-end\\n"
+            "SHOT_OUTCOME_INPUT shot_id=77:100 shooter=77 event_tick=100 minute=90 shot_type=FootOpenPlay\\n"
+            "[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_RETURN fixture_id=fixture-end elapsed_ms=10 match_time_ms=18000\\n",
+            encoding="utf-8",
+        )
+        match_end_ledger = build_ledger([match_end])
+        assert match_end_ledger["shots"][0]["actual_result"] == "UNRESOLVED"
+        assert match_end_ledger["shots"][0]["terminal_state"] == "MATCH_END_IN_FLIGHT"
+        assert match_end_ledger["shots"][0]["unresolved_reason"] == "MATCH_ENDED_BEFORE_SHOT_TERMINAL_EVENT"
         fixture_2_shot = next(shot for shot in multi_match["shots"] if shot["fixture_id"] == "fixture-2")
         assert fixture_2_shot["goalkeeper_identity_consistent"] is False
     assert parse_event("INFO SHOT_OUTCOME_BODY_SAVE shot_id=10:100 shooter=10 goalkeeper=90 result=BODY_CONTACT_SAVE")["event"] == "BODY_SAVE"
@@ -560,6 +616,8 @@ def self_test() -> None:
     print("[PASS] SAFE_PARRY and committed TIP are treated as compatible keeper actions")
     print("[PASS] FATE-only lifecycle records are excluded from the shot ledger")
     print("[PASS] goal/save/off-target/block classified only from explicit events")
+    print("[PASS] unkeyed FATE events are retained as diagnostics, never attached to arbitrary shots")
+    print("[PASS] final-whistle in-flight shots are identified without inventing a shot result")
     print("[PASS] missing outcomes remain UNRESOLVED; no imputation")
 
 
