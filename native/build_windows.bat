@@ -103,6 +103,36 @@ if errorlevel 1 (
  set "CAUSE=Native crate is not enabling Open Football match-logs."
  goto :failed
 )
+findstr /L /C:"event_tick={}" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\events\players.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Actual strike-tick shot identity instrumentation is missing."
+ goto :failed
+)
+findstr /L /C:"SHOT_OUTCOME_CREDIT" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\events\players.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Authoritative goal/save credit instrumentation is missing from player events."
+ goto :failed
+)
+findstr /L /C:"SHOT_OUTCOME_KEEPER_FACED" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\events\players.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Conceded-goal goalkeeper shots-faced instrumentation is missing."
+ goto :failed
+)
+findstr /L /C:"SHOT_OUTCOME_CREDIT" "%PROJECT%\vendor\open-football\src\core\src\match\engine\engine\resolve\save_credit.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Physics SaveModel stat-credit instrumentation is missing."
+ goto :failed
+)
+findstr /L /C:"SHOT_OUTCOME_BLOCK_CREDIT" "%PROJECT%\vendor\open-football\src\core\src\match\engine\ball\events.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=All-player block credit instrumentation is missing."
+ goto :failed
+)
 findstr /L /C:"last_velocity_result_present" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\state.rs" >nul
 if errorlevel 1 (
  set "EXIT_CODE=1"
