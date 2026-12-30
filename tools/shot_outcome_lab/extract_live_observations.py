@@ -12,7 +12,7 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-EVENT_RE = re.compile(r"\bSHOT_OUTCOME_(INPUT|SAVE|DEFLECTION|HANDLING|KEEPER_CONTACT)\s+(.*)")
+EVENT_RE = re.compile(r"\bSHOT_OUTCOME_(INPUT|SAVE|DEFLECTION|HANDLING|KEEPER_CONTACT|CREDIT|KEEPER_FACED)\s+(.*)")
 PAIR_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)")
 NUMBER_RE = re.compile(r"^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$")
 FIXTURE_RE = re.compile(r"\[FC_Sim\]\[MatchSetup\]\s+fixture_id=([^\s]+)")
@@ -123,7 +123,7 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
         "source_files": source_files,
         "observation_counts": {
             event: len(grouped.get(event, []))
-            for event in ("INPUT", "SAVE", "DEFLECTION", "HANDLING", "KEEPER_CONTACT")
+            for event in ("INPUT", "SAVE", "DEFLECTION", "HANDLING", "KEEPER_CONTACT", "CREDIT", "KEEPER_FACED")
         },
         "means": means,
         "average_calculator_inputs": {
@@ -147,6 +147,8 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
             "shots_with_save_physics": sum("SAVE" in events for events in shots.values()),
             "shots_with_handling": sum("HANDLING" in events for events in shots.values()),
             "shots_with_keeper_contact": sum("KEEPER_CONTACT" in events for events in shots.values()),
+            "shots_with_stat_credit": sum("CREDIT" in events for events in shots.values()),
+            "shots_with_goalkeeper_faced_credit": sum("KEEPER_FACED" in events for events in shots.values()),
             "input_without_save": sum("INPUT" in events and "SAVE" not in events for events in shots.values()),
             "save_without_input": sum("SAVE" in events and "INPUT" not in events for events in shots.values()),
             "handling_without_save": sum("HANDLING" in events and "SAVE" not in events for events in shots.values()),
