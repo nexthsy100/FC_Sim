@@ -266,6 +266,7 @@ def build_ledger(paths: list[Path]) -> dict:
         inputs = next((e for e in events if e["event"] == "INPUT"), {})
         saves = [e for e in events if e["event"] == "SAVE"]
         body_saves = [e for e in events if e["event"] == "BODY_SAVE"]
+        deflections = [e for e in events if e["event"] == "DEFLECTION"]
         handling = [e for e in events if e["event"] == "HANDLING"]
         contacts = [e for e in events if e["event"] == "KEEPER_CONTACT"]
         credits = [e for e in events if e["event"] == "CREDIT"]
@@ -275,6 +276,7 @@ def build_ledger(paths: list[Path]) -> dict:
         misses = [e for e in events if e["event"] == "MISS"]
         save = saves[-1] if saves else {}
         body_save = body_saves[-1] if body_saves else {}
+        deflection = deflections[-1] if deflections else {}
         handling_event = handling[-1] if handling else {}
         contact_event = contacts[-1] if contacts else {}
         fate = fates[-1] if fates else {}
@@ -333,7 +335,9 @@ def build_ledger(paths: list[Path]) -> dict:
             "save_goalkeeper_id": save_goalkeeper_id,
             "body_save_goalkeeper_id": body_save_goalkeeper_id,
             "body_save_observed": bool(body_saves),
-            "save_path": ("SAVEMODEL+KEEPER_BODY" if saves and body_saves else ("SAVEMODEL" if saves else ("KEEPER_BODY" if body_saves else None))),
+            "save_path": ("SAVEMODEL+KEEPER_BODY" if saves and body_saves else ("SAVEMODEL+DEFLECTION" if saves and deflections else ("SAVEMODEL" if saves else ("KEEPER_BODY" if body_saves else None)))),
+            "deflection_observed": bool(deflections),
+            "deflection_result": deflection.get("result"),
             "handling_goalkeeper_id": handling_goalkeeper_id,
             "contact_goalkeeper_id": contact_goalkeeper_id,
             "fate_goalkeeper_id": fate_goalkeeper_id,
