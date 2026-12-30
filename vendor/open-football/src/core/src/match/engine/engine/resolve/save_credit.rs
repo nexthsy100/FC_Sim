@@ -41,8 +41,12 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
                 // is the original shot key and values, never a reconstruction.
                 match_log_info!("{}", snapshot);
             } else {
+                let (missing_shooter, missing_tick) = observation_shot_id
+                    .unwrap_or((shooter_id, field.ball.last_shot_struck_tick));
                 match_log_info!(
-                    "SHOT_OUTCOME_SAVE_SNAPSHOT_MISSING shooter={} goalkeeper={} reason=NO_PENDING_PHYSICS_SNAPSHOT",
+                    "SHOT_OUTCOME_SAVE_SNAPSHOT_MISSING shot_id={}:{} shooter={} goalkeeper={} reason=NO_PENDING_PHYSICS_SNAPSHOT",
+                    missing_shooter,
+                    missing_tick,
                     shooter_id,
                     keeper_id,
                 );
@@ -50,8 +54,12 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             if let Some(contact) = field.ball.pending_save_contact_log.take() {
                 match_log_info!("{}", contact);
             } else {
+                let (missing_shooter, missing_tick) = observation_shot_id
+                    .unwrap_or((shooter_id, field.ball.last_shot_struck_tick));
                 match_log_info!(
-                    "SHOT_OUTCOME_SAVE_CONTACT_SNAPSHOT_MISSING shooter={} goalkeeper={} reason=NO_PENDING_KEEPER_CONTACT",
+                    "SHOT_OUTCOME_SAVE_CONTACT_SNAPSHOT_MISSING shot_id={}:{} shooter={} goalkeeper={} reason=NO_PENDING_KEEPER_CONTACT",
+                    missing_shooter,
+                    missing_tick,
                     shooter_id,
                     keeper_id,
                 );
