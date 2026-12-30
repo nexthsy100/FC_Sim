@@ -151,6 +151,30 @@ fn evaluate_record(record: &Value) -> Result<Value, String> {
                     .and_then(|value| value.get("keeper_contact_result")),
             }));
         }
+        // A shot that never entered the SaveModel contact window has no
+        // observed reach_ratio or physics roll. It is not a failed input:
+        // there was no SaveModel calculation to replay. Preserve its actual
+        // event/result and keep it out of the INELIGIBLE count.
+        if record.get("readiness")
+            .and_then(|value| value.get("has_save_model_event"))
+            .and_then(Value::as_bool) == Some(false)
+        {
+            let readiness = record.get("readiness").unwrap_or(&Value::Null);
+            return Ok(json!({
+                "status": "OBSERVED_ONLY",
+                "match_key": record.get("match_key"),
+                "fixture_id": record.get("fixture_id"),
+                "shot_id": record.get("shot_id"),
+                "shooter_id": record.get("shooter_id"),
+                "goalkeeper_id": record.get("goalkeeper_id"),
+                "observed_category": observed_category(record),
+                "category_source": "explicit_match_events_or_unresolved",
+                "save_model_calculation": "NOT_RUN_NO_SAVE_MODEL_EVENT",
+                "missing_save_model_fields": readiness.get("missing_save_model_fields"),
+                "actual_result": record.get("observed_outcome")
+                    .and_then(|value| value.get("actual_result")),
+            }));
+        }
     }
     let profile_value = record.get("rust_shot_outcome_profile")
         .ok_or_else(|| "missing:rust_shot_outcome_profile".to_string())?;
@@ -300,6 +324,24 @@ fn self_test() -> Result<(), String> {
     {
         return Err("resolved block must remain an observed-only category, not an ineligible save audit".to_string());
     }
+    let no_save_attempt = evaluate_record(&json!({
+        "fixture_id": "fixture-no-save",
+        "shot_id": "12:300",
+        "shooter_id": "12",
+        "goalkeeper_id": "90",
+        "observed_outcome": {"actual_result": "OUT_OF_PLAY_UNCLASSIFIED"},
+        "readiness": {
+            "ready_for_save_model_audit": false,
+            "has_save_model_event": false,
+            "missing_save_model_fields": ["reach_ratio", "physics_roll"]
+        }
+    }))?;
+    if no_save_attempt.get("status").and_then(Value::as_str) != Some("OBSERVED_ONLY")
+        || no_save_attempt.get("save_model_calculation").and_then(Value::as_str)
+            != Some("NOT_RUN_NO_SAVE_MODEL_EVENT")
+    {
+        return Err("shot without a SaveModel attempt must be observed-only, not ineligible".to_string());
+    }
     let result = evaluate_record(&record)?;
     if result.get("status").and_then(Value::as_str) != Some("CALCULATED") {
         return Err("self-test result status mismatch".to_string());
@@ -311,6 +353,7 @@ fn self_test() -> Result<(), String> {
         return Err("self-test did not produce save probability".to_string());
     }
     println!("[PASS] resolved block/miss/goal categories remain available when SaveModel inputs are ineligible");
+    println!("[PASS] shots without a SaveModel contact are OBSERVED_ONLY, not INELIGIBLE");
     println!("[PASS] observed SaveModel CONTACT_SAVE/BEATEN results map to physics-stage categories");
     println!("[PASS] observed shot profile and live SaveModel inputs call production ShotOutcomeMath");
     println!("[PASS] fixed observed outcome roll is reused; match RNG is not consumed");
