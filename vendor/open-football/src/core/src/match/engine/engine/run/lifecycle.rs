@@ -1434,10 +1434,11 @@ mod halftime_relocation_tests {
     use crate::club::player::builder::PlayerBuilder;
     use crate::club::player::{PlayerPosition, PlayerPositions};
     use crate::club::team::tactics::MatchTacticType;
-    use crate::r#match::MatchPlayer;
+    use crate::r#match::{MatchPlayer, PlayerSide, ShotTarget};
     use crate::shared::fullname::FullName;
     use crate::{PersonAttributes, PlayerAttributes, PlayerPositionType, PlayerSkills, Tactics};
     use chrono::NaiveDate;
+    use nalgebra::Vector3;
 
     const POSITIONS: [PlayerPositionType; 11] = [
         PlayerPositionType::Goalkeeper,
@@ -1518,6 +1519,53 @@ mod halftime_relocation_tests {
             player.velocity.y = 0.0;
         }
         session
+    }
+
+    #[test]
+    fn period_end_drains_a_shot_without_advancing_match_clock() {
+        let mut session = LiveMatchSession::<840, 545>::new(
+            test_squad(1, 100),
+            test_squad(2, 200),
+            MatchEngineConfig::seeded(0x5045_5249_4F44_454E),
+        );
+        session.context.state.set(MatchState::SecondHalf);
+        session.field.ball.position = Vector3::new(839.0, 20.0, 0.2);
+        session.field.ball.velocity = Vector3::new(4.0, 0.0, 0.0);
+        session.field.ball.current_owner = None;
+        session.field.ball.previous_owner = Some(110);
+        session.field.ball.flags.in_flight_state = 60;
+        session.field.ball.cached_shot_target = Some(ShotTarget {
+            goal_line_y: 272.5,
+            goal_line_z: 0.4,
+            defending_side: PlayerSide::Right,
+            save_rolled: true,
+            block_rolled: true,
+            blocked_by: None,
+            deflected: false,
+            shooter_threat: 0.5,
+            struck_from: Vector3::new(820.0, 20.0, 0.0),
+            seen_from: Vector3::new(820.0, 20.0, 0.0),
+        });
+
+        let match_clock_before = session.context.total_match_time;
+        let simulation_tick_before = session.context.current_tick();
+        let mut tick_ctx = GameTickContext::new(&session.field, &session.context.players);
+        FootballEngine::<840, 545>::finish_play_period(
+            &mut session.field,
+            &mut session.context,
+            &mut session.match_position_data,
+            &mut tick_ctx,
+        );
+
+        assert_eq!(session.context.total_match_time, match_clock_before);
+        assert!(session.context.current_tick() > simulation_tick_before);
+        assert!(
+            session.field.ball.awaiting_restart.is_some()
+                || session.field.ball.current_owner.is_some()
+                || session.field.ball.cached_shot_target.is_none()
+                || session.field.ball.in_net.is_some(),
+            "the already-released shot must reach a terminal state before period closure"
+        );
     }
 
     #[test]
