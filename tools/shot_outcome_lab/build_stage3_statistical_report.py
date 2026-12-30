@@ -75,6 +75,19 @@ def main() -> int:
     ready_handling = sum(bool(row.get("readiness", {}).get("ready_for_handling_audit")) for row in inputs)
     gk_present = sum(bool(row.get("goalkeeper_id")) for row in inputs)
     unresolved = [s for s in shots if s.get("actual_result") == "UNRESOLVED"]
+    if unresolved:
+        sample = [
+            (shot.get("fixture_id"), shot.get("shot_id"), shot.get("terminal_state"), shot.get("unresolved_reason"))
+            for shot in unresolved[:10]
+        ]
+        raise SystemExit(f"Stage 3 cannot pass with unresolved shot outcomes ({len(unresolved)}): {sample}")
+    unclassified_terminal = [
+        shot for shot in shots
+        if str(shot.get("actual_result", "")).endswith("_UNCLASSIFIED")
+    ]
+    if unclassified_terminal:
+        sample = [(shot.get("fixture_id"), shot.get("shot_id"), shot.get("actual_result")) for shot in unclassified_terminal[:10]]
+        raise SystemExit(f"Explicit terminal outcomes remain unclassified: {sample}")
     goal_events = ledger.get("goal_events", [])
     own_goal_count = sum(event.get("event") == "OWN_GOAL" for event in goal_events)
     # Reconstruct scorelines from explicit scorer identity and native roster team IDs.
