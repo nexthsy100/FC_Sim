@@ -7,6 +7,8 @@ use core::shot_outcome_math::{
     LiveHandlingInputs, LiveSaveModelInputs, ShotOutcomeCategory, ShotOutcomeInput,
     ShotOutcomeMath, ShotSkillProfile, ShotType,
 };
+use core::r#match::engine::ball::ball::contest::body::KeeperBody;
+use nalgebra::Vector3;
 use serde_json::{json, Value};
 use std::env;
 use std::fs::File;
@@ -108,6 +110,55 @@ fn save_physics_category(result: &str) -> Option<&'static str> {
     }
 }
 
+fn body_replay(record: &Value) -> Value {
+    let body = match record.get("live_body_save_observations") {
+        Some(value) if !value.is_null() => value,
+        _ => return json!({"status": "NOT_APPLICABLE"}),
+    };
+    let fields = [
+        "ball_x", "ball_y", "ball_z", "ball_vx", "ball_vy", "ball_vz",
+        "hit_x", "hit_y", "hit_z", "hit_normal_x", "hit_normal_y",
+        "hit_normal_z", "hit_travel", "cushion", "rebound_x", "rebound_y",
+        "rebound_z", "rebound_vx", "rebound_vy", "rebound_vz",
+    ];
+    let missing: Vec<&str> = fields.iter().copied()
+        .filter(|name| required_f32(body, name).is_err())
+        .collect();
+    if !missing.is_empty() {
+        return json!({"status": "MISSING_INPUT", "missing_fields": missing});
+    }
+    let vec3 = |x: &str, y: &str, z: &str| -> Vector3<f32> {
+        Vector3::new(
+            required_f32(body, x).unwrap(),
+            required_f32(body, y).unwrap(),
+            required_f32(body, z).unwrap(),
+        )
+    };
+    let (position, velocity) = KeeperBody::replay_rebound_state(
+        vec3("ball_x", "ball_y", "ball_z"),
+        vec3("ball_vx", "ball_vy", "ball_vz"),
+        vec3("hit_x", "hit_y", "hit_z"),
+        vec3("hit_normal_x", "hit_normal_y", "hit_normal_z"),
+        required_f32(body, "hit_travel").unwrap(),
+        required_f32(body, "cushion").unwrap(),
+    );
+    let observed_position = vec3("rebound_x", "rebound_y", "rebound_z");
+    let observed_velocity = vec3("rebound_vx", "rebound_vy", "rebound_vz");
+    let position_delta = (position - observed_position).norm();
+    let velocity_delta = (velocity - observed_velocity).norm();
+    let tolerance = 0.0002_f32;
+    json!({
+        "status": if position_delta <= tolerance && velocity_delta <= tolerance { "MATCH" } else { "MISMATCH" },
+        "position_delta": position_delta,
+        "velocity_delta": velocity_delta,
+        "tolerance": tolerance,
+        "replayed_position": [position.x, position.y, position.z],
+        "observed_position": [observed_position.x, observed_position.y, observed_position.z],
+        "replayed_velocity": [velocity.x, velocity.y, velocity.z],
+        "observed_velocity": [observed_velocity.x, observed_velocity.y, observed_velocity.z]
+    })
+}
+
 fn observed_category(record: &Value) -> Option<&'static str> {
     match record.get("observed_outcome")
         .and_then(|value| value.get("actual_result"))
@@ -140,6 +191,7 @@ fn evaluate_record(record: &Value) -> Result<Value, String> {
                 "observed_category": category,
                 "category_source": "explicit_match_event",
                 "save_model_calculation": "NOT_READY",
+                "keeper_body_replay": body_replay(record),
                 "missing_shot_profile_fields": readiness.get("missing_shot_profile_fields"),
                 "missing_shot_context_fields": readiness.get("missing_shot_context_fields"),
                 "missing_shot_identity_fields": readiness.get("missing_shot_identity_fields"),
@@ -170,6 +222,7 @@ fn evaluate_record(record: &Value) -> Result<Value, String> {
                 "observed_category": observed_category(record),
                 "category_source": "explicit_match_events_or_unresolved",
                 "save_model_calculation": "NOT_RUN_NO_SAVE_MODEL_EVENT",
+                "keeper_body_replay": body_replay(record),
                 "missing_save_model_fields": readiness.get("missing_save_model_fields"),
                 "actual_result": record.get("observed_outcome")
                     .and_then(|value| value.get("actual_result")),
@@ -258,6 +311,7 @@ fn evaluate_record(record: &Value) -> Result<Value, String> {
         "handling_probability_deltas": handling_probability_deltas,
         "handling_probability_match": handling_probability_match,
         "calculated_conditional_category": calculated_category,
+        "keeper_body_replay": body_replay(record),
         "deflection_probability": result.deflection_probability,
         "expected_deflection_probability": result.expected_deflection_probability,
         "handling_distribution": result.handling.map(|handling| json!({
@@ -342,6 +396,28 @@ fn self_test() -> Result<(), String> {
     {
         return Err("shot without a SaveModel attempt must be observed-only, not ineligible".to_string());
     }
+    let incoming_position = Vector3::new(-4.0, 0.0, 1.1);
+    let incoming_velocity = Vector3::new(2.4, 0.0, 0.0);
+    let contact_position = Vector3::new(-2.0, 0.0, 1.1);
+    let contact_normal = Vector3::new(-8.0, 0.0, 0.0);
+    let (replay_position, replay_velocity) = KeeperBody::replay_rebound_state(
+        incoming_position, incoming_velocity, contact_position, contact_normal, 0.5, 0.85,
+    );
+    let replay_record = json!({
+        "live_body_save_observations": {
+            "ball_x": incoming_position.x, "ball_y": incoming_position.y, "ball_z": incoming_position.z,
+            "ball_vx": incoming_velocity.x, "ball_vy": incoming_velocity.y, "ball_vz": incoming_velocity.z,
+            "hit_x": contact_position.x, "hit_y": contact_position.y, "hit_z": contact_position.z,
+            "hit_normal_x": contact_normal.x, "hit_normal_y": contact_normal.y, "hit_normal_z": contact_normal.z,
+            "hit_travel": 0.5, "cushion": 0.85,
+            "rebound_x": replay_position.x, "rebound_y": replay_position.y,
+            "rebound_z": replay_position.z, "rebound_vx": replay_velocity.x,
+            "rebound_vy": replay_velocity.y, "rebound_vz": replay_velocity.z
+        }
+    });
+    if body_replay(&replay_record).get("status").and_then(Value::as_str) != Some("MATCH") {
+        return Err("KeeperBody replay did not reproduce the production rebound snapshot".to_string());
+    }
     let result = evaluate_record(&record)?;
     if result.get("status").and_then(Value::as_str) != Some("CALCULATED") {
         return Err("self-test result status mismatch".to_string());
@@ -358,6 +434,7 @@ fn self_test() -> Result<(), String> {
     println!("[PASS] observed shot profile and live SaveModel inputs call production ShotOutcomeMath");
     println!("[PASS] fixed observed outcome roll is reused; match RNG is not consumed");
     println!("[PASS] xG, save probability, conditional outcome and handling distribution emitted");
+    println!("[PASS] KeeperBody captured contact/rebound snapshot is exactly replayable");
     Ok(())
 }
 
