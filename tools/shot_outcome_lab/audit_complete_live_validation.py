@@ -311,6 +311,7 @@ def self_test() -> None:
     ]
     shots.append({
         "source_file": body_source, "fixture_id": body_fixture, "shot_id": body_shot_id,
+        "shooter_id": "777", "goalkeeper_id": "90",
         "actual_result": "SAVE", "observed_events": ["INPUT", "BODY_SAVE", "KEEPER_CONTACT", "CREDIT"],
         "raw_events": body_events,
     })
@@ -339,6 +340,7 @@ def self_test() -> None:
     ]
     shots.append({
         "source_file": mixed_source, "fixture_id": mixed_fixture, "shot_id": mixed_shot_id,
+        "shooter_id": "889", "goalkeeper_id": "91",
         "actual_result": "SAVE", "observed_events": ["INPUT", "SAVE", "BODY_SAVE", "KEEPER_CONTACT", "CREDIT"],
         "raw_events": mixed_events,
     })
