@@ -97,6 +97,9 @@ def compare(ledger: dict, match_stats: dict) -> dict:
         "keeper_identity_mismatches": keeper_identity_mismatches,
         "keeper_action_mismatch_count": len(keeper_action_mismatches),
         "keeper_action_mismatches": keeper_action_mismatches,
+        "total_mismatch_count": (
+            len(mismatches) + len(keeper_identity_mismatches) + len(keeper_action_mismatches)
+        ),
         "source_policy": {
             "event_stats": "explicit shot outcome events only; no imputation",
             "native_stats": "Open Football PlayerMatchStats exported by native result",
