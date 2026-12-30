@@ -19,6 +19,7 @@ EVENT_RE = re.compile(
 BLOCK_CREDIT_RE = re.compile(r"\bSHOT_OUTCOME_BLOCK_CREDIT\s+(.*)")
 PAIR_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)")
 FIXTURE_RE = re.compile(r"\[FC_Sim\]\[MatchSetup\]\s+fixture_id=([^\s]+)")
+GOAL_EVENT_RE = re.compile(r"\[FC_Sim\]\[ShotGoal\]\s+(.*)")
 ENGINE_PLAY_RETURN_RE = re.compile(r"\[FC_Sim\]\[NativeEngineStage\]\s+stage=ENGINE_PLAY_RETURN\s+fixture_id=([^\s]+).*?match_time_ms=(\d+)")
 TICK_DURATION_MS = 180.0
 
@@ -32,6 +33,19 @@ def parse_event(line: str) -> dict | None:
     if not shot_id and match.group(1) not in {"SAVE_PATH_UNKEYED", "CREDIT_KEY_MISSING"}:
         return None
     return {"event": match.group(1), **fields}
+
+
+def parse_goal_event(line: str) -> dict | None:
+    match = GOAL_EVENT_RE.search(line)
+    if not match:
+        return None
+    fields = dict(PAIR_RE.findall(match.group(1)))
+    if fields.get("scorer_id") in (None, "", "0"):
+        return None
+    return {
+        "event": "OWN_GOAL" if fields.get("own_goal", "").lower() == "true" else "GOAL",
+        **fields,
+    }
 
 
 def parse_block_credit(line: str) -> dict | None:
@@ -255,6 +269,7 @@ def build_player_outcome_statistics_by_fixture(shots: list[dict]) -> dict:
 def build_ledger(paths: list[Path]) -> dict:
     by_shot: dict[tuple[str, str, str], list[dict]] = defaultdict(list)
     player_blocks_by_fixture: dict[str, Counter] = defaultdict(Counter)
+    goal_events_by_fixture: dict[str, list[dict]] = defaultdict(list)
     used_files = []
     unkeyed_save_path_diagnostics = []
     unkeyed_credit_diagnostics = []
@@ -276,6 +291,11 @@ def build_ledger(paths: list[Path]) -> dict:
                     returned_fixture = engine_return.group(1)
                     match_time_ms = int(engine_return.group(2))
                     match_end_ticks[(source_file, returned_fixture)] = round(match_time_ms / TICK_DURATION_MS)
+                goal_event = parse_goal_event(line)
+                if goal_event is not None:
+                    goal_event["source_file"] = source_file
+                    goal_event["fixture_id"] = current_fixture_id
+                    goal_events_by_fixture[str(current_fixture_id or "UNKNOWN_FIXTURE")].append(goal_event)
                 block_credit = parse_block_credit(line)
                 if block_credit is not None:
                     block_credit["source_file"] = source_file
@@ -446,6 +466,20 @@ def build_ledger(paths: list[Path]) -> dict:
 
     result_counts = Counter(shot["actual_result"] for shot in shots)
     player_stats_by_fixture = build_player_outcome_statistics_by_fixture(shots)
+    own_goal_counts = Counter()
+    goal_score_by_fixture: dict[str, Counter] = defaultdict(Counter)
+    for goal in (event for events in goal_events_by_fixture.values() for event in events):
+        fixture_id = str(goal.get("fixture_id") or "UNKNOWN_FIXTURE")
+        scorer_id = str(goal["scorer_id"])
+        if goal["event"] == "OWN_GOAL":
+            own_goal_counts[fixture_id] += 1
+            scorer_stats = player_stats_by_fixture.setdefault(fixture_id, {}).setdefault(scorer_id, {})
+            scorer_stats["own_goals"] = scorer_stats.get("own_goals", 0) + 1
+        # goal_side identifies the goal entered; the opposite side scores.
+        if goal.get("goal_side") == "Home":
+            goal_score_by_fixture[fixture_id]["away_score"] += 1
+        elif goal.get("goal_side") == "Away":
+            goal_score_by_fixture[fixture_id]["home_score"] += 1
     for fixture_id, block_counts in player_blocks_by_fixture.items():
         fixture_stats = player_stats_by_fixture.setdefault(fixture_id, {})
         for player_id, count in block_counts.items():
@@ -463,6 +497,13 @@ def build_ledger(paths: list[Path]) -> dict:
         "shot_count": len(shots),
         "result_counts": dict(sorted(result_counts.items())),
         "shots": shots,
+        "goal_events": [event for fixture_id in sorted(goal_events_by_fixture) for event in goal_events_by_fixture[fixture_id]],
+        "goal_event_counts": {
+            "GOAL": sum(event["event"] == "GOAL" for events in goal_events_by_fixture.values() for event in events),
+            "OWN_GOAL": sum(event["event"] == "OWN_GOAL" for events in goal_events_by_fixture.values() for event in events),
+        },
+        "own_goal_counts_by_fixture": dict(sorted(own_goal_counts.items())),
+        "goal_score_by_fixture": {fixture_id: dict(sorted(counts.items())) for fixture_id, counts in sorted(goal_score_by_fixture.items())},
         "unkeyed_save_path_diagnostics": unkeyed_save_path_diagnostics,
         "unkeyed_credit_diagnostics": unkeyed_credit_diagnostics,
         "unkeyed_fate_diagnostics": unkeyed_fate_diagnostics,
@@ -519,6 +560,9 @@ def self_test() -> None:
         {"event": "FATE", "outcome": "goal"},
     ]) == "GOAL"
     assert parse_block_credit("INFO SHOT_OUTCOME_BLOCK_CREDIT player=91 tick=480 x=2 y=3")["player"] == "91"
+    own_goal_event = parse_goal_event("[FC_Sim][ShotGoal] tick=13686 goal_side=Home scorer_id=518273720 own_goal=true last_shot_shooter_id=0 last_shot_tick=0 last_touch_player_id=518273720 last_touch_tick=13580")
+    assert own_goal_event["event"] == "OWN_GOAL" and own_goal_event["scorer_id"] == "518273720"
+    assert parse_goal_event("[FC_Sim][ShotGoal] tick=10 goal_side=Away scorer_id=10 own_goal=false")["event"] == "GOAL"
     assert classify(by_shot["12:120"]) == "OFF_TARGET"
     assert classify(by_shot["13:130"]) == "BLOCK"
     assert classify([{"event": "MISS"}, {"event": "BLOCK"}]) == "BLOCK"
@@ -637,7 +681,11 @@ def self_test() -> None:
             "SHOT_OUTCOME_CREDIT shot_id=10:100 shooter=10 goalkeeper=0 outcome=GOAL source=GOAL_STAT_CREDIT\n",
             encoding="utf-8",
         )
-        second.write_text("SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\n", encoding="utf-8")
+        second.write_text(
+            "[FC_Sim][MatchSetup] fixture_id=fixture-own-goal\n"
+            "[FC_Sim][ShotGoal] tick=13686 goal_side=Home scorer_id=518273720 own_goal=true last_shot_shooter_id=0 last_shot_tick=0 last_touch_player_id=518273720 last_touch_tick=13580\n",
+            encoding="utf-8",
+        )
         multi_match = build_ledger([first, second])
         assert multi_match["shot_count"] == 3
         assert len({shot["match_key"] for shot in multi_match["shots"]}) == 3
@@ -646,6 +694,11 @@ def self_test() -> None:
         assert multi_match["player_outcome_statistics_by_fixture"]["fixture-1"]["10"]["goals"] == 1
         assert multi_match["player_outcome_statistics_by_fixture"]["fixture-1"]["10"]["shots_on_target"] == 1
         assert multi_match["player_outcome_statistics_by_fixture"]["fixture-1"]["90"]["shots_faced"] == 1
+        assert multi_match["goal_event_counts"]["OWN_GOAL"] == 1
+        assert multi_match["own_goal_counts_by_fixture"]["fixture-own-goal"] == 1
+        assert multi_match["goal_score_by_fixture"]["fixture-own-goal"]["away_score"] == 1
+        assert multi_match["player_outcome_statistics_by_fixture"]["fixture-own-goal"]["518273720"]["own_goals"] == 1
+        assert multi_match["player_outcome_statistics_by_fixture"]["fixture-own-goal"]["518273720"].get("goals", 0) == 0
         # FATE-only groups are not shots and must not inflate the ledger.
         fate_only = Path(directory) / "fate_only.txt"
         fate_only.write_text(
