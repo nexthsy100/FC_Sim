@@ -12,7 +12,7 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-EVENT_RE = re.compile(r"\bSHOT_OUTCOME_(INPUT|SAVE|BODY_SAVE|SAVE_SNAPSHOT_MISSING|SAVE_CONTACT_SNAPSHOT_MISSING|HANDLING_SNAPSHOT_MISSING|DEFLECTION_SNAPSHOT_MISSING|DEFLECTION|HANDLING|KEEPER_CONTACT|SAVE_PATH|SAVE_PATH_UNKEYED|CREDIT|KEEPER_FACED)\s+(.*)")
+EVENT_RE = re.compile(r"\bSHOT_OUTCOME_(INPUT|SAVE|BODY_SAVE|SAVE_SNAPSHOT_MISSING|SAVE_CONTACT_SNAPSHOT_MISSING|HANDLING_SNAPSHOT_MISSING|DEFLECTION_SNAPSHOT_MISSING|DEFLECTION|HANDLING|KEEPER_CONTACT|SAVE_PATH|SAVE_PATH_UNKEYED|CREDIT_KEY_MISSING|CREDIT|KEEPER_FACED)\s+(.*)")
 PAIR_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)")
 NUMBER_RE = re.compile(r"^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$")
 FIXTURE_RE = re.compile(r"\[FC_Sim\]\[MatchSetup\]\s+fixture_id=([^\s]+)")
@@ -23,7 +23,7 @@ def parse_line(line: str, source_file: str = "", fixture_id: str | None = None) 
     if not match:
         return None
     values = dict(PAIR_RE.findall(match.group(2)))
-    if not values.get("shot_id") and match.group(1) != "SAVE_PATH_UNKEYED":
+    if not values.get("shot_id") and match.group(1) not in {"SAVE_PATH_UNKEYED", "CREDIT_KEY_MISSING"}:
         return None
     return {
         "event": match.group(1),
@@ -76,7 +76,7 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
     for record in records:
         event = record["event"]
         grouped[event].append(record)
-        if event == "SAVE_PATH_UNKEYED":
+        if event in {"SAVE_PATH_UNKEYED", "CREDIT_KEY_MISSING"}:
             if record.get("result"):
                 result_counts[event][record["result"]] += 1
             continue
@@ -131,7 +131,7 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
         "source_files": source_files,
         "observation_counts": {
             event: len(grouped.get(event, []))
-            for event in ("INPUT", "SAVE", "BODY_SAVE", "SAVE_SNAPSHOT_MISSING", "SAVE_CONTACT_SNAPSHOT_MISSING", "HANDLING_SNAPSHOT_MISSING", "DEFLECTION_SNAPSHOT_MISSING", "DEFLECTION", "HANDLING", "KEEPER_CONTACT", "SAVE_PATH", "SAVE_PATH_UNKEYED", "CREDIT", "KEEPER_FACED")
+            for event in ("INPUT", "SAVE", "BODY_SAVE", "SAVE_SNAPSHOT_MISSING", "SAVE_CONTACT_SNAPSHOT_MISSING", "HANDLING_SNAPSHOT_MISSING", "DEFLECTION_SNAPSHOT_MISSING", "DEFLECTION", "HANDLING", "KEEPER_CONTACT", "SAVE_PATH", "SAVE_PATH_UNKEYED", "CREDIT_KEY_MISSING", "CREDIT", "KEEPER_FACED")
         },
         "means": means,
         "average_calculator_inputs": {
@@ -158,6 +158,7 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
             "shots_with_keeper_contact": sum("KEEPER_CONTACT" in events for events in shots.values()),
             "shots_with_save_path": sum("SAVE_PATH" in events for events in shots.values()),
             "unkeyed_save_path_diagnostics": len(grouped.get("SAVE_PATH_UNKEYED", [])),
+            "unkeyed_credit_diagnostics": len(grouped.get("CREDIT_KEY_MISSING", [])),
             "shots_with_stat_credit": sum("CREDIT" in events for events in shots.values()),
             "shots_with_goalkeeper_faced_credit": sum("KEEPER_FACED" in events for events in shots.values()),
             "input_without_save": sum("INPUT" in events and "SAVE" not in events and "BODY_SAVE" not in events for events in shots.values()),
@@ -179,7 +180,8 @@ def self_test() -> None:
         "INFO SHOT_OUTCOME_HANDLING_SNAPSHOT_MISSING shot_id=7:104 shooter=7 goalkeeper=9 reason=NO_PENDING_HANDLING_OBSERVATION",
         "INFO SHOT_OUTCOME_DEFLECTION_SNAPSHOT_MISSING shot_id=7:105 shooter=7 goalkeeper=9 reason=NO_PENDING_DEFLECTION_OBSERVATION",
         "INFO SHOT_OUTCOME_SAVE_PATH shot_id=7:100 shooter=7 goalkeeper=9 path=SAVE_MODEL save_model_snapshot=true body_save_snapshot=false handling_snapshot=true deflection_snapshot=false contact_snapshot=true credit=PHYSICS_SAVE_CREDIT",
-        "INFO SHOT_OUTCOME_SAVE_PATH_UNKEYED shooter=7 goalkeeper=9 path=UNCLASSIFIED save_model_snapshot=false body_save_snapshot=false handling_snapshot=false deflection_snapshot=false contact_snapshot=false credit=PHYSICS_SAVE_CREDIT",
+        "INFO SHOT_OUTCOME_SAVE_PATH_UNKEYED shooter=7 goalkeeper=9 path=UNCLASSIFIED save_model_snapshot=false body_save_snapshot=false handling_snapshot=false deflection_snapshot=false contact_snapshot=false pending_credit=true on_frame=true",
+        "INFO SHOT_OUTCOME_CREDIT_KEY_MISSING shooter=7 goalkeeper=9 outcome=SAVE source=PHYSICS_SAVE_CREDIT",
         "INFO SHOT_OUTCOME_HANDLING shot_id=7:100 goalkeeper=9 result=HELD shot_power_norm=0.2 reach_stretch=0.4 scaled_handling=0.55 scaled_concentration=0.6 scaled_punching=0.5 scaled_strength=0.55 scaled_reflexes=0.6 skid=1 appetite=0 lapse_probability=0.05 catch_probability=0.6 safe_parry_probability=0.2 spill_probability=0.2 p_catch=0.6 p_safe=0.8 outcome_roll=0.3",
         "INFO SHOT_OUTCOME_KEEPER_CONTACT shot_id=7:100 goalkeeper=9 result=CATCH",
         "INFO SHOT_OUTCOME_CREDIT shot_id=7:100 shooter=7 goalkeeper=9 outcome=SAVE source=PHYSICS_SAVE_CREDIT",
@@ -197,6 +199,8 @@ def self_test() -> None:
     assert result["observation_counts"]["DEFLECTION_SNAPSHOT_MISSING"] == 1
     assert result["observation_counts"]["SAVE_PATH"] == 1
     assert result["observation_counts"]["SAVE_PATH_UNKEYED"] == 1
+    assert result["observation_counts"]["CREDIT_KEY_MISSING"] == 1
+    assert result["shot_join_coverage"]["unkeyed_credit_diagnostics"] == 1
     assert result["shot_join_coverage"]["shots_with_save_path"] == 1
     assert result["shot_join_coverage"]["unkeyed_save_path_diagnostics"] == 1
     assert result["observation_counts"]["HANDLING"] == 2
