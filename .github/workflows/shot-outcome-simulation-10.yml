@@ -88,7 +88,7 @@ jobs:
           mkdir -p Log
           "$GODOT_EXE" --headless --path . --script res://tools/run_outcome_simulation_10.gd --verbose -- --output res://Log/shot_outcome_simulation_30_results.json 2>&1 | tee Log/shot_outcome_simulation_30_godot.log
           test -s Log/shot_outcome_simulation_30_results.json
-          grep -F "[FC_SIM_30_MATCH_SIM] PASS matches=30" Log/shot_outcome_simulation_30_godot.log
+          grep -F "[FC_SIM_30_MATCH_SIM] PASS offset=0 matches=30" Log/shot_outcome_simulation_30_godot.log
           HALFTIME_COUNT="$(grep -c "stage=HALFTIME_MOVEMENT_COMPLETE" Log/shot_outcome_simulation_30_godot.log || true)"
           SECOND_HALF_COUNT="$(grep -c "stage=SECOND_HALF_STARTED" Log/shot_outcome_simulation_30_godot.log || true)"
           FINISHED_COUNT="$(grep -c "stage=ENGINE_PLAY_RETURN" Log/shot_outcome_simulation_30_godot.log || true)"
