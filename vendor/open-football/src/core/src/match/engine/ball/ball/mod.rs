@@ -1857,11 +1857,30 @@ impl Ball {
         self.offside_snapshot = None;
     }
 
+    /// Capture the immutable strike identity when a shot-lifecycle census opens.
+    /// Do not depend on mutable gameplay metadata surviving until the terminal tick.
+    #[cfg(feature = "match-logs")]
+    pub(crate) fn begin_census_shot(
+        &mut self,
+        shooter_id: u32,
+        struck_tick: u64,
+        distance: f32,
+        side: Option<PlayerSide>,
+    ) {
+        self.census_shot_live = true;
+        self.census_shot_shooter_id = Some(shooter_id);
+        self.census_shot_struck_tick = struck_tick;
+        self.census_shot_dist = distance;
+        self.census_shot_side = side;
+    }
+
     /// Retain the shot key while the terminal shot census is still open.
-    /// `clear_shot_metadata` and dead-ball cleanup may run before `census_shot_fate`.
+    /// This is a fallback for legacy paths; the strike-time snapshot is authoritative.
     #[cfg(feature = "match-logs")]
     pub(crate) fn preserve_census_shot_key(&mut self) {
-        if self.census_shot_live {
+        if self.census_shot_live
+            && (self.census_shot_shooter_id.is_none() || self.census_shot_struck_tick == 0)
+        {
             if let (Some(shooter_id), struck_tick) =
                 (self.last_shot_shooter_id, self.last_shot_struck_tick)
             {
@@ -2311,6 +2330,26 @@ mod gk_handling_tests {
 
     fn ball() -> Ball {
         Ball::with_coord(840.0, 545.0)
+    }
+
+    #[cfg(feature = "match-logs")]
+    #[test]
+    fn shot_census_keeps_the_original_strike_key_after_live_metadata_is_cleared() {
+        let mut b = ball();
+        b.last_shot_shooter_id = Some(42);
+        b.last_shot_struck_tick = 120;
+        b.begin_census_shot(42, 120, 18.5, Some(PlayerSide::Left));
+
+        // Gameplay resolution is allowed to clear its mutable shot metadata.
+        b.last_shot_shooter_id = None;
+        b.last_shot_struck_tick = 0;
+        b.preserve_census_shot_key();
+
+        assert!(b.census_shot_live);
+        assert_eq!(b.census_shot_shooter_id, Some(42));
+        assert_eq!(b.census_shot_struck_tick, 120);
+        assert!((b.census_shot_dist - 18.5).abs() < f32::EPSILON);
+        assert_eq!(b.census_shot_side, Some(PlayerSide::Left));
     }
 
     #[test]
