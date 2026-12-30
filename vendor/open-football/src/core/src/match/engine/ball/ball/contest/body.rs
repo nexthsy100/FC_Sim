@@ -652,7 +652,16 @@ impl KeeperBody {
         let along = at.dot(&a.axis);
         let side = at.x * a.axis.y - at.y * a.axis.x;
         let width = 0.95 + 0.55 * over;
-        let high = (2.45 - 1.6 * Self::topple(player)) + player.height;
+        // This ellipse limits the committed dive's horizontal reach. Hand
+        // height is priced by SaveModel::climb_gap; using the lowered torso
+        // height here rejects fingertip saves over the bar before SaveModel
+        // can adjudicate them. A keeper still getting up has the separate
+        // fixed hands ceiling used by shot_save_reach.
+        let high = if grounded {
+            Self::HANDS_LYING
+        } else {
+            2.8 + player.height.max(0.0)
+        };
         at.z <= high
             && along >= -0.95 + over * 0.50
             && (along / width).powi(2) + (side / 1.05).powi(2) <= 1.0
