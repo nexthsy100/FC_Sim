@@ -58,13 +58,6 @@ use std::sync::OnceLock;
 #[cfg(feature = "match-logs")]
 use std::sync::atomic::Ordering;
 
-/// Resolve the striker for a pending physics-save credit. The live owner
-/// can already be cleared by a save/contact transition; the strike-time
-/// identity remains the authoritative fallback for that same shot.
-fn resolve_save_credit_shooter(previous_owner: Option<u32>, last_shot_shooter_id: Option<u32>) -> Option<u32> {
-    previous_owner.or(last_shot_shooter_id)
-}
-
 /// The physics-layer shot-stopping curve.
 ///
 /// Kept on a struct rather than inline in [`Ball::try_save_shot`] so the
@@ -2380,10 +2373,14 @@ impl Ball {
     /// physics save changes ball state (catch/parry) but bypasses the
     /// state-machine save events that were the only path crediting saves —
     /// leaving ~90% of resolved shots stat-less.
+    fn resolve_save_credit_shooter(previous_owner: Option<u32>, last_shot_shooter_id: Option<u32>) -> Option<u32> {
+        previous_owner.or(last_shot_shooter_id)
+    }
+
     fn stage_save_credit(&mut self, save: &ShotSave<'_>) -> u64 {
         self.previous_owner = self.current_owner.or(self.previous_owner);
         self.pass_target_player_id = None;
-        let shooter_id = resolve_save_credit_shooter(self.previous_owner, self.last_shot_shooter_id);
+        let shooter_id = Self::resolve_save_credit_shooter(self.previous_owner, self.last_shot_shooter_id);
         if let Some(shooter_id) = shooter_id {
             self.pending_save_credit = Some((save.keeper.id, shooter_id));
             self.pending_save_on_frame = save.on_frame;
@@ -3025,14 +3022,14 @@ impl Ball {
 }
 #[cfg(test)]
 mod tests {
-    use super::{resolve_save_credit_shooter, KeeperSpread, SaveModel};
+    use super::{Ball, KeeperSpread, SaveModel};
     use nalgebra::Vector3;
 
     #[test]
     fn physics_save_credit_falls_back_to_strike_time_shooter_identity() {
-        assert_eq!(resolve_save_credit_shooter(Some(41), Some(42)), Some(41));
-        assert_eq!(resolve_save_credit_shooter(None, Some(42)), Some(42));
-        assert_eq!(resolve_save_credit_shooter(None, None), None);
+        assert_eq!(Ball::resolve_save_credit_shooter(Some(41), Some(42)), Some(41));
+        assert_eq!(Ball::resolve_save_credit_shooter(None, Some(42)), Some(42));
+        assert_eq!(Ball::resolve_save_credit_shooter(None, None), None);
     }
 
     #[test]
