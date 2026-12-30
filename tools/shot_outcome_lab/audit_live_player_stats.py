@@ -45,6 +45,24 @@ def compare(ledger: dict, match_stats: dict) -> dict:
                         "open_football": native_value,
                     })
     unknown_fixture_events = "UNKNOWN_FIXTURE" in event_by_fixture
+    scoreline_mismatches = []
+    goal_scores = ledger.get("goal_score_by_fixture", {})
+    for fixture in match_stats.get("fixtures", []):
+        fixture_id = str(fixture.get("fixture_id") or "")
+        observed = goal_scores.get(fixture_id, {})
+        expected_home = int(fixture.get("home_score", 0))
+        expected_away = int(fixture.get("away_score", 0))
+        observed_home = int(observed.get("home_score", 0))
+        observed_away = int(observed.get("away_score", 0))
+        if (expected_home, expected_away) != (observed_home, observed_away):
+            scoreline_mismatches.append({
+                "fixture_id": fixture_id,
+                "expected_home_score": expected_home,
+                "observed_home_score": observed_home,
+                "expected_away_score": expected_away,
+                "observed_away_score": observed_away,
+                "goal_events": [event for event in ledger.get("goal_events", []) if event.get("fixture_id") == fixture_id],
+            })
     shot_rows = [shot for shot in ledger.get("shots", []) if isinstance(shot, dict)]
     keeper_identity_mismatches = [
         {
@@ -80,7 +98,7 @@ def compare(ledger: dict, match_stats: dict) -> dict:
     ]
     incomplete = not fixture_ids or not event_by_fixture or unknown_fixture_events
     status = "INCOMPLETE" if incomplete else (
-        "PASS" if not mismatches and not keeper_identity_mismatches and not keeper_action_mismatches
+        "PASS" if not mismatches and not keeper_identity_mismatches and not keeper_action_mismatches and not scoreline_mismatches
         else "MISMATCH"
     )
     return {
@@ -97,8 +115,11 @@ def compare(ledger: dict, match_stats: dict) -> dict:
         "keeper_identity_mismatches": keeper_identity_mismatches,
         "keeper_action_mismatch_count": len(keeper_action_mismatches),
         "keeper_action_mismatches": keeper_action_mismatches,
+        "scoreline_mismatch_count": len(scoreline_mismatches),
+        "scoreline_mismatches": scoreline_mismatches,
+        "goal_event_counts": ledger.get("goal_event_counts", {}),
         "total_mismatch_count": (
-            len(mismatches) + len(keeper_identity_mismatches) + len(keeper_action_mismatches)
+            len(mismatches) + len(keeper_identity_mismatches) + len(keeper_action_mismatches) + len(scoreline_mismatches)
         ),
         "source_policy": {
             "event_stats": "explicit shot outcome events only; no imputation",
@@ -128,8 +149,19 @@ def self_test() -> None:
         }]
     }
     result = compare(ledger, native)
+    ledger["goal_score_by_fixture"] = {"fixture-1": {"home_score": 0, "away_score": 1}}
+    ledger["goal_events"] = [{"fixture_id": "fixture-1", "event": "OWN_GOAL", "scorer_id": "90", "goal_side": "Home"}]
+    ledger["goal_event_counts"] = {"GOAL": 0, "OWN_GOAL": 1}
+    native["fixtures"][0]["home_score"] = 0
+    native["fixtures"][0]["away_score"] = 1
     assert result["status"] == "PASS"
+    assert result["scoreline_mismatch_count"] == 0
+    assert result["goal_event_counts"]["OWN_GOAL"] == 1
     assert result["stat_values_compared"] == 12
+    native["fixtures"][0]["away_score"] = 0
+    result = compare(ledger, native)
+    assert result["status"] == "MISMATCH" and result["scoreline_mismatch_count"] == 1
+    native["fixtures"][0]["away_score"] = 1
     native["fixtures"][0][PLAYER_ROWS_KEY][0]["goals"] = 0
     result = compare(ledger, native)
     assert result["status"] == "MISMATCH"
