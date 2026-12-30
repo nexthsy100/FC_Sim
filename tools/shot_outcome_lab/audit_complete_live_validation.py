@@ -145,9 +145,27 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
             if any(event.get("event") in {"SAVE_SNAPSHOT_MISSING", "SAVE_CONTACT_SNAPSHOT_MISSING"} for event in raw_events):
                 errors.append(f"actual SAVE contains an unresolved save/contact snapshot diagnostic: {k}")
 
+            body_events = [event for event in raw_events if event.get("event") == "BODY_SAVE"]
+            body_event = body_events[-1] if body_events else {}
+            contact_events = [event for event in raw_events if event.get("event") == "KEEPER_CONTACT"]
+            contact_event = contact_events[-1] if contact_events else {}
+            if has_body_save_event:
+                if not body_event:
+                    errors.append(f"KeeperBody save readiness has no raw BODY_SAVE event: {k}")
+                if body_event.get("on_frame") != "true":
+                    errors.append(f"KeeperBody save does not explicitly record on_frame=true: {k}")
+                body_keeper = body_event.get("goalkeeper")
+                contact_keeper = contact_event.get("goalkeeper")
+                if body_keeper in (None, "", "0") or contact_keeper != body_keeper:
+                    errors.append(f"KeeperBody save and committed contact goalkeeper IDs differ or are missing: {k}")
+                if not input_row.get("live_body_save_observations"):
+                    errors.append(f"KeeperBody save has no preserved physical contact observations: {k}")
             if has_save_event:
-                if has_body_save_event:
-                    errors.append(f"shot is ambiguously marked as both SaveModel and KeeperBody save: {k}")
+                save_result = str(input_row.get("live_save_observations", {}).get("result") or "")
+                if has_body_save_event and save_result != "BEATEN":
+                    errors.append(f"SaveModel and KeeperBody evidence coexist but SaveModel result is not BEATEN ({save_result}): {k}")
+                if not has_body_save_event and save_result != "CONTACT_SAVE":
+                    errors.append(f"credited SaveModel SAVE has no successful SaveModel result or KeeperBody follow-up (result={save_result}): {k}")
                 if status != "CALCULATED":
                     errors.append(f"actual SaveModel SAVE is not CALCULATED ({status}): {k}")
                 else:
@@ -159,12 +177,8 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
                     if value is None:
                         errors.append(f"actual SaveModel SAVE is missing observed field {field}: {k}")
             elif has_body_save_event:
-                if not any(event.get("event") == "BODY_SAVE" for event in raw_events):
-                    errors.append(f"KeeperBody save readiness has no raw BODY_SAVE event: {k}")
                 if status != "OBSERVED_ONLY":
-                    errors.append(f"KeeperBody save must remain OBSERVED_ONLY, got {status}: {k}")
-                if not input_row.get("live_body_save_observations"):
-                    errors.append(f"KeeperBody save has no preserved physical contact observations: {k}")
+                    errors.append(f"KeeperBody-only save must remain OBSERVED_ONLY, got {status}: {k}")
                 else:
                     observed_only_body_save_rows += 1
             else:
