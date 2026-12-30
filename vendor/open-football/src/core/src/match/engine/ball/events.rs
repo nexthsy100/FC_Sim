@@ -386,6 +386,8 @@ impl BallEventDispatcher {
         field: &mut MatchField,
         context: &MatchContext,
     ) {
+        #[cfg(feature = "match-logs")]
+        let (block_x, block_y) = (position.x, position.y);
         if let Some(player) = field.get_player_mut(blocker_id) {
             player.statistics.add_block();
             if let Some(zone) = PlayerEventDispatcher::zone_for_player(player, position, context) {
@@ -400,8 +402,8 @@ impl BallEventDispatcher {
             "SHOT_OUTCOME_BLOCK_CREDIT player={} tick={} x={:.3} y={:.3}",
             blocker_id,
             context.current_tick(),
-            position.x,
-            position.y,
+            block_x,
+            block_y,
         );
     }
 
