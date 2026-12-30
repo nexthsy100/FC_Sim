@@ -537,6 +537,23 @@ mod tests {
         ball
     }
 
+    #[test]
+    fn goal_entry_preserves_strike_identity_until_goal_credit_dispatch() {
+        let mut ball = Ball::with_coord(840.0, 545.0);
+        ball.position = Vector3::new(-0.5, 545.0 / 2.0, 0.3);
+        ball.last_shot_shooter_id = Some(42);
+        ball.last_shot_struck_tick = 12_345;
+
+        ball.enter_net(GoalSide::Home, 42, false);
+
+        assert_eq!(ball.last_shot_shooter_id, Some(42));
+        assert_eq!(ball.last_shot_struck_tick, 12_345);
+
+        // The normal restart reset still clears the old shot identity.
+        ball.reset();
+        assert_eq!(ball.last_shot_struck_tick, 0);
+    }
+
     /// The headline bug: the ball has to end up IN the goal, not on the line.
     #[test]
     fn a_goal_finishes_inside_the_netting() {
