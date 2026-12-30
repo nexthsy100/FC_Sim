@@ -158,8 +158,11 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
                     errors.append(f"KeeperBody save does not explicitly record on_frame=true: {k}")
                 body_keeper = body_event.get("goalkeeper")
                 contact_keeper = contact_event.get("goalkeeper")
+                body_shooter = body_event.get("shooter")
                 if body_keeper in (None, "", "0") or contact_keeper != body_keeper:
                     errors.append(f"KeeperBody save and committed contact goalkeeper IDs differ or are missing: {k}")
+                if body_shooter not in (None, "", "0") and str(body_shooter) != str(shot.get("shooter_id")):
+                    errors.append(f"KeeperBody save shooter ID differs from the original strike: {k}")
                 if not input_row.get("live_body_save_observations"):
                     errors.append(f"KeeperBody save has no preserved physical contact observations: {k}")
             if has_save_event:
