@@ -1118,10 +1118,16 @@ impl Ball {
                 ));
             }
             if self.census_shot_live {
+                let (shot_shooter_id, shot_tick) = self
+                    .pending_save_observation_shot_id
+                    .unwrap_or((
+                        self.last_shot_shooter_id.unwrap_or(0),
+                        self.last_shot_struck_tick,
+                    ));
                 match_log_info!(
                     "SHOT_OUTCOME_KEEPER_CONTACT shot_id={}:{} goalkeeper={} result={}",
-                    self.last_shot_shooter_id.unwrap_or(0),
-                    self.last_shot_struck_tick,
+                    shot_shooter_id,
+                    shot_tick,
                     id,
                     action,
                 );
