@@ -68,7 +68,8 @@ def classify(events: list[dict]) -> str:
         return "GOAL"
     if any(e.get("outcome") == "SAVE" for e in credits):
         return "SAVE"
-    if any(e["event"] == "BODY_SAVE" for e in events):
+    body_saves = [e for e in events if e["event"] == "BODY_SAVE"]
+    if any(e.get("on_frame") != "false" for e in body_saves):
         return "SAVE"
     misses = [e for e in events if e["event"] == "MISS"]
     blocks = [e for e in events if e["event"] == "BLOCK"]
@@ -82,11 +83,18 @@ def classify(events: list[dict]) -> str:
         return "BLOCK"
     if misses:
         return "OFF_TARGET"
-    save_results = [e.get("result", "").upper() for e in events if e["event"] == "SAVE"]
+    save_events = [e for e in events if e["event"] == "SAVE"]
+    save_results = [e.get("result", "").upper() for e in save_events]
     handling_result = handling[-1].get("result", "").upper() if handling else ""
     contact_result = contacts[-1].get("result", "").upper() if contacts else ""
     if handling_result == "HOWLER" or contact_result == "LOST":
         return "GOALKEEPER_ERROR"
+    # A keeper can touch a shot that was already travelling wide or over.
+    # That contact is not a save: only explicit on-frame evidence can turn a
+    # SaveModel contact into a credited save. Preserve legacy logs that lack
+    # this field, but never override an observed on_frame=false.
+    if any(e.get("on_frame") == "false" for e in save_events + body_saves):
+        return "OFF_TARGET"
     if "CONTACT_SAVE" in save_results:
         return "SAVE"
     if handling_result in {"HELD", "CATCH", "PUNCH", "SAFE_PARRY", "PARRY", "SPILL"}:
@@ -500,6 +508,7 @@ def self_test() -> None:
     assert classify([{"event": "CREDIT", "outcome": "GOAL"}]) == "GOAL"
     assert classify([{"event": "CREDIT", "outcome": "SAVE"}]) == "SAVE"
     assert classify([{"event": "BODY_SAVE", "result": "BODY_CONTACT_SAVE"}]) == "SAVE"
+    assert classify([{"event": "BODY_SAVE", "result": "BODY_CONTACT_SAVE", "on_frame": "false"}]) == "OFF_TARGET"
     assert parse_block_credit("INFO SHOT_OUTCOME_BLOCK_CREDIT player=91 tick=480 x=2 y=3")["player"] == "91"
     assert classify(by_shot["12:120"]) == "OFF_TARGET"
     assert classify(by_shot["13:130"]) == "BLOCK"
@@ -541,6 +550,14 @@ def self_test() -> None:
     ])
     assert classify([{"event": "KEEPER_CONTACT", "result": "PUNCH"}]) == "SAVE"
     assert classify([{"event": "SAVE", "result": "CONTACT_SAVE"}]) == "SAVE"
+    assert classify([
+        {"event": "SAVE", "result": "CONTACT_SAVE", "on_frame": "false"},
+        {"event": "KEEPER_CONTACT", "result": "SCOOP"},
+    ]) == "OFF_TARGET"
+    assert classify([
+        {"event": "SAVE", "result": "CONTACT_SAVE", "on_frame": "true"},
+        {"event": "KEEPER_CONTACT", "result": "SCOOP"},
+    ]) == "SAVE"
     assert classify([
         {"event": "SAVE", "result": "CONTACT_SAVE"},
         {"event": "HANDLING", "result": "HOWLER"},
