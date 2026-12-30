@@ -100,7 +100,11 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
     joined_handling = [record for record in handling_records if shot_key(record) in joined_ids]
     input_fields = (
         "minute", "distance", "condition_pct", "goalkeeper_condition_pct",
-        "goalkeeper_jadedness", "gk_distance", "pressure5", "pressure10",
+        "goalkeeper_jadedness", "goalkeeper_reflexes_raw", "goalkeeper_handling_raw",
+        "goalkeeper_one_on_ones_raw", "goalkeeper_aerial_reach_raw",
+        "goalkeeper_punching_raw", "goalkeeper_positioning_raw",
+        "goalkeeper_concentration_raw", "goalkeeper_agility_raw", "goalkeeper_strength_raw",
+        "gk_distance", "pressure5", "pressure10",
         "pressure24", "shot_clarity", "finishing_skill", "technique_skill",
         "long_shot_skill", "selection", "execution", "xg",
     )
@@ -161,7 +165,7 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
 
 def self_test() -> None:
     lines = [
-        "INFO SHOT_OUTCOME_INPUT shot_id=7:100 shooter=7 minute=12 shot_type=FootOpenPlay distance=80 condition_pct=0.9 pressure5=1 pressure10=2 pressure24=3 shot_clarity=0.8 has_clear_shot=true sprint=false gk_distance=Some(90) finishing_skill=0.7 technique_skill=0.6 long_shot_skill=0.5 selection=0.5 execution=0.6 xg=0.2",
+        "INFO SHOT_OUTCOME_INPUT shot_id=7:100 shooter=7 minute=12 shot_type=FootOpenPlay distance=80 condition_pct=0.9 goalkeeper_condition_pct=0.8 goalkeeper_jadedness=0.1 goalkeeper_reflexes_raw=16 goalkeeper_handling_raw=15 goalkeeper_one_on_ones_raw=14 goalkeeper_aerial_reach_raw=13 goalkeeper_punching_raw=12 goalkeeper_positioning_raw=16 goalkeeper_concentration_raw=15 goalkeeper_agility_raw=14 goalkeeper_strength_raw=13 pressure5=1 pressure10=2 pressure24=3 shot_clarity=0.8 has_clear_shot=true sprint=false gk_distance=Some(90) finishing_skill=0.7 technique_skill=0.6 long_shot_skill=0.5 selection=0.5 execution=0.6 xg=0.2",
         "INFO SHOT_OUTCOME_SAVE shot_id=7:100 shooter=7 goalkeeper=9 minute=12 goalkeeper_condition_pct=0.8 goalkeeper_jadedness=0.1 scaled_reflexes=0.6 scaled_handling=0.55 scaled_concentration=0.6 scaled_punching=0.5 scaled_strength=0.55 ball_speed=3 ball_x=1 ball_y=2 ball_z=0 goalkeeper_x=3 goalkeeper_y=4 goalkeeper_z=0 goal_x=100 goal_y=0 strike_x=10 strike_y=20 strike_z=0 seen_x=12 seen_y=22 seen_z=0 reach_gap=2 reach=5 reach_ratio=0.4 ready=0.7 speed_penalty=0.1 settle=0.2 goalkeeper_skill=0.6 shooter_threat=0.5 environment_handling_delta=0 physics_save_probability=0.7 physics_roll=0.4 result=CONTACT_SAVE",
         "INFO SHOT_OUTCOME_HANDLING shot_id=7:100 goalkeeper=9 result=HELD shot_power_norm=0.2 reach_stretch=0.4 scaled_handling=0.55 scaled_concentration=0.6 scaled_punching=0.5 scaled_strength=0.55 scaled_reflexes=0.6 skid=1 appetite=0 lapse_probability=0.05 catch_probability=0.6 safe_parry_probability=0.2 spill_probability=0.2 p_catch=0.6 p_safe=0.8 outcome_roll=0.3",
         "INFO SHOT_OUTCOME_KEEPER_CONTACT shot_id=7:100 goalkeeper=9 result=CATCH",
@@ -179,6 +183,7 @@ def self_test() -> None:
     assert result["observation_counts"]["CREDIT"] == 1
     assert result["observation_counts"]["KEEPER_FACED"] == 1
     assert result["means"]["SAVE"]["reach_ratio"] == 0.4
+    assert result["average_calculator_inputs"]["shot_context"]["means"]["goalkeeper_reflexes_raw"] == 16.0
     assert result["average_calculator_inputs"]["save_model_all_save_attempts"]["sample_count"] == 2
     assert result["average_calculator_inputs"]["handling_all_contact_outcomes"]["sample_count"] == 2
     assert result["average_calculator_inputs"]["save_and_handling_same_shots"]["matched_shot_count"] == 2
