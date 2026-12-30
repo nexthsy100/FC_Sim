@@ -393,18 +393,18 @@ impl BallEventDispatcher {
             if let Some(zone) = PlayerEventDispatcher::zone_for_player(player, position, context) {
                 player.statistics.note_block_zone(zone);
             }
+            // This dispatcher is the single credit point for both shot
+            // blocks and blocked passes. Emit only after the player stat
+            // was actually credited.
+            #[cfg(feature = "match-logs")]
+            info!(
+                "SHOT_OUTCOME_BLOCK_CREDIT player={} tick={} x={:.3} y={:.3}",
+                blocker_id,
+                context.current_tick(),
+                block_x,
+                block_y,
+            );
         }
-        // This dispatcher is the single credit point for both shot blocks
-        // and blocked passes. Keep the event independent from shot-only
-        // events so the exported PlayerMatchStats.blocks can be reconciled.
-        #[cfg(feature = "match-logs")]
-        info!(
-            "SHOT_OUTCOME_BLOCK_CREDIT player={} tick={} x={:.3} y={:.3}",
-            blocker_id,
-            context.current_tick(),
-            block_x,
-            block_y,
-        );
     }
 
     fn dispatch_headed_clear(
