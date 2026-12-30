@@ -580,6 +580,29 @@ impl KeeperBody {
             ball.position.z = 0.0;
         }
     }
+
+    /// Replay the production rebound from a captured live collision snapshot.
+    /// Coordinates use the engine's mixed frame (x/y game units, z metres).
+    pub fn replay_rebound_state(
+        incoming_position: Vector3<f32>,
+        incoming_velocity: Vector3<f32>,
+        contact_position: Vector3<f32>,
+        contact_normal: Vector3<f32>,
+        travel: f32,
+        cushion: f32,
+    ) -> (Vector3<f32>, Vector3<f32>) {
+        let mut ball = Ball::with_coord(0.0, 0.0);
+        ball.position = incoming_position;
+        ball.velocity = incoming_velocity;
+        let hit = BodyHit {
+            position: contact_position,
+            normal: contact_normal,
+            travel,
+            along: 0.0,
+        };
+        Self::rebound(&mut ball, &hit, cushion);
+        (ball.position, ball.velocity)
+    }
 }
 
 /// **How much of his goal a keeper fills before he leaves his feet.**
@@ -1066,6 +1089,32 @@ mod tests {
 
     /// The capsule is a footballer-sized object: 1.83 m end to end,
     /// standing on the grass rather than hovering above it or buried in it.
+    #[test]
+    fn captured_body_contact_replays_the_exact_production_rebound() {
+        let incoming_position = Vector3::new(-4.0, 0.0, 1.1);
+        let incoming_velocity = Vector3::new(2.4, 0.0, 0.0);
+        let hit = BodyHit {
+            position: Vector3::new(-2.0, 0.0, 1.1),
+            normal: Vector3::new(-8.0, 0.0, 0.0),
+            travel: 0.5,
+            along: 0.15,
+        };
+        let mut production_ball = Ball::with_coord(840.0, 545.0);
+        production_ball.position = incoming_position;
+        production_ball.velocity = incoming_velocity;
+        KeeperBody::rebound(&mut production_ball, &hit, 0.85);
+        let (replayed_position, replayed_velocity) = KeeperBody::replay_rebound_state(
+            incoming_position,
+            incoming_velocity,
+            hit.position,
+            hit.normal,
+            hit.travel,
+            0.85,
+        );
+        assert_eq!(replayed_position, production_ball.position);
+        assert_eq!(replayed_velocity, production_ball.velocity);
+    }
+
     #[test]
     fn the_capsule_is_a_footballer_sized_object() {
         let body = standing();
