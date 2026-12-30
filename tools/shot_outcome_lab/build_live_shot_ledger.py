@@ -14,7 +14,7 @@ from pathlib import Path
 import tempfile
 
 EVENT_RE = re.compile(
-    r"\bSHOT_OUTCOME_(INPUT|SAVE|DEFLECTION|HANDLING|KEEPER_CONTACT|FATE|BLOCK|MISS|CREDIT|KEEPER_FACED)\s+(.*)"
+    r"\bSHOT_OUTCOME_(INPUT|SAVE|BODY_SAVE|SAVE_SNAPSHOT_MISSING|SAVE_CONTACT_SNAPSHOT_MISSING|DEFLECTION|HANDLING|KEEPER_CONTACT|FATE|BLOCK|MISS|CREDIT|KEEPER_FACED)\s+(.*)"
 )
 BLOCK_CREDIT_RE = re.compile(r"\bSHOT_OUTCOME_BLOCK_CREDIT\s+(.*)")
 PAIR_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)")
@@ -42,12 +42,13 @@ def parse_block_credit(line: str) -> dict | None:
     return {"event": "BLOCK_CREDIT", **fields}
 
 
-def resolve_goalkeeper_id(save: dict, handling: dict, contact: dict, fate: dict, inputs: dict) -> str | None:
+def resolve_goalkeeper_id(save: dict, body_save: dict, handling: dict, contact: dict, fate: dict, inputs: dict) -> str | None:
     # The SaveModel contact identifies the keeper who actually contested the
     # shot. Handling must agree with that identity; strike/fate IDs are fallbacks.
     # A zero/missing ID remains unknown; it is never fabricated.
     for value in (
         save.get("goalkeeper"),
+        body_save.get("goalkeeper"),
         handling.get("goalkeeper"),
         contact.get("goalkeeper"),
         fate.get("goalkeeper"),
@@ -64,6 +65,8 @@ def classify(events: list[dict]) -> str:
     if any(e.get("outcome") == "GOAL" for e in credits):
         return "GOAL"
     if any(e.get("outcome") == "SAVE" for e in credits):
+        return "SAVE"
+    if any(e["event"] == "BODY_SAVE" for e in events):
         return "SAVE"
     misses = [e for e in events if e["event"] == "MISS"]
     blocks = [e for e in events if e["event"] == "BLOCK"]
@@ -251,6 +254,7 @@ def build_ledger(paths: list[Path]) -> dict:
             continue
         inputs = next((e for e in events if e["event"] == "INPUT"), {})
         saves = [e for e in events if e["event"] == "SAVE"]
+        body_saves = [e for e in events if e["event"] == "BODY_SAVE"]
         handling = [e for e in events if e["event"] == "HANDLING"]
         contacts = [e for e in events if e["event"] == "KEEPER_CONTACT"]
         credits = [e for e in events if e["event"] == "CREDIT"]
@@ -259,14 +263,16 @@ def build_ledger(paths: list[Path]) -> dict:
         blocks = [e for e in events if e["event"] == "BLOCK"]
         misses = [e for e in events if e["event"] == "MISS"]
         save = saves[-1] if saves else {}
+        body_save = body_saves[-1] if body_saves else {}
         handling_event = handling[-1] if handling else {}
         contact_event = contacts[-1] if contacts else {}
         fate = fates[-1] if fates else {}
-        goalkeeper_id = resolve_goalkeeper_id(save, handling_event, contact_event, fate, inputs)
+        goalkeeper_id = resolve_goalkeeper_id(save, body_save, handling_event, contact_event, fate, inputs)
         if not goalkeeper_id:
             goalkeeper_id = next((e.get("goalkeeper") for e in reversed(credits + keeper_faced)
                                   if e.get("goalkeeper") not in (None, "", "0")), None)
         save_goalkeeper_id = save.get("goalkeeper") or None
+        body_save_goalkeeper_id = body_save.get("goalkeeper") or None
         handling_goalkeeper_id = handling_event.get("goalkeeper") or None
         contact_goalkeeper_id = contact_event.get("goalkeeper") or None
         strike_goalkeeper_id = inputs.get("goalkeeper_at_strike")
@@ -281,7 +287,7 @@ def build_ledger(paths: list[Path]) -> dict:
         ]
         actual_keeper_ids = {
             value for value in (
-                save_goalkeeper_id, handling_goalkeeper_id,
+                save_goalkeeper_id, body_save_goalkeeper_id, handling_goalkeeper_id,
                 contact_goalkeeper_id, fate_goalkeeper_id, strike_goalkeeper_id,
                 *credit_goalkeeper_ids, *faced_goalkeeper_ids,
             ) if value not in (None, "", "0")
@@ -310,10 +316,13 @@ def build_ledger(paths: list[Path]) -> dict:
             "source_file": source_file,
             "fixture_id": fixture_id or None,
             "shot_id": shot_id,
-            "shooter_id": inputs.get("shooter") or save.get("shooter") or fate.get("shooter"),
+            "shooter_id": inputs.get("shooter") or save.get("shooter") or body_save.get("shooter") or fate.get("shooter"),
             "goalkeeper_id": goalkeeper_id,
             "goalkeeper_id_at_strike": strike_goalkeeper_id,
             "save_goalkeeper_id": save_goalkeeper_id,
+            "body_save_goalkeeper_id": body_save_goalkeeper_id,
+            "body_save_observed": bool(body_saves),
+            "save_path": "SAVEMODEL" if saves else ("KEEPER_BODY" if body_saves else None),
             "handling_goalkeeper_id": handling_goalkeeper_id,
             "contact_goalkeeper_id": contact_goalkeeper_id,
             "fate_goalkeeper_id": fate_goalkeeper_id,
@@ -334,6 +343,7 @@ def build_ledger(paths: list[Path]) -> dict:
             "shot_fate": fate.get("outcome"),
             "keeper_contact_observed": bool(contacts),
             "save_model_observed": bool(saves),
+            "body_save_observed": bool(body_saves),
             "save_model_result": save.get("result"),
             "miss_type": miss.get("miss_type"),
             "observed_events": [event["event"] for event in events],
@@ -403,6 +413,7 @@ def self_test() -> None:
     assert classify(by_shot["11:110"]) == "GOAL"
     assert classify([{"event": "CREDIT", "outcome": "GOAL"}]) == "GOAL"
     assert classify([{"event": "CREDIT", "outcome": "SAVE"}]) == "SAVE"
+    assert classify([{"event": "BODY_SAVE", "result": "BODY_CONTACT_SAVE"}]) == "SAVE"
     assert parse_block_credit("INFO SHOT_OUTCOME_BLOCK_CREDIT player=91 tick=480 x=2 y=3")["player"] == "91"
     assert classify(by_shot["12:120"]) == "OFF_TARGET"
     assert classify(by_shot["13:130"]) == "BLOCK"
@@ -500,6 +511,9 @@ def self_test() -> None:
         assert fate_filtered["shot_count"] == 0
         fixture_2_shot = next(shot for shot in multi_match["shots"] if shot["fixture_id"] == "fixture-2")
         assert fixture_2_shot["goalkeeper_identity_consistent"] is False
+    assert parse_event("INFO SHOT_OUTCOME_BODY_SAVE shot_id=10:100 shooter=10 goalkeeper=90 result=BODY_CONTACT_SAVE")["event"] == "BODY_SAVE"
+    assert parse_event("INFO SHOT_OUTCOME_SAVE_SNAPSHOT_MISSING shot_id=10:100 shooter=10 goalkeeper=90 reason=NO_PENDING_PHYSICS_SNAPSHOT")["event"] == "SAVE_SNAPSHOT_MISSING"
+    print("[PASS] KeeperBody saves and missing-snapshot diagnostics are parsed by original shot key")
     print("[PASS] shot events and goal stat credits join on source_file+fixture_id+shot_id")
     print("[PASS] goalkeeper identity falls back to strike snapshot without overriding actual contact identity")
     print("[PASS] SAFE_PARRY and committed TIP are treated as compatible keeper actions")
