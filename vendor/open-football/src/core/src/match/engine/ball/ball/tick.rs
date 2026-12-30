@@ -922,11 +922,16 @@ impl Ball {
             ShotEnd::TimedOut => "timed_out",
             ShotEnd::Superseded => "superseded",
         };
-        let (shooter_id, shot_tick) = match (self.last_shot_shooter_id, self.last_shot_struck_tick) {
+        // The census key is captured at strike time and is authoritative:
+        // live shot metadata can be cleared by a save, claim or restart before
+        // this terminal diagnostic runs.
+        let (shooter_id, shot_tick) = match
+            (self.census_shot_shooter_id, self.census_shot_struck_tick)
+        {
             (Some(shooter_id), struck_tick) if struck_tick > 0 => (shooter_id, struck_tick),
             _ => (
-                self.census_shot_shooter_id.unwrap_or(0),
-                self.census_shot_struck_tick,
+                self.last_shot_shooter_id.unwrap_or(0),
+                self.last_shot_struck_tick,
             ),
         };
         let keeper_id = if matches!(end, ShotEnd::Keeper) {
