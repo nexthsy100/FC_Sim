@@ -165,6 +165,10 @@ def prepare_shot(shot: dict) -> dict:
             (handling_goalkeeper_id, valid_handling_goalkeeper),
             (contact_goalkeeper_id, valid_contact_goalkeeper),
             (strike_goalkeeper_id, has_strike_goalkeeper),
+            *[(value, value not in (None, "", "0", 0))
+              for value in shot.get("credit_goalkeeper_ids", [])],
+            *[(value, value not in (None, "", "0", 0))
+              for value in shot.get("goalkeeper_faced_credit_ids", [])],
         ) if valid
     }
     goalkeeper_identity_consistent = len(actual_keeper_ids) <= 1
@@ -240,6 +244,9 @@ def prepare_shot(shot: dict) -> dict:
             "save_event_goalkeeper_id": save_goalkeeper_id if valid_save_goalkeeper else None,
             "handling_event_goalkeeper_id": handling_goalkeeper_id if valid_handling_goalkeeper else None,
             "contact_event_goalkeeper_id": contact_goalkeeper_id if valid_contact_goalkeeper else None,
+            "fate_goalkeeper_id": shot.get("fate_goalkeeper_id"),
+            "credit_goalkeeper_ids": shot.get("credit_goalkeeper_ids", []),
+            "goalkeeper_faced_credit_ids": shot.get("goalkeeper_faced_credit_ids", []),
             "strike_goalkeeper_id": strike_goalkeeper_id if has_strike_goalkeeper else None,
             "all_observed_goalkeeper_ids_consistent": goalkeeper_identity_consistent,
             "handling_contact_action_consistent": keeper_action_consistent,
