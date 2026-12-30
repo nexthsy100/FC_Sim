@@ -122,8 +122,8 @@ def classify(events: list[dict]) -> str:
         return "OUT_OF_PLAY"
     if "keeper" in fate_outcomes:
         return "GOALKEEPER_CONTROL"
-    if handling_result in {"HELD", "CATCH", "PUNCH", "SAFE_PARRY", "PARRY", "SPILL"} or contact_result in {"CATCH", "SCOOP", "PUNCH", "PARRY", "TIP", "SPILL", "BLOCK"}:
-        return "GOALKEEPER_CONTROL"
+    # A contact/handling event without terminal FATE is only an intermediate
+    # observation (e.g. a parry that remains live), so it stays unresolved.
     # These are explicit terminal possession/flight states, not missing data.
     # Keep them distinct from SAVE/BLOCK/OFF_TARGET: a defending outfielder
     # claiming the ball is not evidence of a goalkeeper save or a physical block.
@@ -600,7 +600,7 @@ def self_test() -> None:
     assert not keeper_contact_observed_after_handling([
         {"event": "KEEPER_CONTACT"}, {"event": "HANDLING"},
     ])
-    assert classify([{"event": "KEEPER_CONTACT", "result": "PUNCH"}]) == "GOALKEEPER_CONTROL"
+    assert classify([{"event": "KEEPER_CONTACT", "result": "PUNCH"}]) == "UNRESOLVED"
     # Keeper control without an explicit on-frame/save credit must not inflate
     # shooter shots-on-target or goalkeeper saves/shots-faced.
     uncredited_keeper_control = {
