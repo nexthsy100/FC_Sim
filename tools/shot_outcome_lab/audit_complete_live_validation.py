@@ -205,33 +205,40 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
                         errors.append(f"SaveModel CONTACT_SAVE has no handling decision event: {k}")
                     if handling_result == "HOWLER":
                         errors.append(f"SaveModel HOWLER has no subsequent KeeperBody save evidence: {k}")
-                elif save_result == "BEATEN":
-                    if not deflection_saved or contact_result != "TIP":
-                        errors.append(
-                            f"SaveModel BEATEN credit has no committed deflection-save evidence: {k}"
-                        )
-                    else:
-                        deflection_observations = input_row.get("live_deflection_observations") or {}
-                        if deflection_observations.get("result") != "DEFLECTED":
-                            errors.append(f"deflection-save input does not preserve DEFLECTED result: {k}")
-                        if deflection_observations.get("probability") is None:
-                            errors.append(f"deflection-save input is missing observed probability: {k}")
-                        if deflection_observations.get("roll") is None:
-                            errors.append(f"deflection-save input is missing observed roll: {k}")
-                        if not readiness.get("has_deflection_event"):
-                            errors.append(f"deflection-save readiness flag is missing: {k}")
-                        calculated_deflection = replay_row.get("deflection_probability")
-                        observed_deflection = deflection_observations.get("probability")
-                        if calculated_deflection is None or observed_deflection is None:
-                            errors.append(f"deflection probability comparison is incomplete: {k}")
-                        elif abs(float(calculated_deflection) - float(observed_deflection)) > TOLERANCE:
-                            errors.append(
-                                f"deflection probability delta exceeds {TOLERANCE}: {k} "
-                                f"delta={float(calculated_deflection) - float(observed_deflection)}"
-                            )
-                        deflection_save_rows += 1
-                else:
+                elif save_result != "BEATEN":
                     errors.append(f"credited SaveModel SAVE has unsupported physics result {save_result!r}: {k}")
+
+                if save_result == "BEATEN":
+                    deflection_observations = input_row.get("live_deflection_observations") or {}
+                    if not readiness.get("has_deflection_event"):
+                        errors.append(f"SaveModel BEATEN path is missing its deflection event: {k}")
+                    if deflection_observations.get("result") not in {"DEFLECTED", "NO_DEFLECTION"}:
+                        errors.append(f"SaveModel BEATEN path has no valid observed deflection result: {k}")
+                    if deflection_observations.get("probability") is None:
+                        errors.append(f"SaveModel BEATEN path is missing observed deflection probability: {k}")
+                    if deflection_observations.get("roll") is None:
+                        errors.append(f"SaveModel BEATEN path is missing observed deflection roll: {k}")
+                    raw_deflection_results = {
+                        event.get("result") for event in raw_events if event.get("event") == "DEFLECTION"
+                    }
+                    if deflection_observations.get("result") not in raw_deflection_results:
+                        errors.append(f"prepared deflection result differs from raw event: {k}")
+                    calculated_deflection = replay_row.get("deflection_probability")
+                    observed_deflection = deflection_observations.get("probability")
+                    if calculated_deflection is None or observed_deflection is None:
+                        errors.append(f"deflection probability comparison is incomplete: {k}")
+                    elif abs(float(calculated_deflection) - float(observed_deflection)) > TOLERANCE:
+                        errors.append(
+                            f"deflection probability delta exceeds {TOLERANCE}: {k} "
+                            f"delta={float(calculated_deflection) - float(observed_deflection)}"
+                        )
+                    if not has_body_save_event:
+                        if not deflection_saved or contact_result != "TIP":
+                            errors.append(
+                                f"SaveModel BEATEN credit has no committed deflection-save evidence: {k}"
+                            )
+                        else:
+                            deflection_save_rows += 1
                 if status != "CALCULATED":
                     errors.append(f"actual SaveModel SAVE is not CALCULATED ({status}): {k}")
                 else:
@@ -395,6 +402,7 @@ def self_test() -> None:
     mixed_events = [
         {"event": "INPUT", "shot_id": mixed_shot_id},
         {"event": "SAVE", "shot_id": mixed_shot_id, "result": "BEATEN"},
+        {"event": "DEFLECTION", "shot_id": mixed_shot_id, "probability": "0.2", "roll": "0.8", "result": "NO_DEFLECTION"},
         {"event": "BODY_SAVE", "shot_id": mixed_shot_id, "shooter": "889", "goalkeeper": "91", "on_frame": "true", "result": "BODY_CONTACT_SAVE", **{name: "0.5" for name in BODY_SAVE_NUMERIC_FIELDS}},
         {"event": "KEEPER_CONTACT", "shot_id": mixed_shot_id, "goalkeeper": "91", "result": "BLOCK"},
         {"event": "CREDIT", "shot_id": mixed_shot_id, "outcome": "SAVE", "source": "PHYSICS_SAVE_CREDIT"},
@@ -402,20 +410,22 @@ def self_test() -> None:
     shots.append({
         "source_file": mixed_source, "fixture_id": mixed_fixture, "shot_id": mixed_shot_id,
         "shooter_id": "889", "goalkeeper_id": "91",
-        "actual_result": "SAVE", "observed_events": ["INPUT", "SAVE", "BODY_SAVE", "KEEPER_CONTACT", "CREDIT"],
+        "actual_result": "SAVE", "observed_events": ["INPUT", "SAVE", "DEFLECTION", "BODY_SAVE", "KEEPER_CONTACT", "CREDIT"],
         "raw_events": mixed_events,
     })
     inputs.append({
         "source_file": mixed_source, "fixture_id": mixed_fixture, "shot_id": mixed_shot_id,
         "imputation": "none",
-        "readiness": {"has_save_model_event": True, "has_body_save_event": True, "has_handling_event": False},
+        "readiness": {"has_save_model_event": True, "has_body_save_event": True, "has_deflection_event": True, "has_handling_event": False},
         "live_save_observations": mixed_values,
+        "live_deflection_observations": {"probability": 0.2, "roll": 0.8, "result": "NO_DEFLECTION"},
         "live_body_save_observations": {name: 0.5 for name in BODY_SAVE_NUMERIC_FIELDS},
     })
     replay.append({
         "match_key": f"{mixed_source}::{mixed_fixture}", "fixture_id": mixed_fixture,
         "shot_id": mixed_shot_id, "status": "CALCULATED",
         "save_physics_category_match": True, "save_probability_delta": 0.000001, "xg_delta": 0.000001,
+        "deflection_probability": 0.2,
     })
     # A beaten SaveModel roll can still be credited as a save when the
     # keeper's fingertip deflects an on-frame shot away from goal.
