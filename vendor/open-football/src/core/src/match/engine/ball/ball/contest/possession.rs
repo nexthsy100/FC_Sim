@@ -316,6 +316,8 @@ impl Ball {
     /// the shot resolves (save / goal / wide / over / opponent claim).
     #[inline]
     pub fn clear_shot_metadata(&mut self) {
+        #[cfg(feature = "match-logs")]
+        self.preserve_census_shot_key();
         self.last_shot_xgot = 0.0;
         self.last_shot_shooter_id = None;
         // A dead ball ends the shot: without this a stale strike would
