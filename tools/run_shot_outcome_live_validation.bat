@@ -46,6 +46,7 @@ set "OBSERVATIONS=%RUN_DIR%\live_observations.json"
 set "INPUTS=%RUN_DIR%\live_calculation_inputs.jsonl"
 set "REPLAY=%RUN_DIR%\live_calculation_results.jsonl"
 set "AUDIT=%RUN_DIR%\live_player_stats_audit.json"
+set "FINAL_AUDIT=%RUN_DIR%\complete_validation_audit.json"
 set "RUN_LOG=%RUN_DIR%\validation_run.txt"
 set "SELF_TEST_LOG=%RUN_DIR%\self_tests.log"
 
@@ -96,6 +97,12 @@ python tools\shot_outcome_lab\audit_live_player_stats.py --self-test >> "%SELF_T
 if errorlevel 1 (
   set "EXIT_CODE=!ERRORLEVEL!"
   set "CAUSE=Official player stats audit self-test failed. See %SELF_TEST_LOG%"
+  goto :failed
+)
+python tools\shot_outcome_lab\audit_complete_live_validation.py --self-test >> "%SELF_TEST_LOG%" 2>&1
+if errorlevel 1 (
+  set "EXIT_CODE=!ERRORLEVEL!"
+  set "CAUSE=Complete live validation audit self-test failed. See %SELF_TEST_LOG%"
   goto :failed
 )
 cargo run --locked --manifest-path vendor\open-football\src\core\Cargo.toml --bin shot_outcome_live_replay -- --self-test >> "%SELF_TEST_LOG%" 2>&1
@@ -186,6 +193,16 @@ if "!AUDIT_EXIT!"=="0" (
   goto :failed
 )
 
+set "STAGE=COMPLETE_LIVE_DATA_AUDIT"
+echo [98%%] COMPLETE_LIVE_DATA_AUDIT
+python tools\shot_outcome_lab\audit_complete_live_validation.py --matches "%RESULT_JSON%" --ledger "%LEDGER%" --inputs "%INPUTS%" --replay "%REPLAY%" --stats-audit "%AUDIT%" --output "%FINAL_AUDIT%"
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Complete live data acceptance audit failed. Inspect %FINAL_AUDIT%"
+  goto :failed
+)
+echo [PASS] 10-match end-to-end Shot Outcome acceptance audit passed.
+
 set "STAGE=COMPLETE"
 set "EXIT_CODE=0"
 echo.
@@ -199,6 +216,7 @@ echo OBSERVATIONS=%OBSERVATIONS%
 echo RUST_INPUTS=%INPUTS%
 echo RUST_RESULTS=%REPLAY%
 echo PLAYER_STATS_AUDIT_FILE=%AUDIT%
+echo COMPLETE_VALIDATION_AUDIT=%FINAL_AUDIT%
 echo EXIT_CODE=0
 echo ============================================================
 >>"%RUN_LOG%" echo PLAYER_STATS_AUDIT=!AUDIT_STATUS!
@@ -210,6 +228,7 @@ echo ============================================================
 >>"%RUN_LOG%" echo RUST_INPUTS=%INPUTS%
 >>"%RUN_LOG%" echo RUST_RESULTS=%REPLAY%
 >>"%RUN_LOG%" echo PLAYER_STATS_AUDIT_FILE=%AUDIT%
+>>"%RUN_LOG%" echo COMPLETE_VALIDATION_AUDIT=%FINAL_AUDIT%
 >>"%RUN_LOG%" echo SELF_TEST_LOG=%SELF_TEST_LOG%
 echo SELF_TEST_LOG=%SELF_TEST_LOG%
 echo.
@@ -229,6 +248,7 @@ if defined OBSERVATIONS echo OBSERVATIONS=%OBSERVATIONS%
 if defined INPUTS echo RUST_INPUTS=%INPUTS%
 if defined REPLAY echo RUST_RESULTS=%REPLAY%
 if defined AUDIT echo PLAYER_STATS_AUDIT_FILE=%AUDIT%
+if defined FINAL_AUDIT echo COMPLETE_VALIDATION_AUDIT=%FINAL_AUDIT%
 if defined SELF_TEST_LOG echo SELF_TEST_LOG=%SELF_TEST_LOG%
 if defined RUN_LOG (
   >>"%RUN_LOG%" echo FAIL_STAGE=%STAGE%
@@ -241,6 +261,7 @@ if defined RUN_LOG (
   >>"%RUN_LOG%" echo RUST_INPUTS=%INPUTS%
   >>"%RUN_LOG%" echo RUST_RESULTS=%REPLAY%
   >>"%RUN_LOG%" echo PLAYER_STATS_AUDIT_FILE=%AUDIT%
+  >>"%RUN_LOG%" echo COMPLETE_VALIDATION_AUDIT=%FINAL_AUDIT%
   >>"%RUN_LOG%" echo SELF_TEST_LOG=%SELF_TEST_LOG%
 )
 echo.
