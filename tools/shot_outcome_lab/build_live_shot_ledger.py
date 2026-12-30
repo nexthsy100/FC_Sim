@@ -338,6 +338,8 @@ def build_ledger(paths: list[Path]) -> dict:
             "save_path": ("SAVEMODEL+KEEPER_BODY" if saves and body_saves else ("SAVEMODEL+DEFLECTION" if saves and deflections else ("SAVEMODEL" if saves else ("KEEPER_BODY" if body_saves else None)))),
             "deflection_observed": bool(deflections),
             "deflection_result": deflection.get("result"),
+            "deflection_probability": deflection.get("probability"),
+            "deflection_roll": deflection.get("roll"),
             "handling_goalkeeper_id": handling_goalkeeper_id,
             "contact_goalkeeper_id": contact_goalkeeper_id,
             "fate_goalkeeper_id": fate_goalkeeper_id,
