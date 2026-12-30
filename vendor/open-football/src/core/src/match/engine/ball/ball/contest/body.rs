@@ -830,6 +830,41 @@ impl Ball {
             self.pending_save_credit = Some((keeper_id, shooter_id));
             self.pending_save_on_frame = true;
             #[cfg(feature = "match-logs")]
+            {
+                // KeeperBody is an independent contact path: it does not run
+                // SaveModel::roll_save or Ball::keeper_contact. Preserve its
+                // actual evidence under the original strike key without
+                // manufacturing SaveModel probability or roll fields.
+                let shot_id = (shooter_id, self.last_shot_struck_tick);
+                self.pending_save_observation_shot_id = Some(shot_id);
+                self.pending_save_observation_log = Some(format!(
+                    "SHOT_OUTCOME_BODY_SAVE shot_id={}:{} shooter={} goalkeeper={} minute={} ball_speed={:.5} ball_x={:.5} ball_y={:.5} ball_z={:.5} goalkeeper_x={:.5} goalkeeper_y={:.5} goalkeeper_z={:.5} hit_x={:.5} hit_y={:.5} hit_z={:.5} hit_along={:.5} scaled_handling={:.5} goalkeeper_condition_pct={:.5} goalkeeper_jadedness={:.5} on_frame=true result=BODY_CONTACT_SAVE",
+                    shooter_id,
+                    self.last_shot_struck_tick,
+                    shooter_id,
+                    keeper_id,
+                    minute,
+                    self.velocity.norm(),
+                    self.position.x,
+                    self.position.y,
+                    self.position.z,
+                    keeper.position.x,
+                    keeper.position.y,
+                    keeper.position.z,
+                    hit.position.x,
+                    hit.position.y,
+                    hit.position.z,
+                    hit.along,
+                    scaled_handling,
+                    (keeper.player_attributes.condition as f32 / 10_000.0).clamp(0.0, 1.0),
+                    (keeper.player_attributes.jadedness as f32 / 10_000.0).clamp(0.0, 1.0),
+                ));
+                self.pending_save_contact_log = Some(format!(
+                    "SHOT_OUTCOME_KEEPER_CONTACT shot_id={}:{} goalkeeper={} result=BLOCK",
+                    shooter_id, self.last_shot_struck_tick, keeper_id,
+                ));
+            }
+            #[cfg(feature = "match-logs")]
             PENDING_STAGED.fetch_add(1, atomic::Ordering::Relaxed);
             // Its own accounting site: this is not a parry — a parry is a
             // save he MADE, and this is one made for him by standing in
