@@ -2250,11 +2250,58 @@ impl Ball {
         // biased by excluding lapse events.
         if lapsed && howled {
             #[cfg(feature = "match-logs")]
-            match_log_info!(
-                "SHOT_OUTCOME_HANDLING shot_id={}:{} goalkeeper={} result=HOWLER shot_power_norm={:.5} reach_stretch={:.5} hands={:.5} skid={:.5} hold_difficulty={:.5} scaled_handling={:.5} scaled_concentration={:.5} scaled_punching={:.5} scaled_strength={:.5} scaled_reflexes={:.5} appetite={:.5} lapse_probability={:.6} lapse_roll={:.6} lapsed={} howler_roll={:.6} catch_probability={:.6} safe_share={:.6} safe_parry_probability={:.6} spill_probability={:.6} p_catch=0.0 p_safe=0.0",
+            {
+                let handling_observation_log = format!(
+                    "SHOT_OUTCOME_HANDLING shot_id={}:{} goalkeeper={} result=HOWLER shot_power_norm={:.5} reach_stretch={:.5} hands={:.5} skid={:.5} hold_difficulty={:.5} scaled_handling={:.5} scaled_concentration={:.5} scaled_punching={:.5} scaled_strength={:.5} scaled_reflexes={:.5} appetite={:.5} lapse_probability={:.6} lapse_roll={:.6} lapsed={} howler_roll={:.6} catch_probability={:.6} safe_share={:.6} safe_parry_probability={:.6} spill_probability={:.6} p_catch=0.0 p_safe=0.0",
+                    self.last_shot_shooter_id.unwrap_or(0),
+                    self.last_shot_struck_tick,
+                    save.keeper.id,
+                    shot_power_norm,
+                    reach_stretch,
+                    hands,
+                    skid,
+                    hold_difficulty,
+                    reach.scaled_handling,
+                    reach.scaled_concentration,
+                    reach.scaled_punching,
+                    reach.scaled_strength,
+                    reach.scaled_reflexes,
+                    appetite,
+                    lapse_probability,
+                    lapse_roll,
+                    lapsed,
+                    howler_roll,
+                    catch_prob,
+                    safe_share,
+                    safe_parry_prob,
+                    handling.spill_probability,
+                );
+                self.pending_save_handling_log = Some(handling_observation_log.clone());
+                match_log_info!("{}", handling_observation_log);
+            }
+            #[cfg(feature = "match-logs")]
+            KeeperCensus::note_physics(SaveSettlement::Howler);
+            self.keeper_contact(save.keeper.id, KeeperResult::Miss);
+            events.add_player_event(PlayerEvent::Howler(save.keeper.id));
+            return None;
+        }
+
+        let outcome_roll = context.rng.unit_f32();
+        // A lapse is the save he should have held or pushed clear and
+        // spilled instead — into his own six-yard box, charged to him.
+        let (p_catch, p_safe) = if lapsed {
+            (0.0, 0.0)
+        } else {
+            (catch_prob, (catch_prob + safe_parry_prob).min(0.92))
+        };
+        #[cfg(feature = "match-logs")]
+        {
+            let handling_observation_log = format!(
+                "SHOT_OUTCOME_HANDLING shot_id={}:{} goalkeeper={} result={} shot_power_norm={:.5} reach_stretch={:.5} hands={:.5} skid={:.5} hold_difficulty={:.5} scaled_handling={:.5} scaled_concentration={:.5} scaled_punching={:.5} scaled_strength={:.5} scaled_reflexes={:.5} appetite={:.5} lapse_probability={:.6} lapse_roll={:.6} lapsed={} howler_roll={:.6} catch_probability={:.6} safe_share={:.6} safe_parry_probability={:.6} spill_probability={:.6} p_catch={:.6} p_safe={:.6} outcome_roll={:.6}",
                 self.last_shot_shooter_id.unwrap_or(0),
                 self.last_shot_struck_tick,
                 save.keeper.id,
+                if outcome_roll < p_catch { "HELD" } else if outcome_roll < p_safe { "SAFE_PARRY" } else { "SPILL" },
                 shot_power_norm,
                 reach_stretch,
                 hands,
@@ -2273,53 +2320,14 @@ impl Ball {
                 catch_prob,
                 safe_share,
                 safe_parry_prob,
-                handling.spill_probability,
+                (1.0 - catch_prob - safe_parry_prob).max(0.0),
+                p_catch,
+                p_safe,
+                outcome_roll,
             );
-            #[cfg(feature = "match-logs")]
-            KeeperCensus::note_physics(SaveSettlement::Howler);
-            self.keeper_contact(save.keeper.id, KeeperResult::Miss);
-            events.add_player_event(PlayerEvent::Howler(save.keeper.id));
-            return None;
+            self.pending_save_handling_log = Some(handling_observation_log.clone());
+            match_log_info!("{}", handling_observation_log);
         }
-
-        let outcome_roll = context.rng.unit_f32();
-        // A lapse is the save he should have held or pushed clear and
-        // spilled instead — into his own six-yard box, charged to him.
-        let (p_catch, p_safe) = if lapsed {
-            (0.0, 0.0)
-        } else {
-            (catch_prob, (catch_prob + safe_parry_prob).min(0.92))
-        };
-        #[cfg(feature = "match-logs")]
-        match_log_info!(
-            "SHOT_OUTCOME_HANDLING shot_id={}:{} goalkeeper={} result={} shot_power_norm={:.5} reach_stretch={:.5} hands={:.5} skid={:.5} hold_difficulty={:.5} scaled_handling={:.5} scaled_concentration={:.5} scaled_punching={:.5} scaled_strength={:.5} scaled_reflexes={:.5} appetite={:.5} lapse_probability={:.6} lapse_roll={:.6} lapsed={} howler_roll={:.6} catch_probability={:.6} safe_share={:.6} safe_parry_probability={:.6} spill_probability={:.6} p_catch={:.6} p_safe={:.6} outcome_roll={:.6}",
-            self.last_shot_shooter_id.unwrap_or(0),
-            self.last_shot_struck_tick,
-            save.keeper.id,
-            if outcome_roll < p_catch { "HELD" } else if outcome_roll < p_safe { "SAFE_PARRY" } else { "SPILL" },
-            shot_power_norm,
-            reach_stretch,
-            hands,
-            skid,
-            hold_difficulty,
-            reach.scaled_handling,
-            reach.scaled_concentration,
-            reach.scaled_punching,
-            reach.scaled_strength,
-            reach.scaled_reflexes,
-            appetite,
-            lapse_probability,
-            lapse_roll,
-            lapsed,
-            howler_roll,
-            catch_prob,
-            safe_share,
-            safe_parry_prob,
-            (1.0 - catch_prob - safe_parry_prob).max(0.0),
-            p_catch,
-            p_safe,
-            outcome_roll,
-        );
 
         // How far the point the ball is about to turn at is from the only
         // man who could have turned it. See `SaveContactDiag`.
