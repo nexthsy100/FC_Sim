@@ -2367,16 +2367,19 @@ impl Ball {
         })
     }
 
+    /// Resolve the striker for a pending physics-save credit. Live ownership
+    /// can be cleared during a save/contact transition, so prefer the exact
+    /// strike-time shooter identity and fall back to the previous owner.
+    fn resolve_save_credit_shooter(last_shot_shooter_id: Option<u32>, previous_owner: Option<u32>) -> Option<u32> {
+        last_shot_shooter_id.or(previous_owner)
+    }
+
     /// Stage the save credit before clearing the shot target. This marker is
     /// consumed by the event-dispatch step so the GK earns a save in the stats
     /// sheet and the shooter's on-target count increments. Without this, the
     /// physics save changes ball state (catch/parry) but bypasses the
     /// state-machine save events that were the only path crediting saves —
     /// leaving ~90% of resolved shots stat-less.
-    fn resolve_save_credit_shooter(last_shot_shooter_id: Option<u32>, previous_owner: Option<u32>) -> Option<u32> {
-        last_shot_shooter_id.or(previous_owner)
-    }
-
     fn stage_save_credit(&mut self, save: &ShotSave<'_>) -> u64 {
         self.previous_owner = self.current_owner.or(self.previous_owner);
         self.pass_target_player_id = None;
