@@ -95,7 +95,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             if let Some(deflection) = deflection_snapshot {
                 match_log_info!("{}", deflection);
             } else if physics_beaten {
-                if let Some((missing_shooter, missing_tick)) = observation_shot_id {
+                if let Some((missing_shooter, missing_tick)) = resolved_observation_shot_id {
                     match_log_info!(
                         "SHOT_OUTCOME_DEFLECTION_SNAPSHOT_MISSING shot_id={}:{} shooter={} goalkeeper={} reason=NO_PENDING_DEFLECTION_OBSERVATION",
                         missing_shooter,
