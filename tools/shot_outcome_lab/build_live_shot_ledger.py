@@ -278,8 +278,12 @@ def build_ledger(paths: list[Path]) -> dict:
         )
         handling_action = keeper_action(handling_event.get("result"))
         contact_action = keeper_action(contact_event.get("result"))
-        keeper_action_consistent = keeper_actions_consistent(
-            handling_event.get("result"), contact_event.get("result")
+        keeper_contact_missing_after_handling = bool(handling) and not bool(contacts)
+        keeper_action_consistent = (
+            keeper_actions_consistent(
+                handling_event.get("result"), contact_event.get("result")
+            )
+            and not keeper_contact_missing_after_handling
         )
         block = blocks[-1] if blocks else {}
         miss = misses[-1] if misses else {}
@@ -300,6 +304,7 @@ def build_ledger(paths: list[Path]) -> dict:
             "goalkeeper_faced_credit_ids": faced_goalkeeper_ids,
             "goalkeeper_identity_consistent": identity_consistent,
             "keeper_action_consistent": keeper_action_consistent,
+            "keeper_contact_missing_after_handling": keeper_contact_missing_after_handling,
             "blocker_id": block.get("blocker"),
             "minute": inputs.get("minute") or fate.get("minute") or miss.get("minute"),
             "shot_type": inputs.get("shot_type"),
