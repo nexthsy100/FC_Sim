@@ -483,6 +483,23 @@ def self_test() -> None:
     assert body_only["rust_shot_outcome_input"]["on_target"] is True
     assert body_only["imputation"] == "none"
 
+    deflection_only = prepare_shot({
+        "shot_id": "8:122", "shooter_id": "8", "goalkeeper_id": "90",
+        "actual_result": "SAVE",
+        "raw_events": [
+            {**strike, "shot_id": "8:122"},
+            {**save, "shot_id": "8:122", "result": "BEATEN", "physics_roll": "0.8"},
+            {"event": "DEFLECTION", "shot_id": "8:122", "goalkeeper": "90",
+             "probability": "0.2", "roll": "0.1", "result": "DEFLECTED"},
+            {"event": "KEEPER_CONTACT", "shot_id": "8:122", "goalkeeper": "90", "result": "TIP"},
+        ],
+    })
+    assert deflection_only["readiness"]["has_save_model_event"]
+    assert deflection_only["readiness"]["has_deflection_event"]
+    assert deflection_only["live_deflection_observations"]["probability"] == 0.2
+    assert deflection_only["live_deflection_observations"]["roll"] == 0.1
+    assert deflection_only["live_deflection_observations"]["result"] == "DEFLECTED"
+
     # Missing facts must remain missing and prevent false eligibility.
     incomplete = prepare_shot({
         "shot_id": "9:121", "raw_events": [
