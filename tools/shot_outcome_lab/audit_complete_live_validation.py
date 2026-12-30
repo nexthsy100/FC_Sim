@@ -321,6 +321,36 @@ def self_test() -> None:
         "match_key": f"{body_source}::{body_fixture}", "fixture_id": body_fixture,
         "shot_id": body_shot_id, "status": "OBSERVED_ONLY",
     })
+    # A SaveModel roll may be BEATEN and the later KeeperBody collision may
+    # still keep the on-frame shot out. Preserve both facts and replay only
+    # the original SaveModel calculation.
+    mixed_source, mixed_fixture, mixed_shot_id = "match-2.log", fixtures[2], "889:990"
+    mixed_values = {name: 0.5 for name in SAVE_NUMERIC_FIELDS}
+    mixed_values["result"] = "BEATEN"
+    mixed_events = [
+        {"event": "INPUT", "shot_id": mixed_shot_id},
+        {"event": "SAVE", "shot_id": mixed_shot_id, "result": "BEATEN"},
+        {"event": "BODY_SAVE", "shot_id": mixed_shot_id, "shooter": "889", "goalkeeper": "91", "on_frame": "true", "result": "BODY_CONTACT_SAVE"},
+        {"event": "KEEPER_CONTACT", "shot_id": mixed_shot_id, "goalkeeper": "91", "result": "BLOCK"},
+        {"event": "CREDIT", "shot_id": mixed_shot_id, "outcome": "SAVE", "source": "PHYSICS_SAVE_CREDIT"},
+    ]
+    shots.append({
+        "source_file": mixed_source, "fixture_id": mixed_fixture, "shot_id": mixed_shot_id,
+        "actual_result": "SAVE", "observed_events": ["INPUT", "SAVE", "BODY_SAVE", "KEEPER_CONTACT", "CREDIT"],
+        "raw_events": mixed_events,
+    })
+    inputs.append({
+        "source_file": mixed_source, "fixture_id": mixed_fixture, "shot_id": mixed_shot_id,
+        "imputation": "none",
+        "readiness": {"has_save_model_event": True, "has_body_save_event": True, "has_handling_event": False},
+        "live_save_observations": mixed_values,
+        "live_body_save_observations": {"ball_speed": 4.2, "hit_along": 0.4},
+    })
+    replay.append({
+        "match_key": f"{mixed_source}::{mixed_fixture}", "fixture_id": mixed_fixture,
+        "shot_id": mixed_shot_id, "status": "CALCULATED",
+        "save_physics_category_match": True, "save_probability_delta": 0.000001, "xg_delta": 0.000001,
+    })
     stats_audit = {
         "status": "PASS", "fixtures_checked": 10, "stat_values_compared": 60,
         "mismatch_count": 0, "keeper_identity_mismatch_count": 0,
