@@ -15,6 +15,16 @@ cd /d "%NATIVE%" || (
  goto :failed
 )
 if not exist "%PROJECT%\Log" mkdir "%PROJECT%\Log"
+rem Preserve the previous build log before starting a fresh fixed-name log.
+if exist "%LOG%" (
+ set "PREVIOUS_LOG=%PROJECT%\Log\native_build_windows_previous_%RANDOM%_%RANDOM%.txt"
+ copy /y "%LOG%" "%PREVIOUS_LOG%" >nul
+ if errorlevel 1 (
+  set "STAGE=PRESERVE_PREVIOUS_BUILD_LOG"
+  set "CAUSE=Could not preserve the existing native build log: %LOG%"
+  goto :failed
+ )
+)
 if exist "%LOG%" del "%LOG%" >nul 2>&1
 
 echo [0%%] FC_Sim native Windows RELEASE build starting...
