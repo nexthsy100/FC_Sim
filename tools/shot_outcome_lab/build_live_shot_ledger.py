@@ -438,7 +438,8 @@ def self_test() -> None:
             "SHOT_OUTCOME_KEEPER_FACED shot_id=10:100 shooter=10 goalkeeper=90 outcome=GOAL_CONCEDED\n"
             "SHOT_OUTCOME_BLOCK_CREDIT player=91 tick=120 x=2 y=3\n"
             "[FC_Sim][MatchSetup] fixture_id=fixture-2\n"
-            "SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\n",
+            "SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\n"
+            "SHOT_OUTCOME_CREDIT shot_id=10:100 shooter=10 goalkeeper=0 outcome=GOAL source=GOAL_STAT_CREDIT\n",
             encoding="utf-8",
         )
         second.write_text("SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\n", encoding="utf-8")
@@ -450,6 +451,8 @@ def self_test() -> None:
         assert multi_match["player_outcome_statistics_by_fixture"]["fixture-1"]["10"]["goals"] == 1
         assert multi_match["player_outcome_statistics_by_fixture"]["fixture-1"]["10"]["shots_on_target"] == 1
         assert multi_match["player_outcome_statistics_by_fixture"]["fixture-1"]["90"]["shots_faced"] == 1
+        fixture_2_shot = next(shot for shot in multi_match["shots"] if shot["fixture_id"] == "fixture-2")
+        assert fixture_2_shot["goalkeeper_identity_consistent"] is False
     print("[PASS] shot events joined by source_file+fixture_id+shot_id")
     print("[PASS] goalkeeper identity falls back to strike snapshot without overriding actual contact identity")
     print("[PASS] goal/save/off-target/block classified only from explicit events")
