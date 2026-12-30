@@ -518,16 +518,16 @@ pub struct Ball {
     /// label. Carrying the outcome makes the table say what happened.
     pub pending_save_site: u8,
 
-    /// Full physical SaveModel observation retained until the save credit is
-    /// delivered. The original event is emitted at roll time; this snapshot
-    /// is emitted again at credit time so the ledger cannot lose a real save
-    /// if the match-log stream drops the first line.
+    /// Exact save-path observation retained until the save credit is
+    /// delivered. This is either the SaveModel roll or an independent
+    /// KeeperBody contact record; it is emitted again at credit time so the
+    /// ledger cannot lose the evidence if the match-log stream drops a line.
     #[cfg(feature = "match-logs")]
     pub pending_save_observation_log: Option<String>,
-    /// Original strike key paired with the retained SaveModel snapshot.
+    /// Original strike key paired with the retained save-path observation.
     #[cfg(feature = "match-logs")]
     pub pending_save_observation_shot_id: Option<(u32, u64)>,
-    /// Committed keeper contact paired with the pending SaveModel snapshot.
+    /// Committed keeper contact paired with the pending save-path observation.
     #[cfg(feature = "match-logs")]
     pub pending_save_contact_log: Option<String>,
 
@@ -1093,8 +1093,8 @@ impl Ball {
             result,
             centre: self.position,
         });
-        // Preserve the committed keeper action against the original SaveModel
-        // shot key. The credit phase re-emits this event if the live log stream
+        // Preserve the committed keeper action against the original strike
+        // key. The credit phase re-emits this event if the live log stream
         // drops the first line.
         #[cfg(feature = "match-logs")]
         {
