@@ -45,7 +45,43 @@ def compare(ledger: dict, match_stats: dict) -> dict:
                         "open_football": native_value,
                     })
     unknown_fixture_events = "UNKNOWN_FIXTURE" in event_by_fixture
-    status = "INCOMPLETE" if not fixture_ids or not event_by_fixture or unknown_fixture_events else ("PASS" if not mismatches else "MISMATCH")
+    shot_rows = [shot for shot in ledger.get("shots", []) if isinstance(shot, dict)]
+    keeper_identity_mismatches = [
+        {
+            "fixture_id": shot.get("fixture_id"),
+            "shot_id": shot.get("shot_id"),
+            "shooter_id": shot.get("shooter_id"),
+            "goalkeeper_id": shot.get("goalkeeper_id"),
+            "goalkeeper_id_at_strike": shot.get("goalkeeper_id_at_strike"),
+            "save_goalkeeper_id": shot.get("save_goalkeeper_id"),
+            "handling_goalkeeper_id": shot.get("handling_goalkeeper_id"),
+            "contact_goalkeeper_id": shot.get("contact_goalkeeper_id"),
+            "fate_goalkeeper_id": shot.get("fate_goalkeeper_id"),
+            "credit_goalkeeper_ids": shot.get("credit_goalkeeper_ids", []),
+            "goalkeeper_faced_credit_ids": shot.get("goalkeeper_faced_credit_ids", []),
+        }
+        for shot in shot_rows
+        if shot.get("goalkeeper_identity_consistent") is False
+    ]
+    keeper_action_mismatches = [
+        {
+            "fixture_id": shot.get("fixture_id"),
+            "shot_id": shot.get("shot_id"),
+            "shooter_id": shot.get("shooter_id"),
+            "goalkeeper_id": shot.get("goalkeeper_id"),
+            "handling_result": shot.get("keeper_handling_result"),
+            "contact_result": shot.get("keeper_contact_result"),
+            "handling_action": shot.get("keeper_action"),
+            "contact_action": shot.get("keeper_contact_result"),
+        }
+        for shot in shot_rows
+        if shot.get("keeper_action_consistent") is False
+    ]
+    incomplete = not fixture_ids or not event_by_fixture or unknown_fixture_events
+    status = "INCOMPLETE" if incomplete else (
+        "PASS" if not mismatches and not keeper_identity_mismatches and not keeper_action_mismatches
+        else "MISMATCH"
+    )
     return {
         "schema_version": 1,
         "status": status,
@@ -56,6 +92,10 @@ def compare(ledger: dict, match_stats: dict) -> dict:
         "stat_fields": list(STAT_FIELDS),
         "mismatch_count": len(mismatches),
         "mismatches": mismatches,
+        "keeper_identity_mismatch_count": len(keeper_identity_mismatches),
+        "keeper_identity_mismatches": keeper_identity_mismatches,
+        "keeper_action_mismatch_count": len(keeper_action_mismatches),
+        "keeper_action_mismatches": keeper_action_mismatches,
         "source_policy": {
             "event_stats": "explicit shot outcome events only; no imputation",
             "native_stats": "Open Football PlayerMatchStats exported by native result",
@@ -90,6 +130,18 @@ def self_test() -> None:
     result = compare(ledger, native)
     assert result["status"] == "MISMATCH"
     assert result["mismatch_count"] == 1
+    native["fixtures"][0][PLAYER_ROWS_KEY][0]["goals"] = 1
+    ledger["shots"] = [{
+        "fixture_id": "fixture-1", "shot_id": "10:100",
+        "goalkeeper_identity_consistent": False,
+        "keeper_action_consistent": False,
+        "goalkeeper_id": "90", "goalkeeper_id_at_strike": "91",
+        "keeper_handling_result": "HELD", "keeper_contact_result": "DROP",
+    }]
+    result = compare(ledger, native)
+    assert result["status"] == "MISMATCH"
+    assert result["keeper_identity_mismatch_count"] == 1
+    assert result["keeper_action_mismatch_count"] == 1
     print("[PASS] event-derived player stats match authoritative Open Football stats")
     print("[PASS] player/stat mismatches are reported without filling missing event values")
 
