@@ -93,10 +93,24 @@ def classify(events: list[dict]) -> str:
         return "SAVE"
     if contact_result in {"CATCH", "SCOOP", "PUNCH", "PARRY", "TIP", "SPILL", "BLOCK"}:
         return "SAVE"
-    if any(e.get("outcome") == "keeper" for e in fates):
+    fate_outcomes = {e.get("outcome") for e in fates}
+    if "keeper" in fate_outcomes:
         return "GOALKEEPER_CONTROL_UNCLASSIFIED"
-    if any(e.get("outcome") == "out_of_play" for e in fates):
+    if "out_of_play" in fate_outcomes:
         return "OUT_OF_PLAY_UNCLASSIFIED"
+    # These are explicit terminal possession/flight states, not missing data.
+    # Keep them distinct from SAVE/BLOCK/OFF_TARGET: a defending outfielder
+    # claiming the ball is not evidence of a goalkeeper save or a physical block.
+    if "claimed_defence" in fate_outcomes:
+        return "DEFENCE_CLAIM"
+    if "claimed_attack" in fate_outcomes:
+        return "ATTACK_CLAIM"
+    if "stopped" in fate_outcomes:
+        return "SHOT_STOPPED"
+    if "timed_out" in fate_outcomes:
+        return "SHOT_TIMEOUT"
+    if "superseded" in fate_outcomes:
+        return "SHOT_SUPERSEDED"
     if "SAVE" in names and any(e.get("result") == "BEATEN" for e in events):
         return "KEEPER_BEATEN_UNRESOLVED"
     return "UNRESOLVED"
@@ -491,6 +505,15 @@ def self_test() -> None:
     assert classify(by_shot["13:130"]) == "BLOCK"
     assert classify([{"event": "MISS"}, {"event": "BLOCK"}]) == "BLOCK"
     assert classify([{"event": "BLOCK"}, {"event": "FATE", "outcome": "goal"}]) == "GOAL"
+    assert classify([{"event": "INPUT"}, {"event": "FATE", "outcome": "claimed_defence"}]) == "DEFENCE_CLAIM"
+    assert classify([
+        {"event": "INPUT"},
+        {"event": "KEEPER_CONTACT", "result": "MISS"},
+        {"event": "FATE", "outcome": "claimed_defence"},
+    ]) == "DEFENCE_CLAIM"
+    assert classify([{"event": "INPUT"}, {"event": "FATE", "outcome": "claimed_attack"}]) == "ATTACK_CLAIM"
+    assert classify([{"event": "INPUT"}, {"event": "FATE", "outcome": "stopped"}]) == "SHOT_STOPPED"
+    assert classify([{"event": "INPUT"}, {"event": "FATE", "outcome": "timed_out"}]) == "SHOT_TIMEOUT"
     assert classify(by_shot["14:140"]) == "UNRESOLVED"
     assert classify([{"event": "SAVE", "result": "BEATEN"}]) == "KEEPER_BEATEN_UNRESOLVED"
     assert resolve_goalkeeper_id({}, {}, {}, {}, {}, {"goalkeeper_at_strike": "92"}) == "92"
