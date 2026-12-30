@@ -135,6 +135,11 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
                 for event in shot.get("raw_events", [])
             ):
                 errors.append(f"actual SAVE has no PHYSICS_SAVE_CREDIT event: {k}")
+            if not any(
+                event.get("event") == "KEEPER_CONTACT"
+                for event in shot.get("raw_events", [])
+            ):
+                errors.append(f"actual SAVE has no committed keeper contact event: {k}")
             if has_save_event:
                 if status != "CALCULATED":
                     errors.append(f"actual SAVE with SaveModel input is not CALCULATED ({status}): {k}")
