@@ -7525,7 +7525,7 @@ impl PlayerEventDispatcher {
         });
         #[cfg(feature = "match-logs")]
         match_log_info!(
-            "SHOT_OUTCOME_INPUT shot_id={}:{} shooter={} event_tick={} goalkeeper_at_strike={} goalkeeper_condition_pct={:.5} goalkeeper_jadedness={:.5} minute={} shot_type={:?} distance={:.4} condition_pct={:.5} pressure5={} pressure10={} pressure24={} shot_clarity={:.5} has_clear_shot={} sprint={} gk_distance={:?} finishing_skill={:.5} technique_skill={:.5} long_shot_skill={:.5} selection={:.5} execution={:.5} composure={:.5} body_control={:.5} placement={:.5} power={:.5} shot_quality_multiplier={:.5} on_target_skill_multiplier={:.5} random_error_scale={:.5} miskick_probability={:.5} poor_penalty={:.5} elite_lift={:.5} technique_curve={:.5} shooting_condition_mult={:.5} low_condition_penalty={:.5} pressure_penalty={:.5} contact_drag={:.5} xg={:.5}",
+            "SHOT_OUTCOME_INPUT shot_id={}:{} shooter={} event_tick={} goalkeeper_at_strike={} goalkeeper_condition_pct={:.5} goalkeeper_jadedness={:.5} goalkeeper_reflexes_raw={:.3} goalkeeper_handling_raw={:.3} goalkeeper_one_on_ones_raw={:.3} goalkeeper_aerial_reach_raw={:.3} goalkeeper_punching_raw={:.3} goalkeeper_positioning_raw={:.3} goalkeeper_concentration_raw={:.3} goalkeeper_agility_raw={:.3} goalkeeper_strength_raw={:.3} minute={} shot_type={:?} distance={:.4} condition_pct={:.5} pressure5={} pressure10={} pressure24={} shot_clarity={:.5} has_clear_shot={} sprint={} gk_distance={:?} finishing_skill={:.5} technique_skill={:.5} long_shot_skill={:.5} selection={:.5} execution={:.5} composure={:.5} body_control={:.5} placement={:.5} power={:.5} shot_quality_multiplier={:.5} on_target_skill_multiplier={:.5} random_error_scale={:.5} miskick_probability={:.5} poor_penalty={:.5} elite_lift={:.5} technique_curve={:.5} shooting_condition_mult={:.5} low_condition_penalty={:.5} pressure_penalty={:.5} contact_drag={:.5} xg={:.5}",
             shoot_event_model.from_player_id,
             context.current_tick(),
             shoot_event_model.from_player_id,
@@ -7533,6 +7533,15 @@ impl PlayerEventDispatcher {
             opponent_goalkeeper.map(|keeper| keeper.id).unwrap_or(0),
             opponent_goalkeeper.map(|keeper| (keeper.player_attributes.condition as f32 / 10_000.0).clamp(0.0, 1.0)).unwrap_or(0.0),
             opponent_goalkeeper.map(|keeper| (keeper.player_attributes.jadedness as f32 / 10_000.0).clamp(0.0, 1.0)).unwrap_or(0.0),
+            opponent_goalkeeper.map(|keeper| keeper.skills.goalkeeping.reflexes as f32).unwrap_or(0.0),
+            opponent_goalkeeper.map(|keeper| keeper.skills.goalkeeping.handling as f32).unwrap_or(0.0),
+            opponent_goalkeeper.map(|keeper| keeper.skills.goalkeeping.one_on_ones as f32).unwrap_or(0.0),
+            opponent_goalkeeper.map(|keeper| keeper.skills.goalkeeping.aerial_reach as f32).unwrap_or(0.0),
+            opponent_goalkeeper.map(|keeper| keeper.skills.goalkeeping.punching as f32).unwrap_or(0.0),
+            opponent_goalkeeper.map(|keeper| keeper.skills.mental.positioning as f32).unwrap_or(0.0),
+            opponent_goalkeeper.map(|keeper| keeper.skills.mental.concentration as f32).unwrap_or(0.0),
+            opponent_goalkeeper.map(|keeper| keeper.skills.physical.agility as f32).unwrap_or(0.0),
+            opponent_goalkeeper.map(|keeper| keeper.skills.physical.strength as f32).unwrap_or(0.0),
             setup.minute,
             setup.shot_type,
             setup.horizontal_distance,
