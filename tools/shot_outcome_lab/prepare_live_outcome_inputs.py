@@ -270,6 +270,17 @@ def prepare_shot(shot: dict) -> dict:
         "observed_xg": number(strike, "xg"),
         "goalkeeper_condition_pct_at_strike": number(strike, "goalkeeper_condition_pct") if has_strike_goalkeeper else None,
         "goalkeeper_jadedness_at_strike": number(strike, "goalkeeper_jadedness") if has_strike_goalkeeper else None,
+        "goalkeeper_attributes_at_strike": {
+            "reflexes_raw": number(strike, "goalkeeper_reflexes_raw"),
+            "handling_raw": number(strike, "goalkeeper_handling_raw"),
+            "one_on_ones_raw": number(strike, "goalkeeper_one_on_ones_raw"),
+            "aerial_reach_raw": number(strike, "goalkeeper_aerial_reach_raw"),
+            "punching_raw": number(strike, "goalkeeper_punching_raw"),
+            "positioning_raw": number(strike, "goalkeeper_positioning_raw"),
+            "concentration_raw": number(strike, "goalkeeper_concentration_raw"),
+            "agility_raw": number(strike, "goalkeeper_agility_raw"),
+            "strength_raw": number(strike, "goalkeeper_strength_raw"),
+        } if has_strike_goalkeeper else None,
         "goalkeeper_condition_pct_at_save": number(save, "goalkeeper_condition_pct"),
         "goalkeeper_jadedness_at_save": number(save, "goalkeeper_jadedness"),
         "goalkeeper_attributes_at_save": {
