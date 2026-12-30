@@ -90,6 +90,7 @@ def latest(shot: dict, event_name: str) -> dict:
 def prepare_shot(shot: dict) -> dict:
     strike = latest(shot, "INPUT")
     save = latest(shot, "SAVE")
+    body_save = latest(shot, "BODY_SAVE")
     handling = latest(shot, "HANDLING")
     contact = latest(shot, "KEEPER_CONTACT")
     block = latest(shot, "BLOCK")
@@ -128,6 +129,16 @@ def prepare_shot(shot: dict) -> dict:
         "deflected": boolean(save, "deflected"),
         "result": save.get("result"),
     })
+    body_save_observations = {
+        name: number(body_save, name)
+        for name in (
+            "minute", "ball_speed", "ball_x", "ball_y", "ball_z",
+            "goalkeeper_x", "goalkeeper_y", "goalkeeper_z",
+            "hit_x", "hit_y", "hit_z", "hit_along",
+            "scaled_handling", "goalkeeper_condition_pct",
+            "goalkeeper_jadedness",
+        )
+    } if body_save else None
     handling_inputs.update({
         "result": handling.get("result"),
         "lapsed": boolean(handling, "lapsed"),
@@ -154,6 +165,7 @@ def prepare_shot(shot: dict) -> dict:
     strike_goalkeeper_id = strike.get("goalkeeper_at_strike")
     save_goalkeeper_id = save.get("goalkeeper")
     handling_goalkeeper_id = handling.get("goalkeeper")
+    body_save_goalkeeper_id = body_save.get("goalkeeper")
     contact_goalkeeper_id = contact.get("goalkeeper")
     valid_contact_goalkeeper = contact_goalkeeper_id not in (None, "", "0", 0)
     valid_save_goalkeeper = save_goalkeeper_id not in (None, "", "0", 0)
@@ -162,6 +174,7 @@ def prepare_shot(shot: dict) -> dict:
     actual_keeper_ids = {
         str(value) for value, valid in (
             (save_goalkeeper_id, valid_save_goalkeeper),
+            (body_save_goalkeeper_id, body_save_goalkeeper_id not in (None, "", "0", 0)),
             (handling_goalkeeper_id, valid_handling_goalkeeper),
             (contact_goalkeeper_id, valid_contact_goalkeeper),
             (strike_goalkeeper_id, has_strike_goalkeeper),
@@ -203,10 +216,10 @@ def prepare_shot(shot: dict) -> dict:
     if handling and not keeper_action_consistent:
         missing_handling.append("keeper_action_mismatch")
     resolved_on_target = bool(
-        save or handling or contact or fate.get("outcome") in {"keeper", "goal"}
+        save or body_save or handling or contact or fate.get("outcome") in {"keeper", "goal"}
     )
     blocked_fact = True if block else (
-        False if save or handling or contact or miss or fate.get("outcome") in {"keeper", "goal"}
+        False if save or body_save or handling or contact or miss or fate.get("outcome") in {"keeper", "goal"}
         else None
     )
     on_target_fact = (
@@ -246,6 +259,7 @@ def prepare_shot(shot: dict) -> dict:
             "ledger_goalkeeper_id": goalkeeper_id,
             "save_event_goalkeeper_id": save_goalkeeper_id if valid_save_goalkeeper else None,
             "handling_event_goalkeeper_id": handling_goalkeeper_id if valid_handling_goalkeeper else None,
+            "body_save_event_goalkeeper_id": body_save_goalkeeper_id if body_save_goalkeeper_id not in (None, "", "0", 0) else None,
             "contact_event_goalkeeper_id": contact_goalkeeper_id if valid_contact_goalkeeper else None,
             "fate_goalkeeper_id": shot.get("fate_goalkeeper_id"),
             "credit_goalkeeper_ids": shot.get("credit_goalkeeper_ids", []),
@@ -271,6 +285,7 @@ def prepare_shot(shot: dict) -> dict:
             "long_shot_skill": number(strike, "long_shot_skill"),
         },
         "live_save_observations": save_observations if save else None,
+        "live_body_save_observations": body_save_observations,
         "attacker_condition_pct": number(strike, "condition_pct"),
         "attacker_source_skills": {
             "finishing": number(strike, "finishing_skill"),
@@ -312,10 +327,12 @@ def prepare_shot(shot: dict) -> dict:
             "miss_type": miss.get("miss_type"),
             "keeper_handling_result": handling.get("result"),
             "keeper_contact_result": contact.get("result"),
+            "body_save_result": body_save.get("result"),
         },
         "readiness": {
             "has_strike_event": bool(strike),
             "has_save_model_event": bool(save),
+            "has_body_save_event": bool(body_save),
             "has_handling_event": bool(handling),
             "has_keeper_contact_event": bool(contact),
             "missing_shot_profile_fields": missing_profile,
@@ -330,7 +347,7 @@ def prepare_shot(shot: dict) -> dict:
                 and not missing_shot_context and not missing_shot_identity
                 and not missing_goalkeeper_profile and not missing_save
             ),
-            "ready_for_outcome_category": bool(save or block or miss or handling or contact or fate) and (
+            "ready_for_outcome_category": bool(save or body_save or block or miss or handling or contact or fate) and (
                 blocked_fact is True or (blocked_fact is False and on_target_fact is not None)
             ),
             "ready_for_handling_audit": (
