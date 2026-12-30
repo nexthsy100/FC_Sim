@@ -24,8 +24,10 @@ TOLERANCE = 1e-4
 
 
 def key(row: dict) -> tuple[str, str, str]:
+    match_key = str(row.get("match_key") or "")
+    source_file = str(row.get("source_file") or match_key.split("::", 1)[0] or "")
     return (
-        str(row.get("source_file") or row.get("match_key") or ""),
+        source_file.replace("/", "\\"),
         str(row.get("fixture_id") or ""),
         str(row.get("shot_id") or ""),
     )
