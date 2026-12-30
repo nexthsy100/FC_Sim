@@ -106,7 +106,7 @@ jobs:
           grep -F "[FC_SIM_30_MATCH_SIM] PASS offset=0 matches=30" Log/shot_outcome_simulation_30_godot.log
           "$GODOT_EXE" --headless --path . --script res://tools/run_outcome_simulation_10.gd --verbose -- --fixture-offset 30 --output res://Log/shot_outcome_simulation_30_results_next.json 2>&1 | tee -a Log/shot_outcome_simulation_30_godot.log
           test -s Log/shot_outcome_simulation_30_results_next.json
-                    grep -F "[FC_SIM_30_MATCH_SIM] PASS offset=30 matches=30" Log/shot_outcome_simulation_30_godot.log
+          grep -F "[FC_SIM_30_MATCH_SIM] PASS offset=30 matches=30" Log/shot_outcome_simulation_30_godot.log
           "$GODOT_EXE" --headless --path . --script res://tools/run_outcome_simulation_10.gd --verbose -- --fixture-offset 60 --output res://Log/shot_outcome_simulation_30_results_next2.json 2>&1 | tee -a Log/shot_outcome_simulation_30_godot.log
           test -s Log/shot_outcome_simulation_30_results_next2.json
           grep -F "[FC_SIM_30_MATCH_SIM] PASS offset=60 matches=30" Log/shot_outcome_simulation_30_godot.log
