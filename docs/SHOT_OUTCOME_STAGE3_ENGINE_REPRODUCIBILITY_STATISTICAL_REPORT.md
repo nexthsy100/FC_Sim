@@ -72,3 +72,32 @@ Rust replay self-test에서 다음 항목이 PASS로 기록됐다.
 - `match_10.log`: 실제 경기 런타임 이벤트 원본.
 
 **결론:** 3차의 기존 엔진 통계 대조와 계산 경로 self-test는 통과했다. 그러나 31건 중 28건이 OBSERVED_ONLY이며 SaveModel 선방 계산 표본도 2건이므로, 3차 전체를 완료 처리하지 않는다. 현재 상태는 PARTIAL_PASS다.
+
+
+## 7. 3차 일괄 보강 작업 (코드 반영, 로컬 실행 대기)
+
+기존 보고서의 미완료 조건을 줄이기 위해 다음 코드를 추가했다.
+
+### 재현성 반복 실행
+- `run_shot_outcome_live_validation.bat`가 동일한 `live_calculation_inputs.jsonl`을 Rust replay에 두 번 전달한다.
+- 두 결과 파일을 `fc /b`로 바이트 단위 비교한다.
+- 불일치하면 검증을 즉시 실패 처리한다.
+- 이 검사는 경기 RNG를 다시 소비하지 않고, 고정 입력에서 계산 파이프라인의 반복 일치 여부를 확인한다.
+
+### KeeperBody 물리 재현
+- 엔진 로그에 충돌 직전 공 위치·속도 벡터, 접촉점, 접촉 법선, step 진행률, cushion, 충돌 후 공 위치·속도 벡터를 기록하도록 했다.
+- `prepare_live_outcome_inputs.py`가 이 물리 스냅샷을 입력 JSONL에 보존한다.
+- Rust replay는 새 SaveModel 확률을 만들지 않고, 엔진의 `KeeperBody::rebound`와 동일한 production 함수를 캡처 입력으로 재실행한다.
+- 위치 및 속도 벡터 오차 허용치는 각각의 벡터 노름 기준 `0.0002`로 설정했다.
+- 완료 감사는 실제 KeeperBody 선방에 대해 replay 결과가 `MATCH`인지 검사한다.
+- 독립 단위 테스트 `captured_body_contact_replays_the_exact_production_rebound`와 기존 물리 반발 테스트를 검증 배치에 포함했다.
+
+### 실제 계산 표본 확대
+- Godot 10경기 배치 스크립트에 `--fixture-offset`을 추가했다.
+- 검증 BAT는 첫 번째 인자로 fixture offset을 받는다.
+- `tools\\run_shot_outcome_live_validation.bat 0`은 기존 첫 10개 fixture를 새 물리 로그 포맷으로 재실행한다.
+- `tools\\run_shot_outcome_live_validation.bat 10`은 다음 10개 fixture를 별도 실행 폴더에 저장한다.
+- 두 배치의 실제 SaveModel 계산 연결 수를 합산해 표본 확대 여부를 평가한다. KeeperBody-only는 별도 집계하며 SaveModel 표본에 합산하지 않는다.
+
+### 이번 코드 반영 이후 완료 판정
+코드는 브랜치에 반영했지만, Windows 로컬에서 Godot 4.7.2 / Native Release 빌드와 두 10경기 배치를 실행한 결과는 아직 제출되지 않았다. 따라서 재현성 비교, KeeperBody 실제 로그 재현, 확대된 실제 계산 표본은 **실행 검증 대기**이며 3차 최종 상태는 여전히 `PARTIAL_PASS`다.
