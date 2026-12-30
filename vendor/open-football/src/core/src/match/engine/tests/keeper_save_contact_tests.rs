@@ -23,7 +23,7 @@ use crate::r#match::player::state::PlayerState;
 use crate::r#match::player::transition::TransitionSource;
 use crate::r#match::{
     Ball, ClaimIntent, GameTickContext, MatchContext, MatchField, MatchPlayer,
-    MatchPlayerCollection, PlayerSide, ResultMatchPositionData, ShotTarget, StateProcessingContext,
+    MatchPlayerCollection, MatchRng, PlayerSide, ResultMatchPositionData, ShotTarget, StateProcessingContext,
     StateProcessingHandler,
     events::{Event, EventCollection},
 };
