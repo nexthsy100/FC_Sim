@@ -98,6 +98,7 @@ def prepare_shot(shot: dict) -> dict:
     strike = latest(shot, "INPUT")
     save = latest(shot, "SAVE")
     body_save = latest(shot, "BODY_SAVE")
+    deflection = latest(shot, "DEFLECTION")
     handling = latest(shot, "HANDLING")
     contact = latest(shot, "KEEPER_CONTACT")
     block = latest(shot, "BLOCK")
@@ -146,6 +147,12 @@ def prepare_shot(shot: dict) -> dict:
             "goalkeeper_condition_pct", "goalkeeper_jadedness",
         )
     } if body_save else None
+    deflection_observations = {
+        "probability": number(deflection, "probability"),
+        "roll": number(deflection, "roll"),
+        "result": deflection.get("result"),
+        "goalkeeper_id": deflection.get("goalkeeper"),
+    } if deflection else None
     handling_inputs.update({
         "result": handling.get("result"),
         "lapsed": boolean(handling, "lapsed"),
@@ -293,6 +300,7 @@ def prepare_shot(shot: dict) -> dict:
         },
         "live_save_observations": save_observations if save else None,
         "live_body_save_observations": body_save_observations,
+        "live_deflection_observations": deflection_observations,
         "attacker_condition_pct": number(strike, "condition_pct"),
         "attacker_source_skills": {
             "finishing": number(strike, "finishing_skill"),
@@ -340,11 +348,13 @@ def prepare_shot(shot: dict) -> dict:
             "keeper_handling_result": handling.get("result"),
             "keeper_contact_result": contact.get("result"),
             "body_save_result": body_save.get("result"),
+            "deflection_result": deflection.get("result"),
         },
         "readiness": {
             "has_strike_event": bool(strike),
             "has_save_model_event": bool(save),
             "has_body_save_event": bool(body_save),
+            "has_deflection_event": bool(deflection),
             "has_handling_event": bool(handling),
             "has_keeper_contact_event": bool(contact),
             "missing_shot_profile_fields": missing_profile,
