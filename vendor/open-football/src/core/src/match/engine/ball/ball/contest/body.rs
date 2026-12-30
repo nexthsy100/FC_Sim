@@ -838,7 +838,7 @@ impl Ball {
                 let original_shooter_id = self.last_shot_shooter_id.unwrap_or(shooter_id);
                 let shot_id = (original_shooter_id, self.last_shot_struck_tick);
                 self.pending_save_observation_shot_id = Some(shot_id);
-                self.pending_save_observation_log = Some(format!(
+                self.pending_save_body_log = Some(format!(
                     "SHOT_OUTCOME_BODY_SAVE shot_id={}:{} shooter={} goalkeeper={} minute={} ball_speed={:.5} ball_x={:.5} ball_y={:.5} ball_z={:.5} goalkeeper_x={:.5} goalkeeper_y={:.5} goalkeeper_z={:.5} hit_x={:.5} hit_y={:.5} hit_z={:.5} hit_along={:.5} scaled_handling={:.5} goalkeeper_reflexes_raw={:.5} goalkeeper_handling_raw={:.5} goalkeeper_one_on_ones_raw={:.5} goalkeeper_aerial_reach_raw={:.5} goalkeeper_punching_raw={:.5} goalkeeper_positioning_raw={:.5} goalkeeper_concentration_raw={:.5} goalkeeper_agility_raw={:.5} goalkeeper_strength_raw={:.5} goalkeeper_condition_pct={:.5} goalkeeper_jadedness={:.5} on_frame=true result=BODY_CONTACT_SAVE",
                     original_shooter_id,
                     self.last_shot_struck_tick,
