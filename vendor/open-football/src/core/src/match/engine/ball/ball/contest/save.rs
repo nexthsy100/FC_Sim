@@ -1464,6 +1464,10 @@ impl Ball {
             return;
         };
         let Some(plan) = self.save_handling_plan(context, &save, &reach, ball_speed, events) else {
+            #[cfg(feature = "match-logs")]
+            {
+                self.pending_save_observation_log = None;
+            }
             return;
         };
         let tick = self.stage_save_credit(&save);
