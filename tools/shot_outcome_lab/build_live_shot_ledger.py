@@ -500,8 +500,10 @@ def self_test() -> None:
         assert fate_filtered["shot_count"] == 0
         fixture_2_shot = next(shot for shot in multi_match["shots"] if shot["fixture_id"] == "fixture-2")
         assert fixture_2_shot["goalkeeper_identity_consistent"] is False
-    print("[PASS] shot events joined by source_file+fixture_id+shot_id")
+    print("[PASS] shot events and goal stat credits join on source_file+fixture_id+shot_id")
     print("[PASS] goalkeeper identity falls back to strike snapshot without overriding actual contact identity")
+    print("[PASS] SAFE_PARRY and committed TIP are treated as compatible keeper actions")
+    print("[PASS] FATE-only lifecycle records are excluded from the shot ledger")
     print("[PASS] goal/save/off-target/block classified only from explicit events")
     print("[PASS] missing outcomes remain UNRESOLVED; no imputation")
 
