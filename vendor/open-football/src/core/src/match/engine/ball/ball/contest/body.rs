@@ -835,13 +835,14 @@ impl Ball {
                 // SaveModel::roll_save or Ball::keeper_contact. Preserve its
                 // actual evidence under the original strike key without
                 // manufacturing SaveModel probability or roll fields.
-                let shot_id = (shooter_id, self.last_shot_struck_tick);
+                let original_shooter_id = self.last_shot_shooter_id.unwrap_or(shooter_id);
+                let shot_id = (original_shooter_id, self.last_shot_struck_tick);
                 self.pending_save_observation_shot_id = Some(shot_id);
                 self.pending_save_observation_log = Some(format!(
                     "SHOT_OUTCOME_BODY_SAVE shot_id={}:{} shooter={} goalkeeper={} minute={} ball_speed={:.5} ball_x={:.5} ball_y={:.5} ball_z={:.5} goalkeeper_x={:.5} goalkeeper_y={:.5} goalkeeper_z={:.5} hit_x={:.5} hit_y={:.5} hit_z={:.5} hit_along={:.5} scaled_handling={:.5} goalkeeper_condition_pct={:.5} goalkeeper_jadedness={:.5} on_frame=true result=BODY_CONTACT_SAVE",
-                    shooter_id,
+                    original_shooter_id,
                     self.last_shot_struck_tick,
-                    shooter_id,
+                    original_shooter_id,
                     keeper_id,
                     minute,
                     self.velocity.norm(),
@@ -861,7 +862,7 @@ impl Ball {
                 ));
                 self.pending_save_contact_log = Some(format!(
                     "SHOT_OUTCOME_KEEPER_CONTACT shot_id={}:{} goalkeeper={} result=BLOCK",
-                    shooter_id, self.last_shot_struck_tick, keeper_id,
+                    original_shooter_id, self.last_shot_struck_tick, keeper_id,
                 ));
             }
             #[cfg(feature = "match-logs")]
