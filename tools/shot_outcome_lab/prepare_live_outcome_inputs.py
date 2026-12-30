@@ -142,6 +142,10 @@ def prepare_shot(shot: dict) -> dict:
         name: number(body_save, name)
         for name in (
             "minute", "ball_speed", "ball_x", "ball_y", "ball_z",
+            "ball_vx", "ball_vy", "ball_vz",
+            "hit_normal_x", "hit_normal_y", "hit_normal_z", "hit_travel",
+            "cushion", "rebound_x", "rebound_y", "rebound_z",
+            "rebound_vx", "rebound_vy", "rebound_vz",
             "goalkeeper_x", "goalkeeper_y", "goalkeeper_z",
             "hit_x", "hit_y", "hit_z", "hit_along",
             "scaled_handling", *BODY_SAVE_GOALKEEPER_PROFILE_FIELDS,
