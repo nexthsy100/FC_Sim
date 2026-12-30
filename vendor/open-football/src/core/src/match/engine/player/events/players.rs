@@ -2641,6 +2641,11 @@ impl PlayerEventDispatcher {
         field: &mut MatchField,
         context: &MatchContext,
     ) -> bool {
+        #[cfg(feature = "match-logs")]
+        let shot_log_identity = (
+            field.ball.last_shot_shooter_id.unwrap_or(player_id),
+            field.ball.last_shot_struck_tick,
+        );
         let Some(player) = field.get_player_mut(player_id) else {
             return false;
         };
@@ -2655,6 +2660,12 @@ impl PlayerEventDispatcher {
             player.memory.credit_shot_on_target();
             #[cfg(feature = "match-logs")]
             {
+                match_log_info!(
+                    "SHOT_OUTCOME_CREDIT shot_id={}:{} shooter={} goalkeeper=0 outcome=GOAL source=GOAL_STAT_CREDIT",
+                    shot_log_identity.0,
+                    shot_log_identity.1,
+                    player_id,
+                );
                 save_accounting_stats::ON_TARGET_FROM_GOAL.fetch_add(1, Ordering::Relaxed);
                 let band =
                     TimeBandDiag::band_for_minute(sc::minute_from_ms(context.total_match_time));
@@ -2672,6 +2683,11 @@ impl PlayerEventDispatcher {
         field: &mut MatchField,
         context: &mut MatchContext,
     ) {
+        #[cfg(feature = "match-logs")]
+        let shot_log_identity = (
+            field.ball.last_shot_shooter_id.unwrap_or(0),
+            field.ball.last_shot_struck_tick,
+        );
         let shot_xg = field.ball.last_shot_xgot;
         if let Some(scoring_team) = scorer_team_id {
             let conceding_gk_id = field
@@ -2687,6 +2703,14 @@ impl PlayerEventDispatcher {
                 && let Some(gk) = field.get_player_mut(gk_id)
             {
                 gk.statistics.note_shot_faced(shot_xg, false);
+                #[cfg(feature = "match-logs")]
+                match_log_info!(
+                    "SHOT_OUTCOME_KEEPER_FACED shot_id={}:{} shooter={} goalkeeper={} outcome=GOAL_CONCEDED",
+                    shot_log_identity.0,
+                    shot_log_identity.1,
+                    shot_log_identity.0,
+                    gk_id,
+                );
             }
         }
         // Promote a pending error-to-shot into an error-to-goal.
@@ -7855,6 +7879,14 @@ impl PlayerEventDispatcher {
                 if let Some(player) = field.get_player_mut(player_id) {
                     player.statistics.note_shot_faced(shot_xg, true);
                 }
+                #[cfg(feature = "match-logs")]
+                match_log_info!(
+                    "SHOT_OUTCOME_CREDIT shot_id={}:{} shooter={} goalkeeper={} outcome=SAVE source=KEEPER_CLAIM",
+                    field.ball.last_shot_shooter_id.unwrap_or(shooter_id.unwrap_or(0)),
+                    field.ball.last_shot_struck_tick,
+                    shooter_id.unwrap_or(0),
+                    player_id,
+                );
                 let mut shooter_found = false;
                 if let Some(sid) = shooter_id
                     && let Some(shooter) = field.get_player_mut(sid)
@@ -9110,9 +9142,22 @@ impl PlayerEventDispatcher {
             // Capture shooter BEFORE we mutate the field — the previous
             // owner is the player whose shot the GK is now clearing.
             let shooter_id = field.ball.previous_owner.filter(|&sid| sid != gk_id);
+            #[cfg(feature = "match-logs")]
+            let shot_log_identity = (
+                field.ball.last_shot_shooter_id.unwrap_or(shooter_id.unwrap_or(0)),
+                field.ball.last_shot_struck_tick,
+            );
             if let Some(gk) = field.get_player_mut(gk_id) {
                 gk.statistics.saves += 1;
                 gk.statistics.shots_faced += 1;
+                #[cfg(feature = "match-logs")]
+                match_log_info!(
+                    "SHOT_OUTCOME_CREDIT shot_id={}:{} shooter={} goalkeeper={} outcome=SAVE source=CLEARING_SAVE",
+                    shot_log_identity.0,
+                    shot_log_identity.1,
+                    shooter_id.unwrap_or(0),
+                    gk_id,
+                );
             }
             let mut shooter_found = false;
             if let Some(sid) = shooter_id
