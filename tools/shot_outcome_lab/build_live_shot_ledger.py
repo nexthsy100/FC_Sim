@@ -322,7 +322,7 @@ def build_ledger(paths: list[Path]) -> dict:
             "save_goalkeeper_id": save_goalkeeper_id,
             "body_save_goalkeeper_id": body_save_goalkeeper_id,
             "body_save_observed": bool(body_saves),
-            "save_path": "SAVEMODEL" if saves else ("KEEPER_BODY" if body_saves else None),
+            "save_path": ("SAVEMODEL+KEEPER_BODY" if saves and body_saves else ("SAVEMODEL" if saves else ("KEEPER_BODY" if body_saves else None))),
             "handling_goalkeeper_id": handling_goalkeeper_id,
             "contact_goalkeeper_id": contact_goalkeeper_id,
             "fate_goalkeeper_id": fate_goalkeeper_id,
