@@ -450,6 +450,11 @@ def self_test() -> None:
              "goalkeeper": "90", "minute": "12", "ball_speed": "4.1",
              "hit_x": "3.0", "hit_y": "4.0", "hit_z": "0.2",
              "hit_along": "0.45", "scaled_handling": "0.56",
+             "goalkeeper_reflexes_raw": "16", "goalkeeper_handling_raw": "15",
+             "goalkeeper_one_on_ones_raw": "14", "goalkeeper_aerial_reach_raw": "13",
+             "goalkeeper_punching_raw": "12", "goalkeeper_positioning_raw": "16",
+             "goalkeeper_concentration_raw": "15", "goalkeeper_agility_raw": "14",
+             "goalkeeper_strength_raw": "13",
              "goalkeeper_condition_pct": "0.82", "goalkeeper_jadedness": "0.12",
              "result": "BODY_CONTACT_SAVE"},
             {"event": "KEEPER_CONTACT", "shot_id": "8:121",
@@ -460,6 +465,8 @@ def self_test() -> None:
     assert not body_only["readiness"]["has_save_model_event"]
     assert body_only["live_body_save_observations"]["ball_speed"] == 4.1
     assert body_only["live_body_save_observations"]["hit_along"] == 0.45
+    assert body_only["goalkeeper_attributes_at_body_save"]["goalkeeper_reflexes_raw"] == 16.0
+    assert body_only["goalkeeper_condition_pct_at_body_save"] == 0.82
     assert body_only["live_save_observations"] is None
     assert body_only["rust_shot_outcome_input"]["save"]["reach_ratio"] is None
     assert body_only["rust_shot_outcome_input"]["outcome_roll"] is None
