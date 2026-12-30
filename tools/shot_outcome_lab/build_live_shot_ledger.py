@@ -97,12 +97,13 @@ def classify(events: list[dict]) -> str:
         return "OFF_TARGET"
     if "CONTACT_SAVE" in save_results:
         return "SAVE"
-    if handling_result in {"HELD", "CATCH", "PUNCH", "SAFE_PARRY", "PARRY", "SPILL"}:
-        return "SAVE"
-    if contact_result in {"CATCH", "SCOOP", "PUNCH", "PARRY", "TIP", "SPILL", "BLOCK"}:
-        return "SAVE"
+    # A keeper's catch/punch/contact is not itself proof of a save: he can
+    # collect an off-frame shot. A credited SAVE or explicit on-frame save
+    # observation above is required for SAVE classification.
     fate_outcomes = {e.get("outcome") for e in fates}
     if "keeper" in fate_outcomes:
+        return "GOALKEEPER_CONTROL_UNCLASSIFIED"
+    if handling_result in {"HELD", "CATCH", "PUNCH", "SAFE_PARRY", "PARRY", "SPILL"} or contact_result in {"CATCH", "SCOOP", "PUNCH", "PARRY", "TIP", "SPILL", "BLOCK"}:
         return "GOALKEEPER_CONTROL_UNCLASSIFIED"
     if "out_of_play" in fate_outcomes:
         return "OUT_OF_PLAY_UNCLASSIFIED"
@@ -182,16 +183,10 @@ def shot_is_on_target(shot: dict) -> bool:
     save_events = [event for event in events if event.get("event") == "SAVE"]
     if save_events and save_events[-1].get("on_frame") in {"true", "false"}:
         return save_events[-1].get("on_frame") == "true"
-    if any(
-        event.get("event") == "KEEPER_CONTACT"
-        and event.get("result", "").upper() in {"CATCH", "SCOOP", "PUNCH", "PARRY", "TIP", "SPILL", "BLOCK"}
-        for event in events
-    ):
-        return True
-    return any(
-        event.get("event") == "FATE" and event.get("outcome") == "keeper"
-        for event in events
-    )
+    # A keeper collecting the ball proves control, not that the shot was
+    # on target. Only explicit goal/save credit or an explicit on-frame
+    # observation can establish this statistic; never infer it from contact.
+    return False
 
 
 def build_player_outcome_statistics(shots: list[dict]) -> dict:
@@ -548,7 +543,26 @@ def self_test() -> None:
     assert not keeper_contact_observed_after_handling([
         {"event": "KEEPER_CONTACT"}, {"event": "HANDLING"},
     ])
-    assert classify([{"event": "KEEPER_CONTACT", "result": "PUNCH"}]) == "SAVE"
+    assert classify([{"event": "KEEPER_CONTACT", "result": "PUNCH"}]) == "GOALKEEPER_CONTROL_UNCLASSIFIED"
+    # Keeper control without an explicit on-frame/save credit must not inflate
+    # shooter shots-on-target or goalkeeper saves/shots-faced.
+    uncredited_keeper_control = {
+        "shooter_id": "10", "goalkeeper_id": "90", "actual_result": "GOALKEEPER_CONTROL_UNCLASSIFIED",
+        "observed_events": ["INPUT", "KEEPER_CONTACT", "FATE"],
+        "raw_events": [
+            {"event": "INPUT"},
+            {"event": "KEEPER_CONTACT", "result": "SCOOP"},
+            {"event": "FATE", "outcome": "keeper"},
+        ],
+        "keeper_action": "CATCH",
+    }
+    assert not shot_is_on_target(uncredited_keeper_control)
+    control_stats = build_player_outcome_statistics([uncredited_keeper_control])
+    assert control_stats["10"]["shots_total"] == 1
+    assert control_stats["10"].get("shots_on_target", 0) == 0
+    assert control_stats["90"].get("saves", 0) == 0
+    assert control_stats["90"].get("shots_faced", 0) == 0
+    assert control_stats["90"]["catch"] == 1
     assert classify([{"event": "SAVE", "result": "CONTACT_SAVE"}]) == "SAVE"
     assert classify([
         {"event": "SAVE", "result": "CONTACT_SAVE", "on_frame": "false"},
