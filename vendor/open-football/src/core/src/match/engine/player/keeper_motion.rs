@@ -415,7 +415,7 @@ impl KeeperMotion {
         velocity: Vector3<f32>,
         limit: f32,
     ) -> Self {
-        self.now = ctx.context.total_match_time;
+        self.now = ctx.context.physics_elapsed_ms;
         if self.action.is_some_and(|a| a.flying()) {
             return self;
         }

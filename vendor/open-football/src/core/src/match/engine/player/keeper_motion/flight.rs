@@ -133,7 +133,7 @@ impl KeeperAction {
         ticks: f32,
     ) -> Self {
         let player = ctx.player;
-        let start = ctx.context.total_match_time;
+        let start = ctx.context.physics_elapsed_ms;
         let motion = player.keeper_motion.expect("active keeper");
         let delta = KeeperMotion::flat(target - player.position);
         let axis = delta.try_normalize(0.01).unwrap_or(motion.facing);
@@ -229,7 +229,7 @@ impl KeeperAction {
 
 impl KeeperMotion {
     pub(crate) fn commit(&mut self, ctx: &StateProcessingContext, low: Option<&LowInterception>) {
-        self.now = ctx.context.total_match_time;
+        self.now = ctx.context.physics_elapsed_ms;
         if self.action.is_some_and(|a| {
             a.kind != KeeperActionKind::Stand && a.recovered.is_none_or(|end| end > self.now)
         }) {

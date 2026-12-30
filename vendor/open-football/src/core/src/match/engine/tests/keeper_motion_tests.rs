@@ -27,6 +27,14 @@ use std::path::PathBuf;
 
 type Engine = FootballEngine<840, 545>;
 const START: u64 = 270_540;
+
+/// Mirror the production loop: match time advances by 180 ms, while each
+/// live simulation/physics iteration advances by 10 ms.
+fn advance_keeper_test_tick(context: &mut MatchContext) {
+    context.increment_time();
+    context.note_simulation_step();
+    context.note_physics_step();
+}
 const Y: f32 = 279.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -79,11 +87,10 @@ impl Play {
         let players = MatchPlayerCollection::from_squads(&home, &away);
         let mut field = MatchField::new(840, 545, home, away);
         let mut context = MatchContext::new(&field, players, Score::new(1, 2), false, false);
-        context.total_match_time = if self == Self::Overhead {
-            270_570
-        } else {
-            START
-        };
+        let start = if self == Self::Overhead { 270_570 } else { START };
+        context.total_match_time = start;
+        context.simulation_elapsed_ms = start;
+        context.physics_elapsed_ms = start;
         context.rng = MatchRng::from_seed(1703);
         let keeper = if side == PlayerSide::Right { 200 } else { 100 };
         let direction = side.forward_dir_x();
@@ -157,7 +164,9 @@ impl Play {
         let mut last_touch = false;
         let mut reserved = false;
         for i in 0..if self == Self::Deflection { 320 } else { 240 } {
-            let ms = context.total_match_time;
+            advance_keeper_test_tick(&mut context);
+            let match_ms = context.total_match_time;
+            let ms = context.physics_elapsed_ms;
             if self == Self::Deflection && i == 52 {
                 field.ball.position = point(35.0, Y + 12.0, 0.11);
                 field.ball.velocity = Vector3::new(-direction * 0.04, 0.0, 0.0);
@@ -209,8 +218,7 @@ impl Play {
                 saves: p.statistics.saves,
             });
             last_touch = touching;
-            Engine::write_match_positions(&mut field, ms, data);
-            context.increment_time();
+            Engine::write_match_positions(&mut field, match_ms, data);
         }
         frames
     }
@@ -552,6 +560,8 @@ fn committed_push_uses_match_time_at_either_decision_rate() {
         let mut ctx = MatchContext::new(&field, players, Score::new(1, 2), false, false);
         ctx.rng = MatchRng::from_seed(1703);
         ctx.total_match_time = START;
+        ctx.simulation_elapsed_ms = START;
+        ctx.physics_elapsed_ms = START;
         field.ball.position = Vector3::new(390.0, Y, 0.11);
         field.ball.current_owner = None;
         field.ball.kickoff_taker = None;
@@ -634,6 +644,7 @@ fn committed_push_uses_match_time_at_either_decision_rate() {
         let mut path = Vec::new();
         let mut landing = None;
         for _ in 0..180 {
+            advance_keeper_test_tick(&mut ctx);
             if light {
                 Engine::game_tick_light(&mut field, &mut ctx, &mut data, &mut cache, &mut events);
             } else {
@@ -641,7 +652,7 @@ fn committed_push_uses_match_time_at_either_decision_rate() {
             }
             let p = field.get_player(100).unwrap();
             let motion = p.keeper_motion.unwrap();
-            assert_eq!(motion.now, ctx.total_match_time + 10);
+            assert_eq!(motion.now, ctx.physics_elapsed_ms + 10);
             if let Some(action) = motion.action {
                 if action.flying() {
                     assert_eq!(p.hop_apex, 0.0);
@@ -660,8 +671,7 @@ fn committed_push_uses_match_time_at_either_decision_rate() {
             if kind == KeeperActionKind::Smother {
                 assert!(field.ball.held_in_hands && field.ball.current_owner == Some(100));
             }
-            ctx.increment_time();
-        }
+                    }
         (plan, path, landing)
     };
     use KeeperActionKind::{Dive, Jump, Smother, Stand};
@@ -721,6 +731,7 @@ fn the_keeper_closes_a_breakaway_before_the_runner_reaches_the_box() {
             let mut stepped = None;
             let mut peak = 0.0_f32;
             for step in 0..200 {
+                advance_keeper_test_tick(&mut ctx);
                 let depth = 200.0 - step as f32 * 0.52;
                 let p = field.get_player_mut(runner).unwrap();
                 p.position = at(depth);
@@ -738,8 +749,7 @@ fn the_keeper_closes_a_breakaway_before_the_runner_reaches_the_box() {
                 }
                 peak = peak.max((p.position.x - goal).abs());
                 assert!(peak < 120.0);
-                ctx.increment_time();
-            }
+                            }
             (stepped, peak)
         };
         let open = run(false);
@@ -756,6 +766,7 @@ fn the_keeper_closes_a_breakaway_before_the_runner_reaches_the_box() {
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct DuelFrame {
     ms: u64,
+    match_ms: u64,
     depth: f32,
     gap: f32,
     live_shot: bool,
@@ -800,6 +811,8 @@ impl Breakaway {
         let mut field = MatchField::new(840, 545, home, away);
         let mut ctx = MatchContext::new(&field, players, Score::new(1, 2), false, false);
         ctx.total_match_time = START;
+        ctx.simulation_elapsed_ms = START;
+        ctx.physics_elapsed_ms = START;
         ctx.rng = MatchRng::from_seed(self.seed);
         let (keeper, runner) = if side == PlayerSide::Left {
             (100, 201)
@@ -822,14 +835,16 @@ impl Breakaway {
         field.ball.previous_owner = Some(runner);
         field.ball.controlled_by = Some(runner);
         field.ball.carry_owner = Some(runner);
-        field.ball.carry_start_tick = 1;
+        field.ball.carry_start_tick = ctx.current_tick();
         let mut events = EventCollection::with_capacity(8);
         let mut tick = GameTickContext::new(&field, &ctx.players);
         let mut frames = Vec::new();
         let mut carrying = true;
         let mut pushed = false;
         for step in 0..600 {
-            let ms = ctx.total_match_time;
+            advance_keeper_test_tick(&mut ctx);
+            let match_ms = ctx.total_match_time;
+            let ms = ctx.physics_elapsed_ms;
             let depth = self.from - step as f32 * self.speed;
             if carrying {
                 let p = field.get_player_mut(runner).unwrap();
@@ -867,7 +882,7 @@ impl Breakaway {
                 Engine::play_goalkeepers(&mut field, &mut ctx, &tick, &mut events);
                 EventDispatcher::dispatch(&mut events, &mut field, &mut ctx, data, true);
                 Engine::resolve_smother(&mut field, &mut ctx, &tick, &mut events, data);
-                data.capture_keepers(&field, ms);
+                data.capture_keepers_at(&field, match_ms, ctx.physics_elapsed_ms);
             } else {
                 Engine::game_tick_inner(&mut field, &mut ctx, data, &mut tick, &mut events);
             }
@@ -877,6 +892,7 @@ impl Breakaway {
             let b = &field.ball;
             frames.push(DuelFrame {
                 ms,
+                match_ms,
                 depth: (p.position.x - goal).abs(),
                 gap: distance,
                 live_shot: b.cached_shot_target.is_some(),
@@ -902,9 +918,8 @@ impl Breakaway {
             carrying &=
                 b.current_owner == Some(runner) && b.controlled_by == Some(runner) && depth > 3.;
             pushed |= motion.action.is_some();
-            Engine::write_match_positions(&mut field, ms, data);
-            ctx.increment_time();
-            if (pushed && motion.action.is_none())
+            Engine::write_match_positions(&mut field, match_ms, data);
+                        if (pushed && motion.action.is_none())
                 || (!pushed && depth < 1.)
                 || (self.speed == 0. && step >= 150)
             {
@@ -1037,7 +1052,7 @@ fn keeper_breakaway_recording_agrees_with_the_live_encounter() {
                 continue;
             }
             outcomes.push(outcome);
-            light |= (contact.ms - START) % 20 == 10;
+            light |= (contact.ms - START) % 20 == 0;
             assert!(contact.ms > push.push);
             assert!(
                 reference
@@ -1078,17 +1093,17 @@ fn keeper_breakaway_recording_agrees_with_the_live_encounter() {
             }
             for scope in [RecordingScope::Full, RecordingScope::Goals] {
                 let mut data = ResultMatchPositionData::new().with_scope(scope);
-                data.mark_goal(contact.ms);
+                data.mark_goal(contact.match_ms);
                 let frames = run.trace(side, &mut data);
                 assert_eq!(frames, reference);
-                data.finish(START + 6000);
+                data.finish(contact.match_ms + 6000);
                 let doc = serde_json::to_value(&data).unwrap();
                 let rows = doc["keeperMotion"]["players"][keeper.to_string()]
                     .as_array()
                     .unwrap();
                 let decisions: Vec<_> = rows.iter().filter(|r| r["contact"].is_object()).collect();
                 assert_eq!(decisions.len(), 1);
-                assert_eq!(decisions[0]["t"], contact.ms);
+                assert_eq!(decisions[0]["t"], contact.match_ms);
                 assert_eq!(decisions[0]["contact"]["result"], format!("{outcome:?}"));
                 assert_eq!(
                     rows.iter().find_map(|r| r["held"].as_u64()),
@@ -1479,14 +1494,14 @@ fn an_assigned_backpass_still_needs_a_first_touch() {
         let mut events = EventCollection::with_capacity(8);
         let mut cache = GameTickContext::new(&field, &ctx.players);
         for _ in 0..24 {
+            advance_keeper_test_tick(&mut ctx);
             cache.update(&field, &ctx.players);
             Engine::play_goalkeepers(&mut field, &mut ctx, &cache, &mut events);
             field.ball.move_to_with_players(&field.players);
             if field.ball.controlled_by == Some(id) {
                 break;
             }
-            ctx.increment_time();
-        }
+                    }
         assert_eq!(field.ball.controlled_by, Some(id), "{side:?}");
         assert!(!field.ball.held_in_hands);
     }
@@ -1502,6 +1517,8 @@ fn a_keeper_stranded_wide_recovers_the_angle_before_setting() {
         let mut ctx = MatchContext::new(&field, players, Score::new(1, 2), false, false);
         ctx.rng = MatchRng::from_seed(1703);
         ctx.total_match_time = START;
+        ctx.simulation_elapsed_ms = START;
+        ctx.physics_elapsed_ms = START;
         let (keeper, attacker) = if side == PlayerSide::Left {
             (100, 201)
         } else {
@@ -1531,6 +1548,7 @@ fn a_keeper_stranded_wide_recovers_the_angle_before_setting() {
         let mut events = EventCollection::with_capacity(8);
         let mut fast_steps = 0;
         for _ in 0..235 {
+            advance_keeper_test_tick(&mut ctx);
             tick.update(&field, &ctx.players);
             Engine::play_goalkeepers(&mut field, &mut ctx, &tick, &mut events);
             let player = field.get_player(keeper).unwrap();
@@ -1540,8 +1558,7 @@ fn a_keeper_stranded_wide_recovers_the_angle_before_setting() {
                 assert!(motion.facing.dot(&player.velocity) > 0.0);
                 fast_steps += 1;
             }
-            ctx.increment_time();
-        }
+                    }
         let player = field.get_player(keeper).unwrap();
         assert!(fast_steps > 30, "{fast_steps} fast steps");
         assert!(

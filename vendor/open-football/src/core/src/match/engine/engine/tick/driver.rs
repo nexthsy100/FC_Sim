@@ -197,7 +197,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         // the taker cannot strike while the field players are still walking.
         Self::apply_pending_set_piece_teleport(field);
 
-        match_data.capture_keepers(field, context.total_match_time);
+        match_data.capture_keepers_at(field, context.total_match_time, context.physics_elapsed_ms);
         #[cfg(feature = "match-logs")]
         Self::sample_censuses(field, context);
 
@@ -414,7 +414,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         Self::apply_pending_set_piece_teleport(field);
         #[cfg(feature = "match-logs")]
         relocation.at(field, tc::STAGE_SET_PIECE_POST);
-        match_data.capture_keepers(field, context.total_match_time);
+        match_data.capture_keepers_at(field, context.total_match_time, context.physics_elapsed_ms);
         #[cfg(feature = "match-logs")]
         Self::sample_censuses(field, context);
         if let Some(t) = t {
