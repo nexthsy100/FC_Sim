@@ -7,6 +7,8 @@ rem Existing baseline logs/results are never overwritten. A unique run folder is
 set "ROOT=D:\FC\FC_Sim"
 set "GODOT=D:\godot\Godot_v472.exe"
 set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20261230_SAVE_PATH_DIAGNOSTICS_13"
+set "FIXTURE_OFFSET=0"
+if not "%~1"=="" set "FIXTURE_OFFSET=%~1"
 set "STAGE=INITIALIZE"
 set "EXIT_CODE=1"
 set "CAUSE=Unknown failure."
@@ -54,7 +56,9 @@ set "SELF_TEST_LOG=%RUN_DIR%\self_tests.log"
 echo ============================================================
 echo FC_Sim actual match data connection validation
 echo BRANCH=upgrade/open-football-2.0.0
+echo FIXTURE_OFFSET=%FIXTURE_OFFSET%
 echo EXPECTED_BUILD=%EXPECTED_BUILD%
+echo FIXTURE_OFFSET=%FIXTURE_OFFSET%
 echo RUN_DIR=%RUN_DIR%
 echo ============================================================
 
@@ -116,7 +120,7 @@ if errorlevel 1 (
 set "STAGE=RUN_10_REAL_MATCHES"
 echo [25%%] RUN_10_REAL_MATCHES
 echo [25%%] RUN_10_REAL_MATCHES>>"%RUN_LOG%"
-"%GODOT%" --headless --path "%ROOT%" --script res://tools/run_outcome_simulation_10.gd -- --output "%RESULT_GODOT_PATH%" > "%MATCH_LOG%" 2>&1
+"%GODOT%" --headless --path "%ROOT%" --script res://tools/run_outcome_simulation_10.gd -- --output "%RESULT_GODOT_PATH%" --fixture-offset "%FIXTURE_OFFSET%" > "%MATCH_LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 echo GODOT_EXIT_CODE=!EXIT_CODE!
 echo GODOT_EXIT_CODE=!EXIT_CODE!>>"%RUN_LOG%"
