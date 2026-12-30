@@ -361,6 +361,13 @@ def self_test() -> None:
     }
     result = validate(match, {"shots": shots}, inputs, replay, stats_audit)
     assert result["status"] == "PASS", result["errors"]
+    unknown_fixture_shots = shots + [{
+        **shots[0], "fixture_id": "not-in-match-results", "shot_id": "unknown:fixture",
+    }]
+    unknown_fixture_result = validate(
+        match, {"shots": unknown_fixture_shots}, inputs, replay, stats_audit
+    )
+    assert any("ledger contains fixture IDs absent" in error for error in unknown_fixture_result["errors"])
     broken_inputs = [dict(row) for row in inputs]
     broken_inputs[0] = {
         **broken_inputs[0],
