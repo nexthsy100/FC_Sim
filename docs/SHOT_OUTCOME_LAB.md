@@ -114,7 +114,7 @@ The ledger emits fixture-scoped per-player counts from explicit engine stat-cred
 
 The validation batch now rebuilds the native Release DLL with a new build identity (`FC_SIM_SEASON1_NATIVE_20261230_SHOT_OUTCOME_STAT_CREDIT_BRIDGE_02`), runs all Python/Rust self-tests, then runs ten real fixtures. Each run writes its match log, native result JSON, ledger, observations, replay inputs/results and audit into a unique `Log/shot_outcome_live_validation_*` folder. The runner accepts a per-run result path, so neither the earlier ten-match baseline nor prior validation outputs are overwritten. A player-stat mismatch is a failing validation exit, not a pipeline success warning.
 
-This is passive instrumentation. It does not start a match or run a simulation. A match played with the native `match-logs` build is needed before actual shot-time and SaveModel context averages can be calculated. Player ability averages can be generated immediately from the runtime roster, independently of these live observations.
+The instrumentation itself is passive: it does not alter match decisions or start a simulation. The explicit `tools/run_shot_outcome_live_validation.bat` workflow rebuilds the native Release DLL and runs ten scheduled fixtures to collect the actual observations. Player ability averages can still be generated independently from the runtime roster.
 
 ## Actual live save resolution — important distinction
 
