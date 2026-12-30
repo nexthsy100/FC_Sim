@@ -465,6 +465,9 @@ fn main() -> Result<(), String> {
     let mut calculated = 0usize;
     let mut observed_only = 0usize;
     let mut ineligible = 0usize;
+    let mut body_replay_match = 0usize;
+    let mut body_replay_mismatch = 0usize;
+    let mut body_replay_missing = 0usize;
 
     for (index, line) in reader.lines().enumerate() {
         let line = line.map_err(|error| format!("input line {}: {error}", index + 1))?;
@@ -480,6 +483,12 @@ fn main() -> Result<(), String> {
                     Some("CALCULATED") => calculated += 1,
                     Some("OBSERVED_ONLY") => observed_only += 1,
                     _ => ineligible += 1,
+                }
+                match result.get("keeper_body_replay").and_then(|v| v.get("status")).and_then(Value::as_str) {
+                    Some("MATCH") => body_replay_match += 1,
+                    Some("MISMATCH") => body_replay_mismatch += 1,
+                    Some("MISSING_INPUT") => body_replay_missing += 1,
+                    _ => {}
                 }
                 result
             }
@@ -503,6 +512,9 @@ fn main() -> Result<(), String> {
     println!("[INFO] CALCULATED={calculated}");
     println!("[INFO] OBSERVED_ONLY={observed_only}");
     println!("[INFO] INELIGIBLE={ineligible}");
+    println!("[INFO] KEEPER_BODY_REPLAY_MATCH={body_replay_match}");
+    println!("[INFO] KEEPER_BODY_REPLAY_MISMATCH={body_replay_mismatch}");
+    println!("[INFO] KEEPER_BODY_REPLAY_MISSING_INPUT={body_replay_missing}");
     println!("[INFO] OUTPUT={}", output_path.display());
     println!("[INFO] MATCH_SIMULATION=NOT_RUN");
     Ok(())
