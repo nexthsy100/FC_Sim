@@ -74,6 +74,10 @@ jobs:
           cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs shot_census_keeps_the_original_strike_key_after_live_metadata_is_cleared
           cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs physics_save_credit_falls_back_to_strike_time_shooter_identity
           cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs captured_body_contact_replays_the_exact_production_rebound
+          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs keeper_body_tests
+          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs keeper_save_contact_tests
+          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs keeper_tip_over_tests
+          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs keeper_motion_tests
 
       - name: Download and verify official Godot 4.7.2 Linux
         shell: bash
