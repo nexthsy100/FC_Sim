@@ -2373,7 +2373,10 @@ impl Ball {
             save_accounting_stats::PENDING_STAGED.fetch_add(1, Ordering::Relaxed);
         } else {
             #[cfg(feature = "match-logs")]
-            save_accounting_stats::PENDING_NO_SHOOTER.fetch_add(1, Ordering::Relaxed);
+            {
+                save_accounting_stats::PENDING_NO_SHOOTER.fetch_add(1, Ordering::Relaxed);
+                self.pending_save_observation_log = None;
+            }
         }
         self.cached_shot_target = None;
         let tick = self.current_tick_cached;
