@@ -8,6 +8,7 @@ on:
       - "native/src/lib.rs"
       - "vendor/open-football/src/core/src/match/engine/ball/ball/**"
       - "vendor/open-football/src/core/src/match/engine/ball/events.rs"
+      - "vendor/open-football/src/core/src/bin/shot_outcome_live_replay.rs"
       - "native/Cargo.toml"
       - "tools/shot_outcome_lab/**"
       - ".github/workflows/shot-outcome-simulation-10.yml"
@@ -67,6 +68,11 @@ jobs:
           linux.release.x86_64 = "./libfc_sim_native.so"
           EOF
           echo "[PASS] Linux Release GDExtension ready"
+
+      - name: Run focused shot lifecycle and KeeperBody production tests
+        run: |
+          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs shot_census_keeps_the_original_strike_key_after_live_metadata_is_cleared
+          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs captured_body_contact_replays_the_exact_production_rebound
 
       - name: Download and verify official Godot 4.7.2 Linux
         shell: bash
@@ -133,6 +139,23 @@ jobs:
           cargo run --locked --manifest-path vendor/open-football/src/core/Cargo.toml --bin shot_outcome_live_replay -- --self-test
           cargo run --locked --manifest-path vendor/open-football/src/core/Cargo.toml --bin shot_outcome_live_replay -- --input Log/shot_outcome_simulation_30_inputs.jsonl --output Log/shot_outcome_simulation_30_calculations.jsonl
 
+      - name: Repeat fixed-input Rust Outcome replay five times
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPORT=Log/shot_outcome_simulation_30_reproducibility.txt
+          : > "$REPORT"
+          echo "RUNS=5" >> "$REPORT"
+          for i in 1 2 3 4 5; do
+            OUT="Log/shot_outcome_simulation_30_calculations_repeat_0${i}.jsonl"
+            cargo run --locked --manifest-path vendor/open-football/src/core/Cargo.toml --bin shot_outcome_live_replay -- --input Log/shot_outcome_simulation_30_inputs.jsonl --output "$OUT"
+            cmp -s Log/shot_outcome_simulation_30_calculations.jsonl "$OUT"
+            echo "REPEAT_${i}=BYTE_IDENTICAL" >> "$REPORT"
+            sha256sum "$OUT" >> "$REPORT"
+          done
+          sha256sum Log/shot_outcome_simulation_30_calculations.jsonl >> "$REPORT"
+          echo "[PASS] FIXED_INPUT_REPLAY_BYTE_IDENTICAL runs=5" | tee -a "$REPORT"
+
       - name: Verify actual shot, goalkeeper, and outcome coverage
         shell: bash
         run: |
@@ -157,15 +180,22 @@ jobs:
           print("[INFO] NO_IMPUTATION=true")
           PY
 
+      - name: Build Stage 3 statistical report
+        run: |
+          python tools/shot_outcome_lab/build_stage3_statistical_report.py --results Log/shot_outcome_simulation_30_results.json --ledger Log/shot_outcome_simulation_30_ledger.json --inputs Log/shot_outcome_simulation_30_inputs.jsonl --calculations Log/shot_outcome_simulation_30_calculations.jsonl --reproducibility Log/shot_outcome_simulation_30_reproducibility.txt --output Log/shot_outcome_stage3_statistical_report.md
+
       - name: Upload all 30-match logs and Outcome Lab outputs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: fc-sim-10-real-matches-outcome-lab
+          name: fc-sim-30-real-matches-outcome-lab
           path: |
             Log/shot_outcome_simulation_30_godot.log
             Log/shot_outcome_simulation_30_results.json
             Log/shot_outcome_simulation_30_ledger.json
             Log/shot_outcome_simulation_30_inputs.jsonl
             Log/shot_outcome_simulation_30_calculations.jsonl
+            Log/shot_outcome_simulation_30_calculations_repeat_*.jsonl
+            Log/shot_outcome_simulation_30_reproducibility.txt
+            Log/shot_outcome_stage3_statistical_report.md
           if-no-files-found: warn
