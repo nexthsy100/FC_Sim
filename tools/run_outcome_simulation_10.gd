@@ -1,9 +1,9 @@
 extends SceneTree
 
 const EXPECTED_BUILD := "FC_SIM_SEASON1_NATIVE_20261230_SAVE_PATH_DIAGNOSTICS_13"
-const FIXTURE_COUNT := 10
+const FIXTURE_COUNT := 30
 const SCHEDULE_PATH := "res://data/k_league_2027/season_schedule_2027.json"
-const OUTPUT_PATH := "res://Log/shot_outcome_simulation_10_results_stat_credit_bridge.json"
+const OUTPUT_PATH := "res://Log/shot_outcome_simulation_30_results.json"
 var output_path := OUTPUT_PATH
 var fixture_offset := 0
 
@@ -21,7 +21,7 @@ func _write_failure(reason: String, code: int) -> void:
 	if file != null:
 		file.store_string(JSON.stringify({"status": "FAILED", "reason": reason}, "\t") + "\n")
 		file.close()
-	push_error("[FC_SIM_10_MATCH_SIM] FAIL reason=" + reason)
+	push_error("[FC_SIM_30_MATCH_SIM] FAIL reason=" + reason)
 	quit(code)
 
 func _run() -> void:
@@ -74,14 +74,14 @@ func _run() -> void:
 		if fixtures.size() == FIXTURE_COUNT:
 			break
 	if fixtures.size() != FIXTURE_COUNT:
-		_write_failure("expected_10_scheduled_fixtures_found=" + str(fixtures.size()), 6)
+		_write_failure("expected_30_scheduled_fixtures_found=" + str(fixtures.size()), 6)
 		return
 
 	for fixture in fixtures:
-		print("[FC_SIM_10_MATCH_SIM] START fixture=", fixture["fixture_id"],
+		print("[FC_SIM_30_MATCH_SIM] START fixture=", fixture["fixture_id"],
 			" home=", fixture["home_club_id"], " away=", fixture["away_club_id"],
 			" date=", fixture["date"])
-	print("[FC_SIM_10_MATCH_SIM] INPUT roster=data/k_league_2027/runtime_players.json player_state_payload={} selection=OpenFootball_native_roster")
+	print("[FC_SIM_30_MATCH_SIM] INPUT roster=data/k_league_2027/runtime_players.json player_state_payload={} selection=OpenFootball_native_roster")
 	# Empty state means use the committed, frozen runtime player attributes and native GK attributes.
 	# Do not enable the match-stub Cargo feature: native/Cargo.toml enables match-logs only.
 	var raw_result := str(runtime.call(
@@ -185,7 +185,7 @@ func _run() -> void:
 			"player_stat_rows_with_shot_or_goal_or_save": player_stat_rows,
 			"goals": match_goals
 		})
-		print("[FC_SIM_10_MATCH_SIM] COMPLETE fixture=", fixture_id,
+		print("[FC_SIM_30_MATCH_SIM] COMPLETE fixture=", fixture_id,
 			" score=", match_data.get("home_score", 0), "-", match_data.get("away_score", 0),
 			" players=", player_stats.size() if player_stats is Array else 0,
 			" shots=", match_shots, " saves=", match_saves,
@@ -220,7 +220,7 @@ func _run() -> void:
 		return
 	output_file.store_string(JSON.stringify(output, "\t") + "\n")
 	output_file.close()
-	print("[FC_SIM_10_MATCH_SIM] PASS offset=", fixture_offset, " matches=", successful,
+	print("[FC_SIM_30_MATCH_SIM] PASS offset=", fixture_offset, " matches=", successful,
 		" goals=", total_goals, " player_stat_shots=", total_shots,
 		" player_stat_saves=", total_saves, " output=", output_path)
 	quit(0)
