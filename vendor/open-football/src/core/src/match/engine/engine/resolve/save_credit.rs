@@ -80,7 +80,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             if let Some(handling) = handling_snapshot {
                 match_log_info!("{}", handling);
             } else if physics_contact_save {
-                if let Some((missing_shooter, missing_tick)) = observation_shot_id {
+                if let Some((missing_shooter, missing_tick)) = resolved_observation_shot_id {
                     match_log_info!(
                         "SHOT_OUTCOME_HANDLING_SNAPSHOT_MISSING shot_id={}:{} shooter={} goalkeeper={} reason=NO_PENDING_HANDLING_OBSERVATION",
                         missing_shooter,
