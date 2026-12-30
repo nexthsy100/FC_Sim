@@ -1,0 +1,197 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/quarter3d/match_quarter_3d_live.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/quarter3d/match_quarter_3d.tscn" id="w"]
+
+[ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
+
+[node name="MatchQuarter3DLive" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+mouse_filter = 2
+
+[node name="World" parent="." instance=ExtResource("w")]
+
+[node name="TopShade" type="ColorRect" parent="."]
+layout_mode = 0
+mouse_filter = 2
+color = Color(0.03, 0.06, 0.09, 0.85)
+
+[node name="BottomShade" type="ColorRect" parent="."]
+layout_mode = 0
+mouse_filter = 2
+color = Color(0.03, 0.06, 0.09, 0.85)
+
+[node name="ErrorMessage" type="Label" parent="."]
+visible = false
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -280.0
+offset_top = -70.0
+offset_right = 280.0
+offset_bottom = 70.0
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="BackButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 148.0
+offset_bottom = 62.0
+text = "‹ 뒤로"
+
+[node name="SettingsButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -148.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = 62.0
+grow_horizontal = 0
+text = "⚙ 설정"
+
+[node name="SettingsDialog" type="AcceptDialog" parent="."]
+title = "설정"
+ok_button_text = "확인"
+dialog_text = "FC_Sim 게임 설정
+화면 방향: 세로
+기준 해상도: 1080 × 2340
+
+세부 설정 항목은 순차적으로 연결합니다."
+
+[node name="SafeArea" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 72.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
+mouse_filter = 2
+
+[node name="Content" type="VBoxContainer" parent="SafeArea"]
+layout_mode = 2
+theme_override_constants/separation = 9
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="SafeArea/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 27
+text = "경기 시작"
+
+[node name="MatchTitle" type="Label" parent="SafeArea/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="MatchMeta" type="Label" parent="SafeArea/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.843, 0.714, 0.42, 1)
+horizontal_alignment = 1
+
+[node name="PitchStage" type="Control" parent="SafeArea/Content"]
+custom_minimum_size = Vector2(0, 420)
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="BallMarker" type="ColorRect" parent="SafeArea/Content/PitchStage"]
+visible = false
+z_index = 10
+layout_mode = 0
+offset_right = 9.0
+offset_bottom = 9.0
+mouse_filter = 2
+color = Color(0.957, 0.827, 0.369, 1)
+
+[node name="Score" type="Label" parent="SafeArea/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "0  -  0"
+horizontal_alignment = 1
+
+[node name="Clock" type="Label" parent="SafeArea/Content"]
+layout_mode = 2
+text = "경기 시작 전"
+horizontal_alignment = 1
+
+[node name="ActionTitle" type="Label" parent="SafeArea/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.843, 0.714, 0.42, 1)
+text = "내 선수 행동"
+
+[node name="ActionRow" type="HBoxContainer" parent="SafeArea/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PassButton" type="Button" parent="SafeArea/Content/ActionRow"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+disabled = true
+text = "패스"
+
+[node name="ShootButton" type="Button" parent="SafeArea/Content/ActionRow"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+disabled = true
+text = "슛"
+
+[node name="DribbleButton" type="Button" parent="SafeArea/Content/ActionRow"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+disabled = true
+text = "드리블"
+
+[node name="ActionStatus" type="Label" parent="SafeArea/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.663, 0.741, 0.808, 1)
+theme_override_font_sizes/font_size = 12
+text = "내 선수가 공을 소유하면 행동을 선택할 수 있습니다."
+
+[node name="Status" type="Label" parent="SafeArea/Content"]
+layout_mode = 2
+text = "경기 엔진 연결 확인 중..."
+autowrap_mode = 3
+
+[node name="StartButton" type="Button" parent="SafeArea/Content"]
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+size_flags_horizontal = 3
+disabled = true
+text = "경기 시작"
+
+[connection signal="pressed" from="BackButton" to="." method="_go_back_to_preparation"]
+
+[connection signal="pressed" from="SettingsButton" to="." method="_on_settings_pressed"]
+
+[connection signal="pressed" from="SafeArea/Content/ActionRow/PassButton" to="." method="_on_pass_pressed"]
+
+[connection signal="pressed" from="SafeArea/Content/ActionRow/ShootButton" to="." method="_on_shoot_pressed"]
+
+[connection signal="pressed" from="SafeArea/Content/ActionRow/DribbleButton" to="." method="_on_dribble_pressed"]
+
+[connection signal="pressed" from="SafeArea/Content/StartButton" to="." method="_on_start_pressed"]
