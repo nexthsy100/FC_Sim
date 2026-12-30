@@ -436,7 +436,10 @@ fn a_howler_is_the_keepers_error() {
 /// `posture`: rolled (held, tipped, spilled or beaten) rather than out of
 /// his reach.
 fn engages(posture: impl Fn(&mut MatchPlayer), beside: f32, height: f32) -> bool {
-    let (mut field, context) = kickoff();
+    let (mut field, mut context) = kickoff();
+    // Keep the outcome roll reproducible: this helper tests reach geometry,
+    // not whichever handling result an ambient match seed happens to draw.
+    context.rng = MatchRng::from_seed(0x5341_5645_5245_4143);
     let keeper_id = set_up_shot_at_the_right_goal(
         &mut field,
         Vector3::new(820.0, 272.0, 0.0),
