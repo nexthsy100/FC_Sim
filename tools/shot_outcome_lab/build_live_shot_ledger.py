@@ -130,8 +130,19 @@ def keeper_actions_consistent(handling_result: str | None, contact_result: str |
     return handling_action == contact_action
 
 
-def keeper_contact_observed_after_handling(handling_events: list[dict], contact_events: list[dict]) -> bool:
-    return not handling_events or bool(contact_events)
+def keeper_contact_observed_after_handling(events: list[dict]) -> bool:
+    handling_positions = [
+        index for index, event in enumerate(events) if event.get("event") == "HANDLING"
+    ]
+    contact_positions = [
+        index for index, event in enumerate(events) if event.get("event") == "KEEPER_CONTACT"
+    ]
+    # A committed contact must occur after the final handling decision. A
+    # contact logged earlier in the shot lifecycle is not evidence for a
+    # later handling result.
+    return not handling_positions or (
+        bool(contact_positions) and max(contact_positions) > max(handling_positions)
+    )
 
 
 def shot_is_on_target(shot: dict) -> bool:
@@ -301,7 +312,7 @@ def build_ledger(paths: list[Path]) -> dict:
         )
         handling_action = keeper_action(handling_event.get("result"))
         contact_action = keeper_action(contact_event.get("result"))
-        keeper_contact_missing_after_handling = not keeper_contact_observed_after_handling(handling, contacts)
+        keeper_contact_missing_after_handling = not keeper_contact_observed_after_handling(events)
         keeper_action_consistent = (
             keeper_actions_consistent(
                 handling_event.get("result"), contact_event.get("result")
@@ -420,11 +431,12 @@ def self_test() -> None:
     assert classify([{"event": "BLOCK"}, {"event": "FATE", "outcome": "goal"}]) == "GOAL"
     assert classify(by_shot["14:140"]) == "UNRESOLVED"
     assert classify([{"event": "SAVE", "result": "BEATEN"}]) == "KEEPER_BEATEN_UNRESOLVED"
-    assert resolve_goalkeeper_id({}, {}, {}, {}, {"goalkeeper_at_strike": "92"}) == "92"
-    assert resolve_goalkeeper_id({}, {"goalkeeper": "91"}, {}, {}, {"goalkeeper_at_strike": "92"}) == "91"
-    assert resolve_goalkeeper_id({"goalkeeper": "90"}, {"goalkeeper": "91"}, {}, {}, {"goalkeeper_at_strike": "92"}) == "90"
-    assert resolve_goalkeeper_id({}, {}, {"goalkeeper": "93"}, {}, {"goalkeeper_at_strike": "92"}) == "93"
-    assert resolve_goalkeeper_id({}, {}, {}, {}, {"goalkeeper_at_strike": "0"}) is None
+    assert resolve_goalkeeper_id({}, {}, {}, {}, {}, {"goalkeeper_at_strike": "92"}) == "92"
+    assert resolve_goalkeeper_id({}, {}, {"goalkeeper": "91"}, {}, {}, {"goalkeeper_at_strike": "92"}) == "91"
+    assert resolve_goalkeeper_id({"goalkeeper": "90"}, {}, {"goalkeeper": "91"}, {}, {}, {"goalkeeper_at_strike": "92"}) == "90"
+    assert resolve_goalkeeper_id({}, {"goalkeeper": "94"}, {}, {}, {}, {"goalkeeper_at_strike": "92"}) == "94"
+    assert resolve_goalkeeper_id({}, {}, {}, {"goalkeeper": "93"}, {}, {"goalkeeper_at_strike": "92"}) == "93"
+    assert resolve_goalkeeper_id({}, {}, {}, {}, {}, {"goalkeeper_at_strike": "0"}) is None
     assert keeper_action("HELD") == "CATCH"
     assert keeper_action("PUNCH") == "PUNCH"
     assert keeper_action("SAFE_PARRY") == "PARRY"
@@ -434,9 +446,14 @@ def self_test() -> None:
     assert keeper_actions_consistent("SAFE_PARRY", "TIP")
     assert keeper_actions_consistent("TIP", "SAFE_PARRY")
     assert not keeper_actions_consistent("SAFE_PARRY", "DROP")
-    assert keeper_contact_observed_after_handling([], [])
-    assert not keeper_contact_observed_after_handling([{"event": "HANDLING"}], [])
-    assert keeper_contact_observed_after_handling([{"event": "HANDLING"}], [{"event": "KEEPER_CONTACT"}])
+    assert keeper_contact_observed_after_handling([])
+    assert not keeper_contact_observed_after_handling([{"event": "HANDLING"}])
+    assert keeper_contact_observed_after_handling([
+        {"event": "HANDLING"}, {"event": "KEEPER_CONTACT"},
+    ])
+    assert not keeper_contact_observed_after_handling([
+        {"event": "KEEPER_CONTACT"}, {"event": "HANDLING"},
+    ])
     assert classify([{"event": "KEEPER_CONTACT", "result": "PUNCH"}]) == "SAVE"
     assert classify([{"event": "SAVE", "result": "CONTACT_SAVE"}]) == "SAVE"
     assert classify([
