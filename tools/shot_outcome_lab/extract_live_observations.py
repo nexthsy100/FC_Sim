@@ -155,7 +155,6 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
             "shots_with_stat_credit": sum("CREDIT" in events for events in shots.values()),
             "shots_with_goalkeeper_faced_credit": sum("KEEPER_FACED" in events for events in shots.values()),
             "input_without_save": sum("INPUT" in events and "SAVE" not in events and "BODY_SAVE" not in events for events in shots.values()),
-            "input_without_physics_or_body_save": sum("INPUT" in events and "SAVE" not in events and "BODY_SAVE" not in events for events in shots.values()),
             "save_without_input": sum("SAVE" in events and "INPUT" not in events for events in shots.values()),
             "handling_without_save": sum("HANDLING" in events and "SAVE" not in events for events in shots.values()),
         },
