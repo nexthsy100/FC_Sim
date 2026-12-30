@@ -114,6 +114,12 @@ def keeper_action(result: str | None) -> str | None:
     }.get((result or "").upper())
 
 
+def keeper_actions_consistent(handling_result: str | None, contact_result: str | None) -> bool:
+    handling_action = keeper_action(handling_result)
+    contact_action = keeper_action(contact_result)
+    return not (handling_action and contact_action and handling_action != contact_action)
+
+
 def shot_is_on_target(shot: dict) -> bool:
     events = shot.get("raw_events", [])
     credits = [event for event in events if event.get("event") == "CREDIT"]
@@ -272,8 +278,8 @@ def build_ledger(paths: list[Path]) -> dict:
         )
         handling_action = keeper_action(handling_event.get("result"))
         contact_action = keeper_action(contact_event.get("result"))
-        keeper_action_consistent = not (
-            handling_action and contact_action and handling_action != contact_action
+        keeper_action_consistent = keeper_actions_consistent(
+            handling_event.get("result"), contact_event.get("result")
         )
         block = blocks[-1] if blocks else {}
         miss = misses[-1] if misses else {}
@@ -390,6 +396,9 @@ def self_test() -> None:
     assert keeper_action("HELD") == "CATCH"
     assert keeper_action("PUNCH") == "PUNCH"
     assert keeper_action("SAFE_PARRY") == "PARRY"
+    assert keeper_actions_consistent("HELD", "CATCH")
+    assert not keeper_actions_consistent("HELD", "DROP")
+    assert keeper_actions_consistent("SAFE_PARRY", "PARRY")
     assert classify([{"event": "KEEPER_CONTACT", "result": "PUNCH"}]) == "SAVE"
     assert classify([{"event": "SAVE", "result": "CONTACT_SAVE"}]) == "SAVE"
     assert classify([
