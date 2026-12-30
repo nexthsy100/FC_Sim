@@ -591,9 +591,9 @@ def self_test() -> None:
         assert fate_filtered["unkeyed_fate_diagnostics"][0]["shot_id"] == "0:0"
         match_end = Path(directory) / "match_end_in_flight.txt"
         match_end.write_text(
-            "[FC_Sim][MatchSetup] fixture_id=fixture-end\\n"
-            "SHOT_OUTCOME_INPUT shot_id=77:100 shooter=77 event_tick=100 minute=90 shot_type=FootOpenPlay\\n"
-            "[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_RETURN fixture_id=fixture-end elapsed_ms=10 match_time_ms=18000\\n",
+            "[FC_Sim][MatchSetup] fixture_id=fixture-end\n"
+            "SHOT_OUTCOME_INPUT shot_id=77:100 shooter=77 event_tick=100 minute=90 shot_type=FootOpenPlay\n"
+            "[FC_Sim][NativeEngineStage] stage=ENGINE_PLAY_RETURN fixture_id=fixture-end elapsed_ms=10 match_time_ms=18000\n",
             encoding="utf-8",
         )
         match_end_ledger = build_ledger([match_end])
