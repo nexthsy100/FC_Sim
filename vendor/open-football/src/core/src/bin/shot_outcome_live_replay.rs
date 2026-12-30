@@ -197,7 +197,14 @@ fn evaluate_record(record: &Value) -> Result<Value, String> {
                 "goalkeeper_identity_observations": record.get("goalkeeper_identity_observations"),
                 "observed_category": category,
                 "category_source": "explicit_match_event",
-                "save_model_calculation": "NOT_READY",
+                "save_model_calculation": if readiness
+                    .get("has_save_model_event")
+                    .and_then(Value::as_bool) == Some(false)
+                {
+                    "NOT_RUN_NO_SAVE_MODEL_EVENT"
+                } else {
+                    "NOT_READY"
+                },
                 "keeper_body_replay": body_replay(record),
                 "missing_shot_profile_fields": readiness.get("missing_shot_profile_fields"),
                 "missing_shot_context_fields": readiness.get("missing_shot_context_fields"),
