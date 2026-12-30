@@ -150,8 +150,9 @@ def build_player_outcome_statistics(shots: list[dict]) -> dict:
         faced_events = [event for event in shot.get("raw_events", []) if event.get("event") == "KEEPER_FACED"]
         if shooter:
             stats[str(shooter)]["shots_total"] += int("INPUT" in shot["observed_events"])
-            stats[str(shooter)]["shots_on_target"] += int(on_target)
-            stats[str(shooter)]["goals"] += int(shot["actual_result"] == "GOAL")
+            if not credits:
+                stats[str(shooter)]["shots_on_target"] += int(on_target)
+                stats[str(shooter)]["goals"] += int(shot["actual_result"] == "GOAL")
             stats[str(shooter)]["off_target"] += int(shot["actual_result"] == "OFF_TARGET")
             stats[str(shooter)]["shots_blocked"] += int(shot["actual_result"] == "BLOCK")
         # Explicit credit events are the authoritative source for SOT,
