@@ -66,15 +66,54 @@ def main() -> int:
     unresolved = [s for s in shots if s.get("actual_result") == "UNRESOLVED"]
     goal_events = ledger.get("goal_events", [])
     own_goal_count = sum(event.get("event") == "OWN_GOAL" for event in goal_events)
-    goal_score_by_fixture = ledger.get("goal_score_by_fixture", {})
+    # Reconstruct scorelines from explicit scorer identity and native roster team IDs.
+    # goal_side is a goal-mouth label, not a reliable scoring-team identifier.
+    goal_events_by_fixture: dict[str, list[dict[str, Any]]] = {}
+    for event in goal_events:
+        goal_events_by_fixture.setdefault(str(event.get("fixture_id") or "UNKNOWN_FIXTURE"), []).append(event)
     scoreline_mismatches = []
+    scoreline_resolution_errors = []
+    known_fixture_ids = set()
     for fixture in results.get("fixtures", []):
         fixture_id = str(fixture.get("fixture_id") or "")
-        observed = goal_score_by_fixture.get(fixture_id, {})
+        known_fixture_ids.add(fixture_id)
+        rows = fixture.get("player_stat_rows_with_shot_or_goal_or_save", fixture.get("player_stat_rows", []))
+        player_team_ids: dict[str, str] = {}
+        conflicting_ids: set[str] = set()
+        for row in rows:
+            if not isinstance(row, dict) or row.get("native_id") is None:
+                continue
+            player_id, team_id = str(row["native_id"]), str(row.get("team_id", ""))
+            if player_id in player_team_ids and player_team_ids[player_id] != team_id:
+                conflicting_ids.add(player_id)
+            else:
+                player_team_ids[player_id] = team_id
+        home_id, away_id = str(fixture.get("home_team_id", "")), str(fixture.get("away_team_id", ""))
+        if not home_id or not away_id or home_id == away_id:
+            scoreline_resolution_errors.append((fixture_id, "MISSING_OR_INVALID_HOME_AWAY_TEAM_ID"))
+            continue
+        score = {"home_score": 0, "away_score": 0}
+        for event in goal_events_by_fixture.get(fixture_id, []):
+            scorer_id = str(event.get("scorer_id", ""))
+            scorer_team = player_team_ids.get(scorer_id)
+            if not scorer_id or scorer_id == "0" or scorer_id in conflicting_ids or scorer_team not in {home_id, away_id}:
+                scoreline_resolution_errors.append((fixture_id, "UNRESOLVED_SCORER_TEAM", scorer_id))
+                continue
+            if event.get("event") == "OWN_GOAL":
+                scorer_team = away_id if scorer_team == home_id else home_id
+            elif event.get("event") != "GOAL":
+                scoreline_resolution_errors.append((fixture_id, "UNSUPPORTED_GOAL_EVENT", event.get("event")))
+                continue
+            score["home_score" if scorer_team == home_id else "away_score"] += 1
         expected = (int(fixture.get("home_score", 0)), int(fixture.get("away_score", 0)))
-        actual = (int(observed.get("home_score", 0)), int(observed.get("away_score", 0)))
+        actual = (score["home_score"], score["away_score"])
         if expected != actual:
             scoreline_mismatches.append((fixture_id, expected, actual))
+    for fixture_id in goal_events_by_fixture:
+        if fixture_id not in known_fixture_ids:
+            scoreline_resolution_errors.append((fixture_id, "GOAL_EVENT_FIXTURE_NOT_IN_RESULTS"))
+    if scoreline_resolution_errors:
+        raise SystemExit(f"Goal-event scoreline resolution errors: {scoreline_resolution_errors[:10]}")
     if scoreline_mismatches:
         raise SystemExit(f"Goal events do not reconcile with fixture scorelines: {scoreline_mismatches[:10]}")
     if len(goal_events) != int(results.get("total_goals", 0)):
