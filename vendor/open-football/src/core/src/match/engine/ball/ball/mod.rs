@@ -524,6 +524,9 @@ pub struct Ball {
     /// if the match-log stream drops the first line.
     #[cfg(feature = "match-logs")]
     pub pending_save_observation_log: Option<String>,
+    /// Original strike key paired with the retained SaveModel snapshot.
+    #[cfg(feature = "match-logs")]
+    pub pending_save_observation_shot_id: Option<(u32, u64)>,
 
     /// Last meaningful touch on the ball. Drives restart resolution
     /// (throw-ins, corners, goal kicks) and pass-origin metadata. Updated
