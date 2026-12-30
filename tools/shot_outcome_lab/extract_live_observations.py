@@ -12,7 +12,7 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-EVENT_RE = re.compile(r"\bSHOT_OUTCOME_(INPUT|SAVE|BODY_SAVE|SAVE_SNAPSHOT_MISSING|SAVE_CONTACT_SNAPSHOT_MISSING|DEFLECTION|HANDLING|KEEPER_CONTACT|CREDIT|KEEPER_FACED)\s+(.*)")
+EVENT_RE = re.compile(r"\bSHOT_OUTCOME_(INPUT|SAVE|BODY_SAVE|SAVE_SNAPSHOT_MISSING|SAVE_CONTACT_SNAPSHOT_MISSING|HANDLING_SNAPSHOT_MISSING|DEFLECTION_SNAPSHOT_MISSING|DEFLECTION|HANDLING|KEEPER_CONTACT|CREDIT|KEEPER_FACED)\s+(.*)")
 PAIR_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)")
 NUMBER_RE = re.compile(r"^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$")
 FIXTURE_RE = re.compile(r"\[FC_Sim\]\[MatchSetup\]\s+fixture_id=([^\s]+)")
@@ -127,7 +127,7 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
         "source_files": source_files,
         "observation_counts": {
             event: len(grouped.get(event, []))
-            for event in ("INPUT", "SAVE", "BODY_SAVE", "SAVE_SNAPSHOT_MISSING", "SAVE_CONTACT_SNAPSHOT_MISSING", "DEFLECTION", "HANDLING", "KEEPER_CONTACT", "CREDIT", "KEEPER_FACED")
+            for event in ("INPUT", "SAVE", "BODY_SAVE", "SAVE_SNAPSHOT_MISSING", "SAVE_CONTACT_SNAPSHOT_MISSING", "HANDLING_SNAPSHOT_MISSING", "DEFLECTION_SNAPSHOT_MISSING", "DEFLECTION", "HANDLING", "KEEPER_CONTACT", "CREDIT", "KEEPER_FACED")
         },
         "means": means,
         "average_calculator_inputs": {
@@ -170,6 +170,8 @@ def self_test() -> None:
         "INFO SHOT_OUTCOME_SAVE shot_id=7:100 shooter=7 goalkeeper=9 minute=12 goalkeeper_condition_pct=0.8 goalkeeper_jadedness=0.1 scaled_reflexes=0.6 scaled_handling=0.55 scaled_concentration=0.6 scaled_punching=0.5 scaled_strength=0.55 ball_speed=3 ball_x=1 ball_y=2 ball_z=0 goalkeeper_x=3 goalkeeper_y=4 goalkeeper_z=0 goal_x=100 goal_y=0 strike_x=10 strike_y=20 strike_z=0 seen_x=12 seen_y=22 seen_z=0 reach_gap=2 reach=5 reach_ratio=0.4 ready=0.7 speed_penalty=0.1 settle=0.2 goalkeeper_skill=0.6 shooter_threat=0.5 environment_handling_delta=0 physics_save_probability=0.7 physics_roll=0.4 result=CONTACT_SAVE",
         "INFO SHOT_OUTCOME_BODY_SAVE shot_id=7:102 shooter=7 goalkeeper=9 minute=15 ball_speed=4 ball_x=1 ball_y=2 ball_z=0 goalkeeper_x=3 goalkeeper_y=4 goalkeeper_z=0 hit_x=3 hit_y=4 hit_z=0 hit_along=0.5 scaled_handling=0.6 goalkeeper_condition_pct=0.8 goalkeeper_jadedness=0.1 on_frame=true result=BODY_CONTACT_SAVE",
         "INFO SHOT_OUTCOME_SAVE_SNAPSHOT_MISSING shot_id=7:103 shooter=7 goalkeeper=9 reason=NO_PENDING_PHYSICS_SNAPSHOT",
+        "INFO SHOT_OUTCOME_HANDLING_SNAPSHOT_MISSING shot_id=7:104 shooter=7 goalkeeper=9 reason=NO_PENDING_HANDLING_OBSERVATION",
+        "INFO SHOT_OUTCOME_DEFLECTION_SNAPSHOT_MISSING shot_id=7:105 shooter=7 goalkeeper=9 reason=NO_PENDING_DEFLECTION_OBSERVATION",
         "INFO SHOT_OUTCOME_HANDLING shot_id=7:100 goalkeeper=9 result=HELD shot_power_norm=0.2 reach_stretch=0.4 scaled_handling=0.55 scaled_concentration=0.6 scaled_punching=0.5 scaled_strength=0.55 scaled_reflexes=0.6 skid=1 appetite=0 lapse_probability=0.05 catch_probability=0.6 safe_parry_probability=0.2 spill_probability=0.2 p_catch=0.6 p_safe=0.8 outcome_roll=0.3",
         "INFO SHOT_OUTCOME_KEEPER_CONTACT shot_id=7:100 goalkeeper=9 result=CATCH",
         "INFO SHOT_OUTCOME_CREDIT shot_id=7:100 shooter=7 goalkeeper=9 outcome=SAVE source=PHYSICS_SAVE_CREDIT",
@@ -183,6 +185,8 @@ def self_test() -> None:
     assert result["observation_counts"]["SAVE"] == 2
     assert result["observation_counts"]["BODY_SAVE"] == 1
     assert result["observation_counts"]["SAVE_SNAPSHOT_MISSING"] == 1
+    assert result["observation_counts"]["HANDLING_SNAPSHOT_MISSING"] == 1
+    assert result["observation_counts"]["DEFLECTION_SNAPSHOT_MISSING"] == 1
     assert result["observation_counts"]["HANDLING"] == 2
     assert result["observation_counts"]["KEEPER_CONTACT"] == 1
     assert result["observation_counts"]["CREDIT"] == 1
