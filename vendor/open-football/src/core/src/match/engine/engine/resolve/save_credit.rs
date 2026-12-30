@@ -37,24 +37,34 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         #[cfg(feature = "match-logs")]
         {
             if let Some(snapshot) = field.ball.pending_save_observation_log.take() {
-                // Re-emit the exact save-path observation at credit delivery.
-                // It retains the original shot key and values, never a reconstruction.
+                // Re-emit the exact SaveModel roll at credit delivery.
                 match_log_info!("{}", snapshot);
-            } else if let Some((missing_shooter, missing_tick)) = observation_shot_id {
-                match_log_info!(
-                    "SHOT_OUTCOME_SAVE_SNAPSHOT_MISSING shot_id={}:{} shooter={} goalkeeper={} reason=NO_PENDING_PHYSICS_SNAPSHOT",
-                    missing_shooter,
-                    missing_tick,
-                    shooter_id,
-                    keeper_id,
-                );
-            } else {
-                // Do not invent a shot key from reset dead-ball metadata.
-                match_log_info!(
-                    "SHOT_OUTCOME_SAVE_SNAPSHOT_MISSING shooter={} goalkeeper={} reason=NO_PENDING_PHYSICS_SNAPSHOT shot_key=UNAVAILABLE",
-                    shooter_id,
-                    keeper_id,
-                );
+            } else if field.ball.pending_save_body_log.is_none() {
+                if let Some((missing_shooter, missing_tick)) = observation_shot_id {
+                    match_log_info!(
+                        "SHOT_OUTCOME_SAVE_SNAPSHOT_MISSING shot_id={}:{} shooter={} goalkeeper={} reason=NO_PENDING_PHYSICS_SNAPSHOT",
+                        missing_shooter,
+                        missing_tick,
+                        shooter_id,
+                        keeper_id,
+                    );
+                } else {
+                    // Do not invent a shot key from reset dead-ball metadata.
+                    match_log_info!(
+                        "SHOT_OUTCOME_SAVE_SNAPSHOT_MISSING shooter={} goalkeeper={} reason=NO_PENDING_PHYSICS_SNAPSHOT shot_key=UNAVAILABLE",
+                        shooter_id,
+                        keeper_id,
+                    );
+                }
+            }
+            if let Some(handling) = field.ball.pending_save_handling_log.take() {
+                match_log_info!("{}", handling);
+            }
+            if let Some(deflection) = field.ball.pending_save_deflection_log.take() {
+                match_log_info!("{}", deflection);
+            }
+            if let Some(body) = field.ball.pending_save_body_log.take() {
+                match_log_info!("{}", body);
             }
             if let Some(contact) = field.ball.pending_save_contact_log.take() {
                 match_log_info!("{}", contact);
