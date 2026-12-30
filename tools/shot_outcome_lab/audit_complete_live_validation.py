@@ -108,6 +108,7 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
     save_rows = []
     calculated_save_rows = 0
     observed_only_body_save_rows = 0
+    keeper_body_save_rows = 0
     handling_rows = 0
     for k, shot in ledger_by_key.items():
         result = str(shot.get("actual_result") or "")
@@ -150,6 +151,7 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
             contact_events = [event for event in raw_events if event.get("event") == "KEEPER_CONTACT"]
             contact_event = contact_events[-1] if contact_events else {}
             if has_body_save_event:
+                keeper_body_save_rows += 1
                 if not body_event:
                     errors.append(f"KeeperBody save readiness has no raw BODY_SAVE event: {k}")
                 if body_event.get("on_frame") != "true":
@@ -224,6 +226,7 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
         "replay_status_counts": dict(sorted(status_counts.items())),
         "actual_save_count": len(save_rows),
         "actual_saves_with_save_model_calculation": calculated_save_rows,
+        "actual_saves_with_keeper_body_contact": keeper_body_save_rows,
         "actual_saves_observed_only_keeper_body": observed_only_body_save_rows,
         "handling_events_checked": handling_rows,
         "official_player_stats_audit": {
@@ -282,12 +285,14 @@ def self_test() -> None:
             row["observed_events"].append("CREDIT")
             row["observed_events"].append("KEEPER_CONTACT")
             save_values = {name: 0.5 for name in SAVE_NUMERIC_FIELDS}
+            save_values["result"] = "CONTACT_SAVE"
             inp["live_save_observations"] = save_values
             inp["readiness"]["has_save_model_event"] = True
             replay_row.update({
                 "status": "CALCULATED", "save_physics_category_match": True,
                 "save_probability_delta": 0.000001, "xg_delta": 0.000001,
             })
+            events.append({"event": "SAVE", "result": "CONTACT_SAVE"})
             row["observed_events"].append("SAVE")
         shots.append(row)
         inputs.append(inp)
@@ -297,8 +302,8 @@ def self_test() -> None:
     body_source, body_fixture, body_shot_id = "match-1.log", fixtures[1], "777:888"
     body_events = [
         {"event": "INPUT", "shot_id": body_shot_id},
-        {"event": "BODY_SAVE", "shot_id": body_shot_id, "result": "BODY_CONTACT_SAVE"},
-        {"event": "KEEPER_CONTACT", "shot_id": body_shot_id, "result": "BLOCK"},
+        {"event": "BODY_SAVE", "shot_id": body_shot_id, "shooter": "777", "goalkeeper": "90", "on_frame": "true", "result": "BODY_CONTACT_SAVE"},
+        {"event": "KEEPER_CONTACT", "shot_id": body_shot_id, "goalkeeper": "90", "result": "BLOCK"},
         {"event": "CREDIT", "shot_id": body_shot_id, "outcome": "SAVE", "source": "PHYSICS_SAVE_CREDIT"},
     ]
     shots.append({
