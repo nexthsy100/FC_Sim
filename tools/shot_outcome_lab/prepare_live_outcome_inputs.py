@@ -426,6 +426,34 @@ def self_test() -> None:
     assert row["rust_shot_outcome_input"]["handling"]["scaled_handling"] == 0.55
     assert row["observed_outcome"]["actual_result"] == "SAVE"
 
+    # KeeperBody is a separate observed contact path, not a synthetic
+    # SaveModel roll. Its measured contact values survive while probability
+    # and roll inputs remain absent.
+    body_only = prepare_shot({
+        "shot_id": "8:121", "shooter_id": "8", "goalkeeper_id": "90",
+        "actual_result": "SAVE",
+        "raw_events": [
+            {**strike, "shot_id": "8:121"},
+            {"event": "BODY_SAVE", "shot_id": "8:121", "shooter": "8",
+             "goalkeeper": "90", "minute": "12", "ball_speed": "4.1",
+             "hit_x": "3.0", "hit_y": "4.0", "hit_z": "0.2",
+             "hit_along": "0.45", "scaled_handling": "0.56",
+             "goalkeeper_condition_pct": "0.82", "goalkeeper_jadedness": "0.12",
+             "result": "BODY_CONTACT_SAVE"},
+            {"event": "KEEPER_CONTACT", "shot_id": "8:121",
+             "goalkeeper": "90", "result": "BLOCK"},
+        ],
+    })
+    assert body_only["readiness"]["has_body_save_event"]
+    assert not body_only["readiness"]["has_save_model_event"]
+    assert body_only["live_body_save_observations"]["ball_speed"] == 4.1
+    assert body_only["live_body_save_observations"]["hit_along"] == 0.45
+    assert body_only["live_save_observations"] is None
+    assert body_only["rust_shot_outcome_input"]["save"]["reach_ratio"] is None
+    assert body_only["rust_shot_outcome_input"]["outcome_roll"] is None
+    assert body_only["rust_shot_outcome_input"]["on_target"] is True
+    assert body_only["imputation"] == "none"
+
     # Missing facts must remain missing and prevent false eligibility.
     incomplete = prepare_shot({
         "shot_id": "9:121", "raw_events": [
