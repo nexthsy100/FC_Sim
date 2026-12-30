@@ -27,7 +27,7 @@ if not exist "Log" (
   goto :failed
 )
 
-remove fixed output guard:make_run_dir
+:make_run_dir
 set "RUN_ID=%RANDOM%_%RANDOM%"
 set "RUN_DIR=Log\shot_outcome_live_validation_%RUN_ID%"
 set "RUN_DIR_GODOT=Log/shot_outcome_live_validation_%RUN_ID%"
@@ -126,7 +126,7 @@ if errorlevel 1 (
   set "CAUSE=Expected native build identity was not found in the real match log."
   goto :failed
 )
-remove result copyecho [PASS] 10 real matches completed; native build identity confirmed.
+echo [PASS] 10 real matches completed; native build identity confirmed.
 
 set "STAGE=BUILD_SHOT_LEDGER"
 echo [40%%] BUILD_SHOT_LEDGER
