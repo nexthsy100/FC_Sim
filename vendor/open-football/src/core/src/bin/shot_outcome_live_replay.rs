@@ -110,6 +110,18 @@ fn save_physics_category(result: &str) -> Option<&'static str> {
     }
 }
 
+// SaveModel may report keeper contact even when the shot was already off frame.
+// The live on_frame flag is authoritative for outcome classification in that case.
+fn observed_save_physics_category(record: &Value) -> Option<&'static str> {
+    let live_save = record.get("live_save_model_inputs")?;
+    if live_save.get("on_target").and_then(Value::as_bool) == Some(false) {
+        return Some("OFF_TARGET");
+    }
+    live_save.get("save_result")
+        .and_then(Value::as_str)
+        .and_then(save_physics_category)
+}
+
 fn body_replay(record: &Value) -> Value {
     let body = match record.get("live_body_save_observations") {
         Some(value) if !value.is_null() => value,
@@ -279,8 +291,7 @@ fn evaluate_record(record: &Value) -> Result<Value, String> {
         .and_then(|value| value.get("save_result"))
         .and_then(Value::as_str);
     let calculated_category = category_name(result.category);
-    let save_physics_category_match = observed_save_physics_result
-        .and_then(save_physics_category)
+    let save_physics_category_match = observed_save_physics_category(record)
         .map(|expected| calculated_category == Some(expected));
     let observed_handling = record.get("live_handling_inputs").unwrap_or(&Value::Null);
     let handling_probability_deltas = result.handling.as_ref().map(|handling| json!({
@@ -346,6 +357,25 @@ fn self_test() -> Result<(), String> {
         || save_physics_category("UNKNOWN").is_some()
     {
         return Err("observed SaveModel result mapping failed".to_string());
+    }
+    let off_frame_contact = json!({
+        "live_save_model_inputs": {"on_target": false, "save_result": "CONTACT_SAVE"}
+    });
+    let off_frame_beaten = json!({
+        "live_save_model_inputs": {"on_target": false, "save_result": "BEATEN"}
+    });
+    let on_frame_contact = json!({
+        "live_save_model_inputs": {"on_target": true, "save_result": "CONTACT_SAVE"}
+    });
+    let on_frame_beaten = json!({
+        "live_save_model_inputs": {"on_target": true, "save_result": "BEATEN"}
+    });
+    if observed_save_physics_category(&off_frame_contact) != Some("OFF_TARGET")
+        || observed_save_physics_category(&off_frame_beaten) != Some("OFF_TARGET")
+        || observed_save_physics_category(&on_frame_contact) != Some("SAVE")
+        || observed_save_physics_category(&on_frame_beaten) != Some("GOAL")
+    {
+        return Err("SaveModel category comparison must respect the observed on_frame flag".to_string());
     }
     let profile = json!({
         "selection_skill": 0.5, "execution_skill": 0.6, "composure_skill": 0.6,
