@@ -98,7 +98,7 @@ if errorlevel 1 (
   set "CAUSE=Official player stats audit self-test failed. See %SELF_TEST_LOG%"
   goto :failed
 )
-cargo run --manifest-path vendor\open-football\src\core\Cargo.toml --bin shot_outcome_live_replay -- --self-test >> "%SELF_TEST_LOG%" 2>&1
+cargo run --locked --manifest-path vendor\open-football\src\core\Cargo.toml --bin shot_outcome_live_replay -- --self-test >> "%SELF_TEST_LOG%" 2>&1
 if errorlevel 1 (
   set "EXIT_CODE=!ERRORLEVEL!"
   set "CAUSE=Rust production ShotOutcomeMath replay self-test failed. See %SELF_TEST_LOG%"
@@ -161,7 +161,7 @@ echo [PASS] Actual match inputs prepared without imputing missing values.
 
 set "STAGE=RUST_OUTCOME_REPLAY"
 echo [85%%] RUST_OUTCOME_REPLAY
-cargo run --manifest-path vendor\open-football\src\core\Cargo.toml --bin shot_outcome_live_replay -- --input "%INPUTS%" --output "%REPLAY%"
+cargo run --locked --manifest-path vendor\open-football\src\core\Cargo.toml --bin shot_outcome_live_replay -- --input "%INPUTS%" --output "%REPLAY%"
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
   set "CAUSE=Rust live outcome replay failed."
