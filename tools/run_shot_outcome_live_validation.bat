@@ -45,6 +45,7 @@ set "LEDGER=%RUN_DIR%\live_shot_ledger.json"
 set "OBSERVATIONS=%RUN_DIR%\live_observations.json"
 set "INPUTS=%RUN_DIR%\live_calculation_inputs.jsonl"
 set "REPLAY=%RUN_DIR%\live_calculation_results.jsonl"
+set "REPLAY_REPEAT=%RUN_DIR%\live_calculation_results_repeat.jsonl"
 set "AUDIT=%RUN_DIR%\live_player_stats_audit.json"
 set "FINAL_AUDIT=%RUN_DIR%\complete_validation_audit.json"
 set "RUN_LOG=%RUN_DIR%\validation_run.txt"
@@ -175,6 +176,33 @@ if not "!EXIT_CODE!"=="0" (
   goto :failed
 )
 echo [PASS] Rust production outcome calculations completed.
+
+set "STAGE=REPLAY_REPRODUCIBILITY"
+echo [90%%] REPLAY_REPRODUCIBILITY
+cargo run --locked --manifest-path vendor\open-football\src\core\Cargo.toml --bin shot_outcome_live_replay -- --input "%INPUTS%" --output "%REPLAY_REPEAT%"
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Repeated Rust outcome replay failed."
+  goto :failed
+)
+fc /b "%REPLAY%" "%REPLAY_REPEAT%" >nul
+if errorlevel 1 (
+  set "EXIT_CODE=4"
+  set "CAUSE=Repeated Rust replay output differs for identical fixed inputs. See %REPLAY% and %REPLAY_REPEAT%"
+  goto :failed
+)
+echo [PASS] Identical fixed inputs produced byte-identical Rust replay output.
+>>"%SELF_TEST_LOG%" echo [PASS] identical fixed-input replay output is byte-identical.
+
+set "STAGE=KEEPER_BODY_PHYSICS_TEST"
+echo [92%%] KEEPER_BODY_PHYSICS_TEST
+cargo test --locked --manifest-path vendor\open-football\src\core\Cargo.toml --lib it_comes_off_him_slower_and_outward >> "%SELF_TEST_LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=KeeperBody rebound physics unit test failed. See %SELF_TEST_LOG%"
+  goto :failed
+)
+echo [PASS] KeeperBody rebound physics unit test passed.
 
 set "STAGE=AUDIT_OFFICIAL_PLAYER_STATS"
 echo [95%%] AUDIT_OFFICIAL_PLAYER_STATS
