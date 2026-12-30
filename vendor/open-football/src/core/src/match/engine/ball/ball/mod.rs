@@ -518,6 +518,13 @@ pub struct Ball {
     /// label. Carrying the outcome makes the table say what happened.
     pub pending_save_site: u8,
 
+    /// Full physical SaveModel observation retained until the save credit is
+    /// delivered. The original event is emitted at roll time; this snapshot
+    /// is emitted again at credit time so the ledger cannot lose a real save
+    /// if the match-log stream drops the first line.
+    #[cfg(feature = "match-logs")]
+    pub pending_save_observation_log: Option<String>,
+
     /// Last meaningful touch on the ball. Drives restart resolution
     /// (throw-ins, corners, goal kicks) and pass-origin metadata. Updated
     /// from any path that hands ownership to a player (claim, intercept,
