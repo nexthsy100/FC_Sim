@@ -1464,12 +1464,10 @@ impl Ball {
             return;
         };
         let Some(plan) = self.save_handling_plan(context, &save, &reach, ball_speed, events) else {
-            #[cfg(feature = "match-logs")]
-            {
-                self.pending_save_observation_log = None;
-                self.pending_save_observation_shot_id = None;
-                self.pending_save_contact_log = None;
-            }
+            // Keep the exact SaveModel and HOWLER observations alive: a later
+            // KeeperBody collision may still be the contact that earns the
+            // save credit. If no credit follows, the dead-ball boundary retires
+            // these pending observations.
             return;
         };
         let tick = self.stage_save_credit(&save);
@@ -2106,6 +2104,10 @@ impl Ball {
                 self.last_shot_shooter_id.unwrap_or(0),
                 self.last_shot_struck_tick,
             ));
+            self.pending_save_body_log = None;
+            self.pending_save_handling_log = None;
+            self.pending_save_deflection_log = None;
+            self.pending_save_contact_log = None;
         }
         if physics_roll >= save_prob {
             // Beaten — but a ball he was in range of may still take a touch
@@ -2113,15 +2115,19 @@ impl Ball {
             let deflect_roll = context.rng.unit_f32();
             let deflect_probability = SaveModel::deflection_probability(reach_ratio);
             #[cfg(feature = "match-logs")]
-            match_log_info!(
-                "SHOT_OUTCOME_DEFLECTION shot_id={}:{} goalkeeper={} probability={:.6} roll={:.6} result={}",
-                self.last_shot_shooter_id.unwrap_or(0),
-                self.last_shot_struck_tick,
-                save.keeper.id,
-                deflect_probability,
-                deflect_roll,
-                if deflect_roll < deflect_probability { "DEFLECTED" } else { "NO_DEFLECTION" },
-            );
+            {
+                let deflection_observation_log = format!(
+                    "SHOT_OUTCOME_DEFLECTION shot_id={}:{} goalkeeper={} probability={:.6} roll={:.6} result={}",
+                    self.last_shot_shooter_id.unwrap_or(0),
+                    self.last_shot_struck_tick,
+                    save.keeper.id,
+                    deflect_probability,
+                    deflect_roll,
+                    if deflect_roll < deflect_probability { "DEFLECTED" } else { "NO_DEFLECTION" },
+                );
+                self.pending_save_deflection_log = Some(deflection_observation_log.clone());
+                match_log_info!("{}", deflection_observation_log);
+            }
             if deflect_roll < deflect_probability {
                 self.deflect_off(
                     save.keeper,
@@ -2130,15 +2136,9 @@ impl Ball {
                     save.on_frame,
                     context,
                 );
-                #[cfg(feature = "match-logs")]
-                if self.pending_save_credit.is_none() {
-                    self.pending_save_observation_log = None;
-                }
+                // Keep the SaveModel and deflection observations until the
+                // shot is fully resolved: KeeperBody may still earn the save.
                 return None;
-            }
-            #[cfg(feature = "match-logs")]
-            {
-                self.pending_save_observation_log = None;
             }
             #[cfg(feature = "match-logs")]
             KeeperCensus::note_physics(SaveSettlement::Beaten);
@@ -2382,7 +2382,10 @@ impl Ball {
             {
                 save_accounting_stats::PENDING_NO_SHOOTER.fetch_add(1, Ordering::Relaxed);
                 self.pending_save_observation_log = None;
+                self.pending_save_body_log = None;
                 self.pending_save_observation_shot_id = None;
+                self.pending_save_handling_log = None;
+                self.pending_save_deflection_log = None;
                 self.pending_save_contact_log = None;
             }
         }
