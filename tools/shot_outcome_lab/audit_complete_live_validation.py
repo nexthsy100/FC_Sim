@@ -23,6 +23,10 @@ SAVE_NUMERIC_FIELDS = (
 )
 BODY_SAVE_NUMERIC_FIELDS = (
     "minute", "ball_speed", "ball_x", "ball_y", "ball_z",
+    "ball_vx", "ball_vy", "ball_vz",
+    "hit_normal_x", "hit_normal_y", "hit_normal_z", "hit_travel",
+    "cushion", "rebound_x", "rebound_y", "rebound_z",
+    "rebound_vx", "rebound_vy", "rebound_vz",
     "goalkeeper_x", "goalkeeper_y", "goalkeeper_z",
     "hit_x", "hit_y", "hit_z", "hit_along", "scaled_handling",
     "goalkeeper_reflexes_raw", "goalkeeper_handling_raw",
