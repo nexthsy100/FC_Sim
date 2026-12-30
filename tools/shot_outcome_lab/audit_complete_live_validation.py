@@ -211,6 +211,13 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
                             f"SaveModel BEATEN credit has no committed deflection-save evidence: {k}"
                         )
                     else:
+                        deflection_observations = input_row.get("live_deflection_observations") or {}
+                        if deflection_observations.get("result") != "DEFLECTED":
+                            errors.append(f"deflection-save input does not preserve DEFLECTED result: {k}")
+                        if deflection_observations.get("probability") is None:
+                            errors.append(f"deflection-save input is missing observed probability: {k}")
+                        if deflection_observations.get("roll") is None:
+                            errors.append(f"deflection-save input is missing observed roll: {k}")
                         deflection_save_rows += 1
                 else:
                     errors.append(f"credited SaveModel SAVE has unsupported physics result {save_result!r}: {k}")
