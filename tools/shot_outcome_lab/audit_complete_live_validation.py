@@ -155,7 +155,7 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
                 errors.append(f"actual SAVE has no PHYSICS_SAVE_CREDIT event: {k}")
             if not any(event.get("event") == "KEEPER_CONTACT" for event in raw_events):
                 errors.append(f"actual SAVE has no committed keeper contact event: {k}")
-            if any(event.get("event") in {"SAVE_SNAPSHOT_MISSING", "SAVE_CONTACT_SNAPSHOT_MISSING"} for event in raw_events):
+            if any(event.get("event") in {"SAVE_SNAPSHOT_MISSING", "SAVE_CONTACT_SNAPSHOT_MISSING", "HANDLING_SNAPSHOT_MISSING", "DEFLECTION_SNAPSHOT_MISSING"} for event in raw_events):
                 errors.append(f"actual SAVE contains an unresolved save/contact snapshot diagnostic: {k}")
 
             body_events = [event for event in raw_events if event.get("event") == "BODY_SAVE"]
