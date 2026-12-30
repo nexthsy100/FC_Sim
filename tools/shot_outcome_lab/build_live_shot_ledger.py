@@ -491,9 +491,9 @@ def self_test() -> None:
         # FATE-only groups are not shots and must not inflate the ledger.
         fate_only = Path(directory) / "fate_only.txt"
         fate_only.write_text(
-            "[FC_Sim][MatchSetup] fixture_id=fixture-fate\\n"
-            "SHOT_OUTCOME_FATE shot_id=0:0 shooter=0 tick=500 outcome=out_of_play\\n"
-            "SHOT_OUTCOME_FATE shot_id=10:100 shooter=10 tick=600 outcome=goal\\n",
+            "[FC_Sim][MatchSetup] fixture_id=fixture-fate\n"
+            "SHOT_OUTCOME_FATE shot_id=0:0 shooter=0 tick=500 outcome=out_of_play\n"
+            "SHOT_OUTCOME_FATE shot_id=10:100 shooter=10 tick=600 outcome=goal\n",
             encoding="utf-8",
         )
         fate_filtered = build_ledger([fate_only])
