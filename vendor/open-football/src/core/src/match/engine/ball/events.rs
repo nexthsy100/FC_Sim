@@ -10,7 +10,7 @@ use crate::r#match::engine::zones::Progression;
 use crate::r#match::events::{Event, EventCollection};
 use crate::r#match::player::events::PlayerEvent;
 use crate::r#match::{MatchContext, MatchField, PlayerSide};
-use log::debug;
+use log::{debug, info};
 use nalgebra::Vector3;
 #[cfg(feature = "match-logs")]
 use std::sync::atomic::Ordering;
@@ -390,6 +390,17 @@ impl BallEventDispatcher {
                 player.statistics.note_block_zone(zone);
             }
         }
+        // This dispatcher is the single credit point for both shot blocks
+        // and blocked passes. Keep the event independent from shot-only
+        // events so the exported PlayerMatchStats.blocks can be reconciled.
+        #[cfg(feature = "match-logs")]
+        info!(
+            "SHOT_OUTCOME_BLOCK_CREDIT player={} tick={} x={:.3} y={:.3}",
+            blocker_id,
+            context.current_tick(),
+            position.x,
+            position.y,
+        );
     }
 
     fn dispatch_headed_clear(
