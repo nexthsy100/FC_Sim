@@ -58,6 +58,17 @@ def main() -> int:
         raise SystemExit("Shot/ledger/input/calculation row counts do not reconcile")
     outcomes = Counter(shot.get("actual_result", "MISSING") for shot in shots)
     calc_status = Counter(row.get("status", "MISSING") for row in calculations)
+    category_checks = [
+        row.get("save_physics_category_match")
+        for row in calculations
+        if row.get("status") == "CALCULATED" and row.get("save_physics_category_match") is not None
+    ]
+    category_matches = sum(value is True for value in category_checks)
+    category_mismatches = sum(value is False for value in category_checks)
+    if category_mismatches:
+        raise SystemExit(
+            f"SaveModel category comparison mismatches: {category_mismatches}/{len(category_checks)}"
+        )
     body_replay = Counter(row.get("keeper_body_replay", {}).get("status", "MISSING") for row in calculations)
     save_paths = Counter(shot.get("save_path") or "NO_SAVE_PATH" for shot in shots if shot.get("actual_result") == "SAVE")
     ready_save = sum(bool(row.get("readiness", {}).get("ready_for_save_model_audit")) for row in inputs)
@@ -131,6 +142,10 @@ def main() -> int:
         f"- Player-stat blocks: {results.get('player_stat_blocks')}",
         f"- Open Football goal events: {len(goal_events)} (own goals: {own_goal_count})",
         f"- Goal-event scoreline reconciliation: PASS ({len(results.get('fixtures', []))} fixtures)", "",
+        "## SaveModel category comparison", "",
+        f"- Comparable SaveModel rows: {len(category_checks)}",
+        f"- Category matches: {category_matches}",
+        f"- Category mismatches: {category_mismatches}", "",
         "## Observed terminal outcomes", "",
         "| Outcome | Count | Share of logged shots |", "|---|---:|---:|",
     ]
