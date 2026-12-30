@@ -14,7 +14,7 @@ from pathlib import Path
 import tempfile
 
 EVENT_RE = re.compile(
-    r"\bSHOT_OUTCOME_(INPUT|SAVE|BODY_SAVE|SAVE_SNAPSHOT_MISSING|SAVE_CONTACT_SNAPSHOT_MISSING|DEFLECTION|HANDLING|KEEPER_CONTACT|FATE|BLOCK|MISS|CREDIT|KEEPER_FACED)\s+(.*)"
+    r"\bSHOT_OUTCOME_(INPUT|SAVE|BODY_SAVE|SAVE_SNAPSHOT_MISSING|SAVE_CONTACT_SNAPSHOT_MISSING|HANDLING_SNAPSHOT_MISSING|DEFLECTION_SNAPSHOT_MISSING|DEFLECTION|HANDLING|KEEPER_CONTACT|FATE|BLOCK|MISS|CREDIT|KEEPER_FACED)\s+(.*)"
 )
 BLOCK_CREDIT_RE = re.compile(r"\bSHOT_OUTCOME_BLOCK_CREDIT\s+(.*)")
 PAIR_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)")
@@ -535,6 +535,8 @@ def self_test() -> None:
         assert fixture_2_shot["goalkeeper_identity_consistent"] is False
     assert parse_event("INFO SHOT_OUTCOME_BODY_SAVE shot_id=10:100 shooter=10 goalkeeper=90 result=BODY_CONTACT_SAVE")["event"] == "BODY_SAVE"
     assert parse_event("INFO SHOT_OUTCOME_SAVE_SNAPSHOT_MISSING shot_id=10:100 shooter=10 goalkeeper=90 reason=NO_PENDING_PHYSICS_SNAPSHOT")["event"] == "SAVE_SNAPSHOT_MISSING"
+    assert parse_event("INFO SHOT_OUTCOME_HANDLING_SNAPSHOT_MISSING shot_id=10:100 shooter=10 goalkeeper=90 reason=NO_PENDING_HANDLING_OBSERVATION")["event"] == "HANDLING_SNAPSHOT_MISSING"
+    assert parse_event("INFO SHOT_OUTCOME_DEFLECTION_SNAPSHOT_MISSING shot_id=10:100 shooter=10 goalkeeper=90 reason=NO_PENDING_DEFLECTION_OBSERVATION")["event"] == "DEFLECTION_SNAPSHOT_MISSING"
     print("[PASS] KeeperBody saves and missing-snapshot diagnostics are parsed by original shot key")
     print("[PASS] shot events and goal stat credits join on source_file+fixture_id+shot_id")
     print("[PASS] goalkeeper identity falls back to strike snapshot without overriding actual contact identity")
