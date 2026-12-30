@@ -654,7 +654,11 @@ fn committed_push_uses_physics_time_at_either_decision_rate() {
             }
             let p = field.get_player(100).unwrap();
             let motion = p.keeper_motion.unwrap();
-            assert_eq!(motion.now, ctx.physics_elapsed_ms + 10);
+            assert_eq!(
+                motion.now,
+                ctx.physics_elapsed_ms + 10,
+                "{kind:?} light={light} shot={shot}"
+            );
             if let Some(action) = motion.action {
                 if action.flying() {
                     assert_eq!(p.hop_apex, 0.0);
@@ -884,7 +888,11 @@ impl Breakaway {
                 Engine::play_goalkeepers(&mut field, &mut ctx, &tick, &mut events);
                 EventDispatcher::dispatch(&mut events, &mut field, &mut ctx, data, true);
                 Engine::resolve_smother(&mut field, &mut ctx, &tick, &mut events, data);
-                data.capture_keepers_at(&field, match_ms, ctx.physics_elapsed_ms);
+                data.capture_keepers_at(
+                    &field,
+                    match_ms,
+                    ctx.physics_elapsed_ms.saturating_add(10),
+                );
             } else {
                 Engine::game_tick_inner(&mut field, &mut ctx, data, &mut tick, &mut events);
             }

@@ -228,13 +228,18 @@ impl ResultMatchPositionData {
     /// Compatibility wrapper for callers that only have a match timestamp.
     /// The live engine uses `capture_keepers_at` with its exact physics clock.
     pub fn capture_keepers(&mut self, field: &MatchField, t: u64) {
+        // Motion clocks are advanced by finish_step before recording.
+        // Use that exact end-of-step clock; subtracting a physics step made
+        // every action marker one tick early. Synthetic callers may not have
+        // advanced a keeper clock, so fall back to their same-clock timestamp.
         let physics_now = field
             .players
             .iter()
             .filter(|p| !p.off_pitch)
-            .filter_map(|p| p.keeper_motion.map(|m| m.now.saturating_sub(PHYSICS_STEP_MS)))
+            .filter_map(|p| p.keeper_motion.map(|m| m.now))
             .max()
-            .unwrap_or(0);
+            .filter(|now| *now > 0)
+            .unwrap_or(t);
         self.capture_keepers_at(field, t, physics_now);
     }
 

@@ -19,6 +19,7 @@ use crate::r#match::engine::ball::ball::teleport as tc;
 use crate::r#match::engine::engine::diagnostics::teleport_probe::TeleportProbe;
 use crate::r#match::engine::engine::phase_prof::PhaseProf;
 use crate::r#match::engine::engine::*;
+use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
 use crate::r#match::engine::goal::GoalSequence;
 use crate::r#match::engine::player::events::players::FoulResolver;
 #[cfg(feature = "match-logs")]
@@ -197,7 +198,11 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         // the taker cannot strike while the field players are still walking.
         Self::apply_pending_set_piece_teleport(field);
 
-        match_data.capture_keepers_at(field, context.total_match_time, context.physics_elapsed_ms);
+        match_data.capture_keepers_at(
+            field,
+            context.total_match_time,
+            context.physics_elapsed_ms.saturating_add(PHYSICS_STEP_MS),
+        );
         #[cfg(feature = "match-logs")]
         Self::sample_censuses(field, context);
 
@@ -414,7 +419,11 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         Self::apply_pending_set_piece_teleport(field);
         #[cfg(feature = "match-logs")]
         relocation.at(field, tc::STAGE_SET_PIECE_POST);
-        match_data.capture_keepers_at(field, context.total_match_time, context.physics_elapsed_ms);
+        match_data.capture_keepers_at(
+            field,
+            context.total_match_time,
+            context.physics_elapsed_ms.saturating_add(PHYSICS_STEP_MS),
+        );
         #[cfg(feature = "match-logs")]
         Self::sample_censuses(field, context);
         if let Some(t) = t {
