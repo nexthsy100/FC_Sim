@@ -475,11 +475,13 @@ def build_ledger(paths: list[Path]) -> dict:
             own_goal_counts[fixture_id] += 1
             scorer_stats = player_stats_by_fixture.setdefault(fixture_id, {}).setdefault(scorer_id, {})
             scorer_stats["own_goals"] = scorer_stats.get("own_goals", 0) + 1
-        # goal_side identifies the goal entered; the opposite side scores.
+        # ShotGoal.goal_side is the scoring-side label used by the match result
+        # bridge: Home credits the home score, Away credits the away score.
+        # Keep this aligned with PlayerMatchStats and the fixture result bundle.
         if goal.get("goal_side") == "Home":
-            goal_score_by_fixture[fixture_id]["away_score"] += 1
-        elif goal.get("goal_side") == "Away":
             goal_score_by_fixture[fixture_id]["home_score"] += 1
+        elif goal.get("goal_side") == "Away":
+            goal_score_by_fixture[fixture_id]["away_score"] += 1
     for fixture_id, block_counts in player_blocks_by_fixture.items():
         fixture_stats = player_stats_by_fixture.setdefault(fixture_id, {})
         for player_id, count in block_counts.items():
@@ -696,7 +698,7 @@ def self_test() -> None:
         assert multi_match["player_outcome_statistics_by_fixture"]["fixture-1"]["90"]["shots_faced"] == 1
         assert multi_match["goal_event_counts"]["OWN_GOAL"] == 1
         assert multi_match["own_goal_counts_by_fixture"]["fixture-own-goal"] == 1
-        assert multi_match["goal_score_by_fixture"]["fixture-own-goal"]["away_score"] == 1
+        assert multi_match["goal_score_by_fixture"]["fixture-own-goal"]["home_score"] == 1
         assert multi_match["player_outcome_statistics_by_fixture"]["fixture-own-goal"]["518273720"]["own_goals"] == 1
         assert multi_match["player_outcome_statistics_by_fixture"]["fixture-own-goal"]["518273720"].get("goals", 0) == 0
         # FATE-only groups are not shots and must not inflate the ledger.
