@@ -120,6 +120,10 @@ def keeper_actions_consistent(handling_result: str | None, contact_result: str |
     return not (handling_action and contact_action and handling_action != contact_action)
 
 
+def keeper_contact_observed_after_handling(handling_events: list[dict], contact_events: list[dict]) -> bool:
+    return not handling_events or bool(contact_events)
+
+
 def shot_is_on_target(shot: dict) -> bool:
     events = shot.get("raw_events", [])
     credits = [event for event in events if event.get("event") == "CREDIT"]
@@ -278,7 +282,7 @@ def build_ledger(paths: list[Path]) -> dict:
         )
         handling_action = keeper_action(handling_event.get("result"))
         contact_action = keeper_action(contact_event.get("result"))
-        keeper_contact_missing_after_handling = bool(handling) and not bool(contacts)
+        keeper_contact_missing_after_handling = not keeper_contact_observed_after_handling(handling, contacts)
         keeper_action_consistent = (
             keeper_actions_consistent(
                 handling_event.get("result"), contact_event.get("result")
@@ -404,6 +408,9 @@ def self_test() -> None:
     assert keeper_actions_consistent("HELD", "CATCH")
     assert not keeper_actions_consistent("HELD", "DROP")
     assert keeper_actions_consistent("SAFE_PARRY", "PARRY")
+    assert keeper_contact_observed_after_handling([], [])
+    assert not keeper_contact_observed_after_handling([{"event": "HANDLING"}], [])
+    assert keeper_contact_observed_after_handling([{"event": "HANDLING"}], [{"event": "KEEPER_CONTACT"}])
     assert classify([{"event": "KEEPER_CONTACT", "result": "PUNCH"}]) == "SAVE"
     assert classify([{"event": "SAVE", "result": "CONTACT_SAVE"}]) == "SAVE"
     assert classify([
