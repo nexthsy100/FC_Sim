@@ -2382,6 +2382,8 @@ impl Ball {
             {
                 save_accounting_stats::PENDING_NO_SHOOTER.fetch_add(1, Ordering::Relaxed);
                 self.pending_save_observation_log = None;
+                self.pending_save_observation_shot_id = None;
+                self.pending_save_contact_log = None;
             }
         }
         self.cached_shot_target = None;
