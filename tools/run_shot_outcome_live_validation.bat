@@ -6,7 +6,7 @@ rem Existing baseline logs/results are never overwritten. A unique run folder is
 
 set "ROOT=D:\FC\FC_Sim"
 set "GODOT=D:\godot\Godot_v472.exe"
-set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20261230_SHOT_OUTCOME_CREDIT_CONTACT_SNAPSHOT_05"
+set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20261230_KEEPER_BODY_SAVE_EVENTS_06"
 set "STAGE=INITIALIZE"
 set "EXIT_CODE=1"
 set "CAUSE=Unknown failure."
