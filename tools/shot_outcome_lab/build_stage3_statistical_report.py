@@ -64,6 +64,21 @@ def main() -> int:
     ready_handling = sum(bool(row.get("readiness", {}).get("ready_for_handling_audit")) for row in inputs)
     gk_present = sum(bool(row.get("goalkeeper_id")) for row in inputs)
     unresolved = [s for s in shots if s.get("actual_result") == "UNRESOLVED"]
+    goal_events = ledger.get("goal_events", [])
+    own_goal_count = sum(event.get("event") == "OWN_GOAL" for event in goal_events)
+    goal_score_by_fixture = ledger.get("goal_score_by_fixture", {})
+    scoreline_mismatches = []
+    for fixture in results.get("fixtures", []):
+        fixture_id = str(fixture.get("fixture_id") or "")
+        observed = goal_score_by_fixture.get(fixture_id, {})
+        expected = (int(fixture.get("home_score", 0)), int(fixture.get("away_score", 0)))
+        actual = (int(observed.get("home_score", 0)), int(observed.get("away_score", 0)))
+        if expected != actual:
+            scoreline_mismatches.append((fixture_id, expected, actual))
+    if scoreline_mismatches:
+        raise SystemExit(f"Goal events do not reconcile with fixture scorelines: {scoreline_mismatches[:10]}")
+    if len(goal_events) != int(results.get("total_goals", 0)):
+        raise SystemExit(f"Goal event count {len(goal_events)} does not match match total {results.get('total_goals')}")
     lines = [
         "# Shot Outcome Stage 3 — Live Statistical Report", "",
         "## Run integrity",
@@ -74,7 +89,9 @@ def main() -> int:
         f"- Player-stat shots: {results.get('player_stat_shots')}",
         f"- Player-stat saves: {results.get('player_stat_saves')}",
         f"- Player-stat shots faced: {results.get('player_stat_shots_faced')}",
-        f"- Player-stat blocks: {results.get('player_stat_blocks')}", "",
+        f"- Player-stat blocks: {results.get('player_stat_blocks')}",
+        f"- Open Football goal events: {len(goal_events)} (own goals: {own_goal_count})",
+        f"- Goal-event scoreline reconciliation: PASS ({len(results.get('fixtures', []))} fixtures)", "",
         "## Observed terminal outcomes", "",
         "| Outcome | Count | Share of logged shots |", "|---|---:|---:|",
     ]
@@ -97,8 +114,8 @@ def main() -> int:
         lines.append(f"| {name} | {count} |")
     lines += [
         "", "## Outcome-rate uncertainty", "",
-        "Wilson 95% intervals describe sampling uncertainty for this 30-fixture run; they are not league-calibration claims.", "",
-        interval("Goal rate", outcomes.get("GOAL", 0), total),
+        "Wilson 95% intervals describe sampling uncertainty for this aggregated fixture run; they are not league-calibration claims.", "",
+        interval("Shot-ledger goal rate (own goals excluded)", outcomes.get("GOAL", 0), total),
         interval("Save rate", outcomes.get("SAVE", 0), total),
         interval("Block rate", outcomes.get("BLOCK", 0), total),
         "", "## Remaining unresolved records", "",
