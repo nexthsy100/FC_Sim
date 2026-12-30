@@ -109,6 +109,12 @@ if errorlevel 1 (
  set "CAUSE=Actual strike-tick shot identity instrumentation is missing."
  goto :failed
 )
+findstr /L /C:"if self.in_net.is_none()" "%PROJECT%\vendor\open-football\src\core\src\match\engine\ball\ball\mod.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Goal shot identity preservation through dead-ball reset is missing."
+ goto :failed
+)
 findstr /L /C:"SHOT_OUTCOME_CREDIT" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\events\players.rs" >nul
 if errorlevel 1 (
  set "EXIT_CODE=1"
