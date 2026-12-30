@@ -124,7 +124,7 @@ jobs:
           assert len(combined["fixtures"]) == 60
           ids = [row["fixture_id"] for row in combined["fixtures"]]
           assert len(set(ids)) == 60, "fixture ranges overlap"
-          first_path.write_text(json.dumps(combined, indent="\\t") + "\\n")
+          first_path.write_text(json.dumps(combined, indent="\t") + "\n")
           print("[PASS] SIXTY_DISTINCT_REAL_FIXTURES offsets=0,30")
           PY
           HALFTIME_COUNT="$(grep -c "stage=HALFTIME_MOVEMENT_COMPLETE" Log/shot_outcome_simulation_30_godot.log || true)"
