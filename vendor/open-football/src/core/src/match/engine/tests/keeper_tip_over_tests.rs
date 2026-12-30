@@ -422,13 +422,17 @@ fn tips_over_the_bar(height: f32) -> Vec<TipOver> {
                 // position misses the crossing. The awarded corner is the
                 // authoritative terminal evidence that this keeper-touched
                 // ball went over.
-                let keeper_tipped_over = field
-                    .ball
-                    .awaiting_restart
-                    .as_ref()
-                    .is_some_and(|restart| restart.origin == PassOriginRestart::Corner);
+                // A corner can be staged as awaiting_restart or taken
+                // immediately when OF_CORNER_WALK is disabled. In the latter
+                // mode awaiting_restart is empty, but pass_origin_restart
+                // retains the authoritative restart type.
+                let keeper_tipped_over =
+                    field.ball.pass_origin_restart == PassOriginRestart::Corner;
                 crossed_over |= keeper_tipped_over;
-                if field.ball.awaiting_restart.is_some() || field.ball.in_net.is_some() {
+                if field.ball.awaiting_restart.is_some()
+                    || field.ball.current_owner.is_some()
+                    || field.ball.in_net.is_some()
+                {
                     break;
                 }
             }
@@ -441,10 +445,7 @@ fn tips_over_the_bar(height: f32) -> Vec<TipOver> {
                 saves: gk.statistics.saves,
                 shots_faced: gk.statistics.shots_faced,
                 shooter_on_target: striker.memory.shots_on_target,
-                corner: field
-                    .ball
-                    .awaiting_restart
-                    .is_some_and(|r| r.origin == PassOriginRestart::Corner),
+                corner: field.ball.pass_origin_restart == PassOriginRestart::Corner,
             })
         })
         .collect()
