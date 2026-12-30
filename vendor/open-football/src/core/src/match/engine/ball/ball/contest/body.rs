@@ -832,12 +832,18 @@ impl Ball {
         // Preserve the complete physical state around the body collision so
         // the offline audit can replay the exact contact/rebound, not infer it
         // from scalar speed and contact coordinates.
+        #[cfg(feature = "match-logs")]
         let incoming_ball_position = self.position;
+        #[cfg(feature = "match-logs")]
         let incoming_ball_velocity = self.velocity;
+        #[cfg(feature = "match-logs")]
         let contact_normal = hit.normal;
+        #[cfg(feature = "match-logs")]
         let contact_travel = hit.travel;
         KeeperBody::rebound(self, &hit, cushion);
+        #[cfg(feature = "match-logs")]
         let rebound_ball_position = self.position;
+        #[cfg(feature = "match-logs")]
         let rebound_ball_velocity = self.velocity;
         // A ball that has come off a man who was not gathering it. See
         // [`knock_diag`](crate::r#match::engine::ball::ball::knock_diag) —
