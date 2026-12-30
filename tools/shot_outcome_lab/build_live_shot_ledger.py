@@ -414,6 +414,7 @@ def self_test() -> None:
         first.write_text(
             "[FC_Sim][MatchSetup] fixture_id=fixture-1\n"
             "SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\n"
+            "SHOT_OUTCOME_BLOCK_CREDIT player=91 tick=120 x=2 y=3\n"
             "[FC_Sim][MatchSetup] fixture_id=fixture-2\n"
             "SHOT_OUTCOME_INPUT shot_id=10:100 shooter=10 minute=12 shot_type=FootOpenPlay\n",
             encoding="utf-8",
@@ -423,6 +424,7 @@ def self_test() -> None:
         assert multi_match["shot_count"] == 3
         assert len({shot["match_key"] for shot in multi_match["shots"]}) == 3
         assert {shot["fixture_id"] for shot in multi_match["shots"] if shot["source_file"] == str(first)} == {"fixture-1", "fixture-2"}
+        assert multi_match["player_outcome_statistics_by_fixture"]["fixture-1"]["91"]["blocks"] == 1
     print("[PASS] shot events joined by source_file+fixture_id+shot_id")
     print("[PASS] goalkeeper identity falls back to strike snapshot without overriding actual contact identity")
     print("[PASS] goal/save/off-target/block classified only from explicit events")
