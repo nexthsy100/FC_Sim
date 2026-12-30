@@ -78,6 +78,14 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             gk.statistics.note_shot_faced(shot_xg, true);
         }
         field.players[shooter_idx].memory.credit_shot_on_target();
+        #[cfg(feature = "match-logs")]
+        match_log_info!(
+            "SHOT_OUTCOME_CREDIT shot_id={}:{} shooter={} goalkeeper={} outcome=SAVE source=PHYSICS_SAVE_CREDIT",
+            field.ball.last_shot_shooter_id.unwrap_or(shooter_id),
+            field.ball.last_shot_struck_tick,
+            shooter_id,
+            keeper_id,
+        );
         if shot_xg >= Self::BIG_SAVE_XGOT {
             context.psychology.record_positive(
                 keeper_id,
