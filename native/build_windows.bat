@@ -115,6 +115,12 @@ if errorlevel 1 (
  set "CAUSE=Goal shot identity preservation through dead-ball reset is missing."
  goto :failed
 )
+findstr /L /C:"Publish the in-net state before the dead-ball cleanup" "%PROJECT%\vendor\open-football\src\core\src\match\engine\ball\ball\boundary\net.rs" >nul
+if errorlevel 1 (
+ set "EXIT_CODE=1"
+ set "CAUSE=Goal entry is not preserving shot identity before dead-ball cleanup."
+ goto :failed
+)
 findstr /L /C:"SHOT_OUTCOME_CREDIT" "%PROJECT%\vendor\open-football\src\core\src\match\engine\player\events\players.rs" >nul
 if errorlevel 1 (
  set "EXIT_CODE=1"
