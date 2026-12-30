@@ -132,7 +132,7 @@ def main() -> int:
         "- DEFENCE_CLAIM, ATTACK_CLAIM, SHOT_STOPPED, and SHOT_TIMEOUT are explicit terminal states, not relabelled as saves, blocks, or misses.",
         "- OBSERVED_ONLY means an observed result exists but a SaveModel calculation was not eligible; it is not a failed calculation.",
         "- SaveModel and KeeperBody are independent physical paths and must be evaluated separately.",
-        "- Confidence intervals are descriptive only; 30 fixtures and the resulting shot sample do not establish EPL equivalence.", "",
+        f"- Confidence intervals are descriptive only; {fixture_count} fixtures and the resulting shot sample do not establish league equivalence.", "",
     ]
     if args.reproducibility and args.reproducibility.exists():
         lines += ["## Fixed-input reproducibility", "", args.reproducibility.read_text(encoding="utf-8").strip(), ""]
