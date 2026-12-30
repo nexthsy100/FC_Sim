@@ -71,8 +71,8 @@ def compare(ledger: dict, match_stats: dict) -> dict:
             "goalkeeper_id": shot.get("goalkeeper_id"),
             "handling_result": shot.get("keeper_handling_result"),
             "contact_result": shot.get("keeper_contact_result"),
-            "handling_action": shot.get("keeper_action"),
-            "contact_action": shot.get("keeper_contact_result"),
+            "handling_action": shot.get("keeper_handling_action"),
+            "contact_action": shot.get("keeper_contact_action"),
         }
         for shot in shot_rows
         if shot.get("keeper_action_consistent") is False
@@ -137,6 +137,7 @@ def self_test() -> None:
         "keeper_action_consistent": False,
         "goalkeeper_id": "90", "goalkeeper_id_at_strike": "91",
         "keeper_handling_result": "HELD", "keeper_contact_result": "DROP",
+        "keeper_handling_action": "CATCH", "keeper_contact_action": "DROP",
     }]
     result = compare(ledger, native)
     assert result["status"] == "MISMATCH"
