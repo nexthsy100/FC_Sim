@@ -169,6 +169,13 @@ fn observed_category(record: &Value) -> Option<&'static str> {
         "BLOCK" => Some("BLOCK"),
         "OFF_TARGET" => Some("OFF_TARGET"),
         "GOALKEEPER_ERROR" => Some("GOALKEEPER_ERROR"),
+        "GOALKEEPER_CONTROL_UNCLASSIFIED" => Some("GOALKEEPER_CONTROL_UNCLASSIFIED"),
+        "OUT_OF_PLAY_UNCLASSIFIED" => Some("OUT_OF_PLAY_UNCLASSIFIED"),
+        "DEFENCE_CLAIM" => Some("DEFENCE_CLAIM"),
+        "ATTACK_CLAIM" => Some("ATTACK_CLAIM"),
+        "SHOT_STOPPED" => Some("SHOT_STOPPED"),
+        "SHOT_TIMEOUT" => Some("SHOT_TIMEOUT"),
+        "SHOT_SUPERSEDED" => Some("SHOT_SUPERSEDED"),
         _ => None,
     }
 }
@@ -377,6 +384,24 @@ fn self_test() -> Result<(), String> {
         || observed_only.get("observed_category").and_then(Value::as_str) != Some("BLOCK")
     {
         return Err("resolved block must remain an observed-only category, not an ineligible save audit".to_string());
+    }
+    let explicit_defence_claim = evaluate_record(&json!({
+        "fixture_id": "fixture-defence-claim",
+        "shot_id": "42:120",
+        "shooter_id": "42",
+        "goalkeeper_id": "90",
+        "observed_outcome": {"actual_result": "DEFENCE_CLAIM"},
+        "readiness": {
+            "ready_for_save_model_audit": false,
+            "has_save_model_event": false,
+            "missing_save_model_fields": ["reach_ratio", "physics_roll"]
+        }
+    }))?;
+    if explicit_defence_claim.get("status").and_then(Value::as_str) != Some("OBSERVED_ONLY")
+        || explicit_defence_claim.get("observed_category").and_then(Value::as_str)
+            != Some("DEFENCE_CLAIM")
+    {
+        return Err("explicit defending-player possession must remain a distinct observed-only result".to_string());
     }
     let no_save_attempt = evaluate_record(&json!({
         "fixture_id": "fixture-no-save",
