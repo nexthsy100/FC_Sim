@@ -427,8 +427,9 @@ def self_test() -> None:
     inputs.append({
         "source_file": deflect_source, "fixture_id": deflect_fixture, "shot_id": deflect_shot_id,
         "imputation": "none",
-        "readiness": {"has_save_model_event": True, "has_body_save_event": False, "has_handling_event": False},
+        "readiness": {"has_save_model_event": True, "has_body_save_event": False, "has_deflection_event": True, "has_handling_event": False},
         "live_save_observations": deflect_values,
+        "live_deflection_observations": {"probability": 0.2, "roll": 0.1, "result": "DEFLECTED"},
     })
     replay.append({
         "match_key": f"{deflect_source}::{deflect_fixture}", "fixture_id": deflect_fixture,
