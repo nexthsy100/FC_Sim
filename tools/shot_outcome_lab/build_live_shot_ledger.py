@@ -68,6 +68,8 @@ def classify(events: list[dict]) -> str:
         return "GOAL"
     if any(e.get("outcome") == "SAVE" for e in credits):
         return "SAVE"
+    if any(e.get("event") == "FATE" and e.get("outcome") == "goal" for e in events):
+        return "GOAL"
     body_saves = [e for e in events if e["event"] == "BODY_SAVE"]
     if any(e.get("on_frame") != "false" for e in body_saves):
         return "SAVE"
@@ -77,8 +79,6 @@ def classify(events: list[dict]) -> str:
     contacts = [e for e in events if e["event"] == "KEEPER_CONTACT"]
     fates = [e for e in events if e["event"] == "FATE"]
 
-    if any(e.get("outcome") == "goal" for e in fates):
-        return "GOAL"
     if blocks:
         return "BLOCK"
     if misses:
@@ -181,11 +181,19 @@ def shot_is_on_target(shot: dict) -> bool:
     ):
         return True
     save_events = [event for event in events if event.get("event") == "SAVE"]
-    if save_events and save_events[-1].get("on_frame") in {"true", "false"}:
-        return save_events[-1].get("on_frame") == "true"
+    if save_events:
+        if save_events[-1].get("on_frame") in {"true", "false"}:
+            return save_events[-1].get("on_frame") == "true"
+        if save_events[-1].get("result", "").upper() == "CONTACT_SAVE":
+            return True
+    body_saves = [event for event in events if event.get("event") == "BODY_SAVE"]
+    if body_saves:
+        if any(event.get("on_frame") == "false" for event in body_saves):
+            return False
+        return True
     # A keeper collecting the ball proves control, not that the shot was
-    # on target. Only explicit goal/save credit or an explicit on-frame
-    # observation can establish this statistic; never infer it from contact.
+    # on target. Only explicit goal/save credit or an explicit save event
+    # can establish this statistic; never infer it from contact alone.
     return False
 
 
@@ -503,7 +511,13 @@ def self_test() -> None:
     assert classify([{"event": "CREDIT", "outcome": "GOAL"}]) == "GOAL"
     assert classify([{"event": "CREDIT", "outcome": "SAVE"}]) == "SAVE"
     assert classify([{"event": "BODY_SAVE", "result": "BODY_CONTACT_SAVE"}]) == "SAVE"
+    assert shot_is_on_target({"raw_events": [{"event": "BODY_SAVE", "result": "BODY_CONTACT_SAVE"}]})
+    assert not shot_is_on_target({"raw_events": [{"event": "BODY_SAVE", "result": "BODY_CONTACT_SAVE", "on_frame": "false"}]})
     assert classify([{"event": "BODY_SAVE", "result": "BODY_CONTACT_SAVE", "on_frame": "false"}]) == "OFF_TARGET"
+    assert classify([
+        {"event": "BODY_SAVE", "result": "BODY_CONTACT_SAVE"},
+        {"event": "FATE", "outcome": "goal"},
+    ]) == "GOAL"
     assert parse_block_credit("INFO SHOT_OUTCOME_BLOCK_CREDIT player=91 tick=480 x=2 y=3")["player"] == "91"
     assert classify(by_shot["12:120"]) == "OFF_TARGET"
     assert classify(by_shot["13:130"]) == "BLOCK"
@@ -564,6 +578,7 @@ def self_test() -> None:
     assert control_stats["90"].get("shots_faced", 0) == 0
     assert control_stats["90"]["catch"] == 1
     assert classify([{"event": "SAVE", "result": "CONTACT_SAVE"}]) == "SAVE"
+    assert shot_is_on_target({"raw_events": [{"event": "SAVE", "result": "CONTACT_SAVE"}]})
     assert classify([
         {"event": "SAVE", "result": "CONTACT_SAVE", "on_frame": "false"},
         {"event": "KEEPER_CONTACT", "result": "SCOOP"},
