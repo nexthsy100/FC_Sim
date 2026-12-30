@@ -12,7 +12,7 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-EVENT_RE = re.compile(r"\bSHOT_OUTCOME_(INPUT|SAVE|DEFLECTION|HANDLING|KEEPER_CONTACT|CREDIT|KEEPER_FACED)\s+(.*)")
+EVENT_RE = re.compile(r"\bSHOT_OUTCOME_(INPUT|SAVE|BODY_SAVE|SAVE_SNAPSHOT_MISSING|SAVE_CONTACT_SNAPSHOT_MISSING|DEFLECTION|HANDLING|KEEPER_CONTACT|CREDIT|KEEPER_FACED)\s+(.*)")
 PAIR_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)")
 NUMBER_RE = re.compile(r"^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$")
 FIXTURE_RE = re.compile(r"\[FC_Sim\]\[MatchSetup\]\s+fixture_id=([^\s]+)")
@@ -89,7 +89,7 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
             for key in sorted(sums[event])
             if counts[event][key]
         }
-        for event in ("INPUT", "SAVE", "DEFLECTION", "HANDLING", "KEEPER_CONTACT")
+        for event in ("INPUT", "SAVE", "BODY_SAVE", "DEFLECTION", "HANDLING", "KEEPER_CONTACT")
     }
     save_records = grouped.get("SAVE", [])
     handling_records = grouped.get("HANDLING", [])
@@ -127,7 +127,7 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
         "source_files": source_files,
         "observation_counts": {
             event: len(grouped.get(event, []))
-            for event in ("INPUT", "SAVE", "DEFLECTION", "HANDLING", "KEEPER_CONTACT", "CREDIT", "KEEPER_FACED")
+            for event in ("INPUT", "SAVE", "BODY_SAVE", "SAVE_SNAPSHOT_MISSING", "SAVE_CONTACT_SNAPSHOT_MISSING", "DEFLECTION", "HANDLING", "KEEPER_CONTACT", "CREDIT", "KEEPER_FACED")
         },
         "means": means,
         "average_calculator_inputs": {
@@ -149,6 +149,7 @@ def aggregate(records: list[dict], source_files: list[str]) -> dict:
             "join_key": "source_file+fixture_id+shot_id",
             "shots_with_input": sum("INPUT" in events for events in shots.values()),
             "shots_with_save_physics": sum("SAVE" in events for events in shots.values()),
+            "shots_with_body_save": sum("BODY_SAVE" in events for events in shots.values()),
             "shots_with_handling": sum("HANDLING" in events for events in shots.values()),
             "shots_with_keeper_contact": sum("KEEPER_CONTACT" in events for events in shots.values()),
             "shots_with_stat_credit": sum("CREDIT" in events for events in shots.values()),
@@ -178,6 +179,7 @@ def self_test() -> None:
     result = aggregate(records, ["self-test.log"])
     assert result["observation_counts"]["INPUT"] == 1
     assert result["observation_counts"]["SAVE"] == 2
+    assert result["observation_counts"]["BODY_SAVE"] == 1
     assert result["observation_counts"]["HANDLING"] == 2
     assert result["observation_counts"]["KEEPER_CONTACT"] == 1
     assert result["observation_counts"]["CREDIT"] == 1
@@ -199,6 +201,8 @@ def self_test() -> None:
     repeated_result = aggregate([row for row in repeated_id if row], ["batch.log"])
     assert repeated_result["average_calculator_inputs"]["save_and_handling_same_shots"]["matched_shot_count"] == 0
     assert repeated_result["shot_join_coverage"]["unique_shots"] == 2
+    assert result["shot_join_coverage"]["shots_with_body_save"] == 1
+    print("[PASS] KeeperBody observations are retained separately from SaveModel rolls")
     print("[PASS] keyed observations join by source_file+fixture_id+shot_id")
     print("[PASS] repeated shot IDs in different fixtures never cross-join")
     print("[PASS] numeric means exclude identifiers, booleans, missing and non-numeric values")
