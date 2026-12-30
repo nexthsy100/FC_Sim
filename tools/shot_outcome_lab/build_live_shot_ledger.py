@@ -403,7 +403,7 @@ def build_ledger(paths: list[Path]) -> dict:
                 "NO_TERMINAL_EVENT": "NO_KEYED_TERMINAL_EVENT_OBSERVED",
             }.get(terminal_state, "TERMINAL_STATE_DOES_NOT_PROVE_SHOT_OUTCOME")
         goalkeeper_required = actual_result in {
-            "GOAL", "SAVE", "GOALKEEPER_CONTROL_UNCLASSIFIED",
+            "GOAL", "SAVE", "GOALKEEPER_CONTROL",
         }
         identity_consistent = len(actual_keeper_ids) <= 1 and (
             not goalkeeper_required or bool(actual_keeper_ids)
