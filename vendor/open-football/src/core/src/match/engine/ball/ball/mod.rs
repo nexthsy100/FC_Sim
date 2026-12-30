@@ -527,6 +527,9 @@ pub struct Ball {
     /// Original strike key paired with the retained SaveModel snapshot.
     #[cfg(feature = "match-logs")]
     pub pending_save_observation_shot_id: Option<(u32, u64)>,
+    /// Committed keeper contact paired with the pending SaveModel snapshot.
+    #[cfg(feature = "match-logs")]
+    pub pending_save_contact_log: Option<String>,
 
     /// Last meaningful touch on the ball. Drives restart resolution
     /// (throw-ins, corners, goal kicks) and pass-origin metadata. Updated
@@ -1090,11 +1093,11 @@ impl Ball {
             result,
             centre: self.position,
         });
-        // Preserve the actual keeper action against the active shot key.
-        // This supplements the probability snapshot in SHOT_OUTCOME_HANDLING
-        // with the contact that the engine ultimately committed.
+        // Preserve the committed keeper action against the original SaveModel
+        // shot key. The credit phase re-emits this event if the live log stream
+        // drops the first line.
         #[cfg(feature = "match-logs")]
-        if self.census_shot_live {
+        {
             let action = match result {
                 KeeperResult::Catch => "CATCH",
                 KeeperResult::Scoop => "SCOOP",
@@ -1108,13 +1111,21 @@ impl Ball {
                 KeeperResult::Drop => "DROP",
                 KeeperResult::Lost => "LOST",
             };
-            match_log_info!(
-                "SHOT_OUTCOME_KEEPER_CONTACT shot_id={}:{} goalkeeper={} result={}",
-                self.last_shot_shooter_id.unwrap_or(0),
-                self.last_shot_struck_tick,
-                id,
-                action,
-            );
+            if let Some((shooter_id, struck_tick)) = self.pending_save_observation_shot_id {
+                self.pending_save_contact_log = Some(format!(
+                    "SHOT_OUTCOME_KEEPER_CONTACT shot_id={}:{} goalkeeper={} result={}",
+                    shooter_id, struck_tick, id, action,
+                ));
+            }
+            if self.census_shot_live {
+                match_log_info!(
+                    "SHOT_OUTCOME_KEEPER_CONTACT shot_id={}:{} goalkeeper={} result={}",
+                    self.last_shot_shooter_id.unwrap_or(0),
+                    self.last_shot_struck_tick,
+                    id,
+                    action,
+                );
+            }
         }
     }
 
