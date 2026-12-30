@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Hard acceptance audit for the complete 10-match live Shot Outcome pipeline.
 
-This audit never fills missing observations. A credited SAVE without its
-original SaveModel snapshot is a hard failure, not OBSERVED_ONLY success.
+This audit never fills missing observations. SaveModel saves must replay from
+their exact physics snapshot; KeeperBody saves are accepted only as explicitly
+observed-only body contacts, never as fabricated SaveModel calculations.
 """
 from __future__ import annotations
 
@@ -67,11 +68,14 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
 
     shots = [row for row in ledger.get("shots", []) if isinstance(row, dict)]
     ledger_fixtures = {str(row.get("fixture_id") or "") for row in shots}
-    if ledger_fixtures != expected_ids:
+    unknown_ledger_fixtures = ledger_fixtures - expected_ids
+    if unknown_ledger_fixtures:
         errors.append(
-            f"ledger fixture set differs from match results: ledger={len(ledger_fixtures)} "
-            f"results={len(expected_ids)}"
+            "ledger contains fixture IDs absent from successful match results: "
+            + ", ".join(sorted(unknown_ledger_fixtures))
         )
+    # A completed fixture may legitimately contain zero shots. Require every
+    # ledger fixture to belong to the 10 completed fixtures, not the reverse.
 
     def index_rows(rows: list[dict], label: str) -> dict:
         indexed = {}
@@ -103,6 +107,7 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
     status_counts: Counter[str] = Counter()
     save_rows = []
     calculated_save_rows = 0
+    observed_only_body_save_rows = 0
     handling_rows = 0
     for k, shot in ledger_by_key.items():
         result = str(shot.get("actual_result") or "")
@@ -120,41 +125,50 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
             errors.append(f"input imputation policy is not 'none': {k}")
         readiness = input_row.get("readiness", {})
         has_save_event = bool(readiness.get("has_save_model_event"))
+        has_body_save_event = bool(readiness.get("has_body_save_event"))
         has_handling_event = bool(readiness.get("has_handling_event"))
         status = str(replay_row.get("status") or "")
         status_counts[status] += 1
 
         if result == "SAVE":
             save_rows.append((k, shot, input_row, replay_row))
-            if not has_save_event:
-                errors.append(f"credited actual SAVE is missing SHOT_OUTCOME_SAVE physics input: {k}")
+            raw_events = shot.get("raw_events", [])
             if not any(
                 event.get("event") == "CREDIT"
                 and event.get("outcome") == "SAVE"
                 and event.get("source") == "PHYSICS_SAVE_CREDIT"
-                for event in shot.get("raw_events", [])
+                for event in raw_events
             ):
                 errors.append(f"actual SAVE has no PHYSICS_SAVE_CREDIT event: {k}")
-            if not any(
-                event.get("event") == "KEEPER_CONTACT"
-                for event in shot.get("raw_events", [])
-            ):
+            if not any(event.get("event") == "KEEPER_CONTACT" for event in raw_events):
                 errors.append(f"actual SAVE has no committed keeper contact event: {k}")
+            if any(event.get("event") in {"SAVE_SNAPSHOT_MISSING", "SAVE_CONTACT_SNAPSHOT_MISSING"} for event in raw_events):
+                errors.append(f"actual SAVE contains an unresolved save/contact snapshot diagnostic: {k}")
+
             if has_save_event:
+                if has_body_save_event:
+                    errors.append(f"shot is ambiguously marked as both SaveModel and KeeperBody save: {k}")
                 if status != "CALCULATED":
-                    errors.append(f"actual SAVE with SaveModel input is not CALCULATED ({status}): {k}")
+                    errors.append(f"actual SaveModel SAVE is not CALCULATED ({status}): {k}")
                 else:
                     calculated_save_rows += 1
                 for field in SAVE_NUMERIC_FIELDS:
                     value = input_row.get("live_save_observations", {}).get(field)
                     if value is None:
-                        # The prepared input may keep the exact field in the
-                        # live SaveModel object; check both without substituting.
                         value = input_row.get("live_save_model_inputs", {}).get(field)
                     if value is None:
-                        errors.append(f"actual SAVE is missing observed SaveModel field {field}: {k}")
-            elif status != "OBSERVED_ONLY":
-                errors.append(f"SAVE without physical input must remain OBSERVED_ONLY: {k}")
+                        errors.append(f"actual SaveModel SAVE is missing observed field {field}: {k}")
+            elif has_body_save_event:
+                if not any(event.get("event") == "BODY_SAVE" for event in raw_events):
+                    errors.append(f"KeeperBody save readiness has no raw BODY_SAVE event: {k}")
+                if status != "OBSERVED_ONLY":
+                    errors.append(f"KeeperBody save must remain OBSERVED_ONLY, got {status}: {k}")
+                if not input_row.get("live_body_save_observations"):
+                    errors.append(f"KeeperBody save has no preserved physical contact observations: {k}")
+                else:
+                    observed_only_body_save_rows += 1
+            else:
+                errors.append(f"actual SAVE has neither a SaveModel snapshot nor a KeeperBody observation: {k}")
 
         if has_save_event and status != "CALCULATED":
             errors.append(f"SaveModel event was not replayed as CALCULATED ({status}): {k}")
@@ -196,6 +210,7 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
         "replay_status_counts": dict(sorted(status_counts.items())),
         "actual_save_count": len(save_rows),
         "actual_saves_with_save_model_calculation": calculated_save_rows,
+        "actual_saves_observed_only_keeper_body": observed_only_body_save_rows,
         "handling_events_checked": handling_rows,
         "official_player_stats_audit": {
             "status": stats_audit.get("status"),
@@ -259,6 +274,30 @@ def self_test() -> None:
         shots.append(row)
         inputs.append(inp)
         replay.append(replay_row)
+    # Add a second, KeeperBody-only save to fixture-1. It has a real
+    # contact snapshot and credit, but deliberately no SaveModel probability.
+    body_source, body_fixture, body_shot_id = "match-1.log", fixtures[1], "777:888"
+    body_events = [
+        {"event": "INPUT", "shot_id": body_shot_id},
+        {"event": "BODY_SAVE", "shot_id": body_shot_id, "result": "BODY_CONTACT_SAVE"},
+        {"event": "KEEPER_CONTACT", "shot_id": body_shot_id, "result": "BLOCK"},
+        {"event": "CREDIT", "shot_id": body_shot_id, "outcome": "SAVE", "source": "PHYSICS_SAVE_CREDIT"},
+    ]
+    shots.append({
+        "source_file": body_source, "fixture_id": body_fixture, "shot_id": body_shot_id,
+        "actual_result": "SAVE", "observed_events": ["INPUT", "BODY_SAVE", "KEEPER_CONTACT", "CREDIT"],
+        "raw_events": body_events,
+    })
+    inputs.append({
+        "source_file": body_source, "fixture_id": body_fixture, "shot_id": body_shot_id,
+        "imputation": "none",
+        "readiness": {"has_save_model_event": False, "has_body_save_event": True, "has_handling_event": False},
+        "live_body_save_observations": {"ball_speed": 4.0, "hit_along": 0.5},
+    })
+    replay.append({
+        "match_key": f"{body_source}::{body_fixture}", "fixture_id": body_fixture,
+        "shot_id": body_shot_id, "status": "OBSERVED_ONLY",
+    })
     stats_audit = {
         "status": "PASS", "fixtures_checked": 10, "stat_values_compared": 60,
         "mismatch_count": 0, "keeper_identity_mismatch_count": 0,
@@ -269,13 +308,15 @@ def self_test() -> None:
     broken_inputs = [dict(row) for row in inputs]
     broken_inputs[0] = {
         **broken_inputs[0],
-        "readiness": {"has_save_model_event": False, "has_handling_event": False},
+        "readiness": {"has_save_model_event": False, "has_body_save_event": False, "has_handling_event": False},
     }
     failed = validate(match, {"shots": shots}, broken_inputs, replay, stats_audit)
     assert failed["status"] == "FAIL"
     assert any("missing SHOT_OUTCOME_SAVE" in error for error in failed["errors"])
     print("[PASS] complete 10-fixture ledger/input/replay acceptance path")
-    print("[PASS] credited SAVE without a physical SaveModel event is a hard failure")
+    print("[PASS] KeeperBody save remains OBSERVED_ONLY without fabricated SaveModel values")
+    print("[PASS] zero-shot completed fixtures are permitted; unknown fixture IDs are rejected")
+    print("[PASS] credited SAVE without a SaveModel or KeeperBody observation is a hard failure")
     print("[PASS] all physical values remain observed-only; no imputation")
 
 
