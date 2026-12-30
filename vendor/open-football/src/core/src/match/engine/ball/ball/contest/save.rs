@@ -1467,6 +1467,7 @@ impl Ball {
             #[cfg(feature = "match-logs")]
             {
                 self.pending_save_observation_log = None;
+                self.pending_save_observation_shot_id = None;
             }
             return;
         };
@@ -2100,6 +2101,10 @@ impl Ball {
         #[cfg(feature = "match-logs")]
         {
             self.pending_save_observation_log = Some(save_observation_log.clone());
+            self.pending_save_observation_shot_id = Some((
+                self.last_shot_shooter_id.unwrap_or(0),
+                self.last_shot_struck_tick,
+            ));
         }
         if physics_roll >= save_prob {
             // Beaten — but a ball he was in range of may still take a touch
