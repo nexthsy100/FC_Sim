@@ -9,6 +9,7 @@ on:
       - "vendor/open-football/src/core/src/match/engine/ball/ball/**"
       - "vendor/open-football/src/core/src/match/engine/ball/events.rs"
       - "vendor/open-football/src/core/src/match/engine/engine/run/**"
+      - "vendor/open-football/src/core/src/match/engine/tests/**"
       - "vendor/open-football/src/core/src/bin/shot_outcome_live_replay.rs"
       - "native/Cargo.toml"
       - "tools/shot_outcome_lab/**"
