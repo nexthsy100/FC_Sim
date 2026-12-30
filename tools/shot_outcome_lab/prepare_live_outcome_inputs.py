@@ -43,6 +43,13 @@ HANDLING_FIELDS = (
     "scaled_concentration", "scaled_punching", "scaled_strength",
     "scaled_reflexes", "skid", "appetite", "lapse_probability",
 )
+BODY_SAVE_GOALKEEPER_PROFILE_FIELDS = (
+    "goalkeeper_reflexes_raw", "goalkeeper_handling_raw",
+    "goalkeeper_one_on_ones_raw", "goalkeeper_aerial_reach_raw",
+    "goalkeeper_punching_raw", "goalkeeper_positioning_raw",
+    "goalkeeper_concentration_raw", "goalkeeper_agility_raw",
+    "goalkeeper_strength_raw",
+)
 SAVE_OBSERVATION_NUMERIC_FIELDS = (
     "goalkeeper_condition_pct", "goalkeeper_jadedness", "ball_speed",
     "ball_x", "ball_y", "ball_z", "goalkeeper_x", "goalkeeper_y",
@@ -135,8 +142,8 @@ def prepare_shot(shot: dict) -> dict:
             "minute", "ball_speed", "ball_x", "ball_y", "ball_z",
             "goalkeeper_x", "goalkeeper_y", "goalkeeper_z",
             "hit_x", "hit_y", "hit_z", "hit_along",
-            "scaled_handling", "goalkeeper_condition_pct",
-            "goalkeeper_jadedness",
+            "scaled_handling", *BODY_SAVE_GOALKEEPER_PROFILE_FIELDS,
+            "goalkeeper_condition_pct", "goalkeeper_jadedness",
         )
     } if body_save else None
     handling_inputs.update({
@@ -312,6 +319,11 @@ def prepare_shot(shot: dict) -> dict:
             name: number(save, name)
             for name in SAVE_GOALKEEPER_PROFILE_FIELDS
         } if save else None,
+        "goalkeeper_condition_pct_at_body_save": number(body_save, "goalkeeper_condition_pct"),
+        "goalkeeper_jadedness_at_body_save": number(body_save, "goalkeeper_jadedness"),
+        "goalkeeper_attributes_at_body_save": {
+            name: number(body_save, name) for name in BODY_SAVE_GOALKEEPER_PROFILE_FIELDS
+        } if body_save else None,
         "shot_profile": shot_profile,
         "live_save_model_inputs": save_inputs,
         "live_handling_inputs": handling_inputs if handling else None,
