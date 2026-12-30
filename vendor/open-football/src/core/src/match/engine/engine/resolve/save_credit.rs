@@ -38,8 +38,11 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         {
             let save_model_snapshot = field.ball.pending_save_observation_log.take();
             let body_save_snapshot = field.ball.pending_save_body_log.take();
-            let physics_result = save_model_snapshot.as_deref().and_then(|snapshot| {
-                snapshot.split_whitespace().find_map(|field| field.strip_prefix("result="))
+            let physics_contact_save = save_model_snapshot.as_deref().is_some_and(|snapshot| {
+                snapshot.split_whitespace().any(|field| field == "result=CONTACT_SAVE")
+            });
+            let physics_beaten = save_model_snapshot.as_deref().is_some_and(|snapshot| {
+                snapshot.split_whitespace().any(|field| field == "result=BEATEN")
             });
             if let Some(snapshot) = save_model_snapshot {
                 // Re-emit the exact SaveModel roll at credit delivery.
@@ -65,7 +68,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             let handling_snapshot = field.ball.pending_save_handling_log.take();
             if let Some(handling) = handling_snapshot {
                 match_log_info!("{}", handling);
-            } else if physics_result == Some("CONTACT_SAVE") {
+            } else if physics_contact_save {
                 if let Some((missing_shooter, missing_tick)) = observation_shot_id {
                     match_log_info!(
                         "SHOT_OUTCOME_HANDLING_SNAPSHOT_MISSING shot_id={}:{} shooter={} goalkeeper={} reason=NO_PENDING_HANDLING_OBSERVATION",
@@ -79,7 +82,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             let deflection_snapshot = field.ball.pending_save_deflection_log.take();
             if let Some(deflection) = deflection_snapshot {
                 match_log_info!("{}", deflection);
-            } else if physics_result == Some("BEATEN") {
+            } else if physics_beaten {
                 if let Some((missing_shooter, missing_tick)) = observation_shot_id {
                     match_log_info!(
                         "SHOT_OUTCOME_DEFLECTION_SNAPSHOT_MISSING shot_id={}:{} shooter={} goalkeeper={} reason=NO_PENDING_DEFLECTION_OBSERVATION",
