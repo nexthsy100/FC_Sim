@@ -51,6 +51,14 @@ def compare(ledger: dict, match_stats: dict) -> dict:
     goal_events_by_fixture: dict[str, list[dict]] = {}
     for event in ledger.get("goal_events", []):
         goal_events_by_fixture.setdefault(str(event.get("fixture_id") or "UNKNOWN_FIXTURE"), []).append(event)
+    known_fixture_ids = set(native_by_fixture)
+    for goal_fixture_id, events in goal_events_by_fixture.items():
+        if goal_fixture_id == "UNKNOWN_FIXTURE" or goal_fixture_id not in known_fixture_ids:
+            scoreline_resolution_errors.append({
+                "fixture_id": goal_fixture_id,
+                "reason": "GOAL_EVENT_FIXTURE_NOT_FOUND_IN_MATCH_RESULTS",
+                "event_count": len(events),
+            })
 
     for fixture in match_stats.get("fixtures", []):
         fixture_id = str(fixture.get("fixture_id") or "")
@@ -192,13 +200,16 @@ def compare(ledger: dict, match_stats: dict) -> dict:
         "derived_goal_score_by_fixture": derived_goal_score_by_fixture,
         "goal_event_counts": ledger.get("goal_event_counts", {}),
         "total_mismatch_count": (
-            len(mismatches) + len(keeper_identity_mismatches) + len(keeper_action_mismatches) + len(scoreline_mismatches)
+            len(mismatches) + len(keeper_identity_mismatches) + len(keeper_action_mismatches)
+            + len(scoreline_mismatches) + len(scoreline_resolution_errors)
         ),
         "source_policy": {
             "event_stats": "explicit shot outcome events only; no imputation",
             "native_stats": "Open Football PlayerMatchStats exported by native result",
             "sparse_native_rows": "an omitted player row means zero for exported tracked fields",
             "keeper_actions": "catch/punch/parry/spill counts remain separately available in the shot ledger",
+            "scoreline": "regular goals use scorer team_id; own goals credit the opposing team; goal_side is not used for score attribution",
+            "team_ids": "home_team_id and away_team_id are exported explicitly by the native fixture runner",
         },
     }
 
@@ -253,6 +264,16 @@ def self_test() -> None:
     result = compare(ledger, native)
     assert result["status"] == "INCOMPLETE"
     assert result["scoreline_resolution_error_count"] == 1
+    ledger["goal_events"].pop()
+    ledger["goal_events"].append({
+        "fixture_id": "fixture-not-in-results", "event": "GOAL", "scorer_id": "10",
+    })
+    result = compare(ledger, native)
+    assert result["status"] == "INCOMPLETE"
+    assert any(
+        error["reason"] == "GOAL_EVENT_FIXTURE_NOT_FOUND_IN_MATCH_RESULTS"
+        for error in result["scoreline_resolution_errors"]
+    )
     ledger["goal_events"].pop()
 
     ledger["shots"] = [{
