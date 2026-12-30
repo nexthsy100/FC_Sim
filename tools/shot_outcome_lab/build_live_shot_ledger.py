@@ -117,7 +117,14 @@ def keeper_action(result: str | None) -> str | None:
 def keeper_actions_consistent(handling_result: str | None, contact_result: str | None) -> bool:
     handling_action = keeper_action(handling_result)
     contact_action = keeper_action(contact_result)
-    return not (handling_action and contact_action and handling_action != contact_action)
+    if not handling_action or not contact_action:
+        return True
+    # Handling records the outcome of the keeper's hands model, while
+    # Keeper Contact records the committed physical touch. A safe parry
+    # may be implemented as a fingertip TIP; these are compatible labels.
+    if {handling_action, contact_action} == {"PARRY", "TIP"}:
+        return True
+    return handling_action == contact_action
 
 
 def keeper_contact_observed_after_handling(handling_events: list[dict], contact_events: list[dict]) -> bool:
@@ -236,6 +243,12 @@ def build_ledger(paths: list[Path]) -> dict:
         tuple(int(part) if part.isdigit() else part for part in item[2].split(":")),
     )):
         events = by_shot[(source_file, fixture_id, shot_id)]
+        # FATE is a lifecycle observation, not proof that a shot occurred.
+        # Do not create shot-ledger rows from FATE-only groups (including
+        # idle-ball 0:0 records). Keep FATE attached when a real shot event
+        # such as INPUT, SAVE, MISS, BLOCK or a stat credit establishes it.
+        if not any(event["event"] != "FATE" for event in events):
+            continue
         inputs = next((e for e in events if e["event"] == "INPUT"), {})
         saves = [e for e in events if e["event"] == "SAVE"]
         handling = [e for e in events if e["event"] == "HANDLING"]
@@ -408,6 +421,9 @@ def self_test() -> None:
     assert keeper_actions_consistent("HELD", "CATCH")
     assert not keeper_actions_consistent("HELD", "DROP")
     assert keeper_actions_consistent("SAFE_PARRY", "PARRY")
+    assert keeper_actions_consistent("SAFE_PARRY", "TIP")
+    assert keeper_actions_consistent("TIP", "SAFE_PARRY")
+    assert not keeper_actions_consistent("SAFE_PARRY", "DROP")
     assert keeper_contact_observed_after_handling([], [])
     assert not keeper_contact_observed_after_handling([{"event": "HANDLING"}], [])
     assert keeper_contact_observed_after_handling([{"event": "HANDLING"}], [{"event": "KEEPER_CONTACT"}])
@@ -472,6 +488,16 @@ def self_test() -> None:
         assert multi_match["player_outcome_statistics_by_fixture"]["fixture-1"]["10"]["goals"] == 1
         assert multi_match["player_outcome_statistics_by_fixture"]["fixture-1"]["10"]["shots_on_target"] == 1
         assert multi_match["player_outcome_statistics_by_fixture"]["fixture-1"]["90"]["shots_faced"] == 1
+        # FATE-only groups are not shots and must not inflate the ledger.
+        fate_only = Path(directory) / "fate_only.txt"
+        fate_only.write_text(
+            "[FC_Sim][MatchSetup] fixture_id=fixture-fate\\n"
+            "SHOT_OUTCOME_FATE shot_id=0:0 shooter=0 tick=500 outcome=out_of_play\\n"
+            "SHOT_OUTCOME_FATE shot_id=10:100 shooter=10 tick=600 outcome=goal\\n",
+            encoding="utf-8",
+        )
+        fate_filtered = build_ledger([fate_only])
+        assert fate_filtered["shot_count"] == 0
         fixture_2_shot = next(shot for shot in multi_match["shots"] if shot["fixture_id"] == "fixture-2")
         assert fixture_2_shot["goalkeeper_identity_consistent"] is False
     print("[PASS] shot events joined by source_file+fixture_id+shot_id")
