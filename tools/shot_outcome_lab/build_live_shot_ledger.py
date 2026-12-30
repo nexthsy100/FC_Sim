@@ -247,10 +247,19 @@ def build_ledger(paths: list[Path]) -> dict:
         handling_goalkeeper_id = handling_event.get("goalkeeper") or None
         contact_goalkeeper_id = contact_event.get("goalkeeper") or None
         strike_goalkeeper_id = inputs.get("goalkeeper_at_strike")
+        credit_goalkeeper_ids = [
+            event.get("goalkeeper") for event in credits
+            if event.get("goalkeeper") not in (None, "", "0")
+        ]
+        faced_goalkeeper_ids = [
+            event.get("goalkeeper") for event in keeper_faced
+            if event.get("goalkeeper") not in (None, "", "0")
+        ]
         actual_keeper_ids = {
             value for value in (
                 save_goalkeeper_id, handling_goalkeeper_id,
                 contact_goalkeeper_id, strike_goalkeeper_id,
+                *credit_goalkeeper_ids, *faced_goalkeeper_ids,
             ) if value not in (None, "", "0")
         }
         identity_consistent = len(actual_keeper_ids) <= 1
@@ -273,6 +282,8 @@ def build_ledger(paths: list[Path]) -> dict:
             "save_goalkeeper_id": save_goalkeeper_id,
             "handling_goalkeeper_id": handling_goalkeeper_id,
             "contact_goalkeeper_id": contact_goalkeeper_id,
+            "credit_goalkeeper_ids": credit_goalkeeper_ids,
+            "goalkeeper_faced_credit_ids": faced_goalkeeper_ids,
             "goalkeeper_identity_consistent": identity_consistent,
             "keeper_action_consistent": keeper_action_consistent,
             "blocker_id": block.get("blocker"),
