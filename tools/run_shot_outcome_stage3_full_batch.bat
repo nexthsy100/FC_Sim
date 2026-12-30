@@ -21,8 +21,8 @@ if errorlevel 1 (
 call tools\run_shot_outcome_live_validation.bat 10
 if errorlevel 1 (
   echo [FAIL] SECOND_10_FIXTURES
-  echo EXIT_CODE=%ERRORLEVEL%
-  exit /b %ERRORLEVEL%
+  echo EXIT_CODE=!ERRORLEVEL!
+  exit /b !ERRORLEVEL!
 )
 
 echo.
