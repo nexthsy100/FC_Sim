@@ -120,6 +120,7 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
     calculated_save_rows = 0
     observed_only_body_save_rows = 0
     keeper_body_save_rows = 0
+    deflection_save_rows = 0
     handling_rows = 0
     for k, shot in ledger_by_key.items():
         result = str(shot.get("actual_result") or "")
@@ -182,10 +183,36 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
                         errors.append(f"raw KeeperBody event is missing contact/profile field {field}: {k}")
             if has_save_event:
                 save_result = str(input_row.get("live_save_observations", {}).get("result") or "")
-                if has_body_save_event and save_result != "BEATEN":
-                    errors.append(f"SaveModel and KeeperBody evidence coexist but SaveModel result is not BEATEN ({save_result}): {k}")
-                if not has_body_save_event and save_result != "CONTACT_SAVE":
-                    errors.append(f"credited SaveModel SAVE has no successful SaveModel result or KeeperBody follow-up (result={save_result}): {k}")
+                handling_result = str(input_row.get("live_handling_inputs", {}).get("result") or "")
+                deflection_saved = any(
+                    event.get("event") == "DEFLECTION" and event.get("result") == "DEFLECTED"
+                    for event in raw_events
+                )
+                contact_result = str(contact_event.get("result") or "").upper()
+                if has_body_save_event:
+                    valid_body_followup = (
+                        save_result == "BEATEN"
+                        or (save_result == "CONTACT_SAVE" and handling_result == "HOWLER")
+                    )
+                    if not valid_body_followup:
+                        errors.append(
+                            f"SaveModel and KeeperBody evidence have incompatible results "
+                            f"(save={save_result}, handling={handling_result}): {k}"
+                        )
+                elif save_result == "CONTACT_SAVE":
+                    if not has_handling_event:
+                        errors.append(f"SaveModel CONTACT_SAVE has no handling decision event: {k}")
+                    if handling_result == "HOWLER":
+                        errors.append(f"SaveModel HOWLER has no subsequent KeeperBody save evidence: {k}")
+                elif save_result == "BEATEN":
+                    if not deflection_saved or contact_result != "TIP":
+                        errors.append(
+                            f"SaveModel BEATEN credit has no committed deflection-save evidence: {k}"
+                        )
+                    else:
+                        deflection_save_rows += 1
+                else:
+                    errors.append(f"credited SaveModel SAVE has unsupported physics result {save_result!r}: {k}")
                 if status != "CALCULATED":
                     errors.append(f"actual SaveModel SAVE is not CALCULATED ({status}): {k}")
                 else:
@@ -245,6 +272,7 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
         "actual_save_count": len(save_rows),
         "actual_saves_with_save_model_calculation": calculated_save_rows,
         "actual_saves_with_keeper_body_contact": keeper_body_save_rows,
+        "actual_saves_with_deflection_credit": deflection_save_rows,
         "actual_saves_observed_only_keeper_body": observed_only_body_save_rows,
         "handling_events_checked": handling_rows,
         "official_player_stats_audit": {
