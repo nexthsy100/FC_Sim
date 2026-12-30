@@ -5,6 +5,7 @@ use crate::FormationFamiliarity;
 use crate::r#match::engine::substitution::substitutions::Substitutions;
 use crate::r#match::engine::engine::run::shootout::Shootout;
 use crate::r#match::BallZone;
+use crate::r#match::events::EventCollection;
 use crate::r#match::CompetitionKind;
 #[cfg(feature = "match-logs")]
 use crate::r#match::TransitionGraph;
@@ -24,6 +25,9 @@ const BASE_TACTICAL_INTERVAL_TICKS: u32 = 25;
 const TRANSITION_TACTICAL_INTERVAL_TICKS: u32 = 10;
 /// How long a possession / score / zone swing keeps the fast cadence.
 const TRANSITION_WINDOW_TICKS: u32 = 40;
+/// A shot released before the final whistle is allowed to reach a terminal state.
+/// The ball's own fate census times out after 400 physics ticks.
+const PERIOD_END_SHOT_DRAIN_MAX_TICKS: usize = 401;
 
 impl<const W: usize, const H: usize> FootballEngine<W, H> {
     pub fn new() -> Self {
@@ -723,7 +727,12 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
 
     /// Close the period: record stoppage time, then settle a goal that was
     /// still in the net or a substitute still walking.
-    fn finish_play_period(field: &mut MatchField, context: &mut MatchContext) {
+    fn finish_play_period(
+        field: &mut MatchField,
+        context: &mut MatchContext,
+        match_data: &mut ResultMatchPositionData,
+        tick_ctx: &mut GameTickContext,
+    ) {
         let (period, length) = match context.state.match_state {
             MatchState::FirstHalf => (PeriodKind::FirstHalf, MATCH_HALF_TIME_MS),
             MatchState::SecondHalf => (PeriodKind::SecondHalf, MATCH_HALF_TIME_MS),
@@ -733,10 +742,38 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             .tally
             .note_added_time(period, context.time.time.saturating_sub(length));
 
-        // The whistle can go while the ball is still in the net, or while two
-        // men are still walking across the touchline. Settle both before the
-        // period boundary runs its own resets, so nothing downstream sees a
-        // half-processed goal or a substitute standing in the run-off.
+        // Finish a shot that was released before the whistle instead of
+        // dropping it at the period boundary. Only the committed ball flight
+        // and the keeper's normal light-tick response continue; no new player
+        // decisions or match-clock time are advanced.
+        if field.ball.cached_shot_target.is_some() {
+            let mut events = EventCollection::with_capacity(10);
+            let mut drained = 0usize;
+            while field.ball.cached_shot_target.is_some()
+                && field.ball.awaiting_restart.is_none()
+                && field.ball.current_owner.is_none()
+                && field.ball.in_net.is_none()
+                && drained < PERIOD_END_SHOT_DRAIN_MAX_TICKS
+            {
+                context.note_simulation_step();
+                Self::game_tick_light(field, context, match_data, tick_ctx, &mut events);
+                drained += 1;
+            }
+            #[cfg(feature = "match-logs")]
+            if field.ball.cached_shot_target.is_some()
+                && field.ball.awaiting_restart.is_none()
+                && field.ball.current_owner.is_none()
+                && field.ball.in_net.is_none()
+            {
+                match_log_info!(
+                    "SHOT_OUTCOME_PERIOD_END_DRAIN_EXHAUSTED tick={} drained_ticks={} match_time_ms={}",
+                    context.current_tick(),
+                    drained,
+                    context.total_match_time,
+                );
+            }
+        }
+
         GoalSequence::finish(field, context);
         SubstitutionBreak::finish_window(field, context);
     }
@@ -862,7 +899,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             }
 
             if processed < tick_budget {
-                FootballEngine::<W, H>::finish_play_period(field, context);
+                FootballEngine::<W, H>::finish_play_period(field, context, match_data, &mut state.tick_ctx);
                 self.state = None;
                 return true;
             }
