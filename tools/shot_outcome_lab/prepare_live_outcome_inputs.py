@@ -347,7 +347,13 @@ def self_test() -> None:
         "goalkeeper_at_strike": "90", "minute": "12",
         "shot_type": "FootOpenPlay", "distance": "88.0",
         "condition_pct": "0.91", "goalkeeper_condition_pct": "0.82",
-        "goalkeeper_jadedness": "0.12", "has_clear_shot": "true", "gk_distance": "Some(90)", "shot_clarity": "0.8",
+        "goalkeeper_jadedness": "0.12",
+        "goalkeeper_reflexes_raw": "17", "goalkeeper_handling_raw": "16",
+        "goalkeeper_one_on_ones_raw": "15", "goalkeeper_aerial_reach_raw": "14",
+        "goalkeeper_punching_raw": "13", "goalkeeper_positioning_raw": "16",
+        "goalkeeper_concentration_raw": "17", "goalkeeper_agility_raw": "15",
+        "goalkeeper_strength_raw": "14",
+        "has_clear_shot": "true", "gk_distance": "Some(90)", "shot_clarity": "0.8",
         **profile,
     }
     save = {
@@ -380,6 +386,8 @@ def self_test() -> None:
     assert row["readiness"]["ready_for_handling_audit"]
     assert row["shot_profile"]["composure_skill"] == 0.5
     assert row["live_shot_context"]["gk_distance"] == 90.0
+    assert row["goalkeeper_attributes_at_strike"]["reflexes_raw"] == 17.0
+    assert row["goalkeeper_attributes_at_strike"]["handling_raw"] == 16.0
     assert row["live_save_observations"]["ball_speed"] == 3.2
     assert row["live_save_observations"]["reach_gap"] == 2.0
     assert row["live_save_observations"]["on_frame"] is True
