@@ -343,7 +343,6 @@ def build_ledger(paths: list[Path]) -> dict:
             "shot_fate": fate.get("outcome"),
             "keeper_contact_observed": bool(contacts),
             "save_model_observed": bool(saves),
-            "body_save_observed": bool(body_saves),
             "save_model_result": save.get("result"),
             "miss_type": miss.get("miss_type"),
             "observed_events": [event["event"] for event in events],
