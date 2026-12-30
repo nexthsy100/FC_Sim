@@ -40,9 +40,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
                 // Re-emit the exact save-path observation at credit delivery.
                 // It retains the original shot key and values, never a reconstruction.
                 match_log_info!("{}", snapshot);
-            } else {
-                let (missing_shooter, missing_tick) = observation_shot_id
-                    .unwrap_or((shooter_id, field.ball.last_shot_struck_tick));
+            } else if let Some((missing_shooter, missing_tick)) = observation_shot_id {
                 match_log_info!(
                     "SHOT_OUTCOME_SAVE_SNAPSHOT_MISSING shot_id={}:{} shooter={} goalkeeper={} reason=NO_PENDING_PHYSICS_SNAPSHOT",
                     missing_shooter,
@@ -50,16 +48,27 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
                     shooter_id,
                     keeper_id,
                 );
+            } else {
+                // Do not invent a shot key from reset dead-ball metadata.
+                match_log_info!(
+                    "SHOT_OUTCOME_SAVE_SNAPSHOT_MISSING shooter={} goalkeeper={} reason=NO_PENDING_PHYSICS_SNAPSHOT shot_key=UNAVAILABLE",
+                    shooter_id,
+                    keeper_id,
+                );
             }
             if let Some(contact) = field.ball.pending_save_contact_log.take() {
                 match_log_info!("{}", contact);
-            } else {
-                let (missing_shooter, missing_tick) = observation_shot_id
-                    .unwrap_or((shooter_id, field.ball.last_shot_struck_tick));
+            } else if let Some((missing_shooter, missing_tick)) = observation_shot_id {
                 match_log_info!(
                     "SHOT_OUTCOME_SAVE_CONTACT_SNAPSHOT_MISSING shot_id={}:{} shooter={} goalkeeper={} reason=NO_PENDING_KEEPER_CONTACT",
                     missing_shooter,
                     missing_tick,
+                    shooter_id,
+                    keeper_id,
+                );
+            } else {
+                match_log_info!(
+                    "SHOT_OUTCOME_SAVE_CONTACT_SNAPSHOT_MISSING shooter={} goalkeeper={} reason=NO_PENDING_KEEPER_CONTACT shot_key=UNAVAILABLE",
                     shooter_id,
                     keeper_id,
                 );
@@ -113,17 +122,23 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         field.players[shooter_idx].memory.credit_shot_on_target();
         #[cfg(feature = "match-logs")]
         {
-            let (shot_shooter_id, shot_tick) = observation_shot_id.unwrap_or((
-                field.ball.last_shot_shooter_id.unwrap_or(shooter_id),
-                field.ball.last_shot_struck_tick,
-            ));
-            match_log_info!(
-                "SHOT_OUTCOME_CREDIT shot_id={}:{} shooter={} goalkeeper={} outcome=SAVE source=PHYSICS_SAVE_CREDIT",
-                shot_shooter_id,
-                shot_tick,
-                shooter_id,
-                keeper_id,
-            );
+            if let Some((shot_shooter_id, shot_tick)) = observation_shot_id {
+                match_log_info!(
+                    "SHOT_OUTCOME_CREDIT shot_id={}:{} shooter={} goalkeeper={} outcome=SAVE source=PHYSICS_SAVE_CREDIT",
+                    shot_shooter_id,
+                    shot_tick,
+                    shooter_id,
+                    keeper_id,
+                );
+            } else {
+                // The stat credit still happened, but without the original
+                // strike key it must not be joined to a guessed shot.
+                match_log_info!(
+                    "SHOT_OUTCOME_CREDIT_KEY_MISSING shooter={} goalkeeper={} outcome=SAVE source=PHYSICS_SAVE_CREDIT",
+                    shooter_id,
+                    keeper_id,
+                );
+            }
         }
         if shot_xg >= Self::BIG_SAVE_XGOT {
             context.psychology.record_positive(
