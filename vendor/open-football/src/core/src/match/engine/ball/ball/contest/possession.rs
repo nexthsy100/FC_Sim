@@ -325,6 +325,14 @@ impl Ball {
         #[cfg(feature = "match-logs")]
         {
             self.last_shot_struck_dist = 0.0;
+            if self.pending_save_credit.is_none() {
+                self.pending_save_observation_log = None;
+                self.pending_save_body_log = None;
+                self.pending_save_observation_shot_id = None;
+                self.pending_save_handling_log = None;
+                self.pending_save_deflection_log = None;
+                self.pending_save_contact_log = None;
+            }
         }
     }
 
