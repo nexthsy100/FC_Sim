@@ -155,6 +155,17 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
                 errors.append(f"actual SAVE has no PHYSICS_SAVE_CREDIT event: {k}")
             if not any(event.get("event") == "KEEPER_CONTACT" for event in raw_events):
                 errors.append(f"actual SAVE has no committed keeper contact event: {k}")
+            save_path_events = [event for event in raw_events if event.get("event") == "SAVE_PATH"]
+            if len(save_path_events) != 1:
+                errors.append(f"actual SAVE must have exactly one keyed SAVE_PATH event, found {len(save_path_events)}: {k}")
+            elif save_path_events[-1].get("path") not in {"SAVE_MODEL", "KEEPER_BODY", "SAVE_MODEL_PLUS_KEEPER_BODY"}:
+                errors.append(f"actual SAVE has unclassified/unsupported save path {save_path_events[-1].get('path')!r}: {k}")
+            elif (
+                str(save_path_events[-1].get("save_model_snapshot", "")).lower() != str(has_save_event).lower()
+                or str(save_path_events[-1].get("body_save_snapshot", "")).lower() != str(has_body_save_event).lower()
+                or str(save_path_events[-1].get("contact_snapshot", "")).lower() != str(any(event.get("event") == "KEEPER_CONTACT" for event in raw_events)).lower()
+            ):
+                errors.append(f"SAVE_PATH snapshot flags disagree with keyed raw events: {k}")
             if any(event.get("event") in {"SAVE_SNAPSHOT_MISSING", "SAVE_CONTACT_SNAPSHOT_MISSING", "HANDLING_SNAPSHOT_MISSING", "DEFLECTION_SNAPSHOT_MISSING"} for event in raw_events):
                 errors.append(f"actual SAVE contains an unresolved save/contact snapshot diagnostic: {k}")
 
@@ -273,6 +284,11 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
             if status == "CALCULATED" and replay_row.get("handling_probability_match") is not True:
                 errors.append(f"handling probability comparison failed: {k}")
 
+    if ledger.get("unkeyed_save_path_diagnostics"):
+        errors.append(
+            f"unkeyed credited-save path diagnostics={len(ledger['unkeyed_save_path_diagnostics'])}; "
+            "cannot safely join them to a shot"
+        )
     if not shots:
         errors.append("ledger contains no shot rows")
     if len(inputs) != len(shots):
@@ -362,9 +378,10 @@ def self_test() -> None:
                 {"event": "SAVE", "result": "CONTACT_SAVE"},
                 {"event": "HANDLING", "result": "HELD"},
                 {"event": "KEEPER_CONTACT", "result": "CATCH"},
+                {"event": "SAVE_PATH", "path": "SAVE_MODEL", "save_model_snapshot": "true", "body_save_snapshot": "false", "contact_snapshot": "true"},
                 {"event": "CREDIT", "outcome": "SAVE", "source": "PHYSICS_SAVE_CREDIT"},
             ])
-            row["observed_events"].extend(["SAVE", "HANDLING", "KEEPER_CONTACT", "CREDIT"])
+            row["observed_events"].extend(["SAVE", "HANDLING", "KEEPER_CONTACT", "SAVE_PATH", "CREDIT"])
         shots.append(row)
         inputs.append(inp)
         replay.append(replay_row)
@@ -375,12 +392,13 @@ def self_test() -> None:
         {"event": "INPUT", "shot_id": body_shot_id},
         {"event": "BODY_SAVE", "shot_id": body_shot_id, "shooter": "777", "goalkeeper": "90", "on_frame": "true", "result": "BODY_CONTACT_SAVE", **{name: "0.5" for name in BODY_SAVE_NUMERIC_FIELDS}},
         {"event": "KEEPER_CONTACT", "shot_id": body_shot_id, "goalkeeper": "90", "result": "BLOCK"},
+        {"event": "SAVE_PATH", "shot_id": body_shot_id, "path": "KEEPER_BODY", "save_model_snapshot": "false", "body_save_snapshot": "true", "contact_snapshot": "true"},
         {"event": "CREDIT", "shot_id": body_shot_id, "outcome": "SAVE", "source": "PHYSICS_SAVE_CREDIT"},
     ]
     shots.append({
         "source_file": body_source, "fixture_id": body_fixture, "shot_id": body_shot_id,
         "shooter_id": "777", "goalkeeper_id": "90",
-        "actual_result": "SAVE", "observed_events": ["INPUT", "BODY_SAVE", "KEEPER_CONTACT", "CREDIT"],
+        "actual_result": "SAVE", "observed_events": ["INPUT", "BODY_SAVE", "KEEPER_CONTACT", "SAVE_PATH", "CREDIT"],
         "raw_events": body_events,
     })
     inputs.append({
@@ -405,12 +423,13 @@ def self_test() -> None:
         {"event": "DEFLECTION", "shot_id": mixed_shot_id, "probability": "0.2", "roll": "0.8", "result": "NO_DEFLECTION"},
         {"event": "BODY_SAVE", "shot_id": mixed_shot_id, "shooter": "889", "goalkeeper": "91", "on_frame": "true", "result": "BODY_CONTACT_SAVE", **{name: "0.5" for name in BODY_SAVE_NUMERIC_FIELDS}},
         {"event": "KEEPER_CONTACT", "shot_id": mixed_shot_id, "goalkeeper": "91", "result": "BLOCK"},
+        {"event": "SAVE_PATH", "shot_id": mixed_shot_id, "path": "SAVE_MODEL_PLUS_KEEPER_BODY", "save_model_snapshot": "true", "body_save_snapshot": "true", "contact_snapshot": "true"},
         {"event": "CREDIT", "shot_id": mixed_shot_id, "outcome": "SAVE", "source": "PHYSICS_SAVE_CREDIT"},
     ]
     shots.append({
         "source_file": mixed_source, "fixture_id": mixed_fixture, "shot_id": mixed_shot_id,
         "shooter_id": "889", "goalkeeper_id": "91",
-        "actual_result": "SAVE", "observed_events": ["INPUT", "SAVE", "DEFLECTION", "BODY_SAVE", "KEEPER_CONTACT", "CREDIT"],
+        "actual_result": "SAVE", "observed_events": ["INPUT", "SAVE", "DEFLECTION", "BODY_SAVE", "KEEPER_CONTACT", "SAVE_PATH", "CREDIT"],
         "raw_events": mixed_events,
     })
     inputs.append({
@@ -437,12 +456,13 @@ def self_test() -> None:
         {"event": "SAVE", "shot_id": deflect_shot_id, "result": "BEATEN"},
         {"event": "DEFLECTION", "shot_id": deflect_shot_id, "result": "DEFLECTED"},
         {"event": "KEEPER_CONTACT", "shot_id": deflect_shot_id, "goalkeeper": "92", "result": "TIP"},
+        {"event": "SAVE_PATH", "shot_id": deflect_shot_id, "path": "SAVE_MODEL", "save_model_snapshot": "true", "body_save_snapshot": "false", "contact_snapshot": "true"},
         {"event": "CREDIT", "shot_id": deflect_shot_id, "outcome": "SAVE", "source": "PHYSICS_SAVE_CREDIT"},
     ]
     shots.append({
         "source_file": deflect_source, "fixture_id": deflect_fixture, "shot_id": deflect_shot_id,
         "shooter_id": "990", "goalkeeper_id": "92", "actual_result": "SAVE",
-        "observed_events": ["INPUT", "SAVE", "DEFLECTION", "KEEPER_CONTACT", "CREDIT"],
+        "observed_events": ["INPUT", "SAVE", "DEFLECTION", "KEEPER_CONTACT", "SAVE_PATH", "CREDIT"],
         "raw_events": deflect_events,
     })
     inputs.append({
@@ -480,6 +500,11 @@ def self_test() -> None:
     failed = validate(match, {"shots": shots}, broken_inputs, replay, stats_audit)
     assert failed["status"] == "FAIL"
     assert any("neither a SaveModel snapshot nor a KeeperBody observation" in error for error in failed["errors"])
+    no_path_shots = [dict(row) for row in shots]
+    no_path_shots[0] = {**no_path_shots[0], "raw_events": [event for event in no_path_shots[0]["raw_events"] if event.get("event") != "SAVE_PATH"]}
+    no_path_result = validate(match, {"shots": no_path_shots}, inputs, replay, stats_audit)
+    assert any("exactly one keyed SAVE_PATH" in error for error in no_path_result["errors"])
+    print("[PASS] every credited SAVE requires one keyed, classified physical save path")
     print("[PASS] complete 10-fixture ledger/input/replay acceptance path")
     print("[PASS] KeeperBody save remains OBSERVED_ONLY without fabricated SaveModel values")
     print("[PASS] zero-shot completed fixtures are permitted; unknown fixture IDs are rejected")
