@@ -32,6 +32,20 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         // mismatch guard is defence in depth against any accidental
         // same-team shooter — deflections through the save handler
         // should already have been filtered upstream.
+        #[cfg(feature = "match-logs")]
+        {
+            if let Some(snapshot) = field.ball.pending_save_observation_log.take() {
+                // Re-emit the exact physics snapshot at credit delivery. This
+                // is the original shot key and values, never a reconstruction.
+                match_log_info!("{}", snapshot);
+            } else {
+                match_log_info!(
+                    "SHOT_OUTCOME_SAVE_SNAPSHOT_MISSING shooter={} goalkeeper={} reason=NO_PENDING_PHYSICS_SNAPSHOT",
+                    shooter_id,
+                    keeper_id,
+                );
+            }
+        }
         let Some((keeper_idx, shooter_idx)) = field.two_player_indices(keeper_id, shooter_id)
         else {
             #[cfg(feature = "match-logs")]
