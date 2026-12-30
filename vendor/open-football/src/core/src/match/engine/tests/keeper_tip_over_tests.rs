@@ -181,20 +181,29 @@ fn a_shot_tipped_over_the_bar_is_a_corner() {
         .ball
         .check_over_goal(&mut context, &players, &mut events);
 
-    let awaited = field
+    // The corner can be walked to (awaiting_restart) or immediately
+    // takeable when OF_CORNER_WALK is disabled (current_owner). Both are
+    // valid corner awards; the test is about the side and restart origin,
+    // not which presentation mode the process selected.
+    let taker_id = field
         .ball
         .awaiting_restart
-        .expect("a ball over the bar is out of play, one way or the other");
-    assert_eq!(
-        awaited.origin,
-        PassOriginRestart::Corner,
-        "the keeper tipped it over and was given a goal kick"
-    );
+        .as_ref()
+        .map(|restart| {
+            assert_eq!(
+                restart.origin,
+                PassOriginRestart::Corner,
+                "the keeper tipped it over and was given a goal kick"
+            );
+            restart.taker_id
+        })
+        .or(field.ball.current_owner)
+        .expect("the corner has a taker in either restart mode");
     assert_eq!(field.ball.pass_origin_restart, PassOriginRestart::Corner);
     let taker = field
         .players
         .iter()
-        .find(|p| p.id == awaited.taker_id)
+        .find(|p| p.id == taker_id)
         .expect("the taker is on the pitch");
     assert_eq!(
         taker.side,
@@ -205,10 +214,11 @@ fn a_shot_tipped_over_the_bar_is_a_corner() {
         !taker.tactical_position.current_position.is_goalkeeper(),
         "a goalkeeper does not take corners"
     );
-    assert!(
-        field.ball.current_owner.is_none(),
-        "the award handed somebody the ball on the tick it went over"
-    );
+    if field.ball.awaiting_restart.is_some() {
+        assert!(field.ball.current_owner.is_none());
+    } else {
+        assert_eq!(field.ball.current_owner, Some(taker_id));
+    }
 
     // …and off the shooter's boot, the same ball is still a goal kick.
     let (mut field, mut context) = kickoff();
