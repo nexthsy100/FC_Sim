@@ -36,10 +36,15 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         let observation_shot_id = field.ball.pending_save_observation_shot_id.take();
         #[cfg(feature = "match-logs")]
         {
-            if let Some(snapshot) = field.ball.pending_save_observation_log.take() {
+            let save_model_snapshot = field.ball.pending_save_observation_log.take();
+            let body_save_snapshot = field.ball.pending_save_body_log.take();
+            let physics_result = save_model_snapshot.as_deref().and_then(|snapshot| {
+                snapshot.split_whitespace().find_map(|field| field.strip_prefix("result="))
+            });
+            if let Some(snapshot) = save_model_snapshot {
                 // Re-emit the exact SaveModel roll at credit delivery.
                 match_log_info!("{}", snapshot);
-            } else if field.ball.pending_save_body_log.is_none() {
+            } else if body_save_snapshot.is_none() {
                 if let Some((missing_shooter, missing_tick)) = observation_shot_id {
                     match_log_info!(
                         "SHOT_OUTCOME_SAVE_SNAPSHOT_MISSING shot_id={}:{} shooter={} goalkeeper={} reason=NO_PENDING_PHYSICS_SNAPSHOT",
@@ -57,13 +62,35 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
                     );
                 }
             }
-            if let Some(handling) = field.ball.pending_save_handling_log.take() {
+            let handling_snapshot = field.ball.pending_save_handling_log.take();
+            if let Some(handling) = handling_snapshot {
                 match_log_info!("{}", handling);
+            } else if physics_result == Some("CONTACT_SAVE") {
+                if let Some((missing_shooter, missing_tick)) = observation_shot_id {
+                    match_log_info!(
+                        "SHOT_OUTCOME_HANDLING_SNAPSHOT_MISSING shot_id={}:{} shooter={} goalkeeper={} reason=NO_PENDING_HANDLING_OBSERVATION",
+                        missing_shooter,
+                        missing_tick,
+                        shooter_id,
+                        keeper_id,
+                    );
+                }
             }
-            if let Some(deflection) = field.ball.pending_save_deflection_log.take() {
+            let deflection_snapshot = field.ball.pending_save_deflection_log.take();
+            if let Some(deflection) = deflection_snapshot {
                 match_log_info!("{}", deflection);
+            } else if physics_result == Some("BEATEN") {
+                if let Some((missing_shooter, missing_tick)) = observation_shot_id {
+                    match_log_info!(
+                        "SHOT_OUTCOME_DEFLECTION_SNAPSHOT_MISSING shot_id={}:{} shooter={} goalkeeper={} reason=NO_PENDING_DEFLECTION_OBSERVATION",
+                        missing_shooter,
+                        missing_tick,
+                        shooter_id,
+                        keeper_id,
+                    );
+                }
             }
-            if let Some(body) = field.ball.pending_save_body_log.take() {
+            if let Some(body) = body_save_snapshot {
                 match_log_info!("{}", body);
             }
             if let Some(contact) = field.ball.pending_save_contact_log.take() {
