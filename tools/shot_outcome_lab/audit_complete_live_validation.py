@@ -163,6 +163,8 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
             elif (
                 str(save_path_events[-1].get("save_model_snapshot", "")).lower() != str(has_save_event).lower()
                 or str(save_path_events[-1].get("body_save_snapshot", "")).lower() != str(has_body_save_event).lower()
+                or str(save_path_events[-1].get("handling_snapshot", "")).lower() != str(has_handling_event).lower()
+                or str(save_path_events[-1].get("deflection_snapshot", "")).lower() != str(bool(readiness.get("has_deflection_event"))).lower()
                 or str(save_path_events[-1].get("contact_snapshot", "")).lower() != str(any(event.get("event") == "KEEPER_CONTACT" for event in raw_events)).lower()
             ):
                 errors.append(f"SAVE_PATH snapshot flags disagree with keyed raw events: {k}")
