@@ -183,7 +183,8 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
                         errors.append(f"raw KeeperBody event is missing contact/profile field {field}: {k}")
             if has_save_event:
                 save_result = str(input_row.get("live_save_observations", {}).get("result") or "")
-                handling_result = str(input_row.get("live_handling_inputs", {}).get("result") or "")
+                handling_inputs = input_row.get("live_handling_inputs") or {}
+                handling_result = str(handling_inputs.get("result") or "")
                 deflection_saved = any(
                     event.get("event") == "DEFLECTION" and event.get("result") == "DEFLECTED"
                     for event in raw_events
@@ -302,7 +303,7 @@ def self_test() -> None:
         shot_id = f"{100+i}:{1000+i}"
         result = "SAVE" if i == 0 else "OFF_TARGET"
         events = [{"event": "INPUT", "shot_id": shot_id}]
-        readiness = {"has_save_model_event": i == 0, "has_handling_event": False}
+        readiness = {"has_save_model_event": i == 0, "has_handling_event": i == 0}
         row = {
             "source_file": source, "fixture_id": fixture, "shot_id": shot_id,
             "actual_result": result, "observed_events": ["INPUT"],
@@ -321,25 +322,24 @@ def self_test() -> None:
         if i == 9:
             continue
         if i == 0:
-            events.append({
-                "event": "CREDIT", "outcome": "SAVE",
-                "source": "PHYSICS_SAVE_CREDIT",
-            })
-            events.append({
-                "event": "KEEPER_CONTACT", "result": "CATCH",
-            })
-            row["observed_events"].append("CREDIT")
-            row["observed_events"].append("KEEPER_CONTACT")
             save_values = {name: 0.5 for name in SAVE_NUMERIC_FIELDS}
             save_values["result"] = "CONTACT_SAVE"
             inp["live_save_observations"] = save_values
+            inp["live_handling_inputs"] = {"result": "HELD"}
             inp["readiness"]["has_save_model_event"] = True
+            inp["readiness"]["has_handling_event"] = True
             replay_row.update({
                 "status": "CALCULATED", "save_physics_category_match": True,
+                "handling_probability_match": True,
                 "save_probability_delta": 0.000001, "xg_delta": 0.000001,
             })
-            events.append({"event": "SAVE", "result": "CONTACT_SAVE"})
-            row["observed_events"].append("SAVE")
+            events.extend([
+                {"event": "SAVE", "result": "CONTACT_SAVE"},
+                {"event": "HANDLING", "result": "HELD"},
+                {"event": "KEEPER_CONTACT", "result": "CATCH"},
+                {"event": "CREDIT", "outcome": "SAVE", "source": "PHYSICS_SAVE_CREDIT"},
+            ])
+            row["observed_events"].extend(["SAVE", "HANDLING", "KEEPER_CONTACT", "CREDIT"])
         shots.append(row)
         inputs.append(inp)
         replay.append(replay_row)
@@ -397,6 +397,35 @@ def self_test() -> None:
     replay.append({
         "match_key": f"{mixed_source}::{mixed_fixture}", "fixture_id": mixed_fixture,
         "shot_id": mixed_shot_id, "status": "CALCULATED",
+        "save_physics_category_match": True, "save_probability_delta": 0.000001, "xg_delta": 0.000001,
+    })
+    # A beaten SaveModel roll can still be credited as a save when the
+    # keeper's fingertip deflects an on-frame shot away from goal.
+    deflect_source, deflect_fixture, deflect_shot_id = "match-3.log", fixtures[3], "990:991"
+    deflect_values = {name: 0.5 for name in SAVE_NUMERIC_FIELDS}
+    deflect_values["result"] = "BEATEN"
+    deflect_events = [
+        {"event": "INPUT", "shot_id": deflect_shot_id},
+        {"event": "SAVE", "shot_id": deflect_shot_id, "result": "BEATEN"},
+        {"event": "DEFLECTION", "shot_id": deflect_shot_id, "result": "DEFLECTED"},
+        {"event": "KEEPER_CONTACT", "shot_id": deflect_shot_id, "goalkeeper": "92", "result": "TIP"},
+        {"event": "CREDIT", "shot_id": deflect_shot_id, "outcome": "SAVE", "source": "PHYSICS_SAVE_CREDIT"},
+    ]
+    shots.append({
+        "source_file": deflect_source, "fixture_id": deflect_fixture, "shot_id": deflect_shot_id,
+        "shooter_id": "990", "goalkeeper_id": "92", "actual_result": "SAVE",
+        "observed_events": ["INPUT", "SAVE", "DEFLECTION", "KEEPER_CONTACT", "CREDIT"],
+        "raw_events": deflect_events,
+    })
+    inputs.append({
+        "source_file": deflect_source, "fixture_id": deflect_fixture, "shot_id": deflect_shot_id,
+        "imputation": "none",
+        "readiness": {"has_save_model_event": True, "has_body_save_event": False, "has_handling_event": False},
+        "live_save_observations": deflect_values,
+    })
+    replay.append({
+        "match_key": f"{deflect_source}::{deflect_fixture}", "fixture_id": deflect_fixture,
+        "shot_id": deflect_shot_id, "status": "CALCULATED",
         "save_physics_category_match": True, "save_probability_delta": 0.000001, "xg_delta": 0.000001,
     })
     stats_audit = {
