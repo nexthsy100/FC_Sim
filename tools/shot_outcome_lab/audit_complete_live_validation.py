@@ -166,6 +166,7 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
                 or str(save_path_events[-1].get("handling_snapshot", "")).lower() != str(has_handling_event).lower()
                 or str(save_path_events[-1].get("deflection_snapshot", "")).lower() != str(bool(readiness.get("has_deflection_event"))).lower()
                 or str(save_path_events[-1].get("contact_snapshot", "")).lower() != str(any(event.get("event") == "KEEPER_CONTACT" for event in raw_events)).lower()
+                or str(save_path_events[-1].get("on_frame", "")).lower() != "true"
             ):
                 errors.append(f"SAVE_PATH snapshot flags disagree with keyed raw events: {k}")
             if any(event.get("event") in {"SAVE_SNAPSHOT_MISSING", "SAVE_CONTACT_SNAPSHOT_MISSING", "HANDLING_SNAPSHOT_MISSING", "DEFLECTION_SNAPSHOT_MISSING"} for event in raw_events):
@@ -286,9 +287,9 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
             if status == "CALCULATED" and replay_row.get("handling_probability_match") is not True:
                 errors.append(f"handling probability comparison failed: {k}")
 
-    if ledger.get("unkeyed_save_path_diagnostics"):
+    if ledger.get("unkeyed_credit_diagnostics"):
         errors.append(
-            f"unkeyed credited-save path diagnostics={len(ledger['unkeyed_save_path_diagnostics'])}; "
+            f"applied SAVE credits without a shot key={len(ledger['unkeyed_credit_diagnostics'])}; "
             "cannot safely join them to a shot"
         )
     if not shots:
@@ -380,7 +381,7 @@ def self_test() -> None:
                 {"event": "SAVE", "result": "CONTACT_SAVE"},
                 {"event": "HANDLING", "result": "HELD"},
                 {"event": "KEEPER_CONTACT", "result": "CATCH"},
-                {"event": "SAVE_PATH", "path": "SAVE_MODEL", "save_model_snapshot": "true", "body_save_snapshot": "false", "contact_snapshot": "true"},
+                {"event": "SAVE_PATH", "path": "SAVE_MODEL", "save_model_snapshot": "true", "body_save_snapshot": "false", "handling_snapshot": "true", "deflection_snapshot": "false", "contact_snapshot": "true", "on_frame": "true"},
                 {"event": "CREDIT", "outcome": "SAVE", "source": "PHYSICS_SAVE_CREDIT"},
             ])
             row["observed_events"].extend(["SAVE", "HANDLING", "KEEPER_CONTACT", "SAVE_PATH", "CREDIT"])
@@ -394,7 +395,7 @@ def self_test() -> None:
         {"event": "INPUT", "shot_id": body_shot_id},
         {"event": "BODY_SAVE", "shot_id": body_shot_id, "shooter": "777", "goalkeeper": "90", "on_frame": "true", "result": "BODY_CONTACT_SAVE", **{name: "0.5" for name in BODY_SAVE_NUMERIC_FIELDS}},
         {"event": "KEEPER_CONTACT", "shot_id": body_shot_id, "goalkeeper": "90", "result": "BLOCK"},
-        {"event": "SAVE_PATH", "shot_id": body_shot_id, "path": "KEEPER_BODY", "save_model_snapshot": "false", "body_save_snapshot": "true", "contact_snapshot": "true"},
+        {"event": "SAVE_PATH", "shot_id": body_shot_id, "path": "KEEPER_BODY", "save_model_snapshot": "false", "body_save_snapshot": "true", "handling_snapshot": "false", "deflection_snapshot": "false", "contact_snapshot": "true", "on_frame": "true"},
         {"event": "CREDIT", "shot_id": body_shot_id, "outcome": "SAVE", "source": "PHYSICS_SAVE_CREDIT"},
     ]
     shots.append({
@@ -425,7 +426,7 @@ def self_test() -> None:
         {"event": "DEFLECTION", "shot_id": mixed_shot_id, "probability": "0.2", "roll": "0.8", "result": "NO_DEFLECTION"},
         {"event": "BODY_SAVE", "shot_id": mixed_shot_id, "shooter": "889", "goalkeeper": "91", "on_frame": "true", "result": "BODY_CONTACT_SAVE", **{name: "0.5" for name in BODY_SAVE_NUMERIC_FIELDS}},
         {"event": "KEEPER_CONTACT", "shot_id": mixed_shot_id, "goalkeeper": "91", "result": "BLOCK"},
-        {"event": "SAVE_PATH", "shot_id": mixed_shot_id, "path": "SAVE_MODEL_PLUS_KEEPER_BODY", "save_model_snapshot": "true", "body_save_snapshot": "true", "contact_snapshot": "true"},
+        {"event": "SAVE_PATH", "shot_id": mixed_shot_id, "path": "SAVE_MODEL_PLUS_KEEPER_BODY", "save_model_snapshot": "true", "body_save_snapshot": "true", "handling_snapshot": "false", "deflection_snapshot": "true", "contact_snapshot": "true", "on_frame": "true"},
         {"event": "CREDIT", "shot_id": mixed_shot_id, "outcome": "SAVE", "source": "PHYSICS_SAVE_CREDIT"},
     ]
     shots.append({
@@ -458,7 +459,7 @@ def self_test() -> None:
         {"event": "SAVE", "shot_id": deflect_shot_id, "result": "BEATEN"},
         {"event": "DEFLECTION", "shot_id": deflect_shot_id, "result": "DEFLECTED"},
         {"event": "KEEPER_CONTACT", "shot_id": deflect_shot_id, "goalkeeper": "92", "result": "TIP"},
-        {"event": "SAVE_PATH", "shot_id": deflect_shot_id, "path": "SAVE_MODEL", "save_model_snapshot": "true", "body_save_snapshot": "false", "contact_snapshot": "true"},
+        {"event": "SAVE_PATH", "shot_id": deflect_shot_id, "path": "SAVE_MODEL", "save_model_snapshot": "true", "body_save_snapshot": "false", "handling_snapshot": "false", "deflection_snapshot": "true", "contact_snapshot": "true", "on_frame": "true"},
         {"event": "CREDIT", "shot_id": deflect_shot_id, "outcome": "SAVE", "source": "PHYSICS_SAVE_CREDIT"},
     ]
     shots.append({
