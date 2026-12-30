@@ -1,0 +1,26 @@
+[PASS] shot events and goal stat credits join on source_file+fixture_id+shot_id
+[PASS] goalkeeper identity falls back to strike snapshot without overriding actual contact identity
+[PASS] SAFE_PARRY and committed TIP are treated as compatible keeper actions
+[PASS] FATE-only lifecycle records are excluded from the shot ledger
+[PASS] goal/save/off-target/block classified only from explicit events
+[PASS] missing outcomes remain UNRESOLVED; no imputation
+[PASS] keyed observations join by source_file+fixture_id+shot_id
+[PASS] repeated shot IDs in different fixtures never cross-join
+[PASS] numeric means exclude identifiers, booleans, missing and non-numeric values
+[PASS] no observations are imputed
+[PASS] full live shooter profile and SaveModel inputs join by fixture-scoped shot key
+[PASS] goalkeeper identity, condition and handling observations are preserved
+[PASS] missing values remain null and block eligibility; no imputation
+[PASS] event-derived player stats match authoritative Open Football stats
+[PASS] player/stat mismatches are reported without filling missing event values
+[PASS] complete 10-fixture ledger/input/replay acceptance path
+[PASS] credited SAVE without a physical SaveModel event is a hard failure
+[PASS] all physical values remain observed-only; no imputation
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.48s
+     Running `vendor\open-football\target\debug\shot_outcome_live_replay.exe --self-test`
+[PASS] resolved block/miss/goal categories remain available when SaveModel inputs are ineligible
+[PASS] shots without a SaveModel contact are OBSERVED_ONLY, not INELIGIBLE
+[PASS] observed SaveModel CONTACT_SAVE/BEATEN results map to physics-stage categories
+[PASS] observed shot profile and live SaveModel inputs call production ShotOutcomeMath
+[PASS] fixed observed outcome roll is reused; match RNG is not consumed
+[PASS] xG, save probability, conditional outcome and handling distribution emitted
