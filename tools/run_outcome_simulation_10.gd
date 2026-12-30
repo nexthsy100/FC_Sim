@@ -4,12 +4,18 @@ const EXPECTED_BUILD := "FC_SIM_SEASON1_NATIVE_20261230_SHOT_OUTCOME_STAT_CREDIT
 const FIXTURE_COUNT := 10
 const SCHEDULE_PATH := "res://data/k_league_2027/season_schedule_2027.json"
 const OUTPUT_PATH := "res://Log/shot_outcome_simulation_10_results_log_bridge.json"
+var output_path := OUTPUT_PATH
 
 func _initialize() -> void:
+	var user_args := OS.get_cmdline_user_args()
+	for index in range(user_args.size() - 1):
+		if user_args[index] == "--output":
+			output_path = str(user_args[index + 1])
+			break
 	call_deferred("_run")
 
 func _write_failure(reason: String, code: int) -> void:
-	var file := FileAccess.open(OUTPUT_PATH, FileAccess.WRITE)
+	var file := FileAccess.open(output_path, FileAccess.WRITE)
 	if file != null:
 		file.store_string(JSON.stringify({"status": "FAILED", "reason": reason}, "\t") + "\n")
 		file.close()
@@ -200,7 +206,7 @@ func _run() -> void:
 		"player_stat_note": "shots_total is authoritative; saves, shots_faced and blocks are exported from Open Football player match stats",
 		"fixtures": summaries
 	}
-	var output_file := FileAccess.open(OUTPUT_PATH, FileAccess.WRITE)
+	var output_file := FileAccess.open(output_path, FileAccess.WRITE)
 	if output_file == null:
 		_write_failure("cannot_write_results_file", 11)
 		return
@@ -208,5 +214,5 @@ func _run() -> void:
 	output_file.close()
 	print("[FC_SIM_10_MATCH_SIM] PASS matches=", successful,
 		" goals=", total_goals, " player_stat_shots=", total_shots,
-		" player_stat_saves=", total_saves, " output=", OUTPUT_PATH)
+		" player_stat_saves=", total_saves, " output=", output_path)
 	quit(0)
