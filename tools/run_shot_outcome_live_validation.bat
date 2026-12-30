@@ -47,6 +47,7 @@ set "INPUTS=%RUN_DIR%\live_calculation_inputs.jsonl"
 set "REPLAY=%RUN_DIR%\live_calculation_results.jsonl"
 set "AUDIT=%RUN_DIR%\live_player_stats_audit.json"
 set "RUN_LOG=%RUN_DIR%\validation_run.txt"
+set "SELF_TEST_LOG=%RUN_DIR%\self_tests.log"
 
 echo ============================================================
 echo FC_Sim actual match data connection validation
@@ -65,7 +66,7 @@ echo [5%%] BUILD_NATIVE_RELEASE>>"%RUN_LOG%"
 call native\build_windows.bat
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=Native Release build failed. See Log\native_build_windows.txt"
+  set "CAUSE=Native Release build failed. See Log\native_build_windows.txt and %BUILD_LOG_COPY%"
   goto :failed
 )
 if exist "Log\native_build_windows.txt" copy /y "Log\native_build_windows.txt" "%BUILD_LOG_COPY%" >nul
@@ -73,34 +74,34 @@ if exist "Log\native_build_windows.txt" copy /y "Log\native_build_windows.txt" "
 set "STAGE=RUN_VALIDATION_SELF_TESTS"
 echo [15%%] RUN_VALIDATION_SELF_TESTS
 echo [15%%] RUN_VALIDATION_SELF_TESTS>>"%RUN_LOG%"
-python tools\shot_outcome_lab\build_live_shot_ledger.py --self-test
+python tools\shot_outcome_lab\build_live_shot_ledger.py --self-test >> "%SELF_TEST_LOG%" 2>&1
 if errorlevel 1 (
   set "EXIT_CODE=!ERRORLEVEL!"
-  set "CAUSE=Shot ledger self-test failed."
+  set "CAUSE=Shot ledger self-test failed. See %SELF_TEST_LOG%"
   goto :failed
 )
-python tools\shot_outcome_lab\extract_live_observations.py --self-test
+python tools\shot_outcome_lab\extract_live_observations.py --self-test >> "%SELF_TEST_LOG%" 2>&1
 if errorlevel 1 (
   set "EXIT_CODE=!ERRORLEVEL!"
-  set "CAUSE=Live observation extractor self-test failed."
+  set "CAUSE=Live observation extractor self-test failed. See %SELF_TEST_LOG%"
   goto :failed
 )
-python tools\shot_outcome_lab\prepare_live_outcome_inputs.py --self-test
+python tools\shot_outcome_lab\prepare_live_outcome_inputs.py --self-test >> "%SELF_TEST_LOG%" 2>&1
 if errorlevel 1 (
   set "EXIT_CODE=!ERRORLEVEL!"
-  set "CAUSE=Outcome Lab input preparation self-test failed."
+  set "CAUSE=Outcome Lab input preparation self-test failed. See %SELF_TEST_LOG%"
   goto :failed
 )
-python tools\shot_outcome_lab\audit_live_player_stats.py --self-test
+python tools\shot_outcome_lab\audit_live_player_stats.py --self-test >> "%SELF_TEST_LOG%" 2>&1
 if errorlevel 1 (
   set "EXIT_CODE=!ERRORLEVEL!"
-  set "CAUSE=Official player stats audit self-test failed."
+  set "CAUSE=Official player stats audit self-test failed. See %SELF_TEST_LOG%"
   goto :failed
 )
-cargo run --manifest-path vendor\open-football\src\core\Cargo.toml --bin shot_outcome_live_replay -- --self-test
+cargo run --manifest-path vendor\open-football\src\core\Cargo.toml --bin shot_outcome_live_replay -- --self-test >> "%SELF_TEST_LOG%" 2>&1
 if errorlevel 1 (
   set "EXIT_CODE=!ERRORLEVEL!"
-  set "CAUSE=Rust production ShotOutcomeMath replay self-test failed."
+  set "CAUSE=Rust production ShotOutcomeMath replay self-test failed. See %SELF_TEST_LOG%"
   goto :failed
 )
 
@@ -224,10 +225,26 @@ echo CAUSE=%CAUSE%
 echo EXIT_CODE=!EXIT_CODE!
 if defined RUN_DIR echo RUN_DIR=%RUN_DIR%
 if defined MATCH_LOG echo MATCH_LOG=%MATCH_LOG%
+if defined MATCH_LOG echo MATCH_LOG=%MATCH_LOG%
+if defined RESULT_JSON echo MATCH_RESULTS=%RESULT_JSON%
+if defined LEDGER echo SHOT_LEDGER=%LEDGER%
+if defined OBSERVATIONS echo OBSERVATIONS=%OBSERVATIONS%
+if defined INPUTS echo RUST_INPUTS=%INPUTS%
+if defined REPLAY echo RUST_RESULTS=%REPLAY%
+if defined AUDIT echo PLAYER_STATS_AUDIT_FILE=%AUDIT%
+if defined SELF_TEST_LOG echo SELF_TEST_LOG=%SELF_TEST_LOG%
 if defined RUN_LOG (
   >>"%RUN_LOG%" echo FAIL_STAGE=%STAGE%
   >>"%RUN_LOG%" echo CAUSE=%CAUSE%
   >>"%RUN_LOG%" echo EXIT_CODE=!EXIT_CODE!
+  >>"%RUN_LOG%" echo MATCH_LOG=%MATCH_LOG%
+  >>"%RUN_LOG%" echo MATCH_RESULTS=%RESULT_JSON%
+  >>"%RUN_LOG%" echo SHOT_LEDGER=%LEDGER%
+  >>"%RUN_LOG%" echo OBSERVATIONS=%OBSERVATIONS%
+  >>"%RUN_LOG%" echo RUST_INPUTS=%INPUTS%
+  >>"%RUN_LOG%" echo RUST_RESULTS=%REPLAY%
+  >>"%RUN_LOG%" echo PLAYER_STATS_AUDIT_FILE=%AUDIT%
+  >>"%RUN_LOG%" echo SELF_TEST_LOG=%SELF_TEST_LOG%
 )
 echo.
 pause
