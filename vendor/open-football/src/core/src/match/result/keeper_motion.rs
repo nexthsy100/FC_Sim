@@ -231,6 +231,7 @@ impl ResultMatchPositionData {
         let physics_now = field
             .players
             .iter()
+            .filter(|p| !p.off_pitch)
             .filter_map(|p| p.keeper_motion.map(|m| m.now.saturating_sub(PHYSICS_STEP_MS)))
             .max()
             .unwrap_or(0);

@@ -55,6 +55,7 @@ enum Play {
 #[derive(Clone, Copy, PartialEq, Debug)]
 struct Frame {
     ms: u64,
+    match_ms: u64,
     at: Vector3<f32>,
     velocity: Vector3<f32>,
     facing: Vector3<f32>,
@@ -200,6 +201,7 @@ impl Play {
             let touching = held || field.ball.last_touch_player_id == Some(keeper);
             frames.push(Frame {
                 ms,
+                match_ms,
                 at: p.recorded_position(),
                 velocity: p.velocity,
                 facing: p.keeper_motion.unwrap().facing,
@@ -551,7 +553,7 @@ fn the_push_survives_possession_and_a_change_of_state() {
 }
 
 #[test]
-fn committed_push_uses_match_time_at_either_decision_rate() {
+fn committed_push_uses_physics_time_at_either_decision_rate() {
     let run = |kind: KeeperActionKind, height, ticks, light, shot, agility| {
         let home = squad(1, 100);
         let away = squad(2, 200);
@@ -1107,14 +1109,21 @@ fn keeper_breakaway_recording_agrees_with_the_live_encounter() {
                 assert_eq!(decisions[0]["contact"]["result"], format!("{outcome:?}"));
                 assert_eq!(
                     rows.iter().find_map(|r| r["held"].as_u64()),
-                    held.then_some(contact.ms)
+                    held.then_some(contact.match_ms)
                 );
+                let match_push = contact
+                    .match_ms
+                    .saturating_sub((contact.ms - push.push) * 18);
+                let match_land = contact
+                    .match_ms
+                    .saturating_add((land - contact.ms) * 18);
                 assert!(
-                    rows.iter()
-                        .any(|r| r["action"]["push"] == push.push && r["action"]["land"] == land)
+                    rows.iter().any(|r| {
+                        r["action"]["push"] == match_push && r["action"]["land"] == match_land
+                    })
                 );
                 for sample in data.player_track(keeper).unwrap() {
-                    if let Some(frame) = frames.iter().find(|f| f.ms == sample.timestamp) {
+                    if let Some(frame) = frames.iter().find(|f| f.match_ms == sample.timestamp) {
                         assert!(
                             (sample.position - frame.at).norm() < 0.2,
                             "{sample:?} {frame:?}"
@@ -1287,17 +1296,21 @@ fn recorded_ticks_and_decisions_match_without_events() {
     for play in Play::ALL {
         let run = |data: &mut ResultMatchPositionData| play.trace(PlayerSide::Right, data);
         let reference = run(&mut ResultMatchPositionData::empty());
+        let goal_ms = reference
+            .iter()
+            .find(|frame| frame.result.is_some())
+            .map_or(START + 1500, |frame| frame.match_ms);
         for mut data in [
             ResultMatchPositionData::new(),
             ResultMatchPositionData::new_with_tracking(),
             ResultMatchPositionData::new().with_scope(RecordingScope::Goals),
         ] {
             if !data.is_tracking_events() {
-                data.mark_goal(START + 1500);
+                data.mark_goal(goal_ms);
             }
             let frames = run(&mut data);
             assert_eq!(frames, reference, "{play:?}");
-            data.finish(START + 3300);
+            data.finish(goal_ms + 3300);
             let doc = serde_json::to_value(&data).unwrap();
             let rows = doc["keeperMotion"]["players"]["200"].as_array().unwrap();
             assert_eq!(doc["keeperMotion"]["version"], 1);
@@ -1310,18 +1323,18 @@ fn recorded_ticks_and_decisions_match_without_events() {
                     let matched: Vec<_> = contacts
                         .iter()
                         .filter(|row| {
-                            row["t"] == frame.ms
+                            row["t"] == frame.match_ms
                                 && row["contact"]["result"] == format!("{result:?}")
                         })
                         .collect();
                     assert_eq!(matched.len(), 1, "{play:?} {result:?}");
                     if result != KeeperResult::Miss {
-                        assert!(data.ball_track().iter().any(|s| s.timestamp == frame.ms));
+                        assert!(data.ball_track().iter().any(|s| s.timestamp == frame.match_ms));
                         assert!(
                             data.player_track(200)
                                 .unwrap()
                                 .iter()
-                                .any(|s| s.timestamp == frame.ms)
+                                .any(|s| s.timestamp == frame.match_ms)
                         );
                     }
                 }
