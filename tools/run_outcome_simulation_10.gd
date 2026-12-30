@@ -1,6 +1,6 @@
 extends SceneTree
 
-const EXPECTED_BUILD := "FC_SIM_SEASON1_NATIVE_20261230_SAVE_PATH_DIAGNOSTICS_10"
+const EXPECTED_BUILD := "FC_SIM_SEASON1_NATIVE_20261230_SAVE_PATH_DIAGNOSTICS_11"
 const FIXTURE_COUNT := 10
 const SCHEDULE_PATH := "res://data/k_league_2027/season_schedule_2027.json"
 const OUTPUT_PATH := "res://Log/shot_outcome_simulation_10_results_stat_credit_bridge.json"
