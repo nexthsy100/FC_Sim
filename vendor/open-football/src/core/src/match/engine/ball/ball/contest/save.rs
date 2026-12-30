@@ -2047,7 +2047,7 @@ impl Ball {
 
         let physics_roll = context.rng.unit_f32();
         #[cfg(feature = "match-logs")]
-        match_log_info!(
+        let save_observation_log = format!(
             "SHOT_OUTCOME_SAVE shot_id={}:{} shooter={} goalkeeper={} minute={} goalkeeper_condition_pct={:.5} goalkeeper_jadedness={:.5} ball_speed={:.5} ball_x={:.5} ball_y={:.5} ball_z={:.5} goalkeeper_x={:.5} goalkeeper_y={:.5} goalkeeper_z={:.5} goal_x={:.5} goal_y={:.5} strike_x={:.5} strike_y={:.5} strike_z={:.5} seen_x={:.5} seen_y={:.5} seen_z={:.5} reach_gap={:.5} reach={:.5} reach_ratio={:.5} ready={:.5} scaled_reflexes={:.5} scaled_handling={:.5} scaled_concentration={:.5} scaled_punching={:.5} scaled_strength={:.5} speed_penalty={:.5} settle={:.5} goalkeeper_skill={:.5} shooter_threat={:.5} environment_handling_delta={:.5} on_frame={} deflected={} physics_save_probability={:.6} physics_roll={:.6} result={}",
             self.last_shot_shooter_id.unwrap_or(0),
             self.last_shot_struck_tick,
@@ -2091,6 +2091,12 @@ impl Ball {
             physics_roll,
             if physics_roll < save_prob { "CONTACT_SAVE" } else { "BEATEN" },
         );
+        #[cfg(feature = "match-logs")]
+        match_log_info!("{}", save_observation_log);
+        #[cfg(feature = "match-logs")]
+        {
+            self.pending_save_observation_log = Some(save_observation_log.clone());
+        }
         if physics_roll >= save_prob {
             // Beaten — but a ball he was in range of may still take a touch
             // off him on its way past.
@@ -2114,7 +2120,15 @@ impl Ball {
                     save.on_frame,
                     context,
                 );
+                #[cfg(feature = "match-logs")]
+                if self.pending_save_credit.is_none() {
+                    self.pending_save_observation_log = None;
+                }
                 return None;
+            }
+            #[cfg(feature = "match-logs")]
+            {
+                self.pending_save_observation_log = None;
             }
             #[cfg(feature = "match-logs")]
             KeeperCensus::note_physics(SaveSettlement::Beaten);
