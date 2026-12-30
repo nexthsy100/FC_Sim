@@ -12,6 +12,8 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from test_scope import EXCLUDED_TEST_CLUB_IDS, is_test_player_in_scope
+
 SCENARIOS_PER_PLAYER = 480
 REQUIRED_ATTACKER_SKILLS = {
     "finishing", "technique", "long_shots", "first_touch",
@@ -31,7 +33,8 @@ def audit(roster_path: Path, corpus_path: Path, matchups_path: Path) -> tuple[li
     if not isinstance(players, list) or not players:
         raise ValueError("runtime roster has no players array")
     roster = {str(p.get("player_id", "")): p for p in players if p.get("player_id") is not None}
-    goalkeepers = [p for p in players if str(p.get("position", "")).upper() == "GK"]
+    test_roster = [p for p in players if is_test_player_in_scope(p)]
+    goalkeepers = [p for p in test_roster if str(p.get("position", "")).upper() == "GK"]
     missing_gk = [
         str(p.get("player_id", "")) for p in goalkeepers
         if not isinstance(p.get("source_attributes", {}).get("goalkeeping"), dict)
@@ -67,6 +70,8 @@ def audit(roster_path: Path, corpus_path: Path, matchups_path: Path) -> tuple[li
                 opportunity_keys.add(opportunity_key)
             if pid not in roster:
                 errors.append(f"line {line_no}: player_id {pid!r} is not in runtime roster")
+            elif not is_test_player_in_scope(roster[pid]):
+                errors.append(f"line {line_no}: excluded test-scope club {roster[pid].get('club_id')!r} entered corpus")
             if rows % SCENARIOS_PER_PLAYER == 0:
                 if first_player is not None and block_count[first_player] != SCENARIOS_PER_PLAYER:
                     errors.append(f"player block {first_player}: expected {SCENARIOS_PER_PLAYER}, got {block_count[first_player]}")
@@ -110,6 +115,8 @@ def audit(roster_path: Path, corpus_path: Path, matchups_path: Path) -> tuple[li
                 errors.append(f"matchup CSV line {line_no}: missing or duplicate player_id {pid!r}")
                 continue
             attacker = roster.get(pid)
+            if row.get("attacking_club_id") in EXCLUDED_TEST_CLUB_IDS or row.get("opponent_club_id") in EXCLUDED_TEST_CLUB_IDS:
+                errors.append(f"matchup CSV line {line_no}: excluded test-scope club entered reference matchup")
             if not attacker or str(attacker.get("club_id")) != row.get("attacking_club_id"):
                 errors.append(f"matchup CSV line {line_no}: attacking player club mismatch")
             keeper_status = row.get("opponent_goalkeeper_status", "")
@@ -135,6 +142,9 @@ def audit(roster_path: Path, corpus_path: Path, matchups_path: Path) -> tuple[li
         individual_matchup_blockers.append(f"{len(unresolved_keeper_players.intersection(block_count))} corpus players have an unresolved opponent goalkeeper in the provisional lineup/runtime roster.")
     report = {
         "roster_players": len(players),
+        "test_scope_roster_players": len(test_roster),
+        "excluded_roster_players": len(players) - len(test_roster),
+        "excluded_test_clubs": sorted(EXCLUDED_TEST_CLUB_IDS),
         "roster_goalkeepers": len(goalkeepers),
         "corpus_rows": rows,
         "unique_corpus_players": len(block_count),
@@ -161,8 +171,11 @@ def self_test() -> None:
     assert "on_target" not in REQUIRED_PRE_SHOT_CONTEXT
     assert "blocked" not in REQUIRED_PRE_SHOT_CONTEXT
     assert OPTIONAL_POST_SHOT_FACTS == {"on_target", "blocked"}
+    assert not is_test_player_in_scope({"club_id": "PAJU_FRONTIER"})
+    assert is_test_player_in_scope({"club_id": "CHUNGNAM_ASAN"})
     print("[PASS] post-shot facts are not required pre-shot inputs")
     print("[PASS] post-shot facts are tracked separately")
+    print("[PASS] excluded clubs are rejected from corpus and matchup audit")
 
 
 def main() -> int:

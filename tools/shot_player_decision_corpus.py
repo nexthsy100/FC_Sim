@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 
 import shot_player_skill_lab as skill_lab
+from shot_outcome_lab.test_scope import EXCLUDED_TEST_CLUB_IDS, is_test_player_in_scope
 
 DISTANCES_M = (5.0, 15.0, 20.0, 25.0, 35.0)
 ANGLE_QUALITY = (0.35, 0.90)
@@ -165,7 +166,7 @@ def load_players(path: str, states_path: str | None) -> tuple[list[dict], dict]:
     if not isinstance(players, list) or not players:
         raise ValueError("runtime roster must contain a non-empty players array")
     states = skill_lab.read_states(states_path)
-    real_players = [p for p in players if p.get("is_real_player") is not False]
+    real_players = [p for p in players if p.get("is_real_player") is not False and is_test_player_in_scope(p)]
     if not real_players:
         raise ValueError("no real players found in runtime roster")
     return real_players, states
@@ -188,6 +189,8 @@ def self_test() -> int:
     fake_player = {"player_id": "self-test", "name": "Self Test", "club_id": "TEST", "position": "FW", "source_attributes": {"technical": {}, "mental": {}, "physical": {}}}
     scenarios = build_scenarios(fake_player, {})
     assert len(scenarios) == 480
+    assert not is_test_player_in_scope({"club_id": "PAJU_FRONTIER"})
+    assert is_test_player_in_scope({"club_id": "TEST_CLUB"})
     assert all(row["distance"] == row["distance_m"] * 8.0 for row in scenarios)
     assert {row["gate_model_version"] for row in scenarios} == {1}
     assert all("finishing" in row["attacker_source_skills"] for row in scenarios)
@@ -262,6 +265,7 @@ def main() -> int:
     if release_eligible_count == 0:
         raise ValueError("release-gate corpus contains no physically eligible opportunities")
     print(f"[PASS] REAL_PLAYERS={len(players)}")
+    print(f"[INFO] EXCLUDED_TEST_CLUBS={','.join(sorted(EXCLUDED_TEST_CLUB_IDS))}")
     print(f"[PASS] SCENARIOS_PER_PLAYER={per_player}")
     print(f"[PASS] PLAYER_OPPORTUNITY_ROWS={total}")
     print(f"[INFO] CAREER_STATE_OVERRIDE={'YES' if args.states else 'NO'}")

@@ -12,6 +12,8 @@ import csv
 import json
 from pathlib import Path
 
+from test_scope import EXCLUDED_TEST_CLUB_IDS, is_test_club_in_scope, is_test_player_in_scope
+
 DEFAULT_ROSTER = "data/k_league_2027/runtime_players.json"
 DEFAULT_LINEUPS = "docs/data/k_league_2027/provisional_team_lineups_review.json"
 DEFAULT_SCHEDULE = "data/k_league_2027/season_schedule_2027.json"
@@ -30,6 +32,12 @@ def build_matchups(roster: dict, lineups: dict, schedule: dict) -> list[dict]:
     fixtures = schedule.get("fixtures")
     if not isinstance(players, list) or not isinstance(teams, list) or not isinstance(fixtures, dict):
         raise ValueError("roster, lineup review, or schedule schema is invalid")
+    # Experiment-only exclusion: source runtime data is left untouched.
+    players = [p for p in players if is_test_player_in_scope(p)]
+    teams = [team for team in teams if is_test_club_in_scope(team.get("club_id", ""))]
+    fixtures = {key: fixture for key, fixture in fixtures.items()
+        if is_test_club_in_scope(fixture.get("home_club_id", ""))
+        and is_test_club_in_scope(fixture.get("away_club_id", ""))}
     status = lineups.get("status", "")
     if status != "REVIEW_ONLY_NOT_APPLIED_TO_RUNTIME_DATABASE":
         raise ValueError(f"unexpected lineup status; refusing to treat as reviewed reference data: {status!r}")
@@ -152,6 +160,28 @@ def self_test() -> None:
     print("[PASS] deterministic fixture-to-opponent-GK mapping")
     print("[PASS] lineup review-only provenance retained")
 
+    scoped = build_matchups(
+        {"players": [
+            {"player_id": "A1", "club_id": "A", "name": "A", "position": "FW"},
+            {"player_id": "B1", "club_id": "B", "name": "B", "position": "FW"},
+            {"player_id": "P1", "club_id": "PAJU_FRONTIER", "name": "Paju", "position": "FW"},
+        ]},
+        {"status": "REVIEW_ONLY_NOT_APPLIED_TO_RUNTIME_DATABASE", "teams": [
+            {"club_id": "A", "players": [{"slot": "GK", "player_id": "A0", "name": "Keeper A"}]},
+            {"club_id": "B", "players": [{"slot": "GK", "player_id": "B0", "name": "Keeper B"}]},
+            {"club_id": "PAJU_FRONTIER", "players": [{"slot": "GK", "player_id": "P0", "name": "Paju GK"}]},
+        ]},
+        {"fixtures": {
+            "P": {"fixture_id": "P", "status": "scheduled", "home_club_id": "A", "away_club_id": "PAJU_FRONTIER", "date": "2027-01-01", "round_number": 1},
+            "AB": {"fixture_id": "AB", "status": "scheduled", "home_club_id": "A", "away_club_id": "B", "date": "2027-01-02", "round_number": 2},
+        }},
+    )
+    assert len(scoped) == 2
+    assert all(row["attacking_club_id"] != "PAJU_FRONTIER" for row in scoped)
+    assert all(row["opponent_club_id"] != "PAJU_FRONTIER" for row in scoped)
+    assert all(row["reference_fixture_id"] != "P" for row in scoped)
+    print("[PASS] excluded clubs, players and fixtures cannot enter reference matchups")
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -174,7 +204,8 @@ def main() -> int:
         writer = csv.DictWriter(stream, fieldnames=FIELDS)
         writer.writeheader()
         writer.writerows(rows)
-    print(f"[PASS] ROSTER_PLAYERS={len(roster['players'])}")
+    print(f"[PASS] SOURCE_ROSTER_PLAYERS={len(roster['players'])}")
+    print(f"[INFO] EXCLUDED_TEST_CLUBS={','.join(sorted(EXCLUDED_TEST_CLUB_IDS))}")
     print(f"[PASS] MATCHUP_ROWS={len(rows)}")
     print(f"[PASS] CLUBS={len({r['attacking_club_id'] for r in rows})}")
     unresolved_gk = sum(row["opponent_goalkeeper_status"] != "MATCHED_RUNTIME_ROSTER_GK" for row in rows)
