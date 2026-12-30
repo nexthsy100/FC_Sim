@@ -922,8 +922,13 @@ impl Ball {
             ShotEnd::TimedOut => "timed_out",
             ShotEnd::Superseded => "superseded",
         };
-        let shooter_id = self.last_shot_shooter_id.unwrap_or(0);
-        let shot_tick = self.last_shot_struck_tick;
+        let (shooter_id, shot_tick) = match (self.last_shot_shooter_id, self.last_shot_struck_tick) {
+            (Some(shooter_id), struck_tick) if struck_tick > 0 => (shooter_id, struck_tick),
+            _ => (
+                self.census_shot_shooter_id.unwrap_or(0),
+                self.census_shot_struck_tick,
+            ),
+        };
         let keeper_id = if matches!(end, ShotEnd::Keeper) {
             self.current_owner.unwrap_or(0)
         } else {
@@ -942,6 +947,8 @@ impl Ball {
         );
         context.keeper_census.borrow_mut().close_shot(end);
         self.census_shot_live = false;
+        self.census_shot_shooter_id = None;
+        self.census_shot_struck_tick = 0;
     }
 
     /// Light update: full ball logic but reads owner position from players slice directly.
