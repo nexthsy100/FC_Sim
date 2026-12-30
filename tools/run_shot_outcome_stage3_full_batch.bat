@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions EnableDelayedExpansion
 
 rem Stage 3 combined run: first 10 fixtures, then the next 10.
 rem Each child run writes to its own unique Log folder and keeps its own audit evidence.
@@ -14,8 +14,8 @@ echo ============================================================
 call tools\run_shot_outcome_live_validation.bat 0
 if errorlevel 1 (
   echo [FAIL] FIRST_10_FIXTURES
-  echo EXIT_CODE=%ERRORLEVEL%
-  exit /b %ERRORLEVEL%
+  echo EXIT_CODE=!ERRORLEVEL!
+  exit /b !ERRORLEVEL!
 )
 
 call tools\run_shot_outcome_live_validation.bat 10
