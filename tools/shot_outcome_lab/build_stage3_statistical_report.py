@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Build a no-imputation Stage 3 statistical report from one real-match run."""
+from __future__ import annotations
+import argparse, json, math
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+def read_jsonl(path: Path) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+def wilson(successes: int, total: int, z: float = 1.96) -> tuple[float, float] | None:
+    if total <= 0:
+        return None
+    p = successes / total
+    den = 1.0 + z * z / total
+    centre = (p + z * z / (2.0 * total)) / den
+    margin = z * math.sqrt((p * (1.0 - p) + z * z / (4.0 * total)) / total) / den
+    return max(0.0, centre - margin), min(1.0, centre + margin)
+
+def pct(value: int, total: int) -> str:
+    return f"{100.0 * value / total:.1f}%" if total else "n/a"
+
+def interval(label: str, successes: int, total: int) -> str:
+    ci = wilson(successes, total)
+    if ci is None:
+        return f"- {label}: n/a (n=0)"
+    return f"- {label}: {successes}/{total} ({pct(successes, total)}), 95% Wilson CI {100*ci[0]:.1f}–{100*ci[1]:.1f}%"
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--results", type=Path, required=True)
+    parser.add_argument("--ledger", type=Path, required=True)
+    parser.add_argument("--inputs", type=Path, required=True)
+    parser.add_argument("--calculations", type=Path, required=True)
+    parser.add_argument("--reproducibility", type=Path)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    results = json.loads(args.results.read_text(encoding="utf-8"))
+    ledger = json.loads(args.ledger.read_text(encoding="utf-8"))
+    inputs = read_jsonl(args.inputs)
+    calculations = read_jsonl(args.calculations)
+    shots = ledger.get("shots", [])
+    total = len(shots)
+    if results.get("status") != "PASS" or results.get("fixture_count") != 30:
+        raise SystemExit("Expected 30 successful real-engine fixtures")
+    if total != ledger.get("shot_count") or len(inputs) != total or len(calculations) != total:
+        raise SystemExit("Shot/ledger/input/calculation row counts do not reconcile")
+    outcomes = Counter(shot.get("actual_result", "MISSING") for shot in shots)
+    calc_status = Counter(row.get("status", "MISSING") for row in calculations)
+    body_replay = Counter(row.get("keeper_body_replay", {}).get("status", "MISSING") for row in calculations)
+    save_paths = Counter(shot.get("save_path") or "NO_SAVE_PATH" for shot in shots if shot.get("actual_result") == "SAVE")
+    ready_save = sum(bool(row.get("readiness", {}).get("ready_for_save_model_audit")) for row in inputs)
+    ready_handling = sum(bool(row.get("readiness", {}).get("ready_for_handling_audit")) for row in inputs)
+    gk_present = sum(bool(row.get("goalkeeper_id")) for row in inputs)
+    unresolved = [s for s in shots if s.get("actual_result") == "UNRESOLVED"]
+    lines = [
+        "# Shot Outcome Stage 3 — Live Statistical Report", "",
+        "## Run integrity",
+        f"- Simulation mode: {results.get('simulation_mode')}",
+        f"- Fixtures: {results.get('successful_matches')}/{results.get('fixture_count')}",
+        f"- Actual shot events: {total}",
+        f"- Ledger/input/calculation rows: {ledger.get('shot_count')}/{len(inputs)}/{len(calculations)}",
+        f"- Player-stat shots: {results.get('player_stat_shots')}",
+        f"- Player-stat saves: {results.get('player_stat_saves')}",
+        f"- Player-stat shots faced: {results.get('player_stat_shots_faced')}",
+        f"- Player-stat blocks: {results.get('player_stat_blocks')}", "",
+        "## Observed terminal outcomes", "",
+        "| Outcome | Count | Share of logged shots |", "|---|---:|---:|",
+    ]
+    for name, count in sorted(outcomes.items()):
+        lines.append(f"| {name} | {count} | {pct(count, total)} |")
+    lines += ["", "## Calculation coverage", "", "| Status | Count | Share |", "|---|---:|---:|"]
+    for name, count in sorted(calc_status.items()):
+        lines.append(f"| {name} | {count} | {pct(count, len(calculations))} |")
+    lines += [
+        "", f"- SaveModel-ready inputs: {ready_save}/{total} ({pct(ready_save, total)})",
+        f"- Handling-ready inputs: {ready_handling}/{total} ({pct(ready_handling, total)})",
+        f"- Goalkeeper identity present: {gk_present}/{total} ({pct(gk_present, total)})",
+        "", "## Save-path separation", "", "| Observed save path | Count |", "|---|---:|",
+    ]
+    for name, count in sorted(save_paths.items()):
+        lines.append(f"| {name} | {count} |")
+    lines += ["", "KeeperBody replay is reported independently and is never pooled into SaveModel samples:",
+              "", "| KeeperBody replay status | Count |", "|---|---:|"]
+    for name, count in sorted(body_replay.items()):
+        lines.append(f"| {name} | {count} |")
+    lines += [
+        "", "## Outcome-rate uncertainty", "",
+        "Wilson 95% intervals describe sampling uncertainty for this 30-fixture run; they are not league-calibration claims.", "",
+        interval("Goal rate", outcomes.get("GOAL", 0), total),
+        interval("Save rate", outcomes.get("SAVE", 0), total),
+        interval("Block rate", outcomes.get("BLOCK", 0), total),
+        "", "## Remaining unresolved records", "",
+    ]
+    if unresolved:
+        lines += ["| Fixture | Shot ID | Observed events |", "|---|---|---|"]
+        for shot in unresolved:
+            lines.append(f"| {shot.get('fixture_id')} | {shot.get('shot_id')} | {', '.join(shot.get('observed_events', []))} |")
+    else:
+        lines.append("No unresolved rows remain in this run.")
+    lines += [
+        "", "## Data policy and interpretation", "",
+        "- Missing values remain null; no statistical or physics inputs are imputed.",
+        "- DEFENCE_CLAIM, ATTACK_CLAIM, SHOT_STOPPED, and SHOT_TIMEOUT are explicit terminal states, not relabelled as saves, blocks, or misses.",
+        "- OBSERVED_ONLY means an observed result exists but a SaveModel calculation was not eligible; it is not a failed calculation.",
+        "- SaveModel and KeeperBody are independent physical paths and must be evaluated separately.",
+        "- Confidence intervals are descriptive only; 30 fixtures and the resulting shot sample do not establish EPL equivalence.", "",
+    ]
+    if args.reproducibility and args.reproducibility.exists():
+        lines += ["## Fixed-input reproducibility", "", args.reproducibility.read_text(encoding="utf-8").strip(), ""]
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text("\n".join(lines), encoding="utf-8")
+    print(f"[PASS] STAGE3_STATISTICAL_REPORT {args.output}")
+    print(f"[INFO] SHOTS={total} CALCULATED={calc_status.get('CALCULATED', 0)} OBSERVED_ONLY={calc_status.get('OBSERVED_ONLY', 0)} UNRESOLVED={len(unresolved)}")
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
