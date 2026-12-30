@@ -21,6 +21,17 @@ SAVE_NUMERIC_FIELDS = (
     "scaled_reflexes", "scaled_handling", "scaled_concentration",
     "scaled_punching", "scaled_strength",
 )
+BODY_SAVE_NUMERIC_FIELDS = (
+    "minute", "ball_speed", "ball_x", "ball_y", "ball_z",
+    "goalkeeper_x", "goalkeeper_y", "goalkeeper_z",
+    "hit_x", "hit_y", "hit_z", "hit_along", "scaled_handling",
+    "goalkeeper_reflexes_raw", "goalkeeper_handling_raw",
+    "goalkeeper_one_on_ones_raw", "goalkeeper_aerial_reach_raw",
+    "goalkeeper_punching_raw", "goalkeeper_positioning_raw",
+    "goalkeeper_concentration_raw", "goalkeeper_agility_raw",
+    "goalkeeper_strength_raw", "goalkeeper_condition_pct",
+    "goalkeeper_jadedness",
+)
 TOLERANCE = 1e-4
 
 
@@ -163,8 +174,12 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
                     errors.append(f"KeeperBody save and committed contact goalkeeper IDs differ or are missing: {k}")
                 if body_shooter not in (None, "", "0") and str(body_shooter) != str(shot.get("shooter_id")):
                     errors.append(f"KeeperBody save shooter ID differs from the original strike: {k}")
-                if not input_row.get("live_body_save_observations"):
-                    errors.append(f"KeeperBody save has no preserved physical contact observations: {k}")
+                body_observations = input_row.get("live_body_save_observations") or {}
+                for field in BODY_SAVE_NUMERIC_FIELDS:
+                    if body_observations.get(field) is None:
+                        errors.append(f"KeeperBody save is missing observed contact/profile field {field}: {k}")
+                    if body_event.get(field) in (None, ""):
+                        errors.append(f"raw KeeperBody event is missing contact/profile field {field}: {k}")
             if has_save_event:
                 save_result = str(input_row.get("live_save_observations", {}).get("result") or "")
                 if has_body_save_event and save_result != "BEATEN":
@@ -305,7 +320,7 @@ def self_test() -> None:
     body_source, body_fixture, body_shot_id = "match-1.log", fixtures[1], "777:888"
     body_events = [
         {"event": "INPUT", "shot_id": body_shot_id},
-        {"event": "BODY_SAVE", "shot_id": body_shot_id, "shooter": "777", "goalkeeper": "90", "on_frame": "true", "result": "BODY_CONTACT_SAVE"},
+        {"event": "BODY_SAVE", "shot_id": body_shot_id, "shooter": "777", "goalkeeper": "90", "on_frame": "true", "result": "BODY_CONTACT_SAVE", **{name: "0.5" for name in BODY_SAVE_NUMERIC_FIELDS}},
         {"event": "KEEPER_CONTACT", "shot_id": body_shot_id, "goalkeeper": "90", "result": "BLOCK"},
         {"event": "CREDIT", "shot_id": body_shot_id, "outcome": "SAVE", "source": "PHYSICS_SAVE_CREDIT"},
     ]
@@ -319,7 +334,7 @@ def self_test() -> None:
         "source_file": body_source, "fixture_id": body_fixture, "shot_id": body_shot_id,
         "imputation": "none",
         "readiness": {"has_save_model_event": False, "has_body_save_event": True, "has_handling_event": False},
-        "live_body_save_observations": {"ball_speed": 4.0, "hit_along": 0.5},
+        "live_body_save_observations": {name: 0.5 for name in BODY_SAVE_NUMERIC_FIELDS},
     })
     replay.append({
         "match_key": f"{body_source}::{body_fixture}", "fixture_id": body_fixture,
@@ -334,7 +349,7 @@ def self_test() -> None:
     mixed_events = [
         {"event": "INPUT", "shot_id": mixed_shot_id},
         {"event": "SAVE", "shot_id": mixed_shot_id, "result": "BEATEN"},
-        {"event": "BODY_SAVE", "shot_id": mixed_shot_id, "shooter": "889", "goalkeeper": "91", "on_frame": "true", "result": "BODY_CONTACT_SAVE"},
+        {"event": "BODY_SAVE", "shot_id": mixed_shot_id, "shooter": "889", "goalkeeper": "91", "on_frame": "true", "result": "BODY_CONTACT_SAVE", **{name: "0.5" for name in BODY_SAVE_NUMERIC_FIELDS}},
         {"event": "KEEPER_CONTACT", "shot_id": mixed_shot_id, "goalkeeper": "91", "result": "BLOCK"},
         {"event": "CREDIT", "shot_id": mixed_shot_id, "outcome": "SAVE", "source": "PHYSICS_SAVE_CREDIT"},
     ]
@@ -349,7 +364,7 @@ def self_test() -> None:
         "imputation": "none",
         "readiness": {"has_save_model_event": True, "has_body_save_event": True, "has_handling_event": False},
         "live_save_observations": mixed_values,
-        "live_body_save_observations": {"ball_speed": 4.2, "hit_along": 0.4},
+        "live_body_save_observations": {name: 0.5 for name in BODY_SAVE_NUMERIC_FIELDS},
     })
     replay.append({
         "match_key": f"{mixed_source}::{mixed_fixture}", "fixture_id": mixed_fixture,
