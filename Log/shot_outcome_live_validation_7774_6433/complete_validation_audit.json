@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "fixtures_expected": 10,
+  "fixtures_completed": 10,
+  "shots": 38,
+  "outcome_counts": {
+    "BLOCK": 10,
+    "GOAL": 4,
+    "OFF_TARGET": 17,
+    "SAVE": 7
+  },
+  "replay_status_counts": {
+    "CALCULATED": 7,
+    "OBSERVED_ONLY": 31
+  },
+  "actual_save_count": 7,
+  "actual_saves_with_save_model_calculation": 6,
+  "actual_saves_with_keeper_body_contact": 1,
+  "actual_saves_with_deflection_credit": 0,
+  "actual_saves_observed_only_keeper_body": 1,
+  "handling_events_checked": 6,
+  "official_player_stats_audit": {
+    "status": "PASS",
+    "fixtures_checked": 10,
+    "stat_values_compared": 510,
+    "mismatch_count": 0,
+    "keeper_identity_mismatch_count": 0,
+    "keeper_action_mismatch_count": 0
+  },
+  "tolerance": 0.0001,
+  "imputation": "none",
+  "error_count": 0,
+  "errors": []
+}
