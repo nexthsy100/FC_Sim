@@ -10,7 +10,9 @@ use crate::r#match::engine::zones::Progression;
 use crate::r#match::events::{Event, EventCollection};
 use crate::r#match::player::events::PlayerEvent;
 use crate::r#match::{MatchContext, MatchField, PlayerSide};
-use log::{debug, info};
+use log::debug;
+#[cfg(feature = "match-logs")]
+use log::info;
 use nalgebra::Vector3;
 #[cfg(feature = "match-logs")]
 use std::sync::atomic::Ordering;
