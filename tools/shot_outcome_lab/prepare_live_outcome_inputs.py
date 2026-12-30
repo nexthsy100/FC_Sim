@@ -458,6 +458,8 @@ def self_test() -> None:
             {**strike, "shot_id": "8:121"},
             {"event": "BODY_SAVE", "shot_id": "8:121", "shooter": "8",
              "goalkeeper": "90", "minute": "12", "ball_speed": "4.1",
+             "ball_x": "1.0", "ball_y": "2.0", "ball_z": "0.1",
+             "goalkeeper_x": "3.0", "goalkeeper_y": "4.0", "goalkeeper_z": "0.0",
              "hit_x": "3.0", "hit_y": "4.0", "hit_z": "0.2",
              "hit_along": "0.45", "scaled_handling": "0.56",
              "goalkeeper_reflexes_raw": "16", "goalkeeper_handling_raw": "15",
@@ -475,6 +477,7 @@ def self_test() -> None:
     assert not body_only["readiness"]["has_save_model_event"]
     assert body_only["live_body_save_observations"]["ball_speed"] == 4.1
     assert body_only["live_body_save_observations"]["hit_along"] == 0.45
+    assert all(value is not None for value in body_only["live_body_save_observations"].values())
     assert body_only["goalkeeper_attributes_at_body_save"]["goalkeeper_reflexes_raw"] == 16.0
     assert body_only["goalkeeper_condition_pct_at_body_save"] == 0.82
     assert body_only["live_save_observations"] is None
