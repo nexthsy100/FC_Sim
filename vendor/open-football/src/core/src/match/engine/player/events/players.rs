@@ -7011,9 +7011,12 @@ impl PlayerEventDispatcher {
             (setup.horizontal_distance * 100.0) as u64,
             Ordering::Relaxed,
         );
-        field.ball.census_shot_live = true;
-        field.ball.census_shot_dist = setup.horizontal_distance;
-        field.ball.census_shot_side = setup.shooter_side;
+        field.ball.begin_census_shot(
+            shoot_event_model.from_player_id,
+            context.current_tick(),
+            setup.horizontal_distance,
+            setup.shooter_side,
+        );
         if let Some(side) = setup.shooter_side {
             let tick = context.current_tick();
             context
