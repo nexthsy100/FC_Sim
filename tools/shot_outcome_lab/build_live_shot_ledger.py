@@ -144,11 +144,10 @@ def build_player_outcome_statistics(shots: list[dict]) -> dict:
     for shot in shots:
         shooter = shot.get("shooter_id")
         keeper = shot.get("goalkeeper_id")
-        blocker = shot.get("blocker_id")
         on_target = shot_is_on_target(shot)
         credits = [event for event in shot.get("raw_events", []) if event.get("event") == "CREDIT"]
         faced_events = [event for event in shot.get("raw_events", []) if event.get("event") == "KEEPER_FACED"]
-        if shooter:
+        if shooter not in (None, "", "0"):
             stats[str(shooter)]["shots_total"] += int("INPUT" in shot["observed_events"])
             if not credits:
                 stats[str(shooter)]["shots_on_target"] += int(on_target)
@@ -171,14 +170,14 @@ def build_player_outcome_statistics(shots: list[dict]) -> dict:
                     if credit_keeper not in (None, "", "0"):
                         stats[str(credit_keeper)]["shots_faced"] += 1
                         stats[str(credit_keeper)]["saves"] += 1
-        elif keeper:
+        elif keeper not in (None, "", "0"):
             stats[str(keeper)]["shots_faced"] += int(on_target)
             stats[str(keeper)]["saves"] += int(shot["actual_result"] == "SAVE")
         for faced in faced_events:
             faced_keeper = faced.get("goalkeeper")
             if faced_keeper not in (None, "", "0"):
                 stats[str(faced_keeper)]["shots_faced"] += 1
-        if keeper:
+        if keeper not in (None, "", "0"):
             action = shot.get("keeper_action")
             if action:
                 stats[str(keeper)][action.lower()] += 1
