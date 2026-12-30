@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "status": "MISMATCH",
+  "fixtures_checked": 10,
+  "unknown_fixture_events": false,
+  "players_checked": 81,
+  "stat_values_compared": 486,
+  "stat_fields": [
+    "shots_total",
+    "shots_on_target",
+    "goals",
+    "saves",
+    "shots_faced",
+    "blocks"
+  ],
+  "mismatch_count": 2,
+  "mismatches": [
+    {
+      "fixture_id": "2027:K1:R02:DAEJEON_HANA:JEONBUK_MOTORS",
+      "player_id": "1296201246",
+      "stat": "shots_on_target",
+      "event_derived": 2,
+      "open_football": 1
+    },
+    {
+      "fixture_id": "2027:K1:R02:DAEJEON_HANA:JEONBUK_MOTORS",
+      "player_id": "1879671026",
+      "stat": "shots_faced",
+      "event_derived": 2,
+      "open_football": 1
+    }
+  ],
+  "keeper_identity_mismatch_count": 0,
+  "keeper_identity_mismatches": [],
+  "keeper_action_mismatch_count": 1,
+  "keeper_action_mismatches": [
+    {
+      "fixture_id": "2027:K1:R01:FC_SEOUL:JEONBUK_MOTORS",
+      "shot_id": "1490757383:27454",
+      "shooter_id": "1490757383",
+      "goalkeeper_id": "3924555354",
+      "handling_result": "SAFE_PARRY",
+      "contact_result": "TIP",
+      "handling_action": "PARRY",
+      "contact_action": "TIP",
+      "contact_event_missing_after_handling": false
+    }
+  ],
+  "total_mismatch_count": 3,
+  "source_policy": {
+    "event_stats": "explicit shot outcome events only; no imputation",
+    "native_stats": "Open Football PlayerMatchStats exported by native result",
+    "sparse_native_rows": "an omitted player row means zero for exported tracked fields",
+    "keeper_actions": "catch/punch/parry/spill counts remain separately available in the shot ledger"
+  }
+}
