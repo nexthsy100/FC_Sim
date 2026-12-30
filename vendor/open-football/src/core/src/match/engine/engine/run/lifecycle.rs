@@ -756,19 +756,21 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
                 && drained < PERIOD_END_SHOT_DRAIN_MAX_TICKS
             {
                 context.note_simulation_step();
+                context.note_physics_step();
                 Self::game_tick_light(field, context, match_data, tick_ctx, &mut events);
                 drained += 1;
             }
             #[cfg(feature = "match-logs")]
-            if field.ball.cached_shot_target.is_some()
-                && field.ball.awaiting_restart.is_none()
-                && field.ball.current_owner.is_none()
-                && field.ball.in_net.is_none()
-            {
+            if drained > 0 {
+                let still_in_flight = field.ball.cached_shot_target.is_some()
+                    && field.ball.awaiting_restart.is_none()
+                    && field.ball.current_owner.is_none()
+                    && field.ball.in_net.is_none();
                 match_log_info!(
-                    "SHOT_OUTCOME_PERIOD_END_DRAIN_EXHAUSTED tick={} drained_ticks={} match_time_ms={}",
+                    "SHOT_OUTCOME_PERIOD_END_DRAIN tick={} drained_ticks={} terminal={} match_time_ms={}",
                     context.current_tick(),
                     drained,
+                    !still_in_flight,
                     context.total_match_time,
                 );
             }
