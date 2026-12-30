@@ -294,6 +294,8 @@ def build_ledger(paths: list[Path]) -> dict:
             "actual_result": classify(events),
             "keeper_handling_result": handling_event.get("result"),
             "keeper_contact_result": contact_event.get("result"),
+            "keeper_handling_action": handling_action,
+            "keeper_contact_action": contact_action,
             "keeper_action": contact_action or handling_action,
             "shot_fate": fate.get("outcome"),
             "keeper_contact_observed": bool(contacts),
