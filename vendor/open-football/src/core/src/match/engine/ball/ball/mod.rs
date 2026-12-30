@@ -731,6 +731,12 @@ pub struct Ball {
     /// `census_shot_dist` means no shot is being tracked.
     #[cfg(feature = "match-logs")]
     pub census_shot_live: bool,
+    /// Original strike identity retained after ordinary shot metadata is cleared.
+    /// The terminal census event is emitted after possession/restart cleanup.
+    #[cfg(feature = "match-logs")]
+    pub census_shot_shooter_id: Option<u32>,
+    #[cfg(feature = "match-logs")]
+    pub census_shot_struck_tick: u64,
     #[cfg(feature = "match-logs")]
     pub census_shot_dist: f32,
     #[cfg(feature = "match-logs")]
@@ -1851,6 +1857,22 @@ impl Ball {
         self.offside_snapshot = None;
     }
 
+    /// Retain the shot key while the terminal shot census is still open.
+    /// `clear_shot_metadata` and dead-ball cleanup may run before `census_shot_fate`.
+    #[cfg(feature = "match-logs")]
+    pub(crate) fn preserve_census_shot_key(&mut self) {
+        if self.census_shot_live {
+            if let (Some(shooter_id), struck_tick) =
+                (self.last_shot_shooter_id, self.last_shot_struck_tick)
+            {
+                if struck_tick > 0 {
+                    self.census_shot_shooter_id = Some(shooter_id);
+                    self.census_shot_struck_tick = struck_tick;
+                }
+            }
+        }
+    }
+
     /// Force the ball into a clean dead-ball restart state. Centralises
     /// the flag clearing that every set-piece restart (corner / goal
     /// kick / throw-in / kickoff after goal) used to do by hand,
@@ -1894,6 +1916,8 @@ impl Ball {
         self.close_giveaway();
         self.pending_failed_claim_gk_id = None;
         self.pending_failed_claim_charged = false;
+        #[cfg(feature = "match-logs")]
+        self.preserve_census_shot_key();
         self.last_shot_xgot = 0.0;
         self.last_shot_shooter_id = None;
         // A dead ball ends the shot: without this a stale strike would
@@ -2251,6 +2275,8 @@ impl Ball {
         // and GOAL_CONCEDED use the same shot key as INPUT/SAVE/CONTACT.
         // handle_goal_event consumes it and calls clear_shot_metadata().
         if self.in_net.is_none() {
+            #[cfg(feature = "match-logs")]
+            self.preserve_census_shot_key();
             self.last_shot_struck_tick = 0;
             #[cfg(feature = "match-logs")]
             {
