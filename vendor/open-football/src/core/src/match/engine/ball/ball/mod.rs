@@ -2200,10 +2200,16 @@ impl Ball {
         self.last_completed_pass_receiver_id = None;
         self.last_completed_pass_tick = 0;
         self.last_completed_pass_cutback = false;
-        self.last_shot_struck_tick = 0;
-        #[cfg(feature = "match-logs")]
-        {
-            self.last_shot_struck_dist = 0.0;
+        // A goal is resolved after this dead-ball reset. Preserve the
+        // strike identity while the ball is in the net so GOAL_STAT_CREDIT
+        // and GOAL_CONCEDED use the same shot key as INPUT/SAVE/CONTACT.
+        // handle_goal_event consumes it and calls clear_shot_metadata().
+        if self.in_net.is_none() {
+            self.last_shot_struck_tick = 0;
+            #[cfg(feature = "match-logs")]
+            {
+                self.last_shot_struck_dist = 0.0;
+            }
         }
         self.last_release_player_id = None;
         self.last_release_from_hands = false;
