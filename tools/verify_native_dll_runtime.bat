@@ -24,7 +24,7 @@ if not exist "Log" mkdir "Log"
 for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "STAMP=%%I"
 if not defined STAMP set "STAMP=latest"
 set "LOG=%ROOT%\Log\verify_native_dll_runtime_%STAMP%.txt"
-if exist "%LOG%" del "%LOG%" >nul 2>&1
+if exist "%LOG%" set "LOG=%ROOT%\Log\verify_native_dll_runtime_%STAMP%_%RANDOM%_%RANDOM%.txt"
 
 echo [0%%] FC_SIM_NATIVE_DLL_RUNTIME_VERIFICATION
 echo ROOT=%ROOT%
