@@ -134,7 +134,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             }
             if let Some(contact) = contact_snapshot {
                 match_log_info!("{}", contact);
-            } else if let Some((missing_shooter, missing_tick)) = observation_shot_id {
+            } else if let Some((missing_shooter, missing_tick)) = resolved_observation_shot_id {
                 match_log_info!(
                     "SHOT_OUTCOME_SAVE_CONTACT_SNAPSHOT_MISSING shot_id={}:{} shooter={} goalkeeper={} reason=NO_PENDING_KEEPER_CONTACT",
                     missing_shooter,
