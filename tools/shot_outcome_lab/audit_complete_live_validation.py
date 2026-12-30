@@ -243,7 +243,11 @@ def self_test() -> None:
                 "event": "CREDIT", "outcome": "SAVE",
                 "source": "PHYSICS_SAVE_CREDIT",
             })
+            events.append({
+                "event": "KEEPER_CONTACT", "result": "CATCH",
+            })
             row["observed_events"].append("CREDIT")
+            row["observed_events"].append("KEEPER_CONTACT")
             save_values = {name: 0.5 for name in SAVE_NUMERIC_FIELDS}
             inp["live_save_observations"] = save_values
             inp["readiness"]["has_save_model_event"] = True
