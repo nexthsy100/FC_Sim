@@ -271,7 +271,7 @@ echo ============================================================
 >>"%RUN_LOG%" echo SELF_TEST_LOG=%SELF_TEST_LOG%
 echo SELF_TEST_LOG=%SELF_TEST_LOG%
 echo.
-pause
+if not defined FC_SIM_BATCH_MODE pause
 exit /b 0
 
 :failed
@@ -304,5 +304,5 @@ if defined RUN_LOG (
   >>"%RUN_LOG%" echo SELF_TEST_LOG=%SELF_TEST_LOG%
 )
 echo.
-pause
+if not defined FC_SIM_BATCH_MODE pause
 exit /b !EXIT_CODE!
