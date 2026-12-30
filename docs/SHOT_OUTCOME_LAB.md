@@ -149,3 +149,12 @@ python tools/shot_outcome_lab/audit_inputs.py
 ```
 
 Missing live context is reported as `OUTCOME_READY=NO` / `BLOCKED` for opportunity-level Outcome calculation. Average-profile readiness is reported separately and does not imply that an Outcome calculation has run. No full match simulation, Godot launch, native rebuild, or main-branch merge is performed.
+
+
+## Stage 3 terminal-event closure and final-whistle handling
+
+- A shot already released when a period clock reaches its boundary is allowed to finish through the normal light-physics path. The drain advances simulation/physics ticks only; it does not advance the match clock or start new player decisions. It is bounded to 401 ticks, matching the live shot-fate timeout window, and logs an explicit exhaustion diagnostic if the shot still has no terminal state.
+- `FATE=keeper` is classified as `GOALKEEPER_CONTROL`, not as a save. Keeper contact/handling without a terminal `FATE` remains `UNRESOLVED`; a parry or touch alone does not prove the final shot outcome.
+- `FATE=out_of_play` is classified as `OUT_OF_PLAY`. If a keeper touched the ball before it left play, the terminal out-of-play fact takes precedence over the intermediate contact.
+- The Stage 3 statistical report fails if any shot remains `UNRESOLVED` or any explicit terminal outcome remains suffixed `_UNCLASSIFIED`. Missing facts are never imputed to make the gate pass.
+- The live validation batch runs three disjoint 30-fixture ranges (offsets 0, 30 and 60), checks unique fixture IDs, and aggregates 90 real Open Football fixtures. SaveModel and KeeperBody coverage are reported separately.
