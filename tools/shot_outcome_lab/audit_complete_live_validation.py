@@ -253,6 +253,10 @@ def self_test() -> None:
             "match_key": f"{source}::{fixture}", "fixture_id": fixture,
             "shot_id": shot_id, "status": "OBSERVED_ONLY",
         }
+        # Fixture 9 completes successfully with zero shots; it must not
+        # create a phantom ledger row or fail fixture-set validation.
+        if i == 9:
+            continue
         if i == 0:
             events.append({
                 "event": "CREDIT", "outcome": "SAVE",
