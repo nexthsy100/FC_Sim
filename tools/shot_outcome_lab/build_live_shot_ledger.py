@@ -14,7 +14,7 @@ from pathlib import Path
 import tempfile
 
 EVENT_RE = re.compile(
-    r"\bSHOT_OUTCOME_(INPUT|SAVE|BODY_SAVE|SAVE_SNAPSHOT_MISSING|SAVE_CONTACT_SNAPSHOT_MISSING|HANDLING_SNAPSHOT_MISSING|DEFLECTION_SNAPSHOT_MISSING|DEFLECTION|HANDLING|KEEPER_CONTACT|SAVE_PATH|SAVE_PATH_UNKEYED|FATE|BLOCK|MISS|CREDIT|KEEPER_FACED)\s+(.*)"
+    r"\bSHOT_OUTCOME_(INPUT|SAVE|BODY_SAVE|SAVE_SNAPSHOT_MISSING|SAVE_CONTACT_SNAPSHOT_MISSING|HANDLING_SNAPSHOT_MISSING|DEFLECTION_SNAPSHOT_MISSING|DEFLECTION|HANDLING|KEEPER_CONTACT|SAVE_PATH|SAVE_PATH_UNKEYED|CREDIT_KEY_MISSING|FATE|BLOCK|MISS|CREDIT|KEEPER_FACED)\s+(.*)"
 )
 BLOCK_CREDIT_RE = re.compile(r"\bSHOT_OUTCOME_BLOCK_CREDIT\s+(.*)")
 PAIR_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)")
@@ -27,7 +27,7 @@ def parse_event(line: str) -> dict | None:
         return None
     fields = dict(PAIR_RE.findall(match.group(2)))
     shot_id = fields.get("shot_id")
-    if not shot_id and match.group(1) != "SAVE_PATH_UNKEYED":
+    if not shot_id and match.group(1) not in {"SAVE_PATH_UNKEYED", "CREDIT_KEY_MISSING"}:
         return None
     return {"event": match.group(1), **fields}
 
@@ -230,6 +230,7 @@ def build_ledger(paths: list[Path]) -> dict:
     player_blocks_by_fixture: dict[str, Counter] = defaultdict(Counter)
     used_files = []
     unkeyed_save_path_diagnostics = []
+    unkeyed_credit_diagnostics = []
     for path in paths:
         if not path.is_file():
             continue
@@ -251,7 +252,10 @@ def build_ledger(paths: list[Path]) -> dict:
                     event["source_file"] = source_file
                     event["fixture_id"] = current_fixture_id
                     if not event.get("shot_id"):
-                        unkeyed_save_path_diagnostics.append(event)
+                        if event["event"] == "SAVE_PATH_UNKEYED":
+                            unkeyed_save_path_diagnostics.append(event)
+                        elif event["event"] == "CREDIT_KEY_MISSING":
+                            unkeyed_credit_diagnostics.append(event)
                         continue
                     by_shot[(source_file, current_fixture_id or "", event["shot_id"])].append(event)
 
@@ -393,6 +397,7 @@ def build_ledger(paths: list[Path]) -> dict:
         "result_counts": dict(sorted(result_counts.items())),
         "shots": shots,
         "unkeyed_save_path_diagnostics": unkeyed_save_path_diagnostics,
+        "unkeyed_credit_diagnostics": unkeyed_credit_diagnostics,
         "player_outcome_statistics": player_stats_all,
         "player_outcome_statistics_by_fixture": player_stats_by_fixture,
         "player_block_credit_counts_by_fixture": {
@@ -547,6 +552,7 @@ def self_test() -> None:
     assert parse_event("INFO SHOT_OUTCOME_DEFLECTION_SNAPSHOT_MISSING shot_id=10:100 shooter=10 goalkeeper=90 reason=NO_PENDING_DEFLECTION_OBSERVATION")["event"] == "DEFLECTION_SNAPSHOT_MISSING"
     assert parse_event("INFO SHOT_OUTCOME_SAVE_PATH shot_id=10:100 shooter=10 goalkeeper=90 path=KEEPER_BODY")["path"] == "KEEPER_BODY"
     assert parse_event("INFO SHOT_OUTCOME_SAVE_PATH_UNKEYED shooter=10 goalkeeper=90 path=UNCLASSIFIED")["event"] == "SAVE_PATH_UNKEYED"
+    assert parse_event("INFO SHOT_OUTCOME_CREDIT_KEY_MISSING shooter=10 goalkeeper=90 outcome=SAVE")["event"] == "CREDIT_KEY_MISSING"
     print("[PASS] keyed save paths are joined; unkeyed diagnostics are retained separately")
     print("[PASS] KeeperBody saves and missing-snapshot diagnostics are parsed by original shot key")
     print("[PASS] shot events and goal stat credits join on source_file+fixture_id+shot_id")
