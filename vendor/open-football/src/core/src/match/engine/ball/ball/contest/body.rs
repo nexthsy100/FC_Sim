@@ -806,7 +806,16 @@ impl Ball {
             result: KeeperResult::Block,
             centre: hit.position,
         });
+        // Preserve the complete physical state around the body collision so
+        // the offline audit can replay the exact contact/rebound, not infer it
+        // from scalar speed and contact coordinates.
+        let incoming_ball_position = self.position;
+        let incoming_ball_velocity = self.velocity;
+        let contact_normal = hit.normal;
+        let contact_travel = hit.travel;
         KeeperBody::rebound(self, &hit, cushion);
+        let rebound_ball_position = self.position;
+        let rebound_ball_velocity = self.velocity;
         // A ball that has come off a man who was not gathering it. See
         // [`knock_diag`](crate::r#match::engine::ball::ball::knock_diag) —
         // the chain, not this contact, is what the report is about.
@@ -839,16 +848,30 @@ impl Ball {
                 let shot_id = (original_shooter_id, self.last_shot_struck_tick);
                 self.pending_save_observation_shot_id = Some(shot_id);
                 self.pending_save_body_log = Some(format!(
-                    "SHOT_OUTCOME_BODY_SAVE shot_id={}:{} shooter={} goalkeeper={} minute={} ball_speed={:.5} ball_x={:.5} ball_y={:.5} ball_z={:.5} goalkeeper_x={:.5} goalkeeper_y={:.5} goalkeeper_z={:.5} hit_x={:.5} hit_y={:.5} hit_z={:.5} hit_along={:.5} scaled_handling={:.5} goalkeeper_reflexes_raw={:.5} goalkeeper_handling_raw={:.5} goalkeeper_one_on_ones_raw={:.5} goalkeeper_aerial_reach_raw={:.5} goalkeeper_punching_raw={:.5} goalkeeper_positioning_raw={:.5} goalkeeper_concentration_raw={:.5} goalkeeper_agility_raw={:.5} goalkeeper_strength_raw={:.5} goalkeeper_condition_pct={:.5} goalkeeper_jadedness={:.5} on_frame=true result=BODY_CONTACT_SAVE",
+                    "SHOT_OUTCOME_BODY_SAVE shot_id={}:{} shooter={} goalkeeper={} minute={} ball_speed={:.5} ball_x={:.5} ball_y={:.5} ball_z={:.5} ball_vx={:.5} ball_vy={:.5} ball_vz={:.5} hit_normal_x={:.6} hit_normal_y={:.6} hit_normal_z={:.6} hit_travel={:.7} cushion={:.6} rebound_x={:.5} rebound_y={:.5} rebound_z={:.5} rebound_vx={:.5} rebound_vy={:.5} rebound_vz={:.5} goalkeeper_x={:.5} goalkeeper_y={:.5} goalkeeper_z={:.5} hit_x={:.5} hit_y={:.5} hit_z={:.5} hit_along={:.5} scaled_handling={:.5} goalkeeper_reflexes_raw={:.5} goalkeeper_handling_raw={:.5} goalkeeper_one_on_ones_raw={:.5} goalkeeper_aerial_reach_raw={:.5} goalkeeper_punching_raw={:.5} goalkeeper_positioning_raw={:.5} goalkeeper_concentration_raw={:.5} goalkeeper_agility_raw={:.5} goalkeeper_strength_raw={:.5} goalkeeper_condition_pct={:.5} goalkeeper_jadedness={:.5} on_frame=true result=BODY_CONTACT_SAVE",
                     original_shooter_id,
                     self.last_shot_struck_tick,
                     original_shooter_id,
                     keeper_id,
                     minute,
-                    self.velocity.norm(),
-                    self.position.x,
-                    self.position.y,
-                    self.position.z,
+                    incoming_ball_velocity.norm(),
+                    incoming_ball_position.x,
+                    incoming_ball_position.y,
+                    incoming_ball_position.z,
+                    incoming_ball_velocity.x,
+                    incoming_ball_velocity.y,
+                    incoming_ball_velocity.z,
+                    contact_normal.x,
+                    contact_normal.y,
+                    contact_normal.z,
+                    contact_travel,
+                    cushion,
+                    rebound_ball_position.x,
+                    rebound_ball_position.y,
+                    rebound_ball_position.z,
+                    rebound_ball_velocity.x,
+                    rebound_ball_velocity.y,
+                    rebound_ball_velocity.z,
                     keeper.position.x,
                     keeper.position.y,
                     keeper.position.z,
