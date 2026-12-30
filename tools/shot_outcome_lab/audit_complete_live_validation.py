@@ -312,7 +312,7 @@ def self_test() -> None:
     }
     failed = validate(match, {"shots": shots}, broken_inputs, replay, stats_audit)
     assert failed["status"] == "FAIL"
-    assert any("missing SHOT_OUTCOME_SAVE" in error for error in failed["errors"])
+    assert any("neither a SaveModel snapshot nor a KeeperBody observation" in error for error in failed["errors"])
     print("[PASS] complete 10-fixture ledger/input/replay acceptance path")
     print("[PASS] KeeperBody save remains OBSERVED_ONLY without fabricated SaveModel values")
     print("[PASS] zero-shot completed fixtures are permitted; unknown fixture IDs are rejected")
