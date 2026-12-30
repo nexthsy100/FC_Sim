@@ -35,9 +35,19 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         #[cfg(feature = "match-logs")]
         let observation_shot_id = field.ball.pending_save_observation_shot_id.take();
         #[cfg(feature = "match-logs")]
+        let resolved_observation_shot_id = observation_shot_id
+            .filter(|(shooter, tick)| *shooter > 0 && *tick > 0)
+            .or_else(|| {
+                let shooter = field.ball.last_shot_shooter_id.unwrap_or(shooter_id);
+                let tick = field.ball.last_shot_struck_tick;
+                (shooter > 0 && tick > 0).then_some((shooter, tick))
+            });
+        #[cfg(feature = "match-logs")]
         {
             let save_model_snapshot = field.ball.pending_save_observation_log.take();
             let body_save_snapshot = field.ball.pending_save_body_log.take();
+            let save_model_snapshot_observed = save_model_snapshot.is_some();
+            let body_save_snapshot_observed = body_save_snapshot.is_some();
             let physics_contact_save = save_model_snapshot.as_deref().is_some_and(|snapshot| {
                 snapshot.split_whitespace().any(|field| field == "result=CONTACT_SAVE")
             });
@@ -48,7 +58,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
                 // Re-emit the exact SaveModel roll at credit delivery.
                 match_log_info!("{}", snapshot);
             } else if body_save_snapshot.is_none() {
-                if let Some((missing_shooter, missing_tick)) = observation_shot_id {
+                if let Some((missing_shooter, missing_tick)) = resolved_observation_shot_id {
                     match_log_info!(
                         "SHOT_OUTCOME_SAVE_SNAPSHOT_MISSING shot_id={}:{} shooter={} goalkeeper={} reason=NO_PENDING_PHYSICS_SNAPSHOT",
                         missing_shooter,
@@ -66,6 +76,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
                 }
             }
             let handling_snapshot = field.ball.pending_save_handling_log.take();
+            let handling_snapshot_observed = handling_snapshot.is_some();
             if let Some(handling) = handling_snapshot {
                 match_log_info!("{}", handling);
             } else if physics_contact_save {
@@ -80,6 +91,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
                 }
             }
             let deflection_snapshot = field.ball.pending_save_deflection_log.take();
+            let deflection_snapshot_observed = deflection_snapshot.is_some();
             if let Some(deflection) = deflection_snapshot {
                 match_log_info!("{}", deflection);
             } else if physics_beaten {
@@ -96,7 +108,31 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             if let Some(body) = body_save_snapshot {
                 match_log_info!("{}", body);
             }
-            if let Some(contact) = field.ball.pending_save_contact_log.take() {
+            let contact_snapshot = field.ball.pending_save_contact_log.take();
+            let contact_snapshot_observed = contact_snapshot.is_some();
+            let save_path = match (save_model_snapshot_observed, body_save_snapshot_observed) {
+                (true, true) => "SAVE_MODEL_PLUS_KEEPER_BODY",
+                (true, false) => "SAVE_MODEL",
+                (false, true) => "KEEPER_BODY",
+                (false, false) => "UNCLASSIFIED",
+            };
+            if let Some((shot_shooter_id, shot_tick)) = resolved_observation_shot_id {
+                match_log_info!(
+                    "SHOT_OUTCOME_SAVE_PATH shot_id={}:{} shooter={} goalkeeper={} path={} save_model_snapshot={} body_save_snapshot={} handling_snapshot={} deflection_snapshot={} contact_snapshot={} credit=PHYSICS_SAVE_CREDIT",
+                    shot_shooter_id, shot_tick, shooter_id, keeper_id, save_path,
+                    save_model_snapshot_observed, body_save_snapshot_observed,
+                    handling_snapshot_observed, deflection_snapshot_observed,
+                    contact_snapshot_observed,
+                );
+            } else {
+                match_log_info!(
+                    "SHOT_OUTCOME_SAVE_PATH_UNKEYED shooter={} goalkeeper={} path={} save_model_snapshot={} body_save_snapshot={} handling_snapshot={} deflection_snapshot={} contact_snapshot={} credit=PHYSICS_SAVE_CREDIT",
+                    shooter_id, keeper_id, save_path, save_model_snapshot_observed,
+                    body_save_snapshot_observed, handling_snapshot_observed,
+                    deflection_snapshot_observed, contact_snapshot_observed,
+                );
+            }
+            if let Some(contact) = contact_snapshot {
                 match_log_info!("{}", contact);
             } else if let Some((missing_shooter, missing_tick)) = observation_shot_id {
                 match_log_info!(
@@ -162,7 +198,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         field.players[shooter_idx].memory.credit_shot_on_target();
         #[cfg(feature = "match-logs")]
         {
-            if let Some((shot_shooter_id, shot_tick)) = observation_shot_id {
+            if let Some((shot_shooter_id, shot_tick)) = resolved_observation_shot_id {
                 match_log_info!(
                     "SHOT_OUTCOME_CREDIT shot_id={}:{} shooter={} goalkeeper={} outcome=SAVE source=PHYSICS_SAVE_CREDIT",
                     shot_shooter_id,
