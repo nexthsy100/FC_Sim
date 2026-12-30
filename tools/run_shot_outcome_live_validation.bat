@@ -207,6 +207,13 @@ if not "!EXIT_CODE!"=="0" (
   goto :failed
 )
 echo [PASS] KeeperBody rebound physics unit test passed.
+cargo test --locked --manifest-path vendor\open-football\src\core\Cargo.toml --lib captured_body_contact_replays_the_exact_production_rebound >> "%SELF_TEST_LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=KeeperBody replay equality unit test failed. See %SELF_TEST_LOG%"
+  goto :failed
+)
+echo [PASS] KeeperBody production/replay equality test passed.
 
 set "STAGE=AUDIT_OFFICIAL_PLAYER_STATS"
 echo [95%%] AUDIT_OFFICIAL_PLAYER_STATS
