@@ -218,6 +218,17 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
                             errors.append(f"deflection-save input is missing observed probability: {k}")
                         if deflection_observations.get("roll") is None:
                             errors.append(f"deflection-save input is missing observed roll: {k}")
+                        if not readiness.get("has_deflection_event"):
+                            errors.append(f"deflection-save readiness flag is missing: {k}")
+                        calculated_deflection = replay_row.get("deflection_probability")
+                        observed_deflection = deflection_observations.get("probability")
+                        if calculated_deflection is None or observed_deflection is None:
+                            errors.append(f"deflection probability comparison is incomplete: {k}")
+                        elif abs(float(calculated_deflection) - float(observed_deflection)) > TOLERANCE:
+                            errors.append(
+                                f"deflection probability delta exceeds {TOLERANCE}: {k} "
+                                f"delta={float(calculated_deflection) - float(observed_deflection)}"
+                            )
                         deflection_save_rows += 1
                 else:
                     errors.append(f"credited SaveModel SAVE has unsupported physics result {save_result!r}: {k}")
@@ -435,6 +446,7 @@ def self_test() -> None:
         "match_key": f"{deflect_source}::{deflect_fixture}", "fixture_id": deflect_fixture,
         "shot_id": deflect_shot_id, "status": "CALCULATED",
         "save_physics_category_match": True, "save_probability_delta": 0.000001, "xg_delta": 0.000001,
+        "deflection_probability": 0.2,
     })
     stats_audit = {
         "status": "PASS", "fixtures_checked": 10, "stat_values_compared": 60,
@@ -462,7 +474,7 @@ def self_test() -> None:
     print("[PASS] KeeperBody save remains OBSERVED_ONLY without fabricated SaveModel values")
     print("[PASS] zero-shot completed fixtures are permitted; unknown fixture IDs are rejected")
     print("[PASS] credited SAVE without a SaveModel or KeeperBody observation is a hard failure")
-    print("[PASS] all physical values remain observed-only; no imputation")
+    print("[PASS] observed inputs are preserved without imputation; CALCULATED and OBSERVED_ONLY paths remain distinct")
 
 
 def main() -> int:
