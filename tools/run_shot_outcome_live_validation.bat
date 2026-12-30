@@ -58,7 +58,6 @@ echo FC_Sim actual match data connection validation
 echo BRANCH=upgrade/open-football-2.0.0
 echo FIXTURE_OFFSET=%FIXTURE_OFFSET%
 echo EXPECTED_BUILD=%EXPECTED_BUILD%
-echo FIXTURE_OFFSET=%FIXTURE_OFFSET%
 echo RUN_DIR=%RUN_DIR%
 echo ============================================================
 
