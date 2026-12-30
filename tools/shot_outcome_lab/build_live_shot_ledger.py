@@ -115,12 +115,15 @@ def classify(events: list[dict]) -> str:
     # collect an off-frame shot. A credited SAVE or explicit on-frame save
     # observation above is required for SAVE classification.
     fate_outcomes = {e.get("outcome") for e in fates}
+    # These are explicit terminal outcomes, not missing classifications.
+    # Keep goalkeeper possession separate from a credited save: control alone
+    # does not prove the shot was on frame and must not inflate SOT/save stats.
     if "keeper" in fate_outcomes:
-        return "GOALKEEPER_CONTROL_UNCLASSIFIED"
+        return "GOALKEEPER_CONTROL"
     if handling_result in {"HELD", "CATCH", "PUNCH", "SAFE_PARRY", "PARRY", "SPILL"} or contact_result in {"CATCH", "SCOOP", "PUNCH", "PARRY", "TIP", "SPILL", "BLOCK"}:
-        return "GOALKEEPER_CONTROL_UNCLASSIFIED"
+        return "GOALKEEPER_CONTROL"
     if "out_of_play" in fate_outcomes:
-        return "OUT_OF_PLAY_UNCLASSIFIED"
+        return "OUT_OF_PLAY"
     # These are explicit terminal possession/flight states, not missing data.
     # Keep them distinct from SAVE/BLOCK/OFF_TARGET: a defending outfielder
     # claiming the ball is not evidence of a goalkeeper save or a physical block.
@@ -557,6 +560,8 @@ def self_test() -> None:
     assert own_goal_event["event"] == "OWN_GOAL" and own_goal_event["scorer_id"] == "518273720"
     assert parse_goal_event("[FC_Sim][ShotGoal] tick=10 goal_side=Away scorer_id=10 own_goal=false")["event"] == "GOAL"
     assert classify(by_shot["12:120"]) == "OFF_TARGET"
+    assert classify([{"event": "INPUT"}, {"event": "FATE", "outcome": "out_of_play"}]) == "OUT_OF_PLAY"
+    assert classify([{"event": "INPUT"}, {"event": "KEEPER_CONTACT", "result": "SCOOP"}, {"event": "FATE", "outcome": "keeper"}]) == "GOALKEEPER_CONTROL"
     assert classify(by_shot["13:130"]) == "BLOCK"
     assert classify([{"event": "MISS"}, {"event": "BLOCK"}]) == "BLOCK"
     assert classify([{"event": "BLOCK"}, {"event": "FATE", "outcome": "goal"}]) == "GOAL"
@@ -594,11 +599,11 @@ def self_test() -> None:
     assert not keeper_contact_observed_after_handling([
         {"event": "KEEPER_CONTACT"}, {"event": "HANDLING"},
     ])
-    assert classify([{"event": "KEEPER_CONTACT", "result": "PUNCH"}]) == "GOALKEEPER_CONTROL_UNCLASSIFIED"
+    assert classify([{"event": "KEEPER_CONTACT", "result": "PUNCH"}]) == "GOALKEEPER_CONTROL"
     # Keeper control without an explicit on-frame/save credit must not inflate
     # shooter shots-on-target or goalkeeper saves/shots-faced.
     uncredited_keeper_control = {
-        "shooter_id": "10", "goalkeeper_id": "90", "actual_result": "GOALKEEPER_CONTROL_UNCLASSIFIED",
+        "shooter_id": "10", "goalkeeper_id": "90", "actual_result": "GOALKEEPER_CONTROL",
         "observed_events": ["INPUT", "KEEPER_CONTACT", "FATE"],
         "raw_events": [
             {"event": "INPUT"},
