@@ -142,19 +142,21 @@ func _run() -> void:
 					var player_blocks := int(player.get("blocks", 0))
 					var player_clearances := int(player.get("clearances", 0))
 					var player_goals := int(player.get("goals", 0))
+					var player_own_goals := int(player.get("own_goals", 0))
 					match_shots += player_shots
 					match_shots_on_target += player_sot
 					match_saves += player_saves
 					match_shots_faced += player_shots_faced
 					match_blocks += player_blocks
 					match_player_goals += player_goals
-					if player_shots > 0 or player_sot > 0 or player_saves > 0 or player_shots_faced > 0 or player_blocks > 0 or player_clearances > 0 or player_goals > 0:
+					if player_shots > 0 or player_sot > 0 or player_saves > 0 or player_shots_faced > 0 or player_blocks > 0 or player_clearances > 0 or player_goals > 0 or player_own_goals > 0:
 						player_stat_rows.append({
 							"native_id": int(player.get("native_id", 0)),
 							"team_id": int(player.get("team_id", 0)),
 							"shots_total": player_shots,
 							"shots_on_target": player_sot,
 							"goals": player_goals,
+							"own_goals": player_own_goals,
 							"saves": player_saves,
 							"shots_faced": player_shots_faced,
 							"blocks": player_blocks,
@@ -172,6 +174,8 @@ func _run() -> void:
 			"date": fixture.get("date", ""),
 			"home_club_id": fixture.get("home_club_id", ""),
 			"away_club_id": fixture.get("away_club_id", ""),
+			"home_team_id": 1,
+			"away_team_id": 2,
 			"home_score": int(match_data.get("home_score", 0)),
 			"away_score": int(match_data.get("away_score", 0)),
 			"duration_ms": int(match_data.get("duration_ms", 0)),
