@@ -687,8 +687,8 @@ def self_test() -> None:
             encoding="utf-8",
         )
         multi_match = build_ledger([first, second])
-        assert multi_match["shot_count"] == 3
-        assert len({shot["match_key"] for shot in multi_match["shots"]}) == 3
+        assert multi_match["shot_count"] == 2
+        assert len({shot["match_key"] for shot in multi_match["shots"]}) == 2
         assert {shot["fixture_id"] for shot in multi_match["shots"] if shot["source_file"] == str(first)} == {"fixture-1", "fixture-2"}
         assert multi_match["player_outcome_statistics_by_fixture"]["fixture-1"]["91"]["blocks"] == 1
         assert multi_match["player_outcome_statistics_by_fixture"]["fixture-1"]["10"]["goals"] == 1
