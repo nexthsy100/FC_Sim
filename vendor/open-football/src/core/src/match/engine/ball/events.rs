@@ -28,12 +28,10 @@ pub enum BallEvent {
     /// An opponent brought a live pass under control. Shot blocks and
     /// goalkeeper saves have their own events.
     Intercepted(u32),
-    /// Shot blocked by an outfielder: `(blocker_id, ball_position)`.
-    /// Emitted by `Ball::try_block_shot` whenever a block resolves
-    /// (irrespective of the deflection outcome — controlled,
-    /// corner-bound, safe, loose, unlucky). Distinct from
-    /// `Intercepted` so block credit cannot leak into an unrelated
-    /// pass interception that happens to share the same tick.
+    /// A shot or pass blocked by an outfielder: `(blocker_id, ball_position)`.
+    /// Emitted by `Ball::try_block_shot` and the pass-block resolver.
+    /// Distinct from `Intercepted` so block credit cannot leak into an
+    /// unrelated pass interception that happens to share the same tick.
     Blocked(u32, Vector3<f32>),
     /// **A defender headed a lofted delivery away**: `(clearer_id,
     /// ball_position)`. Emitted by `resolve_cross_contest` and by
