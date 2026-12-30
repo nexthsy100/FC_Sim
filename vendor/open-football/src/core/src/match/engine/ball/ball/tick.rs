@@ -974,7 +974,10 @@ impl Ball {
         if self.in_net.is_some() {
             self.tick_net(&context.goal_positions);
             #[cfg(feature = "match-logs")]
-            census.close(self, TickTrace::STAGE_BALL_NET);
+            {
+                self.census_shot_fate(context, players);
+                census.close(self, TickTrace::STAGE_BALL_NET);
+            }
             return;
         }
 
@@ -993,7 +996,10 @@ impl Ball {
             if self.awaiting_restart.is_some() {
                 self.update_landing_cache();
                 #[cfg(feature = "match-logs")]
-                census.close(self, TickTrace::STAGE_BALL_RESTART);
+                {
+                    self.census_shot_fate(context, players);
+                    census.close(self, TickTrace::STAGE_BALL_RESTART);
+                }
                 return;
             }
         }
@@ -1026,8 +1032,14 @@ impl Ball {
         self.police_offside(context, players, events);
         self.update_landing_cache();
 
+        // Light ticks are a full physics/contest path too. Without this
+        // terminal census, shots resolved on alternating light ticks could
+        // lose their FATE record even though the live update path records it.
         #[cfg(feature = "match-logs")]
-        census.close(self, TickTrace::STAGE_BALL_LIVE);
+        {
+            self.census_shot_fate(context, players);
+            census.close(self, TickTrace::STAGE_BALL_LIVE);
+        }
 
         #[cfg(feature = "match-logs")]
         {
