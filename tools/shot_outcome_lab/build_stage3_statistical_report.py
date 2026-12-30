@@ -42,8 +42,18 @@ def main() -> int:
     calculations = read_jsonl(args.calculations)
     shots = ledger.get("shots", [])
     total = len(shots)
-    if results.get("status") != "PASS" or results.get("fixture_count") != 30:
-        raise SystemExit("Expected 30 successful real-engine fixtures")
+    fixture_count = results.get("fixture_count")
+    successful_matches = results.get("successful_matches")
+    if (
+        results.get("status") != "PASS"
+        or not isinstance(fixture_count, int)
+        or fixture_count <= 0
+        or successful_matches != fixture_count
+    ):
+        raise SystemExit(
+            "Expected a PASS result bundle with all aggregated real-engine fixtures successful "
+            f"(fixture_count={fixture_count!r}, successful_matches={successful_matches!r})"
+        )
     if total != ledger.get("shot_count") or len(inputs) != total or len(calculations) != total:
         raise SystemExit("Shot/ledger/input/calculation row counts do not reconcile")
     outcomes = Counter(shot.get("actual_result", "MISSING") for shot in shots)
@@ -58,7 +68,7 @@ def main() -> int:
         "# Shot Outcome Stage 3 — Live Statistical Report", "",
         "## Run integrity",
         f"- Simulation mode: {results.get('simulation_mode')}",
-        f"- Fixtures: {results.get('successful_matches')}/{results.get('fixture_count')}",
+        f"- Fixtures: {successful_matches}/{fixture_count}",
         f"- Actual shot events: {total}",
         f"- Ledger/input/calculation rows: {ledger.get('shot_count')}/{len(inputs)}/{len(calculations)}",
         f"- Player-stat shots: {results.get('player_stat_shots')}",
