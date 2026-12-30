@@ -47,6 +47,15 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
                     keeper_id,
                 );
             }
+            if let Some(contact) = field.ball.pending_save_contact_log.take() {
+                match_log_info!("{}", contact);
+            } else {
+                match_log_info!(
+                    "SHOT_OUTCOME_SAVE_CONTACT_SNAPSHOT_MISSING shooter={} goalkeeper={} reason=NO_PENDING_KEEPER_CONTACT",
+                    shooter_id,
+                    keeper_id,
+                );
+            }
         }
         let Some((keeper_idx, shooter_idx)) = field.two_player_indices(keeper_id, shooter_id)
         else {
