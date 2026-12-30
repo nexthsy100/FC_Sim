@@ -467,7 +467,6 @@ def build_ledger(paths: list[Path]) -> dict:
     result_counts = Counter(shot["actual_result"] for shot in shots)
     player_stats_by_fixture = build_player_outcome_statistics_by_fixture(shots)
     own_goal_counts = Counter()
-    goal_score_by_fixture: dict[str, Counter] = defaultdict(Counter)
     for goal in (event for events in goal_events_by_fixture.values() for event in events):
         fixture_id = str(goal.get("fixture_id") or "UNKNOWN_FIXTURE")
         scorer_id = str(goal["scorer_id"])
@@ -475,13 +474,6 @@ def build_ledger(paths: list[Path]) -> dict:
             own_goal_counts[fixture_id] += 1
             scorer_stats = player_stats_by_fixture.setdefault(fixture_id, {}).setdefault(scorer_id, {})
             scorer_stats["own_goals"] = scorer_stats.get("own_goals", 0) + 1
-        # FC_Sim's [ShotGoal] event records the credited scoring side:
-        # Home increments the home score; Away increments the away score.
-        # Keep this aligned with the fixture score exported by the same match.
-        if goal.get("goal_side") == "Home":
-            goal_score_by_fixture[fixture_id]["home_score"] += 1
-        elif goal.get("goal_side") == "Away":
-            goal_score_by_fixture[fixture_id]["away_score"] += 1
     for fixture_id, block_counts in player_blocks_by_fixture.items():
         fixture_stats = player_stats_by_fixture.setdefault(fixture_id, {})
         for player_id, count in block_counts.items():
@@ -505,7 +497,6 @@ def build_ledger(paths: list[Path]) -> dict:
             "OWN_GOAL": sum(event["event"] == "OWN_GOAL" for events in goal_events_by_fixture.values() for event in events),
         },
         "own_goal_counts_by_fixture": dict(sorted(own_goal_counts.items())),
-        "goal_score_by_fixture": {fixture_id: dict(sorted(counts.items())) for fixture_id, counts in sorted(goal_score_by_fixture.items())},
         "unkeyed_save_path_diagnostics": unkeyed_save_path_diagnostics,
         "unkeyed_credit_diagnostics": unkeyed_credit_diagnostics,
         "unkeyed_fate_diagnostics": unkeyed_fate_diagnostics,
@@ -698,8 +689,7 @@ def self_test() -> None:
         assert multi_match["player_outcome_statistics_by_fixture"]["fixture-1"]["90"]["shots_faced"] == 1
         assert multi_match["goal_event_counts"]["OWN_GOAL"] == 1
         assert multi_match["own_goal_counts_by_fixture"]["fixture-own-goal"] == 1
-        assert multi_match["goal_score_by_fixture"]["fixture-own-goal"]["home_score"] == 1
-        assert multi_match["goal_score_by_fixture"]["fixture-own-goal"].get("away_score", 0) == 0
+        assert "goal_score_by_fixture" not in multi_match
         assert multi_match["player_outcome_statistics_by_fixture"]["fixture-own-goal"]["518273720"]["own_goals"] == 1
         assert multi_match["player_outcome_statistics_by_fixture"]["fixture-own-goal"]["518273720"].get("goals", 0) == 0
         # FATE-only groups are not shots and must not inflate the ledger.
