@@ -31,6 +31,7 @@ fn kickoff() -> (MatchField, MatchContext) {
     let field = MatchField::new(840, 545, home, away);
     let mut context = MatchContext::new(&field, players, Score::new(1, 2), false, false);
     context.total_match_time = 10 * 60 * 1000;
+    context.simulation_elapsed_ms = context.total_match_time / 18;
     context.rng = MatchRng::from_seed(0x1A75);
     (field, context)
 }
@@ -84,9 +85,11 @@ fn an_indirect_free_kick_touched_by_a_second_player_can_score() {
         .find(|p| p.side == Some(PlayerSide::Right) && p.id != scorer)
         .map(|p| p.id)
         .unwrap();
+    let team_id = field.get_player(team_mate).unwrap().team_id;
+    field.ball.record_touch(team_mate, team_id, context.current_tick(), true);
     field.ball.recent_passers.push_back(PassChainEntry {
         player_id: team_mate,
-        team_id: 2,
+        team_id,
         tick: context.current_tick(),
     });
 
@@ -406,10 +409,14 @@ fn a_keeper_past_the_count_concedes_a_corner_to_the_other_side() {
         .ball
         .concede_corner_for_holding(keeper, &context, &players, &mut events);
 
-    let restart = field.ball.awaiting_restart.expect("a corner is awarded");
-    assert_eq!(restart.origin, PassOriginRestart::Corner);
+    assert_eq!(field.ball.pass_origin_restart, PassOriginRestart::Corner);
+    assert!(field.ball.corner_shape.is_some(), "the corner phase is armed");
+    let (taker_id, _) = field
+        .ball
+        .pending_set_piece_teleport
+        .expect("the placed corner is assigned to its taker");
     assert_eq!(
-        field.get_player(restart.taker_id).unwrap().side,
+        field.get_player(taker_id).unwrap().side,
         Some(PlayerSide::Right)
     );
 }
