@@ -31,7 +31,17 @@ const START: u64 = 270_540;
 /// Mirror the production loop: match time advances by 180 ms, while each
 /// live simulation/physics iteration advances by 10 ms.
 fn advance_keeper_test_tick(context: &mut MatchContext) {
-    context.increment_time();
+    // MatchContext::new starts in Initial, where increment_time() is a no-op.
+    // These mirrored live-play tests must explicitly enter a timed period;
+    // otherwise physics advances while the match clock remains frozen and
+    // replay action timestamps are rebased against the same match instant.
+    if !context.state.match_state.is_timed() {
+        context.state.set(crate::r#match::MatchState::FirstHalf);
+    }
+    assert!(
+        context.increment_time(),
+        "keeper regression fixture must advance the match clock"
+    );
     context.note_simulation_step();
     context.note_physics_step();
 }
