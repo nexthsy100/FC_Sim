@@ -1329,12 +1329,14 @@ fn one_resolution_per_attempt() {
             continue;
         }
         assert_eq!(decisions.len(), 1, "{play:?} {decisions:?}");
-        // This test owns the one-resolution invariant, not the outcome
-        // of a probabilistic aerial claim. A failed claim roll is a Spill;
-        // the mirrored trace test separately verifies that this overhead
-        // delivery is eventually gathered. Keep explicit outcomes only for
-        // the fixtures that force them.
+        // Aerial claim success is probabilistic: a failed catch roll is
+        // recorded as Spill, never as a physical Miss. Keep both valid
+        // claim outcomes while still rejecting a reach/contact regression.
         match play {
+            Play::Overhead => assert!(matches!(
+                decisions[0],
+                KeeperResult::Catch | KeeperResult::Spill
+            )),
             Play::Punch => assert_eq!(decisions[0], KeeperResult::Punch),
             Play::Miss => assert_eq!(decisions[0], KeeperResult::Miss),
             _ => {}
