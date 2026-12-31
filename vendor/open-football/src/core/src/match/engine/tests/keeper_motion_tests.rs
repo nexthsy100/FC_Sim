@@ -1125,10 +1125,20 @@ fn keeper_breakaway_recording_agrees_with_the_live_encounter() {
                 let match_land = contact
                     .match_ms
                     .saturating_add((land - contact.ms) * 18);
+                let matching_action = rows.iter().any(|r| {
+                    r["action"]["push"] == match_push && r["action"]["land"] == match_land
+                });
                 assert!(
-                    rows.iter().any(|r| {
-                        r["action"]["push"] == match_push && r["action"]["land"] == match_land
-                    })
+                    matching_action,
+                    "keeper replay action time mismatch: side={side:?} seed={seed} outcome={outcome:?} scope={scope:?} \
+                     physics_push={} physics_land={} physics_contact={} match_contact={} expected_push={} expected_land={} rows={}",
+                    push.push,
+                    land,
+                    contact.ms,
+                    contact.match_ms,
+                    match_push,
+                    match_land,
+                    serde_json::to_string(&rows).unwrap(),
                 );
                 for sample in data.player_track(keeper).unwrap() {
                     if let Some(frame) = frames.iter().find(|f| f.match_ms == sample.timestamp) {

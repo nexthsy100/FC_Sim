@@ -64,11 +64,15 @@ jobs:
       - name: Run focused production shot-decision math tests
         run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs shot_decision_math
 
-      - name: Run focused KeeperBody physics and replay regressions
-        run: |
-          cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs committed_push_uses_physics_time_at_either_decision_rate
-          cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs keeper_breakaway_recording_agrees_with_the_live_encounter
-          cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs keeper_openings_carry_phase_but_never_a_discarded_touch
+      - name: Run KeeperBody physics clock regression
+        run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs committed_push_uses_physics_time_at_either_decision_rate
+
+      - name: Run KeeperBody breakaway replay clock regression
+        run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs keeper_breakaway_recording_agrees_with_the_live_encounter
+
+      - name: Run KeeperBody replay window carry-in regression
+        if: always()
+        run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs keeper_openings_carry_phase_but_never_a_discarded_touch
 
       - name: Run dismissed-player defensive duty regression tests
         run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs dismissed_defender_
