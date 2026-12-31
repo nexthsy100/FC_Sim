@@ -56,6 +56,8 @@ fn kickoff() -> (MatchField, MatchContext) {
     let players = MatchPlayerCollection::from_squads(&home, &away);
     let field = MatchField::new(840, 545, home, away);
     let mut context = MatchContext::new(&field, players, Score::new(1, 2), false, false);
+    context.state.match_state = crate::r#match::MatchState::FirstHalf;
+    context.time.time = KICKOFF_MS;
     context.total_match_time = KICKOFF_MS;
     context.simulation_elapsed_ms = KICKOFF_MS / 18;
     context.physics_elapsed_ms = KICKOFF_MS / 18;
@@ -625,6 +627,7 @@ fn drive_goal_kick(
             meddle(field, context.current_tick().saturating_sub(at));
         }
         context.increment_time();
+        context.note_simulation_step();
         let players = field.players.clone();
         field
             .ball
