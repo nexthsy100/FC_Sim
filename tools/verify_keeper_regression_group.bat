@@ -36,7 +36,7 @@ if not "%EXIT_CODE%"=="0" (
 )
 
 set "STAGE=RESULT_CHECK"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$s = Get-Content '%LOG%' -Raw; if ($s -notmatch 'test result: ok\.') { Write-Error 'Cargo summary missing or not successful.'; exit 3 }; if ($s -match 'running 0 tests') { Write-Error 'Unexpected zero-test run detected.'; exit 4 }; $m = [regex]::Matches($s, 'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;'); if ($m.Count -eq 0) { Write-Error 'No completed test summary found.'; exit 5 }; $last = $m[$m.Count-1]; Write-Host ('Keeper group result: passed={0} failed={1} ignored={2}' -f $last.Groups[1].Value, $last.Groups[2].Value, $last.Groups[3].Value)"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$s = Get-Content '%LOG%' -Raw; $m = [regex]::Matches($s, 'test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;'); if ($m.Count -eq 0) { Write-Error 'No completed Cargo test summary found.'; exit 3 }; $passed = 0; $failed = 0; $ignored = 0; foreach ($x in $m) { $passed += [int]$x.Groups[2].Value; $failed += [int]$x.Groups[3].Value; $ignored += [int]$x.Groups[4].Value }; if ($passed -eq 0) { Write-Error 'Keeper filter matched no executed tests.'; exit 4 }; if ($failed -ne 0 -or $s -match 'test result: FAILED\.') { Write-Error 'One or more keeper tests failed.'; exit 5 }; Write-Host ('Keeper group result: passed={0} failed={1} ignored={2} summaries={3}' -f $passed, $failed, $ignored, $m.Count)"
 set "EXIT_CODE=%ERRORLEVEL%"
 if not "%EXIT_CODE%"=="0" (
     set "CAUSE=Test summary validation failed."
