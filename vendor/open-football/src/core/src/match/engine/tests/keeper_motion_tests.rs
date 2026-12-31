@@ -151,18 +151,13 @@ impl Play {
                 ball.velocity.x = -direction * 0.25;
             }
             Self::Overhead => {
-                // This is the low-spring timing case: the keeper reaches his
-                // apex first, then meets the descending ball just inside his
-                // own aerial envelope. The old 4.25 m, zero-vz start carried
-                // the ball over him before it fell within a 1.0-jumping
-                // keeper's reach, so the expected Catch was physically
-                // impossible and the test was asserting the wrong outcome.
-                // Keep the flight inside the keeper's low-spring envelope:
-                // the old lateral offset required ~38 ticks to meet, after
-                // the ball had already landed. This path meets ~20 ticks in,
-                // on the descent after the keeper's low jump apex.
-                ball.position = point(76.0, Y + 10.24, 3.5);
-                ball.velocity = Vector3::new(-direction * 0.64, -0.512, -0.02);
+                // The previous trajectory entered horizontal contact around
+                // tick 20 while the ball was still above the keeper's rising
+                // reach; by the time it descended into reach it had passed.
+                // Delay the horizontal meeting until the low-spring leap has
+                // developed and the ball is descending through its envelope.
+                ball.position = point(76.0, Y + 20.48, 3.5);
+                ball.velocity = Vector3::new(-direction * 0.35, -0.512, -0.02);
                 ball.pending_cross_type = Some(CrossType::FloatedFarPost);
                 ball.pending_pass_was_cross = true;
                 ball.flags.in_flight_state = 95;
