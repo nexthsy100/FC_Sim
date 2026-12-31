@@ -87,7 +87,7 @@ jobs:
 
       # Audit only goalkeeper-owned test modules. The broad "keeper_" name
       # filter also selected unrelated dead-ball tests (including a >60s case),
-      # which made the audit exceed its budget and obscured the real failures.
+      # which made the audit exceed its budget and obscured the real failures. (bounded audit)
       # Run module-scoped suites independently so each failure reports its panic.
       - name: Run complete keeper regression modules (15-minute audit)
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[keeper-full-audit]'))
