@@ -162,9 +162,19 @@ impl Play {
                 ball.pending_pass_was_cross = true;
                 ball.flags.in_flight_state = 95;
             }
-            Self::Cross | Self::Punch | Self::Miss => {
+            Self::Cross | Self::Miss => {
                 ball.position = point(86.0, Y + 19.2, 4.25);
                 ball.velocity = Vector3::new(-direction * 0.64, -0.512, 0.0);
+                ball.pending_cross_type = Some(CrossType::FloatedFarPost);
+                ball.pending_pass_was_cross = true;
+                ball.flags.in_flight_state = 95;
+            }
+            Self::Punch => {
+                // Keep the awarded punch contest inside the keeper's actual
+                // launch/contact envelope; the previous far-post cross could
+                // expire before the keeper physically reached the ball.
+                ball.position = point(72.0, Y + 8.0, 2.4);
+                ball.velocity = Vector3::new(-direction * 0.35, -0.2, -0.01);
                 ball.pending_cross_type = Some(CrossType::FloatedFarPost);
                 ball.pending_pass_was_cross = true;
                 ball.flags.in_flight_state = 95;
