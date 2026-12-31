@@ -32,9 +32,15 @@ const START: u64 = 270_540;
 /// live simulation/physics iteration advances by 10 ms.
 fn advance_keeper_test_tick(context: &mut MatchContext) {
     context.increment_time();
-    context.total_match_time += 180;
     context.note_simulation_step();
     context.note_physics_step();
+}
+
+/// Advance the compressed match clock only for replay traces that compare
+/// recorded match-time cues with the live encounter.
+fn advance_keeper_replay_test_tick(context: &mut MatchContext) {
+    advance_keeper_test_tick(context);
+    context.total_match_time += 180;
 }
 const Y: f32 = 279.0;
 
@@ -849,7 +855,7 @@ impl Breakaway {
         let mut carrying = true;
         let mut pushed = false;
         for step in 0..600 {
-            advance_keeper_test_tick(&mut ctx);
+            advance_keeper_replay_test_tick(&mut ctx);
             let match_ms = ctx.total_match_time;
             let ms = ctx.physics_elapsed_ms;
             let depth = self.from - step as f32 * self.speed;
