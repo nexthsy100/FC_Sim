@@ -39,8 +39,8 @@ use crate::r#match::player::events::PlayerEvent;
 use crate::r#match::player::state::PlayerState;
 use crate::r#match::player::transition::TransitionSource;
 use crate::r#match::{
-    GameTickContext, MatchContext, MatchField, MatchPlayerCollection, MatchRng, PlayerFieldPositionGroup,
-    PlayerSide, ResultMatchPositionData, StateProcessingContext, StateProcessingHandler,
+    GameTickContext, MatchContext, MatchField, MatchPlayerCollection, MatchRng,
+    PlayerFieldPositionGroup, PlayerSide, ResultMatchPositionData, StateProcessingContext,
     events::EventCollection,
 };
 use nalgebra::Vector3;
