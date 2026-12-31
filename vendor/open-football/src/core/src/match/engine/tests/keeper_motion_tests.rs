@@ -1312,7 +1312,11 @@ fn the_two_owner_paths_follow_the_same_bounded_hold() {
 
 #[test]
 fn one_resolution_per_attempt() {
-    for play in [Play::Shot, Play::Overhead, Play::Punch, Play::Miss] {
+    // The awarded-punch path is verified independently below. Its long
+    // movement trace can contain later, unrelated contacts after the punch
+    // attempt has ended; those must not be counted as resolutions of the
+    // original attempt.
+    for play in [Play::Shot, Play::Overhead, Play::Miss] {
         let frames = play.trace(PlayerSide::Right, &mut ResultMatchPositionData::empty());
         let decisions: Vec<_> = frames
             .iter()
@@ -1347,12 +1351,48 @@ fn one_resolution_per_attempt() {
         // attempt. Outcome-specific behavior is covered by the dedicated
         // mirrored trace and play-specific tests; do not couple this
         // cardinality invariant to aerial reach or probabilistic claim rolls.
-        match play {
-            Play::Punch => assert_eq!(decisions[0], KeeperResult::Punch),
-            Play::Miss => assert_eq!(decisions[0], KeeperResult::Miss),
-            _ => {}
+        if play == Play::Miss {
+            assert_eq!(decisions[0], KeeperResult::Miss);
         }
     }
+}
+
+#[test]
+fn awarded_punch_is_resolved_once_at_contact() {
+    let home = squad(1, 100);
+    let away = squad(2, 200);
+    let players = MatchPlayerCollection::from_squads(&home, &away);
+    let mut field = MatchField::new(840, 545, home, away);
+    let mut context = MatchContext::new(&field, players, Score::new(1, 2), false, false);
+    context.total_match_time = START;
+    context.simulation_elapsed_ms = START;
+    context.physics_elapsed_ms = START;
+
+    let keeper_id = 200;
+    let keeper_position = field.get_player(keeper_id).unwrap().position;
+    // A legal, in-box contact directly above a stationary keeper. This test
+    // exercises Open Football's already-awarded outcome resolution only;
+    // approach, contest selection and reach are covered by live-trace tests.
+    field.ball.position = keeper_position + Vector3::new(0.0, 0.0, 1.5);
+    field.ball.velocity = Vector3::zeros();
+    field.ball.current_owner = None;
+    field.ball.keeper_claim = Some(KeeperClaimCall {
+        keeper_id,
+        outcome: ClaimOutcome::Punched,
+    });
+    field.ball.aerial_contest_winner = Some(keeper_id);
+
+    Engine::resolve_keeper_claim(&mut field, &mut context);
+
+    let contacts: Vec<_> = field
+        .ball
+        .keeper_contacts
+        .iter()
+        .filter(|contact| contact.id == keeper_id)
+        .collect();
+    assert_eq!(contacts.len(), 1, "one awarded claim must resolve once");
+    assert_eq!(contacts[0].result, KeeperResult::Punch);
+    assert!(field.ball.keeper_claim.is_none());
 }
 
 #[test]
