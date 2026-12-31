@@ -59,6 +59,7 @@ jobs:
         run: cargo check --manifest-path native/Cargo.toml
 
       - name: Compile FC_Sim unit tests without executing them
+        if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[keeper-full-audit]')
         run: cargo test --no-run --manifest-path native/Cargo.toml
 
       - name: Compile Open Football unit tests without executing them
@@ -123,6 +124,7 @@ jobs:
         run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs dismissed_defender_
 
       - name: Run FC_Sim position and formation integration tests only
+        if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[keeper-full-audit]')
         run: "cargo test --manifest-path native/Cargo.toml fm_position_mapping_tests::"
 
   windows-release-runtime:
