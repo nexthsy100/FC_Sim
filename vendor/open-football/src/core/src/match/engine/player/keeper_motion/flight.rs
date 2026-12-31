@@ -35,8 +35,11 @@ pub(crate) struct CarrierChallenge {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct KeeperAction {
     pub kind: KeeperActionKind,
+    /// Action start on the live-physics clock (MatchContext::physics_elapsed_ms).
     pub start: u64,
+    /// Push-off deadline on the same live-physics clock.
     pub push: u64,
+    /// Interception deadline on the same live-physics clock.
     pub meeting: u64,
     pub target: Vector3<f32>,
     pub axis: Vector3<f32>,
@@ -44,7 +47,9 @@ pub struct KeeperAction {
     /// A carrier challenge stays distinct from a loose collection through landing.
     pub(crate) challenge: Option<CarrierChallenge>,
     pub launched: bool,
+    /// Landing timestamp on the live-physics clock.
     pub landed: Option<u64>,
+    /// Recovery deadline on the live-physics clock. Never compare with match time.
     pub recovered: Option<u64>,
     rise: f32,
 }
