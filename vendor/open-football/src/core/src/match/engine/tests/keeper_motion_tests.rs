@@ -173,8 +173,12 @@ impl Play {
                 // Keep the awarded punch contest inside the keeper's actual
                 // launch/contact envelope; the previous far-post cross could
                 // expire before the keeper physically reached the ball.
-                ball.position = point(72.0, Y + 8.0, 2.4);
-                ball.velocity = Vector3::new(-direction * 0.35, -0.2, -0.01);
+                // This case isolates the already-awarded punch resolution,
+                // not the keeper's ability to reach a distant cross. Keep the
+                // ball inside standing contact range so the claim cannot expire
+                // into a miss before the outcome is carried out.
+                ball.position = point(62.0, Y, 2.0);
+                ball.velocity = Vector3::new(-direction * 0.05, -0.02, -0.001);
                 ball.pending_cross_type = Some(CrossType::FloatedFarPost);
                 ball.pending_pass_was_cross = true;
                 ball.flags.in_flight_state = 95;
