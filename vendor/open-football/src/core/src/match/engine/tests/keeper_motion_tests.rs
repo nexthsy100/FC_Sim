@@ -1404,10 +1404,10 @@ fn recorded_ticks_and_decisions_match_without_events() {
             .iter()
             .find(|frame| frame.result.is_some())
             .map_or(START + 1500, |frame| frame.match_ms);
-        for mut data in [
-            ResultMatchPositionData::new(),
-            ResultMatchPositionData::new_with_tracking(),
-            ResultMatchPositionData::new().with_scope(RecordingScope::Goals),
+        for (recording_mode, mut data) in [
+            ("full", ResultMatchPositionData::new()),
+            ("full_with_events", ResultMatchPositionData::new_with_tracking()),
+            ("goals", ResultMatchPositionData::new().with_scope(RecordingScope::Goals)),
         ] {
             if !data.is_tracking_events() {
                 data.mark_goal(goal_ms);
@@ -1431,7 +1431,12 @@ fn recorded_ticks_and_decisions_match_without_events() {
                                 && row["contact"]["result"] == format!("{result:?}")
                         })
                         .collect();
-                    assert_eq!(matched.len(), 1, "{play:?} {result:?}");
+                    assert_eq!(
+                        matched.len(),
+                        1,
+                        "{play:?} {result:?} recording_mode={recording_mode} keeper_rows={}",
+                        serde_json::to_string(rows).unwrap(),
+                    );
                     if result != KeeperResult::Miss {
                         assert!(data.ball_track().iter().any(|s| s.timestamp == frame.match_ms));
                         assert!(
