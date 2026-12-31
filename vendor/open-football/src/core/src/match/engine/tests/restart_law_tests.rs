@@ -58,6 +58,12 @@ fn strike_into_the_home_goal_from_an_indirect_free_kick(
     field.ball.pass_origin_restart = PassOriginRestart::IndirectFreeKick;
     field.ball.last_shot_struck_tick = context.current_tick();
     field.ball.previous_owner = Some(taker);
+    let taker_team = field.get_player(taker).unwrap().team_id;
+    field.ball.recent_passers.push_back(PassChainEntry {
+        player_id: taker,
+        team_id: taker_team,
+        tick: context.current_tick(),
+    });
     field.ball.current_owner = None;
     field.ball.position = Vector3::new(-1.0, 545.0 / 2.0 + 6.0, 0.6);
     field.ball.velocity = Vector3::new(-2.2, 0.0, -0.01);
