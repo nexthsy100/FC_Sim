@@ -27,6 +27,7 @@
 #![cfg(test)]
 
 use super::goal_celebration_tests::squad;
+use crate::PlayerFieldPositionGroup;
 use crate::r#match::engine::ball::ball::{
     AwaitedRestart, HandlingVerdict, PassOriginRestart, RestartQuiet, RunUpPhase,
 };
@@ -40,7 +41,7 @@ use crate::r#match::player::state::PlayerState;
 use crate::r#match::player::transition::TransitionSource;
 use crate::r#match::{
     GameTickContext, MatchContext, MatchField, MatchPlayerCollection, MatchRng,
-    PlayerFieldPositionGroup, PlayerSide, ResultMatchPositionData, StateProcessingContext,
+    PlayerSide, ResultMatchPositionData, StateProcessingContext,
     events::EventCollection,
 };
 use nalgebra::Vector3;
