@@ -157,7 +157,11 @@ impl Play {
                 // the ball over him before it fell within a 1.0-jumping
                 // keeper's reach, so the expected Catch was physically
                 // impossible and the test was asserting the wrong outcome.
-                ball.position = point(86.0, Y + 19.2, 3.5);
+                // Keep the flight inside the keeper's low-spring envelope:
+                // the old lateral offset required ~38 ticks to meet, after
+                // the ball had already landed. This path meets ~20 ticks in,
+                // on the descent after the keeper's low jump apex.
+                ball.position = point(76.0, Y + 10.24, 3.5);
                 ball.velocity = Vector3::new(-direction * 0.64, -0.512, -0.02);
                 ball.pending_cross_type = Some(CrossType::FloatedFarPost);
                 ball.pending_pass_was_cross = true;
