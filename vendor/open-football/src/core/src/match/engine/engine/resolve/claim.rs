@@ -67,7 +67,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         let expired = player
             .keeper_motion
             .and_then(|m| m.action)
-            .is_some_and(|a| a.landed.is_some() || context.total_match_time > a.meeting + 120);
+            .is_some_and(|a| a.landed.is_some() || context.physics_elapsed_ms > a.meeting + 120);
         // An approaching delivery may still be outside the penalty area.
         // Judge the handling location only when the ball is in his reach.
         if !expired && !KeeperAerialClaim::within_reach(player, field.ball.position) {
