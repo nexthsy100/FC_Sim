@@ -1423,6 +1423,18 @@ fn recorded_ticks_and_decisions_match_without_events() {
                 .filter(|row| row["contact"].is_object())
                 .collect();
             for frame in &frames {
+                // Goals scope intentionally retains only marked highlight windows.
+                // A long mirrored trace can continue well beyond the clip opened
+                // by the first keeper contact; contacts outside retained windows
+                // must not be required in the serialized keeper track.
+                let retained = data.recorded_segments().is_none_or(|segments| {
+                    segments
+                        .iter()
+                        .any(|&(start, end)| frame.match_ms >= start && frame.match_ms <= end)
+                });
+                if !retained {
+                    continue;
+                }
                 if let Some(result) = frame.result {
                     let matched: Vec<_> = contacts
                         .iter()
